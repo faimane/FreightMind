@@ -1,0 +1,608 @@
+import { useEffect, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useParams, useLocation } from "wouter";
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardHeader, 
+  CardTitle 
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { ShipmentMap } from "@/components/ui/map";
+import ShipmentForm from "@/components/shipments/ShipmentForm";
+import { apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { 
+  ArrowLeft, 
+  Pencil, 
+  CheckCircle2, 
+  XCircle, 
+  AlertTriangle, 
+  Truck,
+  Package,
+  MapPin,
+  Clock,
+  Calendar,
+  FileText,
+  Weight,
+  Box,
+  Loader2
+} from "lucide-react";
+
+export default function ShipmentDetails() {
+  const { id } = useParams();
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [updateStatusDialogOpen, setUpdateStatusDialogOpen] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [statusLocation, setStatusLocation] = useState("");
+  const [statusNotes, setStatusNotes] = useState("");
+  
+  // Fetch shipment details
+  const { data: shipment, isLoading, isError } = useQuery({
+    queryKey: [`/api/shipments/${id}`],
+  });
+  
+  // Handle edit form initial data
+  const getInitialFormData = () => {
+    if (!shipment) return {};
+    
+    let dimensions: any = {};
+    if (shipment.dimensions) {
+      const [length, width, height] = shipment.dimensions.split(',').map(Number);
+      dimensions = { length, width, height };
+    }
+    
+    return {
+      ...shipment,
+      ...dimensions,
+      estimatedDelivery: shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery) : undefined
+    };
+  };
+  
+  // Handle status update
+  const updateStatus = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/shipments/${id}/status`, {
+        status: selectedStatus,
+        location: statusLocation,
+        notes: statusNotes
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Status updated",
+        description: "Shipment status has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/shipments/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
+      setUpdateStatusDialogOpen(false);
+      resetStatusForm();
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to update status",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  const resetStatusForm = () => {
+    setSelectedStatus("");
+    setStatusLocation("");
+    setStatusNotes("");
+  };
+  
+  const handleStatusUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStatus) {
+      toast({
+        title: "Status required",
+        description: "Please select a status",
+        variant: "destructive",
+      });
+      return;
+    }
+    updateStatus.mutate();
+  };
+  
+  const handleEditSuccess = () => {
+    setEditDialogOpen(false);
+    toast({
+      title: "Shipment updated",
+      description: "Shipment details have been updated successfully.",
+    });
+  };
+  
+  // Format date for display
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) return "N/A";
+    try {
+      return format(new Date(dateString), "MMM dd, yyyy");
+    } catch (e) {
+      return "Invalid Date";
+    }
+  };
+  
+  // Get status classes and icon
+  const getStatusInfo = (status: string) => {
+    switch (status) {
+      case "delivered":
+        return { 
+          class: "bg-green-100 text-green-800", 
+          icon: <CheckCircle2 className="h-4 w-4 mr-1" /> 
+        };
+      case "in_transit":
+        return { 
+          class: "bg-blue-100 text-blue-800", 
+          icon: <Truck className="h-4 w-4 mr-1" /> 
+        };
+      case "pending":
+        return { 
+          class: "bg-gray-100 text-gray-800", 
+          icon: <Clock className="h-4 w-4 mr-1" /> 
+        };
+      case "delayed":
+        return { 
+          class: "bg-yellow-100 text-yellow-800", 
+          icon: <AlertTriangle className="h-4 w-4 mr-1" /> 
+        };
+      case "cancelled":
+        return { 
+          class: "bg-red-100 text-red-800", 
+          icon: <XCircle className="h-4 w-4 mr-1" /> 
+        };
+      default:
+        return { 
+          class: "bg-gray-100 text-gray-800", 
+          icon: <Clock className="h-4 w-4 mr-1" /> 
+        };
+    }
+  };
+  
+  // If error, show error state
+  useEffect(() => {
+    if (isError) {
+      toast({
+        title: "Error loading shipment",
+        description: "Failed to load shipment details. Please try again later.",
+        variant: "destructive",
+      });
+    }
+  }, [isError, toast]);
+  
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  if (!shipment) {
+    return (
+      <div className="text-center py-12">
+        <h1 className="text-xl font-semibold">Shipment not found</h1>
+        <p className="text-gray-500 mt-2">The shipment you're looking for doesn't exist or you don't have permission to view it.</p>
+        <Button onClick={() => navigate("/shipments")} className="mt-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Shipments
+        </Button>
+      </div>
+    );
+  }
+  
+  const statusInfo = getStatusInfo(shipment.status);
+  
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex items-center space-x-4">
+          <Button variant="outline" size="icon" onClick={() => navigate("/shipments")}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Shipment #{shipment.trackingNumber}</h1>
+            <p className="text-muted-foreground">
+              {shipment.origin} to {shipment.destination}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-2">
+          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[600px]">
+              <DialogHeader>
+                <DialogTitle>Edit Shipment</DialogTitle>
+                <DialogDescription>
+                  Update the details for shipment #{shipment.trackingNumber}
+                </DialogDescription>
+              </DialogHeader>
+              <ShipmentForm 
+                onSuccess={handleEditSuccess} 
+                initialData={getInitialFormData()} 
+                isEdit={true}
+                shipmentId={parseInt(id)}
+              />
+            </DialogContent>
+          </Dialog>
+          
+          <Dialog open={updateStatusDialogOpen} onOpenChange={setUpdateStatusDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                Update Status
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Update Shipment Status</DialogTitle>
+                <DialogDescription>
+                  Change the current status of this shipment.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleStatusUpdate} className="space-y-4 pt-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Status</label>
+                  <select 
+                    className="w-full p-2 border border-gray-300 rounded-md"
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    required
+                  >
+                    <option value="">Select Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="in_transit">In Transit</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="delayed">Delayed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Current Location</label>
+                  <input
+                    type="text"
+                    className="w-full p-2 border border-gray-300 rounded-md"
+                    placeholder="City, State"
+                    value={statusLocation}
+                    onChange={(e) => setStatusLocation(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Notes</label>
+                  <textarea
+                    className="w-full p-2 border border-gray-300 rounded-md"
+                    placeholder="Any additional information about the status change"
+                    rows={3}
+                    value={statusNotes}
+                    onChange={(e) => setStatusNotes(e.target.value)}
+                  ></textarea>
+                </div>
+                <div className="flex justify-end space-x-2 pt-2">
+                  <Button 
+                    variant="outline" 
+                    type="button" 
+                    onClick={() => setUpdateStatusDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={updateStatus.isPending || !selectedStatus}
+                  >
+                    {updateStatus.isPending ? "Updating..." : "Update Status"}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+      
+      {/* Status badge */}
+      <div className="flex items-center">
+        <Badge className={`${statusInfo.class} flex items-center py-1 px-3 text-sm`}>
+          {statusInfo.icon}
+          <span>
+            {shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ')}
+          </span>
+        </Badge>
+        <span className="ml-2 text-sm text-gray-500">Last updated: {formatDate(shipment.updatedAt)}</span>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          {/* Map Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Shipment Route</CardTitle>
+              <CardDescription>
+                Current route and tracking information
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ShipmentMap 
+                shipments={[{
+                  trackingNumber: shipment.trackingNumber,
+                  origin: shipment.origin,
+                  destination: shipment.destination,
+                  status: shipment.status
+                }]} 
+              />
+            </CardContent>
+          </Card>
+          
+          {/* Tabs for Shipment Details & Status History */}
+          <Card>
+            <Tabs defaultValue="details">
+              <CardHeader className="pb-0">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="details">Shipment Details</TabsTrigger>
+                  <TabsTrigger value="history">Status History</TabsTrigger>
+                </TabsList>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <TabsContent value="details" className="space-y-6">
+                  {/* Basic Information */}
+                  <div>
+                    <h3 className="text-lg font-medium">Basic Information</h3>
+                    <Separator className="my-2" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      <div className="flex items-start space-x-3">
+                        <Package className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Shipment Type</p>
+                          <p className="text-sm text-gray-500">
+                            {shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <Calendar className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Created On</p>
+                          <p className="text-sm text-gray-500">{formatDate(shipment.createdAt)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <MapPin className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Origin</p>
+                          <p className="text-sm text-gray-500">{shipment.origin}</p>
+                          {shipment.originWarehouse && (
+                            <p className="text-xs text-primary mt-1">
+                              Warehouse: {shipment.originWarehouse.name}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <MapPin className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Destination</p>
+                          <p className="text-sm text-gray-500">{shipment.destination}</p>
+                          {shipment.destinationWarehouse && (
+                            <p className="text-xs text-primary mt-1">
+                              Warehouse: {shipment.destinationWarehouse.name}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <Clock className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Estimated Delivery</p>
+                          <p className="text-sm text-gray-500">{formatDate(shipment.estimatedDelivery)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <CheckCircle2 className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Actual Delivery</p>
+                          <p className="text-sm text-gray-500">
+                            {shipment.actualDelivery ? formatDate(shipment.actualDelivery) : "Pending"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Dimensions & Weight */}
+                  <div>
+                    <h3 className="text-lg font-medium">Dimensions & Weight</h3>
+                    <Separator className="my-2" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      <div className="flex items-start space-x-3">
+                        <Weight className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Weight</p>
+                          <p className="text-sm text-gray-500">
+                            {shipment.weight ? `${shipment.weight} kg` : "Not specified"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <Box className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium">Dimensions (L×W×H)</p>
+                          <p className="text-sm text-gray-500">
+                            {shipment.dimensions ? shipment.dimensions.replace(/,/g, ' × ') + ' cm' : "Not specified"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Notes */}
+                  {shipment.notes && (
+                    <div>
+                      <h3 className="text-lg font-medium">Notes</h3>
+                      <Separator className="my-2" />
+                      <div className="flex items-start space-x-3 mt-4">
+                        <FileText className="h-5 w-5 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-sm text-gray-500">{shipment.notes}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Shipment Items */}
+                  {shipment.shipmentItems && shipment.shipmentItems.length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-medium">Shipment Items</h3>
+                      <Separator className="my-2" />
+                      <div className="mt-4">
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Weight</th>
+                              </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                              {shipment.shipmentItems.map((item: any) => (
+                                <tr key={item.id}>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                    {item.inventoryItem.name}
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {item.quantity}
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {item.inventoryItem.category || "N/A"}
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {item.inventoryItem.unitWeight ? `${item.inventoryItem.unitWeight * item.quantity} kg` : "N/A"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </TabsContent>
+                
+                <TabsContent value="history">
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-medium">Status Updates</h3>
+                    
+                    {shipment.statusUpdates && shipment.statusUpdates.length > 0 ? (
+                      <div className="relative">
+                        <div className="absolute top-0 bottom-0 left-6 mt-10 mb-10 w-0.5 bg-gray-200"></div>
+                        
+                        <div className="space-y-8">
+                          {shipment.statusUpdates.map((update: any, index: number) => {
+                            const statusInfo = getStatusInfo(update.status);
+                            
+                            return (
+                              <div key={update.id} className="relative">
+                                <div className={`absolute top-0 left-0 w-12 h-12 rounded-full flex items-center justify-center z-10 ${statusInfo.class}`}>
+                                  {statusInfo.icon}
+                                </div>
+                                
+                                <div className="ml-16">
+                                  <h4 className="text-sm font-medium">
+                                    {update.status.charAt(0).toUpperCase() + update.status.slice(1).replace(/_/g, ' ')}
+                                  </h4>
+                                  <p className="text-xs text-gray-500 mt-1">
+                                    {format(new Date(update.createdAt), "MMM dd, yyyy 'at' h:mm a")}
+                                  </p>
+                                  {update.location && (
+                                    <p className="text-sm mt-2">
+                                      <span className="font-medium">Location:</span> {update.location}
+                                    </p>
+                                  )}
+                                  {update.notes && (
+                                    <p className="text-sm mt-2">
+                                      <span className="font-medium">Notes:</span> {update.notes}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">
+                        No status updates available
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+              </CardContent>
+            </Tabs>
+          </Card>
+        </div>
+        
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Customer Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Customer Information</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-medium">Created By</p>
+                  <p className="text-sm text-gray-500">{shipment.user?.fullName || "Unknown"}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Customer Email</p>
+                  <p className="text-sm text-gray-500">{shipment.user?.email || "Unknown"}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <Button className="w-full" onClick={() => setUpdateStatusDialogOpen(true)}>
+                  Update Status
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => setEditDialogOpen(true)}>
+                  Edit Shipment
+                </Button>
+                {/* Add more actions as needed */}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
