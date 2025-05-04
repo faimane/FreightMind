@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAuth = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      const response = await fetch("/api/user", {
+      const response = await fetch("/api/auth/session", {
         credentials: "include",
       });
 
@@ -63,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (username: string, password: string): Promise<void> => {
     try {
-      const response = await apiRequest("POST", "/api/login", { username, password });
+      const response = await apiRequest("POST", "/api/auth/login", { username, password });
       const userData = await response.json();
       setUser(userData);
       
@@ -85,7 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async (): Promise<void> => {
     try {
-      await apiRequest("POST", "/api/logout", {});
+      await apiRequest("POST", "/api/auth/logout", {});
       setUser(null);
       
       // Clear all query cache on logout
