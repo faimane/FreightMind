@@ -1,0 +1,693 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertUserSchema, 
+  insertWarehouseSchema, 
+  insertInventoryItemSchema,
+  insertShipmentSchema,
+  insertShipmentItemSchema,
+  insertShipmentStatusUpdateSchema,
+  insertActivitySchema
+} from "@shared/schema";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import session from "express-session";
+import passport from "passport";
+import { Strategy as LocalStrategy } from "passport-local";
+import pgSessionStore from "connect-pg-simple";
+import { pool } from "@db";
+
+const PgSession = pgSessionStore(session);
+
+declare module "express-session" {
+  interface SessionData {
+    userId: number;
+    username: string;
+    role: string;
+  }
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Session setup
+  app.use(
+    session({
+      store: new PgSession({
+        pool: pool,
+        tableName: "user_sessions",
+        createTableIfMissing: true,
+      }),
+      secret: process.env.SESSION_SECRET || "logitrack-secret",
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+      },
+    })
+  );
+
+  // Passport authentication setup
+  app.use(passport.initialize());
+  app.use(passport.session());
+
+  passport.use(
+    new LocalStrategy(async (username, password, done) => {
+      try {
+        const user = await storage.getUserByUsername(username);
+        
+        if (!user) {
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        
+        // Compare passwords
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        
+        if (!isPasswordValid) {
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        
+        return done(null, user);
+      } catch (error) {
+        return done(error);
+      }
+    })
+  );
+
+  passport.serializeUser((user: any, done) => {
+    done(null, user.id);
+  });
+
+  passport.deserializeUser(async (id: number, done) => {
+    try {
+      const user = await storage.getUserById(id);
+      done(null, user);
+    } catch (error) {
+      done(error);
+    }
+  });
+
+  // Auth middleware
+  const isAuthenticated = (req: Request, res: Response, next: any) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "Unauthorized" });
+  };
+
+  const isAdmin = (req: Request, res: Response, next: any) => {
+    if (req.isAuthenticated() && req.user && (req.user as any).role === "admin") {
+      return next();
+    }
+    res.status(403).json({ message: "Forbidden" });
+  };
+
+  // Auth routes
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const data = insertUserSchema.parse(req.body);
+      
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(data.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      // Hash the password
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+      
+      // Create the user
+      const newUser = await storage.insertUser({
+        ...data,
+        password: hashedPassword,
+      });
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = newUser;
+      
+      return res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err, user, info) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.status(401).json({ message: info.message });
+      }
+      req.logIn(user, (err) => {
+        if (err) {
+          return next(err);
+        }
+        
+        // Store user info in session
+        req.session.userId = user.id;
+        req.session.username = user.username;
+        req.session.role = user.role;
+        
+        // Remove password from response
+        const { password, ...userWithoutPassword } = user;
+        
+        return res.json(userWithoutPassword);
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Error logging out" });
+      }
+      req.session.destroy((err) => {
+        if (err) {
+          return res.status(500).json({ message: "Error destroying session" });
+        }
+        return res.json({ message: "Logged out successfully" });
+      });
+    });
+  });
+
+  app.get("/api/auth/session", (req, res) => {
+    if (req.isAuthenticated()) {
+      const { password, ...userWithoutPassword } = req.user as any;
+      return res.json(userWithoutPassword);
+    }
+    return res.status(401).json({ message: "Not authenticated" });
+  });
+
+  // User routes
+  app.get("/api/users", isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Remove passwords from response
+      const usersWithoutPasswords = users.map(user => {
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+      });
+      
+      return res.json(usersWithoutPasswords);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Only admins can access other users' data
+      if ((req.user as any).id !== userId && (req.user as any).role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = user;
+      
+      return res.json(userWithoutPassword);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Warehouse routes
+  app.get("/api/warehouses", isAuthenticated, async (req, res) => {
+    try {
+      const warehouses = await storage.getAllWarehouses();
+      return res.json(warehouses);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/warehouses/:id", isAuthenticated, async (req, res) => {
+    try {
+      const warehouseId = parseInt(req.params.id);
+      const warehouse = await storage.getWarehouseById(warehouseId);
+      
+      if (!warehouse) {
+        return res.status(404).json({ message: "Warehouse not found" });
+      }
+      
+      return res.json(warehouse);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/warehouses", isAdmin, async (req, res) => {
+    try {
+      const data = insertWarehouseSchema.parse(req.body);
+      const newWarehouse = await storage.insertWarehouse(data);
+      
+      await storage.addActivity({
+        type: "warehouse_created",
+        description: `Warehouse ${newWarehouse.name} was created`,
+        entityId: newWarehouse.id,
+        entityType: "warehouse",
+        userId: req.session.userId,
+      });
+      
+      return res.status(201).json(newWarehouse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/warehouses/:id", isAdmin, async (req, res) => {
+    try {
+      const warehouseId = parseInt(req.params.id);
+      const data = insertWarehouseSchema.parse(req.body);
+      
+      const warehouse = await storage.getWarehouseById(warehouseId);
+      if (!warehouse) {
+        return res.status(404).json({ message: "Warehouse not found" });
+      }
+      
+      const updatedWarehouse = await storage.updateWarehouse(warehouseId, data);
+      
+      await storage.addActivity({
+        type: "warehouse_updated",
+        description: `Warehouse ${updatedWarehouse?.name} was updated`,
+        entityId: warehouseId,
+        entityType: "warehouse",
+        userId: req.session.userId,
+      });
+      
+      return res.json(updatedWarehouse);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Inventory routes
+  app.get("/api/inventory", isAuthenticated, async (req, res) => {
+    try {
+      const warehouseId = req.query.warehouseId ? parseInt(req.query.warehouseId as string) : undefined;
+      const inventoryItems = await storage.getAllInventoryItems(warehouseId);
+      return res.json(inventoryItems);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/inventory/:id", isAuthenticated, async (req, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      const item = await storage.getInventoryItemById(itemId);
+      
+      if (!item) {
+        return res.status(404).json({ message: "Inventory item not found" });
+      }
+      
+      return res.json(item);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/inventory", isAuthenticated, async (req, res) => {
+    try {
+      // Only warehouse staff and admins can add inventory
+      if (!["admin", "warehouse_staff"].includes((req.user as any).role)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const data = insertInventoryItemSchema.parse(req.body);
+      const newItem = await storage.insertInventoryItem(data);
+      
+      // Update warehouse used space
+      const item = await storage.getInventoryItemById(newItem.id);
+      if (item && item.warehouse) {
+        // Simple calculation: assume each item takes 1 cubic meter multiplied by quantity
+        const spacePerItem = 1; // cubic meters
+        const additionalSpace = spacePerItem * newItem.quantity;
+        
+        const newUsedSpace = item.warehouse.usedSpace + additionalSpace;
+        await storage.updateWarehouseUsedSpace(item.warehouse.id, newUsedSpace);
+      }
+      
+      await storage.addActivity({
+        type: "inventory_added",
+        description: `${newItem.quantity} ${newItem.name}(s) added to inventory`,
+        entityId: newItem.id,
+        entityType: "inventory",
+        userId: req.session.userId,
+      });
+      
+      return res.status(201).json(newItem);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/inventory/:id", isAuthenticated, async (req, res) => {
+    try {
+      // Only warehouse staff and admins can update inventory
+      if (!["admin", "warehouse_staff"].includes((req.user as any).role)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const itemId = parseInt(req.params.id);
+      const data = insertInventoryItemSchema.parse(req.body);
+      
+      const item = await storage.getInventoryItemById(itemId);
+      if (!item) {
+        return res.status(404).json({ message: "Inventory item not found" });
+      }
+      
+      const oldQuantity = item.quantity;
+      const updatedItem = await storage.updateInventoryItem(itemId, data);
+      
+      // Update warehouse used space if quantity changed
+      if (updatedItem && updatedItem.quantity !== oldQuantity && item.warehouse) {
+        // Simple calculation: assume each item takes 1 cubic meter
+        const spacePerItem = 1; // cubic meters
+        const quantityDifference = updatedItem.quantity - oldQuantity;
+        const spaceDifference = spacePerItem * quantityDifference;
+        
+        const newUsedSpace = Math.max(0, item.warehouse.usedSpace + spaceDifference);
+        await storage.updateWarehouseUsedSpace(item.warehouse.id, newUsedSpace);
+      }
+      
+      await storage.addActivity({
+        type: "inventory_updated",
+        description: `Inventory item ${updatedItem?.name} was updated`,
+        entityId: itemId,
+        entityType: "inventory",
+        userId: req.session.userId,
+      });
+      
+      return res.json(updatedItem);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Shipment routes
+  app.get("/api/shipments", isAuthenticated, async (req, res) => {
+    try {
+      const page = req.query.page ? parseInt(req.query.page as string) : 1;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      
+      const filters = {
+        status: req.query.status as string | undefined,
+        query: req.query.query as string | undefined,
+        dateFrom: req.query.dateFrom ? new Date(req.query.dateFrom as string) : undefined,
+        dateTo: req.query.dateTo ? new Date(req.query.dateTo as string) : undefined,
+      };
+      
+      // Regular users can only see their own shipments
+      if ((req.user as any).role !== "admin" && (req.user as any).role !== "warehouse_staff") {
+        filters.userId = (req.user as any).id;
+      }
+      
+      const { shipments, total } = await storage.getAllShipments(filters, page, limit);
+      
+      return res.json({
+        shipments,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit)
+        }
+      });
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/shipments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const shipment = await storage.getShipmentById(shipmentId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Regular users can only see their own shipments
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff" && 
+          (req.user as any).id !== shipment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      return res.json(shipment);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/shipments/tracking/:trackingNumber", async (req, res) => {
+    try {
+      const trackingNumber = req.params.trackingNumber;
+      const shipment = await storage.getShipmentByTrackingNumber(trackingNumber);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // For tracking, we only need to return limited information
+      return res.json({
+        trackingNumber: shipment.trackingNumber,
+        status: shipment.status,
+        origin: shipment.origin,
+        destination: shipment.destination,
+        estimatedDelivery: shipment.estimatedDelivery,
+        statusUpdates: shipment.statusUpdates,
+      });
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/shipments", isAuthenticated, async (req, res) => {
+    try {
+      const data = insertShipmentSchema.parse({
+        ...req.body,
+        userId: req.session.userId,
+      });
+      
+      const newShipment = await storage.insertShipment(data);
+      
+      await storage.addActivity({
+        type: "shipment_created",
+        description: `Shipment from ${newShipment.origin} to ${newShipment.destination} was created`,
+        entityId: newShipment.id,
+        entityType: "shipment",
+        userId: req.session.userId,
+      });
+      
+      // Create initial status update
+      await storage.addShipmentStatusUpdate({
+        shipmentId: newShipment.id,
+        status: "pending",
+        location: newShipment.origin,
+        notes: "Shipment created and pending processing",
+      });
+      
+      return res.status(201).json(newShipment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/shipments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const data = insertShipmentSchema.parse(req.body);
+      
+      const shipment = await storage.getShipmentById(shipmentId);
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Regular users can only update their own shipments and only if they're still pending
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff") {
+        if ((req.user as any).id !== shipment.userId) {
+          return res.status(403).json({ message: "Forbidden" });
+        }
+        
+        if (shipment.status !== "pending") {
+          return res.status(400).json({ message: "Cannot update shipment that is not in pending status" });
+        }
+      }
+      
+      const updatedShipment = await storage.updateShipment(shipmentId, data);
+      
+      await storage.addActivity({
+        type: "shipment_updated",
+        description: `Shipment #${shipment.trackingNumber} was updated`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: req.session.userId,
+      });
+      
+      return res.json(updatedShipment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/shipments/:id/items", isAuthenticated, async (req, res) => {
+    try {
+      // Only warehouse staff and admins can add items to shipments
+      if (!["admin", "warehouse_staff"].includes((req.user as any).role)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const shipmentId = parseInt(req.params.id);
+      
+      const shipment = await storage.getShipmentById(shipmentId);
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const data = insertShipmentItemSchema.parse({
+        ...req.body,
+        shipmentId,
+      });
+      
+      // Verify inventory item exists and has enough quantity
+      const inventoryItem = await storage.getInventoryItemById(data.inventoryItemId);
+      if (!inventoryItem) {
+        return res.status(404).json({ message: "Inventory item not found" });
+      }
+      
+      if (inventoryItem.quantity < data.quantity) {
+        return res.status(400).json({ message: "Not enough inventory available" });
+      }
+      
+      // Update inventory quantity
+      await storage.updateInventoryQuantity(
+        data.inventoryItemId,
+        inventoryItem.quantity - data.quantity
+      );
+      
+      // Add item to shipment
+      const newShipmentItem = await storage.addShipmentItem(data);
+      
+      await storage.addActivity({
+        type: "shipment_item_added",
+        description: `${data.quantity} ${inventoryItem.name}(s) added to shipment #${shipment.trackingNumber}`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: req.session.userId,
+      });
+      
+      return res.status(201).json(newShipmentItem);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/shipments/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      // Only warehouse staff, drivers, and admins can update shipment status
+      if (!["admin", "warehouse_staff", "driver"].includes((req.user as any).role)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const shipmentId = parseInt(req.params.id);
+      
+      const shipment = await storage.getShipmentById(shipmentId);
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const data = insertShipmentStatusUpdateSchema.parse({
+        ...req.body,
+        shipmentId,
+      });
+      
+      const newStatusUpdate = await storage.addShipmentStatusUpdate(data);
+      
+      // If shipment is delivered, update actual delivery date
+      if (data.status === "delivered") {
+        await storage.updateShipment(shipmentId, {
+          actualDelivery: new Date(),
+        });
+      }
+      
+      await storage.addActivity({
+        type: "shipment_status_updated",
+        description: `Shipment #${shipment.trackingNumber} status updated to ${data.status}`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: req.session.userId,
+      });
+      
+      return res.status(201).json(newStatusUpdate);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Activity routes
+  app.get("/api/activities", isAuthenticated, async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      const activities = await storage.getAllActivities(limit);
+      return res.json(activities);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Dashboard routes
+  app.get("/api/dashboard", isAuthenticated, async (req, res) => {
+    try {
+      // Regular users can only see their own dashboard
+      const userId = (req.user as any).role !== "admin" && (req.user as any).role !== "warehouse_staff"
+        ? (req.user as any).id
+        : undefined;
+      
+      const metrics = await storage.getDashboardMetrics(userId);
+      return res.json(metrics);
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  const httpServer = createServer(app);
+
+  return httpServer;
+}

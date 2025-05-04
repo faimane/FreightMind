@@ -1,0 +1,353 @@
+import { db } from "@db";
+import { 
+  users, User, InsertUser,
+  warehouses, Warehouse, InsertWarehouse,
+  inventoryItems, InventoryItem, InsertInventoryItem,
+  shipments, Shipment, InsertShipment,
+  shipmentItems, ShipmentItem, InsertShipmentItem,
+  shipmentStatusUpdates, ShipmentStatusUpdate, InsertShipmentStatusUpdate,
+  activities, Activity, InsertActivity
+} from "@shared/schema";
+import { eq, and, desc, sql, like, gte, lte, or, ne } from "drizzle-orm";
+import { generateTrackingNumber } from "../shared/utils";
+
+// User operations
+export const storage = {
+  // User operations
+  async getAllUsers(): Promise<User[]> {
+    return await db.query.users.findMany({
+      orderBy: [desc(users.createdAt)]
+    });
+  },
+
+  async getUserById(id: number): Promise<User | undefined> {
+    return await db.query.users.findFirst({
+      where: eq(users.id, id)
+    });
+  },
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return await db.query.users.findFirst({
+      where: eq(users.username, username)
+    });
+  },
+
+  async insertUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  },
+
+  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...userData, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  },
+
+  // Warehouse operations
+  async getAllWarehouses(): Promise<Warehouse[]> {
+    return await db.query.warehouses.findMany({
+      orderBy: [warehouses.name]
+    });
+  },
+
+  async getWarehouseById(id: number): Promise<Warehouse | undefined> {
+    return await db.query.warehouses.findFirst({
+      where: eq(warehouses.id, id)
+    });
+  },
+
+  async insertWarehouse(warehouse: InsertWarehouse): Promise<Warehouse> {
+    const [newWarehouse] = await db.insert(warehouses).values(warehouse).returning();
+    return newWarehouse;
+  },
+
+  async updateWarehouse(id: number, warehouseData: Partial<InsertWarehouse>): Promise<Warehouse | undefined> {
+    const [updatedWarehouse] = await db
+      .update(warehouses)
+      .set({ ...warehouseData, updatedAt: new Date() })
+      .where(eq(warehouses.id, id))
+      .returning();
+    return updatedWarehouse;
+  },
+
+  async updateWarehouseUsedSpace(id: number, usedSpace: number): Promise<void> {
+    await db
+      .update(warehouses)
+      .set({ usedSpace, updatedAt: new Date() })
+      .where(eq(warehouses.id, id));
+  },
+
+  // Inventory operations
+  async getAllInventoryItems(warehouseId?: number): Promise<InventoryItem[]> {
+    if (warehouseId) {
+      return await db.query.inventoryItems.findMany({
+        where: eq(inventoryItems.warehouseId, warehouseId),
+        orderBy: [inventoryItems.name]
+      });
+    }
+    
+    return await db.query.inventoryItems.findMany({
+      orderBy: [inventoryItems.name],
+      with: {
+        warehouse: true
+      }
+    });
+  },
+
+  async getInventoryItemById(id: number): Promise<InventoryItem | undefined> {
+    return await db.query.inventoryItems.findFirst({
+      where: eq(inventoryItems.id, id),
+      with: {
+        warehouse: true
+      }
+    });
+  },
+
+  async insertInventoryItem(item: InsertInventoryItem): Promise<InventoryItem> {
+    const [newItem] = await db.insert(inventoryItems).values(item).returning();
+    return newItem;
+  },
+
+  async updateInventoryItem(id: number, itemData: Partial<InsertInventoryItem>): Promise<InventoryItem | undefined> {
+    const [updatedItem] = await db
+      .update(inventoryItems)
+      .set({ ...itemData, updatedAt: new Date() })
+      .where(eq(inventoryItems.id, id))
+      .returning();
+    return updatedItem;
+  },
+
+  async updateInventoryQuantity(id: number, quantity: number): Promise<void> {
+    await db
+      .update(inventoryItems)
+      .set({ quantity, updatedAt: new Date() })
+      .where(eq(inventoryItems.id, id));
+  },
+
+  // Shipment operations
+  async getAllShipments(
+    filters?: {
+      status?: string;
+      userId?: number;
+      dateFrom?: Date;
+      dateTo?: Date;
+      query?: string;
+    },
+    page = 1, 
+    limit = 10
+  ): Promise<{ shipments: Shipment[]; total: number }> {
+    let whereClause = sql`1=1`;
+    
+    if (filters?.status && filters.status !== 'all') {
+      whereClause = sql`${whereClause} AND ${shipments.status} = ${filters.status}`;
+    }
+    
+    if (filters?.userId) {
+      whereClause = sql`${whereClause} AND ${shipments.userId} = ${filters.userId}`;
+    }
+    
+    if (filters?.dateFrom) {
+      whereClause = sql`${whereClause} AND ${shipments.createdAt} >= ${filters.dateFrom}`;
+    }
+    
+    if (filters?.dateTo) {
+      whereClause = sql`${whereClause} AND ${shipments.createdAt} <= ${filters.dateTo}`;
+    }
+    
+    if (filters?.query) {
+      const searchQuery = `%${filters.query}%`;
+      whereClause = sql`${whereClause} AND (
+        ${shipments.trackingNumber} LIKE ${searchQuery} OR
+        ${shipments.origin} LIKE ${searchQuery} OR
+        ${shipments.destination} LIKE ${searchQuery}
+      )`;
+    }
+    
+    const offset = (page - 1) * limit;
+    
+    const [totalResult] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(whereClause);
+    
+    const shipmentsResult = await db.query.shipments.findMany({
+      where: whereClause,
+      orderBy: [desc(shipments.createdAt)],
+      limit,
+      offset,
+      with: {
+        user: true,
+        originWarehouse: true,
+        destinationWarehouse: true,
+      }
+    });
+    
+    return {
+      shipments: shipmentsResult,
+      total: totalResult?.count || 0
+    };
+  },
+
+  async getShipmentById(id: number): Promise<Shipment | undefined> {
+    return await db.query.shipments.findFirst({
+      where: eq(shipments.id, id),
+      with: {
+        user: true,
+        originWarehouse: true,
+        destinationWarehouse: true,
+        shipmentItems: {
+          with: {
+            inventoryItem: true
+          }
+        },
+        statusUpdates: {
+          orderBy: [desc(shipmentStatusUpdates.createdAt)]
+        }
+      }
+    });
+  },
+
+  async getShipmentByTrackingNumber(trackingNumber: string): Promise<Shipment | undefined> {
+    return await db.query.shipments.findFirst({
+      where: eq(shipments.trackingNumber, trackingNumber),
+      with: {
+        user: true,
+        originWarehouse: true,
+        destinationWarehouse: true,
+        shipmentItems: {
+          with: {
+            inventoryItem: true
+          }
+        },
+        statusUpdates: {
+          orderBy: [desc(shipmentStatusUpdates.createdAt)]
+        }
+      }
+    });
+  },
+
+  async insertShipment(shipmentData: Omit<InsertShipment, 'trackingNumber'>): Promise<Shipment> {
+    const trackingNumber = generateTrackingNumber();
+    
+    const [newShipment] = await db.insert(shipments)
+      .values({ ...shipmentData, trackingNumber })
+      .returning();
+    
+    return newShipment;
+  },
+
+  async updateShipment(id: number, shipmentData: Partial<InsertShipment>): Promise<Shipment | undefined> {
+    const [updatedShipment] = await db
+      .update(shipments)
+      .set({ ...shipmentData, updatedAt: new Date() })
+      .where(eq(shipments.id, id))
+      .returning();
+    return updatedShipment;
+  },
+
+  async updateShipmentStatus(id: number, status: string): Promise<void> {
+    await db
+      .update(shipments)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(shipments.id, id));
+  },
+
+  // Shipment items operations
+  async addShipmentItem(shipmentItem: InsertShipmentItem): Promise<ShipmentItem> {
+    const [newShipmentItem] = await db.insert(shipmentItems).values(shipmentItem).returning();
+    return newShipmentItem;
+  },
+
+  async removeShipmentItem(id: number): Promise<void> {
+    await db.delete(shipmentItems).where(eq(shipmentItems.id, id));
+  },
+
+  // Shipment status update operations
+  async addShipmentStatusUpdate(statusUpdate: InsertShipmentStatusUpdate): Promise<ShipmentStatusUpdate> {
+    const [newStatusUpdate] = await db.insert(shipmentStatusUpdates).values(statusUpdate).returning();
+    
+    // Also update the shipment's main status
+    await db
+      .update(shipments)
+      .set({ status: statusUpdate.status, updatedAt: new Date() })
+      .where(eq(shipments.id, statusUpdate.shipmentId));
+    
+    return newStatusUpdate;
+  },
+
+  // Activity operations
+  async getAllActivities(limit = 10): Promise<Activity[]> {
+    return await db.query.activities.findMany({
+      orderBy: [desc(activities.createdAt)],
+      limit,
+      with: {
+        user: true
+      }
+    });
+  },
+
+  async addActivity(activity: InsertActivity): Promise<Activity> {
+    const [newActivity] = await db.insert(activities).values(activity).returning();
+    return newActivity;
+  },
+
+  // Dashboard operations
+  async getDashboardMetrics(userId?: number): Promise<any> {
+    let whereClause = userId ? eq(shipments.userId, userId) : undefined;
+    
+    // Active shipments (in transit)
+    const activeShipments = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(and(
+        eq(shipments.status, 'in_transit'),
+        whereClause || sql`1=1`
+      ));
+
+    // Pending deliveries
+    const pendingDeliveries = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(and(
+        eq(shipments.status, 'pending'),
+        whereClause || sql`1=1`
+      ));
+
+    // Warehouse usage
+    const warehousesData = await db.query.warehouses.findMany({
+      orderBy: [warehouses.name]
+    });
+    
+    let totalCapacity = 0;
+    let totalUsedSpace = 0;
+    
+    warehousesData.forEach(warehouse => {
+      totalCapacity += warehouse.capacity;
+      totalUsedSpace += warehouse.usedSpace;
+    });
+    
+    const warehouseUsage = totalCapacity > 0 
+      ? Math.round((totalUsedSpace / totalCapacity) * 100) 
+      : 0;
+
+    // Recent activities
+    const recentActivities = await db.query.activities.findMany({
+      orderBy: [desc(activities.createdAt)],
+      limit: 5,
+      with: {
+        user: true
+      }
+    });
+
+    return {
+      activeShipments: activeShipments[0]?.count || 0,
+      pendingDeliveries: pendingDeliveries[0]?.count || 0,
+      warehouseUsage,
+      warehousesData,
+      recentActivities
+    };
+  }
+};
