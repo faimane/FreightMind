@@ -386,8 +386,8 @@ export default function ShipmentForm({
               <FormItem>
                 <FormLabel>Origin Warehouse</FormLabel>
                 <Select 
-                  onValueChange={(value) => field.onChange(value === "" ? undefined : parseInt(value))} 
-                  defaultValue={field.value ? String(field.value) : ""}
+                  onValueChange={(value) => field.onChange(value === "none" ? undefined : parseInt(value))} 
+                  defaultValue={field.value ? String(field.value) : "none"}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -395,7 +395,7 @@ export default function ShipmentForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {warehouses.map((warehouse: any) => (
                       <SelectItem key={warehouse.id} value={String(warehouse.id)}>
                         {warehouse.name}
@@ -415,8 +415,8 @@ export default function ShipmentForm({
               <FormItem>
                 <FormLabel>Destination Warehouse</FormLabel>
                 <Select 
-                  onValueChange={(value) => field.onChange(value === "" ? undefined : parseInt(value))} 
-                  defaultValue={field.value ? String(field.value) : ""}
+                  onValueChange={(value) => field.onChange(value === "none" ? undefined : parseInt(value))} 
+                  defaultValue={field.value ? String(field.value) : "none"}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -424,7 +424,7 @@ export default function ShipmentForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {warehouses.map((warehouse: any) => (
                       <SelectItem key={warehouse.id} value={String(warehouse.id)}>
                         {warehouse.name}
