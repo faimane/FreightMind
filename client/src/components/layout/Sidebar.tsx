@@ -116,73 +116,66 @@ export default function Sidebar() {
           <div className="mt-4 px-3">
             <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Main Menu</p>
             
-            <Link href="/dashboard">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/dashboard" 
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/dashboard") ? "active" : "text-gray-700"
               }`}>
                 <HomeIcon className="h-5 w-5" />
                 <span>Dashboard</span>
-              </a>
             </Link>
             
-            <Link href="/shipments">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/shipments"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/shipments") ? "active" : "text-gray-700"
               }`}>
                 <PackageIcon className="h-5 w-5" />
                 <span>Shipments</span>
-              </a>
             </Link>
             
-            <Link href="/warehouse">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/warehouse"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/warehouse") ? "active" : "text-gray-700"
               }`}>
                 <WarehouseIcon className="h-5 w-5" />
                 <span>Warehouse</span>
-              </a>
             </Link>
             
-            <Link href="/inventory">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/inventory"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/inventory") ? "active" : "text-gray-700"
               }`}>
                 <InventoryIcon className="h-5 w-5" />
                 <span>Inventory</span>
-              </a>
             </Link>
             
-            <Link href="/analytics">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/analytics"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/analytics") ? "active" : "text-gray-700"
               }`}>
                 <AnalyticsIcon className="h-5 w-5" />
                 <span>Analytics</span>
-              </a>
             </Link>
             
             {user?.role === "admin" && (
               <>
                 <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 mt-6">Management</p>
                 
-                <Link href="/users">
-                  <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                <Link href="/users"
+                  className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                     isActive("/users") ? "active" : "text-gray-700"
                   }`}>
                     <UsersIcon className="h-5 w-5" />
                     <span>Users</span>
-                  </a>
                 </Link>
               </>
             )}
             
-            <Link href="/settings">
-              <a className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+            <Link href="/settings"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
                 isActive("/settings") ? "active" : "text-gray-700"
               }`}>
                 <SettingsIcon className="h-5 w-5" />
                 <span>Settings</span>
-              </a>
             </Link>
           </div>
         </div>
