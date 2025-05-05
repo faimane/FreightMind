@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { ShipmentMap } from "@/components/ui/map";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
+import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -40,7 +41,8 @@ import {
   FileText,
   Weight,
   Box,
-  Loader2
+  Loader2,
+  BrainCircuit
 } from "lucide-react";
 
 export default function ShipmentDetails() {
@@ -358,9 +360,15 @@ export default function ShipmentDetails() {
           <Card>
             <Tabs defaultValue="details">
               <CardHeader className="pb-0">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="details">Shipment Details</TabsTrigger>
                   <TabsTrigger value="history">Status History</TabsTrigger>
+                  <TabsTrigger value="analysis">
+                    <div className="flex items-center">
+                      <BrainCircuit className="mr-2 h-4 w-4" />
+                      <span>AI Analysis</span>
+                    </div>
+                  </TabsTrigger>
                 </TabsList>
               </CardHeader>
               <CardContent className="pt-6">
@@ -557,6 +565,10 @@ export default function ShipmentDetails() {
                       </div>
                     )}
                   </div>
+                </TabsContent>
+                
+                <TabsContent value="analysis">
+                  <ShipmentAnalysis shipmentId={parseInt(id as string)} />
                 </TabsContent>
               </CardContent>
             </Tabs>
