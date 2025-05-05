@@ -141,23 +141,42 @@ export default function ShippingRecommendations() {
     queryKey: ['/api/shipments'],
   });
   
-  // Process shipment history when data changes
+  // Create sample shipment history data for demonstration
   useEffect(() => {
-    if (userShipments?.shipments?.length > 0) {
-      // Transform shipment data into history format
-      const history = userShipments.shipments.slice(0, 5).map((shipment: any) => ({
-        id: shipment.id.toString(),
-        date: new Date(shipment.createdAt).toLocaleDateString(),
-        origin: shipment.origin,
-        destination: shipment.destination,
-        cost: Math.floor(Math.random() * 60) + 40, // Example cost (not stored in DB)
-        deliveryTime: Math.floor(Math.random() * 5) + 1, // Example delivery time
-        issues: shipment.status === 'delayed' ? ['Delivery delay'] : 
-                shipment.status === 'damaged' ? ['Package damage'] : []
-      }));
-      setShipmentHistory(history);
-    }
-  }, [userShipments]);
+    // This is for demonstration - normally we would use real data from the API
+    // In a production app, this would be replaced with actual shipment data
+    const demoHistory: ShipmentHistory[] = [
+      {
+        id: "1",
+        date: "4/28/2025",
+        origin: "New York, NY",
+        destination: "Boston, MA",
+        cost: 78.50,
+        deliveryTime: 2,
+        issues: []
+      },
+      {
+        id: "2",
+        date: "4/15/2025",
+        origin: "Chicago, IL",
+        destination: "Detroit, MI",
+        cost: 65.25,
+        deliveryTime: 1,
+        issues: []
+      },
+      {
+        id: "3",
+        date: "4/5/2025",
+        origin: "Los Angeles, CA",
+        destination: "San Francisco, CA",
+        cost: 89.99,
+        deliveryTime: 3,
+        issues: ['Delivery delay']
+      }
+    ];
+    
+    setShipmentHistory(demoHistory);
+  }, []);
   
   const form = useForm<RecommendationFormValues>({
     resolver: zodResolver(recommendationFormSchema),
