@@ -762,5 +762,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
 
+  // AI Shipping Recommendations
+  app.post("/api/shipping/recommendations", isAuthenticated, async (req, res) => {
+    try {
+      const recommendationSchema = z.object({
+        origin: z.string().min(2, { message: 'Origin location is required' }),
+        destination: z.string().min(2, { message: 'Destination location is required' }),
+        weight: z.coerce.number().min(0.1, { message: 'Weight must be greater than 0' }),
+        dimensions: z.string().optional(),
+        shipmentType: z.string().min(1, { message: 'Shipment type is required' }),
+      });
+
+      const data = recommendationSchema.parse(req.body);
+      
+      // Get previous shipments for the user
+      const { shipments } = await storage.getAllShipments({ 
+        userId: (req.user as any).id 
+      });
+      
+      // Format previous shipments data
+      const prevShipments = shipments.slice(0, 5).map(s => ({
+        origin: s.origin,
+        destination: s.destination,
+        cost: Math.random() * 100 + 50, // Mock cost since we don't track it
+        deliveryTime: Math.floor(Math.random() * 7) + 1, // Mock delivery time
+      }));
+      
+      const recommendations = await getShippingRecommendations({
+        ...data,
+        prevShipments
+      });
+      
+      await storage.addActivity({
+        type: "recommendation_requested",
+        description: `AI shipping recommendations for ${data.origin} to ${data.destination}`,
+        entityId: (req.user as any).id,
+        entityType: "user",
+        userId: (req.user as any).id,
+      });
+      
+      return res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      return res.status(500).json({ message: "Failed to generate recommendations" });
+    }
+  });
+
+  // AI Shipment Analysis
+  app.get("/api/shipments/:id/analysis", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const shipment = await storage.getShipmentById(shipmentId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Regular users can only analyze their own shipments
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff" && 
+          (req.user as any).id !== shipment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const analysis = await getShipmentAnalysis(shipmentId, shipment);
+      
+      await storage.addActivity({
+        type: "shipment_analyzed",
+        description: `AI analysis for shipment #${shipment.trackingNumber}`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: (req.user as any).id,
+      });
+      
+      return res.json(analysis);
+    } catch (error) {
+      console.error("Error analyzing shipment:", error);
+      return res.status(500).json({ message: "Failed to analyze shipment" });
+    }
+  });
+
   return httpServer;
 }
