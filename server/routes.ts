@@ -760,6 +760,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Internal server error" });
     }
   });
+  
+  // AI Warehouse Optimization
+  app.post("/api/warehouses/optimize", isAuthenticated, async (req, res) => {
+    try {
+      const warehouseData = req.body;
+      
+      if (!warehouseData || !warehouseData.id || !warehouseData.name) {
+        return res.status(400).json({ message: "Invalid warehouse data" });
+      }
+      
+      // Check if user has permission
+      if ((req.user as any).role !== "admin" && (req.user as any).role !== "warehouse_staff") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      // Get the warehouse optimization recommendations
+      const optimizationResults = await getWarehouseOptimization(warehouseData);
+      
+      // Log the activity
+      await storage.addActivity({
+        type: "warehouse_optimization",
+        description: `Optimization analysis performed for warehouse ${warehouseData.name}`,
+        entityId: warehouseData.id,
+        entityType: "warehouse",
+        userId: (req.user as any).id,
+      });
+      
+      return res.json(optimizationResults);
+    } catch (error) {
+      console.error("Error generating warehouse optimization:", error);
+      return res.status(500).json({ message: "Failed to generate optimization recommendations" });
+    }
+  });
 
   // AI Shipping Recommendations routes
   app.post("/api/shipping-recommendations", isAuthenticated, async (req, res) => {
