@@ -409,13 +409,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Update warehouse used space
       const item = await storage.getInventoryItemById(newItem.id);
-      if (item && item.warehouse) {
-        // Simple calculation: assume each item takes 1 cubic meter multiplied by quantity
-        const spacePerItem = 1; // cubic meters
-        const additionalSpace = spacePerItem * newItem.quantity;
+      if (item) {
+        // Get the warehouse data
+        const warehouse = await storage.getWarehouseById(item.warehouseId);
         
-        const newUsedSpace = item.warehouse.usedSpace + additionalSpace;
-        await storage.updateWarehouseUsedSpace(item.warehouse.id, newUsedSpace);
+        if (warehouse) {
+          // Simple calculation: assume each item takes 1 cubic meter multiplied by quantity
+          const spacePerItem = 1; // cubic meters
+          const additionalSpace = spacePerItem * newItem.quantity;
+          
+          const newUsedSpace = warehouse.usedSpace + additionalSpace;
+          await storage.updateWarehouseUsedSpace(warehouse.id, newUsedSpace);
+        }
       }
       
       await storage.addActivity({
@@ -454,14 +459,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedItem = await storage.updateInventoryItem(itemId, data);
       
       // Update warehouse used space if quantity changed
-      if (updatedItem && updatedItem.quantity !== oldQuantity && item.warehouse) {
-        // Simple calculation: assume each item takes 1 cubic meter
-        const spacePerItem = 1; // cubic meters
-        const quantityDifference = updatedItem.quantity - oldQuantity;
-        const spaceDifference = spacePerItem * quantityDifference;
+      if (updatedItem && updatedItem.quantity !== oldQuantity) {
+        // Get the warehouse data
+        const warehouse = await storage.getWarehouseById(item.warehouseId);
         
-        const newUsedSpace = Math.max(0, item.warehouse.usedSpace + spaceDifference);
-        await storage.updateWarehouseUsedSpace(item.warehouse.id, newUsedSpace);
+        if (warehouse) {
+          // Simple calculation: assume each item takes 1 cubic meter
+          const spacePerItem = 1; // cubic meters
+          const quantityDifference = updatedItem.quantity - oldQuantity;
+          const spaceDifference = spacePerItem * quantityDifference;
+          
+          const newUsedSpace = Math.max(0, warehouse.usedSpace + spaceDifference);
+          await storage.updateWarehouseUsedSpace(warehouse.id, newUsedSpace);
+        }
       }
       
       await storage.addActivity({
@@ -487,7 +497,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const page = req.query.page ? parseInt(req.query.page as string) : 1;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
       
-      const filters = {
+      const filters: {
+        status?: string;
+        query?: string;
+        dateFrom?: Date;
+        dateTo?: Date;
+        userId?: number;
+      } = {
         status: req.query.status as string | undefined,
         query: req.query.query as string | undefined,
         dateFrom: req.query.dateFrom ? new Date(req.query.dateFrom as string) : undefined,
@@ -723,7 +739,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // If shipment is delivered, update actual delivery date
       if (data.status === "delivered") {
         await storage.updateShipment(shipmentId, {
-          actualDelivery: new Date(),
+          actualDelivery: new Date().toISOString(),
         });
       }
       
