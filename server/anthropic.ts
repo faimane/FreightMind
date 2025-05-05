@@ -66,6 +66,13 @@ ${ship.issues ? `- Issues: ${ship.issues.join(', ')}` : '- No issues reported'}
 `).join('')}
 ` : 'No previous shipping history available.'}
 
+Additional factors to consider:
+1. Current weather conditions and seasonal patterns between origin and destination
+2. Traffic patterns and known road construction or closures
+3. Geographic features that might impact route selection (mountains, bodies of water, etc.)
+4. Customs and border crossing requirements if international
+5. Urban density and delivery complexity in major cities
+
 Based on this information, please provide shipping recommendations in the following JSON format:
 {
   "recommendedShipmentType": string, // e.g., "express", "standard", "priority"
@@ -159,6 +166,15 @@ ${shipmentDetails.items ? `
 Items:
 ${shipmentDetails.items.map((item: any) => `- ${item.quantity}x ${item.name} (${item.weight} kg)`).join('\n')}
 ` : 'No item details available.'}
+
+Important environmental and route factors to consider:
+1. Current and forecasted weather conditions along the route
+2. Seasonal weather patterns that could affect transportation
+3. Road conditions and known construction zones
+4. Urban congestion patterns in major cities along the route
+5. Geographic challenges like mountain passes, bridges, or ferries
+6. Cross-border requirements if applicable
+7. Historical performance on similar routes
 
 Please provide an analysis with the following JSON structure:
 {

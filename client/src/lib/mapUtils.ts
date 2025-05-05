@@ -1,5 +1,5 @@
 // Map coordinates for the sample locations
-type Coordinate = {
+export type Coordinate = {
   lat: number;
   lng: number;
   name: string;
@@ -50,22 +50,24 @@ export function getCoordinates(city: string): Coordinate {
   };
 }
 
-// Calculate a path between two coordinates
-export function calculatePath(from: Coordinate, to: Coordinate): { angle: number, width: string } {
-  // Simple calculation of angle between two points
-  const dx = to.lng - from.lng;
-  const dy = to.lat - from.lat;
-  const distance = Math.sqrt(dx * dx + dy * dy);
-  
-  // Calculate rotation angle in degrees
-  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
-  
-  // Calculate width as percentage of container
-  // We multiply by a factor to get a reasonable length
-  const widthPercentage = distance * 5;
-  
-  return {
-    angle,
-    width: `${widthPercentage}%`
-  };
+// Get a shipment route for Google Maps
+export function getShipmentRoute(
+  origin: string,
+  destination: string
+): { origin: Coordinate | null; destination: Coordinate | null } {
+  try {
+    const originCoords = getCoordinates(origin);
+    const destinationCoords = getCoordinates(destination);
+    
+    return {
+      origin: originCoords,
+      destination: destinationCoords
+    };
+  } catch (error) {
+    console.error("Error getting shipment route:", error);
+    return {
+      origin: null,
+      destination: null
+    };
+  }
 }
