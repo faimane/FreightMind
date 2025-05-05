@@ -11,6 +11,7 @@ import Warehouse from "@/pages/warehouse";
 import Inventory from "@/pages/inventory";
 import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
+import DocumentScanner from "@/pages/document-scanner";
 import Login from "@/pages/login";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
@@ -38,6 +39,7 @@ function Router() {
         <Route path="/inventory" component={Inventory} />
         <Route path="/analytics" component={Analytics} />
         <Route path="/settings" component={Settings} />
+        <Route path="/document-scanner" component={DocumentScanner} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
