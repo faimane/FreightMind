@@ -167,6 +167,14 @@ export default function Sidebar() {
                 <span>Document Scanner</span>
             </Link>
             
+            <Link href="/shipping-recommendations"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                isActive("/shipping-recommendations") ? "active" : "text-gray-700"
+              }`}>
+                <SearchIcon className="h-5 w-5" />
+                <span>AI Recommendations</span>
+            </Link>
+            
             {user?.role === "admin" && (
               <>
                 <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 mt-6">Management</p>

@@ -1,14 +1,71 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, TrendingUp, ShieldAlert, PackageCheck, BarChart4, BadgeDollarSign, Clock } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  TruckIcon,
+  BrainCircuit,
+  PackageOpen,
+  Sparkles,
+  Truck,
+  BarChart4,
+  MapPin,
+  Clock,
+  DollarSign,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Scale
+} from 'lucide-react';
+
+const recommendationFormSchema = z.object({
+  origin: z.string().min(2, { message: 'Origin location is required' }),
+  destination: z.string().min(2, { message: 'Destination location is required' }),
+  weight: z.coerce.number().min(0.1, { message: 'Weight must be greater than 0' }),
+  dimensions: z.string().optional(),
+  shipmentType: z.string().min(1, { message: 'Please select a shipment type' }),
+});
+
+type RecommendationFormValues = z.infer<typeof recommendationFormSchema>;
 
 interface ShippingRecommendation {
   recommendedShipmentType: string;
@@ -28,289 +85,386 @@ interface ShippingRecommendation {
 }
 
 export default function ShippingRecommendations() {
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
-  const [weight, setWeight] = useState('');
-  const [dimensions, setDimensions] = useState('');
-  const [shipmentType, setShipmentType] = useState('standard');
-  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  const [recommendation, setRecommendation] = useState<ShippingRecommendation | null>(null);
   
-  const { mutate, data, isPending } = useMutation<ShippingRecommendation>({
-    mutationFn: async () => {
-      if (!origin || !destination || !weight || !shipmentType) {
-        setError('Please fill out all required fields');
-        throw new Error('Missing required fields');
-      }
-      
-      setError(null);
-      const response = await apiRequest('POST', '/api/shipping-recommendations', {
-        origin,
-        destination,
-        weight,
-        dimensions,
-        shipmentType,
-      });
-      
-      return response.json();
+  const form = useForm<RecommendationFormValues>({
+    resolver: zodResolver(recommendationFormSchema),
+    defaultValues: {
+      origin: '',
+      destination: '',
+      weight: 1,
+      dimensions: '',
+      shipmentType: 'standard',
     },
   });
-  
-  const handleGetRecommendations = () => {
-    mutate();
+
+  const recommendationMutation = useMutation({
+    mutationFn: async (data: RecommendationFormValues) => {
+      const response = await apiRequest('POST', '/api/shipping/recommendations', data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setRecommendation(data);
+      toast({
+        title: 'Recommendations generated',
+        description: 'AI-powered shipping recommendations are ready.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Failed to generate recommendations',
+        description: error instanceof Error ? error.message : 'Please try again',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const onSubmit = (data: RecommendationFormValues) => {
+    recommendationMutation.mutate(data);
   };
-  
-  const formatShipmentType = (type: string) => {
-    switch (type.toLowerCase()) {
-      case 'standard':
-        return 'Standard';
-      case 'express':
-        return 'Express';
-      case 'priority':
-        return 'Priority';
-      case 'economy':
-        return 'Economy';
-      case 'next_day':
-      case 'nextday':
-      case 'next-day':
-        return 'Next Day';
-      case 'two_day':
-      case 'twoday':
-      case 'two-day':
-        return 'Two-Day';
-      default:
-        return type.charAt(0).toUpperCase() + type.slice(1);
-    }
-  };
-  
+
   const getConfidenceColor = (score: number) => {
-    if (score >= 0.8) return 'bg-green-500';
-    if (score >= 0.6) return 'bg-yellow-500';
-    return 'bg-red-500';
+    if (score >= 0.8) return 'bg-green-50 text-green-700 border-green-200';
+    if (score >= 0.6) return 'bg-blue-50 text-blue-700 border-blue-200';
+    if (score >= 0.4) return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+    return 'bg-red-50 text-red-700 border-red-200';
   };
-  
+
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <TrendingUp className="mr-2 h-5 w-5 text-primary" />
-            Personalized Shipping Recommendations
-          </CardTitle>
-          <CardDescription>
-            Get AI-powered recommendations based on your shipping details and history
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 mb-6 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="origin">Origin Location <span className="text-red-500">*</span></Label>
-              <Input
-                id="origin"
-                placeholder="City, State or Country"
-                value={origin}
-                onChange={(e) => setOrigin(e.target.value)}
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="destination">Destination <span className="text-red-500">*</span></Label>
-              <Input
-                id="destination"
-                placeholder="City, State or Country"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="weight">Package Weight (kg) <span className="text-red-500">*</span></Label>
-              <Input
-                id="weight"
-                type="number"
-                min="0.1"
-                step="0.1"
-                placeholder="Enter weight in kg"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="dimensions">Package Dimensions (L×W×H cm)</Label>
-              <Input
-                id="dimensions"
-                placeholder="e.g. 30×20×15"
-                value={dimensions}
-                onChange={(e) => setDimensions(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">Optional, but helps with accurate recommendations</p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="shipmentType">Shipment Type <span className="text-red-500">*</span></Label>
-              <Select value={shipmentType} onValueChange={setShipmentType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select shipment type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="standard">Standard</SelectItem>
-                  <SelectItem value="express">Express</SelectItem>
-                  <SelectItem value="priority">Priority</SelectItem>
-                  <SelectItem value="economy">Economy</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="flex items-end">
-              <Button
-                onClick={handleGetRecommendations}
-                disabled={isPending || !origin || !destination || !weight || !shipmentType}
-                className="w-full"
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  'Get Recommendations'
-                )}
-              </Button>
-            </div>
-          </div>
-          
-          {error && (
-            <Alert variant="destructive" className="mt-4">
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-        </CardContent>
-      </Card>
-      
-      {data && (
+    <div className="space-y-8">
+      <div className="flex items-center space-x-2">
+        <BrainCircuit className="h-6 w-6 text-primary" />
+        <h1 className="text-2xl font-bold tracking-tight">AI Shipping Recommendations</h1>
+      </div>
+      <p className="text-muted-foreground">
+        Get personalized shipping recommendations powered by AI. Enter your shipment details to receive
+        optimized routes, packaging suggestions, cost estimates, and risk assessments.
+      </p>
+
+      <div className="grid md:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
-            <CardTitle>Your Personalized Shipping Recommendations</CardTitle>
+            <CardTitle>Shipment Details</CardTitle>
             <CardDescription>
-              Based on your shipping details and AI analysis
+              Enter information about your shipment to get personalized recommendations
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-lg font-semibold flex items-center">
-                    <PackageCheck className="mr-2 h-5 w-5 text-green-500" />
-                    Recommended Service
-                  </h3>
-                  <p className="text-2xl font-bold text-primary">
-                    {formatShipmentType(data.recommendedShipmentType)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Optimized for your shipment needs
-                  </p>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="origin"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Origin Location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="City, State" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Enter the pickup location
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="destination"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Destination</FormLabel>
+                        <FormControl>
+                          <Input placeholder="City, State" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Enter the delivery location
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-                
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium flex items-center">
-                    <BadgeDollarSign className="mr-2 h-4 w-4 text-blue-500" />
-                    Estimated Cost
-                  </h4>
-                  <p className="text-lg font-semibold">
-                    ${data.estimatedCost.min.toFixed(2)} - ${data.estimatedCost.max.toFixed(2)}
-                  </p>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="weight"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Weight (kg)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0.1"
+                            {...field}
+                            onChange={(e) => {
+                              const value = e.target.value === "" ? "0.1" : e.target.value;
+                              field.onChange(parseFloat(value));
+                            }}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Total weight in kilograms
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="dimensions"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Dimensions (cm, optional)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Length,Width,Height" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Format: length,width,height
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-                
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium flex items-center">
-                    <Clock className="mr-2 h-4 w-4 text-amber-500" />
-                    Estimated Delivery Time
-                  </h4>
-                  <p className="text-lg font-semibold">
-                    {data.estimatedDeliveryDays.min === data.estimatedDeliveryDays.max 
-                      ? `${data.estimatedDeliveryDays.min} days` 
-                      : `${data.estimatedDeliveryDays.min}-${data.estimatedDeliveryDays.max} days`}
-                  </p>
+
+                <FormField
+                  control={form.control}
+                  name="shipmentType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Shipment Type</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a shipment type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="standard">Standard</SelectItem>
+                          <SelectItem value="express">Express</SelectItem>
+                          <SelectItem value="priority">Priority</SelectItem>
+                          <SelectItem value="economy">Economy</SelectItem>
+                          <SelectItem value="overnight">Overnight</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Choose your preferred shipping method
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="pt-4">
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={recommendationMutation.isPending}
+                  >
+                    {recommendationMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Generating Recommendations...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Get AI Recommendations
+                      </>
+                    )}
+                  </Button>
                 </div>
-                
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium flex items-center">
-                    <BarChart4 className="mr-2 h-4 w-4 text-purple-500" />
-                    Confidence Score
-                  </h4>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span>{(data.confidenceScore * 100).toFixed(0)}%</span>
-                      <span>
-                        {data.confidenceScore >= 0.8 ? 'High' : 
-                         data.confidenceScore >= 0.6 ? 'Medium' : 'Low'}
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+
+        {recommendationMutation.isPending ? (
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-3/4 mb-2" />
+              <Skeleton className="h-4 w-full mb-1" />
+              <Skeleton className="h-4 w-2/3" />
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            </CardContent>
+          </Card>
+        ) : recommendation ? (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <TruckIcon className="h-5 w-5 mr-2 text-primary" />
+                  Shipping Recommendations
+                </CardTitle>
+                <Badge
+                  variant="outline"
+                  className={`${getConfidenceColor(recommendation.confidenceScore)}`}
+                >
+                  Confidence: {Math.round(recommendation.confidenceScore * 100)}%
+                </Badge>
+              </div>
+              <CardDescription>
+                Personalized recommendations for your shipment based on AI analysis
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <Tabs defaultValue="summary">
+                <TabsList className="grid w-full grid-cols-4">
+                  <TabsTrigger value="summary">Summary</TabsTrigger>
+                  <TabsTrigger value="packaging">Packaging</TabsTrigger>
+                  <TabsTrigger value="route">Route</TabsTrigger>
+                  <TabsTrigger value="risks">Risks</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="summary" className="pt-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-muted/40 p-3 rounded-md flex flex-col">
+                      <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
+                        <Truck className="h-4 w-4 mr-1 text-primary" />
+                        Recommended Type
+                      </div>
+                      <span className="text-lg font-semibold">
+                        {recommendation.recommendedShipmentType.charAt(0).toUpperCase() + 
+                         recommendation.recommendedShipmentType.slice(1)}
                       </span>
                     </div>
-                    <Progress 
-                      value={data.confidenceScore * 100} 
-                      className={`h-2 ${getConfidenceColor(data.confidenceScore)}`} 
-                    />
+                    <div className="bg-muted/40 p-3 rounded-md flex flex-col">
+                      <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
+                        <DollarSign className="h-4 w-4 mr-1 text-green-600" />
+                        Estimated Cost
+                      </div>
+                      <span className="text-lg font-semibold">
+                        ${recommendation.estimatedCost.min.toFixed(2)} - ${recommendation.estimatedCost.max.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="bg-muted/40 p-3 rounded-md flex flex-col">
+                      <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
+                        <Clock className="h-4 w-4 mr-1 text-blue-600" />
+                        Delivery Time
+                      </div>
+                      <span className="text-lg font-semibold">
+                        {recommendation.estimatedDeliveryDays.min} - {recommendation.estimatedDeliveryDays.max} days
+                      </span>
+                    </div>
+                    <div className="bg-muted/40 p-3 rounded-md flex flex-col">
+                      <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
+                        <BarChart4 className="h-4 w-4 mr-1 text-purple-600" />
+                        Cost Savings
+                      </div>
+                      <span className="text-lg font-semibold">
+                        {recommendation.costSavingTips.length} tip{recommendation.costSavingTips.length !== 1 ? 's' : ''}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    Optimization Insights
+
+                  <div>
+                    <h3 className="text-md font-medium mb-2">Cost Saving Tips</h3>
+                    <ul className="space-y-1">
+                      {recommendation.costSavingTips.map((tip, i) => (
+                        <li key={i} className="text-sm flex items-start">
+                          <CheckCircle2 className="h-4 w-4 mr-2 text-green-600 mt-0.5 flex-shrink-0" />
+                          {tip}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="packaging" className="pt-4 space-y-4">
+                  <h3 className="text-md font-medium flex items-center">
+                    <PackageOpen className="h-4 w-4 mr-2 text-primary" />
+                    Packaging Recommendations
                   </h3>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <h4 className="text-sm font-medium">Packaging Tips</h4>
-                      <ul className="mt-1 list-disc list-inside text-sm">
-                        {data.packagingTips.map((tip, i) => (
-                          <li key={i}>{tip}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    
-                    <div>
-                      <h4 className="text-sm font-medium">Route Optimizations</h4>
-                      <ul className="mt-1 list-disc list-inside text-sm">
-                        {data.routeOptimizations.map((tip, i) => (
-                          <li key={i}>{tip}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    
-                    <div>
-                      <h4 className="text-sm font-medium">Cost Saving Tips</h4>
-                      <ul className="mt-1 list-disc list-inside text-sm">
-                        {data.costSavingTips.map((tip, i) => (
-                          <li key={i}>{tip}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    
-                    <div>
-                      <h4 className="text-sm font-medium flex items-center">
-                        <ShieldAlert className="mr-2 h-4 w-4 text-red-500" />
-                        Potential Risks
-                      </h4>
-                      <ul className="mt-1 list-disc list-inside text-sm">
-                        {data.risksToMitigate.map((risk, i) => (
-                          <li key={i}>{risk}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
+                  <Separator />
+                  <ul className="space-y-3 pt-1">
+                    {recommendation.packagingTips.map((tip, i) => (
+                      <li key={i} className="text-sm flex items-start">
+                        <div className="flex items-center justify-center bg-primary/10 text-primary h-6 w-6 rounded-full mr-3 mt-0.5 flex-shrink-0">
+                          {i+1}
+                        </div>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </TabsContent>
+
+                <TabsContent value="route" className="pt-4 space-y-4">
+                  <h3 className="text-md font-medium flex items-center">
+                    <MapPin className="h-4 w-4 mr-2 text-blue-600" />
+                    Route Optimizations
+                  </h3>
+                  <Separator />
+                  <ul className="space-y-3 pt-1">
+                    {recommendation.routeOptimizations.map((optimization, i) => (
+                      <li key={i} className="text-sm flex items-start">
+                        <div className="flex items-center justify-center bg-blue-100 text-blue-700 h-6 w-6 rounded-full mr-3 mt-0.5 flex-shrink-0">
+                          {i+1}
+                        </div>
+                        <span>{optimization}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </TabsContent>
+
+                <TabsContent value="risks" className="pt-4 space-y-4">
+                  <h3 className="text-md font-medium flex items-center">
+                    <AlertCircle className="h-4 w-4 mr-2 text-amber-600" />
+                    Potential Risks & Mitigations
+                  </h3>
+                  <Separator />
+                  <ul className="space-y-3 pt-1">
+                    {recommendation.risksToMitigate.map((risk, i) => (
+                      <li key={i} className="text-sm flex items-start">
+                        <div className="flex items-center justify-center bg-amber-100 text-amber-700 h-6 w-6 rounded-full mr-3 mt-0.5 flex-shrink-0">
+                          <AlertCircle className="h-4 w-4" />
+                        </div>
+                        <span>{risk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+            <CardFooter className="border-t pt-4 text-xs text-muted-foreground">
+              <div>
+                These recommendations are AI-generated based on your input and historical shipping data. 
+                Actual costs and delivery times may vary based on carrier availability and other factors.
               </div>
-            </div>
-          </CardContent>
-          <CardFooter className="bg-muted/50 p-4 text-xs text-muted-foreground">
-            These recommendations are generated using AI analysis based on the provided shipping details and historical patterns.
-            Actual costs and delivery times may vary based on carrier-specific factors.
-          </CardFooter>
-        </Card>
-      )}
+            </CardFooter>
+          </Card>
+        ) : (
+          <Card className="flex items-center justify-center h-full">
+            <CardContent className="py-16 text-center">
+              <div className="mx-auto w-16 h-16 mb-6 flex items-center justify-center bg-primary/10 rounded-full text-primary">
+                <TruckIcon className="h-8 w-8" />
+              </div>
+              <h3 className="text-lg font-medium mb-2">No Recommendations Yet</h3>
+              <p className="text-muted-foreground">
+                Fill out the form to receive AI-powered shipping recommendations
+                tailored to your specific needs.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
