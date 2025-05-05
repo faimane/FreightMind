@@ -2,8 +2,36 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    let errorMessage = res.statusText;
+    let errorDetails = {};
+    
+    try {
+      // Try to parse the response as JSON
+      const errorResponse = await res.text();
+      if (errorResponse) {
+        try {
+          const parsedError = JSON.parse(errorResponse);
+          errorDetails = parsedError;
+          
+          // Use the message from the response if available
+          if (parsedError.message) {
+            errorMessage = parsedError.message;
+          } else if (parsedError.error) {
+            errorMessage = parsedError.error;
+          }
+        } catch (e) {
+          // If JSON parsing fails, use the raw text
+          errorMessage = errorResponse;
+        }
+      }
+    } catch (e) {
+      console.error("Error parsing error response:", e);
+    }
+    
+    const error = new Error(`${res.status}: ${errorMessage}`);
+    (error as any).status = res.status;
+    (error as any).details = errorDetails;
+    throw error;
   }
 }
 
@@ -29,16 +57,43 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey[0] as string, {
-      credentials: "include",
-    });
+    try {
+      const url = queryKey[0] as string;
+      console.log(`Fetching data from: ${url}`);
+      
+      const res = await fetch(url, {
+        credentials: "include",
+        headers: {
+          "Accept": "application/json",
+          "Cache-Control": "no-cache"
+        },
+      });
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      // Handle unauthorized accesses
+      if (res.status === 401) {
+        console.log(`401 Unauthorized for ${url}`);
+        if (unauthorizedBehavior === "returnNull") {
+          return null;
+        }
+        // Otherwise, let the error handling process continue
+      }
+      
+      // Handle other errors
+      await throwIfResNotOk(res);
+      
+      // Parse the response as JSON
+      try {
+        const data = await res.json();
+        return data;
+      } catch (jsonError) {
+        console.error(`Error parsing JSON response from ${url}:`, jsonError);
+        throw new Error(`Failed to parse response from ${url} as JSON`);
+      }
+    } catch (error) {
+      // Log the error with query details for easier debugging
+      console.error(`Query error for ${JSON.stringify(queryKey)}:`, error);
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({
