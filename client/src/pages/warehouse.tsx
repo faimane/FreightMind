@@ -13,6 +13,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
 import {
   Form,
@@ -29,12 +30,33 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, WarehouseIcon, Loader2 } from "lucide-react";
+import { 
+  Plus, 
+  WarehouseIcon, 
+  Loader2, 
+  Trash,
+  BarChart,
+  ChevronRight,
+  BrainCircuit,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Form schema for creating/editing warehouses
 const warehouseFormSchema = z.object({
@@ -47,6 +69,11 @@ type WarehouseFormValues = z.infer<typeof warehouseFormSchema>;
 
 export default function Warehouse() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [selectedWarehouse, setSelectedWarehouse] = useState<any>(null);
+  const [optimizationDialogOpen, setOptimizationDialogOpen] = useState(false);
+  const [optimizationLoading, setOptimizationLoading] = useState(false);
+  const [optimizationResults, setOptimizationResults] = useState<any>(null);
+  
   const { toast } = useToast();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -89,6 +116,74 @@ export default function Warehouse() {
       });
     },
   });
+  
+  // Delete warehouse mutation
+  const deleteWarehouse = useMutation({
+    mutationFn: async (warehouseId: number) => {
+      return await apiRequest("DELETE", `/api/warehouses/${warehouseId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Warehouse deleted",
+        description: "The warehouse has been deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/warehouses'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to delete warehouse",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Get warehouse optimization
+  const getWarehouseOptimization = async (warehouse: any) => {
+    setOptimizationLoading(true);
+    setOptimizationResults(null);
+    
+    try {
+      // Prepare warehouse data with inventory items
+      const warehouseData = {
+        id: warehouse.id,
+        name: warehouse.name,
+        location: warehouse.location,
+        capacity: warehouse.capacity,
+        usedSpace: warehouse.usedSpace,
+        description: warehouse.description || undefined,
+        inventory: [] // In a real implementation, we would fetch inventory items for this warehouse
+      };
+      
+      // Fetch inventory items for this warehouse
+      const inventoryResponse = await apiRequest("GET", `/api/inventory?warehouseId=${warehouse.id}`);
+      const inventoryItems = await inventoryResponse.json();
+      
+      // Update warehouse data with inventory items
+      warehouseData.inventory = inventoryItems.map((item: any) => ({
+        name: item.name,
+        quantity: item.quantity,
+        category: item.category || undefined,
+        dimensions: item.dimensions || undefined
+      }));
+      
+      // Call the warehouse optimization API
+      const response = await apiRequest("POST", "/api/warehouses/optimize", warehouseData);
+      const results = await response.json();
+      
+      setOptimizationResults(results);
+      setOptimizationDialogOpen(true);
+    } catch (error) {
+      toast({
+        title: "Optimization failed",
+        description: error instanceof Error ? error.message : "Failed to generate optimization recommendations",
+        variant: "destructive",
+      });
+    } finally {
+      setOptimizationLoading(false);
+    }
+  };
   
   // Handle form submission
   const onSubmit = (data: WarehouseFormValues) => {
@@ -274,10 +369,70 @@ export default function Warehouse() {
                           <Button variant="outline" className="w-full">
                             View Inventory
                           </Button>
-                          <Button variant="outline" className="w-full">
-                            Manage Space
-                          </Button>
+                          {isAdmin && (
+                            <Button 
+                              variant="outline" 
+                              className="w-full text-blue-600"
+                              onClick={() => {
+                                setSelectedWarehouse(warehouse);
+                                getWarehouseOptimization(warehouse);
+                              }}
+                              disabled={optimizationLoading}
+                            >
+                              {optimizationLoading && selectedWarehouse?.id === warehouse.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                              ) : (
+                                <BrainCircuit className="h-4 w-4 mr-1" />
+                              )}
+                              Optimize
+                            </Button>
+                          )}
+                          {!isAdmin && (
+                            <Button variant="outline" className="w-full">
+                              Manage Space
+                            </Button>
+                          )}
                         </div>
+                        
+                        {isAdmin && (
+                          <div className="mt-4">
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button 
+                                  variant="outline" 
+                                  className="w-full text-warning border-warning hover:bg-warning hover:text-white"
+                                >
+                                  <Trash className="h-4 w-4 mr-1" />
+                                  Delete Warehouse
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the
+                                    warehouse "{warehouse.name}" and remove all associated data.
+                                    <br /><br />
+                                    Note: Warehouses containing inventory items or used in
+                                    shipments cannot be deleted.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteWarehouse.mutate(warehouse.id)}
+                                    className="bg-warning hover:bg-warning-600"
+                                  >
+                                    {deleteWarehouse.isPending && deleteWarehouse.variables === warehouse.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    ) : null}
+                                    Delete Warehouse
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -344,8 +499,62 @@ export default function Warehouse() {
                             <td className="px-4 py-4 text-sm">
                               <div className="flex space-x-2">
                                 <Button variant="ghost" size="sm">View</Button>
+                                
                                 {isAdmin && (
-                                  <Button variant="ghost" size="sm">Edit</Button>
+                                  <>
+                                    <Button variant="ghost" size="sm">Edit</Button>
+                                    
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-blue-600"
+                                      onClick={() => {
+                                        setSelectedWarehouse(warehouse);
+                                        getWarehouseOptimization(warehouse);
+                                      }}
+                                      disabled={optimizationLoading}
+                                    >
+                                      {optimizationLoading && selectedWarehouse?.id === warehouse.id ? (
+                                        <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                      ) : (
+                                        <BrainCircuit className="h-4 w-4 mr-1" />
+                                      )}
+                                      Optimize
+                                    </Button>
+                                    
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="text-warning">
+                                          <Trash className="h-4 w-4 mr-1" />
+                                          Delete
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            This action cannot be undone. This will permanently delete the
+                                            warehouse "{warehouse.name}" and remove all associated data.
+                                            <br /><br />
+                                            Note: Warehouses containing inventory items or used in
+                                            shipments cannot be deleted.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                          <AlertDialogAction
+                                            onClick={() => deleteWarehouse.mutate(warehouse.id)}
+                                            className="bg-warning hover:bg-warning-600"
+                                          >
+                                            {deleteWarehouse.isPending && deleteWarehouse.variables === warehouse.id ? (
+                                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                            ) : null}
+                                            Delete Warehouse
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  </>
                                 )}
                               </div>
                             </td>
@@ -367,6 +576,210 @@ export default function Warehouse() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Warehouse Optimization Dialog */}
+      <Dialog open={optimizationDialogOpen} onOpenChange={setOptimizationDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>
+              AI Warehouse Optimization
+              {selectedWarehouse && (
+                <span className="text-gray-500 ml-2 font-normal">
+                  - {selectedWarehouse.name}
+                </span>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              AI-powered recommendations to optimize your warehouse operations and layout
+            </DialogDescription>
+          </DialogHeader>
+
+          {optimizationLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+                <p>Analyzing warehouse data and generating recommendations...</p>
+              </div>
+            </div>
+          ) : optimizationResults ? (
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-6 py-4">
+                {/* Space Utilization */}
+                <div className="space-y-2">
+                  <div className="flex items-center">
+                    <BarChart className="h-5 w-5 mr-2 text-primary" />
+                    <h3 className="text-lg font-semibold">Space Utilization</h3>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-md">
+                    <div className="flex justify-between mb-2">
+                      <span>Current utilization</span>
+                      <span className="font-medium">{optimizationResults.spaceUtilization.currentUtilization.toFixed(1)}%</span>
+                    </div>
+                    <div className="flex justify-between mb-4">
+                      <span>Potential utilization</span>
+                      <span className="font-medium text-green-600">{optimizationResults.spaceUtilization.potentialUtilization.toFixed(1)}%</span>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-medium mb-2">Recommendations:</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.spaceUtilization.recommendations.map((rec: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Layout Optimization */}
+                <div className="space-y-2">
+                  <div className="flex items-center">
+                    <WarehouseIcon className="h-5 w-5 mr-2 text-primary" />
+                    <h3 className="text-lg font-semibold">Layout Optimization</h3>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-md">
+                    <div className="space-y-1 mb-4">
+                      <h4 className="text-sm font-medium mb-2">Recommendations:</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.layoutOptimization.recommendations.map((rec: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-medium mb-2">Expected Benefits:</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.layoutOptimization.benefits.map((benefit: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-green-600" />
+                            <span>{benefit}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Inventory Management */}
+                <div className="space-y-2">
+                  <div className="flex items-center">
+                    <BarChart className="h-5 w-5 mr-2 text-primary" />
+                    <h3 className="text-lg font-semibold">Inventory Management</h3>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-md">
+                    {optimizationResults.inventoryManagement.excessItems.length > 0 && (
+                      <div className="space-y-1 mb-4">
+                        <h4 className="text-sm font-medium mb-2">Excess Inventory:</h4>
+                        <ul className="space-y-1">
+                          {optimizationResults.inventoryManagement.excessItems.map((item: string, index: number) => (
+                            <li key={index} className="flex">
+                              <ChevronRight className="h-5 w-5 min-w-5 text-warning" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {optimizationResults.inventoryManagement.lowStockItems.length > 0 && (
+                      <div className="space-y-1 mb-4">
+                        <h4 className="text-sm font-medium mb-2">Low Stock Items:</h4>
+                        <ul className="space-y-1">
+                          {optimizationResults.inventoryManagement.lowStockItems.map((item: string, index: number) => (
+                            <li key={index} className="flex">
+                              <ChevronRight className="h-5 w-5 min-w-5 text-warning" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-medium mb-2">Recommendations:</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.inventoryManagement.recommendations.map((rec: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Implementation Plan */}
+                <div className="space-y-2">
+                  <div className="flex items-center">
+                    <BrainCircuit className="h-5 w-5 mr-2 text-primary" />
+                    <h3 className="text-lg font-semibold">Implementation Plan</h3>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-md">
+                    <div className="space-y-1 mb-4">
+                      <h4 className="text-sm font-medium mb-2">Short-term Actions (1-3 months):</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.implementationPlan.shortTerm.map((action: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{action}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div className="space-y-1 mb-4">
+                      <h4 className="text-sm font-medium mb-2">Mid-term Actions (3-6 months):</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.implementationPlan.midTerm.map((action: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{action}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-medium mb-2">Long-term Strategic Changes (6+ months):</h4>
+                      <ul className="space-y-1">
+                        {optimizationResults.implementationPlan.longTerm.map((action: string, index: number) => (
+                          <li key={index} className="flex">
+                            <ChevronRight className="h-5 w-5 min-w-5 text-primary" />
+                            <span>{action}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-sm text-gray-500 mt-4">
+                  AI Confidence Score: {(optimizationResults.confidenceScore * 100).toFixed(1)}%
+                </div>
+              </div>
+            </ScrollArea>
+          ) : (
+            <div className="py-12 text-center">
+              <p>Failed to generate optimization recommendations.</p>
+            </div>
+          )}
+
+          <DialogFooter className="mt-2">
+            <Button 
+              type="button" 
+              onClick={() => setOptimizationDialogOpen(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
