@@ -547,14 +547,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // For tracking, we only need to return limited information
-      return res.json({
+      // Ensure we have all the fields needed for the tracking page
+      const result = {
         trackingNumber: shipment.trackingNumber,
         status: shipment.status,
         origin: shipment.origin,
         destination: shipment.destination,
         estimatedDelivery: shipment.estimatedDelivery,
-        statusUpdates: shipment.statusUpdates,
-      });
+      };
+      
+      // Add status updates if they are available in the relation
+      if ('statusUpdates' in shipment) {
+        Object.assign(result, {
+          statusUpdates: (shipment as any).statusUpdates || []
+        });
+      }
+      
+      return res.json(result);
     } catch (error) {
       return res.status(500).json({ message: "Internal server error" });
     }
