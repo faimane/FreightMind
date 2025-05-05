@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+// Import types from schema but use different names to avoid naming conflicts with component
+import { Warehouse as WarehouseType, InventoryItem } from "@shared/schema";
 
 import {
   Card,
@@ -79,9 +81,12 @@ export default function Warehouse() {
   const isAdmin = user?.role === "admin";
   
   // Fetch warehouses
-  const { data: warehouses, isLoading, isError } = useQuery({
+  const { data: warehousesData, isLoading, isError } = useQuery({
     queryKey: ['/api/warehouses'],
   });
+  
+  // Cast to array for TypeScript compatibility
+  const warehouses = warehousesData ? (Array.isArray(warehousesData) ? warehousesData : []) : [];
   
   // Form setup
   const form = useForm<WarehouseFormValues>({
