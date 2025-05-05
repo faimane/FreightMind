@@ -12,6 +12,9 @@ import {
   BarChart as AnalyticsIcon,
   Users as UsersIcon,
   Settings as SettingsIcon,
+  Camera as CameraIcon,
+  MapPin as MapPinIcon,
+  Search as SearchIcon,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -154,6 +157,14 @@ export default function Sidebar() {
               }`}>
                 <AnalyticsIcon className="h-5 w-5" />
                 <span>Analytics</span>
+            </Link>
+            
+            <Link href="/document-scanner"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                isActive("/document-scanner") ? "active" : "text-gray-700"
+              }`}>
+                <CameraIcon className="h-5 w-5" />
+                <span>Document Scanner</span>
             </Link>
             
             {user?.role === "admin" && (
