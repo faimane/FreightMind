@@ -40,9 +40,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userData = await response.json();
         setUser(userData);
       } else {
-        setUser(null);
+        // Handle different status codes
+        if (response.status === 401) {
+          // Expected "not authenticated" case
+          setUser(null);
+        } else {
+          // Unexpected server errors
+          console.error(`Auth check failed with status: ${response.status}`);
+          const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
+          console.error("Error details:", errorData);
+          setUser(null);
+        }
       }
     } catch (error) {
+      // Network errors or other unexpected issues
       console.error("Auth check failed:", error);
       setUser(null);
     } finally {
@@ -63,17 +74,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (username: string, password: string): Promise<void> => {
     try {
+      // Handle empty fields before making the request
+      if (!username.trim() || !password.trim()) {
+        toast({
+          title: "Login failed",
+          description: "Username and password are required",
+          variant: "destructive",
+        });
+        throw new Error("Username and password are required");
+      }
+      
       const response = await apiRequest("POST", "/api/auth/login", { username, password });
+      
+      if (!response.ok) {
+        // Handle specific error codes
+        if (response.status === 401) {
+          throw new Error("Invalid username or password");
+        } else {
+          const errorData = await response.json().catch(() => ({ message: "Login failed" }));
+          throw new Error(errorData.message || "Login failed");
+        }
+      }
+      
       const userData = await response.json();
       setUser(userData);
       
       toast({
         title: "Login successful",
-        description: `Welcome back, ${userData.fullName}!`,
+        description: `Welcome back, ${userData.fullName || userData.username}!`,
       });
       
       navigate("/dashboard");
     } catch (error) {
+      console.error("Login error:", error);
       toast({
         title: "Login failed",
         description: error instanceof Error ? error.message : "Please check your credentials and try again",
@@ -85,7 +118,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async (): Promise<void> => {
     try {
-      await apiRequest("POST", "/api/auth/logout", {});
+      const response = await apiRequest("POST", "/api/auth/logout", {});
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Logout failed" }));
+        throw new Error(errorData.message || "Logout failed");
+      }
+      
+      // Clear user state
       setUser(null);
       
       // Clear all query cache on logout
@@ -96,14 +136,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         description: "You have been successfully logged out",
       });
       
+      // Redirect to login page
       navigate("/login");
     } catch (error) {
+      console.error("Logout failed:", error);
       toast({
         title: "Logout failed",
-        description: "There was an error logging out. Please try again.",
+        description: error instanceof Error ? error.message : "There was an error logging out. Please try again.",
         variant: "destructive",
       });
-      console.error("Logout failed:", error);
     }
   };
 
