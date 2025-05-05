@@ -249,3 +249,210 @@ Please provide an analysis with the following JSON structure:
     };
   }
 }
+
+interface WarehouseData {
+  id: number;
+  name: string;
+  location: string;
+  capacity: number;
+  usedSpace: number;
+  description?: string;
+  inventory?: {
+    name: string;
+    quantity: number;
+    category?: string;
+    dimensions?: string;
+  }[];
+}
+
+interface WarehouseOptimizationResult {
+  spaceUtilization: {
+    currentUtilization: number;
+    potentialUtilization: number;
+    recommendations: string[];
+  };
+  layoutOptimization: {
+    recommendations: string[];
+    benefits: string[];
+  };
+  inventoryManagement: {
+    excessItems: string[];
+    lowStockItems: string[];
+    recommendations: string[];
+  };
+  operationalEfficiency: {
+    bottlenecks: string[];
+    solutions: string[];
+    automationOpportunities: string[];
+  };
+  costSavingOpportunities: string[];
+  implementationPlan: {
+    shortTerm: string[];
+    midTerm: string[];
+    longTerm: string[];
+  };
+  confidenceScore: number;
+}
+
+/**
+ * Generate AI-powered warehouse optimization recommendations
+ */
+export async function getWarehouseOptimization(
+  warehouseData: WarehouseData
+): Promise<WarehouseOptimizationResult> {
+  try {
+    // Create a prompt with warehouse data
+    const prompt = `
+I need warehouse optimization recommendations based on the following details:
+
+Warehouse ID: ${warehouseData.id}
+Name: ${warehouseData.name}
+Location: ${warehouseData.location}
+Capacity: ${warehouseData.capacity} cubic meters
+Used Space: ${warehouseData.usedSpace} cubic meters
+Utilization: ${((warehouseData.usedSpace / warehouseData.capacity) * 100).toFixed(2)}%
+${warehouseData.description ? `Description: ${warehouseData.description}` : ''}
+
+${warehouseData.inventory && warehouseData.inventory.length > 0 ? `
+Current Inventory:
+${warehouseData.inventory.map(item => `- ${item.name} (${item.quantity} units)${item.category ? `, Category: ${item.category}` : ''}${item.dimensions ? `, Dimensions: ${item.dimensions}` : ''}`).join('\n')}
+` : 'No inventory data available.'}
+
+Please consider the following optimization factors:
+1. Space utilization efficiency
+2. Layout and storage organization
+3. Inventory management and turnover
+4. Operational workflows and bottlenecks
+5. Automation opportunities
+6. Cost-saving measures
+7. Safety and accessibility
+8. Environmental considerations (temperature, humidity, etc.)
+
+Based on this information, please provide warehouse optimization recommendations in the following JSON format:
+{
+  "spaceUtilization": {
+    "currentUtilization": number, // Current space utilization percentage
+    "potentialUtilization": number, // Potential utilization percentage after implementing recommendations
+    "recommendations": string[] // List of specific recommendations for better space utilization
+  },
+  "layoutOptimization": {
+    "recommendations": string[], // Specific layout changes to optimize the warehouse
+    "benefits": string[] // Expected benefits from these layout changes
+  },
+  "inventoryManagement": {
+    "excessItems": string[], // Items that appear to be overstocked
+    "lowStockItems": string[], // Items that may need restocking soon
+    "recommendations": string[] // Inventory management best practices
+  },
+  "operationalEfficiency": {
+    "bottlenecks": string[], // Identified operational bottlenecks
+    "solutions": string[], // Solutions to address these bottlenecks
+    "automationOpportunities": string[] // Areas where automation could improve efficiency
+  },
+  "costSavingOpportunities": string[], // Specific cost-saving recommendations
+  "implementationPlan": {
+    "shortTerm": string[], // Actions that can be implemented immediately (1-3 months)
+    "midTerm": string[], // Actions that can be implemented in 3-6 months
+    "longTerm": string[] // Strategic changes for the long term (6+ months)
+  },
+  "confidenceScore": number // Confidence in these recommendations (0-1)
+}
+`;
+
+    // Call Anthropic API
+    const response = await anthropic.messages.create({
+      model: 'claude-3-7-sonnet-20250219',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }],
+      system: "You are a supply chain and warehouse optimization expert with advanced knowledge of logistics operations, inventory management, and warehouse best practices. Provide detailed, actionable recommendations to optimize warehouse operations based on the provided data. Your insights should be practical, specific, and tailored to the warehouse details provided. Always respond with valid, properly formatted JSON."
+    });
+
+    // Extract text from response content
+    const responseContent = response.content[0];
+    if ('text' in responseContent) {
+      const responseText = responseContent.text;
+      const jsonStartIdx = responseText.indexOf('{');
+      const jsonEndIdx = responseText.lastIndexOf('}') + 1;
+      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
+      
+      return JSON.parse(jsonString);
+    } else {
+      throw new Error('Expected text response from Anthropic API');
+    }
+  } catch (error) {
+    console.error('Error getting warehouse optimization recommendations:', error);
+    // Return default recommendations if AI fails
+    return {
+      spaceUtilization: {
+        currentUtilization: (warehouseData.usedSpace / warehouseData.capacity) * 100,
+        potentialUtilization: Math.min(95, (warehouseData.usedSpace / warehouseData.capacity) * 100 * 1.2),
+        recommendations: [
+          "Implement vertical storage solutions to utilize ceiling height",
+          "Reorganize storage based on item frequency of access",
+          "Standardize storage containers for better space efficiency"
+        ]
+      },
+      layoutOptimization: {
+        recommendations: [
+          "Create dedicated zones for different product categories",
+          "Optimize aisle width based on equipment requirements",
+          "Establish one-way traffic flow patterns"
+        ],
+        benefits: [
+          "Reduced picking time",
+          "Improved safety",
+          "More efficient space utilization"
+        ]
+      },
+      inventoryManagement: {
+        excessItems: [],
+        lowStockItems: [],
+        recommendations: [
+          "Implement ABC inventory classification",
+          "Review inventory turnover rates quarterly",
+          "Consider just-in-time delivery for high-volume items"
+        ]
+      },
+      operationalEfficiency: {
+        bottlenecks: [
+          "Manual data entry",
+          "Paper-based picking processes",
+          "Inefficient returns processing"
+        ],
+        solutions: [
+          "Implement barcode scanning technology",
+          "Use digital picking lists",
+          "Create dedicated returns processing station"
+        ],
+        automationOpportunities: [
+          "Barcode/RFID scanning",
+          "Automated inventory counts",
+          "Pick-to-light systems for frequent items"
+        ]
+      },
+      costSavingOpportunities: [
+        "Reduce labor costs through process optimization",
+        "Lower energy costs with better lighting and HVAC control",
+        "Minimize product damage with improved handling procedures"
+      ],
+      implementationPlan: {
+        shortTerm: [
+          "Reorganize high-traffic areas",
+          "Implement basic inventory management best practices",
+          "Train staff on new operational procedures"
+        ],
+        midTerm: [
+          "Install new storage systems",
+          "Implement barcode technology",
+          "Redesign workflow patterns"
+        ],
+        longTerm: [
+          "Evaluate automation technology ROI",
+          "Consider warehouse layout redesign",
+          "Develop sustainability initiatives"
+        ]
+      },
+      confidenceScore: 0.7
+    };
+  }
+}

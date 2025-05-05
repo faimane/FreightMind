@@ -297,6 +297,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Internal server error" });
     }
   });
+  
+  // Delete warehouse
+  app.delete("/api/warehouses/:id", isAdmin, async (req, res) => {
+    try {
+      const warehouseId = parseInt(req.params.id);
+      
+      const warehouse = await storage.getWarehouseById(warehouseId);
+      if (!warehouse) {
+        return res.status(404).json({ message: "Warehouse not found" });
+      }
+      
+      // Check if warehouse has inventory items
+      const inventoryItems = await storage.getAllInventoryItems(warehouseId);
+      if (inventoryItems.length > 0) {
+        return res.status(400).json({ message: "Cannot delete warehouse that contains inventory items" });
+      }
+      
+      // Check if warehouse is used in any shipments
+      const shipmentsUsingWarehouse = await storage.getShipmentsUsingWarehouse(warehouseId);
+      if (shipmentsUsingWarehouse > 0) {
+        return res.status(400).json({ message: "Cannot delete warehouse that is used in shipments" });
+      }
+      
+      await storage.deleteWarehouse(warehouseId);
+      
+      await storage.addActivity({
+        type: "warehouse_deleted",
+        description: `Warehouse ${warehouse.name} was deleted`,
+        entityId: warehouseId,
+        entityType: "warehouse",
+        userId: req.session.userId,
+      });
+      
+      return res.json({ message: "Warehouse deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting warehouse:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
 
   // Inventory routes
   app.get("/api/inventory", isAuthenticated, async (req, res) => {
