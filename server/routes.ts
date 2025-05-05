@@ -688,6 +688,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Shipping Recommendations routes
+  app.post("/api/shipping-recommendations", isAuthenticated, async (req, res) => {
+    try {
+      const { origin, destination, weight, dimensions, shipmentType } = req.body;
+      
+      // Validate required fields
+      if (!origin || !destination || !weight || !shipmentType) {
+        return res.status(400).json({ message: "Missing required shipping information" });
+      }
+      
+      // Get user's previous shipments if available (for better recommendations)
+      let prevShipments;
+      if ((req.user as any).id) {
+        const userId = (req.user as any).id;
+        const { shipments } = await storage.getAllShipments({ userId }, 1, 5);
+        
+        // Format previous shipments for the AI
+        if (shipments && shipments.length > 0) {
+          prevShipments = shipments.map(ship => ({
+            origin: ship.origin,
+            destination: ship.destination,
+            cost: 35, // Example cost since we don't track this in schema
+            deliveryTime: 3, // Example delivery time
+            issues: ship.status === 'delayed' ? ['Delivery delay'] : []
+          }));
+        }
+      }
+      
+      // Get AI recommendations
+      const recommendations = await getShippingRecommendations({
+        origin,
+        destination,
+        weight: parseFloat(weight),
+        dimensions,
+        shipmentType,
+        prevShipments
+      });
+      
+      return res.json(recommendations);
+    } catch (error) {
+      console.error('Error generating shipping recommendations:', error);
+      return res.status(500).json({ message: "Error generating shipping recommendations" });
+    }
+  });
+
+  // Shipment Analysis route
+  app.get("/api/shipments/:id/analysis", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const shipment = await storage.getShipmentById(shipmentId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Regular users can only analyze their own shipments
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff" && 
+          (req.user as any).id !== shipment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      // Get AI analysis
+      const analysis = await getShipmentAnalysis(shipmentId, shipment);
+      
+      return res.json(analysis);
+    } catch (error) {
+      console.error('Error analyzing shipment:', error);
+      return res.status(500).json({ message: "Error analyzing shipment" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

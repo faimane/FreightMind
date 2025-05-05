@@ -95,12 +95,18 @@ Please analyze the data carefully to provide realistic and helpful recommendatio
       system: "You are a logistics expert specializing in optimizing shipping operations. Your task is to analyze shipping data and provide personalized recommendations. Always respond with valid, properly formatted JSON containing actionable insights for shipping logistics. Your recommendations should be detailed, practical, and tailored to the specific shipping parameters provided."
     });
 
-    const responseText = response.content[0].text;
-    const jsonStartIdx = responseText.indexOf('{');
-    const jsonEndIdx = responseText.lastIndexOf('}') + 1;
-    const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
-    
-    return JSON.parse(jsonString);
+    // Extract text from response content
+    const responseContent = response.content[0];
+    if ('text' in responseContent) {
+      const responseText = responseContent.text;
+      const jsonStartIdx = responseText.indexOf('{');
+      const jsonEndIdx = responseText.lastIndexOf('}') + 1;
+      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
+      
+      return JSON.parse(jsonString);
+    } else {
+      throw new Error('Expected text response from Anthropic API');
+    }
   } catch (error) {
     console.error('Error getting shipping recommendations:', error);
     // Return default recommendations if AI fails
@@ -184,12 +190,18 @@ Please provide an analysis with the following JSON structure:
       system: "You are a logistics operations analyst specializing in optimizing shipment performance. Provide detailed, data-driven analysis of shipments with actionable insights. Your responses must be in valid JSON format and contain practical recommendations that could improve shipping efficiency, reduce costs, or enhance delivery performance."
     });
 
-    const responseText = response.content[0].text;
-    const jsonStartIdx = responseText.indexOf('{');
-    const jsonEndIdx = responseText.lastIndexOf('}') + 1;
-    const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
-    
-    return JSON.parse(jsonString);
+    // Extract text from response content
+    const responseContent = response.content[0];
+    if ('text' in responseContent) {
+      const responseText = responseContent.text;
+      const jsonStartIdx = responseText.indexOf('{');
+      const jsonEndIdx = responseText.lastIndexOf('}') + 1;
+      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
+      
+      return JSON.parse(jsonString);
+    } else {
+      throw new Error('Expected text response from Anthropic API');
+    }
   } catch (error) {
     console.error('Error analyzing shipment:', error);
     // Return default analysis if AI fails
