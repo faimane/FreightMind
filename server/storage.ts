@@ -79,6 +79,25 @@ export const storage = {
       .set({ usedSpace, updatedAt: new Date() })
       .where(eq(warehouses.id, id));
   },
+  
+  async deleteWarehouse(id: number): Promise<void> {
+    await db
+      .delete(warehouses)
+      .where(eq(warehouses.id, id));
+  },
+  
+  async getShipmentsUsingWarehouse(warehouseId: number): Promise<number> {
+    // Check if warehouse is used as origin or destination
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(shipments)
+      .where(or(
+        eq(shipments.originWarehouseId, warehouseId),
+        eq(shipments.destinationWarehouseId, warehouseId)
+      ));
+    
+    return result[0]?.count || 0;
+  },
 
   // Inventory operations
   async getAllInventoryItems(warehouseId?: number): Promise<InventoryItem[]> {
