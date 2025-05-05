@@ -1,5 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { GoogleMap, useJsApiLoader, Marker, DirectionsRenderer } from '@react-google-maps/api';
+import { useQuery } from '@tanstack/react-query';
 
 const containerStyle = {
   width: '100%',
@@ -10,9 +11,6 @@ const defaultCenter = {
   lat: 39.8283,
   lng: -98.5795 // Center of the US
 };
-
-// Get API key from environment
-const GOOGLE_MAPS_API_KEY = import.meta.env.GOOGLE_MAPS_API_KEY || '';
 
 interface GoogleMapComponentProps {
   origin: { lat: number; lng: number; name: string } | null;
@@ -29,10 +27,23 @@ export function GoogleMapComponent({
 }: GoogleMapComponentProps) {
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [apiKey, setApiKey] = useState<string>('');
+  
+  // Fetch the API key from the server
+  const { data, isLoading: isKeyLoading } = useQuery<{ apiKey: string }>({
+    queryKey: ['/api/maps/key'],
+    enabled: true
+  });
+  
+  useEffect(() => {
+    if (data?.apiKey) {
+      setApiKey(data.apiKey);
+    }
+  }, [data]);
 
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: GOOGLE_MAPS_API_KEY
+    googleMapsApiKey: apiKey || ''
   });
 
   const onLoad = useCallback(function callback(map: google.maps.Map) {
@@ -64,7 +75,7 @@ export function GoogleMapComponent({
     }
   }, [isLoaded, origin, destination]);
 
-  if (!isLoaded) {
+  if (isKeyLoading || !isLoaded) {
     return <div className="flex items-center justify-center p-6 bg-gray-100 rounded-md" style={{ height }}>Loading Maps...</div>;
   }
 

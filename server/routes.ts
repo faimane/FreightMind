@@ -844,6 +844,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Failed to analyze shipment" });
     }
   });
+  
+  // Google Maps API key endpoint
+  app.get("/api/maps/key", isAuthenticated, (req, res) => {
+    res.json({ apiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
+  });
 
   return httpServer;
 }
