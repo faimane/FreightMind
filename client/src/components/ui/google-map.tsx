@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { GoogleMap, useJsApiLoader, Marker, DirectionsRenderer } from '@react-google-maps/api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -11,6 +11,9 @@ const defaultCenter = {
   lat: 39.8283,
   lng: -98.5795 // Center of the US
 };
+
+// Keep this array static to avoid reloading issues
+const libraries = ['maps'];
 
 interface GoogleMapComponentProps {
   origin: { lat: number; lng: number; name: string } | null;
@@ -27,7 +30,6 @@ export function GoogleMapComponent({
 }: GoogleMapComponentProps) {
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [apiKey, setApiKey] = useState<string>('');
   
   // Fetch the API key from the server
   const { data, isLoading: isKeyLoading } = useQuery<{ apiKey: string }>({
@@ -35,15 +37,12 @@ export function GoogleMapComponent({
     enabled: true
   });
   
-  useEffect(() => {
-    if (data?.apiKey) {
-      setApiKey(data.apiKey);
-    }
-  }, [data]);
-
+  // Only load the Maps API once we have the key from the server
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: apiKey || ''
+    googleMapsApiKey: data?.apiKey || '',
+    // Only include libraries if we have the key to prevent double-loading
+    ...(data?.apiKey ? { libraries: ["maps"] } : {})
   });
 
   const onLoad = useCallback(function callback(map: google.maps.Map) {
@@ -75,7 +74,8 @@ export function GoogleMapComponent({
     }
   }, [isLoaded, origin, destination]);
 
-  if (isKeyLoading || !isLoaded) {
+  // Don't render the map until we have the API key and the API is loaded
+  if (isKeyLoading || !data?.apiKey || !isLoaded) {
     return <div className="flex items-center justify-center p-6 bg-gray-100 rounded-md" style={{ height }}>Loading Maps...</div>;
   }
 
