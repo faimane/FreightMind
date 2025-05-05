@@ -894,8 +894,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         deliveryTime: Math.floor(Math.random() * 7) + 1, // Mock delivery time
       }));
       
+      // Ensure dimensions is properly handled as string | null to match ShippingData interface
       const recommendations = await getShippingRecommendations({
-        ...data,
+        origin: data.origin,
+        destination: data.destination,
+        weight: data.weight,
+        dimensions: data.dimensions || null, // Convert empty string or undefined to null
+        shipmentType: data.shipmentType,
         prevShipments
       });
       
