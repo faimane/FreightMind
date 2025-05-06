@@ -981,8 +981,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Google Maps API key endpoint
-  app.get("/api/maps/key", isAuthenticated, (req, res) => {
+  // Google Maps API key endpoint (public access)
+  app.get("/api/maps/key", (req, res) => {
     res.json({ apiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
   });
 

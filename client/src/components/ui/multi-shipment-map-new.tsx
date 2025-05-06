@@ -65,9 +65,7 @@ export function MultiShipmentMap({
   useEffect(() => {
     const fetchApiKey = async () => {
       try {
-        const response = await fetch('/api/maps/key', {
-          credentials: 'include'
-        });
+        const response = await fetch('/api/maps/key');
         
         if (!response.ok) {
           throw new Error('Failed to fetch Google Maps API key');
@@ -252,6 +250,13 @@ export function MultiShipmentMap({
           // Fit map to bounds if we have any markers
           if (!bounds.isEmpty()) {
             map.fitBounds(bounds);
+            // Add some padding to the bounds
+            const zoomOut = () => {
+              const zoom = map.getZoom();
+              if (zoom) map.setZoom(zoom - 1);
+            };
+            // Slightly reduce zoom level after a short delay for better visibility
+            setTimeout(zoomOut, 100);
           }
           
           setIsLoading(false);
