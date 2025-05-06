@@ -35,7 +35,7 @@ import {
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
-import BasicMap from "@/components/ui/basic-map";
+import DirectMap from "@/components/ui/direct-map";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -103,20 +103,9 @@ export default function Shipments() {
       </div>
       
       {/* Add the Map Component to show all shipments */}
-      {!isLoading && shipments.length > 0 && (
-        <div className="mb-6">
-          <BasicMap 
-            shipments={shipments.map((shipment: any) => ({
-              id: shipment.id,
-              trackingNumber: shipment.trackingNumber,
-              origin: shipment.origin,
-              destination: shipment.destination,
-              status: shipment.status.replace('_', ' ')
-            }))}
-            title="All Shipments Map View"
-          />
-        </div>
-      )}
+      <div className="mb-6">
+        <DirectMap title="Shipment Map View" />
+      </div>
       
       <Card>
         <CardHeader className="pb-3">
