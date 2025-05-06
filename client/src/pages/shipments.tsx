@@ -35,7 +35,7 @@ import {
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
-import { MultiShipmentMap } from "@/components/ui/multi-shipment-map-new";
+import { SimpleMap } from "@/components/ui/simple-map";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -105,7 +105,7 @@ export default function Shipments() {
       {/* Add the Map Component to show all shipments */}
       {!isLoading && shipments.length > 0 && (
         <div className="mb-6">
-          <MultiShipmentMap 
+          <SimpleMap 
             shipments={shipments.map((shipment: any) => ({
               id: shipment.id,
               trackingNumber: shipment.trackingNumber,
