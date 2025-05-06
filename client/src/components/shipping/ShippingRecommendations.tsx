@@ -68,7 +68,17 @@ import {
   CircleCheck,
   Zap,
   CircleDollarSign,
-  Route
+  Route,
+  BarChart,
+  ShieldCheck,
+  Calendar,
+  FileBarChart,
+  CalendarRange,
+  Scan,
+  Search,
+  HelpCircle,
+  Leaf,
+  Tag
 } from 'lucide-react';
 
 const recommendationFormSchema = z.object({
@@ -451,18 +461,18 @@ export default function ShippingRecommendations() {
             </CardContent>
           </Card>
         ) : recommendation ? (
-          <Card>
+          <Card className="h-full">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center">
-                  <TruckIcon className="h-5 w-5 mr-2 text-primary" />
-                  Shipping Recommendations
+                  <BrainCircuit className="h-5 w-5 mr-2 text-primary" />
+                  AI Shipping Insights
                 </CardTitle>
                 <Badge
                   variant="outline"
                   className={`${getConfidenceColor(recommendation.confidenceScore)}`}
                 >
-                  Confidence: {Math.round(recommendation.confidenceScore * 100)}%
+                  AI Confidence: {Math.round(recommendation.confidenceScore * 100)}%
                 </Badge>
               </div>
               <CardDescription>
