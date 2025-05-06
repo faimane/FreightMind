@@ -35,7 +35,7 @@ import {
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
-import DirectMap from "@/components/ui/direct-map";
+import EmbedMap from "@/components/ui/embed-map";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -104,7 +104,7 @@ export default function Shipments() {
       
       {/* Add the Map Component to show all shipments */}
       <div className="mb-6">
-        <DirectMap title="Shipment Map View" />
+        <EmbedMap title="Shipment Map View" />
       </div>
       
       <Card>
