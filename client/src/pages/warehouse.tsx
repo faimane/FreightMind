@@ -71,10 +71,12 @@ type WarehouseFormValues = z.infer<typeof warehouseFormSchema>;
 
 export default function Warehouse() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState<any>(null);
   const [optimizationDialogOpen, setOptimizationDialogOpen] = useState(false);
   const [optimizationLoading, setOptimizationLoading] = useState(false);
   const [optimizationResults, setOptimizationResults] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(false);
   
   const { toast } = useToast();
   const { user } = useAuth();
@@ -190,9 +192,55 @@ export default function Warehouse() {
     }
   };
   
+  // Edit warehouse mutation
+  const editWarehouse = useMutation({
+    mutationFn: async (data: WarehouseFormValues & { id: number }) => {
+      return await apiRequest("PUT", `/api/warehouses/${data.id}`, {
+        name: data.name,
+        location: data.location,
+        capacity: data.capacity
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Warehouse updated",
+        description: "The warehouse has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/warehouses'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
+      form.reset();
+      setEditDialogOpen(false);
+      setSelectedWarehouse(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to update warehouse",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Start edit process for a warehouse
+  const handleEditWarehouse = (warehouse: any) => {
+    setSelectedWarehouse(warehouse);
+    setIsEditing(true);
+    // Set form values
+    form.reset({
+      name: warehouse.name,
+      location: warehouse.location,
+      capacity: warehouse.capacity
+    });
+    setEditDialogOpen(true);
+  };
+
   // Handle form submission
   const onSubmit = (data: WarehouseFormValues) => {
-    createWarehouse.mutate(data);
+    if (isEditing && selectedWarehouse) {
+      editWarehouse.mutate({ ...data, id: selectedWarehouse.id });
+    } else {
+      createWarehouse.mutate(data);
+    }
   };
   
   // Calculate usage percentage
@@ -400,7 +448,15 @@ export default function Warehouse() {
                         </div>
                         
                         {isAdmin && (
-                          <div className="mt-4">
+                          <div className="grid grid-cols-2 gap-4 mt-4">
+                            <Button 
+                              variant="outline" 
+                              className="w-full text-blue-600"
+                              onClick={() => handleEditWarehouse(warehouse)}
+                            >
+                              Edit Details
+                            </Button>
+                            
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button 
@@ -408,7 +464,7 @@ export default function Warehouse() {
                                   className="w-full text-warning border-warning hover:bg-warning hover:text-white"
                                 >
                                   <Trash className="h-4 w-4 mr-1" />
-                                  Delete Warehouse
+                                  Delete
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
@@ -507,7 +563,13 @@ export default function Warehouse() {
                                 
                                 {isAdmin && (
                                   <>
-                                    <Button variant="ghost" size="sm">Edit</Button>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm"
+                                      onClick={() => handleEditWarehouse(warehouse)}
+                                    >
+                                      Edit
+                                    </Button>
                                     
                                     <Button
                                       variant="ghost"
