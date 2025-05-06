@@ -23,6 +23,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+// Import Google Maps types
+import { Loader as GoogleMapsLoader } from '@googlemaps/js-api-loader';
+
 interface ShipmentForMap {
   id: number;
   trackingNumber: string;
@@ -92,36 +95,26 @@ export function MultiShipmentMap({
     
     setIsLoading(true);
     
-    // Function to load Google Maps API
-    const loadGoogleMapsApi = () => {
-      // Check if API is already loaded
-      if (window.google && window.google.maps) {
-        initializeMap();
-        return;
-      }
-      
-      // Create script element to load Google Maps API
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&callback=initGoogleMap`;
-      script.async = true;
-      script.defer = true;
-      
-      // Define callback function
-      window.initGoogleMap = () => {
-        initializeMap();
-      };
-      
-      // Handle errors in loading the script
-      script.onerror = () => {
+    // Use the GoogleMapsLoader to load the API
+    const loader = new GoogleMapsLoader({
+      apiKey: apiKey,
+      version: "weekly",
+      libraries: ["places", "geometry"],
+    });
+    
+    // Load the Google Maps API
+    loader.load()
+      .then((google) => {
+        initializeMap(google);
+      })
+      .catch(error => {
+        console.error('Error loading Google Maps API:', error);
         setMapError('Failed to load Google Maps API');
         setIsLoading(false);
-      };
-      
-      document.head.appendChild(script);
-    };
+      });
     
     // Initialize map once API is loaded
-    const initializeMap = () => {
+    const initializeMap = (googleMaps: typeof google) => {
       try {
         if (!mapRef.current) return;
         
@@ -132,13 +125,13 @@ export function MultiShipmentMap({
         let mapTypeId;
         switch (mapType) {
           case 'satellite':
-            mapTypeId = google.maps.MapTypeId.SATELLITE;
+            mapTypeId = googleMaps.maps.MapTypeId.SATELLITE;
             break;
           case 'hybrid':
-            mapTypeId = google.maps.MapTypeId.HYBRID;
+            mapTypeId = googleMaps.maps.MapTypeId.HYBRID;
             break;
           case 'terrain':
-            mapTypeId = google.maps.MapTypeId.TERRAIN;
+            mapTypeId = googleMaps.maps.MapTypeId.TERRAIN;
             break;
           default:
             mapTypeId = google.maps.MapTypeId.ROADMAP;

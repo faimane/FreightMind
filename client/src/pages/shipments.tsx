@@ -29,11 +29,13 @@ import {
   Plus, 
   Search, 
   Filter,
-  Loader2
+  Loader2,
+  Map as MapIcon
 } from "lucide-react";
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
+import { MultiShipmentMap } from "@/components/ui/multi-shipment-map-new";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -99,6 +101,22 @@ export default function Shipments() {
           </DialogContent>
         </Dialog>
       </div>
+      
+      {/* Add the Map Component to show all shipments */}
+      {!isLoading && shipments.length > 0 && (
+        <div className="mb-6">
+          <MultiShipmentMap 
+            shipments={shipments.map((shipment: any) => ({
+              id: shipment.id,
+              trackingNumber: shipment.trackingNumber,
+              origin: shipment.origin,
+              destination: shipment.destination,
+              status: shipment.status.replace('_', ' ')
+            }))}
+            title="All Shipments Map View"
+          />
+        </div>
+      )}
       
       <Card>
         <CardHeader className="pb-3">
