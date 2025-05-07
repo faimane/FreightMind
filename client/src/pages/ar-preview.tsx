@@ -1,23 +1,24 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { useParams, useLocation } from 'wouter';
+import React, { useRef, useState, Suspense } from 'react';
+import { Link } from 'wouter';
 import { 
   ArrowLeft, Package, CameraIcon, 
-  UploadCloud, RefreshCw, ZoomIn,
-  ZoomOut, Move, Maximize2
+  UploadCloud, RefreshCw, Loader2
 } from 'lucide-react';
-import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Separator } from '@/components/ui/separator';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 
-export default function ARPreview() {
+// Lazy load AR components
+const CameraView = React.lazy(() => import('@/components/ar/CameraView'));
+const ARPreview = React.lazy(() => import('@/components/ar/ARPreview'));
+
+export default function ARPreviewPage() {
   const [tab, setTab] = useState('camera');
   const [packageType, setPackageType] = useState('standard_box');
   const [dimensions, setDimensions] = useState({ width: 30, height: 20, depth: 20 });
@@ -25,61 +26,23 @@ export default function ARPreview() {
   const [rotation, setRotation] = useState(0);
   const [showGuides, setShowGuides] = useState(true);
   const [showMeasurements, setShowMeasurements] = useState(true);
-  const [isCameraActive, setIsCameraActive] = useState(false);
   const [imageSource, setImageSource] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Import our AR components
-  const CameraView = React.lazy(() => import('@/components/ar/CameraView'));
-  const ARPreview = React.lazy(() => import('@/components/ar/ARPreview'));
-  
-  // Handle camera access
-  const startCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
-      });
-      
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        setIsCameraActive(true);
-        toast({
-          title: "Camera activated",
-          description: "Position your package in the view"
-        });
-      }
-    } catch (err) {
-      console.error('Error accessing camera:', err);
-      toast({
-        title: "Camera access failed",
-        description: "Please check camera permissions and try again",
-        variant: "destructive"
-      });
-    }
+  // Package dimensions presets
+  const packagePresets = {
+    small_box: { width: 20, height: 15, depth: 15 },
+    standard_box: { width: 30, height: 20, depth: 20 },
+    large_box: { width: 50, height: 40, depth: 30 },
+    envelope: { width: 25, height: 15, depth: 1 },
+    tube: { width: 10, height: 10, depth: 40 },
   };
   
-  // Stop camera when component unmounts or tab changes
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-      tracks.forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-      setIsCameraActive(false);
-    }
+  // Handle image capture from camera
+  const handleCaptureImage = (imageData: string) => {
+    setImageSource(imageData);
+    setTab('preview');
   };
-  
-  // Start or stop camera based on selected tab
-  useEffect(() => {
-    if (tab === 'camera') {
-      startCamera();
-    } else {
-      stopCamera();
-    }
-    
-    return () => {
-      stopCamera();
-    };
-  }, [tab]);
   
   // Handle file upload
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,43 +55,6 @@ export default function ARPreview() {
       };
       reader.readAsDataURL(file);
     }
-  };
-  
-  // Capture photo from camera
-  const capturePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      
-      // Set canvas dimensions to match video
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      // Draw current video frame to canvas
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Convert canvas to image
-        const imageData = canvas.toDataURL('image/png');
-        setImageSource(imageData);
-        setTab('preview'); // Switch to preview tab
-        
-        toast({
-          title: "Image captured",
-          description: "You can now place virtual packages"
-        });
-      }
-    }
-  };
-  
-  // Package dimensions presets
-  const packagePresets = {
-    small_box: { width: 20, height: 15, depth: 15 },
-    standard_box: { width: 30, height: 20, depth: 20 },
-    large_box: { width: 50, height: 40, depth: 30 },
-    envelope: { width: 25, height: 15, depth: 1 },
-    tube: { width: 10, height: 10, depth: 40 },
   };
   
   // Update dimensions based on package type
@@ -147,15 +73,33 @@ export default function ARPreview() {
     }));
   };
   
-  // Handle rotation
+  // Handle rotation slider changes
   const handleRotationChange = (value: number[]) => {
     setRotation(value[0]);
   };
   
-  // Handle scale
+  // Handle scale slider changes
   const handleScaleChange = (value: number[]) => {
     setScale(value[0]);
   };
+  
+  // Set exact rotation value for the 3D preview component
+  const setExactRotation = (value: number) => {
+    setRotation(value);
+  };
+  
+  // Set exact scale value for the 3D preview component
+  const setExactScale = (value: number) => {
+    setScale(value);
+  };
+  
+  // Loading fallback
+  const LoadingFallback = () => (
+    <div className="h-64 flex flex-col items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+      <p className="text-sm text-muted-foreground">Loading component...</p>
+    </div>
+  );
   
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -191,57 +135,13 @@ export default function ARPreview() {
                 
                 {/* Camera Tab Content */}
                 <TabsContent value="camera" className="m-0">
-                  <div className="relative aspect-video bg-black flex items-center justify-center">
-                    {!isCameraActive ? (
-                      <div className="text-center p-6">
-                        <CameraIcon className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                        <p className="text-white">Camera not active</p>
-                        <Button 
-                          variant="outline" 
-                          onClick={startCamera} 
-                          className="mt-4 bg-primary text-white hover:bg-primary/90"
-                        >
-                          Start Camera
-                        </Button>
-                      </div>
-                    ) : (
-                      <>
-                        <video 
-                          ref={videoRef}
-                          autoPlay 
-                          playsInline
-                          muted
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-                          <Button 
-                            onClick={capturePhoto}
-                            size="lg"
-                            className="rounded-full h-14 w-14 p-0 flex items-center justify-center bg-white hover:bg-white/90 shadow-lg"
-                          >
-                            <div className="rounded-full h-10 w-10 border-2 border-primary" />
-                          </Button>
-                        </div>
-                        {showGuides && (
-                          <div className="absolute inset-0 border-2 border-dashed border-yellow-400 opacity-50 pointer-events-none" />
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <div className="p-4 flex justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Switch 
-                        id="guides" 
-                        checked={showGuides} 
-                        onCheckedChange={setShowGuides}
-                      />
-                      <Label htmlFor="guides">Show placement guides</Label>
-                    </div>
-                    <Button variant="ghost" onClick={stopCamera}>
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Reset Camera
-                    </Button>
-                  </div>
+                  <Suspense fallback={<LoadingFallback />}>
+                    <CameraView 
+                      onCapture={handleCaptureImage}
+                      showGuides={showGuides}
+                      onShowGuidesChange={setShowGuides}
+                    />
+                  </Suspense>
                 </TabsContent>
                 
                 {/* Upload Tab Content */}
@@ -270,81 +170,18 @@ export default function ARPreview() {
                 
                 {/* Preview Tab Content */}
                 <TabsContent value="preview" className="m-0">
-                  <div className="relative aspect-video bg-black flex items-center justify-center">
-                    {imageSource ? (
-                      <>
-                        <img 
-                          src={imageSource} 
-                          alt="Background" 
-                          className="w-full h-full object-contain"
-                        />
-                        
-                        {/* Virtual package visualization */}
-                        <div 
-                          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
-                          style={{
-                            transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`
-                          }}
-                        >
-                          {/* This div represents the 3D box/package */}
-                          <div className="relative w-32 h-32" style={{
-                            width: `${dimensions.width}px`,
-                            height: `${dimensions.height}px`,
-                          }}>
-                            {/* Front face of box */}
-                            <div className="absolute inset-0 border-2 border-primary bg-primary/20 backdrop-blur-sm flex items-center justify-center">
-                              <Package className="text-primary h-8 w-8" />
-                            </div>
-                            
-                            {/* Shadow effect */}
-                            <div className="absolute -bottom-4 inset-x-0 h-4 bg-black/20 blur-sm rounded-full"></div>
-                            
-                            {/* Measurements */}
-                            {showMeasurements && (
-                              <>
-                                <div className="absolute -top-6 inset-x-0 flex justify-center text-xs text-white bg-black/70 py-1 px-2 rounded">
-                                  Width: {dimensions.width}cm
-                                </div>
-                                <div className="absolute -right-6 inset-y-0 flex items-center justify-center text-xs text-white bg-black/70 py-1 px-2 rounded transform rotate-90">
-                                  Height: {dimensions.height}cm
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-center p-6">
-                        <Package className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                        <p className="text-white">No image captured yet</p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Capture an image from camera or upload one
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="p-4 flex justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Switch 
-                        id="measurements" 
-                        checked={showMeasurements} 
-                        onCheckedChange={setShowMeasurements}
-                      />
-                      <Label htmlFor="measurements">Show measurements</Label>
-                    </div>
-                    <div className="flex space-x-2">
-                      <Button variant="outline" size="sm" onClick={() => setScale(Math.max(0.5, scale - 0.1))}>
-                        <ZoomOut className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => setScale(Math.min(2, scale + 0.1))}>
-                        <ZoomIn className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => setRotation((rotation + 45) % 360)}>
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  <Suspense fallback={<LoadingFallback />}>
+                    <ARPreview 
+                      imageSource={imageSource}
+                      packageDimensions={dimensions}
+                      rotation={rotation}
+                      scale={scale}
+                      showMeasurements={showMeasurements}
+                      onShowMeasurementsChange={setShowMeasurements}
+                      onRotationChange={setExactRotation}
+                      onScaleChange={setExactScale}
+                    />
+                  </Suspense>
                 </TabsContent>
               </Tabs>
             </CardContent>
@@ -362,9 +199,6 @@ export default function ARPreview() {
               )}
             </CardFooter>
           </Card>
-          
-          {/* Canvas element for capturing frames */}
-          <canvas ref={canvasRef} className="hidden" />
         </div>
         
         {/* Settings sidebar */}

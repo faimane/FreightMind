@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { CameraIcon, RefreshCw } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { CameraIcon, CameraOffIcon, AlertCircleIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
@@ -16,150 +16,224 @@ interface CameraViewProps {
  * Handles camera access, showing the video feed, and capturing still images
  */
 export default function CameraView({ 
-  onCapture,
+  onCapture, 
   showGuides = true,
   onShowGuidesChange
 }: CameraViewProps) {
-  const [isCameraActive, setIsCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [loading, setLoading] = useState(false);
   
-  // Handle camera access
+  // Start the camera
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
+      setLoading(true);
+      
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false
       });
       
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        setIsCameraActive(true);
+        setCameraActive(true);
+        setPermissionDenied(false);
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      
+      if (error instanceof DOMException && 
+          (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')) {
+        setPermissionDenied(true);
         toast({
-          title: "Camera activated",
-          description: "Position your package in the view"
+          title: 'Camera access denied',
+          description: 'Please allow camera access to use this feature',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Camera error',
+          description: 'Could not access your camera',
+          variant: 'destructive',
         });
       }
-    } catch (err) {
-      console.error('Error accessing camera:', err);
-      toast({
-        title: "Camera access failed",
-        description: "Please check camera permissions and try again",
-        variant: "destructive"
-      });
+    } finally {
+      setLoading(false);
     }
   };
   
-  // Stop camera
+  // Stop the camera
   const stopCamera = () => {
     if (videoRef.current && videoRef.current.srcObject) {
       const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
       tracks.forEach(track => track.stop());
       videoRef.current.srcObject = null;
-      setIsCameraActive(false);
+      setCameraActive(false);
     }
   };
   
-  // Start camera automatically when component mounts
+  // Toggle camera on/off
+  const toggleCamera = () => {
+    if (cameraActive) {
+      stopCamera();
+    } else {
+      startCamera();
+    }
+  };
+  
+  // Capture still image from the camera
+  const captureImage = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    
+    // Set canvas size to match video dimensions
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw the current video frame to the canvas
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      // Convert canvas content to data URL (base64 encoded image)
+      const imageData = canvas.toDataURL('image/jpeg', 0.85);
+      onCapture(imageData);
+    }
+  };
+  
+  // Start camera when component mounts
   useEffect(() => {
     startCamera();
     
-    // Cleanup when component unmounts
+    // Clean up - stop camera when component unmounts
     return () => {
       stopCamera();
     };
   }, []);
   
-  // Capture photo from camera
-  const capturePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      
-      // Set canvas dimensions to match video
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      // Draw current video frame to canvas
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Convert canvas to image and call the callback
-        const imageData = canvas.toDataURL('image/png');
-        onCapture(imageData);
-        
-        toast({
-          title: "Image captured",
-          description: "Preview now available"
-        });
-      }
+  // Handle guide toggle
+  const handleGuideToggle = (checked: boolean) => {
+    if (onShowGuidesChange) {
+      onShowGuidesChange(checked);
     }
   };
   
   return (
-    <div className="w-full">
-      <div className="relative aspect-video bg-black flex items-center justify-center">
-        {!isCameraActive ? (
-          <div className="text-center p-6">
-            <CameraIcon className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-            <p className="text-white">Camera not active</p>
-            <Button 
-              variant="outline" 
-              onClick={startCamera} 
-              className="mt-4 bg-primary text-white hover:bg-primary/90"
-            >
-              Start Camera
-            </Button>
-          </div>
-        ) : (
-          <>
-            <video 
-              ref={videoRef}
-              autoPlay 
-              playsInline
-              muted
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-              <Button 
-                onClick={capturePhoto}
-                size="lg"
-                className="rounded-full h-14 w-14 p-0 flex items-center justify-center bg-white hover:bg-white/90 shadow-lg"
-              >
-                <div className="rounded-full h-10 w-10 border-2 border-primary" />
-              </Button>
+    <div className="relative w-full flex flex-col">
+      {/* Camera view */}
+      <div className="relative aspect-video w-full bg-muted overflow-hidden rounded-md">
+        {/* Video element for camera feed */}
+        <video 
+          ref={videoRef}
+          className="w-full h-full object-cover"
+          autoPlay
+          playsInline
+          muted
+        />
+        
+        {/* Canvas for capturing still images (hidden) */}
+        <canvas ref={canvasRef} className="hidden" />
+        
+        {/* Guides overlay */}
+        {cameraActive && showGuides && (
+          <div className="absolute inset-0 pointer-events-none">
+            {/* Center crosshair */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-20 h-20 border-2 border-white/50 rounded-md"></div>
             </div>
-            {showGuides && (
-              <div className="absolute inset-0 border-2 border-dashed border-yellow-400 opacity-50 pointer-events-none flex items-center justify-center">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-2/3 h-2/3 border-2 border-dashed border-yellow-400 opacity-70" />
-                </div>
-              </div>
-            )}
-          </>
+            
+            {/* Rule of thirds grid */}
+            <div className="absolute inset-0 grid grid-cols-3 grid-rows-3">
+              <div className="border-r border-b border-white/20"></div>
+              <div className="border-r border-l border-b border-white/20"></div>
+              <div className="border-l border-b border-white/20"></div>
+              <div className="border-r border-b border-t border-white/20"></div>
+              <div className="border-r border-l border-b border-t border-white/20"></div>
+              <div className="border-l border-b border-t border-white/20"></div>
+              <div className="border-r border-t border-white/20"></div>
+              <div className="border-r border-l border-t border-white/20"></div>
+              <div className="border-l border-t border-white/20"></div>
+            </div>
+          </div>
+        )}
+        
+        {/* Loading state */}
+        {loading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-background/50">
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+          </div>
+        )}
+        
+        {/* Permission denied message */}
+        {permissionDenied && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90 p-4 text-center">
+            <AlertCircleIcon className="h-12 w-12 text-destructive mb-2" />
+            <h3 className="text-lg font-semibold mb-1">Camera Access Denied</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Please allow camera access to use this feature.
+              You may need to update your browser settings.
+            </p>
+            <Button onClick={startCamera}>Try Again</Button>
+          </div>
+        )}
+        
+        {/* Empty state when camera is not active */}
+        {!cameraActive && !loading && !permissionDenied && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/90">
+            <CameraIcon className="h-12 w-12 text-muted-foreground mb-2" />
+            <h3 className="text-lg font-semibold mb-1">Camera Inactive</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              The camera is currently turned off.
+            </p>
+            <Button onClick={startCamera}>Start Camera</Button>
+          </div>
         )}
       </div>
       
-      <div className="p-4 flex justify-between">
+      {/* Camera controls */}
+      <div className="p-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center space-x-2">
           <Switch 
-            id="camera-guides" 
-            checked={showGuides} 
-            onCheckedChange={(value) => onShowGuidesChange?.(value)}
+            id="camera-toggle" 
+            checked={cameraActive} 
+            onCheckedChange={toggleCamera} 
           />
-          <Label htmlFor="camera-guides">Show placement guides</Label>
+          <Label htmlFor="camera-toggle">
+            {cameraActive ? 'Camera On' : 'Camera Off'}
+          </Label>
         </div>
-        <Button variant="ghost" onClick={() => {
-          stopCamera();
-          setTimeout(startCamera, 500);
-        }}>
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Reset Camera
-        </Button>
+        
+        <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2">
+            <Switch 
+              id="guides-toggle" 
+              checked={showGuides} 
+              onCheckedChange={handleGuideToggle}
+              disabled={!cameraActive}
+            />
+            <Label htmlFor="guides-toggle">
+              Show Guides
+            </Label>
+          </div>
+          
+          <Button 
+            size="sm" 
+            variant="default" 
+            onClick={captureImage}
+            disabled={!cameraActive}
+          >
+            <CameraIcon className="mr-2 h-4 w-4" /> Capture
+          </Button>
+        </div>
       </div>
-      
-      {/* Hidden canvas element for capturing frames */}
-      <canvas ref={canvasRef} className="hidden" />
     </div>
   );
 }
