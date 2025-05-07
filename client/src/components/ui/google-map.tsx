@@ -70,9 +70,9 @@ export function GoogleMapComponent({
         return;
       }
       
-      // Create script element to load Google Maps API
+      // Create script element to load Google Maps API with marker library
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&callback=initGoogleMap`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry,marker&callback=initGoogleMap`;
       script.async = true;
       script.defer = true;
       
@@ -174,81 +174,152 @@ export function GoogleMapComponent({
         const map = new google.maps.Map(mapRef.current, mapOptions);
         mapInstanceRef.current = map;
         
-        // Add markers if we have coordinates
-        if (origin) {
-          // Origin marker
-          const originMarker = new google.maps.Marker({
-            position: { lat: origin.lat, lng: origin.lng },
-            map,
-            title: origin.name,
-            animation: google.maps.Animation.DROP,
-            icon: {
-              path: google.maps.SymbolPath.CIRCLE,
-              fillColor: '#3b82f6', // Blue
-              fillOpacity: 1,
-              strokeColor: '#ffffff',
-              strokeWeight: 2,
-              scale: 8,
-            },
-            label: {
-              text: 'A',
-              color: 'white',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }
-          });
-          
-          // Add info window for origin marker
-          const originInfoWindow = new google.maps.InfoWindow({
-            content: `
-              <div style="padding: 8px; max-width: 200px;">
-                <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${origin.name}</h3>
-                <p style="margin: 0; font-size: 12px;">Origin Location</p>
-              </div>
-            `
-          });
-          
-          originMarker.addListener('click', () => {
-            originInfoWindow.open(map, originMarker);
-          });
+        // Add markers if we have coordinates - using the newer AdvancedMarkerElement API
+        if (origin && window.google.maps.marker) {
+          try {
+            // Origin marker using AdvancedMarkerElement
+            const originPin = document.createElement('div');
+            originPin.innerHTML = `
+              <div style="background-color: #3b82f6; color: white; border-radius: 50%; width: 24px; height: 24px; 
+                          display: flex; align-items: center; justify-content: center; border: 2px solid white;
+                          font-size: 12px; font-weight: bold;">A</div>
+            `;
+            
+            const originMarker = new google.maps.marker.AdvancedMarkerElement({
+              position: { lat: origin.lat, lng: origin.lng },
+              map,
+              title: origin.name,
+              content: originPin,
+            });
+            
+            // Info window setup
+            const originInfoWindow = new google.maps.InfoWindow({
+              content: `
+                <div style="padding: 8px; max-width: 200px;">
+                  <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${origin.name}</h3>
+                  <p style="margin: 0; font-size: 12px;">Origin Location</p>
+                </div>
+              `
+            });
+            
+            // Event listener for marker click
+            originMarker.addListener('click', () => {
+              originInfoWindow.open({
+                anchor: originMarker,
+                map
+              });
+            });
+          } catch (error) {
+            // Fallback to regular Marker if Advanced Markers are not available
+            console.warn("Advanced Markers not available, using standard markers", error);
+            const originMarker = new google.maps.Marker({
+              position: { lat: origin.lat, lng: origin.lng },
+              map,
+              title: origin.name,
+              animation: google.maps.Animation.DROP,
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                fillColor: '#3b82f6', // Blue
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 2,
+                scale: 8,
+              },
+              label: {
+                text: 'A',
+                color: 'white',
+                fontSize: '12px',
+                fontWeight: 'bold'
+              }
+            });
+            
+            const originInfoWindow = new google.maps.InfoWindow({
+              content: `
+                <div style="padding: 8px; max-width: 200px;">
+                  <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${origin.name}</h3>
+                  <p style="margin: 0; font-size: 12px;">Origin Location</p>
+                </div>
+              `
+            });
+            
+            originMarker.addListener('click', () => {
+              originInfoWindow.open(map, originMarker);
+            });
+          }
         }
         
         // Add destination marker if available
-        if (destination) {
-          const destinationMarker = new google.maps.Marker({
-            position: { lat: destination.lat, lng: destination.lng },
-            map,
-            title: destination.name,
-            animation: google.maps.Animation.DROP,
-            icon: {
-              path: google.maps.SymbolPath.CIRCLE,
-              fillColor: '#10b981', // Green
-              fillOpacity: 1,
-              strokeColor: '#ffffff',
-              strokeWeight: 2,
-              scale: 8,
-            },
-            label: {
-              text: 'B',
-              color: 'white',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }
-          });
-          
-          // Add info window for destination marker
-          const destinationInfoWindow = new google.maps.InfoWindow({
-            content: `
-              <div style="padding: 8px; max-width: 200px;">
-                <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${destination.name}</h3>
-                <p style="margin: 0; font-size: 12px;">Destination Location</p>
-              </div>
-            `
-          });
-          
-          destinationMarker.addListener('click', () => {
-            destinationInfoWindow.open(map, destinationMarker);
-          });
+        if (destination && window.google.maps.marker) {
+          try {
+            // Destination marker using AdvancedMarkerElement
+            const destinationPin = document.createElement('div');
+            destinationPin.innerHTML = `
+              <div style="background-color: #10b981; color: white; border-radius: 50%; width: 24px; height: 24px; 
+                          display: flex; align-items: center; justify-content: center; border: 2px solid white;
+                          font-size: 12px; font-weight: bold;">B</div>
+            `;
+            
+            const destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+              position: { lat: destination.lat, lng: destination.lng },
+              map,
+              title: destination.name,
+              content: destinationPin,
+            });
+            
+            // Info window setup
+            const destinationInfoWindow = new google.maps.InfoWindow({
+              content: `
+                <div style="padding: 8px; max-width: 200px;">
+                  <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${destination.name}</h3>
+                  <p style="margin: 0; font-size: 12px;">Destination Location</p>
+                </div>
+              `
+            });
+            
+            // Event listener for marker click
+            destinationMarker.addListener('click', () => {
+              destinationInfoWindow.open({
+                anchor: destinationMarker,
+                map
+              });
+            });
+          } catch (error) {
+            // Fallback to regular Marker if Advanced Markers are not available
+            console.warn("Advanced Markers not available, using standard markers", error);
+            const destinationMarker = new google.maps.Marker({
+              position: { lat: destination.lat, lng: destination.lng },
+              map,
+              title: destination.name,
+              animation: google.maps.Animation.DROP,
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                fillColor: '#10b981', // Green
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 2,
+                scale: 8,
+              },
+              label: {
+                text: 'B',
+                color: 'white',
+                fontSize: '12px',
+                fontWeight: 'bold'
+              }
+            });
+            
+            const destinationInfoWindow = new google.maps.InfoWindow({
+              content: `
+                <div style="padding: 8px; max-width: 200px;">
+                  <h3 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600;">${destination.name}</h3>
+                  <p style="margin: 0; font-size: 12px;">Destination Location</p>
+                </div>
+              `
+            });
+            
+            destinationMarker.addListener('click', () => {
+              destinationInfoWindow.open(map, destinationMarker);
+            });
+          }
         }
         
         // Calculate route if we have both origin and destination

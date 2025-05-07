@@ -21,7 +21,10 @@ interface Shipment {
 export default function ShipmentTracker() {
   const [page, setPage] = useState(1);
   const { toast } = useToast();
-  const { data, isLoading, isError } = useQuery({ 
+  const { data, isLoading, isError } = useQuery<{ 
+    shipments: Shipment[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }>({ 
     queryKey: [`/api/shipments?page=${page}&limit=5`],
   });
 
