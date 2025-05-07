@@ -33,41 +33,74 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       console.log("Checking authentication status...");
       setIsLoading(true);
-      const response = await fetch("/api/auth/session", {
-        credentials: "include",
-        headers: {
-          "Cache-Control": "no-cache",
-        },
-      });
-
-      console.log(`Auth check response status: ${response.status}`);
-
-      if (response.ok) {
-        const userData = await response.json();
-        console.log("User authenticated:", userData);
-        setUser(userData);
-      } else {
-        // Handle different status codes
-        if (response.status === 401) {
-          // Expected "not authenticated" case
-          console.log("User not authenticated (401)");
-          setUser(null);
-        } else {
-          // Unexpected server errors
-          console.error(`Auth check failed with status: ${response.status}`);
-          const errorText = await response.text();
-          let errorData = { message: "Unknown error" };
-          
-          try {
-            errorData = JSON.parse(errorText);
-          } catch (e) {
-            console.log("Non-JSON error response:", errorText);
+      
+      // Add retry logic for auth checks
+      let retries = 2;
+      let success = false;
+      let userData = null;
+      
+      while (retries > 0 && !success) {
+        try {
+          const response = await fetch("/api/auth/session", {
+            credentials: "include",
+            headers: {
+              "Cache-Control": "no-cache",
+              "Pragma": "no-cache"
+            },
+            // Add cache-busting query param
+            cache: "no-store"
+          });
+  
+          console.log(`Auth check response status: ${response.status}`);
+  
+          if (response.ok) {
+            userData = await response.json();
+            console.log("User authenticated:", userData);
+            success = true;
+          } else {
+            // Handle different status codes
+            if (response.status === 401) {
+              // Expected "not authenticated" case
+              console.log("User not authenticated (401)");
+              break; // No need to retry on 401
+            } else if (response.status >= 500) {
+              // Server errors might be temporary, retry
+              console.error(`Auth check failed with status: ${response.status}, retrying...`);
+              retries--;
+              if (retries > 0) {
+                // Wait a bit before retrying
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                continue;
+              }
+            } else {
+              // Other client errors, don't retry
+              console.error(`Auth check failed with status: ${response.status}`);
+              break;
+            }
+            
+            const errorText = await response.text();
+            let errorData = { message: "Unknown error" };
+            
+            try {
+              errorData = JSON.parse(errorText);
+            } catch (e) {
+              console.log("Non-JSON error response:", errorText);
+            }
+            
+            console.error("Error details:", errorData);
           }
-          
-          console.error("Error details:", errorData);
-          setUser(null);
+        } catch (fetchError) {
+          console.error("Fetch error during auth check:", fetchError);
+          retries--;
+          if (retries > 0) {
+            // Wait a bit before retrying
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
         }
       }
+      
+      // Update user state based on results
+      setUser(userData);
     } catch (error) {
       // Network errors or other unexpected issues
       console.error("Auth check failed:", error);
@@ -104,43 +137,98 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error("Username and password are required");
       }
       
-      console.log("Sending login request...");
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
-        credentials: "include",
-      });
+      // Add retry logic for login attempts in case of network errors
+      let retries = 2;
+      let success = false;
+      let userData = null;
+      let lastError = null;
       
-      console.log(`Login response status: ${response.status}`);
-      
-      if (!response.ok) {
-        // Handle specific error codes
-        if (response.status === 401) {
-          console.error("Login failed: Invalid credentials");
-          throw new Error("Invalid username or password");
-        } else {
-          const errorText = await response.text();
-          console.error(`Login error response: ${errorText}`);
+      while (retries > 0 && !success) {
+        try {
+          console.log(`Sending login request... (attempts remaining: ${retries})`);
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "no-cache",
+              "Pragma": "no-cache"
+            },
+            body: JSON.stringify({ username, password }),
+            credentials: "include",
+            cache: "no-store"
+          });
           
-          let errorData;
-          try {
-            errorData = JSON.parse(errorText);
-          } catch (e) {
-            errorData = { message: "Login failed" };
+          console.log(`Login response status: ${response.status}`);
+          
+          if (response.ok) {
+            userData = await response.json();
+            console.log("Login successful, user data:", userData);
+            success = true;
+          } else {
+            // Handle specific error codes
+            if (response.status === 401) {
+              console.error("Login failed: Invalid credentials");
+              lastError = new Error("Invalid username or password");
+              break; // No need to retry for invalid credentials
+            } else if (response.status >= 500) {
+              // Server errors might be temporary, retry
+              console.error(`Login failed with server error: ${response.status}, retrying...`);
+              retries--;
+              
+              const errorText = await response.text();
+              console.error(`Login error response: ${errorText}`);
+              
+              let errorData;
+              try {
+                errorData = JSON.parse(errorText);
+                lastError = new Error(errorData.message || "Server error");
+              } catch (e) {
+                lastError = new Error("Server error occurred");
+              }
+              
+              if (retries > 0) {
+                // Wait a bit before retrying
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                continue;
+              }
+            } else {
+              // Other client errors, don't retry
+              const errorText = await response.text();
+              console.error(`Login error response: ${errorText}`);
+              
+              let errorData;
+              try {
+                errorData = JSON.parse(errorText);
+                lastError = new Error(errorData.message || "Login failed");
+              } catch (e) {
+                lastError = new Error("Login failed");
+              }
+              
+              break;
+            }
           }
+        } catch (fetchError) {
+          console.error("Network error during login:", fetchError);
+          lastError = fetchError instanceof Error 
+            ? fetchError 
+            : new Error("Network connection error");
           
-          throw new Error(errorData.message || "Login failed");
+          retries--;
+          if (retries > 0) {
+            // Wait a bit before retrying
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
         }
       }
       
-      const userData = await response.json();
-      console.log("Login successful, user data:", userData);
+      if (!success) {
+        throw lastError || new Error("Login failed after multiple attempts");
+      }
+      
+      // Update user state based on results
       setUser(userData);
       
-      // Immediately check auth state to confirm login
+      // Immediately verify the session is established
       setTimeout(() => {
         checkAuth();
       }, 500);
@@ -164,12 +252,84 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async (): Promise<void> => {
     try {
-      const response = await apiRequest("POST", "/api/auth/logout", {});
+      let retries = 2;
+      let success = false;
+      let lastError = null;
       
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: "Logout failed" }));
-        throw new Error(errorData.message || "Logout failed");
+      while (retries > 0 && !success) {
+        try {
+          console.log(`Sending logout request... (attempts remaining: ${retries})`);
+          const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "no-cache",
+              "Pragma": "no-cache"
+            },
+            credentials: "include",
+            cache: "no-store"
+          });
+          
+          console.log(`Logout response status: ${response.status}`);
+          
+          if (response.ok) {
+            success = true;
+            console.log("Logout successful");
+          } else {
+            // Handle specific error codes
+            if (response.status >= 500) {
+              // Server errors might be temporary, retry
+              console.error(`Logout failed with server error: ${response.status}, retrying...`);
+              retries--;
+              
+              const errorText = await response.text();
+              console.error(`Logout error response: ${errorText}`);
+              
+              let errorData;
+              try {
+                errorData = JSON.parse(errorText);
+                lastError = new Error(errorData.message || "Server error during logout");
+              } catch (e) {
+                lastError = new Error("Server error occurred during logout");
+              }
+              
+              if (retries > 0) {
+                // Wait a bit before retrying
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                continue;
+              }
+            } else {
+              // Other client errors, don't retry
+              const errorText = await response.text();
+              console.error(`Logout error response: ${errorText}`);
+              
+              let errorData;
+              try {
+                errorData = JSON.parse(errorText);
+                lastError = new Error(errorData.message || "Logout failed");
+              } catch (e) {
+                lastError = new Error("Logout failed");
+              }
+              
+              break;
+            }
+          }
+        } catch (fetchError) {
+          console.error("Network error during logout:", fetchError);
+          lastError = fetchError instanceof Error 
+            ? fetchError 
+            : new Error("Network connection error during logout");
+          
+          retries--;
+          if (retries > 0) {
+            // Wait a bit before retrying
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
       }
+      
+      // Even if the server-side logout failed, we still clear client-side state
+      // This ensures the user can at least navigate away from protected routes
       
       // Clear user state
       setUser(null);
@@ -177,20 +337,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Clear all query cache on logout
       queryClient.clear();
       
-      toast({
-        title: "Logged out",
-        description: "You have been successfully logged out",
-      });
+      // Show appropriate toast message
+      if (success) {
+        toast({
+          title: "Logged out",
+          description: "You have been successfully logged out",
+        });
+      } else if (lastError) {
+        console.error("Logout failed:", lastError);
+        toast({
+          title: "Partial logout",
+          description: "You've been logged out locally, but the server session may still be active.",
+          variant: "warning",
+        });
+      }
       
       // Redirect to auth page
       navigate("/auth");
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error("Logout error:", error);
+      
+      // Force logout on client-side even if server logout fails
+      setUser(null);
+      queryClient.clear();
+      
       toast({
-        title: "Logout failed",
-        description: error instanceof Error ? error.message : "There was an error logging out. Please try again.",
+        title: "Logout issues",
+        description: "Logged out locally with errors. Please close your browser for complete logout.",
         variant: "destructive",
       });
+      
+      navigate("/auth");
     }
   };
 
