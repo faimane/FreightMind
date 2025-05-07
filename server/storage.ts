@@ -315,7 +315,7 @@ export const storage = {
       .update(shipments)
       .set({ 
         status: statusUpdate.status, 
-        updatedAt: new Date() 
+        updatedAt: new Date() // This should work as Drizzle handles Date objects for timestamp fields
       })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
