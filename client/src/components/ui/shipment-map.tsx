@@ -1,242 +1,143 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { GoogleMap, useJsApiLoader, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
+import React, { useMemo } from 'react';
+import GoogleMaps from './google-maps';
 
-interface ShipmentMapProps {
+interface Shipment {
+  id: number;
+  trackingNumber: string;
   origin: string;
   destination: string;
-  className?: string;
-  title?: string;
-  centered?: boolean;
+  status: string;
+  estimatedDelivery: string;
 }
 
-const containerStyle = {
-  width: '100%',
-  height: '350px'
+interface ShipmentMapProps {
+  shipments: Shipment[];
+  className?: string;
+}
+
+// Function to convert addresses to rough lat/lng
+// In a real app, you'd use geocoding API for this
+const geocodeAddress = (address: string, index: number): { lat: number, lng: number } => {
+  // This is a very simplified mock geocoding function
+  // It produces consistent but fake coordinates based on the address string
+  
+  // Generate a hash from the address
+  const hash = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  
+  // Use the hash to produce a latitude between 25 and 49 (roughly US latitude range)
+  const lat = 25 + (hash % 24) + (index * 0.05);
+  
+  // Use the hash to produce a longitude between -65 and -125 (roughly US longitude range)
+  const lng = -65 - (hash % 60) - (index * 0.05);
+  
+  return { lat, lng };
 };
 
-const defaultOptions = {
-  disableDefaultUI: false,
-  zoomControl: true,
-  mapTypeControl: false,
-  streetViewControl: false,
-  fullscreenControl: true,
-};
-
-export default function ShipmentMap({ 
-  origin, 
-  destination, 
-  className, 
-  title = "Shipment Route", 
-  centered = true 
-}: ShipmentMapProps) {
-  // Define all state hooks at the beginning to maintain consistent order
-  const [isLoading, setIsLoading] = useState(true);
-  const [mapError, setMapError] = useState<string | null>(null);
-  const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
-  const [directionsError, setDirectionsError] = useState<string | null>(null);
-  const [originCoords, setOriginCoords] = useState<{lat: number, lng: number} | null>(null);
-  const [destinationCoords, setDestinationCoords] = useState<{lat: number, lng: number} | null>(null);
-  const [center, setCenter] = useState<{lat: number, lng: number} | null>(null);
-  
-  // Define refs
-  const mapRef = useRef<google.maps.Map | null>(null);
-  
-  // Use Google Maps API key from environment variables via API
-  const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string | null>(null);
-  
-  // Fetch API key from the server
-  useEffect(() => {
-    const fetchApiKey = async () => {
-      try {
-        const response = await fetch('/api/maps/key');
-        if (!response.ok) {
-          throw new Error('Failed to fetch Google Maps API key');
-        }
-        const data = await response.json();
-        if (!data.apiKey) {
-          throw new Error('Google Maps API key is not available');
-        }
-        setGoogleMapsApiKey(data.apiKey);
-      } catch (err) {
-        console.error('Error fetching API key:', err);
-        setMapError('Failed to load map: API key not available. Please check environment variables.');
-      }
-    };
+export default function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
+  const { markers, routes } = useMemo(() => {
+    const markers = [];
+    const routes = [];
     
-    fetchApiKey();
-  }, []);
-  
-  // Google Maps API loading - using a consistent key
-  const mapsApiKey = googleMapsApiKey || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
-  
-  const { isLoaded, loadError } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: mapsApiKey,
-    googleMapsClientId: undefined,
-  });
-
-  // Map loading callback
-  const onMapLoad = (map: google.maps.Map) => {
-    mapRef.current = map;
-  };
-  
-  // Geocode the origin and destination
-  useEffect(() => {
-    // We can proceed even without the fetched API key since we have a fallback
-    if (!origin || !destination || !isLoaded) return;
-    
-    const fetchRouteData = async () => {
-      try {
-        setIsLoading(true);
-        const response = await apiRequest('GET', `/api/routes?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`);
+    // Process each shipment
+    for (let i = 0; i < shipments.length; i++) {
+      const shipment = shipments[i];
+      
+      // Generate origin and destination coordinates
+      const origin = geocodeAddress(shipment.origin, i);
+      const destination = geocodeAddress(shipment.destination, i + 100); // Offset to make destination different
+      
+      // Add origin marker
+      markers.push({
+        position: origin,
+        title: `Origin: ${shipment.origin}`,
+        label: { text: "A", color: "white" },
+      });
+      
+      // Add destination marker
+      markers.push({
+        position: destination,
+        title: `Destination: ${shipment.destination}`,
+        label: { text: "B", color: "white" },
+      });
+      
+      // Add route between them
+      routes.push({
+        origin,
+        destination,
+        status: shipment.status,
+      });
+      
+      // If it's an in-transit shipment, add a vehicle marker
+      if (shipment.status === 'in_transit') {
+        // Calculate a position along the route (60% of the way)
+        const vehiclePos = {
+          lat: origin.lat + (destination.lat - origin.lat) * 0.6,
+          lng: origin.lng + (destination.lng - origin.lng) * 0.6,
+        };
         
-        if (!response.ok) {
-          throw new Error('Failed to fetch route data');
-        }
-        
-        const data = await response.json();
-        
-        // Set coordinates for the markers
-        setOriginCoords({
-          lat: data.origin.lat,
-          lng: data.origin.lng
+        markers.push({
+          position: vehiclePos,
+          title: `Shipment #${shipment.trackingNumber} in transit`,
+          icon: {
+            url: 'https://maps.google.com/mapfiles/kml/shapes/truck.png',
+            scaledSize: { width: 30, height: 30 },
+          },
         });
-        
-        setDestinationCoords({
-          lat: data.destination.lat,
-          lng: data.destination.lng
-        });
-        
-        // Calculate center point between origin and destination
-        const centerLat = (data.origin.lat + data.destination.lat) / 2;
-        const centerLng = (data.origin.lng + data.destination.lng) / 2;
-        setCenter({ lat: centerLat, lng: centerLng });
-        
-        setIsLoading(false);
-      } catch (error) {
-        console.error('Error fetching route data:', error);
-        setMapError((error as Error).message);
-        setIsLoading(false);
       }
-    };
-    
-    fetchRouteData();
-  }, [origin, destination, isLoaded]);
-  
-  // Handle directions request
-  const directionsCallback = (
-    result: google.maps.DirectionsResult | null,
-    status: google.maps.DirectionsStatus
-  ) => {
-    if (status === google.maps.DirectionsStatus.OK && result) {
-      setDirections(result);
-      setDirectionsError(null);
-    } else {
-      setDirectionsError(`Directions request failed: ${status}`);
-      console.error('Directions request failed:', status);
+      
+      // If it's a delayed shipment, add a warning marker
+      if (shipment.status === 'delayed') {
+        // Calculate a position along the route (40% of the way)
+        const delayPos = {
+          lat: origin.lat + (destination.lat - origin.lat) * 0.4,
+          lng: origin.lng + (destination.lng - origin.lng) * 0.4,
+        };
+        
+        markers.push({
+          position: delayPos,
+          title: `Shipment #${shipment.trackingNumber} delayed`,
+          icon: {
+            url: 'https://maps.google.com/mapfiles/kml/shapes/caution.png',
+            scaledSize: new google.maps.Size(30, 30),
+          },
+        });
+      }
     }
-  };
+    
+    return { markers, routes };
+  }, [shipments]);
   
-  // Render loading state
-  if (loadError || !isLoaded) {
+  // If no shipments, show empty state
+  if (shipments.length === 0) {
     return (
-      <Card className={className}>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>Route from {origin} to {destination}</CardDescription>
-        </CardHeader>
-        <CardContent className="p-4">
-          <Skeleton className={cn("w-full rounded-md", centered ? "mx-auto" : "", {
-            "h-80": !className?.includes("h-")
-          })} />
-        </CardContent>
-      </Card>
+      <div className={`h-[230px] ${className}`}>
+        <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg text-gray-500">
+          No shipments to display
+        </div>
+      </div>
     );
   }
   
-  // Render error state
-  if (mapError) {
-    return (
-      <Card className={className}>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>Route from {origin} to {destination}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{mapError}</AlertDescription>
-          </Alert>
-        </CardContent>
-      </Card>
-    );
-  }
+  // Calculate center point from all markers
+  const center = useMemo(() => {
+    if (markers.length === 0) return { lat: 37.7749, lng: -122.4194 }; // Default to San Francisco
+    
+    const totalLat = markers.reduce((sum, marker) => sum + marker.position.lat, 0);
+    const totalLng = markers.reduce((sum, marker) => sum + marker.position.lng, 0);
+    
+    return {
+      lat: totalLat / markers.length,
+      lng: totalLng / markers.length
+    };
+  }, [markers]);
   
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>Route from {origin} to {destination}</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <div className="h-[350px] flex flex-col items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-            <p className="text-muted-foreground">Loading map...</p>
-          </div>
-        ) : (
-          <GoogleMap
-            mapContainerStyle={containerStyle}
-            center={center || undefined}
-            zoom={5}
-            options={defaultOptions}
-            onLoad={onMapLoad}
-          >
-            {originCoords && <Marker 
-              position={originCoords} 
-              label={{ text: "A", color: "white" }}
-            />}
-            
-            {destinationCoords && <Marker 
-              position={destinationCoords} 
-              label={{ text: "B", color: "white" }}
-            />}
-            
-            {originCoords && destinationCoords && !directions && (
-              <DirectionsService
-                options={{
-                  destination: destinationCoords,
-                  origin: originCoords,
-                  travelMode: google.maps.TravelMode.DRIVING
-                }}
-                callback={directionsCallback}
-              />
-            )}
-            
-            {directions && (
-              <DirectionsRenderer
-                options={{
-                  directions: directions,
-                  suppressMarkers: true // We're using our own markers
-                }}
-              />
-            )}
-          </GoogleMap>
-        )}
-        
-        {directionsError && (
-          <Alert variant="destructive" className="mt-4 mx-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{directionsError}</AlertDescription>
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
+    <GoogleMaps
+      className={`min-h-[300px] ${className}`}
+      markers={markers}
+      routes={routes}
+      center={center}
+      zoom={4}
+    />
   );
 }
