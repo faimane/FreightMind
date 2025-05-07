@@ -1752,6 +1752,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
+      // Send real-time WebSocket notification for status update
+      wsService.notifyShipmentStatusUpdate(
+        shipmentId, 
+        data.status, 
+        new Date(), 
+        {
+          shipmentId,
+          trackingNumber: shipment.trackingNumber,
+          status: data.status,
+          updatedBy: {
+            id: req.session.userId,
+            username: req.session.username,
+            role: req.session.role
+          },
+          timestamp: new Date(),
+          notes: data.notes || ""
+        }
+      );
+      
       return res.status(201).json(newStatusUpdate);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -2018,6 +2037,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating location:", error);
       return res.status(500).json({ 
         message: "Error creating location", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  // Shipment location update API endpoint - for devices without WebSocket support
+  app.post("/api/shipments/:id/location", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const { latitude, longitude, timestamp, notes } = req.body;
+      
+      if (!latitude || !longitude) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      // Find shipment
+      const shipment = await storage.getShipmentById(shipmentId);
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Verify permissions - only admin, warehouse_staff, driver, or owner can update
+      if (
+        (req.user as any).role !== "admin" && 
+        (req.user as any).role !== "warehouse_staff" && 
+        (req.user as any).role !== "driver" && 
+        shipment.userId !== (req.user as any).id
+      ) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      // Create the location update
+      const locationUpdate = await storage.addShipmentLocationUpdate({
+        shipmentId,
+        latitude,
+        longitude,
+        timestamp: timestamp ? new Date(timestamp) : new Date(),
+        notes: notes || ""
+      });
+      
+      // Log the activity
+      await storage.addActivity({
+        type: "shipment_location_updated",
+        description: `Location updated for shipment #${shipment.trackingNumber}`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: req.session.userId
+      });
+      
+      // Send real-time WebSocket notification for location update
+      wsService.notifyShipmentLocationUpdate(
+        shipmentId,
+        latitude,
+        longitude,
+        locationUpdate.timestamp
+      );
+      
+      return res.status(201).json(locationUpdate);
+    } catch (error) {
+      console.error("Error updating shipment location:", error);
+      return res.status(500).json({ 
+        message: "Error updating shipment location", 
         error: (error as Error).message 
       });
     }
