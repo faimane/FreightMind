@@ -93,15 +93,16 @@ export class WebSocketService {
   }
   
   broadcastToAll(data: any, excludeClientId?: string) {
-    for (const [clientId, client] of this.clients.entries()) {
+    // Convert Map to array and iterate
+    Array.from(this.clients.entries()).forEach(([clientId, client]) => {
       if (excludeClientId && clientId === excludeClientId) {
-        continue;
+        return; // Skip this client
       }
       
       if (client.readyState === WebSocket.OPEN) {
         client.send(JSON.stringify(data));
       }
-    }
+    });
   }
   
   notifyShipmentStatusUpdate(shipmentId: number, status: string, updatedAt: Date) {
