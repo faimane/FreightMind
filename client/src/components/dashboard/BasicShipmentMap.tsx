@@ -49,6 +49,17 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
           {/* Map-like background with gradient*/}
           <div className="absolute inset-0 bg-gradient-to-b from-blue-100 to-blue-50"></div>
           
+          {/* Map background with continents */}
+          <div className="absolute inset-0">
+            <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
+              {/* Simplified continent shapes */}
+              <path d="M 50,80 C 60,70 80,60 100,65 C 120,70 130,90 150,85 C 170,80 180,70 190,75 C 200,80 210,90 220,85 C 230,80 240,75 250,80 C 260,85 270,90 280,85 C 290,80 300,75 310,80 C 320,85 330,90 340,85" 
+                fill="#d1d5db" stroke="#9ca3af" strokeWidth="0.5" />
+              <path d="M 30,110 C 40,105 50,100 60,105 C 70,110 80,115 90,110 C 100,105 110,100 120,105 C 130,110 140,115 150,110 C 160,105 170,100 180,105 C 190,110 200,115 210,110 C 220,105 230,100 240,105 C 250,110 260,115 270,110 C 280,105 290,100 300,105 C 310,110 320,115 330,110 C 340,105 350,100 360,105" 
+                fill="#d1d5db" stroke="#9ca3af" strokeWidth="0.5" />
+            </svg>
+          </div>
+          
           {/* Grid lines to simulate a map grid */}
           <div className="absolute inset-0 grid grid-cols-6 grid-rows-4">
             {Array.from({ length: 24 }).map((_, i) => (

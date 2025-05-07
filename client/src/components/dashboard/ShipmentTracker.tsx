@@ -86,8 +86,59 @@ export default function ShipmentTracker() {
         <CardTitle className="text-lg font-semibold text-gray-800">Live Shipment Tracking</CardTitle>
       </CardHeader>
       <CardContent className="p-4">
-        {/* Show our custom BasicShipmentMap component */}
-        <BasicShipmentMap shipments={shipments} className="mb-4" />
+        {/* Show the map with a more prominent active shipment */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <BasicShipmentMap 
+            shipments={shipments} 
+            className="h-full" 
+          />
+          
+          {/* Active shipments summary */}
+          <div className="bg-gray-50 rounded-md border p-4">
+            <h3 className="text-sm font-medium text-gray-700 mb-3">Active Shipments</h3>
+            <div className="space-y-2">
+              {shipments.slice(0, 3).map(shipment => (
+                <div key={shipment.id} className="bg-white p-2 rounded border flex items-center gap-2">
+                  <div className={`w-3 h-3 rounded-full ${
+                    shipment.status === 'in_transit' ? 'bg-blue-500' : 
+                    shipment.status === 'delivered' ? 'bg-green-500' : 
+                    shipment.status === 'delayed' ? 'bg-amber-500' : 
+                    'bg-gray-500'
+                  }`}></div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">#{shipment.trackingNumber}</p>
+                    <p className="text-xs text-gray-500 truncate">{shipment.origin} → {shipment.destination}</p>
+                  </div>
+                  <div className="flex-shrink-0">
+                    <span className={`text-xs px-2 py-1 rounded-full ${
+                      shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' : 
+                      shipment.status === 'delivered' ? 'bg-green-100 text-green-800' : 
+                      shipment.status === 'delayed' ? 'bg-amber-100 text-amber-800' : 
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {shipment.status === 'in_transit' ? 'In Transit' : 
+                       shipment.status === 'delivered' ? 'Delivered' : 
+                       shipment.status === 'delayed' ? 'Delayed' : 
+                       shipment.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              
+              {shipments.length > 3 && (
+                <div className="text-center text-xs text-gray-500 mt-2">
+                  +{shipments.length - 3} more shipments
+                </div>
+              )}
+              
+              {shipments.length === 0 && (
+                <div className="text-center text-xs text-gray-500 py-6">
+                  No active shipments found
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
         
         <div className="overflow-x-auto">
           <Table>
