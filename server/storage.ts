@@ -6,6 +6,7 @@ import {
   shipments, Shipment, InsertShipment,
   shipmentItems, ShipmentItem, InsertShipmentItem,
   shipmentStatusUpdates, ShipmentStatusUpdate, InsertShipmentStatusUpdate,
+  shipmentLocationUpdates, ShipmentLocationUpdate, InsertShipmentLocationUpdate,
   activities, Activity, InsertActivity,
   locations, mapRoutes
 } from "@shared/schema";
@@ -491,6 +492,21 @@ export const storage = {
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
     return newStatusUpdate;
+  },
+  
+  // Shipment location update operations
+  async addShipmentLocationUpdate(locationUpdate: InsertShipmentLocationUpdate): Promise<ShipmentLocationUpdate> {
+    const [newLocationUpdate] = await db.insert(shipmentLocationUpdates).values(locationUpdate).returning();
+    
+    // Update the shipment's updatedAt timestamp
+    await db
+      .update(shipments)
+      .set({ 
+        updatedAt: new Date() // Drizzle expects Date object for timestamp
+      })
+      .where(eq(shipments.id, locationUpdate.shipmentId));
+    
+    return newLocationUpdate;
   },
 
   // Activity operations
