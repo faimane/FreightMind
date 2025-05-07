@@ -34,6 +34,9 @@ declare module "express-session" {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set trust proxy to ensure cookies work properly behind Replit's proxy
+  app.set('trust proxy', 1);
+  
   // Enhanced session setup with better security
   app.use(
     session({
@@ -48,7 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cookie: {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         httpOnly: true, // Prevents client-side JS from reading the cookie
-        secure: process.env.NODE_ENV === "production", // Secure in production
+        secure: false, // Allow non-HTTPS in development
         sameSite: "lax" // Provides CSRF protection
       },
     })
