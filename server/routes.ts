@@ -12,8 +12,12 @@ import {
   insertShipmentStatusUpdateSchema,
   insertActivitySchema,
   insertLocationSchema,
-  locations
+  locations,
+  shipments,
+  warehouses,
+  inventoryItems
 } from "@shared/schema";
+import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import session from "express-session";
@@ -260,11 +264,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Warehouse routes
   app.get("/api/warehouses", isAuthenticated, async (req, res) => {
     try {
-      let warehouses;
-      
       // Admin and warehouse staff can see all warehouses
       if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
-        warehouses = await storage.getAllWarehouses();
+        const allWarehouses = await storage.getAllWarehouses();
+        return res.json(allWarehouses);
       } else {
         // Regular users only see warehouses related to their shipments
         const userShipments = await db.query.shipments.findMany({
@@ -283,16 +286,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         if (warehouseIds.size > 0) {
-          warehouses = await db.query.warehouses.findMany({
+          const userWarehouses = await db.query.warehouses.findMany({
             where: inArray(warehouses.id, Array.from(warehouseIds)),
             orderBy: [warehouses.name]
           });
+          return res.json(userWarehouses);
         } else {
-          warehouses = [];
+          return res.json([]);
         }
       }
-      
-      return res.json(warehouses);
     } catch (error) {
       console.error("Error fetching warehouses:", error);
       return res.status(500).json({ message: "Internal server error" });
@@ -308,8 +310,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Warehouse not found" });
       }
       
-      return res.json(warehouse);
+      // Admin and warehouse staff can see all warehouses
+      if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
+        return res.json(warehouse);
+      }
+      
+      // For regular users, check if they have access to this warehouse
+      const userShipments = await db.query.shipments.findMany({
+        where: eq(shipments.userId, (req.user as any).id),
+        columns: {
+          originWarehouseId: true,
+          destinationWarehouseId: true
+        }
+      });
+      
+      // Check if any of the user's shipments use this warehouse
+      const hasAccess = userShipments.some(
+        shipment => shipment.originWarehouseId === warehouseId || 
+                   shipment.destinationWarehouseId === warehouseId
+      );
+      
+      if (hasAccess) {
+        return res.json(warehouse);
+      } else {
+        return res.status(403).json({ message: "Forbidden" });
+      }
     } catch (error) {
+      console.error("Error fetching warehouse:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -442,9 +469,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/inventory", isAuthenticated, async (req, res) => {
     try {
       const warehouseId = req.query.warehouseId ? parseInt(req.query.warehouseId as string) : undefined;
-      const inventoryItems = await storage.getAllInventoryItems(warehouseId);
-      return res.json(inventoryItems);
+      
+      // Admin and warehouse staff can see all inventory
+      if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
+        const inventoryItems = await storage.getAllInventoryItems(warehouseId);
+        return res.json(inventoryItems);
+      } else {
+        // Regular users can only see inventory from warehouses related to their shipments
+        let userAccessibleWarehouseIds = new Set<number>();
+        
+        if (warehouseId) {
+          // If specific warehouse requested, first verify user has access to it
+          const userShipments = await db.query.shipments.findMany({
+            where: eq(shipments.userId, (req.user as any).id),
+            columns: {
+              originWarehouseId: true,
+              destinationWarehouseId: true
+            }
+          });
+          
+          userShipments.forEach(shipment => {
+            if (shipment.originWarehouseId) userAccessibleWarehouseIds.add(shipment.originWarehouseId);
+            if (shipment.destinationWarehouseId) userAccessibleWarehouseIds.add(shipment.destinationWarehouseId);
+          });
+          
+          if (userAccessibleWarehouseIds.has(warehouseId)) {
+            const inventoryItems = await storage.getAllInventoryItems(warehouseId);
+            return res.json(inventoryItems);
+          } else {
+            return res.status(403).json({ message: "Forbidden" });
+          }
+        } else {
+          // No specific warehouse - get all inventory from warehouses user has access to
+          const userShipments = await db.query.shipments.findMany({
+            where: eq(shipments.userId, (req.user as any).id),
+            columns: {
+              originWarehouseId: true,
+              destinationWarehouseId: true
+            }
+          });
+          
+          userShipments.forEach(shipment => {
+            if (shipment.originWarehouseId) userAccessibleWarehouseIds.add(shipment.originWarehouseId);
+            if (shipment.destinationWarehouseId) userAccessibleWarehouseIds.add(shipment.destinationWarehouseId);
+          });
+          
+          if (userAccessibleWarehouseIds.size > 0) {
+            const items = await db.query.inventoryItems.findMany({
+              where: inArray(inventoryItems.warehouseId, Array.from(userAccessibleWarehouseIds)),
+              orderBy: [inventoryItems.name],
+              with: {
+                warehouse: true
+              }
+            });
+            return res.json(items);
+          } else {
+            return res.json([]);
+          }
+        }
+      }
     } catch (error) {
+      console.error("Error fetching inventory:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -458,8 +543,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Inventory item not found" });
       }
       
-      return res.json(item);
+      // Admin and warehouse staff can see all inventory items
+      if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
+        return res.json(item);
+      }
+      
+      // For regular users, check if they have access to the warehouse
+      // Get user's shipments and extract warehouse IDs
+      const userShipments = await db.query.shipments.findMany({
+        where: eq(shipments.userId, (req.user as any).id),
+        columns: {
+          originWarehouseId: true,
+          destinationWarehouseId: true
+        }
+      });
+      
+      // Extract unique warehouse IDs from user's shipments
+      const userAccessibleWarehouseIds = new Set<number>();
+      userShipments.forEach(shipment => {
+        if (shipment.originWarehouseId) userAccessibleWarehouseIds.add(shipment.originWarehouseId);
+        if (shipment.destinationWarehouseId) userAccessibleWarehouseIds.add(shipment.destinationWarehouseId);
+      });
+      
+      // Check if the inventory item's warehouse is in the user's accessible warehouses
+      if (userAccessibleWarehouseIds.has(item.warehouseId)) {
+        return res.json(item);
+      } else {
+        return res.status(403).json({ message: "Forbidden" });
+      }
     } catch (error) {
+      console.error("Error fetching inventory item:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   });
