@@ -1,212 +1,201 @@
-import { db } from "../../db";
-import { sql } from "drizzle-orm";
-import { getGeocodingService } from "./geocoding";
-import logger from "./logger";
+import axios from 'axios';
+import { pool } from '../../db';
 
-// Simple in-memory cache to reduce API calls
-// These caches get cleared on server restart, so they act as temporary buffer
-// For long-term caching, we use the database
+const GEOCODE_CACHE_EXPIRY_DAYS = 30; // Cache lifetime in days
+
 interface GeocodeResult {
   formatted_address: string;
-  lat: number;
-  lng: number;
-  timestamp: number;
+  geometry: {
+    location: {
+      lat: number;
+      lng: number;
+    }
+  }
+  place_id?: string;
+  address_components?: Array<{
+    long_name: string;
+    short_name: string;
+    types: string[];
+  }>;
 }
 
-const geocodeCache: Map<string, GeocodeResult> = new Map();
-const reverseGeocodeCache: Map<string, string> = new Map();
-
-// Cache configuration
-const CACHE_EXPIRY = 1000 * 60 * 60 * 24 * 30; // 30 days in milliseconds
-const MAX_CACHE_SIZE = 10000; // Maximum items in memory cache
-
 /**
- * Cache service for geocoding operations to reduce Google Maps API calls
+ * Service for caching geocoding operations to reduce Google Maps API costs
  */
-export const geocodingCache = {
+export const geocodingCacheService = {
   /**
-   * Get the cached geocoding result or fetch from the API
+   * Geocode an address string to coordinates
+   * Uses cache if available, otherwise calls Google Maps API and caches result
+   * 
    * @param address The address to geocode
-   * @returns Promise with the geocoding result
+   * @returns Geocoding result or null if geocoding failed
    */
   async geocodeAddress(address: string): Promise<GeocodeResult | null> {
+    // Normalize the address to improve cache hits
     const normalizedAddress = address.trim().toLowerCase();
     
-    // Check in-memory cache first (fastest)
-    const cachedResult = geocodeCache.get(normalizedAddress);
-    if (cachedResult && Date.now() - cachedResult.timestamp < CACHE_EXPIRY) {
-      logger.debug("Geocode cache hit (memory)", { address: normalizedAddress });
-      return cachedResult;
-    }
-    
-    // Check database cache next
     try {
-      const result = await db.execute(sql`
-        SELECT formatted_address, latitude, longitude, created_at
-        FROM geocode_cache
-        WHERE address = ${normalizedAddress}
-      `);
-      
-      if (result.rows.length > 0) {
-        const row = result.rows[0];
-        const dbResult = {
-          formatted_address: row.formatted_address,
-          lat: parseFloat(row.latitude),
-          lng: parseFloat(row.longitude),
-          timestamp: new Date(row.created_at).getTime()
-        };
-        
-        // If result is not expired, use it
-        if (Date.now() - dbResult.timestamp < CACHE_EXPIRY) {
-          logger.debug("Geocode cache hit (database)", { address: normalizedAddress });
-          
-          // Update in-memory cache
-          geocodeCache.set(normalizedAddress, dbResult);
-          this._pruneCache(geocodeCache);
-          
-          return dbResult;
-        }
-      }
-    } catch (error) {
-      logger.error("Error checking database geocode cache", { error });
-    }
-    
-    // If not in cache or expired, fetch from API
-    try {
-      logger.info("Geocode cache miss, fetching from API", { address: normalizedAddress });
-      const geocodingService = getGeocodingService();
-      const result = await geocodingService.geocodeAddress(address);
-      
-      if (result) {
-        const newResult = {
-          formatted_address: result.formattedAddress,
-          lat: result.latitude,
-          lng: result.longitude,
-          timestamp: Date.now()
-        };
-        
-        // Store in caches
-        geocodeCache.set(normalizedAddress, newResult);
-        this._pruneCache(geocodeCache);
-        
-        // Store in database for persistence
-        try {
-          await db.execute(sql`
-            INSERT INTO geocode_cache (address, formatted_address, latitude, longitude)
-            VALUES (${normalizedAddress}, ${newResult.formatted_address}, ${newResult.lat}, ${newResult.lng})
-            ON CONFLICT (address) 
-            DO UPDATE SET 
-              formatted_address = ${newResult.formatted_address}, 
-              latitude = ${newResult.lat}, 
-              longitude = ${newResult.lng},
-              created_at = NOW()
-          `);
-        } catch (dbError) {
-          logger.error("Error storing geocode in database cache", { error: dbError });
-        }
-        
-        return newResult;
+      // Check cache first
+      const cachedResult = await this.getCachedGeocodeResult(normalizedAddress);
+      if (cachedResult) {
+        console.log(`[geocode] Cache hit for address: ${normalizedAddress}`);
+        return cachedResult;
       }
       
-      return null;
+      // No cache hit, call Google Maps API
+      console.log(`[geocode] Cache miss for address: ${normalizedAddress}, calling Google API`);
+      const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        throw new Error('GOOGLE_MAPS_API_KEY is not set');
+      }
+      
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(normalizedAddress)}&key=${apiKey}`;
+      const response = await axios.get(url);
+      
+      if (response.data.status !== 'OK') {
+        console.warn(`[geocode] Google API error: ${response.data.status} for address: ${normalizedAddress}`);
+        return null;
+      }
+      
+      const result = response.data.results[0];
+      
+      // Cache the result
+      await this.cacheGeocodeResult(normalizedAddress, result);
+      
+      return result;
     } catch (error) {
-      logger.error("Error geocoding address", { address: normalizedAddress, error });
+      console.error(`[geocode] Error geocoding address: ${normalizedAddress}`, error);
       return null;
     }
   },
   
   /**
-   * Get the cached reverse geocoding result or fetch from the API
+   * Reverse geocode coordinates to address
+   * Uses cache if available, otherwise calls Google Maps API and caches result
+   * 
    * @param lat Latitude
    * @param lng Longitude
-   * @returns Promise with the formatted address
+   * @returns Geocoding result or null if geocoding failed
    */
-  async reverseGeocode(lat: number, lng: number): Promise<string | null> {
-    const cacheKey = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+  async reverseGeocode(lat: number, lng: number): Promise<GeocodeResult | null> {
+    // Create a normalized query string for the coordinates (4 decimal places precision)
+    const normalizedQuery = `${lat.toFixed(4)},${lng.toFixed(4)}`;
     
-    // Check in-memory cache first
-    const cachedResult = reverseGeocodeCache.get(cacheKey);
-    if (cachedResult) {
-      logger.debug("Reverse geocode cache hit (memory)", { coordinates: cacheKey });
-      return cachedResult;
-    }
-    
-    // Check database cache
     try {
-      const result = await db.execute(sql`
-        SELECT formatted_address
-        FROM reverse_geocode_cache
-        WHERE latitude = ${lat.toFixed(6)} AND longitude = ${lng.toFixed(6)}
-      `);
-      
-      if (result.rows.length > 0) {
-        const address = result.rows[0].formatted_address;
-        logger.debug("Reverse geocode cache hit (database)", { coordinates: cacheKey });
-        
-        // Update in-memory cache
-        reverseGeocodeCache.set(cacheKey, address);
-        this._pruneCache(reverseGeocodeCache);
-        
-        return address;
-      }
-    } catch (error) {
-      logger.error("Error checking database reverse geocode cache", { error });
-    }
-    
-    // If not in cache, fetch from API
-    try {
-      logger.info("Reverse geocode cache miss, fetching from API", { coordinates: cacheKey });
-      const geocodingService = getGeocodingService();
-      const address = await geocodingService.reverseGeocode(lat, lng);
-      
-      if (address) {
-        // Store in caches
-        reverseGeocodeCache.set(cacheKey, address);
-        this._pruneCache(reverseGeocodeCache);
-        
-        // Store in database for persistence
-        try {
-          await db.execute(sql`
-            INSERT INTO reverse_geocode_cache (latitude, longitude, formatted_address)
-            VALUES (${lat.toFixed(6)}, ${lng.toFixed(6)}, ${address})
-            ON CONFLICT (latitude, longitude) 
-            DO UPDATE SET 
-              formatted_address = ${address},
-              created_at = NOW()
-          `);
-        } catch (dbError) {
-          logger.error("Error storing reverse geocode in database cache", { error: dbError });
-        }
-        
-        return address;
+      // Check cache first
+      const cachedResult = await this.getCachedGeocodeResult(normalizedQuery);
+      if (cachedResult) {
+        console.log(`[geocode] Cache hit for coordinates: ${normalizedQuery}`);
+        return cachedResult;
       }
       
-      return null;
+      // No cache hit, call Google Maps API
+      console.log(`[geocode] Cache miss for coordinates: ${normalizedQuery}, calling Google API`);
+      const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        throw new Error('GOOGLE_MAPS_API_KEY is not set');
+      }
+      
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`;
+      const response = await axios.get(url);
+      
+      if (response.data.status !== 'OK') {
+        console.warn(`[geocode] Google API error: ${response.data.status} for coordinates: ${normalizedQuery}`);
+        return null;
+      }
+      
+      const result = response.data.results[0];
+      
+      // Cache the result
+      await this.cacheGeocodeResult(normalizedQuery, result);
+      
+      return result;
     } catch (error) {
-      logger.error("Error reverse geocoding", { coordinates: cacheKey, error });
+      console.error(`[geocode] Error reverse geocoding coordinates: ${normalizedQuery}`, error);
       return null;
     }
   },
   
   /**
-   * Prune the cache if it exceeds the maximum size
-   * @param cache The cache Map to prune
+   * Get cached geocode result
+   * 
+   * @param query The query string (can be address or coordinates)
+   * @returns Cached result or null if not in cache or expired
    */
-  _pruneCache<K, V>(cache: Map<K, V>): void {
-    if (cache.size > MAX_CACHE_SIZE) {
-      // Convert to array, sort by insertion order, and remove oldest entries
-      const entries = Array.from(cache.entries());
-      const entriesToRemove = entries.slice(0, Math.floor(MAX_CACHE_SIZE * 0.2)); // Remove 20% of oldest entries
-      
-      for (const [key] of entriesToRemove) {
-        cache.delete(key);
+  async getCachedGeocodeResult(query: string): Promise<GeocodeResult | null> {
+    try {
+      const client = await pool.connect();
+      try {
+        // Get cache entry that's not expired
+        const result = await client.query(
+          `SELECT result FROM geocode_cache 
+           WHERE query = $1 AND expires_at > NOW()`,
+          [query]
+        );
+        
+        if (result.rowCount > 0) {
+          return result.rows[0].result;
+        }
+        
+        return null;
+      } finally {
+        client.release();
       }
-      
-      logger.debug("Pruned cache", { 
-        cacheType: cache === geocodeCache ? "geocode" : "reverseGeocode",
-        removedCount: entriesToRemove.length, 
-        newSize: cache.size 
-      });
+    } catch (error) {
+      console.error('[geocode] Error fetching from cache:', error);
+      return null;
+    }
+  },
+  
+  /**
+   * Cache geocode result
+   * 
+   * @param query The query string (can be address or coordinates)
+   * @param result The geocoding result to cache
+   */
+  async cacheGeocodeResult(query: string, result: GeocodeResult): Promise<void> {
+    try {
+      const client = await pool.connect();
+      try {
+        const expiryDate = new Date();
+        expiryDate.setDate(expiryDate.getDate() + GEOCODE_CACHE_EXPIRY_DAYS);
+        
+        await client.query(
+          `INSERT INTO geocode_cache (query, result, expires_at)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (query) DO UPDATE
+           SET result = $2, expires_at = $3`,
+          [query, result, expiryDate]
+        );
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      console.error('[geocode] Error caching result:', error);
+    }
+  },
+  
+  /**
+   * Clean up expired cache entries
+   * Should be called periodically via cron job or similar
+   * 
+   * @returns Number of removed entries
+   */
+  async cleanupExpiredCache(): Promise<number> {
+    try {
+      const client = await pool.connect();
+      try {
+        const result = await client.query(
+          `DELETE FROM geocode_cache WHERE expires_at <= NOW() RETURNING id`
+        );
+        
+        return result.rowCount;
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      console.error('[geocode] Error cleaning up cache:', error);
+      return 0;
     }
   }
 };
