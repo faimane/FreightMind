@@ -462,35 +462,199 @@ export function addLocationControl(
 }
 
 /**
- * Get the formatted address for coordinates using the Geocoding API
+ * Get the formatted address for coordinates using our cached Geocoding API endpoint
  * @param coordinates Latitude and longitude
- * @param apiKey Google Maps API key
  * @returns Promise that resolves with the formatted address
  */
 export async function getAddressFromCoordinates(
-  coordinates: google.maps.LatLngLiteral,
-  apiKey: string
+  coordinates: google.maps.LatLngLiteral
 ): Promise<string> {
   try {
-    const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${coordinates.lat},${coordinates.lng}&key=${apiKey}`
+    // Use our improved apiRequest function from queryClient.ts
+    const { apiRequest } = await import('./queryClient');
+    
+    // Call our cached geocoding endpoint
+    const response = await apiRequest(
+      'GET',
+      `/api/maps/reverse-geocode?lat=${coordinates.lat}&lng=${coordinates.lng}`,
+      undefined,
+      { skipErrorHandling: true }
     );
     
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Server returned ${response.status}: ${errorText}`);
       throw new Error(`Geocoding request failed: ${response.status}`);
     }
     
     const data = await response.json();
     
-    if (data.status !== 'OK' || !data.results || data.results.length === 0) {
-      throw new Error(`Geocoding error: ${data.status}`);
+    if (!data || !data.formatted_address) {
+      throw new Error('Invalid geocoding result format');
     }
     
     // Return the formatted address
-    return data.results[0].formatted_address;
+    return data.formatted_address;
   } catch (error) {
     console.error('Error getting address from coordinates:', error);
     return 'Unknown location';
+  }
+}
+
+/**
+ * Get coordinates for an address using our cached Geocoding API endpoint
+ * @param address The address to geocode
+ * @returns Promise that resolves with the coordinates
+ */
+export async function getCoordinatesFromAddress(
+  address: string
+): Promise<google.maps.LatLngLiteral | null> {
+  try {
+    if (!address || address.trim().length < 3) {
+      return null;
+    }
+    
+    // Use our improved apiRequest function from queryClient.ts
+    const { apiRequest } = await import('./queryClient');
+    
+    // Call our cached geocoding endpoint
+    const response = await apiRequest(
+      'GET',
+      `/api/maps/geocode?address=${encodeURIComponent(address)}`,
+      undefined,
+      { skipErrorHandling: true }
+    );
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Server returned ${response.status}: ${errorText}`);
+      throw new Error(`Geocoding request failed: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data || !data.geometry || !data.geometry.location) {
+      throw new Error('Invalid geocoding result format');
+    }
+    
+    // Return the coordinates
+    return {
+      lat: data.geometry.location.lat,
+      lng: data.geometry.location.lng
+    };
+  } catch (error) {
+    console.error('Error getting coordinates from address:', error);
+    return null;
+  }
+}
+
+/**
+ * Get route directions between two points using our cached API endpoint
+ * @param origin Origin coordinates
+ * @param destination Destination coordinates
+ * @returns Promise that resolves with the route information
+ */
+export async function getRouteDirections(
+  origin: google.maps.LatLngLiteral,
+  destination: google.maps.LatLngLiteral
+): Promise<{
+  routePoints: Array<{ lat: number; lng: number }>;
+  distanceMeters: number;
+  durationSeconds: number;
+} | null> {
+  try {
+    // Use our improved apiRequest function from queryClient.ts
+    const { apiRequest } = await import('./queryClient');
+    
+    // Call our cached directions endpoint
+    const response = await apiRequest(
+      'GET',
+      `/api/maps/directions?originLat=${origin.lat}&originLng=${origin.lng}&destinationLat=${destination.lat}&destinationLng=${destination.lng}`,
+      undefined,
+      { skipErrorHandling: true }
+    );
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Server returned ${response.status}: ${errorText}`);
+      throw new Error(`Directions request failed: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data || !data.routePoints || !data.distanceMeters || !data.durationSeconds) {
+      throw new Error('Invalid directions result format');
+    }
+    
+    // Return the route information
+    return {
+      routePoints: data.routePoints,
+      distanceMeters: data.distanceMeters,
+      durationSeconds: data.durationSeconds
+    };
+  } catch (error) {
+    console.error('Error getting route directions:', error);
+    return null;
+  }
+}
+
+/**
+ * Generate a session token for Places API requests
+ * Google recommends using a session token to group related place requests
+ * and reduce billing
+ * @returns A random session token string
+ */
+export function generatePlacesSessionToken(): string {
+  return Math.random().toString(36).substring(2, 15) + 
+         Math.random().toString(36).substring(2, 15);
+}
+
+/**
+ * Get place autocomplete predictions using our cached API endpoint
+ * @param query The search query
+ * @param sessionToken A session token for grouping related queries
+ * @returns Promise that resolves with the autocomplete suggestions
+ */
+export async function getPlaceAutocomplete(
+  query: string,
+  sessionToken: string
+): Promise<Array<{
+  description: string;
+  place_id: string;
+  structured_formatting?: {
+    main_text: string;
+    secondary_text: string;
+  };
+}>> {
+  try {
+    if (!query || query.trim().length < 2) {
+      return [];
+    }
+    
+    // Generate a session token if not provided
+    const token = sessionToken || generatePlacesSessionToken();
+    
+    // Use our improved apiRequest function from queryClient.ts
+    const { apiRequest } = await import('./queryClient');
+    
+    // Call our cached places autocomplete endpoint
+    const response = await apiRequest(
+      'GET',
+      `/api/maps/places/autocomplete?query=${encodeURIComponent(query)}&sessionToken=${token}`,
+      undefined,
+      { skipErrorHandling: true }
+    );
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Server returned ${response.status}: ${errorText}`);
+      throw new Error(`Places autocomplete request failed: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error getting place autocomplete suggestions:', error);
+    return [];
   }
 }
 
