@@ -1,142 +1,136 @@
-import WebSocket, { Server as WebSocketServer } from 'ws';
-import http from 'http';
+import WebSocket, { WebSocketServer } from 'ws';
+import { Server } from 'http';
 import { log } from '../vite';
 
-interface Client {
-  id: string;
-  ws: WebSocket;
-  userId?: number;
-  role?: string;
-}
-
-class WebSocketService {
+export class WebSocketService {
   private wss: WebSocketServer | null = null;
-  private clients: Map<string, Client> = new Map();
+  private clients: Map<string, WebSocket> = new Map();
 
-  initialize(server: http.Server) {
-    // Create WebSocket server with a distinct path to avoid conflicts with Vite
-    this.wss = new WebSocketServer({ server, path: '/ws' });
-    
-    log('WebSocket server initialized', 'websocket');
-    
-    this.wss.on('connection', (ws: any) => {
-      const clientId = Math.random().toString(36).substring(2, 15);
-      
-      this.clients.set(clientId, {
-        id: clientId,
-        ws
+  initialize(server: Server) {
+    try {
+      this.wss = new WebSocketServer({ 
+        server,
+        path: '/ws' 
       });
-      
-      log(`Client connected: ${clientId}`, 'websocket');
-      
-      // Send a welcome message
-      ws.send(JSON.stringify({
-        type: 'connection',
-        message: 'Connected to LogiTrack WebSocket server',
-        clientId
-      }));
-      
-      // Handle messages from clients
-      ws.on('message', (message: string) => {
-        try {
-          const data = JSON.parse(message.toString());
-          
-          // Handle authentication
-          if (data.type === 'auth') {
-            const client = this.clients.get(clientId);
-            if (client && data.userId && data.role) {
-              client.userId = data.userId;
-              client.role = data.role;
-              this.clients.set(clientId, client);
-              
-              log(`Client authenticated: ${clientId} (User ID: ${data.userId}, Role: ${data.role})`, 'websocket');
-              
-              ws.send(JSON.stringify({
-                type: 'auth',
-                success: true
-              }));
-            }
+
+      this.wss.on('connection', (ws, req) => {
+        const clientId = this.generateClientId(req);
+        this.clients.set(clientId, ws);
+        
+        log(`WebSocket client connected: ${clientId}`, 'websocket');
+        
+        ws.on('message', (message) => {
+          try {
+            const data = JSON.parse(message.toString());
+            log(`Received message from ${clientId}: ${JSON.stringify(data)}`, 'websocket');
+            this.handleMessage(clientId, data);
+          } catch (error) {
+            log(`Error parsing message: ${error}`, 'websocket');
           }
-          
-          // Other message handlers can be added here
-          
-        } catch (error) {
-          log(`Error processing message: ${error}`, 'websocket');
-        }
+        });
+        
+        ws.on('close', () => {
+          log(`WebSocket client disconnected: ${clientId}`, 'websocket');
+          this.clients.delete(clientId);
+        });
+        
+        // Send initial connection confirmation
+        ws.send(JSON.stringify({
+          type: 'connection_established',
+          clientId
+        }));
       });
       
-      // Handle disconnection
-      ws.on('close', () => {
-        this.clients.delete(clientId);
-        log(`Client disconnected: ${clientId}`, 'websocket');
-      });
-    });
-  }
-  
-  // Broadcast message to all connected clients
-  broadcast(data: any) {
-    if (!this.wss) return;
-    
-    this.clients.forEach(client => {
-      if (client.ws.readyState === WebSocket.OPEN) {
-        client.ws.send(JSON.stringify(data));
-      }
-    });
-  }
-  
-  // Send message to specific user
-  sendToUser(userId: number, data: any) {
-    if (!this.wss) return;
-    
-    this.clients.forEach(client => {
-      if (client.userId === userId && client.ws.readyState === WebSocket.OPEN) {
-        client.ws.send(JSON.stringify(data));
-      }
-    });
-  }
-  
-  // Send message to users with specific role
-  sendToRole(role: string, data: any) {
-    if (!this.wss) return;
-    
-    this.clients.forEach(client => {
-      if (client.role === role && client.ws.readyState === WebSocket.OPEN) {
-        client.ws.send(JSON.stringify(data));
-      }
-    });
-  }
-  
-  // Send message to specific client
-  sendToClient(clientId: string, data: any) {
-    if (!this.wss) return;
-    
-    const client = this.clients.get(clientId);
-    if (client && client.ws.readyState === WebSocket.OPEN) {
-      client.ws.send(JSON.stringify(data));
+      log('WebSocket server initialized', 'websocket');
+    } catch (error) {
+      log(`Failed to initialize WebSocket server: ${error}`, 'websocket');
     }
   }
   
-  // Send shipment status update to all interested parties
-  sendShipmentUpdate(shipmentId: number, status: string, details: any) {
-    this.broadcast({
-      type: 'shipment_update',
+  private generateClientId(req: any): string {
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    const timestamp = Date.now();
+    return `client_${ip}_${timestamp}`;
+  }
+  
+  private handleMessage(clientId: string, data: any) {
+    if (!data.type) {
+      return;
+    }
+    
+    switch (data.type) {
+      case 'ping':
+        this.sendToClient(clientId, {
+          type: 'pong',
+          timestamp: Date.now()
+        });
+        break;
+      
+      case 'subscribe':
+        log(`Client ${clientId} subscribed to: ${data.channel}`, 'websocket');
+        // Here we would handle subscription logic
+        break;
+        
+      case 'unsubscribe':
+        log(`Client ${clientId} unsubscribed from: ${data.channel}`, 'websocket');
+        // Here we would handle unsubscription logic
+        break;
+        
+      default:
+        log(`Unknown message type: ${data.type}`, 'websocket');
+    }
+  }
+  
+  sendToClient(clientId: string, data: any) {
+    const client = this.clients.get(clientId);
+    
+    if (client && client.readyState === WebSocket.OPEN) {
+      client.send(JSON.stringify(data));
+      return true;
+    }
+    
+    return false;
+  }
+  
+  broadcastToAll(data: any, excludeClientId?: string) {
+    for (const [clientId, client] of this.clients.entries()) {
+      if (excludeClientId && clientId === excludeClientId) {
+        continue;
+      }
+      
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(JSON.stringify(data));
+      }
+    }
+  }
+  
+  notifyShipmentStatusUpdate(shipmentId: number, status: string, updatedAt: Date) {
+    this.broadcastToAll({
+      type: 'shipment_status_update',
       shipmentId,
       status,
-      details,
-      timestamp: new Date().toISOString()
+      updatedAt
     });
   }
   
-  // Send warehouse inventory update
-  sendInventoryUpdate(warehouseId: number, changes: any) {
-    this.broadcast({
+  notifyInventoryUpdate(warehouseId: number, itemId: number, quantity: number) {
+    this.broadcastToAll({
       type: 'inventory_update',
       warehouseId,
-      changes,
-      timestamp: new Date().toISOString()
+      itemId,
+      quantity
+    });
+  }
+  
+  notifyWarehouseCapacityUpdate(warehouseId: number, capacity: number, usedSpace: number) {
+    this.broadcastToAll({
+      type: 'warehouse_capacity_update',
+      warehouseId,
+      capacity,
+      usedSpace
     });
   }
 }
 
-// Singleton instance
+// Export a singleton instance
 export const wsService = new WebSocketService();
