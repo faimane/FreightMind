@@ -102,34 +102,47 @@ export function PlaceAutocomplete({
 
   // Handle selection of a suggestion
   const handleSuggestionClick = (suggestion: string) => {
+    // First update the input value and trigger the onChange
     setInputValue(suggestion);
     onChange(suggestion);
+    
+    // Make sure the value persists in the DOM immediately
+    if (inputRef.current) {
+      inputRef.current.value = suggestion;
+    }
     
     // Immediately hide suggestions
     setIsShowingSuggestions(false);
     setSelectedIndex(-1);
     setIsFocused(false); // Make sure focus state is also reset
     
-    // Make sure the input loses focus to complete the selection process
-    if (inputRef.current) {
-      inputRef.current.blur();
-    }
-    
     // Get place details if needed
     if (isLoaded && google?.maps?.places && inputRef.current) {
-      const placesService = new google.maps.places.PlacesService(
-        document.createElement('div')
-      );
-      
-      placesService.findPlaceFromQuery({
-        query: suggestion,
-        fields: ['formatted_address', 'geometry', 'name', 'place_id'],
-      }, (results, status) => {
-        if (status === google.maps.places.PlacesServiceStatus.OK && results && results.length > 0) {
-          onChange(suggestion, results[0]);
-        }
-      });
+      try {
+        const placesService = new google.maps.places.PlacesService(
+          document.createElement('div')
+        );
+        
+        placesService.findPlaceFromQuery({
+          query: suggestion,
+          fields: ['formatted_address', 'geometry', 'name', 'place_id'],
+        }, (results, status) => {
+          if (status === google.maps.places.PlacesServiceStatus.OK && results && results.length > 0) {
+            // Update again with the full place result
+            onChange(suggestion, results[0]);
+          }
+        });
+      } catch (error) {
+        console.error("Error getting place details:", error);
+      }
     }
+    
+    // Schedule blur after a tiny delay to ensure value is committed
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.blur();
+      }
+    }, 50);
   };
 
   // Handle focus events

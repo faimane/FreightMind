@@ -82,9 +82,20 @@ export default function Warehouse() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   
+  // Import the Warehouse type
+  type WarehouseType = {
+    id: number;
+    name: string;
+    location: string;
+    capacity: number;
+    usedSpace: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+
   // Fetch warehouses
   const { data: warehousesData, isLoading, isError } = useQuery<{
-    warehouses: Warehouse[];
+    warehouses: WarehouseType[];
     total: number;
     page: number;
     limit: number;
