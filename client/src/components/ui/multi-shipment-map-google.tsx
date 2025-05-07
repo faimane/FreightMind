@@ -194,12 +194,10 @@ export default function MultiShipmentMapGoogle({
     }
   };
 
-  // Use a consistent API key directly
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
-  
+  // Use the API key we fetched from the server
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey,
+    googleMapsApiKey: apiKey || '',
   });
 
   const mapRef = useRef<google.maps.Map | null>(null);
