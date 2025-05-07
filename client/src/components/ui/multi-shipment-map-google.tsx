@@ -72,7 +72,8 @@ export default function MultiShipmentMapGoogle({
   useEffect(() => {
     const fetchApiKey = async () => {
       try {
-        // Use the new endpoint path that matches the server implementation
+        console.log("Fetching Google Maps API configuration...");
+        // Try the primary endpoint first
         const response = await fetch('/api/config/maps', {
           credentials: 'include',
           headers: {
@@ -81,7 +82,27 @@ export default function MultiShipmentMapGoogle({
         });
         
         if (!response.ok) {
-          throw new Error(`Failed to fetch Google Maps API key: ${response.status} ${response.statusText}`);
+          console.warn(`Primary API endpoint returned status ${response.status}, trying fallback endpoint...`);
+          // Try fallback endpoint
+          const fallbackResponse = await fetch('/api/maps/key', {
+            credentials: 'include',
+            headers: {
+              'Accept': 'application/json'
+            }
+          });
+          
+          if (!fallbackResponse.ok) {
+            throw new Error(`Failed to fetch Google Maps API key: ${response.status} ${response.statusText}`);
+          }
+          
+          const fallbackData = await fallbackResponse.json();
+          if (!fallbackData.apiKey) {
+            throw new Error('Google Maps API key is missing');
+          }
+          
+          setApiKey(fallbackData.apiKey);
+          console.log("Successfully loaded API key from fallback endpoint");
+          return;
         }
         
         const data = await response.json();
@@ -90,6 +111,7 @@ export default function MultiShipmentMapGoogle({
         }
         
         setApiKey(data.googleMapsApiKey);
+        console.log("Successfully loaded Google Maps configuration");
       } catch (error) {
         console.error('Error fetching Google Maps API key:', error);
         setMapError((error as Error).message || 'Failed to load map configuration');

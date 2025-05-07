@@ -512,8 +512,14 @@ let geocodingService: GeocodingService;
 
 export function getGeocodingService() {
   if (!geocodingService) {
-    // Get API key from environment, with a fallback for testing
-    const apiKey = process.env.GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
+    // Get API key from environment
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY || '';
+    
+    if (!apiKey) {
+      console.warn('No Google Maps API key provided in environment variables. ' +
+                  'Geocoding service will use fallback methods only.');
+    }
+    
     geocodingService = new GeocodingService(apiKey);
   }
   return geocodingService;

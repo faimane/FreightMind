@@ -216,8 +216,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // API endpoint to provide Google Maps API key to frontend
   app.get("/api/config/maps", (req, res) => {
+    // Check if API key is available and provide configuration data
+    const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || '';
+    
+    // Log for debugging but hide full API key
+    if (googleMapsApiKey) {
+      console.log(`Providing Google Maps API key: ${googleMapsApiKey.substring(0, 8)}...`);
+    } else {
+      console.warn('No Google Maps API key is configured in environment variables');
+    }
+    
     res.json({
-      googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || ''
+      googleMapsApiKey,
+      libraries: "places,geometry,marker",
+      mapId: process.env.GOOGLE_MAPS_MAP_ID || '',
+      region: "US"
+    });
+  });
+  
+  // Legacy API endpoint for backwards compatibility
+  app.get("/api/maps/key", (req, res) => {
+    res.json({ 
+      apiKey: process.env.GOOGLE_MAPS_API_KEY || '',
+      mapId: process.env.GOOGLE_MAPS_MAP_ID || ''
     });
   });
 
