@@ -357,11 +357,13 @@ export default function EnhancedShipmentMap({
     
     // Calculate and display the route
     try {
-      if (shipment.mapRoute && shipment.mapRoute.polyline) {
+      // Check if mapRoute has a custom polyline property (our CustomMapRoute)
+      const customRoute = shipment.mapRoute as CustomMapRoute;
+      if (customRoute && customRoute.polyline) {
         // Use stored route data if available
         try {
           // Create a polyline from stored path
-          const path = google.maps.geometry.encoding.decodePath(shipment.mapRoute.polyline);
+          const path = google.maps.geometry.encoding.decodePath(customRoute.polyline);
           
           polylineRef.current = new google.maps.Polyline({
             path,
@@ -374,11 +376,11 @@ export default function EnhancedShipmentMap({
           
           // Set route info
           setRouteInfo({
-            distance: typeof shipment.mapRoute.distance === 'number' 
-              ? `${Math.round(shipment.mapRoute.distance)} km` 
+            distance: typeof customRoute.distance === 'number' 
+              ? `${Math.round(customRoute.distance)} km` 
               : "Unknown distance",
-            duration: typeof shipment.mapRoute.duration === 'number'
-              ? `${Math.round(shipment.mapRoute.duration / 60)} mins` 
+            duration: typeof customRoute.duration === 'number'
+              ? `${Math.round(customRoute.duration / 60)} mins` 
               : "Unknown duration"
           });
           
