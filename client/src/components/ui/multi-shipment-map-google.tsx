@@ -1,30 +1,39 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { GoogleMap, Marker, DirectionsRenderer } from "@react-google-maps/api";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, AlertCircle, Map } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Map, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { apiRequest } from "@/lib/queryClient";
 
-// Add custom interfaces for our app to avoid conflicting with Google Maps types
-interface CustomDirectionsRoute {
-  overview_polyline: {
-    points: string;
-  };
-  bounds: google.maps.LatLngBounds;
-  legs: Array<google.maps.DirectionsLeg>;
-  waypoint_order: Array<number>;
-  warnings: Array<string>;
-}
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 
 interface ShipmentForMap {
   trackingNumber: string;
   origin: string;
   destination: string;
   status: string;
+  mapRoute?: any;
+}
+
+interface ShipmentCoords {
+  origin: { lat: number; lng: number };
+  destination: { lat: number; lng: number };
 }
 
 interface MultiShipmentMapGoogleProps {
@@ -35,208 +44,173 @@ interface MultiShipmentMapGoogleProps {
   centered?: boolean;
 }
 
-const containerStyle = {
-  width: '100%',
-  height: '500px'
-};
-
+// Default map options
 const defaultOptions = {
-  disableDefaultUI: false,
   zoomControl: true,
   mapTypeControl: false,
   streetViewControl: false,
   fullscreenControl: true,
 };
 
+// Default container style
+const containerStyle = {
+  width: '100%',
+  height: '500px',
+};
+
 export default function MultiShipmentMapGoogle({ 
-  shipments, 
+  shipments = [], 
   className, 
-  title = "Shipment Routes", 
-  description = "Interactive map showing all active shipment routes",
-  centered = true 
+  title = "Shipment Map",
+  description = "View and track your shipments",
+  centered = false,
 }: MultiShipmentMapGoogleProps) {
+  // State for API key
   const [apiKey, setApiKey] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [selectedShipmentIndex, setSelectedShipmentIndex] = useState<number>(0);
+  
+  // State for shipment coordinates
+  const [shipmentCoords, setShipmentCoords] = useState<ShipmentCoords[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // State for directions
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [directionsError, setDirectionsError] = useState<string | null>(null);
-  const [center, setCenter] = useState<{lat: number, lng: number}>({ lat: 39.8283, lng: -98.5795 }); // Center of US
-  const [shipmentCoords, setShipmentCoords] = useState<Array<{
-    trackingNumber: string;
-    origin: {lat: number, lng: number};
-    destination: {lat: number, lng: number};
-  }>>([]);
   
-  // Fetch Google Maps API key from the server
+  // Currently selected shipment
+  const [selectedShipmentIndex, setSelectedShipmentIndex] = useState(0);
+  
+  // Map center
+  const [center, setCenter] = useState({ lat: 40.7128, lng: -74.006 }); // Default to NYC
+
+  // Fetch Google Maps API key
   useEffect(() => {
-    const fetchApiKey = async () => {
+    async function fetchApiKey() {
       try {
-        console.log("Fetching Google Maps API configuration...");
-        // Try the primary endpoint first
-        const response = await fetch('/api/config/maps', {
-          credentials: 'include',
-          headers: {
-            'Accept': 'application/json'
-          }
-        });
+        const response = await fetch('/api/config/maps');
         
         if (!response.ok) {
-          console.warn(`Primary API endpoint returned status ${response.status}, trying fallback endpoint...`);
-          // Try fallback endpoint
-          const fallbackResponse = await fetch('/api/maps/key', {
-            credentials: 'include',
-            headers: {
-              'Accept': 'application/json'
-            }
-          });
-          
-          if (!fallbackResponse.ok) {
-            throw new Error(`Failed to fetch Google Maps API key: ${response.status} ${response.statusText}`);
-          }
-          
-          const fallbackData = await fallbackResponse.json();
-          if (!fallbackData.apiKey) {
-            throw new Error('Google Maps API key is missing');
-          }
-          
-          setApiKey(fallbackData.apiKey);
-          console.log("Successfully loaded API key from fallback endpoint");
-          return;
+          throw new Error(`Failed to fetch API key: ${response.status}`);
         }
         
         const data = await response.json();
-        if (!data.googleMapsApiKey) {
-          throw new Error('Google Maps API key is missing');
+        
+        if (!data.apiKey) {
+          throw new Error("API key is missing from response");
         }
         
-        setApiKey(data.googleMapsApiKey);
-        console.log("Successfully loaded Google Maps configuration");
+        setApiKey(data.apiKey);
       } catch (error) {
-        console.error('Error fetching Google Maps API key:', error);
-        setMapError((error as Error).message || 'Failed to load map configuration');
-        setIsLoading(false);
+        console.error("Error fetching Google Maps API key:", error);
+        setMapError("Unable to load map configuration. Please try again later.");
       }
-    };
-    
+    }
+
     fetchApiKey();
   }, []);
-  
-  // Geocode all shipment addresses
+
+  // Geocode all shipment addresses when API key is available
   useEffect(() => {
-    if (!apiKey || shipments.length === 0) return;
-    
-    const fetchAllShipmentCoordinates = async () => {
-      setIsLoading(true);
-      setMapError(null);
+    async function geocodeAddress(address: string): Promise<{ lat: number, lng: number } | null> {
+      if (!address || !apiKey) return null;
       
       try {
-        // Fallback function to generate consistent coordinates from string
-        const fallbackGeocode = (address: string, salt: number = 0): { lat: number, lng: number } => {
-          try {
-            // Generate a simple hash of the address
-            const hash = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-            // Use the hash to generate "realistic" coordinates within the continental US
-            const lat = 35 + ((hash % 15) / 10) + (salt / 10); // ~30-45 latitude
-            const lng = -100 + ((hash % 50) / 10) - (salt / 10); // ~-75 to -125 longitude
-            return { lat, lng };
-          } catch (e) {
-            // Absolute fallback if even string conversion fails
-            return { lat: 39.8283 + (salt / 100), lng: -98.5795 - (salt / 100) };
-          }
-        };
+        // First try to use the Geocoding API directly
+        const response = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
+        );
         
-        const shipmentCoordsPromises = shipments.map(async (shipment, index) => {
-          try {
-            // Try to fetch data from API
-            const originResponse = await apiRequest('GET', `/api/locations?query=${encodeURIComponent(shipment.origin || '')}`);
-            const destinationResponse = await apiRequest('GET', `/api/locations?query=${encodeURIComponent(shipment.destination || '')}`);
-
-            // Parse origin data with fallback
-            let originCoords: { lat: number, lng: number };
-            if (originResponse.ok) {
-              try {
-                const originData = await originResponse.json();
-                if (originData && typeof originData.lat === 'number' && typeof originData.lng === 'number') {
-                  originCoords = { lat: originData.lat, lng: originData.lng };
-                } else {
-                  // API returned invalid data
-                  console.warn(`Invalid origin coordinates for shipment ${shipment.trackingNumber}, using fallback`);
-                  originCoords = fallbackGeocode(shipment.origin || '', index * 2);
-                }
-              } catch (e) {
-                console.warn(`Error parsing origin data for shipment ${shipment.trackingNumber}`, e);
-                originCoords = fallbackGeocode(shipment.origin || '', index * 2);
-              }
-            } else {
-              console.warn(`Failed to fetch origin coordinates for shipment ${shipment.trackingNumber}`, 
-                originResponse.status, originResponse.statusText);
-              originCoords = fallbackGeocode(shipment.origin || '', index * 2);
-            }
-            
-            // Parse destination data with fallback
-            let destinationCoords: { lat: number, lng: number };
-            if (destinationResponse.ok) {
-              try {
-                const destinationData = await destinationResponse.json();
-                if (destinationData && typeof destinationData.lat === 'number' && typeof destinationData.lng === 'number') {
-                  destinationCoords = { lat: destinationData.lat, lng: destinationData.lng };
-                } else {
-                  // API returned invalid data
-                  console.warn(`Invalid destination coordinates for shipment ${shipment.trackingNumber}, using fallback`);
-                  destinationCoords = fallbackGeocode(shipment.destination || '', index * 2 + 1);
-                }
-              } catch (e) {
-                console.warn(`Error parsing destination data for shipment ${shipment.trackingNumber}`, e);
-                destinationCoords = fallbackGeocode(shipment.destination || '', index * 2 + 1);
-              }
-            } else {
-              console.warn(`Failed to fetch destination coordinates for shipment ${shipment.trackingNumber}`,
-                destinationResponse.status, destinationResponse.statusText);
-              destinationCoords = fallbackGeocode(shipment.destination || '', index * 2 + 1);
-            }
-            
-            return {
-              trackingNumber: shipment.trackingNumber,
-              origin: originCoords,
-              destination: destinationCoords
-            };
-          } catch (error) {
-            console.error(`Error processing shipment ${shipment.trackingNumber}:`, error);
-            // Return fallback coordinates rather than failing the whole operation
-            return {
-              trackingNumber: shipment.trackingNumber,
-              origin: fallbackGeocode(shipment.origin || '', index * 2),
-              destination: fallbackGeocode(shipment.destination || '', index * 2 + 1)
-            };
+        if (!response.ok) {
+          throw new Error(`Geocoding API error: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.status === "OK" && data.results && data.results.length > 0) {
+          const { lat, lng } = data.results[0].geometry.location;
+          return { lat, lng };
+        } else {
+          throw new Error(`Geocoding failed: ${data.status}`);
+        }
+      } catch (error) {
+        console.warn(`Error geocoding address "${address}":`, error);
+        
+        // Fallback to our backend geocoding service
+        try {
+          const fallbackResponse = await fetch(`/api/geocode?address=${encodeURIComponent(address)}`);
+          
+          if (!fallbackResponse.ok) {
+            throw new Error(`Backend geocoding error: ${fallbackResponse.status}`);
           }
+          
+          const fallbackData = await fallbackResponse.json();
+          
+          if (fallbackData.lat && fallbackData.lng) {
+            return { lat: fallbackData.lat, lng: fallbackData.lng };
+          } else {
+            throw new Error("Backend geocoding returned invalid coordinates");
+          }
+        } catch (fallbackError) {
+          console.error("Fallback geocoding also failed:", fallbackError);
+          
+          // Final fallback - generate approximate coordinates
+          // This is just to ensure something displays on the map
+          // These won't be accurate but will allow the UI to function
+          const hash = Array.from(address).reduce((hash, char) => {
+            return ((hash << 5) - hash) + char.charCodeAt(0) | 0;
+          }, 0);
+          
+          // Generate a somewhat random but consistent location based on address string
+          const lat = 40 + (hash % 20) / 10;
+          const lng = -100 + (hash % 50) / 10;
+          
+          console.warn(`Using generated fallback coordinates for "${address}": ${lat}, ${lng}`);
+          return { lat, lng };
+        }
+      }
+    }
+    
+    async function fetchAllShipmentCoordinates() {
+      if (!apiKey || !shipments.length) {
+        setIsLoading(false);
+        return;
+      }
+      
+      setIsLoading(true);
+      
+      try {
+        const coordsPromises = shipments.map(async (shipment) => {
+          const origin = await geocodeAddress(shipment.origin);
+          const destination = await geocodeAddress(shipment.destination);
+          
+          if (!origin || !destination) {
+            console.error(`Failed to geocode addresses for shipment ${shipment.trackingNumber}`);
+            return null;
+          }
+          
+          return { origin, destination };
         });
         
-        const coords = await Promise.all(shipmentCoordsPromises);
+        const coords = await Promise.all(coordsPromises);
+        const validCoords = coords.filter(Boolean) as ShipmentCoords[];
         
-        if (coords.length === 0) {
-          setMapError('No valid shipment coordinates available.');
-          setIsLoading(false);
-          return;
+        setShipmentCoords(validCoords);
+        
+        if (validCoords.length > 0) {
+          // Set initial center to the midpoint of the first shipment
+          const { origin, destination } = validCoords[0];
+          const initialCenter = {
+            lat: (origin.lat + destination.lat) / 2,
+            lng: (origin.lng + destination.lng) / 2
+          };
+          setCenter(initialCenter);
         }
-        
-        setShipmentCoords(coords);
-        
-        // If we have coordinates, get directions for the first shipment
-        if (coords.length > 0) {
-          // Set center point between origin and destination of first shipment
-          const centerLat = (coords[0].origin.lat + coords[0].destination.lat) / 2;
-          const centerLng = (coords[0].origin.lng + coords[0].destination.lng) / 2;
-          setCenter({ lat: centerLat, lng: centerLng });
-        }
-        
-        setIsLoading(false);
       } catch (error) {
-        console.error('Error fetching coordinates:', error);
-        setMapError('Failed to load shipment routes. Please try again later.');
+        console.error("Error fetching shipment coordinates:", error);
+      } finally {
         setIsLoading(false);
       }
-    };
+    }
     
     fetchAllShipmentCoordinates();
   }, [apiKey, shipments]);
@@ -248,7 +222,7 @@ export default function MultiShipmentMapGoogle({
     shipment?: any // Optional shipment object containing route data
   ) => {
     if (!origin || !destination) {
-      console.warn("Cannot request directions: missing origin or destination");
+      console.warn("Cannot request directions: missing origin or destination coordinates");
       setDirectionsError("Cannot calculate route: missing origin or destination coordinates.");
       return;
     }
@@ -256,13 +230,14 @@ export default function MultiShipmentMapGoogle({
     try {
       setDirectionsError(null);
       
-      // Check if shipment has mapRoute data with polyline
+      // First try to use stored polyline data if available from the database
+      // This helps when Google API is unavailable or has issues
       if (shipment?.mapRoute?.polyline) {
         try {
           console.log("Using stored polyline data from database");
           
-          // Create a mock DirectionsResult from the stored polyline
-          const mockRoute = {
+          // Create a DirectionsResult from the stored polyline
+          const storedRoute = {
             routes: [{
               overview_polyline: { points: shipment.mapRoute.polyline },
               bounds: new google.maps.LatLngBounds(
@@ -272,11 +247,25 @@ export default function MultiShipmentMapGoogle({
               legs: [{
                 start_location: new google.maps.LatLng(origin),
                 end_location: new google.maps.LatLng(destination),
-                distance: { text: shipment.mapRoute.distance || "Unknown", value: 0 },
-                duration: { text: shipment.mapRoute.duration || "Unknown", value: 0 },
+                distance: { 
+                  text: typeof shipment.mapRoute.distance === 'number' 
+                    ? `${Math.round(shipment.mapRoute.distance)} km` 
+                    : "Unknown distance", 
+                  value: typeof shipment.mapRoute.distance === 'number'
+                    ? Math.round(shipment.mapRoute.distance * 1000) 
+                    : 0 
+                },
+                duration: { 
+                  text: typeof shipment.mapRoute.duration === 'number'
+                    ? `${Math.round(shipment.mapRoute.duration / 60)} mins` 
+                    : "Unknown duration", 
+                  value: typeof shipment.mapRoute.duration === 'number'
+                    ? shipment.mapRoute.duration 
+                    : 0 
+                },
                 steps: [],
-                start_address: shipment.origin,
-                end_address: shipment.destination
+                start_address: shipment.origin || "Origin",
+                end_address: shipment.destination || "Destination"
               }],
               warnings: [],
               waypoint_order: []
@@ -288,12 +277,12 @@ export default function MultiShipmentMapGoogle({
             }
           } as unknown as google.maps.DirectionsResult;
           
-          setDirections(mockRoute);
+          setDirections(storedRoute);
           setDirectionsError(null);
           return;
         } catch (polylineError) {
-          console.error("Error using stored polyline:", polylineError);
-          // Fall through to regular directions API
+          console.error("Error using stored polyline data:", polylineError);
+          // Log error but continue to try Google Directions API as fallback
         }
       }
       
@@ -301,11 +290,8 @@ export default function MultiShipmentMapGoogle({
       const directionsService = new google.maps.DirectionsService();
       
       // Try with full address objects for better results
-      const originObj = typeof origin === 'string' ? origin : 
-        { lat: origin.lat, lng: origin.lng };
-      
-      const destinationObj = typeof destination === 'string' ? destination : 
-        { lat: destination.lat, lng: destination.lng };
+      const originObj = typeof origin === 'string' ? origin : { lat: origin.lat, lng: origin.lng };
+      const destinationObj = typeof destination === 'string' ? destination : { lat: destination.lat, lng: destination.lng };
       
       console.log("Requesting directions from", originObj, "to", destinationObj);
       
@@ -327,12 +313,58 @@ export default function MultiShipmentMapGoogle({
             // Handle various error codes with user-friendly messages
             let errorMessage = "Unable to calculate route between these locations.";
             
-            if (status === google.maps.DirectionsStatus.ZERO_RESULTS) {
-              errorMessage = "No driving route exists between these locations.";
-              console.info('No route found between locations, using direct line instead.');
+            // Process each status code case with a switch statement
+            switch (status) {
+              case google.maps.DirectionsStatus.ZERO_RESULTS:
+                errorMessage = "No driving route exists between these locations";
+                createFallbackRoute();
+                break;
               
-              // Create a direct line polyline between the points
-              // First, calculate distance using the Haversine formula
+              case google.maps.DirectionsStatus.NOT_FOUND:
+                errorMessage = "One or both locations couldn't be found";
+                createFallbackRoute();
+                break;
+                
+              case google.maps.DirectionsStatus.UNKNOWN_ERROR:
+                errorMessage = "Route service encountered an unknown error";
+                createFallbackRoute();
+                break;
+                
+              case google.maps.DirectionsStatus.MAX_WAYPOINTS_EXCEEDED:
+                errorMessage = "Too many waypoints requested for this route";
+                setDirectionsError(errorMessage);
+                break;
+                
+              case google.maps.DirectionsStatus.INVALID_REQUEST:
+                errorMessage = "Invalid route request. Please check the addresses";
+                setDirectionsError(errorMessage);
+                break;
+                
+              case google.maps.DirectionsStatus.OVER_QUERY_LIMIT:
+                errorMessage = "Route service is temporarily unavailable due to high demand";
+                setDirectionsError(errorMessage);
+                break;
+                
+              case google.maps.DirectionsStatus.REQUEST_DENIED:
+                errorMessage = "Route service is not available with current API key";
+                setDirectionsError(errorMessage);
+                break;
+                
+              default:
+                errorMessage = `Directions request failed: ${status}`;
+                setDirectionsError(errorMessage);
+                break;
+            }
+            
+            console.warn(`Directions request status: ${status} - ${errorMessage}`);
+          }
+          
+          // Helper function to create a fallback route with a straight line
+          function createFallbackRoute() {
+            console.info("Creating fallback route visualization with straight line");
+            
+            try {
+              // Calculate distance using the Haversine formula
               const R = 6371; // Earth's radius in km
               const dLat = (destination.lat - origin.lat) * Math.PI / 180;
               const dLon = (destination.lng - origin.lng) * Math.PI / 180;
@@ -342,72 +374,42 @@ export default function MultiShipmentMapGoogle({
                 Math.sin(dLon/2) * Math.sin(dLon/2);
               const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
               const distance = R * c; // Distance in km
-                  
-              const directLineResult = {
-                routes: [{
-                  overview_polyline: { 
-                    // Use an empty polyline - we'll draw a direct line using a Polyline object instead
-                    points: "" 
-                  },
-                  bounds: new google.maps.LatLngBounds(
-                    new google.maps.LatLng(origin),
-                    new google.maps.LatLng(destination)
-                  ),
-                  legs: [{
-                    start_location: new google.maps.LatLng(origin),
-                    end_location: new google.maps.LatLng(destination),
-                    distance: { text: `${Math.round(distance)} km`, value: Math.round(distance * 1000) },
-                    duration: { text: `${Math.round(distance * 60 / 60)} mins`, value: Math.round(distance * 60) },
-                    steps: [{
-                      distance: { text: `${Math.round(distance)} km`, value: Math.round(distance * 1000) },
-                      duration: { text: `${Math.round(distance * 60 / 60)} mins`, value: Math.round(distance * 60) },
-                      start_location: new google.maps.LatLng(origin),
-                      end_location: new google.maps.LatLng(destination),
-                      instructions: "Direct route - best approximation",
-                      travel_mode: google.maps.TravelMode.DRIVING,
-                      path: [
-                        new google.maps.LatLng(origin),
-                        new google.maps.LatLng(destination)
-                      ]
-                    }],
-                    start_address: "",
-                    end_address: ""
-                  }],
-                  warnings: ["Direct line shown - actual road route not available"],
-                  waypoint_order: []
-                }],
-                request: {
-                  origin: origin,
-                  destination: destination,
-                  travelMode: google.maps.TravelMode.DRIVING
-                }
-              } as unknown as google.maps.DirectionsResult;
               
-              setDirections(directLineResult);
-              setDirectionsError(null);
-            } else if (status === google.maps.DirectionsStatus.NOT_FOUND) {
-              errorMessage = "One or both locations couldn't be found.";
-              setDirectionsError(errorMessage);
-            } else if (status === google.maps.DirectionsStatus.MAX_WAYPOINTS_EXCEEDED) {
-              errorMessage = "Too many waypoints requested for this route.";
-              setDirectionsError(errorMessage);
-            } else if (status === google.maps.DirectionsStatus.INVALID_REQUEST) {
-              errorMessage = "Invalid route request. Please check the addresses.";
-              setDirectionsError(errorMessage);
-            } else if (status === google.maps.DirectionsStatus.OVER_QUERY_LIMIT) {
-              errorMessage = "Route service is temporarily unavailable due to high demand.";
-              setDirectionsError(errorMessage);
-            } else if (status === google.maps.DirectionsStatus.REQUEST_DENIED) {
-              errorMessage = "Route service is not available with current API key.";
-              setDirectionsError(errorMessage);
-            } else if (status === google.maps.DirectionsStatus.UNKNOWN_ERROR) {
-              errorMessage = "Route service encountered an unknown error. Please try again.";
-              setDirectionsError(errorMessage);
-            } else {
-              setDirectionsError(`Directions request failed: ${status}`);
+              // Create a Polyline for the direct route
+              const polyline = new google.maps.Polyline({
+                path: [
+                  new google.maps.LatLng(origin),
+                  new google.maps.LatLng(destination)
+                ],
+                geodesic: true,
+                strokeColor: '#4285F4',
+                strokeOpacity: 0.8,
+                strokeWeight: 3
+              });
+              
+              if (mapRef.current) {
+                polyline.setMap(mapRef.current);
+              }
+              
+              // Create bounds for the route
+              const bounds = new google.maps.LatLngBounds();
+              bounds.extend(new google.maps.LatLng(origin));
+              bounds.extend(new google.maps.LatLng(destination));
+              
+              // Set the map bounds to fit the route
+              if (mapRef.current) {
+                mapRef.current.fitBounds(bounds);
+              }
+              
+              // Clear any existing directions
+              setDirections(null);
+              
+              // Show a warning message
+              setDirectionsError("Showing an approximate direct route (not following roads)");
+            } catch (error) {
+              console.error("Error creating fallback route:", error);
+              setDirectionsError("Unable to create route visualization");
             }
-            
-            console.warn(`Directions request status: ${status} - ${errorMessage}`);
           }
         }
       );
@@ -609,27 +611,14 @@ export default function MultiShipmentMapGoogle({
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
-        <CardContent className="p-4">
-          <Skeleton className={cn("w-full rounded-md", centered ? "mx-auto" : "", {
-            "h-80": !className?.includes("h-")
-          })} />
-        </CardContent>
-      </Card>
-    );
-  }
-  
-  if (mapError) {
-    return (
-      <Card className={className}>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
-        </CardHeader>
         <CardContent>
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{mapError}</AlertDescription>
-          </Alert>
+          <div className="flex flex-col items-center justify-center p-8 text-center">
+            <Map className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium">Map configuration unavailable</h3>
+            <p className="text-sm text-muted-foreground">
+              {mapError || "Unable to load map. Please try again later."}
+            </p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -709,60 +698,6 @@ export default function MultiShipmentMapGoogle({
                 
                 // When map is loaded, call the onMapLoad function
                 onMapLoad(map);
-                
-                // Add markers
-                if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
-                  const originMarker = new google.maps.Marker({
-                    position: shipmentCoords[selectedShipmentIndex].origin,
-                    map,
-                    label: { text: "A", color: "white" }
-                  });
-                  
-                  const destinationMarker = new google.maps.Marker({
-                    position: shipmentCoords[selectedShipmentIndex].destination,
-                    map,
-                    label: { text: "B", color: "white" }
-                  });
-                }
-                
-                // Add directions if available
-                if (directions) {
-                  // Check if directions has a valid polyline
-                  const hasValidPolyline = !!directions && 
-                                          directions.routes && 
-                                          directions.routes.length > 0 && 
-                                          directions.routes[0].overview_polyline !== undefined;
-                  
-                  // If we have a valid polyline, use standard DirectionsRenderer
-                  if (hasValidPolyline) {
-                    const directionsRenderer = new google.maps.DirectionsRenderer({
-                      directions: directions,
-                      suppressMarkers: true,
-                      map
-                    });
-                  } else {
-                    // If we don't have a valid polyline, create an enhanced polyline
-                    const directionsRenderer = new google.maps.DirectionsRenderer({
-                      directions: directions,
-                      suppressMarkers: true,
-                      polylineOptions: {
-                        strokeColor: '#4285F4',
-                        strokeOpacity: 0.8,
-                        strokeWeight: 4,
-                        icons: [{
-                          icon: {
-                            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-                            scale: 3,
-                            strokeColor: '#4285F4'
-                          },
-                          offset: '50%',
-                          repeat: '100px'
-                        }]
-                      },
-                      map
-                    });
-                  }
-                }
               }
             }}
             style={containerStyle}
@@ -771,8 +706,8 @@ export default function MultiShipmentMapGoogle({
         )}
         
         {directionsError && (
-          <Alert variant="destructive" className="mt-4 mx-4">
-            <AlertCircle className="h-4 w-4" />
+          <Alert variant="warning" className="mt-4 mx-2 mb-2">
+            <AlertTitle>Route Information</AlertTitle>
             <AlertDescription>{directionsError}</AlertDescription>
           </Alert>
         )}
