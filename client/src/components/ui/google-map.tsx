@@ -60,8 +60,6 @@ export function GoogleMapComponent({
     // Make sure we have the API key and the map reference
     if (!apiKey || !mapRef.current) return;
     
-    // We can proceed even without origin/destination since we'll handle that in the UI
-    
     setIsLoading(true);
     
     // Function to load Google Maps API
@@ -97,7 +95,7 @@ export function GoogleMapComponent({
       try {
         if (!mapRef.current) return;
         
-        // If no origin data, use a default center to show an empty map
+        // Default center location if no coordinates are provided
         const defaultCenter = { lat: 37.7749, lng: -122.4194 }; // San Francisco
         
         // Create map instance with proper center
@@ -135,7 +133,7 @@ export function GoogleMapComponent({
             mapTypeId = google.maps.MapTypeId.ROADMAP;
         }
         
-        // Enhanced map options
+        // Map options
         const mapOptions: google.maps.MapOptions = {
           center,
           zoom: 6,
@@ -176,7 +174,7 @@ export function GoogleMapComponent({
         const map = new google.maps.Map(mapRef.current, mapOptions);
         mapInstanceRef.current = map;
         
-        // Create markers only if we have the data
+        // Add markers if we have coordinates
         if (origin) {
           // Origin marker
           const originMarker = new google.maps.Marker({
@@ -215,7 +213,7 @@ export function GoogleMapComponent({
           });
         }
         
-        // If we have a destination, create enhanced marker
+        // Add destination marker if available
         if (destination) {
           const destinationMarker = new google.maps.Marker({
             position: { lat: destination.lat, lng: destination.lng },
@@ -251,11 +249,11 @@ export function GoogleMapComponent({
           destinationMarker.addListener('click', () => {
             destinationInfoWindow.open(map, destinationMarker);
           });
-          
-          // Create a non-visible directional path (just for distance calculation)
+        }
+        
+        // Calculate route if we have both origin and destination
+        if (origin && destination) {
           const directionsService = new google.maps.DirectionsService();
-          
-          // This directionsRenderer will not be visible - we'll draw our own path
           const directionsRenderer = new google.maps.DirectionsRenderer({
             map,
             suppressMarkers: true,
@@ -265,107 +263,54 @@ export function GoogleMapComponent({
           });
           directionsRendererRef.current = directionsRenderer;
           
-          // For route calculation, we need both origin and destination
-          if (origin && destination) {
-            directionsService.route({
-              origin: { lat: origin.lat, lng: origin.lng },
-              destination: { lat: destination.lat, lng: destination.lng },
-              travelMode: google.maps.TravelMode.DRIVING
-            }, (result, status) => {
-              if (status === google.maps.DirectionsStatus.OK && result) {
-                // Store the route info for display
-                if (result.routes && result.routes.length > 0 && result.routes[0].legs && result.routes[0].legs.length > 0) {
-                  const leg = result.routes[0].legs[0];
-                  setRouteInfo({
-                    distance: leg.distance?.text || 'Unknown',
-                    duration: leg.duration?.text || 'Unknown'
-                  });
-                }
-                
-                // Set the hidden directions
-                directionsRenderer.setDirections(result);
-                
-                // Extract the route path
-                if (result.routes && result.routes.length > 0) {
-                  const path = result.routes[0].overview_path;
-                  
-                  // Per user request: no tracks/route lines should be displayed
-                  // We'll calculate the distance and display it in the info panel but not show the route
-                  // We're preserving the code for future use if needed
-                  /*
-                  const polyline = new google.maps.Polyline({
-                    path: path,
-                    strokeColor: '#3b82f6',
-                    strokeOpacity: 0.8,
-                    strokeWeight: 4,
-                    icons: [
-                      {
-                        icon: {
-                          path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-                          fillColor: '#3b82f6',
-                          fillOpacity: 1,
-                          strokeWeight: 1,
-                          strokeColor: '#3b82f6',
-                          scale: 3,
-                        },
-                        repeat: '120px'
-                      }
-                    ]
-                  });
-                  polyline.setMap(map);
-                  */
-                  
-                  // Adjust bounds to include the entire route with padding
-                  const bounds = new google.maps.LatLngBounds();
-                  path.forEach(point => bounds.extend(point));
-                  map.fitBounds(bounds);
-                }
-              } else {
-                console.error('Directions request failed due to ' + status);
-                
-                // Per user request, don't show route/track lines
-                /*
-                // This code would draw a straight line between points if directions fail
-                const straightLine = new google.maps.Polyline({
-                  path: [
-                    { lat: origin.lat, lng: origin.lng },
-                    { lat: destination.lat, lng: destination.lng }
-                  ],
-                  strokeColor: '#3b82f6',
-                  strokeOpacity: 0.8,
-                  strokeWeight: 4,
-                  strokePattern: [10, 5], // Dashed line
+          directionsService.route({
+            origin: { lat: origin.lat, lng: origin.lng },
+            destination: { lat: destination.lat, lng: destination.lng },
+            travelMode: google.maps.TravelMode.DRIVING
+          }, (result, status) => {
+            if (status === google.maps.DirectionsStatus.OK && result) {
+              // Store the route info for display
+              if (result.routes && result.routes.length > 0 && result.routes[0].legs && result.routes[0].legs.length > 0) {
+                const leg = result.routes[0].legs[0];
+                setRouteInfo({
+                  distance: leg.distance?.text || 'Unknown',
+                  duration: leg.duration?.text || 'Unknown'
                 });
-                straightLine.setMap(map);
-                */
+              }
+              
+              // Set the hidden directions
+              directionsRenderer.setDirections(result);
+              
+              // Extract the route path
+              if (result.routes && result.routes.length > 0) {
+                const path = result.routes[0].overview_path;
                 
-                // Set bounds to show both markers
+                // Adjust bounds to include the entire route
                 const bounds = new google.maps.LatLngBounds();
-                bounds.extend({ lat: origin.lat, lng: origin.lng });
-                bounds.extend({ lat: destination.lat, lng: destination.lng });
+                path.forEach(point => bounds.extend(point));
                 map.fitBounds(bounds);
               }
-            });
-          }
+            } else {
+              console.error('Directions request failed due to ' + status);
+              
+              // Set bounds to show both markers
+              const bounds = new google.maps.LatLngBounds();
+              bounds.extend({ lat: origin.lat, lng: origin.lng });
+              bounds.extend({ lat: destination.lat, lng: destination.lng });
+              map.fitBounds(bounds);
+            }
+          });
         } 
-        
-        // If we only have an origin marker without a destination
-        if (!destination && origin) {
-          // If there's only an origin, set appropriate zoom
+        // Adjust map view based on available points
+        else if (origin) {
+          // If there's only an origin, center and zoom
           map.setZoom(10);
           map.setCenter({ lat: origin.lat, lng: origin.lng });
         } 
-        // If we only have a destination marker without an origin
-        else if (!origin && destination) {
-          // If there's only a destination, center on it
+        else if (destination) {
+          // If there's only a destination, center and zoom
           map.setZoom(10);
           map.setCenter({ lat: destination.lat, lng: destination.lng });
-        } 
-        // If we have no location data at all
-        else if (!origin && !destination) {
-          // Use default center
-          map.setZoom(3);
-          map.setCenter(new google.maps.LatLng(defaultCenter.lat, defaultCenter.lng));
         }
         
         setIsLoading(false);
