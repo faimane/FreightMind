@@ -26,7 +26,7 @@ interface SimpleShipmentMapProps {
   className?: string;
 }
 
-export default function SimpleShipmentMap({ shipments, className = "" }: SimpleShipmentMapProps) {
+export default function SimpleShipmentMap({ shipments = [], className = "" }: SimpleShipmentMapProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -53,19 +53,21 @@ export default function SimpleShipmentMap({ shipments, className = "" }: SimpleS
         console.log("SimpleShipmentMap active shipment:", activeShipment);
         
         // Fetch Google Maps API key first
-        const apiKeyResponse = await fetch('/api/maps/key');
+        const apiKeyResponse = await fetch('/api/config/maps');
         if (!apiKeyResponse.ok) {
           setMapError("Failed to fetch maps API key");
           setIsLoading(false);
           return;
         }
         
-        const { apiKey, mapId } = await apiKeyResponse.json();
-        if (!apiKey) {
+        const data = await apiKeyResponse.json();
+        if (!data.googleMapsApiKey) {
           setMapError("No API key available");
           setIsLoading(false);
           return;
         }
+        
+        const apiKey = data.googleMapsApiKey;
         
         // Load Google Maps API if not already loaded
         if (!window.google || !window.google.maps) {
