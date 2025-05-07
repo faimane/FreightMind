@@ -51,6 +51,14 @@ import { initializeServerMonitoring, sentryRequestHandler, sentryErrorHandler, c
 import { validateBody, validateParams, validateQuery } from "./middleware/validator";
 import { setupSwagger } from "./swagger";
 import logger, { requestLogger } from "./services/logger";
+import { 
+  warehouseQuerySchema, 
+  warehouseParamSchema, 
+  inventoryQuerySchema,
+  shipmentQuerySchema,
+  dashboardQuerySchema,
+  userLoginSchema
+} from "./schemas/validation";
 import { wsService } from "./services/websocket";
 
 const PgSession = pgSessionStore(session);
@@ -396,13 +404,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Warehouse routes
-  app.get("/api/warehouses", isAuthenticated, async (req, res) => {
+  /**
+   * @swagger
+   * /api/warehouses:
+   *   get:
+   *     summary: Get warehouses
+   *     description: Retrieves warehouses based on user permissions and query parameters
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: name
+   *         schema:
+   *           type: string
+   *         description: Filter by warehouse name (case-insensitive partial match)
+   *       - in: query
+   *         name: location
+   *         schema:
+   *           type: string
+   *         description: Filter by warehouse location (case-insensitive partial match)
+   *       - in: query
+   *         name: minCapacity
+   *         schema:
+   *           type: number
+   *         description: Filter warehouses with capacity greater than or equal to this value
+   *       - in: query
+   *         name: maxCapacity
+   *         schema:
+   *           type: number
+   *         description: Filter warehouses with capacity less than or equal to this value
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           default: 1
+   *         description: Page number for pagination
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           default: 10
+   *           maximum: 100
+   *         description: Number of items per page
+   *     responses:
+   *       200:
+   *         description: List of warehouses
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 $ref: '#/components/schemas/Warehouse'
+   *       401:
+   *         description: Not authenticated
+   *       500:
+   *         description: Server error
+   */
+  app.get("/api/warehouses", isAuthenticated, validateQuery(warehouseQuerySchema), async (req, res) => {
     try {
+      logger.info("Fetching warehouses", { 
+        userId: (req.user as any).id,
+        role: (req.user as any).role,
+        query: req.query
+      });
+      
+      // Extract and prepare query parameters
+      const { 
+        name, 
+        location, 
+        minCapacity, 
+        maxCapacity, 
+        page, 
+        limit 
+      } = req.query as any;
+      
+      // Calculate pagination
+      const offset = (page - 1) * limit;
+      
       // Admin and warehouse staff can see all warehouses
       if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
+        const filters = [];
+        
+        // Apply filters based on query parameters
+        if (name) {
+          // Here you would construct a condition for case-insensitive partial match
+          // This is just a placeholder - implement based on your DB specifics
+          // filters.push(ilike(warehouses.name, `%${name}%`));
+          logger.debug("Adding name filter", { name });
+        }
+        
+        if (location) {
+          // Similar placeholder for location filter
+          // filters.push(ilike(warehouses.location, `%${location}%`));
+          logger.debug("Adding location filter", { location });
+        }
+        
+        if (minCapacity !== undefined) {
+          // filters.push(gte(warehouses.capacity, minCapacity));
+          logger.debug("Adding minCapacity filter", { minCapacity });
+        }
+        
+        if (maxCapacity !== undefined) {
+          // filters.push(lte(warehouses.capacity, maxCapacity));
+          logger.debug("Adding maxCapacity filter", { maxCapacity });
+        }
+        
+        // For now, since we don't have the proper filtering mechanisms in place
         const allWarehouses = await storage.getAllWarehouses();
-        return res.json(allWarehouses);
+        
+        // Apply manual filtering for demonstration
+        let filteredWarehouses = allWarehouses;
+        
+        if (name) {
+          filteredWarehouses = filteredWarehouses.filter(w => 
+            w.name.toLowerCase().includes(name.toLowerCase())
+          );
+        }
+        
+        if (location) {
+          filteredWarehouses = filteredWarehouses.filter(w => 
+            w.location.toLowerCase().includes(location.toLowerCase())
+          );
+        }
+        
+        if (minCapacity !== undefined) {
+          filteredWarehouses = filteredWarehouses.filter(w => 
+            w.capacity >= minCapacity
+          );
+        }
+        
+        if (maxCapacity !== undefined) {
+          filteredWarehouses = filteredWarehouses.filter(w => 
+            w.capacity <= maxCapacity
+          );
+        }
+        
+        // Apply pagination
+        const paginatedWarehouses = filteredWarehouses.slice(offset, offset + limit);
+        
+        // Return total count and paginated results
+        return res.json({
+          warehouses: paginatedWarehouses,
+          total: filteredWarehouses.length,
+          page,
+          limit,
+          totalPages: Math.ceil(filteredWarehouses.length / limit)
+        });
       } else {
         // Regular users only see warehouses related to their shipments
         const userShipments = await db.query.shipments.findMany({
@@ -422,27 +570,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (warehouseIds.size > 0) {
           const warehouseIdsArray = Array.from(warehouseIds);
+          
+          // Fetch all accessible warehouses 
           const userWarehouses = await db.query.warehouses.findMany({
             where: inArray(warehouses.id, warehouseIdsArray),
             orderBy: [warehouses.name]
           });
-          return res.json(userWarehouses);
+          
+          // Apply manual filtering for demonstration
+          let filteredWarehouses = userWarehouses;
+        
+          if (name) {
+            filteredWarehouses = filteredWarehouses.filter(w => 
+              w.name.toLowerCase().includes(name.toLowerCase())
+            );
+          }
+          
+          if (location) {
+            filteredWarehouses = filteredWarehouses.filter(w => 
+              w.location.toLowerCase().includes(location.toLowerCase())
+            );
+          }
+          
+          if (minCapacity !== undefined) {
+            filteredWarehouses = filteredWarehouses.filter(w => 
+              w.capacity >= minCapacity
+            );
+          }
+          
+          if (maxCapacity !== undefined) {
+            filteredWarehouses = filteredWarehouses.filter(w => 
+              w.capacity <= maxCapacity
+            );
+          }
+          
+          // Apply pagination
+          const paginatedWarehouses = filteredWarehouses.slice(offset, offset + limit);
+          
+          // Return total count and paginated results
+          return res.json({
+            warehouses: paginatedWarehouses,
+            total: filteredWarehouses.length,
+            page,
+            limit,
+            totalPages: Math.ceil(filteredWarehouses.length / limit)
+          });
         } else {
-          return res.json([]);
+          // No warehouses accessible to user
+          return res.json({
+            warehouses: [],
+            total: 0,
+            page,
+            limit,
+            totalPages: 0
+          });
         }
       }
     } catch (error) {
-      console.error("Error fetching warehouses:", error);
+      logger.error("Error fetching warehouses", { 
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
       return res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  app.get("/api/warehouses/:id", isAuthenticated, async (req, res) => {
+  /**
+   * @swagger
+   * /api/warehouses/{id}:
+   *   get:
+   *     summary: Get warehouse by ID
+   *     description: Retrieves a specific warehouse by its ID
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: Warehouse ID
+   *     responses:
+   *       200:
+   *         description: Warehouse details
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Warehouse'
+   *       401:
+   *         description: Not authenticated
+   *       403:
+   *         description: Forbidden - user does not have access to this warehouse
+   *       404:
+   *         description: Warehouse not found
+   *       500:
+   *         description: Server error
+   */
+  app.get("/api/warehouses/:id", isAuthenticated, validateParams(warehouseParamSchema), async (req, res) => {
     try {
       const warehouseId = parseInt(req.params.id);
+      
+      logger.info("Fetching warehouse by ID", { 
+        userId: (req.user as any).id,
+        role: (req.user as any).role,
+        warehouseId
+      });
+      
       const warehouse = await storage.getWarehouseById(warehouseId);
       
       if (!warehouse) {
+        logger.warn("Warehouse not found", { warehouseId });
         return res.status(404).json({ message: "Warehouse not found" });
       }
       
@@ -469,17 +707,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (hasAccess) {
         return res.json(warehouse);
       } else {
+        logger.warn("Unauthorized warehouse access attempt", { 
+          userId: (req.user as any).id,
+          warehouseId
+        });
         return res.status(403).json({ message: "Forbidden" });
       }
     } catch (error) {
-      console.error("Error fetching warehouse:", error);
+      logger.error("Error fetching warehouse", { 
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        warehouseId: req.params.id
+      });
       return res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  app.post("/api/warehouses", isAdmin, async (req, res) => {
+  /**
+   * @swagger
+   * /api/warehouses:
+   *   post:
+   *     summary: Create a new warehouse
+   *     description: Creates a new warehouse (admin only)
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - name
+   *               - location
+   *               - capacity
+   *             properties:
+   *               name:
+   *                 type: string
+   *                 description: Name of the warehouse
+   *               location:
+   *                 type: string
+   *                 description: Physical location of the warehouse
+   *               latitude:
+   *                 type: number
+   *                 description: Latitude coordinates for mapping
+   *               longitude:
+   *                 type: number
+   *                 description: Longitude coordinates for mapping
+   *               capacity:
+   *                 type: number
+   *                 description: Total storage capacity in cubic meters
+   *               usedSpace:
+   *                 type: number
+   *                 description: Currently used storage space in cubic meters
+   *                 default: 0
+   *               description:
+   *                 type: string
+   *                 description: Optional description of the warehouse
+   *     responses:
+   *       201:
+   *         description: Warehouse created successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Warehouse'
+   *       400:
+   *         description: Invalid input
+   *       401:
+   *         description: Not authenticated
+   *       403:
+   *         description: Forbidden - requires admin role
+   *       500:
+   *         description: Server error
+   */
+  app.post("/api/warehouses", isAdmin, validateBody(insertWarehouseSchema), async (req, res) => {
     try {
-      const data = insertWarehouseSchema.parse(req.body);
+      logger.info("Creating new warehouse", { 
+        userId: (req.user as any).id,
+        warehouseName: req.body.name,
+        warehouseLocation: req.body.location
+      });
+      
+      const data = req.body; // Already validated by middleware
       const newWarehouse = await storage.insertWarehouse(data);
       
       await storage.addActivity({
@@ -490,11 +800,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
+      logger.info("Warehouse created successfully", { 
+        userId: (req.user as any).id,
+        warehouseId: newWarehouse.id,
+        warehouseName: newWarehouse.name
+      });
+      
       return res.status(201).json(newWarehouse);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ errors: error.errors });
-      }
+      logger.error("Error creating warehouse", { 
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: (req.user as any).id
+      });
+      
       return res.status(500).json({ message: "Internal server error" });
     }
   });
