@@ -280,22 +280,19 @@ export const storage = {
       processedData.actualDelivery = processedData.actualDelivery.toISOString();
     }
     
-    const updatedAt = new Date().toISOString();
-    
+    // Note: Using new Date() directly as Drizzle ORM can handle it
     const [updatedShipment] = await db
       .update(shipments)
-      .set({ ...processedData, updatedAt })
+      .set({ ...processedData, updatedAt: new Date() })
       .where(eq(shipments.id, id))
       .returning();
     return updatedShipment;
   },
 
   async updateShipmentStatus(id: number, status: string): Promise<void> {
-    const updatedAt = new Date();
-    
     await db
       .update(shipments)
-      .set({ status, updatedAt })
+      .set({ status, updatedAt: new Date() })
       .where(eq(shipments.id, id));
   },
 
@@ -314,11 +311,12 @@ export const storage = {
     const [newStatusUpdate] = await db.insert(shipmentStatusUpdates).values(statusUpdate).returning();
     
     // Also update the shipment's main status
-    const updatedAt = new Date().toISOString();
-    
     await db
       .update(shipments)
-      .set({ status: statusUpdate.status, updatedAt })
+      .set({ 
+        status: statusUpdate.status, 
+        updatedAt: new Date() 
+      })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
     return newStatusUpdate;
