@@ -132,4 +132,21 @@
   .shipment-path {
     @apply h-[3px] bg-primary absolute z-0;
   }
+  
+  /* 3D Package Styles */
+  .perspective {
+    perspective: 1000px;
+  }
+  
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  
+  .face {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: center center;
+    backface-visibility: hidden;
+  }
 }

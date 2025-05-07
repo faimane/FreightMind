@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Package } from 'lucide-react';
+import React from 'react';
+import { cn } from '@/lib/utils';
 
 interface Package3DProps {
   dimensions: {
@@ -15,110 +15,135 @@ interface Package3DProps {
 
 /**
  * A 3D package visualization component for AR preview
+ * Uses CSS 3D transforms to create a box with the specified dimensions
  */
 export default function Package3D({
   dimensions,
   rotation,
   scale,
   showMeasurements = true,
-  className = "",
+  className
 }: Package3DProps) {
-  // Convert dimensions to pixel values with a scale factor
-  const pixelScale = 1; // pixels per cm
-  const width = dimensions.width * pixelScale * scale;
-  const height = dimensions.height * pixelScale * scale;
-  const depth = dimensions.depth * pixelScale * scale / 2; // Perspective depth
+  // Scale factor to convert real-world cm to pixels
+  // This is approximate and can be adjusted as needed
+  const pixelsPerCm = 2.5 * scale;
+  
+  const width = dimensions.width * pixelsPerCm;
+  const height = dimensions.height * pixelsPerCm;
+  const depth = dimensions.depth * pixelsPerCm;
+  
+  // CSS 3D transform for the box rotation
+  const transform = `
+    rotateY(${rotation}deg)
+    rotateX(5deg) 
+    scale3d(${scale}, ${scale}, ${scale})
+  `;
+  
+  // Generate a color based on the dimensions for visual variety
+  // Different packages will have slightly different colors
+  const hue = ((dimensions.width * dimensions.height * dimensions.depth) % 60) + 190;
+  const boxColor = `hsla(${hue}, 70%, 50%, 0.8)`;
+  const edgeColor = `hsla(${hue}, 90%, 30%, 1)`;
+  
+  // Styles for each face of the box
+  const faceStyles = {
+    // Front face
+    front: {
+      transform: `translateZ(${depth / 2}px)`,
+      width: `${width}px`,
+      height: `${height}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    },
+    // Back face
+    back: {
+      transform: `translateZ(${-depth / 2}px) rotateY(180deg)`,
+      width: `${width}px`,
+      height: `${height}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    },
+    // Top face
+    top: {
+      transform: `translateY(${-height / 2}px) rotateX(90deg)`,
+      width: `${width}px`,
+      height: `${depth}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    },
+    // Bottom face
+    bottom: {
+      transform: `translateY(${height / 2}px) rotateX(-90deg)`,
+      width: `${width}px`,
+      height: `${depth}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    },
+    // Right face
+    right: {
+      transform: `translateX(${width / 2}px) rotateY(90deg)`,
+      width: `${depth}px`,
+      height: `${height}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    },
+    // Left face
+    left: {
+      transform: `translateX(${-width / 2}px) rotateY(-90deg)`,
+      width: `${depth}px`,
+      height: `${height}px`,
+      backgroundColor: boxColor,
+      borderColor: edgeColor
+    }
+  };
   
   return (
-    <div
-      className={`relative ${className}`}
-      style={{
-        transform: `rotateZ(${rotation}deg)`,
-        transformStyle: 'preserve-3d',
-        perspective: '800px',
-        width: `${width}px`,
-        height: `${height}px`,
-      }}
-    >
-      {/* Front face - always visible */}
-      <div
-        className="absolute inset-0 border-2 border-primary bg-primary/30 backdrop-blur-sm flex items-center justify-center"
-        style={{
-          transform: 'translateZ(0)',
-          width: `${width}px`,
-          height: `${height}px`,
-        }}
-      >
-        <Package className="text-primary h-8 w-8" />
+    <div className={cn("relative", className)}>
+      {/* 3D Scene container */}
+      <div className="scene w-full h-full flex items-center justify-center perspective">
+        <div
+          className="box relative preserve-3d"
+          style={{
+            transform,
+            width: `${width}px`,
+            height: `${height}px`,
+            transition: 'transform 0.3s ease'
+          }}
+        >
+          {/* Box faces */}
+          <div className="face front absolute border-2" style={faceStyles.front}></div>
+          <div className="face back absolute border-2" style={faceStyles.back}></div>
+          <div className="face top absolute border-2" style={faceStyles.top}></div>
+          <div className="face bottom absolute border-2" style={faceStyles.bottom}></div>
+          <div className="face right absolute border-2" style={faceStyles.right}></div>
+          <div className="face left absolute border-2" style={faceStyles.left}></div>
+        </div>
       </div>
-      
-      {/* Top face */}
-      <div
-        className="absolute border-2 border-primary bg-primary/20 backdrop-blur-sm"
-        style={{
-          width: `${width}px`,
-          height: `${depth * 2}px`, // Depth is shown as height here
-          transform: `rotateX(-90deg) translateZ(${-depth}px)`,
-          transformOrigin: 'top',
-          top: 0,
-          left: 0,
-        }}
-      />
-      
-      {/* Right face */}
-      <div
-        className="absolute border-2 border-primary bg-primary/20 backdrop-blur-sm"
-        style={{
-          width: `${depth * 2}px`, // Depth is shown as width here
-          height: `${height}px`,
-          transform: `rotateY(90deg) translateZ(${width - depth}px)`,
-          transformOrigin: 'right',
-          top: 0,
-          right: 0,
-        }}
-      />
-      
-      {/* Shadow effect */}
-      <div 
-        className="absolute bg-black/30 blur-sm rounded-full"
-        style={{
-          width: `${width * 0.8}px`,
-          height: `${depth * 0.8}px`,
-          bottom: `-${depth * 0.5}px`,
-          left: `${width * 0.1}px`,
-          transform: 'rotateX(90deg)',
-        }}
-      />
       
       {/* Measurements */}
       {showMeasurements && (
-        <>
-          <div className="absolute -top-6 inset-x-0 flex justify-center text-xs text-white bg-black/70 py-1 px-2 rounded">
-            Width: {dimensions.width}cm
+        <div className="measurements absolute top-2 left-2 bg-black/70 text-white p-2 rounded-md text-xs">
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between">
+              <span>Width:</span>
+              <span className="font-medium">{dimensions.width} cm</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Height:</span>
+              <span className="font-medium">{dimensions.height} cm</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Depth:</span>
+              <span className="font-medium">{dimensions.depth} cm</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Volume:</span>
+              <span className="font-medium">
+                {(dimensions.width * dimensions.height * dimensions.depth / 1000).toFixed(2)} L
+              </span>
+            </div>
           </div>
-          <div 
-            className="absolute flex items-center justify-center text-xs text-white bg-black/70 py-1 px-2 rounded"
-            style={{
-              transform: 'translateX(100%) rotateZ(90deg)',
-              transformOrigin: 'top left',
-              top: 0,
-              left: `${width + 4}px`,
-              width: `${height}px`,
-            }}
-          >
-            Height: {dimensions.height}cm
-          </div>
-          <div 
-            className="absolute flex items-center justify-center text-xs text-white bg-black/70 py-1 px-2 rounded"
-            style={{
-              bottom: `-${depth + 16}px`,
-              left: 0,
-              width: `${width}px`,
-            }}
-          >
-            Depth: {dimensions.depth}cm
-          </div>
-        </>
+        </div>
       )}
     </div>
   );

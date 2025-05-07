@@ -15,6 +15,7 @@ import {
   Camera as CameraIcon,
   MapPin as MapPinIcon,
   Search as SearchIcon,
+  Box as BoxIcon,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -173,6 +174,14 @@ export default function Sidebar() {
               }`}>
                 <SearchIcon className="h-5 w-5" />
                 <span>AI Recommendations</span>
+            </Link>
+            
+            <Link href="/ar-preview"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                isActive("/ar-preview") ? "active" : "text-gray-700"
+              }`}>
+                <BoxIcon className="h-5 w-5" />
+                <span>AR Package Preview</span>
             </Link>
             
             {user?.role === "admin" && (
