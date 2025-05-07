@@ -468,12 +468,12 @@ export function addLocationControl(
  */
 export async function getAddressFromCoordinates(
   coordinates: google.maps.LatLngLiteral
-): Promise<string> {
+): Promise<string | null> {
   try {
     // Use our improved apiRequest function from queryClient.ts
     const { apiRequest } = await import('./queryClient');
     
-    // Call our cached geocoding endpoint
+    // Call our cached reverse geocoding endpoint
     const response = await apiRequest(
       'GET',
       `/api/maps/reverse-geocode?lat=${coordinates.lat}&lng=${coordinates.lng}`,
@@ -484,20 +484,20 @@ export async function getAddressFromCoordinates(
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`Server returned ${response.status}: ${errorText}`);
-      throw new Error(`Geocoding request failed: ${response.status}`);
+      throw new Error(`Reverse geocoding request failed: ${response.status}`);
     }
     
     const data = await response.json();
     
     if (!data || !data.formatted_address) {
-      throw new Error('Invalid geocoding result format');
+      throw new Error('Invalid reverse geocoding result format');
     }
     
     // Return the formatted address
     return data.formatted_address;
   } catch (error) {
     console.error('Error getting address from coordinates:', error);
-    return 'Unknown location';
+    return null;
   }
 }
 
