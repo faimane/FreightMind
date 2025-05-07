@@ -493,10 +493,6 @@ export async function getAddressFromCoordinates(
 
 /**
  * Add window global declarations for Google Maps
+ * NOTE: Main type definitions are in client/src/types/google-maps.d.ts
+ * This is kept for reference only and compatibility with existing code
  */
-declare global {
-  interface Window {
-    google: typeof google;
-    initGoogleMap: () => void;
-  }
-}

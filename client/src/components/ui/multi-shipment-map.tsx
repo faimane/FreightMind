@@ -475,9 +475,4 @@ export function MultiShipmentMap({
 }
 
 // Add Google Maps types
-declare global {
-  interface Window {
-    google: typeof google;
-    initGoogleMap: () => void;
-  }
-}
+// Global types are defined in client/src/types/google-maps.d.ts
