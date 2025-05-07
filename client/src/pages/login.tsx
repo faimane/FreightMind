@@ -18,32 +18,86 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
+      // First attempt login
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Cache-Control": "no-cache", 
+          "Pragma": "no-cache"
         },
         body: JSON.stringify({ username, password }),
         credentials: "include",
+        cache: "no-store"
       });
 
+      console.log(`Login response status: ${response.status}`);
+
       if (response.ok) {
-        // Success - navigate to dashboard
-        toast({
-          title: "Login successful",
-          description: "Welcome to LogiTrack!",
+        const userData = await response.json();
+        console.log("Login successful, user data:", userData);
+        
+        // Now verify the session was established correctly
+        await new Promise(resolve => setTimeout(resolve, 100)); // Give cookies time to set
+        const sessionResponse = await fetch("/api/auth/session", {
+          credentials: "include",
+          headers: {
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache"
+          },
+          cache: "no-store"
         });
-        navigate("/");
+        
+        console.log(`Session verification status: ${sessionResponse.status}`);
+        
+        if (sessionResponse.ok) {
+          // Session is valid - navigate to dashboard
+          const sessionData = await sessionResponse.json();
+          console.log("Session data:", sessionData);
+          
+          toast({
+            title: "Login successful",
+            description: `Welcome back, ${sessionData.fullName || sessionData.username}!`,
+          });
+          
+          // Check if there's a saved redirect path
+          const redirectPath = localStorage.getItem("redirectAfterLogin");
+          if (redirectPath) {
+            console.log(`Redirecting to saved path: ${redirectPath}`);
+            localStorage.removeItem("redirectAfterLogin"); // Clear the saved path
+            navigate(redirectPath);
+          } else {
+            // Default redirect to dashboard
+            navigate("/");
+          }
+        } else {
+          console.error("Session verification failed after login");
+          toast({
+            title: "Login issue",
+            description: "Session verification failed. Please try again.",
+            variant: "destructive",
+          });
+        }
       } else {
         // Handle error response
-        const errorData = await response.json();
+        const errorText = await response.text();
+        let errorMessage = "Invalid username or password";
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+          console.error("Non-JSON error response:", errorText);
+        }
+        
         toast({
           title: "Login failed",
-          description: errorData.message || "Invalid username or password",
+          description: errorMessage,
           variant: "destructive",
         });
       }
     } catch (error) {
+      console.error("Login error:", error);
       toast({
         title: "Login error",
         description: "An unexpected error occurred. Please try again.",

@@ -32,7 +32,10 @@ export function ProtectedRoute({
 
     // Redirect to auth page if not authenticated
     if (!isAuthenticated) {
-      return <Redirect to="/auth" />;
+      // Save the current path for redirection after login
+      localStorage.setItem("redirectAfterLogin", path);
+      console.log(`Not authenticated, redirecting to login. Will redirect back to: ${path}`);
+      return <Redirect to="/login" />;
     }
 
     // Check for role-based access if roles are specified
