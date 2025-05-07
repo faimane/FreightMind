@@ -1004,7 +1004,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // If shipment is delivered, update actual delivery date
       if (data.status === "delivered") {
         await storage.updateShipment(shipmentId, {
-          actualDelivery: new Date().toISOString(),
+          actualDelivery: new Date(), // Use Date object directly
         });
       }
       

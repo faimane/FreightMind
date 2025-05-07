@@ -283,47 +283,54 @@ export const storage = {
       actualDelivery?: string | Date | null;
     }
   ): Promise<Shipment | undefined> {
-    // Create a new object to store the processed data with the correct types for Drizzle
-    const processedData: Record<string, any> = {};
-    
-    // Copy all fields except date fields
-    const keysToProcess = Object.keys(shipmentData) as Array<keyof typeof shipmentData>;
-    keysToProcess.forEach(key => {
-      if (key !== 'estimatedDelivery' && key !== 'actualDelivery') {
-        processedData[key as string] = shipmentData[key];
-      }
-    });
-    
-    // Convert estimatedDelivery Date to string if it's a Date object
-    if (shipmentData.estimatedDelivery) {
-      if (shipmentData.estimatedDelivery instanceof Date) {
-        processedData.estimatedDelivery = shipmentData.estimatedDelivery.toISOString();
-      } else {
-        processedData.estimatedDelivery = shipmentData.estimatedDelivery;
-      }
-    }
-    
-    // Convert actualDelivery Date to string if it's a Date object
-    if (shipmentData.actualDelivery !== undefined) {
-      if (shipmentData.actualDelivery === null) {
-        processedData.actualDelivery = null;
-      } else if (shipmentData.actualDelivery instanceof Date) {
-        processedData.actualDelivery = shipmentData.actualDelivery.toISOString();
-      } else {
-        processedData.actualDelivery = shipmentData.actualDelivery;
-      }
-    }
-    
-    // Update the shipment with the processed data
     try {
+      // Create a clean data object for updating
+      const updateData: any = {};
+      
+      // Copy standard fields directly
+      const standardFields = [
+        'origin', 'destination', 'trackingNumber', 
+        'status', 'shipmentType', 'weight', 
+        'dimensions', 'notes', 'userId',
+        'originWarehouseId', 'destinationWarehouseId',
+        'originLocationId', 'destinationLocationId', 'mapRouteId'
+      ];
+      
+      standardFields.forEach(field => {
+        if (field in shipmentData) {
+          updateData[field] = shipmentData[field as keyof typeof shipmentData];
+        }
+      });
+      
+      // Handle date fields with special processing
+      if ('estimatedDelivery' in shipmentData && shipmentData.estimatedDelivery !== undefined) {
+        if (shipmentData.estimatedDelivery instanceof Date) {
+          updateData.estimatedDelivery = shipmentData.estimatedDelivery.toISOString();
+        } else {
+          updateData.estimatedDelivery = shipmentData.estimatedDelivery;
+        }
+      }
+      
+      if ('actualDelivery' in shipmentData) {
+        if (shipmentData.actualDelivery === null) {
+          updateData.actualDelivery = null;
+        } else if (shipmentData.actualDelivery instanceof Date) {
+          updateData.actualDelivery = shipmentData.actualDelivery.toISOString();
+        } else if (shipmentData.actualDelivery !== undefined) {
+          updateData.actualDelivery = shipmentData.actualDelivery;
+        }
+      }
+      
+      // Always update the updatedAt timestamp - Drizzle expects a Date object for timestamp fields
+      updateData.updatedAt = new Date();
+      
+      // Execute the update
       const [updatedShipment] = await db
         .update(shipments)
-        .set({ 
-          ...processedData, 
-          updatedAt: new Date().toISOString() // Convert to ISO string for consistency
-        })
+        .set(updateData)
         .where(eq(shipments.id, id))
         .returning();
+        
       return updatedShipment;
     } catch (error) {
       console.error("Error updating shipment in storage:", error);
@@ -334,7 +341,7 @@ export const storage = {
   async updateShipmentStatus(id: number, status: string): Promise<void> {
     await db
       .update(shipments)
-      .set({ status, updatedAt: new Date().toISOString() })
+      .set({ status, updatedAt: new Date() }) // Drizzle expects Date object for timestamp
       .where(eq(shipments.id, id));
   },
 
@@ -357,7 +364,7 @@ export const storage = {
       .update(shipments)
       .set({ 
         status: statusUpdate.status, 
-        updatedAt: new Date().toISOString() // Convert to ISO string for consistency
+        updatedAt: new Date() // Drizzle expects Date object for timestamp
       })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
