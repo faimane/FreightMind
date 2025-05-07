@@ -70,9 +70,11 @@ import {
 import SingleShipmentMap from "@/components/ui/single-shipment-map";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
+import { RealTimeShipmentTracker } from "@/components/ui/real-time-shipment-tracker";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import { format } from "date-fns";
 import { 
   ArrowLeft, 
@@ -626,6 +628,22 @@ export default function ShipmentDetails() {
         
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* Real-time Location Tracker */}
+          <RealTimeShipmentTracker 
+            shipmentId={shipment.id}
+            trackingNumber={shipment.trackingNumber}
+            onLocationUpdate={(update) => {
+              // Refresh shipment data when location is updated
+              queryClient.invalidateQueries({ queryKey: [`/api/shipments/${id}`] });
+              
+              // Show a toast notification
+              toast({
+                title: "Location Updated",
+                description: `The location of shipment #${shipment.trackingNumber} has been updated`,
+              });
+            }}
+          />
+          
           {/* Customer Information */}
           <Card>
             <CardHeader>
