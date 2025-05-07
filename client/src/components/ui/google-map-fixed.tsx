@@ -28,7 +28,7 @@ export function GoogleMapComponent({
   useEffect(() => {
     const fetchApiKey = async () => {
       try {
-        const response = await fetch('/api/maps/key', {
+        const response = await fetch('/api/config/maps', {
           credentials: 'include'
         });
         
@@ -37,12 +37,15 @@ export function GoogleMapComponent({
         }
         
         const data = await response.json();
-        if (!data.apiKey) {
+        // Check for either property name for compatibility
+        const key = data.googleMapsApiKey || data.apiKey;
+        
+        if (!key) {
           console.error('No Google Maps API key provided by the server');
           setMapError('Map configuration is incomplete. Please contact support.');
           setIsLoading(false);
         } else {
-          setApiKey(data.apiKey);
+          setApiKey(key);
         }
       } catch (error) {
         console.error('Error fetching Google Maps API key:', error);

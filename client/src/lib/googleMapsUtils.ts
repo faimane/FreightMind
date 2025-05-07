@@ -23,7 +23,7 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
     const options: LoaderOptions = {
       apiKey,
       version: 'weekly',
-      libraries
+      libraries: libraries as Array<'places'|'geometry'|'drawing'|'visualization'|'localContext'|'marker'>
     };
 
     // Create loader and load the API
@@ -47,7 +47,7 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
 export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Promise<string> {
   // Return cached API key if available and not forcing refresh
   if (!forceRefresh && cachedApiKey && (Date.now() - cacheTimestamp) < CACHE_EXPIRY_MS) {
-    return cachedApiKey;
+    return cachedApiKey || '';
   }
 
   try {

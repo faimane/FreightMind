@@ -102,11 +102,14 @@ export default function MultiShipmentMapGoogle({
         
         const data = await response.json();
         
-        if (!data.apiKey) {
-          throw new Error("API key is missing from response");
+        // Check for both property names for compatibility
+        const key = data.googleMapsApiKey || data.apiKey;
+        
+        if (!key) {
+          throw new Error("Google Maps API key is missing from response");
         }
         
-        setApiKey(data.apiKey);
+        setApiKey(key);
       } catch (error) {
         console.error("Error fetching Google Maps API key:", error);
         setMapError("Unable to load map configuration. Please try again later.");
