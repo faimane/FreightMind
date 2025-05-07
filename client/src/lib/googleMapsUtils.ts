@@ -40,7 +40,7 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
       
       // Create script element
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=${libraries.join(',')}&callback=initGoogleMap`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=${libraries.join(',')}&loading=async&callback=initGoogleMap`;
       script.async = true;
       script.defer = true;
       

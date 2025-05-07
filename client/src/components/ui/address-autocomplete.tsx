@@ -9,7 +9,31 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 // Type definitions for the component
-type GoogleMaps = any;
+interface GoogleAddressComponent {
+  long_name: string;
+  short_name: string;
+  types: string[];
+}
+
+interface GooglePlaceResult {
+  formatted_address?: string;
+  address_components?: GoogleAddressComponent[];
+  geometry?: {
+    location?: {
+      lat(): number;
+      lng(): number;
+    }
+  };
+  place_id?: string;
+}
+
+// Declare window.google as any to avoid TypeScript errors
+declare global {
+  interface Window {
+    google: any;
+    initGoogleMap?: () => void;
+  }
+}
 
 interface AddressAutocompleteProps {
   label?: string;
@@ -51,14 +75,36 @@ export default function AddressAutocomplete({
       try {
         // Check if API key is already in state
         if (!apiKey) {
-          const response = await fetch('/api/config/maps');
+          console.log('Fetching API key from server');
+          
+          // Use a cache-busting timestamp to avoid caching issues
+          const timestamp = Date.now();
+          // Using try-catch around fetch to handle network errors
+          console.log('Sending fetch request to /api/config/maps');
+          const response = await fetch(`/api/config/maps?_=${timestamp}`, {
+            method: 'GET',
+            headers: {
+              'Cache-Control': 'no-cache, no-store, must-revalidate',
+              'Pragma': 'no-cache'
+            },
+            credentials: 'same-origin'
+          });
+          
           if (!response.ok) {
-            throw new Error('Failed to fetch Google Maps API key');
+            throw new Error(`Failed to fetch Google Maps API key: ${response.status}`);
           }
           
-          const data = await response.json();
+          let data;
+          try {
+            data = await response.json();
+          } catch (e) {
+            console.error('Failed to parse API response', e);
+            throw new Error('Invalid API response format');
+          }
+          
           if (!data.googleMapsApiKey) {
-            throw new Error('Google Maps API key is missing');
+            console.error('API response missing key:', data);
+            throw new Error('Google Maps API key is missing in response');
           }
           
           setApiKey(data.googleMapsApiKey);
@@ -114,7 +160,7 @@ export default function AddressAutocomplete({
             lat: place.geometry.location?.lat(),
             lng: place.geometry.location?.lng(),
             placeId: place.place_id,
-            components: addressComponents?.reduce((acc: any, component) => {
+            components: addressComponents?.reduce((acc: Record<string, string>, component: any) => {
               component.types.forEach((type: string) => {
                 acc[type] = component.long_name;
                 if (type === 'country') {
