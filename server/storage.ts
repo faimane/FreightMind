@@ -236,9 +236,11 @@ export const storage = {
     };
   },
 
-  async getShipmentById(id: number): Promise<Shipment | undefined> {
+  async getShipmentById(id: number, includeDeleted: boolean = false): Promise<Shipment | undefined> {
     return await db.query.shipments.findFirst({
-      where: eq(shipments.id, id),
+      where: includeDeleted 
+        ? eq(shipments.id, id)
+        : and(eq(shipments.id, id), eq(shipments.isDeleted, false)),
       with: {
         user: true,
         originWarehouse: true,
@@ -258,9 +260,11 @@ export const storage = {
     });
   },
 
-  async getShipmentByTrackingNumber(trackingNumber: string): Promise<Shipment | undefined> {
+  async getShipmentByTrackingNumber(trackingNumber: string, includeDeleted: boolean = false): Promise<Shipment | undefined> {
     return await db.query.shipments.findFirst({
-      where: eq(shipments.trackingNumber, trackingNumber),
+      where: includeDeleted 
+        ? eq(shipments.trackingNumber, trackingNumber)
+        : and(eq(shipments.trackingNumber, trackingNumber), eq(shipments.isDeleted, false)),
       with: {
         user: true,
         originWarehouse: true,
@@ -507,7 +511,13 @@ export const storage = {
 
   // Dashboard operations
   async getDashboardMetrics(userId?: number): Promise<any> {
-    let whereClause = userId ? eq(shipments.userId, userId) : undefined;
+    // Base condition for active records
+    const isActiveCondition = eq(shipments.isDeleted, false);
+    
+    // Combine with user filter if provided
+    let whereClause = userId 
+      ? and(eq(shipments.userId, userId), isActiveCondition) 
+      : isActiveCondition;
     
     // Active shipments (in transit)
     const activeShipments = await db
@@ -515,7 +525,7 @@ export const storage = {
       .from(shipments)
       .where(and(
         eq(shipments.status, 'in_transit'),
-        whereClause || sql`1=1`
+        whereClause
       ));
 
     // Pending deliveries
@@ -524,16 +534,19 @@ export const storage = {
       .from(shipments)
       .where(and(
         eq(shipments.status, 'pending'),
-        whereClause || sql`1=1`
+        whereClause
       ));
 
     // Warehouse usage - filter by associated warehouses if user is specified
     let warehousesData: Warehouse[] = [];
     
     if (userId) {
-      // For regular users, only show warehouses related to their shipments
+      // For regular users, only show warehouses related to their active shipments
       const userShipments = await db.query.shipments.findMany({
-        where: eq(shipments.userId, userId),
+        where: and(
+          eq(shipments.userId, userId),
+          eq(shipments.isDeleted, false)
+        ),
         columns: {
           originWarehouseId: true,
           destinationWarehouseId: true
@@ -593,7 +606,10 @@ export const storage = {
             activities.entityId, 
             db.select({ id: shipments.id })
               .from(shipments)
-              .where(eq(shipments.userId, userId))
+              .where(and(
+                eq(shipments.userId, userId),
+                eq(shipments.isDeleted, false)
+              ))
           )
         )
       );
