@@ -53,27 +53,36 @@ export default function GoogleMaps({
   // Load Google Maps API
   useEffect(() => {
     if (!loaderInstance) {
-      // We can access process.env directly in Node.js environment
-      // but on the client side, we need a different approach
-      // @ts-ignore - Access environment variable safely
-      const apiKey = process.env.GOOGLE_MAPS_API_KEY || '';
-      console.log("Google Maps API Key available:", !!apiKey);
-      
-      loaderInstance = new Loader({
-        apiKey,
-        version: "weekly",
-        libraries: ["places", "geometry", "marker"]
-      });
+      // We'll fetch the API key from our server to avoid exposing it in client-side code
+      fetch('/api/config/maps')
+        .then(response => response.json())
+        .then(data => {
+          if (!data.googleMapsApiKey) {
+            console.error("No Google Maps API key provided by server");
+            setError("No Google Maps API key available");
+            return;
+          }
+          
+          console.log("Successfully received Google Maps API key from server");
+          
+          // Create loader with API key from server
+          loaderInstance = new Loader({
+            apiKey: data.googleMapsApiKey,
+            version: "weekly",
+            libraries: ["places", "geometry", "marker"]
+          });
+          
+          // Load Google Maps API
+          return loaderInstance.load();
+        })
+        .then(google => {
+          if (google) setIsLoaded(true);
+        })
+        .catch(err => {
+          console.error("Error fetching Google Maps API key or loading API:", err);
+          setError("Failed to load Google Maps API");
+        });
     }
-    
-    loaderInstance.load()
-      .then(() => {
-        setIsLoaded(true);
-      })
-      .catch((err) => {
-        console.error("Error loading Google Maps API", err);
-        setError("Failed to load Google Maps. Please check your API key.");
-      });
   }, []);
 
   // Initialize map when API is loaded and ref is ready
