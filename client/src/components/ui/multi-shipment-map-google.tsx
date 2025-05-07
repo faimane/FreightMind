@@ -9,22 +9,15 @@ import { Loader2, AlertCircle, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
-// Define proper types for DirectionsResult to avoid TypeScript errors with overview_polyline.points
-declare global {
-  namespace google.maps {
-    interface DirectionsResult {
-      routes: Array<{
-        overview_polyline: {
-          points: string;
-        };
-        bounds: LatLngBounds;
-        legs: Array<DirectionsLeg>;
-        waypoint_order: Array<number>;
-        warnings: Array<string>;
-      }>;
-      request: any;
-    }
-  }
+// Add custom interfaces for our app to avoid conflicting with Google Maps types
+interface CustomDirectionsRoute {
+  overview_polyline: {
+    points: string;
+  };
+  bounds: google.maps.LatLngBounds;
+  legs: Array<google.maps.DirectionsLeg>;
+  waypoint_order: Array<number>;
+  warnings: Array<string>;
 }
 
 interface ShipmentForMap {
@@ -285,11 +278,24 @@ export default function MultiShipmentMapGoogle({
       // If no stored route data or error processing it, use the Directions Service
       const directionsService = new google.maps.DirectionsService();
       
+      // Try with full address objects for better results
+      const originObj = typeof origin === 'string' ? origin : 
+        { lat: origin.lat, lng: origin.lng };
+      
+      const destinationObj = typeof destination === 'string' ? destination : 
+        { lat: destination.lat, lng: destination.lng };
+      
+      console.log("Requesting directions from", originObj, "to", destinationObj);
+      
       directionsService.route(
         {
-          origin: origin,
-          destination: destination,
-          travelMode: google.maps.TravelMode.DRIVING
+          origin: originObj,
+          destination: destinationObj,
+          travelMode: google.maps.TravelMode.DRIVING,
+          provideRouteAlternatives: true,
+          avoidHighways: false,
+          avoidTolls: false,
+          optimizeWaypoints: true
         },
         (result, status) => {
           if (status === google.maps.DirectionsStatus.OK && result) {
@@ -533,8 +539,11 @@ export default function MultiShipmentMapGoogle({
           directionsRendererRef.current.setMap(null);
         }
         
-        // Check if we have a valid polyline in the directions result
-        const hasValidPolyline = !!directions?.routes?.[0]?.overview_polyline?.points;
+        // Check if directions has a valid polyline
+        const hasValidPolyline = !!directions && 
+                                  directions.routes && 
+                                  directions.routes.length > 0 && 
+                                  directions.routes[0].overview_polyline !== undefined;
         
         // If we have a valid polyline, use DirectionsRenderer
         if (hasValidPolyline) {
@@ -696,8 +705,11 @@ export default function MultiShipmentMapGoogle({
                 
                 // Add directions if available
                 if (directions) {
-                  // Check if we have a valid polyline in the directions result
-                  const hasValidPolyline = !!directions?.routes?.[0]?.overview_polyline?.points;
+                  // Check if directions has a valid polyline
+                  const hasValidPolyline = !!directions && 
+                                          directions.routes && 
+                                          directions.routes.length > 0 && 
+                                          directions.routes[0].overview_polyline !== undefined;
                   
                   // If we have a valid polyline, use standard DirectionsRenderer
                   if (hasValidPolyline) {
