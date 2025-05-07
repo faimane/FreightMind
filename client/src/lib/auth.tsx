@@ -66,9 +66,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    // Redirect to login if not authenticated and not already on login page
-    if (!isLoading && !user && window.location.pathname !== "/login") {
-      navigate("/login");
+    // Redirect to auth page if not authenticated and not already on auth or login page
+    if (!isLoading && !user && 
+        !window.location.pathname.startsWith("/auth") && 
+        !window.location.pathname.startsWith("/login")) {
+      navigate("/auth");
     }
   }, [user, isLoading, navigate]);
 
@@ -136,8 +138,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         description: "You have been successfully logged out",
       });
       
-      // Redirect to login page
-      navigate("/login");
+      // Redirect to auth page
+      navigate("/auth");
     } catch (error) {
       console.error("Logout failed:", error);
       toast({
