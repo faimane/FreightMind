@@ -115,11 +115,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    // Redirect to auth page if not authenticated and not already on auth or login page
+    // Redirect to login page if not authenticated and not already on auth or login page
     if (!isLoading && !user && 
         !window.location.pathname.startsWith("/auth") && 
         !window.location.pathname.startsWith("/login")) {
-      navigate("/auth");
+      // Save the current path for redirection after login
+      localStorage.setItem("redirectAfterLogin", window.location.pathname);
+      console.log(`Not authenticated, redirecting to login. Will redirect back to: ${window.location.pathname}`);
+      navigate("/login");
     }
   }, [user, isLoading, navigate]);
 
@@ -238,7 +241,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         description: `Welcome back, ${userData.fullName || userData.username}!`,
       });
       
-      navigate("/");
+      // Check if there's a saved redirect path
+      const redirectPath = localStorage.getItem("redirectAfterLogin");
+      if (redirectPath) {
+        console.log(`Redirecting to saved path: ${redirectPath}`);
+        localStorage.removeItem("redirectAfterLogin"); // Clear the saved path
+        navigate(redirectPath);
+      } else {
+        // Default redirect to dashboard
+        navigate("/");
+      }
     } catch (error) {
       console.error("Login error:", error);
       toast({
