@@ -2,6 +2,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Table, TableHead, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import BasicShipmentMap from "./BasicShipmentMap";
+import ShipmentMap from "@/components/ui/shipment-map";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -88,10 +89,9 @@ export default function ShipmentTracker() {
       <CardContent className="p-4">
         {/* Show full-width map with all shipments */}
         <div className="mb-4">
-          <BasicShipmentMap 
+          <ShipmentMap 
             shipments={shipments} 
             className="h-[350px]" 
-            showAllShipments={true}
           />
         </div>
         
