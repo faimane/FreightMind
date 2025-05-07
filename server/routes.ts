@@ -637,10 +637,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId
       };
       
-      // Parse with schema validation
-      const validatedData = insertShipmentSchema.parse(data);
+      // Note: the storage.insertShipment function doesn't expect 'trackingNumber'
+      // as it generates one automatically. So we need to validate without requiring trackingNumber.
       
-      // Create shipment
+      // Use a modified version of the schema that doesn't require the tracking number
+      const createShipmentSchema = insertShipmentSchema.omit({ trackingNumber: true });
+      const validatedData = createShipmentSchema.parse(data);
+      
+      // Create shipment (the trackingNumber is generated inside this function)
       const newShipment = await storage.insertShipment(validatedData);
       
       // Log activity
@@ -674,7 +678,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/shipments/:id", isAuthenticated, async (req, res) => {
     try {
       const shipmentId = parseInt(req.params.id);
-      const data = insertShipmentSchema.parse(req.body);
+      
+      // When updating, we also need to omit trackingNumber as it's handled by the system
+      const updateShipmentSchema = insertShipmentSchema.omit({ trackingNumber: true });
+      const data = updateShipmentSchema.parse(req.body);
       
       const shipment = await storage.getShipmentById(shipmentId);
       if (!shipment) {
