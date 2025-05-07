@@ -818,17 +818,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/warehouses/:id", isAdmin, async (req, res) => {
+  /**
+   * @swagger
+   * /api/warehouses/{id}:
+   *   put:
+   *     summary: Update a warehouse
+   *     description: Updates an existing warehouse (admin only)
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: Warehouse ID
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - name
+   *               - location
+   *               - capacity
+   *             properties:
+   *               name:
+   *                 type: string
+   *                 description: Name of the warehouse
+   *               location:
+   *                 type: string
+   *                 description: Physical location of the warehouse
+   *               latitude:
+   *                 type: number
+   *                 description: Latitude coordinates for mapping
+   *               longitude:
+   *                 type: number
+   *                 description: Longitude coordinates for mapping
+   *               capacity:
+   *                 type: number
+   *                 description: Total storage capacity in cubic meters
+   *               usedSpace:
+   *                 type: number
+   *                 description: Currently used storage space in cubic meters
+   *               description:
+   *                 type: string
+   *                 description: Optional description of the warehouse
+   *     responses:
+   *       200:
+   *         description: Warehouse updated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Warehouse'
+   *       400:
+   *         description: Invalid input
+   *       401:
+   *         description: Not authenticated
+   *       403:
+   *         description: Forbidden - requires admin role
+   *       404:
+   *         description: Warehouse not found
+   *       500:
+   *         description: Server error
+   */
+  app.put("/api/warehouses/:id", isAdmin, validateParams(warehouseParamSchema), validateBody(insertWarehouseSchema), async (req, res) => {
     try {
       const warehouseId = parseInt(req.params.id);
-      const data = insertWarehouseSchema.parse(req.body);
+      
+      logger.info("Updating warehouse", { 
+        userId: (req.user as any).id,
+        warehouseId,
+        warehouseName: req.body.name
+      });
       
       const warehouse = await storage.getWarehouseById(warehouseId);
       if (!warehouse) {
+        logger.warn("Warehouse not found for update", { warehouseId });
         return res.status(404).json({ message: "Warehouse not found" });
       }
       
-      const updatedWarehouse = await storage.updateWarehouse(warehouseId, data);
+      const updatedWarehouse = await storage.updateWarehouse(warehouseId, req.body);
       
       await storage.addActivity({
         type: "warehouse_updated",
@@ -838,35 +910,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
+      logger.info("Warehouse updated successfully", { 
+        userId: (req.user as any).id,
+        warehouseId,
+        warehouseName: updatedWarehouse?.name
+      });
+      
       return res.json(updatedWarehouse);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ errors: error.errors });
-      }
+      logger.error("Error updating warehouse", { 
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        warehouseId: req.params.id,
+        userId: (req.user as any).id
+      });
+      
       return res.status(500).json({ message: "Internal server error" });
     }
   });
   
-  // Delete warehouse
-  app.delete("/api/warehouses/:id", isAdmin, async (req, res) => {
+  /**
+   * @swagger
+   * /api/warehouses/{id}:
+   *   delete:
+   *     summary: Delete a warehouse
+   *     description: Deletes a warehouse if it's not in use (admin only)
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: Warehouse ID
+   *     responses:
+   *       200:
+   *         description: Warehouse deleted successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *       400:
+   *         description: Bad request - Cannot delete warehouse that is in use
+   *       401:
+   *         description: Not authenticated
+   *       403:
+   *         description: Forbidden - requires admin role
+   *       404:
+   *         description: Warehouse not found
+   *       500:
+   *         description: Server error
+   */
+  app.delete("/api/warehouses/:id", isAdmin, validateParams(warehouseParamSchema), async (req, res) => {
     try {
       const warehouseId = parseInt(req.params.id);
       
+      logger.info("Attempting to delete warehouse", { 
+        userId: (req.user as any).id,
+        warehouseId
+      });
+      
       const warehouse = await storage.getWarehouseById(warehouseId);
       if (!warehouse) {
+        logger.warn("Warehouse not found for deletion", { warehouseId });
         return res.status(404).json({ message: "Warehouse not found" });
       }
       
       // Check if warehouse has inventory items
       const inventoryItems = await storage.getAllInventoryItems(warehouseId);
       if (inventoryItems.length > 0) {
-        return res.status(400).json({ message: "Cannot delete warehouse that contains inventory items" });
+        logger.warn("Cannot delete warehouse with inventory", { 
+          warehouseId, 
+          inventoryCount: inventoryItems.length 
+        });
+        return res.status(400).json({ 
+          message: "Cannot delete warehouse that contains inventory items",
+          inventoryCount: inventoryItems.length
+        });
       }
       
       // Check if warehouse is used in any shipments
       const shipmentsUsingWarehouse = await storage.getShipmentsUsingWarehouse(warehouseId);
       if (shipmentsUsingWarehouse > 0) {
-        return res.status(400).json({ message: "Cannot delete warehouse that is used in shipments" });
+        logger.warn("Cannot delete warehouse used in shipments", { 
+          warehouseId, 
+          shipmentCount: shipmentsUsingWarehouse 
+        });
+        return res.status(400).json({ 
+          message: "Cannot delete warehouse that is used in shipments",
+          shipmentCount: shipmentsUsingWarehouse
+        });
       }
       
       await storage.deleteWarehouse(warehouseId);
@@ -879,27 +1017,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
+      logger.info("Warehouse deleted successfully", { 
+        userId: (req.user as any).id,
+        warehouseId,
+        warehouseName: warehouse.name
+      });
+      
       return res.json({ message: "Warehouse deleted successfully" });
     } catch (error) {
-      console.error("Error deleting warehouse:", error);
+      logger.error("Error deleting warehouse", { 
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        warehouseId: req.params.id,
+        userId: (req.user as any).id
+      });
+      
       return res.status(500).json({ message: "Internal server error" });
     }
   });
   
-  // Warehouse optimization
+  /**
+   * @swagger
+   * /api/warehouses/optimize:
+   *   post:
+   *     summary: Generate warehouse optimization recommendations
+   *     description: Uses AI to analyze warehouse data and suggest improvements
+   *     tags: [Warehouses]
+   *     security:
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - id
+   *               - name
+   *               - capacity
+   *               - usedSpace
+   *             properties:
+   *               id:
+   *                 type: number
+   *                 description: Warehouse ID
+   *               name:
+   *                 type: string
+   *                 description: Name of the warehouse
+   *               location:
+   *                 type: string
+   *                 description: Physical location of the warehouse
+   *               capacity:
+   *                 type: number
+   *                 description: Total storage capacity in cubic meters
+   *               usedSpace:
+   *                 type: number
+   *                 description: Currently used storage space in cubic meters
+   *               description:
+   *                 type: string
+   *                 description: Optional description of the warehouse
+   *               inventory:
+   *                 type: array
+   *                 items:
+   *                   type: object
+   *                   properties:
+   *                     name:
+   *                       type: string
+   *                     quantity:
+   *                       type: number
+   *                     category:
+   *                       type: string
+   *                     dimensions:
+   *                       type: string
+   *     responses:
+   *       200:
+   *         description: Optimization recommendations generated successfully
+   *       400:
+   *         description: Invalid warehouse data
+   *       401:
+   *         description: Not authenticated
+   *       403:
+   *         description: Forbidden - requires admin or warehouse_staff role
+   *       500:
+   *         description: Server error
+   */
   app.post("/api/warehouses/optimize", isAuthenticated, async (req, res) => {
     try {
       // Validate the warehouse data input
       const warehouseData = req.body;
       
       if (!warehouseData || !warehouseData.id || !warehouseData.name || !warehouseData.capacity) {
+        logger.warn("Invalid warehouse data for optimization", {
+          userId: (req.user as any).id,
+          missingFields: [
+            !warehouseData?.id && 'id',
+            !warehouseData?.name && 'name',
+            !warehouseData?.capacity && 'capacity'
+          ].filter(Boolean)
+        });
         return res.status(400).json({ message: "Invalid warehouse data provided" });
       }
       
       // Check if user is admin or warehouse_staff
       if (!["admin", "warehouse_staff"].includes((req.user as any).role)) {
+        logger.warn("Unauthorized warehouse optimization attempt", {
+          userId: (req.user as any).id,
+          role: (req.user as any).role,
+          warehouseId: warehouseData.id
+        });
         return res.status(403).json({ message: "Forbidden" });
       }
+      
+      logger.info("Generating warehouse optimization", {
+        userId: (req.user as any).id,
+        warehouseId: warehouseData.id,
+        warehouseName: warehouseData.name
+      });
       
       // Get the warehouse optimization recommendations
       const optimizationResults = await getWarehouseOptimization(warehouseData);
@@ -913,10 +1145,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
+      logger.info("Warehouse optimization completed", {
+        userId: (req.user as any).id,
+        warehouseId: warehouseData.id,
+        confidenceScore: optimizationResults.confidenceScore
+      });
+      
       return res.json(optimizationResults);
     } catch (error) {
-      console.error("Error generating warehouse optimization:", error);
-      return res.status(500).json({ message: "Failed to generate optimization recommendations" });
+      logger.error("Error generating warehouse optimization", {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: (req.user as any).id,
+        warehouseId: req.body?.id
+      });
+      
+      return res.status(500).json({ 
+        message: "Failed to generate optimization recommendations",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
