@@ -31,23 +31,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const checkAuth = async (): Promise<void> => {
     try {
+      console.log("Checking authentication status...");
       setIsLoading(true);
       const response = await fetch("/api/auth/session", {
         credentials: "include",
+        headers: {
+          "Cache-Control": "no-cache",
+        },
       });
+
+      console.log(`Auth check response status: ${response.status}`);
 
       if (response.ok) {
         const userData = await response.json();
+        console.log("User authenticated:", userData);
         setUser(userData);
       } else {
         // Handle different status codes
         if (response.status === 401) {
           // Expected "not authenticated" case
+          console.log("User not authenticated (401)");
           setUser(null);
         } else {
           // Unexpected server errors
           console.error(`Auth check failed with status: ${response.status}`);
-          const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
+          const errorText = await response.text();
+          let errorData = { message: "Unknown error" };
+          
+          try {
+            errorData = JSON.parse(errorText);
+          } catch (e) {
+            console.log("Non-JSON error response:", errorText);
+          }
+          
           console.error("Error details:", errorData);
           setUser(null);
         }
@@ -76,6 +92,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (username: string, password: string): Promise<void> => {
     try {
+      console.log("Login attempt for username:", username);
+      
       // Handle empty fields before making the request
       if (!username.trim() || !password.trim()) {
         toast({
@@ -86,27 +104,53 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error("Username and password are required");
       }
       
-      const response = await apiRequest("POST", "/api/auth/login", { username, password });
+      console.log("Sending login request...");
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ username, password }),
+        credentials: "include",
+      });
+      
+      console.log(`Login response status: ${response.status}`);
       
       if (!response.ok) {
         // Handle specific error codes
         if (response.status === 401) {
+          console.error("Login failed: Invalid credentials");
           throw new Error("Invalid username or password");
         } else {
-          const errorData = await response.json().catch(() => ({ message: "Login failed" }));
+          const errorText = await response.text();
+          console.error(`Login error response: ${errorText}`);
+          
+          let errorData;
+          try {
+            errorData = JSON.parse(errorText);
+          } catch (e) {
+            errorData = { message: "Login failed" };
+          }
+          
           throw new Error(errorData.message || "Login failed");
         }
       }
       
       const userData = await response.json();
+      console.log("Login successful, user data:", userData);
       setUser(userData);
+      
+      // Immediately check auth state to confirm login
+      setTimeout(() => {
+        checkAuth();
+      }, 500);
       
       toast({
         title: "Login successful",
         description: `Welcome back, ${userData.fullName || userData.username}!`,
       });
       
-      navigate("/dashboard");
+      navigate("/");
     } catch (error) {
       console.error("Login error:", error);
       toast({
