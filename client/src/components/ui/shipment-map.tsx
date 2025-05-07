@@ -36,7 +36,6 @@ export default function ShipmentMap({
   centered = true 
 }: ShipmentMapProps) {
   // Define all state hooks at the beginning to maintain consistent order
-  const [apiKey, setApiKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
@@ -48,13 +47,33 @@ export default function ShipmentMap({
   // Define refs
   const mapRef = useRef<google.maps.Map | null>(null);
   
-  // Use a consistent API key directly
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
+  // Use Google Maps API key from environment variables via API
+  const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string | null>(null);
   
-  // Google Maps API loading - using a consistent key configuration
+  // Fetch API key from the server
+  useEffect(() => {
+    const fetchApiKey = async () => {
+      try {
+        const response = await fetch('/api/maps/key');
+        if (!response.ok) {
+          throw new Error('Failed to fetch Google Maps API key');
+        }
+        const data = await response.json();
+        setGoogleMapsApiKey(data.apiKey);
+      } catch (err) {
+        console.error('Error fetching API key:', err);
+        setMapError('Failed to load map: API key error');
+      }
+    };
+    
+    fetchApiKey();
+  }, []);
+  
+  // Google Maps API loading - using the fetched key
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey,
+    googleMapsApiKey: googleMapsApiKey || '', // Provide empty string as fallback
+    googleMapsClientId: undefined,
   });
 
   // Map loading callback
@@ -62,37 +81,9 @@ export default function ShipmentMap({
     mapRef.current = map;
   };
   
-  // Fetch Google Maps API key from the server
-  useEffect(() => {
-    const fetchApiKey = async () => {
-      try {
-        const response = await fetch('/api/maps/key', {
-          credentials: 'include'
-        });
-        
-        if (!response.ok) {
-          throw new Error('Failed to fetch Google Maps API key');
-        }
-        
-        const data = await response.json();
-        if (!data.apiKey) {
-          throw new Error('Google Maps API key is missing');
-        }
-        
-        setApiKey(data.apiKey);
-      } catch (error) {
-        console.error('Error fetching Google Maps API key:', error);
-        setMapError((error as Error).message);
-        setIsLoading(false);
-      }
-    };
-    
-    fetchApiKey();
-  }, []);
-  
   // Geocode the origin and destination
   useEffect(() => {
-    if (!apiKey || !origin || !destination) return;
+    if (!googleMapsApiKey || !origin || !destination || !isLoaded) return;
     
     const fetchRouteData = async () => {
       try {
@@ -130,7 +121,7 @@ export default function ShipmentMap({
     };
     
     fetchRouteData();
-  }, [apiKey, origin, destination]);
+  }, [googleMapsApiKey, origin, destination, isLoaded]);
   
   // Handle directions request
   const directionsCallback = (
@@ -147,7 +138,7 @@ export default function ShipmentMap({
   };
   
   // Render loading state
-  if (!apiKey || loadError || !isLoaded) {
+  if (!googleMapsApiKey || loadError || !isLoaded) {
     return (
       <Card className={className}>
         <CardHeader>

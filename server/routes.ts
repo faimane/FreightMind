@@ -612,13 +612,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/shipments", isAuthenticated, async (req, res) => {
     try {
-      const data = insertShipmentSchema.parse({
+      // First, ensure we have a user ID
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "You must be logged in to create a shipment" });
+      }
+
+      // Logging to debug request payload
+      console.log("Shipment creation request body:", req.body);
+      
+      // Handle string date format from client
+      let estimatedDelivery = req.body.estimatedDelivery;
+      if (typeof estimatedDelivery === 'string') {
+        // If it's already a date string, ensure it's a valid date
+        estimatedDelivery = new Date(estimatedDelivery);
+        if (isNaN(estimatedDelivery.getTime())) {
+          return res.status(400).json({ message: "Invalid date format for estimatedDelivery" });
+        }
+      }
+      
+      // Create full shipment data including userId
+      const data = {
         ...req.body,
         userId: req.session.userId,
-      });
+        estimatedDelivery: estimatedDelivery
+      };
       
-      const newShipment = await storage.insertShipment(data);
+      // Parse with schema validation
+      const validatedData = insertShipmentSchema.parse(data);
       
+      // Create shipment
+      const newShipment = await storage.insertShipment(validatedData);
+      
+      // Log activity
       await storage.addActivity({
         type: "shipment_created",
         description: `Shipment from ${newShipment.origin} to ${newShipment.destination} was created`,
@@ -637,6 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       return res.status(201).json(newShipment);
     } catch (error) {
+      console.error("Error creating shipment:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.errors });
       }
