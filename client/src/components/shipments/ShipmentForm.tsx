@@ -205,7 +205,18 @@ export default function ShipmentForm({
               <FormItem>
                 <FormLabel>Origin</FormLabel>
                 <FormControl>
-                  <Input placeholder="City, State" {...field} />
+                  <PlaceAutocomplete 
+                    placeholder="Enter origin address" 
+                    value={field.value} 
+                    onChange={(value, placeData) => {
+                      field.onChange(value);
+                      // Store the place data or coordinates if needed
+                      if (placeData?.geometry?.location) {
+                        const location = placeData.geometry.location;
+                        console.log("Origin coordinates:", location.lat(), location.lng());
+                      }
+                    }}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -219,7 +230,18 @@ export default function ShipmentForm({
               <FormItem>
                 <FormLabel>Destination</FormLabel>
                 <FormControl>
-                  <Input placeholder="City, State" {...field} />
+                  <PlaceAutocomplete 
+                    placeholder="Enter destination address" 
+                    value={field.value} 
+                    onChange={(value, placeData) => {
+                      field.onChange(value);
+                      // Store the place data or coordinates if needed
+                      if (placeData?.geometry?.location) {
+                        const location = placeData.geometry.location;
+                        console.log("Destination coordinates:", location.lat(), location.lng());
+                      }
+                    }}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
