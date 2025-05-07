@@ -40,7 +40,8 @@ interface ShipmentForMap {
   origin: string;
   destination: string;
   status: string;
-  mapRoute?: any;
+  estimatedDelivery?: string;
+  mapRoute?: google.maps.DirectionsResult | null;
 }
 
 interface ShipmentCoords {
