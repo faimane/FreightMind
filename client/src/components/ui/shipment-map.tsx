@@ -50,9 +50,9 @@ const geocodeAddress = (address: string | null, index: number): { lat: number, l
   }
 };
 
-export default function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
-  // If no shipments, show empty state
-  if (shipments.length === 0) {
+export default function ShipmentMap({ shipments = [], className = "" }: ShipmentMapProps) {
+  // If no shipments or undefined, show empty state
+  if (!shipments || shipments.length === 0) {
     return (
       <div className={`h-[230px] ${className}`}>
         <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg text-gray-500">
