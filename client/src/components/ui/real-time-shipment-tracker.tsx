@@ -8,6 +8,9 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Loader2, MapPin, Navigation } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+// Define the available badge variants for type safety
+type BadgeVariant = "default" | "destructive" | "outline" | "secondary";
+
 interface ShipmentLocationUpdate {
   shipmentId: number;
   latitude: number;
