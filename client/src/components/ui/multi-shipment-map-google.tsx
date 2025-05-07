@@ -459,7 +459,9 @@ export default function MultiShipmentMapGoogle({
     // When map loads and we have coordinates, initialize directions
     if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
       const { origin, destination } = shipmentCoords[selectedShipmentIndex];
-      requestDirections(origin, destination);
+      // Pass the selected shipment object to use its map route data if available
+      const selectedShipment = shipments[selectedShipmentIndex];
+      requestDirections(origin, destination, selectedShipment);
     }
   };
   

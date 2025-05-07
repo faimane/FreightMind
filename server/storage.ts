@@ -275,33 +275,66 @@ export const storage = {
     return newShipment;
   },
 
-  async updateShipment(id: number, shipmentData: Partial<InsertShipment>): Promise<Shipment | undefined> {
-    // Process date fields to convert them to string for database storage
-    const processedData = { ...shipmentData } as any;
+  // Define a more flexible input type for shipment updates that includes Date objects
+  async updateShipment(
+    id: number, 
+    shipmentData: Partial<Omit<InsertShipment, 'estimatedDelivery' | 'actualDelivery'>> & {
+      estimatedDelivery?: string | Date;
+      actualDelivery?: string | Date | null;
+    }
+  ): Promise<Shipment | undefined> {
+    // Create a new object to store the processed data with the correct types for Drizzle
+    const processedData: Record<string, any> = {};
+    
+    // Copy all fields except date fields
+    const keysToProcess = Object.keys(shipmentData) as Array<keyof typeof shipmentData>;
+    keysToProcess.forEach(key => {
+      if (key !== 'estimatedDelivery' && key !== 'actualDelivery') {
+        processedData[key as string] = shipmentData[key];
+      }
+    });
     
     // Convert estimatedDelivery Date to string if it's a Date object
-    if (processedData.estimatedDelivery && typeof processedData.estimatedDelivery === 'object') {
-      processedData.estimatedDelivery = processedData.estimatedDelivery.toISOString();
+    if (shipmentData.estimatedDelivery) {
+      if (shipmentData.estimatedDelivery instanceof Date) {
+        processedData.estimatedDelivery = shipmentData.estimatedDelivery.toISOString();
+      } else {
+        processedData.estimatedDelivery = shipmentData.estimatedDelivery;
+      }
     }
     
     // Convert actualDelivery Date to string if it's a Date object
-    if (processedData.actualDelivery && typeof processedData.actualDelivery === 'object') {
-      processedData.actualDelivery = processedData.actualDelivery.toISOString();
+    if (shipmentData.actualDelivery !== undefined) {
+      if (shipmentData.actualDelivery === null) {
+        processedData.actualDelivery = null;
+      } else if (shipmentData.actualDelivery instanceof Date) {
+        processedData.actualDelivery = shipmentData.actualDelivery.toISOString();
+      } else {
+        processedData.actualDelivery = shipmentData.actualDelivery;
+      }
     }
     
-    // Note: Using new Date() directly as Drizzle ORM can handle it
-    const [updatedShipment] = await db
-      .update(shipments)
-      .set({ ...processedData, updatedAt: new Date() })
-      .where(eq(shipments.id, id))
-      .returning();
-    return updatedShipment;
+    // Update the shipment with the processed data
+    try {
+      const [updatedShipment] = await db
+        .update(shipments)
+        .set({ 
+          ...processedData, 
+          updatedAt: new Date().toISOString() // Convert to ISO string for consistency
+        })
+        .where(eq(shipments.id, id))
+        .returning();
+      return updatedShipment;
+    } catch (error) {
+      console.error("Error updating shipment in storage:", error);
+      throw error;
+    }
   },
 
   async updateShipmentStatus(id: number, status: string): Promise<void> {
     await db
       .update(shipments)
-      .set({ status, updatedAt: new Date() })
+      .set({ status, updatedAt: new Date().toISOString() })
       .where(eq(shipments.id, id));
   },
 
@@ -324,7 +357,7 @@ export const storage = {
       .update(shipments)
       .set({ 
         status: statusUpdate.status, 
-        updatedAt: new Date() // This should work as Drizzle handles Date objects for timestamp fields
+        updatedAt: new Date().toISOString() // Convert to ISO string for consistency
       })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
