@@ -1,4 +1,4 @@
-import { LoaderOptions, Loader, Libraries } from '@googlemaps/js-api-loader';
+import { LoaderOptions, Loader, Libraries, type Library } from '@googlemaps/js-api-loader';
 
 // Cache for the Google Maps API key to avoid unnecessary fetches
 let cachedApiKey: string | null = null;
@@ -25,7 +25,7 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
       version: 'weekly',
       libraries: libraries.filter(lib => 
         ['places', 'geometry', 'drawing', 'visualization'].includes(lib)
-      ) as unknown as Libraries[]
+      ) as Library[]
     };
 
     // Create loader and load the API

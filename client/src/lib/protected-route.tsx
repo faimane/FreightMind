@@ -2,6 +2,7 @@ import React from "react";
 import { useAuth } from "@/lib/auth";
 import { Loader2 } from "lucide-react";
 import { Redirect, Route, RouteComponentProps } from "wouter";
+import { Button } from "@/components/ui/button";
 
 interface ProtectedRouteProps {
   path: string;
