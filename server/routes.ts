@@ -3,6 +3,26 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
+import {
+  getDeviceId,
+  getDeviceName,
+  getDeviceType,
+  getBrowserInfo,
+  getOSInfo,
+  isDeviceVerified,
+  registerDevice,
+  verifyDevice,
+  getUserDevices,
+  removeDevice
+} from "./services/device";
+import {
+  generateToken,
+  createToken,
+  verifyToken
+} from "./services/token";
+import {
+  sendDeviceLinkingEmail
+} from "./services/email";
 import { 
   insertUserSchema, 
   insertWarehouseSchema, 
@@ -1386,6 +1406,184 @@ export async function registerRoutes(app: Express): Promise<Server> {
       mapId: process.env.GOOGLE_MAPS_MAP_ID || '8e0a97af9386fef', // Fallback Map ID for Advanced Markers
       restrictions: false // Indicates if the API key has restrictions
     });
+  });
+
+  // Device management routes
+  
+  // Endpoint to check device status during login
+  app.get("/api/devices/status", async (req, res) => {
+    try {
+      // Get device ID from request
+      const deviceId = getDeviceId(req);
+      
+      // If user is already authenticated, return verified status
+      if (req.isAuthenticated()) {
+        const isVerified = await isDeviceVerified((req.user as any).id, deviceId);
+        return res.json({ 
+          isVerified,
+          deviceId,
+          deviceName: getDeviceName(req),
+          deviceInfo: {
+            type: getDeviceType(req.headers['user-agent'] || ''),
+            browser: getBrowserInfo(req.headers['user-agent'] || ''),
+            os: getOSInfo(req.headers['user-agent'] || '')
+          }
+        });
+      }
+      
+      return res.json({ isVerified: false, deviceId });
+    } catch (error) {
+      console.error("Error checking device status:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  // Endpoint to request device verification after successful login
+  app.post("/api/devices/request-verification", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const userEmail = (req.user as any).email;
+      
+      // Get device information
+      const deviceId = getDeviceId(req);
+      const deviceName = getDeviceName(req);
+      const deviceType = getDeviceType(req.headers['user-agent'] || '');
+      const browser = getBrowserInfo(req.headers['user-agent'] || '');
+      const os = getOSInfo(req.headers['user-agent'] || '');
+      const ipAddress = req.ip || '';
+      
+      // Check if device is already verified
+      const isVerified = await isDeviceVerified(userId, deviceId);
+      
+      if (isVerified) {
+        return res.json({ 
+          success: true, 
+          message: "Device already verified", 
+          isVerified: true 
+        });
+      }
+      
+      // Register device (will be unverified at first)
+      const deviceDbId = await registerDevice(
+        userId, 
+        deviceId, 
+        deviceName, 
+        deviceType, 
+        browser, 
+        os, 
+        ipAddress
+      );
+      
+      // Create device linking token
+      const token = await createToken(
+        userId, 
+        'device_linking', 
+        1, // Token expires in 1 hour
+        deviceId
+      );
+      
+      // Send device linking email
+      const deviceInfo = `${os} - ${browser} (${deviceType})`;
+      const emailResult = await sendDeviceLinkingEmail(userEmail, token, deviceInfo);
+      
+      return res.json({ 
+        success: emailResult, 
+        message: emailResult 
+          ? "Verification email sent" 
+          : "Failed to send verification email. Please try again.",
+        deviceId,
+        deviceName
+      });
+    } catch (error) {
+      console.error("Error requesting device verification:", error);
+      return res.status(500).json({ 
+        success: false, 
+        message: "Internal server error" 
+      });
+    }
+  });
+  
+  // Endpoint to verify device with token
+  app.get("/api/devices/verify", async (req, res) => {
+    try {
+      const { token } = req.query;
+      
+      if (!token || typeof token !== 'string') {
+        return res.status(400).json({ message: "Invalid token" });
+      }
+      
+      // Verify the token
+      const result = await verifyToken(token, 'device_linking');
+      
+      if (!result || !result.userId || !result.deviceId) {
+        return res.status(400).json({ message: "Invalid or expired token" });
+      }
+      
+      // Verify the device
+      await verifyDevice(result.userId, result.deviceId);
+      
+      // If user is logged in and this is their device, return success
+      // If not, show a success page that they can close
+      return res.json({ 
+        success: true, 
+        message: "Device verified successfully" 
+      });
+    } catch (error) {
+      console.error("Error verifying device:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  // Endpoint to get all user devices
+  app.get("/api/devices", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const devices = await getUserDevices(userId);
+      
+      // Add a flag for the current device
+      const currentDeviceId = getDeviceId(req);
+      const enhancedDevices = devices.map(device => ({
+        ...device,
+        isCurrent: device.deviceId === currentDeviceId
+      }));
+      
+      return res.json(enhancedDevices);
+    } catch (error) {
+      console.error("Error getting user devices:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  // Endpoint to remove a device
+  app.delete("/api/devices/:deviceId", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { deviceId } = req.params;
+      
+      // Check if trying to remove current device
+      const currentDeviceId = getDeviceId(req);
+      if (deviceId === currentDeviceId) {
+        return res.status(400).json({ 
+          message: "Cannot remove the device you are currently using" 
+        });
+      }
+      
+      const result = await removeDevice(userId, deviceId);
+      
+      if (result) {
+        return res.json({ 
+          success: true, 
+          message: "Device removed successfully" 
+        });
+      } else {
+        return res.status(404).json({ 
+          message: "Device not found or already removed" 
+        });
+      }
+    } catch (error) {
+      console.error("Error removing device:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
   });
 
   return httpServer;
