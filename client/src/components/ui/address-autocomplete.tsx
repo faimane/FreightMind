@@ -27,13 +27,7 @@ interface GooglePlaceResult {
   place_id?: string;
 }
 
-// Declare window.google as any to avoid TypeScript errors
-declare global {
-  interface Window {
-    google: any;
-    initGoogleMap?: () => void;
-  }
-}
+// Use the globally defined Google Maps types from types/google-maps.d.ts
 
 interface AddressAutocompleteProps {
   label?: string;

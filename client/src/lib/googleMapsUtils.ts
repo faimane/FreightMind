@@ -95,16 +95,11 @@ export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Prom
   try {
     console.log("Fetching Google Maps API key from server");
     
-    // Add a cache-busting query parameter to avoid browser caching
-    const timestamp = new Date().getTime();
-    const response = await fetch(`/api/config/maps?_=${timestamp}`, {
-      method: 'GET',
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      }
-    });
+    // Use our improved apiRequest function from queryClient.ts
+    const { apiRequest } = await import('./queryClient');
+    
+    // Use apiRequest with skipErrorHandling option to handle errors here
+    const response = await apiRequest('GET', '/api/config/maps', undefined, { skipErrorHandling: true });
     
     if (!response.ok) {
       const errorText = await response.text();
@@ -139,6 +134,14 @@ export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Prom
     if (cachedApiKey) {
       console.warn('Falling back to cached API key after fetch error');
       return cachedApiKey;
+    }
+    
+    // Check if the GOOGLE_MAPS_API_KEY is missing on the server
+    if (error.message && (
+      error.message.includes('No API key provided') || 
+      error.message.includes('API key is missing')
+    )) {
+      throw new Error('Google Maps API key is not configured on the server. Please add GOOGLE_MAPS_API_KEY to your environment variables.');
     }
     
     throw error;
