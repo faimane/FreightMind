@@ -1,6 +1,52 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
+
+interface ShipmentDetail {
+  id: number;
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  status: string;
+  estimatedDelivery: string;
+  actualDelivery?: string;
+  createdAt: string;
+  updatedAt: string;
+  shipmentType: string;
+  weight?: number;
+  dimensions?: string;
+  notes?: string;
+  originWarehouse?: {
+    id: number;
+    name: string;
+  };
+  destinationWarehouse?: {
+    id: number;
+    name: string;
+  };
+  shipmentItems?: Array<{
+    id: number;
+    quantity: number;
+    inventoryItem: {
+      id: number;
+      name: string;
+      category?: string;
+      unitWeight?: number;
+    }
+  }>;
+  statusUpdates?: Array<{
+    id: number;
+    status: string;
+    location?: string;
+    notes?: string;
+    createdAt: string;
+  }>;
+  user?: {
+    id: number;
+    username: string;
+    fullName?: string;
+  };
+}
 import { 
   Card, 
   CardContent, 
@@ -20,7 +66,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import ShipmentMap from "@/components/ui/shipment-map";
+import SingleShipmentMap from "@/components/ui/single-shipment-map";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
 import { apiRequest } from "@/lib/queryClient";
@@ -56,7 +102,7 @@ export default function ShipmentDetails() {
   const [statusNotes, setStatusNotes] = useState("");
   
   // Fetch shipment details
-  const { data: shipment, isLoading, isError } = useQuery({
+  const { data: shipment, isLoading, isError } = useQuery<ShipmentDetail>({
     queryKey: [`/api/shipments/${id}`],
   });
   
@@ -64,10 +110,12 @@ export default function ShipmentDetails() {
   const getInitialFormData = () => {
     if (!shipment) return {};
     
-    let dimensions: any = {};
+    let dimensions: { length?: number; width?: number; height?: number } = {};
     if (shipment.dimensions) {
-      const [length, width, height] = shipment.dimensions.split(',').map(Number);
-      dimensions = { length, width, height };
+      const parts = shipment.dimensions.split(',').map(Number);
+      if (parts.length >= 3) {
+        dimensions = { length: parts[0], width: parts[1], height: parts[2] };
+      }
     }
     
     return {
@@ -345,10 +393,13 @@ export default function ShipmentDetails() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ShipmentMap 
+              <SingleShipmentMap 
                 origin={shipment.origin}
                 destination={shipment.destination}
                 title={`Tracking #${shipment.trackingNumber}`}
+                shipmentStatus={shipment.status}
+                enableDeviceTracking={true}
+                className="h-[350px]"
               />
             </CardContent>
           </Card>
