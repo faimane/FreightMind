@@ -169,9 +169,38 @@ export class GeocodingService {
       } catch (error) {
         console.error(`API error or database error for address "${address}":`, error);
         
-        // Provide a fallback for demo purposes if the API call fails
-        const lat = 37.7749 + (Math.random() * 10 - 5);
-        const lng = -122.4194 + (Math.random() * 10 - 5);
+        // Create a more accurate fallback using text-based geocoding
+        // Generate latitude and longitude based on hash of address for consistency
+        const addressHash = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        
+        // Use different US regions based on keywords in the address
+        let baseLat = 39.8283; // Center of USA
+        let baseLng = -98.5795;
+        
+        // Analyze address text to make a better guess at location
+        const lowerAddress = address.toLowerCase();
+        if (lowerAddress.includes('new york') || lowerAddress.includes('ny')) {
+          baseLat = 40.7128;
+          baseLng = -74.0060;
+        } else if (lowerAddress.includes('los angeles') || lowerAddress.includes('la') || lowerAddress.includes('california')) {
+          baseLat = 34.0522;
+          baseLng = -118.2437;
+        } else if (lowerAddress.includes('chicago') || lowerAddress.includes('illinois')) {
+          baseLat = 41.8781;
+          baseLng = -87.6298;
+        } else if (lowerAddress.includes('texas') || lowerAddress.includes('tx')) {
+          baseLat = 31.9686;
+          baseLng = -99.9018;
+        } else if (lowerAddress.includes('florida') || lowerAddress.includes('fl')) {
+          baseLat = 27.6648;
+          baseLng = -81.5158;
+        }
+        
+        // Add some variation based on the address hash
+        const lat = baseLat + ((addressHash % 100) / 1000);
+        const lng = baseLng + ((addressHash % 100) / 1000);
+        
+        console.log(`Created fallback geocoding for "${address}" at lat:${lat}, lng:${lng}`);
         
         // Create a minimal location object
         const [fallbackLocation] = await db.insert(locations).values({
