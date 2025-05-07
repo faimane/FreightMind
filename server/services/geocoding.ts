@@ -270,20 +270,47 @@ export class GeocodingService {
         if (response.data.status !== 'OK' || response.data.routes.length === 0) {
           console.warn(`Directions request failed: ${response.data.status}`);
           
-          // Create a fallback route with approximate data
-          const distance = 100; // Arbitrary distance in km
-          const duration = 3600; // 1 hour in seconds
+          // Create a more realistic fallback route by calculating direct distance
+          // Calculate distance using the Haversine formula
+          const R = 6371; // Earth's radius in km
+          const dLat = (destination.lat - origin.lat) * Math.PI / 180;
+          const dLon = (destination.lng - origin.lng) * Math.PI / 180;
+          const a = 
+            Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(origin.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+          const distance = R * c; // Distance in km
           
-          // This is a straight line polyline between the two points - simplified for demo
+          // Estimate duration based on distance (assume average speed of 60 km/h)
+          const duration = Math.round(distance * 60); // Duration in seconds
+          
+          // Generate an encoded polyline for a straight line between points
+          const polyline = this.encodePolyline([
+            { lat: origin.lat, lng: origin.lng },
+            { lat: destination.lat, lng: destination.lng }
+          ]);
+          
+          console.log(`Created fallback route from ${origin.address} to ${destination.address}, distance: ${distance.toFixed(2)} km`);
+          
           const [newRoute] = await db.insert(mapRoutes).values({
             originLocationId,
             destinationLocationId,
             distance,
             duration,
-            polyline: "",
+            polyline,
             transportMode: mode,
             isActive: true,
-            metadata: "{}"
+            metadata: JSON.stringify({
+              routes: [{
+                legs: [{
+                  distance: { text: `${Math.round(distance)} km`, value: distance * 1000 },
+                  duration: { text: `${Math.round(duration / 60)} mins`, value: duration },
+                  start_location: { lat: origin.lat, lng: origin.lng },
+                  end_location: { lat: destination.lat, lng: destination.lng }
+                }]
+              }]
+            })
           }).returning();
           
           return newRoute;
@@ -308,19 +335,47 @@ export class GeocodingService {
       } catch (error) {
         console.error(`Directions API error:`, error);
         
-        // Create a fallback route with approximate data
-        const distance = 100; // km
-        const duration = 3600; // 1 hour in seconds
+        // Create a more realistic fallback route by calculating direct distance
+        // Calculate distance using the Haversine formula
+        const R = 6371; // Earth's radius in km
+        const dLat = (destination.lat - origin.lat) * Math.PI / 180;
+        const dLon = (destination.lng - origin.lng) * Math.PI / 180;
+        const a = 
+          Math.sin(dLat/2) * Math.sin(dLat/2) +
+          Math.cos(origin.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
+          Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distance = R * c; // Distance in km
+        
+        // Estimate duration based on distance (assume average speed of 60 km/h)
+        const duration = Math.round(distance * 60); // Duration in seconds
+        
+        // Generate an encoded polyline for a straight line between points
+        const polyline = this.encodePolyline([
+          { lat: origin.lat, lng: origin.lng },
+          { lat: destination.lat, lng: destination.lng }
+        ]);
+        
+        console.log(`Created fallback route from ${origin.address} to ${destination.address}, distance: ${distance.toFixed(2)} km`);
         
         const [fallbackRoute] = await db.insert(mapRoutes).values({
           originLocationId,
           destinationLocationId,
           distance,
           duration,
-          polyline: "",
+          polyline,
           transportMode: mode,
           isActive: true,
-          metadata: "{}"
+          metadata: JSON.stringify({
+            routes: [{
+              legs: [{
+                distance: { text: `${Math.round(distance)} km`, value: distance * 1000 },
+                duration: { text: `${Math.round(duration / 60)} mins`, value: duration },
+                start_location: { lat: origin.lat, lng: origin.lng },
+                end_location: { lat: destination.lat, lng: destination.lng }
+              }]
+            }]
+          })
         }).returning();
         
         return fallbackRoute;
@@ -406,6 +461,49 @@ export class GeocodingService {
     }
   
     return path;
+  }
+  
+  /**
+   * Encode an array of coordinates into a polyline string
+   * @param path Array of lat/lng coordinates
+   * @returns Encoded polyline string
+   */
+  encodePolyline(path: Array<{lat: number, lng: number}>): string {
+    let result = '';
+    let lat = 0;
+    let lng = 0;
+    
+    for (let i = 0; i < path.length; i++) {
+      const point = path[i];
+      const latValue = Math.round(point.lat * 1e5);
+      const lngValue = Math.round(point.lng * 1e5);
+      
+      const latDiff = latValue - lat;
+      const lngDiff = lngValue - lng;
+      
+      lat = latValue;
+      lng = lngValue;
+      
+      // Encode latitude
+      let value = latDiff;
+      value = (value < 0) ? ~(value << 1) : (value << 1);
+      while (value >= 0x20) {
+        result += String.fromCharCode((0x20 | (value & 0x1f)) + 63);
+        value >>= 5;
+      }
+      result += String.fromCharCode(value + 63);
+      
+      // Encode longitude
+      value = lngDiff;
+      value = (value < 0) ? ~(value << 1) : (value << 1);
+      while (value >= 0x20) {
+        result += String.fromCharCode((0x20 | (value & 0x1f)) + 63);
+        value >>= 5;
+      }
+      result += String.fromCharCode(value + 63);
+    }
+    
+    return result;
   }
 }
 
