@@ -2071,10 +2071,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create the location update
       const locationUpdate = await storage.addShipmentLocationUpdate({
         shipmentId,
+        userId: req.session.userId,
         latitude,
         longitude,
         timestamp: timestamp ? new Date(timestamp) : new Date(),
-        notes: notes || ""
+        notes: notes || "",
+        locationSource: req.body.locationSource || "manual",
+        deviceId: req.body.deviceId
       });
       
       // Log the activity
