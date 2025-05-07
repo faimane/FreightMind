@@ -286,11 +286,21 @@ export default function MultiShipmentMapGoogle({
               console.info('No route found between locations, using direct line instead.');
               
               // Create a direct line polyline between the points
+              // First, calculate distance using the Haversine formula
+              const R = 6371; // Earth's radius in km
+              const dLat = (destination.lat - origin.lat) * Math.PI / 180;
+              const dLon = (destination.lng - origin.lng) * Math.PI / 180;
+              const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(origin.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+              const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+              const distance = R * c; // Distance in km
+                  
               const directLineResult = {
                 routes: [{
                   overview_polyline: { 
-                    // We don't generate an actual encoded polyline, but use a bounds object
-                    // The DirectionsRenderer will draw a straight line
+                    // Use an empty polyline - we'll draw a direct line using a Polyline object instead
                     points: "" 
                   },
                   bounds: new google.maps.LatLngBounds(
@@ -300,14 +310,14 @@ export default function MultiShipmentMapGoogle({
                   legs: [{
                     start_location: new google.maps.LatLng(origin),
                     end_location: new google.maps.LatLng(destination),
-                    distance: { text: "Direct", value: 0 },
-                    duration: { text: "Unknown", value: 0 },
+                    distance: { text: `${Math.round(distance)} km`, value: Math.round(distance * 1000) },
+                    duration: { text: `${Math.round(distance * 60 / 60)} mins`, value: Math.round(distance * 60) },
                     steps: [{
-                      distance: { text: "Direct", value: 0 },
-                      duration: { text: "Unknown", value: 0 },
+                      distance: { text: `${Math.round(distance)} km`, value: Math.round(distance * 1000) },
+                      duration: { text: `${Math.round(distance * 60 / 60)} mins`, value: Math.round(distance * 60) },
                       start_location: new google.maps.LatLng(origin),
                       end_location: new google.maps.LatLng(destination),
-                      instructions: "Direct route",
+                      instructions: "Direct route - best approximation",
                       travel_mode: google.maps.TravelMode.DRIVING,
                       path: [
                         new google.maps.LatLng(origin),
@@ -317,7 +327,7 @@ export default function MultiShipmentMapGoogle({
                     start_address: "",
                     end_address: ""
                   }],
-                  warnings: ["Direct line shown - not a real route"],
+                  warnings: ["Direct line shown - actual road route not available"],
                   waypoint_order: []
                 }],
                 request: {
@@ -505,11 +515,41 @@ export default function MultiShipmentMapGoogle({
           directionsRendererRef.current.setMap(null);
         }
         
-        directionsRendererRef.current = new google.maps.DirectionsRenderer({
-          directions: directions,
-          suppressMarkers: true, // We're using our own markers
-          map
-        });
+        // Check if we have a valid polyline in the directions result
+        const hasValidPolyline = 
+          directions?.routes && 
+          directions.routes[0]?.overview_polyline?.points && 
+          directions.routes[0].overview_polyline.points.length > 0;
+        
+        // If we have a valid polyline, use DirectionsRenderer
+        if (hasValidPolyline) {
+          directionsRendererRef.current = new google.maps.DirectionsRenderer({
+            directions: directions,
+            suppressMarkers: true, // We're using our own markers
+            map
+          });
+        } else {
+          // If we don't have a valid polyline, create a simple polyline between origin and destination
+          directionsRendererRef.current = new google.maps.DirectionsRenderer({
+            directions: directions,
+            suppressMarkers: true,
+            polylineOptions: {
+              strokeColor: '#4285F4',
+              strokeOpacity: 0.8,
+              strokeWeight: 4,
+              icons: [{
+                icon: {
+                  path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+                  scale: 3,
+                  strokeColor: '#4285F4'
+                },
+                offset: '50%',
+                repeat: '100px'
+              }]
+            },
+            map
+          });
+        }
       }
     } catch (error) {
       console.error("Error updating map:", error);
@@ -641,11 +681,41 @@ export default function MultiShipmentMapGoogle({
                 
                 // Add directions if available
                 if (directions) {
-                  const directionsRenderer = new google.maps.DirectionsRenderer({
-                    directions: directions,
-                    suppressMarkers: true,
-                    map
-                  });
+                  // Check if we have a valid polyline in the directions result
+                  const hasValidPolyline = 
+                    directions?.routes && 
+                    directions.routes[0]?.overview_polyline?.points && 
+                    directions.routes[0].overview_polyline.points.length > 0;
+                  
+                  // If we have a valid polyline, use standard DirectionsRenderer
+                  if (hasValidPolyline) {
+                    const directionsRenderer = new google.maps.DirectionsRenderer({
+                      directions: directions,
+                      suppressMarkers: true,
+                      map
+                    });
+                  } else {
+                    // If we don't have a valid polyline, create an enhanced polyline
+                    const directionsRenderer = new google.maps.DirectionsRenderer({
+                      directions: directions,
+                      suppressMarkers: true,
+                      polylineOptions: {
+                        strokeColor: '#4285F4',
+                        strokeOpacity: 0.8,
+                        strokeWeight: 4,
+                        icons: [{
+                          icon: {
+                            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+                            scale: 3,
+                            strokeColor: '#4285F4'
+                          },
+                          offset: '50%',
+                          repeat: '100px'
+                        }]
+                      },
+                      map
+                    });
+                  }
                 }
               }
             }}
