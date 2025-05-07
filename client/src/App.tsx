@@ -100,11 +100,11 @@ function Router() {
     );
   }
 
-  // Protected routes - eagerly loaded components don't need Suspense
+  // Protected routes
   return (
     <Switch>
-      <Route path="/" component={isAuthenticated ? DashboardPage : () => <Redirect to="/login" />} />
-      <Route path="/dashboard" component={isAuthenticated ? DashboardPage : () => <Redirect to="/login" />} />
+      <ProtectedRoute path="/" component={DashboardPage} />
+      <ProtectedRoute path="/dashboard" component={DashboardPage} />
       <ProtectedRoute path="/shipments" component={ShipmentsPage} />
       
       {/* Wrap lazy-loaded components with Suspense */}
