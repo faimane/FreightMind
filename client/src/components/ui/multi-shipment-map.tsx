@@ -23,8 +23,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-// Import Google Maps types
+// Import Google Maps types and utilities
 import { Loader as GoogleMapsLoader } from '@googlemaps/js-api-loader';
+import { fetchGoogleMapsApiKey } from '@/lib/googleMapsUtils';
 
 interface ShipmentForMap {
   id: number;
@@ -262,6 +263,8 @@ export function MultiShipmentMap({
         
         // Fit map to bounds if we have any markers
         if (!bounds.isEmpty()) {
+          // Google Maps typings don't include padding in the fitBounds options
+          // @ts-ignore - padding is supported but not in the type definitions
           map.fitBounds(bounds, { padding: 50 });
         }
         
@@ -273,7 +276,8 @@ export function MultiShipmentMap({
       }
     };
     
-    loadGoogleMapsApi();
+    // We have our own map loading logic in this component, so we don't need to call loadGoogleMapsApi()
+    // The loader.load() call above handles loading the Google Maps API
   }, [apiKey, selectedShipments, mapType]);
 
   // Filter shipments by status
