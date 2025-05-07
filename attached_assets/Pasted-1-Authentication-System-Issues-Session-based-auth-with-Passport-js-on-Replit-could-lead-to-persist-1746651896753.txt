@@ -1,0 +1,91 @@
+1. Authentication System
+Issues:
+Session-based auth with Passport.js on Replit could lead to persistence problems unless external session storage (e.g., Redis or Supabase) is used.
+
+Role-based access is defined but route guards in the frontend aren’t mentioned.
+
+No mention of password hashing (e.g., bcrypt) or rate limiting on login to avoid brute force attacks.
+
+Recommendations:
+🔐 Use express-session with a Redis store or Supabase Auth for stateless auth in production.
+
+✅ Ensure bcrypt is used with a strong salt for password hashing.
+
+🛡️ Implement middleware in both backend and frontend to enforce roles and session checks.
+
+🚨 Add route-based guards (e.g., with React Router + context or Next.js middleware).
+
+2. Frontend Component Architecture
+Issues:
+Heavy reliance on context + React Query without SSR caching or lazy loading can lead to performance drops on slower clients.
+
+Shadcn/UI is a great choice but no mention of theming or responsiveness handling.
+
+No fallback or offline UX strategy mentioned.
+
+Recommendations:
+⚡ Split heavy components like Maps, AR Preview, Analytics using React lazy() and Suspense.
+
+🌙 Add theme switcher (dark/light) and mobile-first responsive support with Tailwind.
+
+📴 Consider adding SWR or service worker for offline availability of recent shipment data.
+
+3. Backend and API
+Issues:
+API is clean and modular. However:
+
+No input validation with Zod or Joi is mentioned on the backend.
+
+No rate limiting (e.g., express-rate-limit)
+
+No mention of error logging or metrics monitoring.
+
+Recommendations:
+✅ Apply input validation with zod or joi on each POST/PUT request.
+
+📊 Add Winston or Pino for structured logging.
+
+⛔ Use express-rate-limit to protect against abuse.
+
+🧪 Add Swagger/OpenAPI docs for future dev scaling.
+
+4. Database Schema
+Observations:
+Good normalized schema with audit logging, shipment + inventory linking.
+
+No mention of foreign key constraints, indexing, or soft deletes.
+
+Recommendations:
+🔗 Add foreign key constraints between Shipments ↔ Inventory ↔ Warehouses.
+
+🔍 Index status, location_id, user_id for faster queries.
+
+🗑 Use soft delete flags for Users and Shipments instead of permanent deletes.
+
+5. Real-Time Updates
+Issues:
+Polling is used, which can be expensive and inefficient.
+
+No WebSocket or Firebase real-time suggested.
+
+Recommendations:
+🔄 Switch to Socket.io or Supabase Realtime to push location updates to dashboard/drivers instantly.
+
+📉 Replace polling with subscription-based data updates for better performance.
+
+6. Maps and Geocoding
+Issues:
+Google Maps API integration is modularized—good!
+
+However:
+
+No mention of API rate limits or cost control
+
+Custom styling and clustering strategies unclear
+
+Recommendations:
+💰 Use Places Autocomplete and Caching to reduce billing.
+
+📌 Use clustering for many shipments or drivers.
+
+🧭 Store route segments (lat/lng pairs) for historic route replay.
