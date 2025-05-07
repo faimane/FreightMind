@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid, index } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -11,6 +11,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
   role: text("role").notNull().default("user"), // admin, warehouse_staff, driver, user
+  isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
+  deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -108,6 +110,13 @@ export const inventoryItems = pgTable("inventory_items", {
   warehouseId: integer("warehouse_id").references(() => warehouses.id).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // Add indexes for frequently queried fields
+    warehouseIdIdx: index("idx_inventory_items_warehouse_id").on(table.warehouseId),
+    categoryIdx: index("idx_inventory_items_category").on(table.category),
+    nameIdx: index("idx_inventory_items_name").on(table.name),
+  };
 });
 
 export const insertInventoryItemSchema = createInsertSchema(inventoryItems, {
@@ -139,8 +148,19 @@ export const shipments = pgTable("shipments", {
   destinationWarehouseId: integer("destination_warehouse_id").references(() => warehouses.id),
   // Map route reference
   mapRouteId: integer("map_route_id").references(() => mapRoutes.id),
+  isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
+  deletedAt: timestamp("deleted_at"), // When the shipment was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // Add indexes for frequently queried fields
+    statusIdx: index("idx_shipments_status").on(table.status),
+    userIdIdx: index("idx_shipments_user_id").on(table.userId),
+    originLocationIdIdx: index("idx_shipments_origin_location_id").on(table.originLocationId),
+    destinationLocationIdIdx: index("idx_shipments_destination_location_id").on(table.destinationLocationId),
+    isDeletedIdx: index("idx_shipments_is_deleted").on(table.isDeleted),
+  };
 });
 
 export const insertShipmentSchema = createInsertSchema(shipments, {
@@ -198,6 +218,14 @@ export const shipmentStatusUpdates = pgTable("shipment_status_updates", {
   locationId: integer("location_id").references(() => locations.id),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // Add indexes for frequently queried fields
+    shipmentIdIdx: index("idx_shipment_status_updates_shipment_id").on(table.shipmentId),
+    statusIdx: index("idx_shipment_status_updates_status").on(table.status),
+    locationIdIdx: index("idx_shipment_status_updates_location_id").on(table.locationId),
+    createdAtIdx: index("idx_shipment_status_updates_created_at").on(table.createdAt),
+  };
 });
 
 export const insertShipmentStatusUpdateSchema = createInsertSchema(shipmentStatusUpdates, {
@@ -216,6 +244,15 @@ export const activities = pgTable("activities", {
   entityType: text("entity_type"), // shipment, inventory, warehouse, etc.
   userId: integer("user_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // Add indexes for frequently queried fields
+    userIdIdx: index("idx_activities_user_id").on(table.userId),
+    entityTypeIdx: index("idx_activities_entity_type").on(table.entityType),
+    createdAtIdx: index("idx_activities_created_at").on(table.createdAt),
+    // Composite index for efficiently querying by entity type and ID together
+    entityIdx: index("idx_activities_entity").on(table.entityType, table.entityId),
+  };
 });
 
 export const insertActivitySchema = createInsertSchema(activities, {
