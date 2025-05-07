@@ -16,6 +16,7 @@ import {
   MapPin as MapPinIcon,
   Search as SearchIcon,
   Box as BoxIcon,
+  Smartphone as DeviceIcon,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -197,6 +198,14 @@ export default function Sidebar() {
                 </Link>
               </>
             )}
+            
+            <Link href="/device-management"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                isActive("/device-management") ? "active" : "text-gray-700"
+              }`}>
+                <DeviceIcon className="h-5 w-5" />
+                <span>Device Management</span>
+            </Link>
             
             <Link href="/settings"
               className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
