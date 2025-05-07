@@ -1,4 +1,9 @@
-import { locationService, type LocationCoordinates } from './locationService';
+import { LoaderOptions, Loader } from '@googlemaps/js-api-loader';
+
+// Cache for the Google Maps API key to avoid unnecessary fetches
+let cachedApiKey: string | null = null;
+const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+let cacheTimestamp = 0;
 
 /**
  * Load the Google Maps API with a Promise
@@ -10,75 +15,29 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
   return new Promise<void>((resolve, reject) => {
     // Check if API is already loaded
     if (window.google && window.google.maps) {
-      console.log("Google Maps API already loaded, reusing existing instance");
       resolve();
       return;
     }
-    
-    // Safety check for empty API key
-    if (!apiKey) {
-      console.error("No Google Maps API key provided");
-      reject(new Error('Google Maps API key is missing or empty'));
-      return;
-    }
-    
-    try {
-      // Clear any existing callback that might be lingering
-      if ('initGoogleMap' in window) {
-        (window as any).initGoogleMap = undefined;
-      }
-      
-      // Define callback function that Google Maps will call
-      window.initGoogleMap = () => {
-        console.log("Google Maps API loaded successfully");
+
+    // Create loader options
+    const options: LoaderOptions = {
+      apiKey,
+      version: 'weekly',
+      libraries
+    };
+
+    // Create loader and load the API
+    const loader = new Loader(options);
+    loader.load()
+      .then(() => {
         resolve();
-      };
-      
-      // Remove any existing Google Maps script tags to avoid conflicts
-      const existingScripts = document.querySelectorAll('script[src*="maps.googleapis.com/maps/api/js"]');
-      existingScripts.forEach(script => script.remove());
-      
-      // Create script element
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=${libraries.join(',')}&loading=async&callback=initGoogleMap`;
-      script.async = true;
-      script.defer = true;
-      
-      // Handle errors
-      script.onerror = (event) => {
-        console.error("Failed to load Google Maps API script:", event);
-        reject(new Error('Failed to load Google Maps API script'));
-      };
-      
-      // Set a timeout in case Google never calls our callback
-      const timeoutId = setTimeout(() => {
-        if (!window.google || !window.google.maps) {
-          console.error("Google Maps API loading timed out after 10 seconds");
-          reject(new Error('Google Maps API loading timed out'));
-        }
-      }, 10000);
-      
-      // Override the callback to clear the timeout
-      const originalCallback = window.initGoogleMap;
-      window.initGoogleMap = () => {
-        clearTimeout(timeoutId);
-        originalCallback();
-      };
-      
-      // Add script to document
-      document.head.appendChild(script);
-      console.log("Google Maps API script added to document");
-    } catch (error) {
-      console.error("Error during Google Maps API setup:", error);
-      reject(error);
-    }
+      })
+      .catch((error) => {
+        console.error('Error loading Google Maps API:', error);
+        reject(error);
+      });
   });
 }
-
-/**
- * Cache for the Google Maps API key to avoid unnecessary fetches
- */
-let cachedApiKey: string | null = null;
 
 /**
  * Fetch Google Maps API key from server
@@ -87,65 +46,45 @@ let cachedApiKey: string | null = null;
  */
 export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Promise<string> {
   // Return cached API key if available and not forcing refresh
-  if (!forceRefresh && cachedApiKey) {
-    console.log("Using cached Google Maps API key");
+  if (!forceRefresh && cachedApiKey && (Date.now() - cacheTimestamp) < CACHE_EXPIRY_MS) {
     return cachedApiKey;
   }
-  
+
   try {
-    console.log("Fetching Google Maps API key from server");
-    
-    // Use our improved apiRequest function from queryClient.ts
-    const { apiRequest } = await import('./queryClient');
-    
-    // Use apiRequest with skipErrorHandling option to handle errors here
-    const response = await apiRequest('GET', '/api/config/maps', undefined, { skipErrorHandling: true });
-    
+    // Fetch API key from the server
+    const response = await fetch('/api/config/maps', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
+      },
+      credentials: 'same-origin'
+    });
+
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`Server returned ${response.status}: ${errorText}`);
-      throw new Error(`Failed to fetch API key: ${response.status} ${response.statusText}`);
+      throw new Error(`Failed to fetch Google Maps API key: ${response.status}`);
     }
+
+    const data = await response.json();
     
-    let data;
-    try {
-      data = await response.json();
-    } catch (parseError) {
-      console.error("Failed to parse API key response:", await response.text());
-      throw new Error("Invalid response format from server");
+    if (!data.googleMapsApiKey) {
+      throw new Error('Google Maps API key not found in response');
     }
-    
-    // Handle both property names for backward compatibility
-    const apiKey = data.googleMapsApiKey || data.apiKey || '';
-    
-    if (!apiKey) {
-      console.error("No API key in server response:", data);
-      throw new Error('No API key provided by the server');
-    }
-    
-    // Cache the API key for future use
-    cachedApiKey = apiKey;
-    
-    return apiKey;
-  } catch (error: any) {
+
+    // Cache the API key
+    cachedApiKey = data.googleMapsApiKey;
+    cacheTimestamp = Date.now();
+
+    return cachedApiKey;
+  } catch (error) {
     console.error('Error fetching Google Maps API key:', error);
-    
-    // If we have a cached key, fall back to it in case of network errors
-    if (cachedApiKey) {
-      console.warn('Falling back to cached API key after fetch error');
-      return cachedApiKey;
-    }
-    
-    // Check if the GOOGLE_MAPS_API_KEY is missing on the server
-    if (error.message && (
-      error.message.includes('No API key provided') || 
-      error.message.includes('API key is missing')
-    )) {
-      throw new Error('Google Maps API key is not configured on the server. Please add GOOGLE_MAPS_API_KEY to your environment variables.');
-    }
-    
     throw error;
   }
+}
+
+interface LocationCoordinates {
+  lat: number;
+  lng: number;
 }
 
 /**
@@ -159,80 +98,24 @@ export function createMarker(
   map: google.maps.Map, 
   position: google.maps.LatLngLiteral, 
   options: {
-    title?: string,
-    label?: string,
-    color?: string,
+    title?: string, 
+    icon?: string | google.maps.Icon | google.maps.Symbol,
+    label?: string | google.maps.MarkerLabel,
     zIndex?: number,
-    draggable?: boolean
+    animation?: google.maps.Animation,
+    draggable?: boolean,
+    clickable?: boolean,
+    opacity?: number
   } = {}
-): google.maps.Marker | google.maps.marker.AdvancedMarkerElement {
-  const { title = '', label = '', color = '#3b82f6', zIndex = 1, draggable = false } = options;
-  
-  // Try to use AdvancedMarkerElement if available
-  try {
-    if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
-      // Create marker element
-      const markerDiv = document.createElement('div');
-      markerDiv.className = 'marker-container';
-      markerDiv.innerHTML = `
-        <div style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          background-color: ${color};
-          color: white;
-          font-weight: bold;
-          border: 2px solid white;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-          cursor: ${draggable ? 'move' : 'pointer'};
-        ">${label}</div>
-      `;
-      
-      // The AdvancedMarkerElement API uses different properties
-      const markerOptions: google.maps.marker.AdvancedMarkerElementOptions = {
-        map,
-        position,
-        title,
-        content: markerDiv
-      };
-      
-      // Add draggable property if it exists in this version of API
-      if (draggable) {
-        // @ts-ignore - gmpDraggable might not be in all API versions
-        markerOptions.gmpDraggable = true;
-      }
-      
-      return new window.google.maps.marker.AdvancedMarkerElement(markerOptions);
-    }
-  } catch (err) {
-    console.warn('AdvancedMarkerElement not available, falling back to standard Marker:', err);
-  }
-  
-  // Fallback to standard Marker
-  return new google.maps.Marker({
+): google.maps.Marker {
+  // Create marker with default options overridden by passed options
+  const marker = new google.maps.Marker({
     position,
     map,
-    title,
-    draggable,
-    zIndex,
-    icon: {
-      path: google.maps.SymbolPath.CIRCLE,
-      fillColor: color,
-      fillOpacity: 1,
-      strokeColor: '#ffffff',
-      strokeWeight: 2,
-      scale: 8,
-    },
-    label: {
-      text: label,
-      color: 'white',
-      fontSize: '12px',
-      fontWeight: 'bold'
-    }
+    ...options
   });
+  
+  return marker;
 }
 
 /**
@@ -244,139 +127,179 @@ export function createMarker(
 export function addCurrentLocationMarker(
   map: google.maps.Map,
   options: {
-    followUser?: boolean,
-    markerTitle?: string,
-    markerColor?: string,
-    onLocationChange?: (location: LocationCoordinates) => void
-  } = {}
-): {
-  startTracking: () => void,
-  stopTracking: () => void,
-  isTracking: () => boolean,
-  getMarker: () => google.maps.Marker | google.maps.marker.AdvancedMarkerElement | null
-} {
-  const { 
-    followUser = true, 
-    markerTitle = 'Your location', 
-    markerColor = '#f87171',
-    onLocationChange
+    markerIcon?: string | google.maps.Icon | google.maps.Symbol,
+    showAccuracyRadius?: boolean,
+    accuracyRadiusOptions?: google.maps.CircleOptions,
+    trackingFrequency?: number,
+    enableHighAccuracy?: boolean,
+    animateCenterChanges?: boolean,
+    centerAnimationDuration?: number
+  } = {},
+  onLocationChange?: (location: LocationCoordinates) => void
+) {
+  // Set default options
+  const {
+    markerIcon = {
+      path: google.maps.SymbolPath.CIRCLE,
+      fillColor: '#4285F4',
+      fillOpacity: 1,
+      strokeColor: '#FFFFFF',
+      strokeWeight: 2,
+      scale: 7
+    },
+    showAccuracyRadius = true,
+    accuracyRadiusOptions = {
+      fillColor: '#4285F4',
+      fillOpacity: 0.15,
+      strokeColor: '#4285F4',
+      strokeOpacity: 0.3,
+      strokeWeight: 1
+    },
+    trackingFrequency = 5000,
+    enableHighAccuracy = true,
+    animateCenterChanges = true,
+    centerAnimationDuration = 500
   } = options;
   
-  let locationMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement | null = null;
-  let isActive = false;
-  const MARKER_ID = 'user-location-marker';
+  let marker: google.maps.Marker | null = null;
+  let accuracyCircle: google.maps.Circle | null = null;
+  let watchId: number | null = null;
+  let isTracking = false;
+  let lastPosition: LocationCoordinates | null = null;
   
-  // Handler for location updates
+  // Function to update marker position
   const handleLocationUpdate = (position: LocationCoordinates) => {
-    const latLng = { lat: position.lat, lng: position.lng };
+    lastPosition = position;
     
-    // Create marker if it doesn't exist yet
-    if (!locationMarker) {
-      locationMarker = createMarker(map, latLng, {
-        title: markerTitle,
-        color: markerColor,
-        zIndex: 1000, // Ensure it's on top of other markers
-        label: '📍'
-      });
-      
-      // Add accuracy circle
-      new google.maps.Circle({
-        map,
-        center: latLng,
-        radius: 50, // Default accuracy in meters
-        strokeColor: markerColor,
-        strokeOpacity: 0.8,
-        strokeWeight: 1,
-        fillColor: markerColor,
-        fillOpacity: 0.2
+    // Create marker if it doesn't exist
+    if (!marker) {
+      marker = createMarker(map, position, {
+        icon: markerIcon,
+        zIndex: 100,
+        clickable: false
       });
     } else {
-      // Update marker position based on marker type
-      // Using type detection and capability detection together for safety
-      if (locationMarker instanceof google.maps.Marker) {
-        locationMarker.setPosition(latLng);
-      } else {
-        // For AdvancedMarkerElement
-        try {
-          // @ts-ignore TypeScript doesn't know about this property
-          locationMarker.position = latLng;
-        } catch (err) {
-          console.warn('Error updating marker position:', err);
-        }
-      }
+      // Update existing marker
+      marker.setPosition(position);
     }
     
-    // Center map on user's location if followUser is true
-    if (followUser) {
-      map.panTo(latLng);
+    // Center map on location if requested
+    if (animateCenterChanges) {
+      map.panTo(position);
+    } else {
+      map.setCenter(position);
     }
     
-    // Call the onLocationChange callback if provided
+    // Call the callback if provided
     if (onLocationChange) {
       onLocationChange(position);
     }
   };
   
-  // Handler for location errors
-  const handleLocationError = (error: any) => {
-    console.error('Error getting location:', error.message);
+  // Start tracking the user's location
+  const startTracking = () => {
+    if (isTracking) return;
     
-    // Show error message in an info window if we have a marker
-    if (locationMarker) {
-      const infoWindow = new google.maps.InfoWindow({
-        content: `<div style="padding: 10px;">
-          <p style="color: #ef4444; margin: 0 0 8px 0;">Location Error</p>
-          <p style="margin: 0;">${error.message}</p>
-        </div>`
-      });
+    if (navigator.geolocation) {
+      isTracking = true;
       
-      if ('position' in locationMarker) {
-        infoWindow.open(map, locationMarker);
-      } else {
-        const position = (locationMarker as google.maps.marker.AdvancedMarkerElement).position;
-        infoWindow.setPosition(position);
-        infoWindow.open(map);
-      }
-      
-      // Close after 5 seconds
-      setTimeout(() => infoWindow.close(), 5000);
+      // Watch the user's position
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          
+          // Update the accuracy circle if enabled
+          if (showAccuracyRadius && position.coords.accuracy) {
+            if (!accuracyCircle) {
+              accuracyCircle = new google.maps.Circle({
+                map,
+                center: { lat, lng },
+                radius: position.coords.accuracy,
+                ...accuracyRadiusOptions
+              });
+            } else {
+              accuracyCircle.setCenter({ lat, lng });
+              accuracyCircle.setRadius(position.coords.accuracy);
+            }
+          }
+          
+          handleLocationUpdate({ lat, lng });
+        },
+        (error) => {
+          console.error('Error getting location:', error);
+        },
+        {
+          enableHighAccuracy,
+          maximumAge: trackingFrequency,
+          timeout: 10000
+        }
+      );
+    } else {
+      console.error("Geolocation is not supported by this browser.");
     }
   };
   
-  return {
-    startTracking: () => {
-      if (isActive) return;
-      
-      isActive = true;
-      
-      // Subscribe to location updates
-      locationService.subscribe(MARKER_ID, handleLocationUpdate);
-      locationService.onError(MARKER_ID, handleLocationError);
-    },
+  // Stop tracking
+  const stopTracking = () => {
+    if (!isTracking) return;
     
-    stopTracking: () => {
-      if (!isActive) return;
-      
-      isActive = false;
-      
-      // Unsubscribe from location updates
-      locationService.unsubscribe(MARKER_ID);
-      locationService.removeErrorHandler(MARKER_ID);
-      
-      // Remove marker from map
-      if (locationMarker) {
-        if ('setMap' in locationMarker) {
-          locationMarker.setMap(null);
-        } else {
-          (locationMarker as google.maps.marker.AdvancedMarkerElement).map = null;
-        }
-        locationMarker = null;
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    
+    isTracking = false;
+  };
+  
+  // Remove the marker and circle
+  const removeMarker = () => {
+    stopTracking();
+    
+    if (marker) {
+      marker.setMap(null);
+      marker = null;
+    }
+    
+    if (accuracyCircle) {
+      accuracyCircle.setMap(null);
+      accuracyCircle = null;
+    }
+  };
+  
+  // Get one-time location
+  const getCurrentLocation = (): Promise<LocationCoordinates> => {
+    return new Promise((resolve, reject) => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const location = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude
+            };
+            handleLocationUpdate(location);
+            resolve(location);
+          },
+          (error) => {
+            console.error('Error getting current location:', error);
+            reject(error);
+          },
+          { enableHighAccuracy }
+        );
+      } else {
+        reject(new Error("Geolocation is not supported by this browser."));
       }
-    },
-    
-    isTracking: () => isActive,
-    
-    getMarker: () => locationMarker
+    });
+  };
+  
+  // Return controls for the marker
+  return {
+    startTracking,
+    stopTracking,
+    removeMarker,
+    getCurrentLocation,
+    isTracking: () => isTracking,
+    getLastPosition: () => lastPosition
   };
 }
 
@@ -393,7 +316,7 @@ export function addLocationControl(
     locationTracker?: ReturnType<typeof addCurrentLocationMarker>
   } = {}
 ): HTMLElement {
-  const { 
+  const {
     position = google.maps.ControlPosition.RIGHT_BOTTOM,
     locationTracker
   } = options;
@@ -401,8 +324,7 @@ export function addLocationControl(
   // Create the control button
   const controlButton = document.createElement('button');
   controlButton.className = 'location-control';
-  controlButton.title = 'Show my location';
-  controlButton.type = 'button';
+  controlButton.innerHTML = '<span class="material-icons">my_location</span>';
   controlButton.style.backgroundColor = '#fff';
   controlButton.style.border = 'none';
   controlButton.style.borderRadius = '2px';
@@ -410,53 +332,46 @@ export function addLocationControl(
   controlButton.style.cursor = 'pointer';
   controlButton.style.margin = '10px';
   controlButton.style.padding = '0';
-  controlButton.style.display = 'flex';
-  controlButton.style.alignItems = 'center';
-  controlButton.style.justifyContent = 'center';
+  controlButton.style.textAlign = 'center';
   controlButton.style.width = '40px';
   controlButton.style.height = '40px';
+  controlButton.title = 'Show my location';
   
-  // SVG icon for the control button
-  const icon = document.createElement('div');
-  icon.style.width = '24px';
-  icon.style.height = '24px';
-  icon.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  `;
-  controlButton.appendChild(icon);
-  
-  // Create a local location tracker if none is provided
-  const tracker = locationTracker || addCurrentLocationMarker(map, { followUser: true });
-  
-  // Update button state based on tracking status
-  const updateButtonState = () => {
-    if (tracker.isTracking()) {
-      controlButton.style.backgroundColor = '#3b82f6';
-      icon.style.color = 'white';
-    } else {
-      controlButton.style.backgroundColor = 'white';
-      icon.style.color = 'black';
-    }
-  };
-  
-  // Toggle location tracking on click
-  controlButton.addEventListener('click', () => {
-    if (tracker.isTracking()) {
-      tracker.stopTracking();
-    } else {
-      tracker.startTracking();
-    }
-    updateButtonState();
-  });
-  
-  // Initial state
-  updateButtonState();
+  // Active state
+  let active = false;
   
   // Add the control to the map
   map.controls[position].push(controlButton);
+  
+  // Add event listeners
+  controlButton.addEventListener('click', () => {
+    if (!locationTracker) return;
+    
+    if (!active) {
+      // Start tracking
+      locationTracker.getCurrentLocation()
+        .then(() => {
+          locationTracker.startTracking();
+          
+          // Change button appearance
+          controlButton.style.backgroundColor = '#4285F4';
+          controlButton.style.color = '#fff';
+          active = true;
+        })
+        .catch((error) => {
+          console.error('Error getting location:', error);
+          // Show error or notification to user
+        });
+    } else {
+      // Stop tracking
+      locationTracker.stopTracking();
+      
+      // Restore button appearance
+      controlButton.style.backgroundColor = '#fff';
+      controlButton.style.color = '#666';
+      active = false;
+    }
+  });
   
   return controlButton;
 }
