@@ -1,8 +1,30 @@
-import type { Express, Request, Response } from "express";
-import { geocodingCache } from "../services/geocoding-cache";
-import { routeCacheService } from "../services/route-cache";
-import logger from "../services/logger";
-import { apiServiceRateLimiter } from "../middleware/rate-limiter";
+import { Express, Request, Response } from 'express';
+import { geocodingCacheService } from '../services/geocoding-cache';
+import { routeCacheService } from '../services/route-cache';
+import { placesAutocompleteCacheService } from '../services/places-autocomplete-cache';
+import { z } from 'zod';
+
+// Schema validation for geocoding requests
+const geocodeSchema = z.object({
+  address: z.string().min(3).max(500)
+});
+
+const reverseGeocodeSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180)
+});
+
+const routeDirectionsSchema = z.object({
+  originLat: z.number().min(-90).max(90),
+  originLng: z.number().min(-180).max(180),
+  destinationLat: z.number().min(-90).max(90),
+  destinationLng: z.number().min(-180).max(180)
+});
+
+const placesAutocompleteSchema = z.object({
+  query: z.string().min(2).max(100),
+  sessionToken: z.string().min(10).max(100)
+});
 
 /**
  * Register map optimization API routes
@@ -10,253 +32,175 @@ import { apiServiceRateLimiter } from "../middleware/rate-limiter";
  * to reduce API costs and improve performance.
  */
 export function registerMapOptimizationRoutes(app: Express) {
-  // Cached geocoding API
-  app.get("/api/maps/geocode", apiServiceRateLimiter, async (req, res) => {
+  // Geocode address to coordinates with caching
+  app.get('/api/maps/geocode', async (req: Request, res: Response) => {
     try {
       const { address } = req.query;
       
-      if (!address || typeof address !== "string") {
+      const parseResult = geocodeSchema.safeParse({ address });
+      if (!parseResult.success) {
         return res.status(400).json({ 
-          error: "Missing or invalid address parameter"
+          message: 'Invalid address parameter',
+          errors: parseResult.error.errors
         });
       }
       
-      // Get from cache or API
-      const result = await geocodingCache.geocodeAddress(address);
+      const result = await geocodingCacheService.geocodeAddress(String(address));
       
       if (!result) {
-        return res.status(404).json({ 
-          error: "Could not geocode the provided address" 
-        });
+        return res.status(404).json({ message: 'Address not found' });
       }
       
-      return res.json({
-        formatted_address: result.formatted_address,
-        location: {
-          lat: result.lat,
-          lng: result.lng
-        }
-      });
+      return res.json(result);
     } catch (error) {
-      logger.error("Error in /api/maps/geocode", { error });
-      return res.status(500).json({ 
-        error: "An error occurred while geocoding the address" 
-      });
-    }
-  });
-
-  // Cached reverse geocoding API
-  app.get("/api/maps/reverse-geocode", apiServiceRateLimiter, async (req, res) => {
-    try {
-      const { lat, lng } = req.query;
-      
-      const latitude = parseFloat(lat as string);
-      const longitude = parseFloat(lng as string);
-      
-      if (isNaN(latitude) || isNaN(longitude)) {
-        return res.status(400).json({ 
-          error: "Invalid latitude or longitude parameters" 
-        });
-      }
-      
-      // Get from cache or API
-      const address = await geocodingCache.reverseGeocode(latitude, longitude);
-      
-      if (!address) {
-        return res.status(404).json({ 
-          error: "Could not find an address for the provided coordinates" 
-        });
-      }
-      
-      return res.json({ formatted_address: address });
-    } catch (error) {
-      logger.error("Error in /api/maps/reverse-geocode", { error });
-      return res.status(500).json({ 
-        error: "An error occurred while reverse geocoding" 
-      });
+      console.error('[maps-api] Error in geocode endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
     }
   });
   
-  // Route segment retrieval by ID
-  app.get("/api/maps/route/:id", async (req, res) => {
+  // Reverse geocode coordinates to address with caching
+  app.get('/api/maps/reverse-geocode', async (req: Request, res: Response) => {
     try {
-      const routeId = parseInt(req.params.id);
+      const lat = Number(req.query.lat);
+      const lng = Number(req.query.lng);
       
-      if (isNaN(routeId)) {
+      const parseResult = reverseGeocodeSchema.safeParse({ lat, lng });
+      if (!parseResult.success) {
         return res.status(400).json({ 
-          error: "Invalid route ID" 
+          message: 'Invalid coordinates',
+          errors: parseResult.error.errors
         });
       }
       
-      const routeSegment = await routeCacheService.getRouteSegmentById(routeId);
+      const result = await geocodingCacheService.reverseGeocode(lat, lng);
       
-      if (!routeSegment) {
-        return res.status(404).json({ 
-          error: "Route segment not found" 
-        });
+      if (!result) {
+        return res.status(404).json({ message: 'No address found for coordinates' });
       }
       
-      return res.json({
-        id: routeSegment.id,
-        origin: {
-          lat: routeSegment.originLat,
-          lng: routeSegment.originLng
-        },
-        destination: {
-          lat: routeSegment.destinationLat,
-          lng: routeSegment.destinationLng
-        },
-        points: routeSegment.routePoints,
-        distance: {
-          meters: routeSegment.distanceMeters,
-          // Also provide in miles and kilometers
-          miles: Math.round(routeSegment.distanceMeters * 0.000621371 * 10) / 10,
-          kilometers: Math.round(routeSegment.distanceMeters / 100) / 10
-        },
-        duration: {
-          seconds: routeSegment.durationSeconds,
-          // Also provide in minutes and hours
-          minutes: Math.round(routeSegment.durationSeconds / 60),
-          hours: Math.round(routeSegment.durationSeconds / 3600 * 10) / 10
-        },
-        createdAt: routeSegment.createdAt,
-        expiresAt: routeSegment.expiresAt
-      });
+      return res.json(result);
     } catch (error) {
-      logger.error("Error in /api/maps/route/:id", { 
-        routeId: req.params.id, 
-        error 
-      });
-      return res.status(500).json({ 
-        error: "An error occurred while retrieving the route" 
-      });
+      console.error('[maps-api] Error in reverse-geocode endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
     }
   });
   
-  // Store a route segment
-  app.post("/api/maps/route", apiServiceRateLimiter, async (req, res) => {
+  // Get route directions between two points with caching
+  app.get('/api/maps/directions', async (req: Request, res: Response) => {
     try {
-      const { 
-        origin,
-        destination,
-        points,
-        distance,
-        duration
-      } = req.body;
+      const originLat = Number(req.query.originLat);
+      const originLng = Number(req.query.originLng);
+      const destinationLat = Number(req.query.destinationLat);
+      const destinationLng = Number(req.query.destinationLng);
       
-      // Validate required fields
-      if (!origin || !destination || !points || !distance || !duration) {
-        return res.status(400).json({ 
-          error: "Missing required parameters" 
-        });
-      }
-      
-      // Validate coordinates
-      if (!origin.lat || !origin.lng || !destination.lat || !destination.lng) {
-        return res.status(400).json({ 
-          error: "Invalid coordinates format" 
-        });
-      }
-      
-      // Check if route already exists in cache
-      const existingRoute = await routeCacheService.findRouteSegment(
-        origin.lat,
-        origin.lng,
-        destination.lat,
-        destination.lng
-      );
-      
-      if (existingRoute) {
-        return res.json({
-          id: existingRoute.id,
-          message: "Found existing route segment",
-          existing: true
-        });
-      }
-      
-      // Store the new route segment
-      const routeId = await routeCacheService.storeRouteSegment({
-        originLat: origin.lat,
-        originLng: origin.lng,
-        destinationLat: destination.lat,
-        destinationLng: destination.lng,
-        routePoints: points,
-        distanceMeters: distance,
-        durationSeconds: duration
-      });
-      
-      return res.status(201).json({
-        id: routeId,
-        message: "Route segment stored successfully",
-        existing: false
-      });
-    } catch (error) {
-      logger.error("Error in POST /api/maps/route", { error });
-      return res.status(500).json({ 
-        error: "An error occurred while storing the route" 
-      });
-    }
-  });
-  
-  // Find a matching route segment based on origin and destination
-  app.get("/api/maps/route/find", apiServiceRateLimiter, async (req, res) => {
-    try {
-      const { origin_lat, origin_lng, dest_lat, dest_lng } = req.query;
-      
-      const originLat = parseFloat(origin_lat as string);
-      const originLng = parseFloat(origin_lng as string);
-      const destLat = parseFloat(dest_lat as string);
-      const destLng = parseFloat(dest_lng as string);
-      
-      if (
-        isNaN(originLat) || isNaN(originLng) || 
-        isNaN(destLat) || isNaN(destLng)
-      ) {
-        return res.status(400).json({ 
-          error: "Invalid coordinate parameters" 
-        });
-      }
-      
-      const routeSegment = await routeCacheService.findRouteSegment(
+      const parseResult = routeDirectionsSchema.safeParse({
         originLat,
         originLng,
-        destLat,
-        destLng
-      );
+        destinationLat,
+        destinationLng
+      });
       
-      if (!routeSegment) {
-        return res.status(404).json({ 
-          error: "No matching route segment found" 
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: 'Invalid coordinates',
+          errors: parseResult.error.errors
         });
       }
       
+      const result = await routeCacheService.getRouteDirections(
+        originLat,
+        originLng,
+        destinationLat,
+        destinationLng
+      );
+      
+      if (!result) {
+        return res.status(404).json({ message: 'No route found between points' });
+      }
+      
+      return res.json(result);
+    } catch (error) {
+      console.error('[maps-api] Error in directions endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+  
+  // Get route by ID (for historic route playback)
+  app.get('/api/maps/route/:id', async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      
+      if (isNaN(id) || id <= 0) {
+        return res.status(400).json({ message: 'Invalid route ID' });
+      }
+      
+      const result = await routeCacheService.getRouteSegmentById(id);
+      
+      if (!result) {
+        return res.status(404).json({ message: 'Route not found' });
+      }
+      
+      return res.json(result);
+    } catch (error) {
+      console.error('[maps-api] Error in get route endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+  
+  // Get place autocomplete predictions with caching
+  app.get('/api/maps/places/autocomplete', async (req: Request, res: Response) => {
+    try {
+      const { query, sessionToken } = req.query;
+      
+      const parseResult = placesAutocompleteSchema.safeParse({
+        query,
+        sessionToken
+      });
+      
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: 'Invalid parameters',
+          errors: parseResult.error.errors
+        });
+      }
+      
+      const results = await placesAutocompleteCacheService.getPlaceAutocomplete(
+        String(query),
+        String(sessionToken)
+      );
+      
+      return res.json(results);
+    } catch (error) {
+      console.error('[maps-api] Error in places autocomplete endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+  
+  // Cleanup API for maintenance - requires authenticated admin
+  app.post('/api/maps/cleanup-cache', async (req: Request, res: Response) => {
+    try {
+      // Ensure the user is an admin
+      if (!req.session?.userId || req.session?.role !== 'admin') {
+        return res.status(403).json({ message: 'Forbidden - requires admin access' });
+      }
+      
+      const geocodeCleanupCount = await geocodingCacheService.cleanupExpiredCache();
+      const routeCleanupCount = await routeCacheService.cleanupExpiredRoutes();
+      const placesCleanupCount = await placesAutocompleteCacheService.cleanupExpiredCache();
+      
       return res.json({
-        id: routeSegment.id,
-        origin: {
-          lat: routeSegment.originLat,
-          lng: routeSegment.originLng
-        },
-        destination: {
-          lat: routeSegment.destinationLat,
-          lng: routeSegment.destinationLng
-        },
-        points: routeSegment.routePoints,
-        distance: {
-          meters: routeSegment.distanceMeters,
-          miles: Math.round(routeSegment.distanceMeters * 0.000621371 * 10) / 10,
-          kilometers: Math.round(routeSegment.distanceMeters / 100) / 10
-        },
-        duration: {
-          seconds: routeSegment.durationSeconds,
-          minutes: Math.round(routeSegment.durationSeconds / 60),
-          hours: Math.round(routeSegment.durationSeconds / 3600 * 10) / 10
+        message: 'Cache cleanup completed successfully',
+        stats: {
+          geocodeEntriesRemoved: geocodeCleanupCount,
+          routeSegmentsRemoved: routeCleanupCount,
+          placesEntriesRemoved: placesCleanupCount
         }
       });
     } catch (error) {
-      logger.error("Error in /api/maps/route/find", { error });
-      return res.status(500).json({ 
-        error: "An error occurred while finding a route segment" 
-      });
+      console.error('[maps-api] Error in cleanup-cache endpoint:', error);
+      return res.status(500).json({ message: 'Internal server error' });
     }
   });
+  
+  console.log('[maps-api] Map optimization routes registered successfully');
 }

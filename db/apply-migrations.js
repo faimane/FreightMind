@@ -17,7 +17,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 async function runMigration() {
-  console.log("Creating shipment_location_updates table...");
+  console.log("Running migrations for shipment_location_updates and geocode cache tables...");
   
   const client = new Client({
     connectionString: process.env.DATABASE_URL,
@@ -26,7 +26,7 @@ async function runMigration() {
   try {
     await client.connect();
     
-    // Create the table
+    // Create the shipment_location_updates table
     await client.query(`
       CREATE TABLE IF NOT EXISTS "shipment_location_updates" (
         "id" SERIAL PRIMARY KEY,
@@ -45,7 +45,7 @@ async function runMigration() {
       );
     `);
     
-    // Create indexes
+    // Create indexes for shipment_location_updates
     await client.query(`
       CREATE INDEX IF NOT EXISTS "idx_shipment_location_updates_shipment_id" 
       ON "shipment_location_updates" ("shipment_id");
@@ -59,6 +59,82 @@ async function runMigration() {
     await client.query(`
       CREATE INDEX IF NOT EXISTS "idx_shipment_location_updates_timestamp" 
       ON "shipment_location_updates" ("timestamp");
+    `);
+    
+    // Create geocode_cache table for caching address <-> coordinates lookups
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "geocode_cache" (
+        "id" SERIAL PRIMARY KEY,
+        "query" TEXT NOT NULL UNIQUE,
+        "result" JSONB NOT NULL,
+        "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        "expires_at" TIMESTAMP NOT NULL
+      );
+    `);
+    
+    // Create place_autocomplete_cache table for caching Google Places Autocomplete results
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "place_autocomplete_cache" (
+        "id" SERIAL PRIMARY KEY,
+        "query" TEXT NOT NULL,
+        "sessiontoken" TEXT NOT NULL,
+        "result" JSONB NOT NULL,
+        "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        "expires_at" TIMESTAMP NOT NULL,
+        CONSTRAINT "place_autocomplete_unique" UNIQUE ("query", "sessiontoken")
+      );
+    `);
+    
+    // Create route_segments table for caching route data between locations
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "route_segments" (
+        "id" SERIAL PRIMARY KEY,
+        "origin_lat" REAL NOT NULL,
+        "origin_lng" REAL NOT NULL,
+        "destination_lat" REAL NOT NULL,
+        "destination_lng" REAL NOT NULL,
+        "route_points" JSONB NOT NULL,
+        "distance_meters" INTEGER NOT NULL,
+        "duration_seconds" INTEGER NOT NULL,
+        "created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        "expires_at" TIMESTAMP NOT NULL
+      );
+    `);
+    
+    // Create spatial index on route_segments for efficient proximity search
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_route_segments_origin" 
+      ON "route_segments" ("origin_lat", "origin_lng");
+    `);
+    
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_route_segments_destination" 
+      ON "route_segments" ("destination_lat", "destination_lng");
+    `);
+    
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_route_segments_expiry" 
+      ON "route_segments" ("expires_at");
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_geocode_cache_query" 
+      ON "geocode_cache" ("query");
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_geocode_cache_expiry" 
+      ON "geocode_cache" ("expires_at");
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_place_autocomplete_cache_query" 
+      ON "place_autocomplete_cache" ("query");
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "idx_place_autocomplete_cache_expiry" 
+      ON "place_autocomplete_cache" ("expires_at");
     `);
     
     console.log("Migration completed successfully!");

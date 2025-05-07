@@ -1,6 +1,9 @@
-import { db } from "../../db";
-import { sql } from "drizzle-orm";
-import logger from "./logger";
+import { pool } from '../../db';
+import axios from 'axios';
+
+const ROUTE_CACHE_EXPIRY_DAYS = 14; // Cache lifetime in days
+const COORDINATE_PRECISION = 4; // Decimal places for coordinate comparison
+const MAX_DISTANCE_DIFF = 0.001; // ~110 meters at the equator
 
 interface RoutePoint {
   lat: number;
@@ -20,13 +23,8 @@ interface RouteSegment {
   expiresAt: Date;
 }
 
-// Cache configuration
-const ROUTE_CACHE_EXPIRY_DAYS = 90; // How long to keep routes in the cache
-const COORDINATE_PRECISION = 6; // Decimal places for coordinate comparison
-const MATCH_TOLERANCE = 0.001; // Tolerance for coordinate matches (about 100m)
-
 /**
- * Service for caching and retrieving route data to minimize Google Maps API usage
+ * Service for caching route data between locations to reduce Google Maps API costs
  */
 export const routeCacheService = {
   /**
@@ -36,36 +34,34 @@ export const routeCacheService = {
    */
   async storeRouteSegment(segment: Omit<RouteSegment, 'id' | 'createdAt' | 'expiresAt'>): Promise<number> {
     try {
-      // Set expiration date
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + ROUTE_CACHE_EXPIRY_DAYS);
-      
-      // Insert into database
-      const result = await db.execute(sql`
-        INSERT INTO route_segment_cache (
-          origin_lat, origin_lng, destination_lat, destination_lng,
-          route_points, distance_meters, duration_seconds, expires_at
-        ) VALUES (
-          ${segment.originLat.toFixed(COORDINATE_PRECISION)},
-          ${segment.originLng.toFixed(COORDINATE_PRECISION)},
-          ${segment.destinationLat.toFixed(COORDINATE_PRECISION)},
-          ${segment.destinationLng.toFixed(COORDINATE_PRECISION)},
-          ${JSON.stringify(segment.routePoints)},
-          ${segment.distanceMeters},
-          ${segment.durationSeconds},
-          ${expiresAt.toISOString()}
-        ) RETURNING id
-      `);
-      
-      if (result.rows.length > 0) {
-        const id = result.rows[0].id;
-        logger.debug("Stored route segment in cache", { id });
-        return id;
+      const client = await pool.connect();
+      try {
+        const expiryDate = new Date();
+        expiryDate.setDate(expiryDate.getDate() + ROUTE_CACHE_EXPIRY_DAYS);
+        
+        const result = await client.query(
+          `INSERT INTO route_segments (
+            origin_lat, origin_lng, destination_lat, destination_lng,
+            route_points, distance_meters, duration_seconds, expires_at
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+          [
+            segment.originLat,
+            segment.originLng,
+            segment.destinationLat,
+            segment.destinationLng,
+            JSON.stringify(segment.routePoints),
+            segment.distanceMeters,
+            segment.durationSeconds,
+            expiryDate
+          ]
+        );
+        
+        return result.rows[0].id;
+      } finally {
+        client.release();
       }
-      
-      throw new Error("Failed to store route segment");
     } catch (error) {
-      logger.error("Error storing route segment in cache", { error });
+      console.error('[route-cache] Error storing route segment:', error);
       throw error;
     }
   },
@@ -85,48 +81,52 @@ export const routeCacheService = {
     destinationLng: number
   ): Promise<RouteSegment | null> {
     try {
-      // Use a bounding box query for efficiency, then filter for more precise matches
-      const result = await db.execute(sql`
-        SELECT 
-          id, origin_lat, origin_lng, destination_lat, destination_lng,
-          route_points, distance_meters, duration_seconds, created_at, expires_at
-        FROM route_segment_cache
-        WHERE
-          origin_lat BETWEEN ${(originLat - MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)} AND ${(originLat + MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)}
-          AND origin_lng BETWEEN ${(originLng - MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)} AND ${(originLng + MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)}
-          AND destination_lat BETWEEN ${(destinationLat - MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)} AND ${(destinationLat + MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)}
-          AND destination_lng BETWEEN ${(destinationLng - MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)} AND ${(destinationLng + MATCH_TOLERANCE).toFixed(COORDINATE_PRECISION)}
-          AND expires_at > NOW()
-        ORDER BY created_at DESC
-        LIMIT 1
-      `);
-      
-      if (result.rows.length > 0) {
-        const row = result.rows[0];
-        logger.debug("Found matching route segment in cache", { id: row.id });
+      const client = await pool.connect();
+      try {
+        // Round coordinates to specified precision
+        const oLat = parseFloat(originLat.toFixed(COORDINATE_PRECISION));
+        const oLng = parseFloat(originLng.toFixed(COORDINATE_PRECISION));
+        const dLat = parseFloat(destinationLat.toFixed(COORDINATE_PRECISION));
+        const dLng = parseFloat(destinationLng.toFixed(COORDINATE_PRECISION));
         
+        // Find approximate matches (within a small distance)
+        const result = await client.query(
+          `SELECT 
+            id, origin_lat, origin_lng, destination_lat, destination_lng,
+            route_points, distance_meters, duration_seconds, created_at, expires_at
+          FROM route_segments
+          WHERE 
+            ABS(origin_lat - $1) < $5 AND ABS(origin_lng - $2) < $5 AND
+            ABS(destination_lat - $3) < $5 AND ABS(destination_lng - $4) < $5 AND
+            expires_at > NOW()
+          ORDER BY created_at DESC
+          LIMIT 1`,
+          [oLat, oLng, dLat, dLng, MAX_DISTANCE_DIFF]
+        );
+        
+        if (result.rowCount === 0) {
+          return null;
+        }
+        
+        // Map the DB result to our interface
+        const row = result.rows[0];
         return {
           id: row.id,
-          originLat: parseFloat(row.origin_lat),
-          originLng: parseFloat(row.origin_lng),
-          destinationLat: parseFloat(row.destination_lat),
-          destinationLng: parseFloat(row.destination_lng),
+          originLat: row.origin_lat,
+          originLng: row.origin_lng,
+          destinationLat: row.destination_lat,
+          destinationLng: row.destination_lng,
           routePoints: row.route_points,
           distanceMeters: row.distance_meters,
           durationSeconds: row.duration_seconds,
-          createdAt: new Date(row.created_at),
-          expiresAt: new Date(row.expires_at)
+          createdAt: row.created_at,
+          expiresAt: row.expires_at
         };
+      } finally {
+        client.release();
       }
-      
-      logger.debug("No matching route segment found in cache", {
-        origin: `${originLat.toFixed(COORDINATE_PRECISION)},${originLng.toFixed(COORDINATE_PRECISION)}`,
-        destination: `${destinationLat.toFixed(COORDINATE_PRECISION)},${destinationLng.toFixed(COORDINATE_PRECISION)}`
-      });
-      
-      return null;
     } catch (error) {
-      logger.error("Error finding route segment in cache", { error });
+      console.error('[route-cache] Error finding route segment:', error);
       return null;
     }
   },
@@ -138,33 +138,119 @@ export const routeCacheService = {
    */
   async getRouteSegmentById(id: number): Promise<RouteSegment | null> {
     try {
-      const result = await db.execute(sql`
-        SELECT 
-          id, origin_lat, origin_lng, destination_lat, destination_lng,
-          route_points, distance_meters, duration_seconds, created_at, expires_at
-        FROM route_segment_cache
-        WHERE id = ${id}
-      `);
-      
-      if (result.rows.length > 0) {
+      const client = await pool.connect();
+      try {
+        const result = await client.query(
+          `SELECT 
+            id, origin_lat, origin_lng, destination_lat, destination_lng,
+            route_points, distance_meters, duration_seconds, created_at, expires_at
+          FROM route_segments
+          WHERE id = $1`,
+          [id]
+        );
+        
+        if (result.rowCount === 0) {
+          return null;
+        }
+        
+        // Map the DB result to our interface
         const row = result.rows[0];
         return {
           id: row.id,
-          originLat: parseFloat(row.origin_lat),
-          originLng: parseFloat(row.origin_lng),
-          destinationLat: parseFloat(row.destination_lat),
-          destinationLng: parseFloat(row.destination_lng),
+          originLat: row.origin_lat,
+          originLng: row.origin_lng,
+          destinationLat: row.destination_lat,
+          destinationLng: row.destination_lng,
           routePoints: row.route_points,
           distanceMeters: row.distance_meters,
           durationSeconds: row.duration_seconds,
-          createdAt: new Date(row.created_at),
-          expiresAt: new Date(row.expires_at)
+          createdAt: row.created_at,
+          expiresAt: row.expires_at
         };
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      console.error('[route-cache] Error getting route segment by ID:', error);
+      return null;
+    }
+  },
+  
+  /**
+   * Find route directions between two points
+   * Uses cache if available, otherwise calls Google Maps API and caches result
+   * 
+   * @param originLat Origin latitude
+   * @param originLng Origin longitude
+   * @param destinationLat Destination latitude
+   * @param destinationLng Destination longitude
+   * @returns Route data or null if route planning failed
+   */
+  async getRouteDirections(
+    originLat: number,
+    originLng: number,
+    destinationLat: number,
+    destinationLng: number
+  ): Promise<RouteSegment | null> {
+    try {
+      // Check cache first
+      const cachedRoute = await this.findRouteSegment(
+        originLat,
+        originLng,
+        destinationLat,
+        destinationLng
+      );
+      
+      if (cachedRoute) {
+        console.log('[route-cache] Cache hit for route segment');
+        return cachedRoute;
       }
       
-      return null;
+      console.log('[route-cache] Cache miss for route segment, calling Google API');
+      
+      // No cache hit, call Google Maps API
+      const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        throw new Error('GOOGLE_MAPS_API_KEY is not set');
+      }
+      
+      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${originLat},${originLng}&destination=${destinationLat},${destinationLng}&key=${apiKey}`;
+      const response = await axios.get(url);
+      
+      if (response.data.status !== 'OK' || !response.data.routes || response.data.routes.length === 0) {
+        console.warn(`[route-cache] Google API error: ${response.data.status} for route planning`);
+        return null;
+      }
+      
+      const route = response.data.routes[0];
+      const leg = route.legs[0];
+      
+      // Extract the polyline points for the route
+      const routePoints: RoutePoint[] = this.decodePolyline(route.overview_polyline.points);
+      
+      // Create and store the route segment
+      const segment: Omit<RouteSegment, 'id' | 'createdAt' | 'expiresAt'> = {
+        originLat,
+        originLng,
+        destinationLat,
+        destinationLng,
+        routePoints,
+        distanceMeters: leg.distance.value,
+        durationSeconds: leg.duration.value
+      };
+      
+      const expiryDate = new Date();
+      expiryDate.setDate(expiryDate.getDate() + ROUTE_CACHE_EXPIRY_DAYS);
+      
+      const id = await this.storeRouteSegment(segment);
+      
+      return {
+        ...segment,
+        id,
+        expiresAt: expiryDate
+      };
     } catch (error) {
-      logger.error("Error getting route segment by ID", { id, error });
+      console.error('[route-cache] Error getting route directions:', error);
       return null;
     }
   },
@@ -175,21 +261,63 @@ export const routeCacheService = {
    */
   async cleanupExpiredRoutes(): Promise<number> {
     try {
-      const result = await db.execute(sql`
-        DELETE FROM route_segment_cache
-        WHERE expires_at < NOW()
-        RETURNING id
-      `);
-      
-      const removedCount = result.rows.length;
-      if (removedCount > 0) {
-        logger.info("Cleaned up expired route segments", { removedCount });
+      const client = await pool.connect();
+      try {
+        const result = await client.query(
+          `DELETE FROM route_segments WHERE expires_at <= NOW() RETURNING id`
+        );
+        
+        return result.rowCount;
+      } finally {
+        client.release();
       }
-      
-      return removedCount;
     } catch (error) {
-      logger.error("Error cleaning up expired route segments", { error });
+      console.error('[route-cache] Error cleaning up expired routes:', error);
       return 0;
     }
+  },
+  
+  /**
+   * Utility method to decode a Google Maps encoded polyline to an array of coordinates
+   * @param encoded The encoded polyline string
+   * @returns Array of lat/lng coordinates
+   */
+  decodePolyline(encoded: string): RoutePoint[] {
+    const points: RoutePoint[] = [];
+    let index = 0, lat = 0, lng = 0;
+    
+    while (index < encoded.length) {
+      let b, shift = 0, result = 0;
+      
+      // Decode latitude
+      do {
+        b = encoded.charCodeAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      
+      const dlat = ((result & 1) ? ~(result >> 1) : (result >> 1));
+      lat += dlat;
+      
+      // Decode longitude
+      shift = 0;
+      result = 0;
+      
+      do {
+        b = encoded.charCodeAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      
+      const dlng = ((result & 1) ? ~(result >> 1) : (result >> 1));
+      lng += dlng;
+      
+      points.push({
+        lat: lat / 1e5,
+        lng: lng / 1e5
+      });
+    }
+    
+    return points;
   }
 };
