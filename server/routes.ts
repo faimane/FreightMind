@@ -794,6 +794,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create shipment (the trackingNumber is generated inside this function)
       const newShipment = await storage.insertShipment(validatedData);
       
+      // Process geocoding and routing data
+      try {
+        const geocodingService = getGeocodingService();
+        await geocodingService.processShipment(
+          newShipment.id, 
+          newShipment.origin, 
+          newShipment.destination
+        );
+        console.log(`Geocoding and routing data processed for shipment #${newShipment.id}`);
+      } catch (geocodingError) {
+        console.error("Error processing geocoding for shipment:", geocodingError);
+        // We don't fail the shipment creation if geocoding fails
+        // Instead, log the error and continue
+      }
+      
       // Log activity
       await storage.addActivity({
         type: "shipment_created",
@@ -811,7 +826,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         notes: "Shipment created and pending processing",
       });
       
-      return res.status(201).json(newShipment);
+      // Fetch the shipment again to include the geocoding data
+      const finalShipment = await storage.getShipmentById(newShipment.id);
+      
+      return res.status(201).json(finalShipment || newShipment);
     } catch (error) {
       console.error("Error creating shipment:", error);
       if (error instanceof z.ZodError) {
