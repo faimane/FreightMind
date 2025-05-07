@@ -30,9 +30,9 @@ export function ProtectedRoute({
       );
     }
 
-    // Redirect to login if not authenticated
+    // Redirect to auth page if not authenticated
     if (!isAuthenticated) {
-      return <Redirect to="/login" />;
+      return <Redirect to="/auth" />;
     }
 
     // Check for role-based access if roles are specified
