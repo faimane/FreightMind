@@ -1251,8 +1251,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const httpServer = createServer(app);
-
   // AI Shipping Recommendations
   app.post("/api/shipping/recommendations", isAuthenticated, async (req, res) => {
     try {
@@ -1640,5 +1638,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create the HTTP server
+  const httpServer = createServer(app);
+  
+  // Apply Sentry error handler at the end
+  app.use(sentryErrorHandler);
+  
+  // Initialize WebSocket server
+  wsService.initialize(httpServer);
+  
   return httpServer;
 }
