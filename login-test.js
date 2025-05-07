@@ -1,9 +1,10 @@
 // Test script to login and test authentication
-const fetch = require('node-fetch');
+import fetch from 'node-fetch';
 
 async function login() {
   try {
     // Try to login with admin credentials
+    console.log('Attempting to login with admin credentials...');
     const response = await fetch('http://localhost:5000/api/auth/login', {
       method: 'POST',
       headers: {
@@ -15,36 +16,36 @@ async function login() {
       }),
     });
 
+    console.log(`Login response status: ${response.status}`);
+    
     if (response.ok) {
       const userData = await response.json();
       console.log('Login successful!');
       console.log('User data:', userData);
       
+      // Get cookies from response
+      const cookies = response.headers.get('set-cookie');
+      console.log('Cookies:', cookies);
+      
       // Try to get the session info
       const sessionResponse = await fetch('http://localhost:5000/api/auth/session', {
-        credentials: 'include',
         headers: {
-          Cookie: response.headers.get('set-cookie'),
+          Cookie: cookies,
         },
       });
+      
+      console.log(`Session check status: ${sessionResponse.status}`);
       
       if (sessionResponse.ok) {
         const sessionData = await sessionResponse.json();
         console.log('Session check successful!');
         console.log('Session data:', sessionData);
       } else {
-        console.error('Session check failed:', sessionResponse.status);
-        console.error(await sessionResponse.text());
+        console.error('Session check failed:', await sessionResponse.text());
       }
     } else {
-      console.error('Login failed:', response.status);
-      const errorText = await response.text();
-      try {
-        const errorData = JSON.parse(errorText);
-        console.error('Error details:', errorData);
-      } catch (e) {
-        console.error('Error response:', errorText);
-      }
+      console.error('Login failed. Status:', response.status);
+      console.error('Error details:', await response.text());
     }
   } catch (error) {
     console.error('Error:', error);
