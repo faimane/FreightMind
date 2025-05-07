@@ -38,16 +38,15 @@ export function GoogleMapComponent({
         
         const data = await response.json();
         if (!data.apiKey) {
-          // Using a default API key if not available
-          setApiKey('AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI');
+          console.error('No Google Maps API key provided by the server');
+          setMapError('Map configuration is incomplete. Please contact support.');
+          setIsLoading(false);
         } else {
           setApiKey(data.apiKey);
         }
       } catch (error) {
         console.error('Error fetching Google Maps API key:', error);
-        // Use a default key even when there's an error
-        setApiKey('AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI');
-        setMapError(null); // Clear any error since we have a fallback
+        setMapError('Unable to load map configuration. Please try again later.');
         setIsLoading(false);
       }
     };
