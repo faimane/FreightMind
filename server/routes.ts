@@ -630,21 +630,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Logging to debug request payload
       console.log("Shipment creation request body:", req.body);
       
-      // Handle string date format from client
-      let estimatedDelivery = req.body.estimatedDelivery;
-      if (typeof estimatedDelivery === 'string') {
-        // If it's already a date string, ensure it's a valid date
-        estimatedDelivery = new Date(estimatedDelivery);
-        if (isNaN(estimatedDelivery.getTime())) {
-          return res.status(400).json({ message: "Invalid date format for estimatedDelivery" });
-        }
-      }
-      
       // Create full shipment data including userId
       const data = {
         ...req.body,
-        userId: req.session.userId,
-        estimatedDelivery: estimatedDelivery
+        userId: req.session.userId
       };
       
       // Parse with schema validation
