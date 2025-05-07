@@ -251,17 +251,38 @@ export const storage = {
   async insertShipment(shipmentData: Omit<InsertShipment, 'trackingNumber'>): Promise<Shipment> {
     const trackingNumber = generateTrackingNumber();
     
+    // Process date fields to convert them to string for database storage
+    const processedData = { ...shipmentData };
+    
+    // Convert estimatedDelivery Date to string if it's a Date object
+    if (processedData.estimatedDelivery instanceof Date) {
+      processedData.estimatedDelivery = processedData.estimatedDelivery.toISOString();
+    }
+    
     const [newShipment] = await db.insert(shipments)
-      .values({ ...shipmentData, trackingNumber })
+      .values({ ...processedData, trackingNumber })
       .returning();
     
     return newShipment;
   },
 
   async updateShipment(id: number, shipmentData: Partial<InsertShipment>): Promise<Shipment | undefined> {
+    // Process date fields to convert them to string for database storage
+    const processedData = { ...shipmentData };
+    
+    // Convert estimatedDelivery Date to string if it's a Date object
+    if (processedData.estimatedDelivery instanceof Date) {
+      processedData.estimatedDelivery = processedData.estimatedDelivery.toISOString();
+    }
+    
+    // Convert actualDelivery Date to string if it's a Date object
+    if (processedData.actualDelivery instanceof Date) {
+      processedData.actualDelivery = processedData.actualDelivery.toISOString();
+    }
+    
     const [updatedShipment] = await db
       .update(shipments)
-      .set({ ...shipmentData, updatedAt: new Date() })
+      .set({ ...processedData, updatedAt: new Date().toISOString() })
       .where(eq(shipments.id, id))
       .returning();
     return updatedShipment;
@@ -270,7 +291,7 @@ export const storage = {
   async updateShipmentStatus(id: number, status: string): Promise<void> {
     await db
       .update(shipments)
-      .set({ status, updatedAt: new Date() })
+      .set({ status, updatedAt: new Date().toISOString() })
       .where(eq(shipments.id, id));
   },
 
@@ -291,7 +312,7 @@ export const storage = {
     // Also update the shipment's main status
     await db
       .update(shipments)
-      .set({ status: statusUpdate.status, updatedAt: new Date() })
+      .set({ status: statusUpdate.status, updatedAt: new Date().toISOString() })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
     return newStatusUpdate;
@@ -336,7 +357,7 @@ export const storage = {
       ));
 
     // Warehouse usage - filter by associated warehouses if user is specified
-    let warehousesData;
+    let warehousesData: Warehouse[] = [];
     
     if (userId) {
       // For regular users, only show warehouses related to their shipments
@@ -356,12 +377,11 @@ export const storage = {
       });
       
       if (warehouseIds.size > 0) {
+        const warehouseIdsArray = Array.from(warehouseIds);
         warehousesData = await db.query.warehouses.findMany({
-          where: inArray(warehouses.id, Array.from(warehouseIds)),
+          where: inArray(warehouses.id, warehouseIdsArray),
           orderBy: [warehouses.name]
         });
-      } else {
-        warehousesData = [];
       }
     } else {
       // For admins, show all warehouses
