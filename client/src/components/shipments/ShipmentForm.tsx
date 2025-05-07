@@ -119,7 +119,15 @@ export default function ShipmentForm({
         description: "Your shipment has been created successfully.",
       });
       
+      // Make sure we invalidate all possible shipment query patterns
       queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      // This will invalidate any query that starts with /api/shipments?
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const queryKey = Array.isArray(query.queryKey) ? query.queryKey[0] : query.queryKey;
+          return typeof queryKey === 'string' && queryKey.startsWith('/api/shipments?');
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
       
       if (onSuccess) {
@@ -166,7 +174,15 @@ export default function ShipmentForm({
         description: "Your shipment has been updated successfully.",
       });
       
+      // Make sure we invalidate all possible shipment query patterns
       queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      // This will invalidate any query that starts with /api/shipments?
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const queryKey = Array.isArray(query.queryKey) ? query.queryKey[0] : query.queryKey;
+          return typeof queryKey === 'string' && queryKey.startsWith('/api/shipments?');
+        }
+      });
       queryClient.invalidateQueries({ queryKey: [`/api/shipments/${shipmentId}`] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
       
