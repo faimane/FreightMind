@@ -59,10 +59,13 @@ export default function ShipmentMap({
           throw new Error('Failed to fetch Google Maps API key');
         }
         const data = await response.json();
+        if (!data.apiKey) {
+          throw new Error('Google Maps API key is not available');
+        }
         setGoogleMapsApiKey(data.apiKey);
       } catch (err) {
         console.error('Error fetching API key:', err);
-        setMapError('Failed to load map: API key error');
+        setMapError('Failed to load map: API key not available. Please check environment variables.');
       }
     };
     
