@@ -87,8 +87,12 @@ export default function Warehouse() {
     queryKey: ['/api/warehouses'],
   });
   
-  // Cast to array for TypeScript compatibility
-  const warehouses = warehousesData ? (Array.isArray(warehousesData) ? warehousesData : []) : [];
+  // Cast to array for TypeScript compatibility and handle expected response format
+  const warehouses = warehousesData?.warehouses || [];
+  
+  // Debug warehouse data 
+  console.log("Warehouses data from API:", warehousesData);
+  console.log("Parsed warehouses:", warehouses);
   
   // Form setup
   const form = useForm<WarehouseFormValues>({
