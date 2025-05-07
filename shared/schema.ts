@@ -45,6 +45,57 @@ export const insertWarehouseSchema = createInsertSchema(warehouses, {
 export type InsertWarehouse = z.infer<typeof insertWarehouseSchema>;
 export type Warehouse = typeof warehouses.$inferSelect;
 
+// Locations for geocoding and map integration
+export const locations = pgTable("locations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  city: text("city").notNull(),
+  state: text("state"),
+  country: text("country").notNull(),
+  postalCode: text("postal_code"),
+  formattedAddress: text("formatted_address").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  placeId: text("place_id"),
+  locationType: text("location_type").notNull().default("geocoded"), // geocoded, warehouse, office, etc.
+  isActive: boolean("is_active").notNull().default(true),
+  metadata: text("metadata"), // Additional location data in JSON format
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertLocationSchema = createInsertSchema(locations, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  address: (schema) => schema.min(3, "Address must be at least 3 characters"),
+  city: (schema) => schema.min(2, "City must be at least 2 characters"),
+  country: (schema) => schema.min(2, "Country must be at least 2 characters"),
+  lat: (schema) => schema.refine(val => val >= -90 && val <= 90, "Latitude must be between -90 and 90"),
+  lng: (schema) => schema.refine(val => val >= -180 && val <= 180, "Longitude must be between -180 and 180"),
+});
+
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type Location = typeof locations.$inferSelect;
+
+// Map routes for transit paths
+export const mapRoutes = pgTable("map_routes", {
+  id: serial("id").primaryKey(),
+  originLocationId: integer("origin_location_id").references(() => locations.id).notNull(),
+  destinationLocationId: integer("destination_location_id").references(() => locations.id).notNull(),
+  distance: real("distance"), // in km
+  duration: integer("duration"), // in seconds
+  polyline: text("polyline"), // Encoded polyline string for the route
+  transportMode: text("transport_mode").notNull().default("driving"), // driving, walking, transit, etc.
+  isActive: boolean("is_active").notNull().default(true),
+  metadata: text("metadata"), // Additional route data in JSON format
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertMapRouteSchema = createInsertSchema(mapRoutes);
+export type InsertMapRoute = z.infer<typeof insertMapRouteSchema>;
+export type MapRoute = typeof mapRoutes.$inferSelect;
+
 // Inventory Items
 export const inventoryItems = pgTable("inventory_items", {
   id: serial("id").primaryKey(),
@@ -73,6 +124,9 @@ export const shipments = pgTable("shipments", {
   trackingNumber: text("tracking_number").notNull().unique(),
   origin: text("origin").notNull(),
   destination: text("destination").notNull(),
+  // New location references
+  originLocationId: integer("origin_location_id").references(() => locations.id),
+  destinationLocationId: integer("destination_location_id").references(() => locations.id),
   status: text("status").notNull().default("pending"), // pending, in_transit, delivered, delayed, cancelled
   estimatedDelivery: date("estimated_delivery"),
   actualDelivery: date("actual_delivery"),
@@ -83,6 +137,8 @@ export const shipments = pgTable("shipments", {
   userId: integer("user_id").references(() => users.id).notNull(), // shipment creator/owner
   originWarehouseId: integer("origin_warehouse_id").references(() => warehouses.id),
   destinationWarehouseId: integer("destination_warehouse_id").references(() => warehouses.id),
+  // Map route reference
+  mapRouteId: integer("map_route_id").references(() => mapRoutes.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -118,6 +174,7 @@ export const shipmentStatusUpdates = pgTable("shipment_status_updates", {
   shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
   status: text("status").notNull(),
   location: text("location"),
+  locationId: integer("location_id").references(() => locations.id),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -182,6 +239,18 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
     references: [warehouses.id],
     relationName: "destinationWarehouse",
   }),
+  originLocation: one(locations, {
+    fields: [shipments.originLocationId],
+    references: [locations.id],
+  }),
+  destinationLocation: one(locations, {
+    fields: [shipments.destinationLocationId],
+    references: [locations.id],
+  }),
+  mapRoute: one(mapRoutes, {
+    fields: [shipments.mapRouteId],
+    references: [mapRoutes.id],
+  }),
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
 }));
@@ -202,6 +271,10 @@ export const shipmentStatusUpdatesRelations = relations(shipmentStatusUpdates, (
     fields: [shipmentStatusUpdates.shipmentId],
     references: [shipments.id],
   }),
+  location: one(locations, {
+    fields: [shipmentStatusUpdates.locationId],
+    references: [locations.id],
+  }),
 }));
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
@@ -209,4 +282,26 @@ export const activitiesRelations = relations(activities, ({ one }) => ({
     fields: [activities.userId],
     references: [users.id],
   }),
+}));
+
+export const locationsRelations = relations(locations, ({ many }) => ({
+  originRoutes: many(mapRoutes, { relationName: "originLocation" }),
+  destinationRoutes: many(mapRoutes, { relationName: "destinationLocation" }),
+  originShipments: many(shipments, { relationName: "originLocation" }),
+  destinationShipments: many(shipments, { relationName: "destinationLocation" }),
+  statusUpdates: many(shipmentStatusUpdates, { relationName: "location" }),
+}));
+
+export const mapRoutesRelations = relations(mapRoutes, ({ one, many }) => ({
+  originLocation: one(locations, {
+    fields: [mapRoutes.originLocationId],
+    references: [locations.id],
+    relationName: "originLocation",
+  }),
+  destinationLocation: one(locations, {
+    fields: [mapRoutes.destinationLocationId],
+    references: [locations.id],
+    relationName: "destinationLocation",
+  }),
+  shipments: many(shipments),
 }));
