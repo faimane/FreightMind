@@ -3,11 +3,13 @@ import { Map, Loader2, Navigation } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { 
   fetchGoogleMapsApiKey, 
   loadGoogleMapsApi, 
   createMarker,
-  addCurrentLocationMarker
+  addCurrentLocationMarker,
+  addLocationControl
 } from '@/lib/googleMapsUtils';
 
 interface SingleShipmentMapProps {
@@ -41,7 +43,10 @@ export default function SingleShipmentMap({
   const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
   const locationTrackerRef = useRef<any>(null);
 
+  const [locationTrackingActive, setLocationTrackingActive] = useState(false);
+
   useEffect(() => {
+    let isMounted = true;
     async function initializeMap() {
       if (!mapRef.current) return;
 
@@ -50,8 +55,8 @@ export default function SingleShipmentMap({
         // Fetch API key
         const apiKey = await fetchGoogleMapsApiKey();
         
-        // Load Google Maps API
-        await loadGoogleMapsApi(apiKey, ['places', 'marker', 'geometry']);
+        // Load Google Maps API with all necessary libraries
+        await loadGoogleMapsApi(apiKey, ['places', 'marker', 'geometry', 'directions']);
         
         // Create map if it doesn't exist yet
         if (!mapInstanceRef.current && mapRef.current) {
@@ -72,19 +77,30 @@ export default function SingleShipmentMap({
             locationTrackerRef.current = addCurrentLocationMarker(map, {
               followUser: false,
               markerTitle: 'Your location',
-              markerColor: '#f87171'
+              markerColor: '#f87171',
+              onLocationChange: (position) => {
+                console.log("Location updated:", position);
+              }
+            });
+            
+            // Add a location control button to the map
+            addLocationControl(map, {
+              locationTracker: locationTrackerRef.current
             });
           }
         }
         
         // Geocode addresses and show route
-        await showShipmentRoute(origin, destination);
-        
-        setIsLoading(false);
+        if (isMounted) {
+          await showShipmentRoute(origin, destination);
+          setIsLoading(false);
+        }
       } catch (error) {
         console.error("Error initializing map:", error);
-        setMapError("Failed to initialize map. Please try again later.");
-        setIsLoading(false);
+        if (isMounted) {
+          setMapError("Failed to initialize map. Please try again later.");
+          setIsLoading(false);
+        }
       }
     }
     
@@ -92,6 +108,7 @@ export default function SingleShipmentMap({
     
     // Clean up on unmount
     return () => {
+      isMounted = false;
       clearMapElements();
       
       // Stop location tracking if active
@@ -339,10 +356,40 @@ export default function SingleShipmentMap({
     );
   }
 
+  // Function to toggle location tracking
+  const toggleLocationTracking = () => {
+    if (locationTrackerRef.current) {
+      if (locationTrackerRef.current.isTracking()) {
+        locationTrackerRef.current.stopTracking();
+        setLocationTrackingActive(false);
+      } else {
+        locationTrackerRef.current.startTracking();
+        setLocationTrackingActive(true);
+      }
+    }
+  };
+
   // Show the map
   return (
     <div className={`${className}`}>
-      <div ref={mapRef} className="w-full h-[300px] rounded-md overflow-hidden" />
+      <div className="relative">
+        <div ref={mapRef} className="w-full h-[300px] rounded-md overflow-hidden" />
+        
+        {enableDeviceTracking && (
+          <div className="absolute bottom-3 right-3 z-10">
+            <Button 
+              size="sm" 
+              variant={locationTrackingActive ? "default" : "outline"}
+              className="flex items-center gap-1"
+              onClick={toggleLocationTracking}
+            >
+              <Navigation className="h-4 w-4" />
+              {locationTrackingActive ? "Tracking On" : "Track my location"}
+            </Button>
+          </div>
+        )}
+      </div>
+      
       {routeInfo && (
         <div className="bg-muted/20 p-3 mt-3 rounded-md flex justify-between items-center text-sm">
           <div>
@@ -355,6 +402,10 @@ export default function SingleShipmentMap({
           </div>
         </div>
       )}
+      
+      <div className="mt-3 text-sm text-muted-foreground">
+        <p>Click on markers to see details. Use the location button to track your position relative to this shipment.</p>
+      </div>
     </div>
   );
 }
