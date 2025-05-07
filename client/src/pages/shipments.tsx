@@ -35,7 +35,7 @@ import {
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
-import StaticMap from "@/components/ui/static-map";
+import MultiShipmentMapGoogle from "@/components/ui/multi-shipment-map-google";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -102,9 +102,39 @@ export default function Shipments() {
         </Dialog>
       </div>
       
-      {/* Add the Map Component to show all shipments */}
+      {/* Interactive Map showing all shipments */}
       <div className="mb-6">
-        <StaticMap title="Shipment Map View" />
+        {!isLoading && shipments.length > 0 ? (
+          <MultiShipmentMapGoogle 
+            shipments={shipments.map((s: any) => ({
+              trackingNumber: s.trackingNumber,
+              origin: s.origin,
+              destination: s.destination,
+              status: s.status
+            }))}
+            title="Live Shipment Tracking"
+            description="Interactive map showing all shipment routes with real-time updates"
+          />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Shipment Map</CardTitle>
+              <CardDescription>
+                Interactive map showing all shipment routes
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex justify-center items-center h-[300px]">
+              {isLoading ? (
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              ) : (
+                <div className="text-center">
+                  <MapIcon className="h-12 w-12 text-muted-foreground mb-2 mx-auto" />
+                  <p className="text-muted-foreground">No shipments to display</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
       
       <Card>
