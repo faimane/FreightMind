@@ -52,37 +52,47 @@ export default function GoogleMaps({
 
   // Load Google Maps API
   useEffect(() => {
-    if (!loaderInstance) {
-      // We'll fetch the API key from our server to avoid exposing it in client-side code
-      fetch('/api/config/maps')
-        .then(response => response.json())
-        .then(data => {
-          if (!data.googleMapsApiKey) {
-            console.error("No Google Maps API key provided by server");
-            setError("No Google Maps API key available");
-            return;
-          }
-          
-          console.log("Successfully received Google Maps API key from server");
-          
-          // Create loader with API key from server
-          loaderInstance = new Loader({
-            apiKey: data.googleMapsApiKey,
-            version: "weekly",
-            libraries: ["places", "geometry", "marker"]
-          });
-          
-          // Load Google Maps API
-          return loaderInstance.load();
-        })
-        .then(google => {
-          if (google) setIsLoaded(true);
-        })
-        .catch(err => {
-          console.error("Error fetching Google Maps API key or loading API:", err);
-          setError("Failed to load Google Maps API");
+    async function loadMapsApi() {
+      if (loaderInstance) return;
+      
+      try {
+        console.log("Fetching Google Maps API key from server...");
+        // Make sure we're hitting the full URL
+        const response = await fetch('/api/config/maps');
+        console.log("Response status:", response.status);
+        
+        if (!response.ok) {
+          throw new Error(`Server returned ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log("Received data:", data.googleMapsApiKey ? "API key exists" : "No API key");
+        
+        if (!data.googleMapsApiKey) {
+          setError("No Google Maps API key available");
+          return;
+        }
+        
+        console.log("Successfully received Google Maps API key");
+        
+        // Create loader with API key from server
+        loaderInstance = new Loader({
+          apiKey: data.googleMapsApiKey,
+          version: "weekly",
+          libraries: ["places", "geometry", "marker"]
         });
+        
+        // Load Google Maps API
+        const google = await loaderInstance.load();
+        console.log("Google Maps API loaded successfully");
+        setIsLoaded(true);
+      } catch (err) {
+        console.error("Error loading Google Maps:", err);
+        setError("Failed to load Google Maps. Please check your API key.");
+      }
     }
+    
+    loadMapsApi();
   }, []);
 
   // Initialize map when API is loaded and ref is ready
@@ -175,9 +185,14 @@ export default function GoogleMaps({
             if (status === 'OK' && result) {
               directionsRenderer.setDirections(result);
             } else {
-              console.error("Directions request failed:", status);
+              // This is normal for mock/test data with ZERO_RESULTS
+              if (status === 'ZERO_RESULTS') {
+                console.info("Directions request returned no results, using direct line.");
+              } else {
+                console.error("Directions request failed:", status);
+              }
               
-              // If directions fail, at least show a line
+              // If directions fail, show a simple direct line instead
               const path = [
                 new google.maps.LatLng(route.origin.lat, route.origin.lng),
                 ...(route.waypoints?.map(wp => new google.maps.LatLng(wp.lat, wp.lng)) || []),

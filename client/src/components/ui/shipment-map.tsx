@@ -46,9 +46,20 @@ export default function ShipmentMap({ shipments, className = "" }: ShipmentMapPr
   }
   
   // Generate simple markers and routes without Google Maps specifics
-  const { markers, routes } = useMemo(() => {
-    const markers = [];
-    const routes = [];
+  const shipmentData = useMemo(() => {
+    const markers: Array<{
+      position: { lat: number, lng: number };
+      title: string;
+      label?: string;
+      icon?: string;
+    }> = [];
+    
+    const routes: Array<{
+      origin: { lat: number, lng: number };
+      destination: { lat: number, lng: number };
+      status: string;
+      waypoints?: Array<{ lat: number, lng: number }>;
+    }> = [];
     
     // Process each shipment
     for (let i = 0; i < shipments.length; i++) {
@@ -113,6 +124,9 @@ export default function ShipmentMap({ shipments, className = "" }: ShipmentMapPr
     
     return { markers, routes };
   }, [shipments]);
+  
+  // Destructure the memo result
+  const { markers, routes } = shipmentData;
   
   // Calculate center point from all markers
   const center = useMemo(() => {
