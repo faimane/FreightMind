@@ -63,11 +63,12 @@ export default function ShipmentForm({
   const { toast } = useToast();
   
   // Get warehouses for the form select
-  const { data: warehousesData } = useQuery<any[]>({ 
+  const { data: warehousesData } = useQuery<{ warehouses: any[] }>({ 
     queryKey: ['/api/warehouses']
   });
   
-  const warehouses = warehousesData || [];
+  // Make sure we properly access the warehouses array from the response
+  const warehouses = warehousesData?.warehouses || [];
   
   // Default values for the form
   const defaultValues: Partial<ShipmentFormValues> = {
