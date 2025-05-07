@@ -15,21 +15,26 @@ import { generateTrackingNumber } from "../shared/utils";
 // User operations
 export const storage = {
   // User operations
-  async getAllUsers(): Promise<User[]> {
+  async getAllUsers(includeDeleted: boolean = false): Promise<User[]> {
     return await db.query.users.findMany({
+      where: includeDeleted ? undefined : eq(users.isDeleted, false),
       orderBy: [desc(users.createdAt)]
     });
   },
 
-  async getUserById(id: number): Promise<User | undefined> {
+  async getUserById(id: number, includeDeleted: boolean = false): Promise<User | undefined> {
     return await db.query.users.findFirst({
-      where: eq(users.id, id)
+      where: includeDeleted 
+        ? eq(users.id, id)
+        : and(eq(users.id, id), eq(users.isDeleted, false))
     });
   },
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
+  async getUserByUsername(username: string, includeDeleted: boolean = false): Promise<User | undefined> {
     return await db.query.users.findFirst({
-      where: eq(users.username, username)
+      where: includeDeleted 
+        ? eq(users.username, username)
+        : and(eq(users.username, username), eq(users.isDeleted, false))
     });
   },
 
@@ -45,6 +50,17 @@ export const storage = {
       .where(eq(users.id, id))
       .returning();
     return updatedUser;
+  },
+
+  async deleteUser(id: number): Promise<void> {
+    // Soft delete - mark as deleted rather than removing
+    await db.update(users)
+      .set({ 
+        isDeleted: true, 
+        deletedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id));
   },
 
   // Warehouse operations
@@ -155,11 +171,17 @@ export const storage = {
       dateFrom?: Date;
       dateTo?: Date;
       query?: string;
+      includeDeleted?: boolean;
     },
     page = 1, 
     limit = 10
   ): Promise<{ shipments: Shipment[]; total: number }> {
     let whereClause = sql`1=1`;
+    
+    // Exclude deleted shipments by default
+    if (!filters?.includeDeleted) {
+      whereClause = sql`${whereClause} AND ${shipments.isDeleted} = false`;
+    }
     
     if (filters?.status && filters.status !== 'all') {
       whereClause = sql`${whereClause} AND ${shipments.status} = ${filters.status}`;
@@ -357,6 +379,25 @@ export const storage = {
   },
   
   async deleteShipment(id: number): Promise<void> {
+    // Get the shipment to retrieve related location and route IDs
+    const shipment = await this.getShipmentById(id);
+    
+    if (!shipment) {
+      throw new Error(`Shipment with ID ${id} not found`);
+    }
+    
+    // Implementation of soft delete - mark as deleted rather than removing
+    await db.update(shipments)
+      .set({ 
+        isDeleted: true, 
+        deletedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(shipments.id, id));
+  },
+  
+  // Legacy hard delete function - kept for reference or future needs but not used in API
+  async _hardDeleteShipment(id: number): Promise<void> {
     // Get the shipment to retrieve related location and route IDs
     const shipment = await this.getShipmentById(id);
     
