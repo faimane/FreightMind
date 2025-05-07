@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 
 interface LatLng {
@@ -34,7 +34,7 @@ interface GoogleMapsProps {
 
 const defaultCenter = { lat: 37.7749, lng: -122.4194 }; // San Francisco
 
-// Cache Google Maps loader to avoid multiple instances
+// Cache Google Maps loader instance to avoid multiple API loads
 let loaderInstance: Loader | null = null;
 
 export default function GoogleMaps({
