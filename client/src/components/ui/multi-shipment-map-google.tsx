@@ -117,8 +117,6 @@ export default function MultiShipmentMapGoogle({
         
         // If we have coordinates, get directions for the first shipment
         if (coords.length > 0) {
-          requestDirections(coords[0].origin, coords[0].destination);
-          
           // Set center point between origin and destination of first shipment
           const centerLat = (coords[0].origin.lat + coords[0].destination.lat) / 2;
           const centerLng = (coords[0].origin.lng + coords[0].destination.lng) / 2;
@@ -193,6 +191,22 @@ export default function MultiShipmentMapGoogle({
         return 'bg-red-100 text-red-800 border-red-200';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: apiKey || '',
+  });
+
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const onMapLoad = (map: google.maps.Map) => {
+    mapRef.current = map;
+
+    // When map loads and we have coordinates, initialize directions
+    if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
+      const { origin, destination } = shipmentCoords[selectedShipmentIndex];
+      requestDirections(origin, destination);
     }
   };
   
@@ -283,42 +297,41 @@ export default function MultiShipmentMapGoogle({
         </div>
       </CardHeader>
       <CardContent className="p-0">
-        {isLoading ? (
+        {isLoading || !isLoaded ? (
           <div className="h-[500px] flex flex-col items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
             <p className="text-muted-foreground">Loading map...</p>
           </div>
         ) : (
-          <LoadScript googleMapsApiKey={apiKey}>
-            <GoogleMap
-              mapContainerStyle={containerStyle}
-              center={center}
-              zoom={5}
-              options={defaultOptions}
-            >
-              {shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex] && (
-                <>
-                  <Marker
-                    position={shipmentCoords[selectedShipmentIndex].origin}
-                    label={{ text: "A", color: "white" }}
-                  />
-                  <Marker
-                    position={shipmentCoords[selectedShipmentIndex].destination}
-                    label={{ text: "B", color: "white" }}
-                  />
-                </>
-              )}
-              
-              {directions && (
-                <DirectionsRenderer
-                  options={{
-                    directions: directions,
-                    suppressMarkers: true // We're using our own markers
-                  }}
+          <GoogleMap
+            mapContainerStyle={containerStyle}
+            center={center}
+            zoom={5}
+            options={defaultOptions}
+            onLoad={onMapLoad}
+          >
+            {shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex] && (
+              <>
+                <Marker
+                  position={shipmentCoords[selectedShipmentIndex].origin}
+                  label={{ text: "A", color: "white" }}
                 />
-              )}
-            </GoogleMap>
-          </LoadScript>
+                <Marker
+                  position={shipmentCoords[selectedShipmentIndex].destination}
+                  label={{ text: "B", color: "white" }}
+                />
+              </>
+            )}
+            
+            {directions && (
+              <DirectionsRenderer
+                options={{
+                  directions: directions,
+                  suppressMarkers: true // We're using our own markers
+                }}
+              />
+            )}
+          </GoogleMap>
         )}
         
         {directionsError && (
