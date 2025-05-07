@@ -45,34 +45,86 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
           </Badge>
         </div>
         
-        <div className="h-[200px] bg-gray-50 rounded-md border flex flex-col items-center justify-center">
-          <div className="relative w-full max-w-[250px]">
-            {/* Simple map representation */}
-            <div className="h-[100px] bg-blue-50 rounded-lg border border-gray-200 flex items-center justify-between px-6">
-              {/* Origin */}
-              <div className="flex flex-col items-center">
-                <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xs mb-1">A</div>
-                <div className="text-xs text-gray-700 text-center max-w-[80px] truncate" title={activeShipment.origin}>
-                  {activeShipment.origin}
-                </div>
-              </div>
+        <div className="h-[200px] bg-blue-50 rounded-md border relative overflow-hidden">
+          {/* Map-like background with gradient*/}
+          <div className="absolute inset-0 bg-gradient-to-b from-blue-100 to-blue-50"></div>
+          
+          {/* Grid lines to simulate a map grid */}
+          <div className="absolute inset-0 grid grid-cols-6 grid-rows-4">
+            {Array.from({ length: 24 }).map((_, i) => (
+              <div key={i} className="border border-blue-100/40"></div>
+            ))}
+          </div>
+          
+          {/* Curved path between origin and destination */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
+              <path 
+                d="M 100,100 C 150,50 250,150 300,100" 
+                fill="none" 
+                stroke="#3b82f6" 
+                strokeWidth="3"
+                strokeDasharray={activeShipment.status === 'in_transit' ? "10,5" : ""}
+              />
               
-              {/* Connection line */}
-              <div className="h-[2px] bg-blue-400 flex-grow mx-2 relative">
-                <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 text-xs text-gray-500 whitespace-nowrap">
-                  {activeShipment.status === 'in_transit' && '🚚 In Transit'}
-                  {activeShipment.status === 'delivered' && '✓ Delivered'}
-                  {activeShipment.status === 'delayed' && '⚠️ Delayed'}
-                </div>
-              </div>
+              {/* Arrow marker */}
+              <polygon 
+                points="300,100 290,95 295,100 290,105" 
+                fill="#3b82f6" 
+                transform="rotate(0 300 100)"
+              />
               
-              {/* Destination */}
-              <div className="flex flex-col items-center">
-                <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-xs mb-1">B</div>
-                <div className="text-xs text-gray-700 text-center max-w-[80px] truncate" title={activeShipment.destination}>
-                  {activeShipment.destination}
-                </div>
-              </div>
+              {/* Vehicle icon for in-transit shipments */}
+              {activeShipment.status === 'in_transit' && (
+                <g transform="translate(200, 80) scale(0.04)">
+                  <rect x="0" y="0" width="60" height="30" fill="#4f46e5" rx="5" />
+                  <rect x="60" y="5" width="30" height="25" fill="#4f46e5" rx="5" />
+                  <circle cx="20" cy="35" r="10" fill="#27272a" />
+                  <circle cx="70" cy="35" r="10" fill="#27272a" />
+                </g>
+              )}
+              
+              {/* Warning icon for delayed shipments */}
+              {activeShipment.status === 'delayed' && (
+                <g transform="translate(200, 80)">
+                  <circle cx="0" cy="0" r="15" fill="#fbbf24" />
+                  <text x="0" y="5" fontSize="18" fontWeight="bold" fill="white" textAnchor="middle">!</text>
+                </g>
+              )}
+            </svg>
+          </div>
+          
+          {/* Origin marker */}
+          <div className="absolute top-1/2 left-[20%] transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-10 h-10 bg-blue-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
+              <span className="text-white font-bold">A</span>
+            </div>
+            <div className="mt-1 px-2 py-1 bg-white/80 rounded text-xs font-medium shadow text-center max-w-[100px] truncate" title={activeShipment.origin}>
+              {activeShipment.origin}
+            </div>
+          </div>
+          
+          {/* Destination marker */}
+          <div className="absolute top-1/2 right-[20%] transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-10 h-10 bg-green-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
+              <span className="text-white font-bold">B</span>
+            </div>
+            <div className="mt-1 px-2 py-1 bg-white/80 rounded text-xs font-medium shadow text-center max-w-[100px] truncate" title={activeShipment.destination}>
+              {activeShipment.destination}
+            </div>
+          </div>
+          
+          {/* Status indicator */}
+          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2">
+            <div className={`px-3 py-1 rounded-full text-xs font-medium shadow 
+              ${activeShipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' : 
+                activeShipment.status === 'delivered' ? 'bg-green-100 text-green-800' : 
+                activeShipment.status === 'delayed' ? 'bg-amber-100 text-amber-800' : 
+                'bg-gray-100 text-gray-800'}`}>
+              {activeShipment.status === 'in_transit' && '🚚 In Transit'}
+              {activeShipment.status === 'delivered' && '✅ Delivered'}
+              {activeShipment.status === 'delayed' && '⚠️ Delayed'}
+              {!['in_transit', 'delivered', 'delayed'].includes(activeShipment.status) && activeShipment.status}
             </div>
           </div>
         </div>
