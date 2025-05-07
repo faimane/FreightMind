@@ -1149,7 +1149,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Google Maps API key endpoint (public access)
   app.get("/api/maps/key", (req, res) => {
-    res.json({ apiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
+    res.json({ 
+      apiKey: process.env.GOOGLE_MAPS_API_KEY || '',
+      mapId: process.env.GOOGLE_MAPS_MAP_ID || '8e0a97af9386fef', // Fallback Map ID for Advanced Markers
+      restrictions: false // Indicates if the API key has restrictions
+    });
   });
 
   return httpServer;
