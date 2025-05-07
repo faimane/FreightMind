@@ -15,19 +15,22 @@ export default function EmbedMap({ className = "", title = "Shipment Map View" }
   useEffect(() => {
     const fetchApiKey = async () => {
       try {
-        const response = await fetch("/api/maps/key");
+        const response = await fetch("/api/config/maps");
         
         if (!response.ok) {
           throw new Error("Failed to fetch Google Maps API key");
         }
         
         const data = await response.json();
-        if (!data.apiKey) {
-          throw new Error("API key is missing");
+        // Check for either property name for compatibility
+        const key = data.googleMapsApiKey || data.apiKey;
+        
+        if (!key) {
+          throw new Error("Google Maps API key is missing from response");
         }
         
-        console.log("API key fetched successfully:", data.apiKey.substring(0, 5) + "...");
-        setApiKey(data.apiKey);
+        console.log("API key fetched successfully:", key.substring(0, 5) + "...");
+        setApiKey(key);
         setLoading(false);
       } catch (err) {
         console.error("Error fetching API key:", err);
