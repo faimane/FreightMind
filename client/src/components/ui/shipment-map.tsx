@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { GoogleMap, LoadScript, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect, useRef } from "react";
+import { GoogleMap, useJsApiLoader, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, AlertCircle } from "lucide-react";
@@ -160,56 +160,66 @@ export default function ShipmentMap({
     );
   }
   
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: apiKey || '',
+  });
+
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const onMapLoad = (map: google.maps.Map) => {
+    mapRef.current = map;
+  };
+
   return (
     <Card className={className}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
+        <CardDescription>Route from {origin} to {destination}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        {isLoading ? (
+        {isLoading || !isLoaded ? (
           <div className="h-[350px] flex flex-col items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
             <p className="text-muted-foreground">Loading map...</p>
           </div>
         ) : (
-          <LoadScript googleMapsApiKey={apiKey}>
-            <GoogleMap
-              mapContainerStyle={containerStyle}
-              center={center || undefined}
-              zoom={5}
-              options={defaultOptions}
-            >
-              {originCoords && <Marker 
-                position={originCoords} 
-                label={{ text: "A", color: "white" }}
-              />}
-              
-              {destinationCoords && <Marker 
-                position={destinationCoords} 
-                label={{ text: "B", color: "white" }}
-              />}
-              
-              {originCoords && destinationCoords && !directions && (
-                <DirectionsService
-                  options={{
-                    destination: destinationCoords,
-                    origin: originCoords,
-                    travelMode: google.maps.TravelMode.DRIVING
-                  }}
-                  callback={directionsCallback}
-                />
-              )}
-              
-              {directions && (
-                <DirectionsRenderer
-                  options={{
-                    directions: directions,
-                    suppressMarkers: true // We're using our own markers
-                  }}
-                />
-              )}
-            </GoogleMap>
-          </LoadScript>
+          <GoogleMap
+            mapContainerStyle={containerStyle}
+            center={center || undefined}
+            zoom={5}
+            options={defaultOptions}
+            onLoad={onMapLoad}
+          >
+            {originCoords && <Marker 
+              position={originCoords} 
+              label={{ text: "A", color: "white" }}
+            />}
+            
+            {destinationCoords && <Marker 
+              position={destinationCoords} 
+              label={{ text: "B", color: "white" }}
+            />}
+            
+            {originCoords && destinationCoords && !directions && (
+              <DirectionsService
+                options={{
+                  destination: destinationCoords,
+                  origin: originCoords,
+                  travelMode: google.maps.TravelMode.DRIVING
+                }}
+                callback={directionsCallback}
+              />
+            )}
+            
+            {directions && (
+              <DirectionsRenderer
+                options={{
+                  directions: directions,
+                  suppressMarkers: true // We're using our own markers
+                }}
+              />
+            )}
+          </GoogleMap>
         )}
         
         {directionsError && (
