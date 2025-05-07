@@ -260,9 +260,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Warehouse routes
   app.get("/api/warehouses", isAuthenticated, async (req, res) => {
     try {
-      const warehouses = await storage.getAllWarehouses();
+      let warehouses;
+      
+      // Admin and warehouse staff can see all warehouses
+      if ((req.user as any).role === "admin" || (req.user as any).role === "warehouse_staff") {
+        warehouses = await storage.getAllWarehouses();
+      } else {
+        // Regular users only see warehouses related to their shipments
+        const userShipments = await db.query.shipments.findMany({
+          where: eq(shipments.userId, (req.user as any).id),
+          columns: {
+            originWarehouseId: true,
+            destinationWarehouseId: true
+          }
+        });
+        
+        // Extract unique warehouse IDs from user's shipments
+        const warehouseIds = new Set<number>();
+        userShipments.forEach(shipment => {
+          if (shipment.originWarehouseId) warehouseIds.add(shipment.originWarehouseId);
+          if (shipment.destinationWarehouseId) warehouseIds.add(shipment.destinationWarehouseId);
+        });
+        
+        if (warehouseIds.size > 0) {
+          warehouses = await db.query.warehouses.findMany({
+            where: inArray(warehouses.id, Array.from(warehouseIds)),
+            orderBy: [warehouses.name]
+          });
+        } else {
+          warehouses = [];
+        }
+      }
+      
       return res.json(warehouses);
     } catch (error) {
+      console.error("Error fetching warehouses:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   });
