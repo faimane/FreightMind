@@ -16,21 +16,38 @@ interface ShipmentMapProps {
 }
 
 // Function to convert addresses to rough lat/lng
-// In a real app, you'd use geocoding API for this
-const geocodeAddress = (address: string, index: number): { lat: number, lng: number } => {
-  // This is a very simplified mock geocoding function
-  // It produces consistent but fake coordinates based on the address string
+// In a real app, you'd use a proper geocoding API for this
+const geocodeAddress = (address: string | null, index: number): { lat: number, lng: number } => {
+  // Validate input to prevent errors
+  if (!address) {
+    // Return default coordinates (US center) if address is missing
+    return { 
+      lat: 39.8283 + (index * 0.01), 
+      lng: -98.5795 - (index * 0.01) 
+    };
+  }
   
-  // Generate a hash from the address
-  const hash = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  
-  // Use the hash to produce a latitude between 25 and 49 (roughly US latitude range)
-  const lat = 25 + (hash % 24) + (index * 0.05);
-  
-  // Use the hash to produce a longitude between -65 and -125 (roughly US longitude range)
-  const lng = -65 - (hash % 60) - (index * 0.05);
-  
-  return { lat, lng };
+  try {
+    // This is a very simplified deterministic geocoding function
+    // It produces consistent coordinates based on the address string
+    // Generate a hash from the address
+    const hash = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    
+    // Use the hash to produce a latitude between 25 and 49 (roughly US latitude range)
+    const lat = 25 + (hash % 24) + (index * 0.05);
+    
+    // Use the hash to produce a longitude between -65 and -125 (roughly US longitude range)
+    const lng = -65 - (hash % 60) - (index * 0.05);
+    
+    return { lat, lng };
+  } catch (error) {
+    console.warn(`Error geocoding address: ${address}`, error);
+    // Fallback to default coordinates with slight offset based on index
+    return { 
+      lat: 39.8283 + (index * 0.01), 
+      lng: -98.5795 - (index * 0.01) 
+    };
+  }
 };
 
 export default function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
