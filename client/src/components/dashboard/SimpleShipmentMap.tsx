@@ -3,14 +3,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getShipmentRoute } from "@/lib/mapUtils";
 import { Loader } from 'lucide-react';
-
-// Add type definitions for the Google Maps API
-declare global {
-  interface Window {
-    google: typeof google;
-    initMap: () => void;
-  }
-}
+import { 
+  fetchGoogleMapsApiKey, 
+  loadGoogleMapsApi, 
+  createMarker, 
+  addCurrentLocationMarker,
+  addLocationControl
+} from '@/lib/googleMapsUtils';
 
 interface Shipment {
   id: number;
@@ -24,13 +23,19 @@ interface Shipment {
 interface SimpleShipmentMapProps {
   shipments: Shipment[];
   className?: string;
+  enableDeviceTracking?: boolean;
 }
 
-export default function SimpleShipmentMap({ shipments = [], className = "" }: SimpleShipmentMapProps) {
+export default function SimpleShipmentMap({ 
+  shipments = [], 
+  className = "",
+  enableDeviceTracking = true 
+}: SimpleShipmentMapProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
+  const locationTrackerRef = useRef<any>(null);
   
   // Set up useEffect before any conditional returns
   useEffect(() => {
@@ -52,53 +57,24 @@ export default function SimpleShipmentMap({ shipments = [], className = "" }: Si
         
         console.log("SimpleShipmentMap active shipment:", activeShipment);
         
-        // Fetch Google Maps API key first
-        const apiKeyResponse = await fetch('/api/config/maps');
-        if (!apiKeyResponse.ok) {
+        // Fetch Google Maps API key using our utility
+        let apiKey;
+        try {
+          apiKey = await fetchGoogleMapsApiKey();
+        } catch (error) {
           setMapError("Failed to fetch maps API key");
           setIsLoading(false);
           return;
         }
         
-        const data = await apiKeyResponse.json();
-        if (!data.googleMapsApiKey) {
-          setMapError("No API key available");
+        // Load Google Maps API using our utility
+        try {
+          await loadGoogleMapsApi(apiKey, ['places', 'marker', 'geometry']);
+        } catch (error) {
+          console.error("Error loading Google Maps API:", error);
+          setMapError("Failed to load Google Maps API");
           setIsLoading(false);
           return;
-        }
-        
-        const apiKey = data.googleMapsApiKey;
-        
-        // Load Google Maps API if not already loaded
-        if (!window.google || !window.google.maps) {
-          try {
-            // Create a promise to load the Google Maps script
-            const loadGoogleMapsApi = new Promise<void>((resolve, reject) => {
-              const script = document.createElement('script');
-              script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&callback=initMap`;
-              script.async = true;
-              script.defer = true;
-              
-              // Define the callback that Google Maps will call
-              window.initMap = () => {
-                resolve();
-              };
-              
-              script.onerror = () => {
-                reject(new Error('Failed to load Google Maps API'));
-              };
-              
-              document.head.appendChild(script);
-            });
-            
-            // Wait for the API to load
-            await loadGoogleMapsApi;
-          } catch (error) {
-            console.error("Error loading Google Maps API:", error);
-            setMapError("Failed to load Google Maps API");
-            setIsLoading(false);
-            return;
-          }
         }
         
         // Ensure map container is available
@@ -136,115 +112,23 @@ export default function SimpleShipmentMap({ shipments = [], className = "" }: Si
         // Create bounds to fit both markers
         const bounds = new window.google.maps.LatLngBounds();
         
-        // Add origin marker using AdvancedMarkerElement if available
+        // Add origin marker
         try {
-          // Check if AdvancedMarkerElement is available
-          if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
-            // Create marker element
-            const markerDiv = document.createElement('div');
-            markerDiv.className = 'marker-container';
-            markerDiv.innerHTML = `
-              <div style="
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                background-color: #3b82f6;
-                color: white;
-                font-weight: bold;
-                border: 2px solid white;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-              ">A</div>
-            `;
-            
-            const originMarker = new window.google.maps.marker.AdvancedMarkerElement({
-              map,
-              position: { lat: route.origin.lat, lng: route.origin.lng },
-              title: route.origin.name,
-              content: markerDiv
-            });
-          } else {
-            // Fallback to standard Marker
-            const originMarker = new window.google.maps.Marker({
-              position: { lat: route.origin.lat, lng: route.origin.lng },
-              map,
-              title: route.origin.name,
-              icon: {
-                path: window.google.maps.SymbolPath.CIRCLE,
-                fillColor: '#3b82f6', // Blue
-                fillOpacity: 1,
-                strokeColor: '#ffffff',
-                strokeWeight: 2,
-                scale: 8,
-              },
-              label: {
-                text: 'A',
-                color: 'white',
-                fontSize: '12px',
-                fontWeight: 'bold'
-              }
-            });
-          }
-          
+          createMarker(map, 
+            { lat: route.origin.lat, lng: route.origin.lng }, 
+            { title: route.origin.name, color: '#3b82f6', label: 'A' }
+          );
           bounds.extend({ lat: route.origin.lat, lng: route.origin.lng });
         } catch (err) {
           console.warn("Error creating origin marker:", err);
         }
         
-        // Add destination marker using AdvancedMarkerElement if available
+        // Add destination marker
         try {
-          // Check if AdvancedMarkerElement is available
-          if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
-            // Create marker element
-            const markerDiv = document.createElement('div');
-            markerDiv.className = 'marker-container';
-            markerDiv.innerHTML = `
-              <div style="
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                background-color: #10b981;
-                color: white;
-                font-weight: bold;
-                border: 2px solid white;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-              ">B</div>
-            `;
-            
-            const destinationMarker = new window.google.maps.marker.AdvancedMarkerElement({
-              map,
-              position: { lat: route.destination.lat, lng: route.destination.lng },
-              title: route.destination.name,
-              content: markerDiv
-            });
-          } else {
-            // Fallback to standard Marker
-            const destinationMarker = new window.google.maps.Marker({
-              position: { lat: route.destination.lat, lng: route.destination.lng },
-              map,
-              title: route.destination.name,
-              icon: {
-                path: window.google.maps.SymbolPath.CIRCLE,
-                fillColor: '#10b981', // Green
-                fillOpacity: 1,
-                strokeColor: '#ffffff', 
-                strokeWeight: 2,
-                scale: 8,
-              },
-              label: {
-                text: 'B',
-                color: 'white',
-                fontSize: '12px',
-                fontWeight: 'bold'
-              }
-            });
-          }
-          
+          createMarker(map, 
+            { lat: route.destination.lat, lng: route.destination.lng }, 
+            { title: route.destination.name, color: '#10b981', label: 'B' }
+          );
           bounds.extend({ lat: route.destination.lat, lng: route.destination.lng });
         } catch (err) {
           console.warn("Error creating destination marker:", err);
@@ -273,6 +157,25 @@ export default function SimpleShipmentMap({ shipments = [], className = "" }: Si
           console.warn("Error creating route polyline:", err);
         }
         
+        // Add device location tracking if enabled
+        if (enableDeviceTracking) {
+          try {
+            // Add location tracker but don't start it automatically
+            locationTrackerRef.current = addCurrentLocationMarker(map, {
+              followUser: false,
+              markerTitle: 'Your location',
+              markerColor: '#f87171'
+            });
+            
+            // Add location control button to map
+            addLocationControl(map, {
+              locationTracker: locationTrackerRef.current
+            });
+          } catch (err) {
+            console.warn("Error setting up location tracking:", err);
+          }
+        }
+        
         setIsLoading(false);
       } catch (error) {
         console.error('Error initializing map:', error);
@@ -289,8 +192,13 @@ export default function SimpleShipmentMap({ shipments = [], className = "" }: Si
         // No need to explicitly destroy the map in Google Maps v3
         mapInstanceRef.current = null;
       }
+      
+      // Stop location tracking if active
+      if (locationTrackerRef.current && locationTrackerRef.current.isTracking()) {
+        locationTrackerRef.current.stopTracking();
+      }
     };
-  }, [shipments]);
+  }, [shipments, enableDeviceTracking]);
   
   // If no shipments, show empty state
   if (shipments.length === 0) {
