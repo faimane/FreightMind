@@ -664,6 +664,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating shipment:", error);
       if (error instanceof z.ZodError) {
+        console.error("ZodError details:", JSON.stringify(error.errors, null, 2));
         return res.status(400).json({ errors: error.errors });
       }
       return res.status(500).json({ message: "Internal server error" });
