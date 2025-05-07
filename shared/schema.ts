@@ -226,9 +226,59 @@ export const insertActivitySchema = createInsertSchema(activities, {
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Activity = typeof activities.$inferSelect;
 
+// User devices for device linking
+export const userDevices = pgTable("user_devices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  deviceId: text("device_id").notNull(),
+  deviceName: text("device_name").notNull(),
+  deviceType: text("device_type").notNull(), // mobile, desktop, tablet, etc.
+  browser: text("browser"),
+  os: text("os"),
+  ipAddress: text("ip_address"),
+  lastLogin: timestamp("last_login").defaultNow().notNull(),
+  isVerified: boolean("is_verified").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertUserDeviceSchema = createInsertSchema(userDevices, {
+  deviceId: (schema) => schema.min(1, "Device ID is required"),
+  deviceName: (schema) => schema.min(1, "Device name is required"),
+  deviceType: (schema) => schema.min(1, "Device type is required"),
+});
+
+export type InsertUserDevice = z.infer<typeof insertUserDeviceSchema>;
+export type UserDevice = typeof userDevices.$inferSelect;
+
+// Tokens for email verification, password reset, and device linking
+export const tokens = pgTable("tokens", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  token: text("token").notNull().unique(),
+  type: text("type").notNull(), // verification, password_reset, device_linking
+  expires: timestamp("expires").notNull(),
+  deviceId: text("device_id"), // Only for device linking tokens
+  used: boolean("used").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertTokenSchema = createInsertSchema(tokens, {
+  token: (schema) => schema.min(10, "Token must be at least 10 characters"),
+  type: (schema) => schema.refine(
+    val => ['verification', 'password_reset', 'device_linking'].includes(val),
+    "Type must be one of: verification, password_reset, device_linking"
+  ),
+});
+
+export type InsertToken = z.infer<typeof insertTokenSchema>;
+export type Token = typeof tokens.$inferSelect;
+
 // Define all relations after all tables are defined to avoid circular dependencies
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
+  devices: many(userDevices),
+  tokens: many(tokens),
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
@@ -301,6 +351,20 @@ export const shipmentStatusUpdatesRelations = relations(shipmentStatusUpdates, (
 export const activitiesRelations = relations(activities, ({ one }) => ({
   user: one(users, {
     fields: [activities.userId],
+    references: [users.id],
+  }),
+}));
+
+export const userDevicesRelations = relations(userDevices, ({ one }) => ({
+  user: one(users, {
+    fields: [userDevices.userId],
+    references: [users.id],
+  }),
+}));
+
+export const tokensRelations = relations(tokens, ({ one }) => ({
+  user: one(users, {
+    fields: [tokens.userId],
     references: [users.id],
   }),
 }));
