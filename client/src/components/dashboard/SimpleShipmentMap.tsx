@@ -10,19 +10,6 @@ declare global {
     google: typeof google;
     initMap: () => void;
   }
-  
-  namespace google.maps.marker {
-    class AdvancedMarkerElement {
-      constructor(options: google.maps.marker.AdvancedMarkerElementOptions);
-    }
-    
-    interface AdvancedMarkerElementOptions {
-      position: google.maps.LatLngLiteral;
-      map?: google.maps.Map;
-      title?: string;
-      content?: Node;
-    }
-  }
 }
 
 interface Shipment {
@@ -73,7 +60,7 @@ export default function SimpleShipmentMap({ shipments, className = "" }: SimpleS
           return;
         }
         
-        const { apiKey } = await apiKeyResponse.json();
+        const { apiKey, mapId } = await apiKeyResponse.json();
         if (!apiKey) {
           setMapError("No API key available");
           setIsLoading(false);
