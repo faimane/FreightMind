@@ -3,6 +3,8 @@
  */
 
 import axios from 'axios';
+import { wrapper } from 'axios-cookiejar-support';
+import { CookieJar } from 'tough-cookie';
 
 const BASE_URL = 'http://localhost:5000';
 
@@ -11,11 +13,15 @@ const adminUser = { username: 'admin', password: 'admin123' };
 const staffUser = { username: 'sarah', password: 'password123' };
 const regularUser = { username: 'michael', password: 'password123' };
 
-// Axios instance with cookie support
-const api = axios.create({
+// Create a cookie jar for maintained sessions
+const jar = new CookieJar();
+
+// Axios instance with cookie jar support
+const api = wrapper(axios.create({
   baseURL: BASE_URL,
+  jar,
   withCredentials: true,
-});
+}));
 
 async function runTests() {
   try {
