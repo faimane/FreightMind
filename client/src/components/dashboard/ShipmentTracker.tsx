@@ -1,7 +1,7 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Table, TableHead, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import DashboardMap from "./DashboardMap";
+import SimpleShipmentMap from "./SimpleShipmentMap";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -86,8 +86,8 @@ export default function ShipmentTracker() {
         <CardTitle className="text-lg font-semibold text-gray-800">Live Shipment Tracking</CardTitle>
       </CardHeader>
       <CardContent className="p-4">
-        {/* Show our custom DashboardMap component */}
-        <DashboardMap shipments={shipments} className="mb-4" />
+        {/* Show our custom SimpleShipmentMap component */}
+        <SimpleShipmentMap shipments={shipments} className="mb-4" />
         
         <div className="overflow-x-auto">
           <Table>
