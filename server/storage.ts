@@ -354,6 +354,82 @@ export const storage = {
   async removeShipmentItem(id: number): Promise<void> {
     await db.delete(shipmentItems).where(eq(shipmentItems.id, id));
   },
+  
+  async deleteShipment(id: number): Promise<void> {
+    // Get the shipment to retrieve related location and route IDs
+    const shipment = await this.getShipmentById(id);
+    
+    if (!shipment) {
+      throw new Error(`Shipment with ID ${id} not found`);
+    }
+    
+    // Begin transaction to ensure all related data is properly cleaned up
+    await db.transaction(async (tx) => {
+      // Delete related shipment items
+      await tx.delete(shipmentItems)
+        .where(eq(shipmentItems.shipmentId, id));
+      
+      // Delete related status updates
+      await tx.delete(shipmentStatusUpdates)
+        .where(eq(shipmentStatusUpdates.shipmentId, id));
+      
+      // Delete the shipment itself
+      await tx.delete(shipments)
+        .where(eq(shipments.id, id));
+      
+      // If this shipment has map route, delete it
+      if (shipment.mapRouteId) {
+        await tx.delete(mapRoutes)
+          .where(eq(mapRoutes.id, shipment.mapRouteId));
+      }
+      
+      // Check if locations are used by other shipments before deleting
+      if (shipment.originLocationId) {
+        const originLocationUsage = await tx.select({ count: sql`count(*)` })
+          .from(shipments)
+          .where(and(
+            eq(shipments.originLocationId, shipment.originLocationId),
+            ne(shipments.id, id)
+          ));
+        
+        const destinationLocationUsage = await tx.select({ count: sql`count(*)` })
+          .from(shipments)
+          .where(and(
+            eq(shipments.destinationLocationId, shipment.originLocationId),
+            ne(shipments.id, id)
+          ));
+        
+        if (originLocationUsage[0].count === 0 && destinationLocationUsage[0].count === 0) {
+          // Location is not used by any other shipment, safe to delete
+          await tx.delete(locations)
+            .where(eq(locations.id, shipment.originLocationId));
+        }
+      }
+      
+      // Check if destination location is used by other shipments before deleting
+      if (shipment.destinationLocationId) {
+        const originLocationUsage = await tx.select({ count: sql`count(*)` })
+          .from(shipments)
+          .where(and(
+            eq(shipments.originLocationId, shipment.destinationLocationId),
+            ne(shipments.id, id)
+          ));
+        
+        const destinationLocationUsage = await tx.select({ count: sql`count(*)` })
+          .from(shipments)
+          .where(and(
+            eq(shipments.destinationLocationId, shipment.destinationLocationId),
+            ne(shipments.id, id)
+          ));
+        
+        if (originLocationUsage[0].count === 0 && destinationLocationUsage[0].count === 0) {
+          // Location is not used by any other shipment, safe to delete
+          await tx.delete(locations)
+            .where(eq(locations.id, shipment.destinationLocationId));
+        }
+      }
+    });
+  },
 
   // Shipment status update operations
   async addShipmentStatusUpdate(statusUpdate: InsertShipmentStatusUpdate): Promise<ShipmentStatusUpdate> {
