@@ -72,10 +72,12 @@ export default function ShipmentMap({
     fetchApiKey();
   }, []);
   
-  // Google Maps API loading - using the fetched key
+  // Google Maps API loading - using a consistent key
+  const mapsApiKey = googleMapsApiKey || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
+  
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: googleMapsApiKey || '', // Provide empty string as fallback
+    googleMapsApiKey: mapsApiKey,
     googleMapsClientId: undefined,
   });
 
@@ -86,7 +88,8 @@ export default function ShipmentMap({
   
   // Geocode the origin and destination
   useEffect(() => {
-    if (!googleMapsApiKey || !origin || !destination || !isLoaded) return;
+    // We can proceed even without the fetched API key since we have a fallback
+    if (!origin || !destination || !isLoaded) return;
     
     const fetchRouteData = async () => {
       try {
@@ -124,7 +127,7 @@ export default function ShipmentMap({
     };
     
     fetchRouteData();
-  }, [googleMapsApiKey, origin, destination, isLoaded]);
+  }, [origin, destination, isLoaded]);
   
   // Handle directions request
   const directionsCallback = (
@@ -141,7 +144,7 @@ export default function ShipmentMap({
   };
   
   // Render loading state
-  if (!googleMapsApiKey || loadError || !isLoaded) {
+  if (loadError || !isLoaded) {
     return (
       <Card className={className}>
         <CardHeader>
