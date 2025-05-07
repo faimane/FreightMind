@@ -286,8 +286,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         if (warehouseIds.size > 0) {
+          const warehouseIdsArray = Array.from(warehouseIds);
           const userWarehouses = await db.query.warehouses.findMany({
-            where: inArray(warehouses.id, Array.from(warehouseIds)),
+            where: inArray(warehouses.id, warehouseIdsArray),
             orderBy: [warehouses.name]
           });
           return res.json(userWarehouses);
@@ -515,8 +516,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
           
           if (userAccessibleWarehouseIds.size > 0) {
+            const accessibleWarehouseIds = Array.from(userAccessibleWarehouseIds);
             const items = await db.query.inventoryItems.findMany({
-              where: inArray(inventoryItems.warehouseId, Array.from(userAccessibleWarehouseIds)),
+              where: inArray(inventoryItems.warehouseId, accessibleWarehouseIds),
               orderBy: [inventoryItems.name],
               with: {
                 warehouse: true
