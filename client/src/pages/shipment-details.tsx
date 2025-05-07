@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ShipmentMap } from "@/components/ui/map";
+import ShipmentMap from "@/components/ui/shipment-map";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
 import { apiRequest } from "@/lib/queryClient";
@@ -346,12 +346,9 @@ export default function ShipmentDetails() {
             </CardHeader>
             <CardContent>
               <ShipmentMap 
-                shipments={[{
-                  trackingNumber: shipment.trackingNumber,
-                  origin: shipment.origin,
-                  destination: shipment.destination,
-                  status: shipment.status
-                }]} 
+                origin={shipment.origin}
+                destination={shipment.destination}
+                title={`Tracking #${shipment.trackingNumber}`}
               />
             </CardContent>
           </Card>

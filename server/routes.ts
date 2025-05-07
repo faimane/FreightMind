@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { getGeocodingService } from "./services/geocoding";
+import { db } from "../db";
 import { 
   insertUserSchema, 
   insertWarehouseSchema, 
@@ -10,7 +11,8 @@ import {
   insertShipmentItemSchema,
   insertShipmentStatusUpdateSchema,
   insertActivitySchema,
-  insertLocationSchema
+  insertLocationSchema,
+  locations
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
