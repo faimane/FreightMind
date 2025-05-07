@@ -127,16 +127,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newUser = await storage.insertUser({
         ...data,
         password: hashedPassword,
+        role: data.role || "user", // Default role if not specified
       });
       
-      // Remove password from response
-      const { password, ...userWithoutPassword } = newUser;
-      
-      return res.status(201).json(userWithoutPassword);
+      // Automatically log the user in after registration
+      // This is done by manually calling Passport's login method
+      req.login(newUser, (err) => {
+        if (err) {
+          console.error("Auto-login failed:", err);
+          // Even if auto-login fails, we still return 201 since the user was created
+          const { password, ...userWithoutPassword } = newUser;
+          return res.status(201).json(userWithoutPassword);
+        }
+        
+        // Store user info in session
+        req.session.userId = newUser.id;
+        req.session.username = newUser.username;
+        req.session.role = newUser.role;
+        
+        // Remove password from response
+        const { password, ...userWithoutPassword } = newUser;
+        
+        return res.status(201).json(userWithoutPassword);
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.errors });
       }
+      console.error("Registration error:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   });

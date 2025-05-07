@@ -96,16 +96,23 @@ export default function AuthPage() {
         throw new Error(errorData.message || "Registration failed");
       }
       
-      toast({
-        title: "Registration successful",
-        description: "Your account has been created. You can now log in.",
-      });
-      
-      // Reset the form
-      registerForm.reset();
-      
-      // Switch to login tab
-      setActiveTab("login");
+      // Auto-login after successful registration
+      try {
+        await login(data.username, data.password);
+        // If login successful, user will be redirected to dashboard automatically
+        toast({
+          title: "Welcome to LogiTrack!",
+          description: `Account created successfully for ${data.fullName}.`,
+        });
+      } catch (loginError) {
+        // If auto-login fails, at least the account was created
+        toast({
+          title: "Registration successful",
+          description: "Your account has been created. Please log in.",
+        });
+        registerForm.reset();
+        setActiveTab("login");
+      }
     } catch (error) {
       toast({
         title: "Registration failed",
