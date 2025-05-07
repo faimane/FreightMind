@@ -34,7 +34,7 @@ declare module "express-session" {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Session setup
+  // Enhanced session setup with better security
   app.use(
     session({
       store: new PgSession({
@@ -46,7 +46,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       resave: false,
       saveUninitialized: false,
       cookie: {
-        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        httpOnly: true, // Prevents client-side JS from reading the cookie
+        secure: process.env.NODE_ENV === "production", // Secure in production
+        sameSite: "lax" // Provides CSRF protection
       },
     })
   );

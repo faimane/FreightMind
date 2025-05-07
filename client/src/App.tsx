@@ -16,31 +16,42 @@ import DocumentScanner from "@/pages/document-scanner";
 import ShippingRecommendationsPage from "@/pages/shipping-recommendations";
 import ARPreview from "@/pages/ar-preview";
 import Login from "@/pages/login";
+import AuthPage from "@/pages/auth-page";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
-import { createAuthenticatedPage } from "@/lib/create-authenticated-page";
+
+// HOC to wrap a component with the AppLayout
+function withAppLayout(Component: React.ComponentType<any>) {
+  return function WithAppLayoutComponent(props: any) {
+    return (
+      <AppLayout>
+        <Component {...props} />
+      </AppLayout>
+    );
+  };
+}
 
 // Wrap each component with the AppLayout
-const DashboardPage = createAuthenticatedPage(Dashboard);
-const ShipmentsPage = createAuthenticatedPage(Shipments);
-const ShipmentDetailsPage = createAuthenticatedPage(ShipmentDetails);
-const WarehousePage = createAuthenticatedPage(Warehouse);
-const InventoryPage = createAuthenticatedPage(Inventory);
-const AnalyticsPage = createAuthenticatedPage(Analytics);
-const SettingsPage = createAuthenticatedPage(Settings);
-const DocumentScannerPage = createAuthenticatedPage(DocumentScanner);
-const ShippingRecommendationsPageWithLayout = createAuthenticatedPage(ShippingRecommendationsPage);
-const ARPreviewPage = createAuthenticatedPage(ARPreview);
-const NotFoundPage = createAuthenticatedPage(NotFound);
+const DashboardPage = withAppLayout(Dashboard);
+const ShipmentsPage = withAppLayout(Shipments);
+const ShipmentDetailsPage = withAppLayout(ShipmentDetails);
+const WarehousePage = withAppLayout(Warehouse);
+const InventoryPage = withAppLayout(Inventory);
+const AnalyticsPage = withAppLayout(Analytics);
+const SettingsPage = withAppLayout(Settings);
+const DocumentScannerPage = withAppLayout(DocumentScanner);
+const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
+const ARPreviewPage = withAppLayout(ARPreview);
+const NotFoundPage = withAppLayout(NotFound);
 
 function Router() {
   const [location] = useLocation();
   
-  // Public routes
-  if (location === "/login") {
+  // Public routes that don't require authentication
+  if (location === "/auth") {
     return (
       <Switch>
-        <Route path="/login" component={Login} />
+        <Route path="/auth" component={AuthPage} />
       </Switch>
     );
   }
@@ -59,6 +70,7 @@ function Router() {
       <ProtectedRoute path="/document-scanner" component={DocumentScannerPage} />
       <ProtectedRoute path="/shipping-recommendations" component={ShippingRecommendationsPageWithLayout} />
       <ProtectedRoute path="/ar-preview" component={ARPreviewPage} />
+      <Route path="/login" component={AuthPage} /> {/* Legacy path for compatibility */}
       <Route component={NotFoundPage} />
     </Switch>
   );
