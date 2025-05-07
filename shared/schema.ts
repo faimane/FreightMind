@@ -146,6 +146,16 @@ export const shipments = pgTable("shipments", {
 export const insertShipmentSchema = createInsertSchema(shipments, {
   origin: (schema) => schema.min(2, "Origin must be at least 2 characters"),
   destination: (schema) => schema.min(2, "Destination must be at least 2 characters"),
+  estimatedDelivery: (schema) => schema.transform((val) => {
+    if (typeof val === 'string') {
+      // Convert string date to Date object
+      const date = new Date(val);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
+    }
+    return val; // Return as is if already a Date or invalid string
+  }),
 });
 
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
