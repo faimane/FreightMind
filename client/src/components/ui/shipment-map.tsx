@@ -34,6 +34,18 @@ const geocodeAddress = (address: string, index: number): { lat: number, lng: num
 };
 
 export default function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
+  // If no shipments, show empty state
+  if (shipments.length === 0) {
+    return (
+      <div className={`h-[230px] ${className}`}>
+        <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg text-gray-500">
+          No shipments to display
+        </div>
+      </div>
+    );
+  }
+  
+  // Generate simple markers and routes without Google Maps specifics
   const { markers, routes } = useMemo(() => {
     const markers = [];
     const routes = [];
@@ -50,21 +62,21 @@ export default function ShipmentMap({ shipments, className = "" }: ShipmentMapPr
       markers.push({
         position: origin,
         title: `Origin: ${shipment.origin}`,
-        label: { text: "A", color: "white" },
+        label: 'A'
       });
       
       // Add destination marker
       markers.push({
         position: destination,
         title: `Destination: ${shipment.destination}`,
-        label: { text: "B", color: "white" },
+        label: 'B'
       });
       
       // Add route between them
       routes.push({
         origin,
         destination,
-        status: shipment.status,
+        status: shipment.status
       });
       
       // If it's an in-transit shipment, add a vehicle marker
@@ -78,10 +90,8 @@ export default function ShipmentMap({ shipments, className = "" }: ShipmentMapPr
         markers.push({
           position: vehiclePos,
           title: `Shipment #${shipment.trackingNumber} in transit`,
-          icon: {
-            url: 'https://maps.google.com/mapfiles/kml/shapes/truck.png',
-            scaledSize: { width: 30, height: 30 },
-          },
+          // Simple strings prevent type issues with google.maps objects
+          icon: 'https://maps.google.com/mapfiles/kml/shapes/truck.png'
         });
       }
       
@@ -96,27 +106,13 @@ export default function ShipmentMap({ shipments, className = "" }: ShipmentMapPr
         markers.push({
           position: delayPos,
           title: `Shipment #${shipment.trackingNumber} delayed`,
-          icon: {
-            url: 'https://maps.google.com/mapfiles/kml/shapes/caution.png',
-            scaledSize: new google.maps.Size(30, 30),
-          },
+          icon: 'https://maps.google.com/mapfiles/kml/shapes/caution.png'
         });
       }
     }
     
     return { markers, routes };
   }, [shipments]);
-  
-  // If no shipments, show empty state
-  if (shipments.length === 0) {
-    return (
-      <div className={`h-[230px] ${className}`}>
-        <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg text-gray-500">
-          No shipments to display
-        </div>
-      </div>
-    );
-  }
   
   // Calculate center point from all markers
   const center = useMemo(() => {
