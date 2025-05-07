@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { getGeocodingService } from "./services/geocoding";
@@ -39,13 +39,16 @@ import {
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
 import session from "express-session";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import pgSessionStore from "connect-pg-simple";
 import { pool } from "@db";
 import { getShippingRecommendations, getShipmentAnalysis, getWarehouseOptimization } from "./anthropic";
+import { hashPassword, comparePasswords } from "./services/auth";
+import { globalRateLimiter, authRateLimiter, apiServiceRateLimiter } from "./middleware/rate-limiter";
+import { initializeServerMonitoring, sentryRequestHandler, sentryErrorHandler, captureError } from "./services/monitoring";
+import { wsService } from "./services/websocket";
 
 const PgSession = pgSessionStore(session);
 
@@ -58,8 +61,17 @@ declare module "express-session" {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize error monitoring
+  initializeServerMonitoring();
+  
   // Set trust proxy to ensure cookies work properly behind Replit's proxy
   app.set('trust proxy', 1);
+  
+  // Apply Sentry request handler at the beginning
+  app.use(sentryRequestHandler);
+  
+  // Apply global rate limiter to all routes
+  app.use(globalRateLimiter);
   
   // Enhanced session setup with better security
   app.use(
@@ -95,7 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         // Compare passwords
-        const isPasswordValid = await bcrypt.compare(password, user.password);
+        const isPasswordValid = await comparePasswords(password, user.password);
         
         if (!isPasswordValid) {
           return done(null, false, { message: "Invalid username or password" });
@@ -136,8 +148,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(403).json({ message: "Forbidden" });
   };
 
-  // Auth routes
-  app.post("/api/auth/register", async (req, res) => {
+  // Auth routes - apply stricter rate limiting for authentication endpoints
+  app.post("/api/auth/register", authRateLimiter, async (req, res) => {
     try {
       const data = insertUserSchema.parse(req.body);
       
@@ -148,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Hash the password
-      const hashedPassword = await bcrypt.hash(data.password, 10);
+      const hashedPassword = await hashPassword(data.password);
       
       // Create the user
       const newUser = await storage.insertUser({
