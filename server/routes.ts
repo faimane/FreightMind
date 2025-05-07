@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { registerMapOptimizationRoutes } from "./routes/maps-api";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -2363,6 +2364,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Register map optimization routes with caching to reduce API costs
+  registerMapOptimizationRoutes(app);
+  console.log("[maps] Map optimization routes registered with caching support");
+  
   // Apply Sentry error handler at the end
   app.use(sentryErrorHandler);
   

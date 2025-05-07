@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { loadGoogleMapsApi, getGoogleMapsApiKey } from '@/lib/googleMapsUtils';
+import { loadGoogleMapsApi, fetchGoogleMapsApiKey } from '@/lib/googleMapsUtils';
 
 interface ShipmentMarker {
   id: number;
@@ -56,7 +56,8 @@ const ClusteredShipmentMap: React.FC<ClusteredShipmentMapProps> = ({
     
     try {
       // Load the API if it's not already loaded
-      await loadGoogleMapsApi();
+      const apiKey = await fetchGoogleMapsApiKey();
+      await loadGoogleMapsApi(apiKey);
       
       // Create the map instance
       const mapOptions: google.maps.MapOptions = {
@@ -207,7 +208,7 @@ const ClusteredShipmentMap: React.FC<ClusteredShipmentMapProps> = ({
                 radius: 100
               }),
               renderer: {
-                render: ({ count, position }) => {
+                render: ({ count, position }: { count: number; position: google.maps.LatLng }) => {
                   return new google.maps.Marker({
                     position,
                     label: { 
@@ -241,7 +242,7 @@ const ClusteredShipmentMap: React.FC<ClusteredShipmentMapProps> = ({
             radius: 100
           }),
           renderer: {
-            render: ({ count, position }) => {
+            render: ({ count, position }: { count: number; position: google.maps.LatLng }) => {
               return new google.maps.Marker({
                 position,
                 label: { 
