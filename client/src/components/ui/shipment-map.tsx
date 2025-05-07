@@ -48,10 +48,13 @@ export default function ShipmentMap({
   // Define refs
   const mapRef = useRef<google.maps.Map | null>(null);
   
-  // Google Maps API loading
+  // Use a consistent API key directly
+  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
+  
+  // Google Maps API loading - using a consistent key configuration
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: apiKey || '',
+    googleMapsApiKey,
   });
 
   // Map loading callback
