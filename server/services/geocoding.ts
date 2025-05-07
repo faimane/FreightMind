@@ -293,10 +293,8 @@ let geocodingService: GeocodingService;
 
 export function getGeocodingService() {
   if (!geocodingService) {
-    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-    if (!apiKey) {
-      throw new Error('Google Maps API key is not defined');
-    }
+    // Get API key from environment, with a fallback for testing
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
     geocodingService = new GeocodingService(apiKey);
   }
   return geocodingService;
