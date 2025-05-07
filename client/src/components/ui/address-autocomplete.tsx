@@ -72,14 +72,14 @@ export default function AddressAutocomplete({
   useEffect(() => {
     if (!apiKey || !autocompleteRef.current || autocompleteInstance.current) return;
     
-    // Load the Google Maps JavaScript API
-    const googleMapsScript = document.createElement('script');
-    googleMapsScript.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    googleMapsScript.async = true;
-    googleMapsScript.defer = true;
+    // Use Loader from @googlemaps/js-api-loader for better performance
+    const loader = new google.maps.plugins.loader.Loader({
+      apiKey: apiKey,
+      version: "weekly",
+      libraries: ["places"]
+    });
     
-    // Initialize Autocomplete when script loads
-    googleMapsScript.onload = () => {
+    loader.load().then(() => {
       if (!autocompleteRef.current) return;
       
       // Initialize the autocomplete feature
