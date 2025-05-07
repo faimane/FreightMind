@@ -201,6 +201,9 @@ export const storage = {
         user: true,
         originWarehouse: true,
         destinationWarehouse: true,
+        originLocation: true,
+        destinationLocation: true,
+        mapRoute: true
       }
     });
     
@@ -246,7 +249,10 @@ export const storage = {
         },
         statusUpdates: {
           orderBy: [desc(shipmentStatusUpdates.createdAt)]
-        }
+        },
+        originLocation: true,
+        destinationLocation: true,
+        mapRoute: true
       }
     });
   },
