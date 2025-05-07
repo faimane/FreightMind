@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getShipmentRoute } from "@/lib/mapUtils";
-import { Loader } from 'lucide-react';
 
-// Simple map component using images instead of Google Maps
+// Simple map component using SVG instead of Google Maps
 interface Shipment {
   id: number;
   trackingNumber: string;
@@ -17,9 +15,10 @@ interface Shipment {
 interface BasicShipmentMapProps {
   shipments: Shipment[];
   className?: string;
+  showAllShipments?: boolean;
 }
 
-export default function BasicShipmentMap({ shipments, className = "" }: BasicShipmentMapProps) {
+export default function BasicShipmentMap({ shipments, className = "", showAllShipments = false }: BasicShipmentMapProps) {
   // If no shipments, show empty state
   if (shipments.length === 0) {
     return (
@@ -31,21 +30,31 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
     );
   }
   
-  // Get active shipment for display
-  const activeShipment = shipments.find(s => s.status === 'in_transit') || shipments[0];
+  // Simple function to get a pseudo-random position for origins/destinations
+  // This is just to spread things out on the map
+  const getPositionForCity = (cityName: string, index: number, isOrigin: boolean) => {
+    // Use string hash to generate a consistent position for each city
+    const hash = cityName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    
+    // Adjust based on whether it's an origin or destination
+    const baseX = isOrigin ? 70 + (hash % 40) : 290 + (hash % 40);
+    const baseY = 40 + (hash % 120);
+    
+    return { x: baseX, y: baseY };
+  };
   
-  // Show the simplified map representation
+  // Show the multi-shipment map
   return (
     <Card className={className}>
       <CardContent className="p-3">
         <div className="flex justify-between items-center mb-2">
-          <h3 className="text-sm font-medium">Shipment Route</h3>
+          <h3 className="text-sm font-medium">Shipment Routes Map</h3>
           <Badge variant="outline" className="text-xs">
-            {activeShipment.status}
+            {shipments.length} Active Shipments
           </Badge>
         </div>
         
-        <div className="h-[200px] bg-blue-50 rounded-md border relative overflow-hidden">
+        <div className="h-[300px] bg-blue-50 rounded-md border relative overflow-hidden">
           {/* Map-like background with gradient*/}
           <div className="absolute inset-0 bg-gradient-to-b from-blue-100 to-blue-50"></div>
           
@@ -61,155 +70,122 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
           </div>
           
           {/* Grid lines to simulate a map grid */}
-          <div className="absolute inset-0 grid grid-cols-6 grid-rows-4">
-            {Array.from({ length: 24 }).map((_, i) => (
+          <div className="absolute inset-0 grid grid-cols-8 grid-rows-6">
+            {Array.from({ length: 48 }).map((_, i) => (
               <div key={i} className="border border-blue-100/40"></div>
             ))}
           </div>
           
-          {/* Curved path between origin and destination */}
-          <div className="absolute inset-0 flex items-center justify-center">
+          {/* All shipment routes */}
+          <div className="absolute inset-0">
             <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
-              {/* Route path with major waypoints */}
-              <path 
-                d="M 100,100 C 140,80 160,110 180,95 C 200,80 220,115 250,100 C 270,90 280,105 300,100" 
-                fill="none" 
-                stroke="#3b82f6" 
-                strokeWidth="3"
-                strokeDasharray={activeShipment.status === 'in_transit' ? "10,5" : ""}
-              />
-              
-              {/* Waypoint markers along the route */}
-              <circle cx="180" cy="95" r="3" fill="white" stroke="#3b82f6" strokeWidth="1" />
-              <circle cx="250" cy="100" r="3" fill="white" stroke="#3b82f6" strokeWidth="1" />
-              
-              {/* Arrow marker */}
-              <polygon 
-                points="300,100 290,95 295,100 290,105" 
-                fill="#3b82f6" 
-                transform="rotate(0 300 100)"
-              />
-              
-              {/* Route progress indicator */}
-              {activeShipment.status === 'in_transit' && (
-                <>
-                  {/* Progress circle - positioned about 60% along the route */}
-                  <circle cx="230" cy="97" r="6" fill="#3b82f6" stroke="white" strokeWidth="2" />
-                  
-                  {/* Vehicle icon */}
-                  <g transform="translate(230, 97) scale(0.04)">
-                    <rect x="-30" y="-15" width="60" height="30" fill="#4f46e5" rx="5" />
-                    <rect x="30" y="-10" width="30" height="25" fill="#4f46e5" rx="5" />
-                    <circle cx="-10" cy="20" r="10" fill="#27272a" />
-                    <circle cx="40" cy="20" r="10" fill="#27272a" />
+              {/* Map all shipments */}
+              {shipments.map((shipment, index) => {
+                // Get positions for origin and destination
+                const origin = getPositionForCity(shipment.origin, index, true);
+                const destination = getPositionForCity(shipment.destination, index, false);
+                
+                // Calculate control points for the curved path
+                const ctrl1X = origin.x + (destination.x - origin.x) * 0.3;
+                const ctrl1Y = origin.y - 25;
+                const ctrl2X = origin.x + (destination.x - origin.x) * 0.7;
+                const ctrl2Y = destination.y - 25;
+                
+                // Calculate midpoint for vehicle or warning icon
+                const midX = origin.x + (destination.x - origin.x) * 0.6;
+                const midY = origin.y + (destination.y - origin.y) * 0.5 - 10;
+                
+                // Set colors based on status
+                const routeColor = 
+                  shipment.status === 'in_transit' ? '#3b82f6' : 
+                  shipment.status === 'delivered' ? '#10b981' : 
+                  shipment.status === 'delayed' ? '#f59e0b' : 
+                  '#9ca3af';
+                
+                return (
+                  <g key={shipment.id}>
+                    {/* Route path */}
+                    <path 
+                      d={`M ${origin.x},${origin.y} C ${ctrl1X},${ctrl1Y} ${ctrl2X},${ctrl2Y} ${destination.x},${destination.y}`}
+                      fill="none" 
+                      stroke={routeColor}
+                      strokeWidth="2"
+                      strokeDasharray={shipment.status === 'in_transit' ? "8,4" : ""}
+                    />
+                    
+                    {/* Origin marker */}
+                    <circle cx={origin.x} cy={origin.y} r="5" fill="#3b82f6" stroke="white" strokeWidth="1.5" />
+                    
+                    {/* Destination marker */}
+                    <circle cx={destination.x} cy={destination.y} r="5" fill="#10b981" stroke="white" strokeWidth="1.5" />
+                    
+                    {/* Status indicators */}
+                    {shipment.status === 'in_transit' && (
+                      <g transform={`translate(${midX}, ${midY}) scale(0.03)`}>
+                        <rect x="-30" y="-15" width="60" height="30" fill="#4f46e5" rx="5" />
+                        <rect x="30" y="-10" width="30" height="25" fill="#4f46e5" rx="5" />
+                        <circle cx="-10" cy="20" r="10" fill="#27272a" />
+                        <circle cx="40" cy="20" r="10" fill="#27272a" />
+                      </g>
+                    )}
+                    
+                    {shipment.status === 'delayed' && (
+                      <>
+                        <circle cx={midX} cy={midY} r="6" fill="#fbbf24" stroke="white" strokeWidth="1.5" />
+                        <text x={midX} y={midY + 3} fontSize="8" fontWeight="bold" fill="white" textAnchor="middle">!</text>
+                      </>
+                    )}
+                    
+                    {/* Small labels for origin/destination */}
+                    <text x={origin.x} y={origin.y - 8} fontSize="6" fill="#1e3a8a" textAnchor="middle">{shipment.origin.split(',')[0]}</text>
+                    <text x={destination.x} y={destination.y - 8} fontSize="6" fill="#065f46" textAnchor="middle">{shipment.destination.split(',')[0]}</text>
+                    
+                    {/* Distance and time info */}
+                    <text x={(origin.x + destination.x) / 2} y={(origin.y + destination.y) / 2 + 15} fontSize="5" fill="#1f2937" textAnchor="middle">
+                      {Math.floor(100 + Math.random() * 900)} miles
+                    </text>
                   </g>
-                </>
-              )}
-              
-              {/* Progress indication for delivered shipments */}
-              {activeShipment.status === 'delivered' && (
-                <circle cx="300" cy="100" r="6" fill="#10b981" stroke="white" strokeWidth="2" />
-              )}
-              
-              {/* Warning indicator for delayed shipments */}
-              {activeShipment.status === 'delayed' && (
-                <>
-                  {/* Position the delay about 40% along the route */}
-                  <circle cx="180" cy="95" r="8" fill="#fbbf24" stroke="white" strokeWidth="2" />
-                  <text x="180" y="99" fontSize="10" fontWeight="bold" fill="white" textAnchor="middle">!</text>
-                  
-                  {/* Truck with issue */}
-                  <g transform="translate(180, 95) scale(0.035)">
-                    <rect x="-40" y="-35" width="60" height="30" fill="#f43f5e" rx="5" />
-                    <rect x="20" y="-30" width="30" height="25" fill="#f43f5e" rx="5" />
-                    <circle cx="-20" cy="-5" r="10" fill="#27272a" />
-                    <circle cx="30" cy="-5" r="10" fill="#27272a" />
-                  </g>
-                  
-                  {/* Dotted line to show remaining route */}
-                  <path 
-                    d="M 180,95 C 200,80 220,115 250,100 C 270,90 280,105 300,100" 
-                    fill="none" 
-                    stroke="#f59e0b" 
-                    strokeWidth="2"
-                    strokeDasharray="4,3"
-                  />
-                </>
-              )}
+                );
+              })}
             </svg>
           </div>
           
-          {/* Origin marker */}
-          <div className="absolute top-1/2 left-[20%] transform -translate-x-1/2 -translate-y-1/2">
-            <div className="w-10 h-10 bg-blue-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-              <span className="text-white font-bold">A</span>
-            </div>
-            <div className="mt-1 px-2 py-1 bg-white/80 rounded text-xs font-medium shadow text-center max-w-[100px] truncate" title={activeShipment.origin}>
-              {activeShipment.origin}
-            </div>
-          </div>
-          
-          {/* Destination marker */}
-          <div className="absolute top-1/2 right-[20%] transform -translate-x-1/2 -translate-y-1/2">
-            <div className="w-10 h-10 bg-green-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-              <span className="text-white font-bold">B</span>
-            </div>
-            <div className="mt-1 px-2 py-1 bg-white/80 rounded text-xs font-medium shadow text-center max-w-[100px] truncate" title={activeShipment.destination}>
-              {activeShipment.destination}
-            </div>
-          </div>
-          
-          {/* Route information */}
+          {/* Legend */}
           <div className="absolute bottom-2 left-0 right-0 px-2">
-            <div className="flex justify-between items-center gap-2">
-              {/* Distance */}
-              <div className="bg-white/90 px-2 py-1 rounded text-xs font-medium shadow-sm border border-gray-200">
+            <div className="bg-white/80 rounded p-1 shadow-sm text-xs flex justify-between items-center">
+              <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83" />
-                  </svg>
-                  <span>1,254 miles</span>
+                  <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                  <span>Origin</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                  <span>Destination</span>
                 </div>
               </div>
               
-              {/* Status */}
-              <div className={`px-3 py-1 rounded-full text-xs font-medium shadow 
-                ${activeShipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' : 
-                  activeShipment.status === 'delivered' ? 'bg-green-100 text-green-800' : 
-                  activeShipment.status === 'delayed' ? 'bg-amber-100 text-amber-800' : 
-                  'bg-gray-100 text-gray-800'}`}>
-                {activeShipment.status === 'in_transit' && '🚚 In Transit'}
-                {activeShipment.status === 'delivered' && '✅ Delivered'}
-                {activeShipment.status === 'delayed' && '⚠️ Delayed'}
-                {!['in_transit', 'delivered', 'delayed'].includes(activeShipment.status) && activeShipment.status}
-              </div>
-              
-              {/* Time */}
-              <div className="bg-white/90 px-2 py-1 rounded text-xs font-medium shadow-sm border border-gray-200">
+              <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                  <span>
-                    {activeShipment.status === 'delivered' ? 'Arrived' : 
-                     activeShipment.status === 'delayed' ? '2 days delayed' : 
-                     '2 days remaining'}
-                  </span>
+                  <div className="h-1 w-6 bg-blue-500"></div>
+                  <span>In Transit</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="h-1 w-6 bg-amber-500"></div>
+                  <span>Delayed</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="h-1 w-6 bg-green-500"></div>
+                  <span>Delivered</span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        
-        <div className="mt-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <div className="bg-blue-500 rounded-full w-2 h-2"></div>
-            <span className="font-medium">From: {activeShipment.origin}</span>
-          </div>
-          <div className="flex items-center gap-1 mt-1">
-            <div className="bg-green-500 rounded-full w-2 h-2"></div>
-            <span className="font-medium">To: {activeShipment.destination}</span>
+          
+          {/* Hover instructions */}
+          <div className="absolute top-2 right-2">
+            <div className="bg-white/70 px-2 py-1 rounded text-xs text-gray-600">
+              {shipments.length} shipments shown
+            </div>
           </div>
         </div>
       </CardContent>
