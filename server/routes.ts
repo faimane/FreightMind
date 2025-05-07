@@ -627,8 +627,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "You must be logged in to create a shipment" });
       }
 
-      // Logging to debug request payload
-      console.log("Shipment creation request body:", req.body);
+      // Logging to debug request payload in detail
+      console.log("Shipment creation request body:", JSON.stringify(req.body, null, 2));
+      console.log("Request body keys:", Object.keys(req.body));
       
       // Create full shipment data including userId
       const data = {

@@ -146,6 +146,7 @@ export const shipments = pgTable("shipments", {
 export const insertShipmentSchema = createInsertSchema(shipments, {
   origin: (schema) => schema.min(2, "Origin must be at least 2 characters"),
   destination: (schema) => schema.min(2, "Destination must be at least 2 characters"),
+  shipmentType: (schema) => schema.min(1, "Shipment type is required"),
   estimatedDelivery: (schema) => schema.transform((val) => {
     if (typeof val === 'string') {
       // Convert string date to Date object
@@ -155,7 +156,17 @@ export const insertShipmentSchema = createInsertSchema(shipments, {
       }
     }
     return val; // Return as is if already a Date or invalid string
-  }),
+  }).optional(),
+  weight: (schema) => schema.optional(),
+  dimensions: (schema) => schema.optional(),
+  notes: (schema) => schema.optional(),
+  originWarehouseId: (schema) => schema.optional(),
+  destinationWarehouseId: (schema) => schema.optional(),
+  originLocationId: (schema) => schema.optional(),
+  destinationLocationId: (schema) => schema.optional(),
+  mapRouteId: (schema) => schema.optional(),
+  status: (schema) => schema.default("pending"),
+  actualDelivery: (schema) => schema.optional(),
 });
 
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
