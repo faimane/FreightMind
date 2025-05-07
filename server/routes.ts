@@ -844,10 +844,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const shipmentId = parseInt(req.params.id);
       
-      // When updating, we also need to omit trackingNumber as it's handled by the system
-      const updateShipmentSchema = insertShipmentSchema.omit({ trackingNumber: true });
-      const data = updateShipmentSchema.parse(req.body);
-      
+      // Get the existing shipment first
       const shipment = await storage.getShipmentById(shipmentId);
       if (!shipment) {
         return res.status(404).json({ message: "Shipment not found" });
@@ -865,8 +862,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Use a partial schema to validate just the fields being updated
+      // This allows clients to send only the fields they want to update
+      // Note: We handle Date to string conversion in the storage.updateShipment method
+      const updateShipmentSchema = z.object({
+        origin: z.string().optional(),
+        destination: z.string().optional(),
+        weight: z.number().positive().optional(),
+        dimensions: z.string().nullable().optional(),
+        shipmentType: z.string().optional(),
+        status: z.string().optional(),
+        notes: z.string().nullable().optional(),
+        originWarehouseId: z.number().nullable().optional(),
+        destinationWarehouseId: z.number().nullable().optional(),
+        estimatedDelivery: z.string().optional(),
+        actualDelivery: z.string().nullable().optional(),
+      });
+      
+      // Parse and validate the request data
+      const data = updateShipmentSchema.parse(req.body);
+      
+      // Update the shipment in the database
       const updatedShipment = await storage.updateShipment(shipmentId, data);
       
+      // If origin or destination changed, update the geocoding data
+      if ((data.origin && data.origin !== shipment.origin) || 
+          (data.destination && data.destination !== shipment.destination)) {
+        try {
+          const geocodingService = getGeocodingService();
+          await geocodingService.processShipment(
+            shipmentId, 
+            data.origin || shipment.origin, 
+            data.destination || shipment.destination
+          );
+          console.log(`Geocoding and routing data updated for shipment #${shipmentId}`);
+        } catch (geocodingError) {
+          console.error("Error updating geocoding for shipment:", geocodingError);
+          // We don't fail the shipment update if geocoding fails
+        }
+      }
+      
+      // Log the activity
       await storage.addActivity({
         type: "shipment_updated",
         description: `Shipment #${shipment.trackingNumber} was updated`,
@@ -875,9 +911,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.session.userId,
       });
       
-      return res.json(updatedShipment);
+      // Fetch the updated shipment with all relations
+      const finalShipment = await storage.getShipmentById(shipmentId);
+      
+      return res.json(finalShipment || updatedShipment);
     } catch (error) {
+      console.error("Error updating shipment:", error);
       if (error instanceof z.ZodError) {
+        console.error("ZodError details:", JSON.stringify(error.errors, null, 2));
         return res.status(400).json({ errors: error.errors });
       }
       return res.status(500).json({ message: "Internal server error" });
