@@ -75,6 +75,7 @@ export function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
           </Tabs>
         </div>
         
+        {/* Debug output */}
         <GoogleMapComponent 
           origin={route.origin} 
           destination={route.destination}
@@ -120,7 +121,10 @@ export function SimplifiedShipmentMap({ shipments, className = "" }: SimplifiedS
   // Use the first shipment for the map
   const shipment = shipments[0];
   const route = getShipmentRoute(shipment.origin, shipment.destination);
-
+  
+  // Debug the route data
+  console.log("SimplifiedShipmentMap route data:", route);
+  
   // Use the GoogleMapComponent with simplified height for dashboard
   return (
     <Card className={className}>
