@@ -83,7 +83,13 @@ export default function Warehouse() {
   const isAdmin = user?.role === "admin";
   
   // Fetch warehouses
-  const { data: warehousesData, isLoading, isError } = useQuery({
+  const { data: warehousesData, isLoading, isError } = useQuery<{
+    warehouses: Warehouse[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }>({
     queryKey: ['/api/warehouses'],
   });
   

@@ -104,8 +104,16 @@ export function PlaceAutocomplete({
   const handleSuggestionClick = (suggestion: string) => {
     setInputValue(suggestion);
     onChange(suggestion);
+    
+    // Immediately hide suggestions
     setIsShowingSuggestions(false);
     setSelectedIndex(-1);
+    setIsFocused(false); // Make sure focus state is also reset
+    
+    // Make sure the input loses focus to complete the selection process
+    if (inputRef.current) {
+      inputRef.current.blur();
+    }
     
     // Get place details if needed
     if (isLoaded && google?.maps?.places && inputRef.current) {
