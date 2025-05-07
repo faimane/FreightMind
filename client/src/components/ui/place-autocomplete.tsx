@@ -71,13 +71,13 @@ export function PlaceAutocomplete({
     // Only update parent component when user has stopped typing
     // or we'll trigger too many re-renders
     if (!newValue) {
-      onChange(newValue);
+      onChange(newValue, undefined);
     }
   };
 
   // When user blurs the input, finalize the value
   const handleBlur = () => {
-    onChange(inputValue);
+    onChange(inputValue, undefined);
   };
 
   if (loadError) {
@@ -86,7 +86,7 @@ export function PlaceAutocomplete({
     return (
       <Input
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value, undefined)}
         placeholder={placeholder}
         className={className}
         disabled={disabled}

@@ -25,7 +25,7 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
       version: 'weekly',
       libraries: libraries.filter(lib => 
         ['places', 'geometry', 'drawing', 'visualization'].includes(lib)
-      ) as Libraries[]
+      ) as unknown as Libraries[]
     };
 
     // Create loader and load the API

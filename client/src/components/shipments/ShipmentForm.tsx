@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { PlaceAutocomplete } from "@/components/ui/place-autocomplete";
 
 import {
   Form,
