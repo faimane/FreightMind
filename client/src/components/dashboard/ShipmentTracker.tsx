@@ -1,7 +1,6 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Table, TableHead, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import BasicShipmentMap from "./BasicShipmentMap";
 import ShipmentMap from "@/components/ui/shipment-map";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";

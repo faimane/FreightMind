@@ -53,8 +53,14 @@ export default function GoogleMaps({
   // Load Google Maps API
   useEffect(() => {
     if (!loaderInstance) {
+      // We can access process.env directly in Node.js environment
+      // but on the client side, we need a different approach
+      // @ts-ignore - Access environment variable safely
+      const apiKey = process.env.GOOGLE_MAPS_API_KEY || '';
+      console.log("Google Maps API Key available:", !!apiKey);
+      
       loaderInstance = new Loader({
-        apiKey: import.meta.env.GOOGLE_MAPS_API_KEY || '',
+        apiKey,
         version: "weekly",
         libraries: ["places", "geometry", "marker"]
       });
