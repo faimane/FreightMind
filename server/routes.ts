@@ -76,22 +76,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Apply global rate limiter to all routes
   app.use(globalRateLimiter);
   
-  // Enhanced session setup with better security
+  // Enhanced session setup with better security and persistence
   app.use(
     session({
       store: new PgSession({
         pool: pool,
         tableName: "user_sessions",
         createTableIfMissing: true,
+        // Add more robust error handling for session store
+        errorLog: (error) => {
+          console.error("PostgreSQL session store error:", error);
+        },
+        // Add cleanup for expired sessions
+        pruneSessionInterval: 60 // Prune expired sessions every 60 minutes
       }),
       secret: process.env.SESSION_SECRET || "logitrack-secret",
+      name: "logitrack.sid", // Custom session name
       resave: false,
       saveUninitialized: false,
+      rolling: true, // Reset expiration counter on every response
       cookie: {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         httpOnly: true, // Prevents client-side JS from reading the cookie
-        secure: false, // Allow non-HTTPS in development
-        sameSite: "lax" // Provides CSRF protection
+        secure: process.env.NODE_ENV === "production", // Use HTTPS in production
+        sameSite: "lax", // Provides CSRF protection
+        path: "/", // Ensure the cookie is available across the application
       },
     })
   );
