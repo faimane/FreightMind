@@ -311,11 +311,41 @@ export const insertTokenSchema = createInsertSchema(tokens, {
 export type InsertToken = z.infer<typeof insertTokenSchema>;
 export type Token = typeof tokens.$inferSelect;
 
+// Shipment Location Updates for real-time tracking
+export const shipmentLocationUpdates = pgTable("shipment_location_updates", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").notNull().references(() => shipments.id),
+  userId: integer("user_id").references(() => users.id),
+  latitude: real("latitude").notNull(),
+  longitude: real("longitude").notNull(),
+  accuracy: real("accuracy"),
+  altitude: real("altitude"),
+  heading: real("heading"),
+  speed: real("speed"),
+  locationSource: text("location_source").default("manual"), // manual, device_gps, tracking_device
+  deviceId: text("device_id"), // For tracking specific devices
+  notes: text("notes"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+}, table => ({
+  shipmentIdIdx: index("idx_shipment_location_updates_shipment_id").on(table.shipmentId),
+  userIdIdx: index("idx_shipment_location_updates_user_id").on(table.userId),
+  timestampIdx: index("idx_shipment_location_updates_timestamp").on(table.timestamp),
+}));
+
+export const insertShipmentLocationUpdateSchema = createInsertSchema(shipmentLocationUpdates, {
+  latitude: (schema) => schema.refine(val => val >= -90 && val <= 90, "Latitude must be between -90 and 90"),
+  longitude: (schema) => schema.refine(val => val >= -180 && val <= 180, "Longitude must be between -180 and 180"),
+});
+
+export type InsertShipmentLocationUpdate = z.infer<typeof insertShipmentLocationUpdateSchema>;
+export type ShipmentLocationUpdate = typeof shipmentLocationUpdates.$inferSelect;
+
 // Define all relations after all tables are defined to avoid circular dependencies
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
   devices: many(userDevices),
   tokens: many(tokens),
+  locationUpdates: many(shipmentLocationUpdates),
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
@@ -361,6 +391,7 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
   }),
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
+  locationUpdates: many(shipmentLocationUpdates),
 }));
 
 export const shipmentItemsRelations = relations(shipmentItems, ({ one }) => ({
@@ -426,4 +457,15 @@ export const mapRoutesRelations = relations(mapRoutes, ({ one, many }) => ({
     relationName: "destinationLocation",
   }),
   shipments: many(shipments),
+}));
+
+export const shipmentLocationUpdatesRelations = relations(shipmentLocationUpdates, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [shipmentLocationUpdates.shipmentId],
+    references: [shipments.id],
+  }),
+  user: one(users, {
+    fields: [shipmentLocationUpdates.userId],
+    references: [users.id],
+  }),
 }));
