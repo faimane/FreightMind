@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { GoogleMap, useJsApiLoader, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,15 +35,29 @@ export default function ShipmentMap({
   title = "Shipment Route", 
   centered = true 
 }: ShipmentMapProps) {
+  // Define all state hooks at the beginning to maintain consistent order
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [directionsError, setDirectionsError] = useState<string | null>(null);
-  
   const [originCoords, setOriginCoords] = useState<{lat: number, lng: number} | null>(null);
   const [destinationCoords, setDestinationCoords] = useState<{lat: number, lng: number} | null>(null);
   const [center, setCenter] = useState<{lat: number, lng: number} | null>(null);
+  
+  // Define refs
+  const mapRef = useRef<google.maps.Map | null>(null);
+  
+  // Google Maps API loading
+  const { isLoaded, loadError } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: apiKey || '',
+  });
+
+  // Map loading callback
+  const onMapLoad = (map: google.maps.Map) => {
+    mapRef.current = map;
+  };
   
   // Fetch Google Maps API key from the server
   useEffect(() => {
@@ -129,11 +143,13 @@ export default function ShipmentMap({
     }
   };
   
-  if (!apiKey) {
+  // Render loading state
+  if (!apiKey || loadError || !isLoaded) {
     return (
       <Card className={className}>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
+          <CardDescription>Route from {origin} to {destination}</CardDescription>
         </CardHeader>
         <CardContent className="p-4">
           <Skeleton className={cn("w-full rounded-md", centered ? "mx-auto" : "", {
@@ -144,11 +160,13 @@ export default function ShipmentMap({
     );
   }
   
+  // Render error state
   if (mapError) {
     return (
       <Card className={className}>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
+          <CardDescription>Route from {origin} to {destination}</CardDescription>
         </CardHeader>
         <CardContent>
           <Alert variant="destructive">
@@ -160,16 +178,6 @@ export default function ShipmentMap({
     );
   }
   
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: apiKey || '',
-  });
-
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const onMapLoad = (map: google.maps.Map) => {
-    mapRef.current = map;
-  };
-
   return (
     <Card className={className}>
       <CardHeader>
@@ -177,7 +185,7 @@ export default function ShipmentMap({
         <CardDescription>Route from {origin} to {destination}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        {isLoading || !isLoaded ? (
+        {isLoading ? (
           <div className="h-[350px] flex flex-col items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
             <p className="text-muted-foreground">Loading map...</p>
