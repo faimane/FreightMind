@@ -183,7 +183,7 @@ export function RealTimeShipmentTracker({
         )}
         
         {isConnected && !isAuthenticated && (
-          <Alert className="mb-4" variant="warning">
+          <Alert className="mb-4">
             <AlertTitle>Authentication Required</AlertTitle>
             <AlertDescription>
               You need to be logged in to receive real-time updates.
@@ -194,7 +194,7 @@ export function RealTimeShipmentTracker({
         {isConnected && isAuthenticated && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <Badge variant={isSubscribed ? "success" : "outline"}>
+              <Badge variant={isSubscribed ? "secondary" : "outline"}>
                 {isSubscribed ? "Subscribed" : "Not Subscribed"}
               </Badge>
               
