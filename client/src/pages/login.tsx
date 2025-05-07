@@ -70,6 +70,9 @@ export default function LoginPage() {
             description: `Welcome back, ${sessionData.fullName || sessionData.username}!`,
           });
           
+          // Set login timestamp to prevent redirect loops
+          localStorage.setItem("lastLoginTime", Date.now().toString());
+          
           // Check if there's a saved redirect path
           const redirectPath = localStorage.getItem("redirectAfterLogin");
           if (redirectPath) {

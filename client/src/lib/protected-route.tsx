@@ -32,10 +32,31 @@ export function ProtectedRoute({
 
     // Redirect to auth page if not authenticated
     if (!isAuthenticated) {
-      // Save the current path for redirection after login
-      localStorage.setItem("redirectAfterLogin", path);
-      console.log(`Not authenticated, redirecting to login. Will redirect back to: ${path}`);
-      return <Redirect to="/login" />;
+      // Only save and redirect if the session check is complete (not still loading)
+      if (!isLoading) {
+        // To avoid redirect loops, add a timestamp to know if we've just logged in
+        const lastLoginTime = parseInt(localStorage.getItem("lastLoginTime") || "0", 10);
+        const currentTime = Date.now();
+        
+        // If we just logged in (within the last 3 seconds), don't redirect again
+        if (currentTime - lastLoginTime > 3000) {
+          // Save the current path for redirection after login
+          localStorage.setItem("redirectAfterLogin", path);
+          console.log(`Not authenticated, redirecting to login. Will redirect back to: ${path}`);
+          return <Redirect to="/login" />;
+        } else {
+          console.log("Recently logged in, not redirecting to prevent loop");
+          // Continue showing loading state briefly to break the redirect loop
+          return (
+            <div className="flex items-center justify-center min-h-screen">
+              <div className="text-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+                <p className="text-muted-foreground">Loading dashboard...</p>
+              </div>
+            </div>
+          );
+        }
+      }
     }
 
     // Check for role-based access if roles are specified
