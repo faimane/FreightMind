@@ -782,6 +782,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(500).json({ message: "Internal server error" });
     }
   });
+  
+  app.delete("/api/shipments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const shipment = await storage.getShipmentById(shipmentId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Regular users can only delete their own shipments
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff" && 
+          (req.user as any).id !== shipment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      // Delete the shipment and all related data (locations, routes, items, updates)
+      await storage.deleteShipment(shipmentId);
+      
+      // Log activity
+      await storage.addActivity({
+        type: "shipment_deleted",
+        description: `Shipment #${shipment.trackingNumber} from ${shipment.origin} to ${shipment.destination} was deleted`,
+        entityId: shipmentId,
+        entityType: "shipment",
+        userId: (req.user as any).id
+      });
+      
+      return res.status(200).json({ message: "Shipment deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting shipment:", error);
+      return res.status(500).json({ message: "Error deleting shipment", details: (error as Error).message });
+    }
+  });
 
   app.get("/api/shipments/tracking/:trackingNumber", async (req, res) => {
     try {
