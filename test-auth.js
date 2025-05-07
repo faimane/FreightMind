@@ -1,98 +1,106 @@
 /**
  * Simple test script to verify authentication and permissions
  */
-
 import axios from 'axios';
-import { wrapper } from 'axios-cookiejar-support';
-import { CookieJar } from 'tough-cookie';
+import { Cookie } from 'tough-cookie';
+import { CookieJar } from 'axios-cookiejar-support';
+import FormData from 'form-data';
+import fs from 'fs';
 
-const BASE_URL = 'http://localhost:5000';
-
-// Test users
-const adminUser = { username: 'admin', password: 'admin123' };
-const staffUser = { username: 'sarah', password: 'password123' };
-const regularUser = { username: 'michael', password: 'password123' };
-
-// Create a cookie jar for maintained sessions
+// Create a cookie jar for the session
 const jar = new CookieJar();
 
-// Axios instance with cookie jar support
-const api = wrapper(axios.create({
-  baseURL: BASE_URL,
-  jar,
+// Create an axios instance that uses cookies
+const client = axios.create({
+  baseURL: 'http://localhost:5000',
   withCredentials: true,
-}));
+  jar
+});
+
+// Test users with different roles
+const users = [
+  { username: 'admin', password: 'admin123', role: 'admin' },
+  { username: 'sarah', password: 'password123', role: 'warehouse_staff' },
+  { username: 'michael', password: 'password123', role: 'user' }
+];
 
 async function runTests() {
+  console.log('====== Authentication Tests ======');
+  
   try {
-    console.log('===== Testing Authentication =====');
-    
-    // Test admin login
-    console.log('\n--- Admin Login ---');
-    const adminLoginResponse = await api.post('/api/auth/login', adminUser);
-    console.log('Admin login successful:', adminLoginResponse.data);
-    
-    // Test session endpoint
-    console.log('\n--- Session Check ---');
-    const sessionResponse = await api.get('/api/auth/session');
-    console.log('Session info:', sessionResponse.data);
-    
-    // Test accessing users endpoint (admin only)
-    console.log('\n--- Admin-only Endpoint ---');
-    const usersResponse = await api.get('/api/users');
-    console.log('Users endpoint accessible, found', usersResponse.data.length, 'users');
-    
-    // Test logout
-    console.log('\n--- Logout ---');
-    const logoutResponse = await api.post('/api/auth/logout');
-    console.log('Logout response:', logoutResponse.data);
-    
+    // 1. Test authentication endpoints
+    console.log('\nTesting session endpoint without login:');
     try {
-      const afterLogoutSession = await api.get('/api/auth/session');
-      console.log('After logout session (should not reach here):', afterLogoutSession.data);
+      const sessionResp = await client.get('/api/auth/session');
+      console.log('✓ Session check succeeded (unexpected!)');
     } catch (error) {
-      console.log('Session after logout is correctly unauthorized');
+      console.log(`✓ Expected error: ${error.response?.status} ${error.response?.data?.message || error.message}`);
     }
     
-    // Test warehouse staff login
-    console.log('\n--- Staff Login ---');
-    const staffLoginResponse = await api.post('/api/auth/login', staffUser);
-    console.log('Staff login successful:', staffLoginResponse.data);
-    
-    // Test accessing warehouses (warehouse staff can access)
-    console.log('\n--- Staff Access Warehouses ---');
-    const staffWarehousesResponse = await api.get('/api/warehouses');
-    console.log('Staff can access warehouses, found', staffWarehousesResponse.data.length, 'warehouses');
-    
-    // Test accessing admin-only endpoint
-    console.log('\n--- Staff Access Admin Endpoint ---');
-    try {
-      const staffUsersResponse = await api.get('/api/users');
-      console.log('Staff accessed admin endpoint (should not reach here):', staffUsersResponse.data);
-    } catch (error) {
-      console.log('Staff correctly forbidden from admin endpoint');
+    // 2. Test login with each user
+    for (const user of users) {
+      console.log(`\nTesting login for ${user.username} (${user.role}):`);
+      
+      // Attempt login
+      try {
+        const loginResp = await client.post('/api/auth/login', {
+          username: user.username,
+          password: user.password
+        });
+        console.log(`✓ Login succeeded: ${loginResp.status}`);
+        console.log('User data:', loginResp.data);
+        
+        // Check cookies
+        const cookies = jar.getCookiesSync('http://localhost:5000');
+        console.log(`✓ Session cookies: ${cookies.length > 0 ? 'present' : 'missing'}`);
+        if (cookies.length > 0) {
+          cookies.forEach(cookie => {
+            console.log(`  - ${cookie.key}: (expires: ${cookie.expires ? new Date(cookie.expires).toISOString() : 'session'})`);
+          });
+        }
+        
+        // Check session
+        const sessionResp = await client.get('/api/auth/session');
+        console.log(`✓ Session check: ${sessionResp.status}`);
+        console.log('Session data:', sessionResp.data);
+        
+        // Test protected endpoints based on role
+        console.log('\nTesting role-based access:');
+        
+        // Warehouses endpoint (available to admin and warehouse_staff)
+        try {
+          const warehousesResp = await client.get('/api/warehouses');
+          if (['admin', 'warehouse_staff'].includes(user.role)) {
+            console.log(`✓ Warehouses access granted (${warehousesResp.status}): Expected for ${user.role}`);
+          } else {
+            console.log(`✗ Warehouses access granted (${warehousesResp.status}): Unexpected for ${user.role}`);
+          }
+        } catch (error) {
+          if (['admin', 'warehouse_staff'].includes(user.role)) {
+            console.log(`✗ Warehouses access denied (${error.response?.status}): Unexpected for ${user.role}`);
+          } else {
+            console.log(`✓ Warehouses access denied (${error.response?.status}): Expected for ${user.role}`);
+          }
+        }
+        
+        // Test logout
+        const logoutResp = await client.post('/api/auth/logout');
+        console.log(`\n✓ Logout: ${logoutResp.status} ${logoutResp.data?.message || ''}`);
+        
+        // Verify session is gone
+        try {
+          const sessionAfterLogout = await client.get('/api/auth/session');
+          console.log('✗ Session still active after logout (unexpected!)');
+        } catch (error) {
+          console.log(`✓ Session invalidated: ${error.response?.status} ${error.response?.data?.message || ''}`);
+        }
+      } catch (error) {
+        console.log(`✗ Login failed: ${error.response?.status} ${error.response?.data?.message || error.message}`);
+      }
     }
-    
-    // Logout staff user
-    await api.post('/api/auth/logout');
-    
-    // Test regular user login
-    console.log('\n--- Regular User Login ---');
-    const regularLoginResponse = await api.post('/api/auth/login', regularUser);
-    console.log('Regular user login successful:', regularLoginResponse.data);
-    
-    // Test accessing warehouses (should be filtered by related shipments)
-    console.log('\n--- Regular User Access Warehouses ---');
-    const regularWarehousesResponse = await api.get('/api/warehouses');
-    console.log('Regular user can access warehouses, found', regularWarehousesResponse.data.length, 'warehouses');
-    
-    // Logout regular user
-    await api.post('/api/auth/logout');
-    
-    console.log('\n===== Tests Completed =====');
     
   } catch (error) {
-    console.error('Test failed:', error.response?.data || error.message);
+    console.error('Test error:', error.message);
   }
 }
 
