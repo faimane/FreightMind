@@ -209,7 +209,11 @@ export default function MultiShipmentMapGoogle({
   }, [apiKey, shipments]);
   
   // Request directions with better error handling
-  const requestDirections = useCallback((origin: {lat: number, lng: number}, destination: {lat: number, lng: number}) => {
+  const requestDirections = useCallback((
+    origin: {lat: number, lng: number}, 
+    destination: {lat: number, lng: number},
+    shipment?: any // Optional shipment object containing route data
+  ) => {
     if (!origin || !destination) {
       console.warn("Cannot request directions: missing origin or destination");
       setDirectionsError("Cannot calculate route: missing origin or destination coordinates.");
@@ -218,6 +222,49 @@ export default function MultiShipmentMapGoogle({
     
     try {
       setDirectionsError(null);
+      
+      // Check if shipment has mapRoute data with polyline
+      if (shipment?.mapRoute?.polyline) {
+        try {
+          console.log("Using stored polyline data from database");
+          
+          // Create a mock DirectionsResult from the stored polyline
+          const mockRoute = {
+            routes: [{
+              overview_polyline: { points: shipment.mapRoute.polyline },
+              bounds: new google.maps.LatLngBounds(
+                new google.maps.LatLng(origin),
+                new google.maps.LatLng(destination)
+              ),
+              legs: [{
+                start_location: new google.maps.LatLng(origin),
+                end_location: new google.maps.LatLng(destination),
+                distance: { text: shipment.mapRoute.distance || "Unknown", value: 0 },
+                duration: { text: shipment.mapRoute.duration || "Unknown", value: 0 },
+                steps: [],
+                start_address: shipment.origin,
+                end_address: shipment.destination
+              }],
+              warnings: [],
+              waypoint_order: []
+            }],
+            request: {
+              origin: origin,
+              destination: destination,
+              travelMode: google.maps.TravelMode.DRIVING
+            }
+          } as unknown as google.maps.DirectionsResult;
+          
+          setDirections(mockRoute);
+          setDirectionsError(null);
+          return;
+        } catch (polylineError) {
+          console.error("Error using stored polyline:", polylineError);
+          // Fall through to regular directions API
+        }
+      }
+      
+      // If no stored route data or error processing it, use the Directions Service
       const directionsService = new google.maps.DirectionsService();
       
       directionsService.route(
@@ -237,7 +284,50 @@ export default function MultiShipmentMapGoogle({
             if (status === google.maps.DirectionsStatus.ZERO_RESULTS) {
               errorMessage = "No driving route exists between these locations.";
               console.info('No route found between locations, using direct line instead.');
-              // No error message needed for this case, it's expected with test data
+              
+              // Create a direct line polyline between the points
+              const directLineResult = {
+                routes: [{
+                  overview_polyline: { 
+                    // We don't generate an actual encoded polyline, but use a bounds object
+                    // The DirectionsRenderer will draw a straight line
+                    points: "" 
+                  },
+                  bounds: new google.maps.LatLngBounds(
+                    new google.maps.LatLng(origin),
+                    new google.maps.LatLng(destination)
+                  ),
+                  legs: [{
+                    start_location: new google.maps.LatLng(origin),
+                    end_location: new google.maps.LatLng(destination),
+                    distance: { text: "Direct", value: 0 },
+                    duration: { text: "Unknown", value: 0 },
+                    steps: [{
+                      distance: { text: "Direct", value: 0 },
+                      duration: { text: "Unknown", value: 0 },
+                      start_location: new google.maps.LatLng(origin),
+                      end_location: new google.maps.LatLng(destination),
+                      instructions: "Direct route",
+                      travel_mode: google.maps.TravelMode.DRIVING,
+                      path: [
+                        new google.maps.LatLng(origin),
+                        new google.maps.LatLng(destination)
+                      ]
+                    }],
+                    start_address: "",
+                    end_address: ""
+                  }],
+                  warnings: ["Direct line shown - not a real route"],
+                  waypoint_order: []
+                }],
+                request: {
+                  origin: origin,
+                  destination: destination,
+                  travelMode: google.maps.TravelMode.DRIVING
+                }
+              } as unknown as google.maps.DirectionsResult;
+              
+              setDirections(directLineResult);
               setDirectionsError(null);
             } else if (status === google.maps.DirectionsStatus.NOT_FOUND) {
               errorMessage = "One or both locations couldn't be found.";
@@ -262,9 +352,6 @@ export default function MultiShipmentMapGoogle({
             }
             
             console.warn(`Directions request status: ${status} - ${errorMessage}`);
-            
-            // We don't set directions to null here so the map can
-            // still display a previous successful route if available
           }
         }
       );
@@ -282,8 +369,9 @@ export default function MultiShipmentMapGoogle({
     if (shipmentCoords[index]) {
       const { origin, destination } = shipmentCoords[index];
       
-      // Request new directions
-      requestDirections(origin, destination);
+      // Request new directions - pass the selected shipment to leverage map route data
+      const selectedShipment = shipments[index];
+      requestDirections(origin, destination, selectedShipment);
       
       // Update map center
       const centerLat = (origin.lat + destination.lat) / 2;
