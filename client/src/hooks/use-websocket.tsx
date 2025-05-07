@@ -6,117 +6,190 @@ type MessageHandler = (data: any) => void;
 
 interface WebSocketHookResult {
   isConnected: boolean;
+  isAuthenticated: boolean;
   sendMessage: (type: string, payload?: any) => void;
   lastMessage: any | null;
+  subscribe: (channel: string) => void;
+  unsubscribe: (channel: string) => void;
   addMessageHandler: (type: string, handler: MessageHandler) => () => void;
+  clientId: string | null;
 }
 
 export function useWebSocket(): WebSocketHookResult {
   const [isConnected, setIsConnected] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [clientId, setClientId] = useState<string | null>(null);
   const [lastMessage, setLastMessage] = useState<any | null>(null);
+  const [reconnectCount, setReconnectCount] = useState(0);
   const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   
   // Store message handlers in a ref to avoid unnecessary re-renders
   const messageHandlers = useRef<Map<string, MessageHandler[]>>(new Map());
+  const subscribedChannels = useRef<Set<string>>(new Set());
 
   // Connect to WebSocket
   useEffect(() => {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    
-    console.log("Connecting to WebSocket server at " + wsUrl);
-    
-    try {
-      socketRef.current = new WebSocket(wsUrl);
+    const connectWebSocket = () => {
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        return; // Already connected
+      }
       
-      socketRef.current.onopen = () => {
-        console.log("WebSocket connection established");
-        setIsConnected(true);
-        
-        // Authenticate the connection if user is logged in
-        if (user) {
-          sendAuthMessage();
-        }
-      };
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
       
-      socketRef.current.onclose = () => {
-        console.log("WebSocket connection closed");
-        setIsConnected(false);
+      console.log("Connecting to WebSocket server at " + wsUrl);
+      
+      try {
+        socketRef.current = new WebSocket(wsUrl);
         
-        // Try to reconnect after a delay
-        setTimeout(() => {
-          if (socketRef.current?.readyState === WebSocket.CLOSED) {
-            console.log("Attempting to reconnect...");
-            // The useEffect will run again, creating a new connection
+        socketRef.current.onopen = () => {
+          console.log("WebSocket connection established");
+          setIsConnected(true);
+          setReconnectCount(0); // Reset reconnect counter on successful connection
+          
+          // Re-subscribe to all previously subscribed channels
+          if (subscribedChannels.current.size > 0) {
+            console.log("Re-subscribing to channels:", [...subscribedChannels.current]);
+            subscribedChannels.current.forEach(channel => {
+              sendSubscribeMessage(channel);
+            });
           }
-        }, 5000);
-      };
-      
-      socketRef.current.onerror = (error) => {
-        console.error("WebSocket error:", error);
+          
+          // Authenticate the connection if user is logged in
+          if (user) {
+            sendAuthMessage();
+          }
+        };
+        
+        socketRef.current.onclose = (event) => {
+          console.log(`WebSocket connection closed: code=${event.code}, reason=${event.reason}`);
+          setIsConnected(false);
+          setIsAuthenticated(false);
+          
+          // Exponential backoff for reconnection
+          const maxReconnectDelay = 30000; // 30 seconds
+          const baseDelay = 1000; // 1 second
+          const reconnectDelay = Math.min(
+            maxReconnectDelay,
+            baseDelay * Math.pow(1.5, Math.min(reconnectCount, 10))
+          );
+          
+          console.log(`Will attempt to reconnect in ${reconnectDelay}ms (attempt ${reconnectCount + 1})`);
+          
+          // Clear any existing timeout
+          if (reconnectTimeoutRef.current) {
+            clearTimeout(reconnectTimeoutRef.current);
+          }
+          
+          // Set new reconnect timeout
+          reconnectTimeoutRef.current = setTimeout(() => {
+            setReconnectCount(prevCount => prevCount + 1);
+            connectWebSocket();
+          }, reconnectDelay);
+        };
+        
+        socketRef.current.onerror = (error) => {
+          console.error("WebSocket error:", error);
+          // Don't show toast on every error - the onclose handler will handle reconnection
+        };
+        
+        socketRef.current.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            
+            // Set last message received
+            setLastMessage(data);
+            
+            // Handle specific message types
+            if (data.type === "connection_established") {
+              setClientId(data.clientId);
+              if (user) {
+                sendAuthMessage();
+              }
+            } else if (data.type === "authenticated") {
+              setIsAuthenticated(true);
+              console.log("WebSocket authenticated for user:", data.username);
+            } else if (data.type === "auth_failed") {
+              setIsAuthenticated(false);
+              console.error("WebSocket authentication failed:", data.error);
+            }
+            
+            // Call appropriate message handlers - both by type and by channel
+            if (data.type && messageHandlers.current.has(data.type)) {
+              messageHandlers.current.get(data.type)?.forEach(handler => {
+                handler(data);
+              });
+            }
+            
+            // Also call handlers for channel (if present)
+            if (data.channel && messageHandlers.current.has(`channel:${data.channel}`)) {
+              messageHandlers.current.get(`channel:${data.channel}`)?.forEach(handler => {
+                handler(data);
+              });
+            }
+            
+          } catch (error) {
+            console.error("Error parsing WebSocket message:", error);
+          }
+        };
+      } catch (error) {
+        console.error("Error creating WebSocket connection:", error);
         toast({
           title: "Connection Error",
           description: "Unable to connect to real-time updates server. Please refresh the page.",
           variant: "destructive"
         });
-      };
-      
-      socketRef.current.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          console.log("Received WebSocket message:", data);
-          
-          // Set last message received
-          setLastMessage(data);
-          
-          // Call appropriate message handlers
-          if (data.type && messageHandlers.current.has(data.type)) {
-            messageHandlers.current.get(data.type)?.forEach(handler => {
-              handler(data);
-            });
-          }
-          
-          // Handle system messages
-          if (data.type === "connection") {
-            if (user) {
-              sendAuthMessage();
-            }
-          }
-        } catch (error) {
-          console.error("Error parsing WebSocket message:", error);
-        }
-      };
-    } catch (error) {
-      console.error("Error creating WebSocket connection:", error);
-      toast({
-        title: "Connection Error",
-        description: "Unable to connect to real-time updates server. Please refresh the page.",
-        variant: "destructive"
-      });
-    }
+      }
+    };
+    
+    connectWebSocket();
     
     // Cleanup on unmount
     return () => {
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+      
       if (socketRef.current) {
         socketRef.current.close();
       }
     };
-  }, [user, toast]);
+  }, [user, toast, reconnectCount]);
+  
+  // Re-authenticate when user changes
+  useEffect(() => {
+    if (isConnected && user && socketRef.current?.readyState === WebSocket.OPEN) {
+      sendAuthMessage();
+    }
+  }, [user, isConnected]);
   
   // Send authentication message
   const sendAuthMessage = useCallback(() => {
     if (socketRef.current && user && socketRef.current.readyState === WebSocket.OPEN) {
+      console.log("Sending authentication request for user:", user.id);
       socketRef.current.send(
         JSON.stringify({
-          type: "auth",
-          userId: user.id,
-          role: user.role
+          type: "authenticate",
+          userId: user.id
         })
       );
     }
   }, [user]);
+  
+  // Send channel subscription message
+  const sendSubscribeMessage = useCallback((channel: string) => {
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.send(
+        JSON.stringify({
+          type: "subscribe",
+          channel
+        })
+      );
+    }
+  }, []);
   
   // Send a message to the server
   const sendMessage = useCallback((type: string, payload: any = {}) => {
@@ -125,33 +198,63 @@ export function useWebSocket(): WebSocketHookResult {
         JSON.stringify({
           type,
           ...payload,
-          timestamp: new Date().toISOString()
+          timestamp: Date.now()
         })
       );
+      return true;
     } else {
       console.warn("WebSocket is not connected. Unable to send message.");
-      toast({
-        title: "Connection Error",
-        description: "Unable to send update. Please check your connection.",
-        variant: "destructive"
-      });
+      return false;
     }
-  }, [toast]);
+  }, []);
+  
+  // Subscribe to a channel
+  const subscribe = useCallback((channel: string) => {
+    subscribedChannels.current.add(channel);
+    
+    if (isConnected && socketRef.current?.readyState === WebSocket.OPEN) {
+      sendSubscribeMessage(channel);
+    }
+  }, [isConnected, sendSubscribeMessage]);
+  
+  // Unsubscribe from a channel
+  const unsubscribe = useCallback((channel: string) => {
+    subscribedChannels.current.delete(channel);
+    
+    if (isConnected && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(
+        JSON.stringify({
+          type: "unsubscribe",
+          channel
+        })
+      );
+    }
+  }, [isConnected]);
   
   // Register a message handler
-  const addMessageHandler = useCallback((type: string, handler: MessageHandler) => {
-    if (!messageHandlers.current.has(type)) {
-      messageHandlers.current.set(type, []);
+  const addMessageHandler = useCallback((typeOrChannel: string, handler: MessageHandler) => {
+    const key = typeOrChannel.startsWith("channel:") 
+      ? typeOrChannel 
+      : typeOrChannel;
+      
+    if (!messageHandlers.current.has(key)) {
+      messageHandlers.current.set(key, []);
     }
-    messageHandlers.current.get(type)?.push(handler);
+    
+    messageHandlers.current.get(key)?.push(handler);
     
     // Return a function to remove the handler
     return () => {
-      const handlers = messageHandlers.current.get(type);
+      const handlers = messageHandlers.current.get(key);
       if (handlers) {
         const index = handlers.indexOf(handler);
         if (index !== -1) {
           handlers.splice(index, 1);
+          
+          // Clean up empty handler lists
+          if (handlers.length === 0) {
+            messageHandlers.current.delete(key);
+          }
         }
       }
     };
@@ -159,8 +262,12 @@ export function useWebSocket(): WebSocketHookResult {
   
   return {
     isConnected,
+    isAuthenticated,
     sendMessage,
     lastMessage,
-    addMessageHandler
+    subscribe,
+    unsubscribe,
+    addMessageHandler,
+    clientId
   };
 }

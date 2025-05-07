@@ -1,10 +1,25 @@
 import WebSocket, { WebSocketServer } from 'ws';
 import { Server } from 'http';
 import { log } from '../vite';
+import logger from './logger';
+import { parse } from 'cookie';
+import { storage } from '../storage';
+
+// Define more structured client connection type
+interface WebSocketClient {
+  ws: WebSocket;
+  userId: number | null;
+  username: string | null;
+  role: string | null;
+  subscriptions: Set<string>;
+  authenticated: boolean;
+  sessionId?: string;
+}
 
 export class WebSocketService {
   private wss: WebSocketServer | null = null;
-  private clients: Map<string, WebSocket> = new Map();
+  private clients: Map<string, WebSocketClient> = new Map();
+  private channelSubscribers: Map<string, Set<string>> = new Map();
 
   initialize(server: Server) {
     try {
@@ -15,46 +30,109 @@ export class WebSocketService {
 
       this.wss.on('connection', (ws, req) => {
         const clientId = this.generateClientId(req);
-        this.clients.set(clientId, ws);
         
-        log(`WebSocket client connected: ${clientId}`, 'websocket');
+        // Extract session ID from cookies if available
+        let sessionId = undefined;
+        const cookieHeader = req.headers.cookie;
         
-        ws.on('message', (message) => {
+        if (cookieHeader) {
+          const cookies = parse(cookieHeader);
+          sessionId = cookies['logitrack.sid'];
+        }
+
+        // Create new client entry with initial state
+        this.clients.set(clientId, {
+          ws,
+          userId: null,
+          username: null,
+          role: null,
+          subscriptions: new Set(),
+          authenticated: false,
+          sessionId
+        });
+        
+        logger.info(`WebSocket client connected`, { 
+          clientId,
+          ip: req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+          hasSession: !!sessionId
+        });
+        
+        ws.on('message', async (message) => {
           try {
             const data = JSON.parse(message.toString());
-            log(`Received message from ${clientId}: ${JSON.stringify(data)}`, 'websocket');
-            this.handleMessage(clientId, data);
+            
+            // Avoid logging sensitive auth data
+            const logSafeData = { ...data };
+            if (logSafeData.token) logSafeData.token = '[REDACTED]';
+            if (logSafeData.sessionId) logSafeData.sessionId = '[REDACTED]';
+            
+            logger.debug(`WebSocket message received`, { 
+              clientId, 
+              type: data.type,
+              data: logSafeData 
+            });
+            
+            await this.handleMessage(clientId, data);
           } catch (error) {
-            log(`Error parsing message: ${error}`, 'websocket');
+            logger.error(`WebSocket message parse error`, { 
+              clientId, 
+              error: (error as Error).message 
+            });
           }
         });
         
         ws.on('close', () => {
-          log(`WebSocket client disconnected: ${clientId}`, 'websocket');
+          logger.info(`WebSocket client disconnected`, { clientId });
+          
+          // Clean up client subscriptions
+          const client = this.clients.get(clientId);
+          if (client) {
+            for (const channel of client.subscriptions) {
+              const subscribers = this.channelSubscribers.get(channel);
+              if (subscribers) {
+                subscribers.delete(clientId);
+                
+                // Clean up empty channel
+                if (subscribers.size === 0) {
+                  this.channelSubscribers.delete(channel);
+                }
+              }
+            }
+          }
+          
           this.clients.delete(clientId);
         });
         
         // Send initial connection confirmation
         ws.send(JSON.stringify({
           type: 'connection_established',
-          clientId
+          clientId,
+          timestamp: Date.now()
         }));
       });
       
-      log('WebSocket server initialized', 'websocket');
+      logger.info('WebSocket server initialized');
     } catch (error) {
-      log(`Failed to initialize WebSocket server: ${error}`, 'websocket');
+      logger.error(`Failed to initialize WebSocket server`, { 
+        error: (error as Error).message 
+      });
     }
   }
   
   private generateClientId(req: any): string {
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
     const timestamp = Date.now();
-    return `client_${ip}_${timestamp}`;
+    const random = Math.floor(Math.random() * 10000);
+    return `client_${random}_${timestamp}`;
   }
   
-  private handleMessage(clientId: string, data: any) {
+  private async handleMessage(clientId: string, data: any) {
     if (!data.type) {
+      return;
+    }
+    
+    const client = this.clients.get(clientId);
+    if (!client) {
       return;
     }
     
@@ -66,47 +144,336 @@ export class WebSocketService {
         });
         break;
       
+      case 'authenticate':
+        await this.handleAuthentication(clientId, data);
+        break;
+      
       case 'subscribe':
-        log(`Client ${clientId} subscribed to: ${data.channel}`, 'websocket');
-        // Here we would handle subscription logic
+        if (!data.channel) {
+          this.sendToClient(clientId, {
+            type: 'error',
+            error: 'Missing channel name',
+            originalType: data.type
+          });
+          return;
+        }
+        
+        // Set up channel if it doesn't exist
+        if (!this.channelSubscribers.has(data.channel)) {
+          this.channelSubscribers.set(data.channel, new Set());
+        }
+        
+        // Subscribe client to channel
+        this.channelSubscribers.get(data.channel)!.add(clientId);
+        client.subscriptions.add(data.channel);
+        
+        logger.debug(`Client subscribed to channel`, { 
+          clientId, 
+          channel: data.channel,
+          username: client.username 
+        });
+        
+        this.sendToClient(clientId, {
+          type: 'subscribed',
+          channel: data.channel,
+          timestamp: Date.now()
+        });
         break;
         
       case 'unsubscribe':
-        log(`Client ${clientId} unsubscribed from: ${data.channel}`, 'websocket');
-        // Here we would handle unsubscription logic
+        if (!data.channel) {
+          this.sendToClient(clientId, {
+            type: 'error',
+            error: 'Missing channel name',
+            originalType: data.type
+          });
+          return;
+        }
+        
+        // Remove client from channel
+        const subscribers = this.channelSubscribers.get(data.channel);
+        if (subscribers) {
+          subscribers.delete(clientId);
+          client.subscriptions.delete(data.channel);
+          
+          // Clean up empty channel
+          if (subscribers.size === 0) {
+            this.channelSubscribers.delete(data.channel);
+          }
+          
+          logger.debug(`Client unsubscribed from channel`, { 
+            clientId, 
+            channel: data.channel 
+          });
+        }
+        
+        this.sendToClient(clientId, {
+          type: 'unsubscribed',
+          channel: data.channel,
+          timestamp: Date.now()
+        });
+        break;
+        
+      case 'shipment_location_update':
+        // Only accept location updates from authenticated clients
+        if (!client.authenticated) {
+          this.sendToClient(clientId, {
+            type: 'error',
+            error: 'Authentication required',
+            originalType: data.type
+          });
+          return;
+        }
+        
+        // Relay the shipment location update to subscribers
+        // For security, add the verified user info
+        if (data.shipmentId && data.latitude && data.longitude) {
+          const updatedData = {
+            ...data,
+            authenticatedUser: {
+              id: client.userId,
+              username: client.username,
+              role: client.role
+            },
+            timestamp: Date.now()
+          };
+          
+          // Broadcast to shipment-specific channel
+          this.broadcastToChannel(`shipment.${data.shipmentId}`, updatedData);
+          
+          // Also broadcast to all shipments channel
+          this.broadcastToChannel('shipments.location', updatedData);
+          
+          logger.info(`Shipment location update received`, {
+            shipmentId: data.shipmentId,
+            userId: client.userId,
+            username: client.username,
+            lat: data.latitude,
+            lng: data.longitude
+          });
+        } else {
+          this.sendToClient(clientId, {
+            type: 'error',
+            error: 'Invalid location data',
+            originalType: data.type
+          });
+        }
         break;
         
       default:
-        log(`Unknown message type: ${data.type}`, 'websocket');
+        logger.warn(`Unknown message type`, { 
+          clientId, 
+          type: data.type 
+        });
+        
+        this.sendToClient(clientId, {
+          type: 'error',
+          error: 'Unknown message type',
+          originalType: data.type
+        });
+    }
+  }
+  
+  private async handleAuthentication(clientId: string, data: any) {
+    const client = this.clients.get(clientId);
+    if (!client) return;
+    
+    // Already authenticated
+    if (client.authenticated) {
+      this.sendToClient(clientId, {
+        type: 'authenticated',
+        userId: client.userId,
+        username: client.username,
+        role: client.role
+      });
+      return;
+    }
+    
+    try {
+      // Authenticate using userId
+      if (data.userId) {
+        const user = await storage.getUserById(data.userId);
+        
+        if (user) {
+          // Update client with user info
+          client.userId = user.id;
+          client.username = user.username;
+          client.role = user.role;
+          client.authenticated = true;
+          
+          logger.info(`WebSocket client authenticated by userId`, { 
+            clientId, 
+            userId: user.id,
+            username: user.username
+          });
+          
+          this.sendToClient(clientId, {
+            type: 'authenticated',
+            userId: user.id,
+            username: user.username,
+            role: user.role
+          });
+          return;
+        }
+      }
+      
+      // Authentication failed
+      client.authenticated = false;
+      
+      this.sendToClient(clientId, {
+        type: 'auth_failed',
+        error: 'Invalid authentication credentials'
+      });
+    } catch (error) {
+      logger.error(`Authentication error`, { 
+        clientId, 
+        error: (error as Error).message 
+      });
+      
+      this.sendToClient(clientId, {
+        type: 'auth_failed',
+        error: 'Authentication error'
+      });
     }
   }
   
   sendToClient(clientId: string, data: any) {
     const client = this.clients.get(clientId);
     
-    if (client && client.readyState === WebSocket.OPEN) {
-      client.send(JSON.stringify(data));
+    if (client && client.ws.readyState === WebSocket.OPEN) {
+      client.ws.send(JSON.stringify(data));
       return true;
     }
     
     return false;
   }
   
+  broadcastToChannel(channel: string, data: any) {
+    const subscribers = this.channelSubscribers.get(channel);
+    if (!subscribers || subscribers.size === 0) {
+      return;
+    }
+    
+    const message = JSON.stringify({
+      ...data,
+      channel
+    });
+    
+    let sent = 0;
+    let failed = 0;
+    
+    for (const clientId of subscribers) {
+      const client = this.clients.get(clientId);
+      if (client && client.ws.readyState === WebSocket.OPEN) {
+        try {
+          client.ws.send(message);
+          sent++;
+        } catch (error) {
+          failed++;
+          logger.error(`Failed to send to client`, { 
+            clientId, 
+            channel,
+            error: (error as Error).message 
+          });
+        }
+      } else {
+        // Clean up stale clients
+        subscribers.delete(clientId);
+        if (client) {
+          client.subscriptions.delete(channel);
+        }
+      }
+    }
+    
+    // Log only if interesting (has subscribers or failures)
+    if (sent > 0 || failed > 0) {
+      logger.debug(`Broadcast to channel complete`, { 
+        channel, 
+        subscribers: subscribers.size,
+        sent,
+        failed
+      });
+    }
+  }
+  
   broadcastToAll(data: any, excludeClientId?: string) {
     // Convert Map to array and iterate
+    let sent = 0;
+    let skipped = 0;
+    
     Array.from(this.clients.entries()).forEach(([clientId, client]) => {
       if (excludeClientId && clientId === excludeClientId) {
+        skipped++;
         return; // Skip this client
       }
       
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(JSON.stringify(data));
+      if (client.ws.readyState === WebSocket.OPEN) {
+        try {
+          client.ws.send(JSON.stringify(data));
+          sent++;
+        } catch (error) {
+          logger.error(`Failed to broadcast to client`, { 
+            clientId, 
+            error: (error as Error).message 
+          });
+        }
       }
+    });
+    
+    logger.debug(`Broadcast to all complete`, { 
+      clients: this.clients.size,
+      sent,
+      skipped,
+      messageType: data.type
     });
   }
   
-  notifyShipmentStatusUpdate(shipmentId: number, status: string, updatedAt: Date) {
-    this.broadcastToAll({
+  broadcastToRole(role: string, data: any) {
+    Array.from(this.clients.values())
+      .filter(client => client.authenticated && client.role === role)
+      .forEach(client => {
+        if (client.ws.readyState === WebSocket.OPEN) {
+          try {
+            client.ws.send(JSON.stringify(data));
+          } catch (error) {
+            logger.error(`Failed to broadcast to role ${role}`, {
+              error: (error as Error).message
+            });
+          }
+        }
+      });
+  }
+  
+  broadcastToUser(userId: number, data: any) {
+    Array.from(this.clients.values())
+      .filter(client => client.authenticated && client.userId === userId)
+      .forEach(client => {
+        if (client.ws.readyState === WebSocket.OPEN) {
+          try {
+            client.ws.send(JSON.stringify(data));
+          } catch (error) {
+            logger.error(`Failed to broadcast to user ${userId}`, {
+              error: (error as Error).message
+            });
+          }
+        }
+      });
+  }
+  
+  // Notification methods for different events
+  
+  notifyShipmentStatusUpdate(shipmentId: number, status: string, updatedAt: Date, shipmentData?: any) {
+    // Broadcast to shipment-specific channel
+    this.broadcastToChannel(`shipment.${shipmentId}`, {
+      type: 'shipment_status_update',
+      shipmentId,
+      status,
+      updatedAt,
+      shipmentData
+    });
+    
+    // Also broadcast to all shipments status channel
+    this.broadcastToChannel('shipments.status', {
       type: 'shipment_status_update',
       shipmentId,
       status,
@@ -114,21 +481,61 @@ export class WebSocketService {
     });
   }
   
+  notifyShipmentLocationUpdate(shipmentId: number, lat: number, lng: number, updatedAt: Date) {
+    const data = {
+      type: 'shipment_location_update',
+      shipmentId,
+      latitude: lat,
+      longitude: lng,
+      updatedAt
+    };
+    
+    // Broadcast to shipment-specific channel
+    this.broadcastToChannel(`shipment.${shipmentId}`, data);
+    
+    // Also broadcast to all shipments location channel
+    this.broadcastToChannel('shipments.location', data);
+  }
+  
   notifyInventoryUpdate(warehouseId: number, itemId: number, quantity: number) {
-    this.broadcastToAll({
+    const data = {
       type: 'inventory_update',
       warehouseId,
       itemId,
-      quantity
-    });
+      quantity,
+      timestamp: Date.now()
+    };
+    
+    // Broadcast to warehouse-specific channel
+    this.broadcastToChannel(`warehouse.${warehouseId}`, data);
+    
+    // Also broadcast to all warehouses channel
+    this.broadcastToChannel('warehouses.inventory', data);
   }
   
   notifyWarehouseCapacityUpdate(warehouseId: number, capacity: number, usedSpace: number) {
-    this.broadcastToAll({
+    const data = {
       type: 'warehouse_capacity_update',
       warehouseId,
       capacity,
-      usedSpace
+      usedSpace,
+      usagePercentage: Math.round((usedSpace / capacity) * 100),
+      timestamp: Date.now()
+    };
+    
+    // Broadcast to warehouse-specific channel
+    this.broadcastToChannel(`warehouse.${warehouseId}`, data);
+    
+    // Also broadcast to all warehouses channel
+    this.broadcastToChannel('warehouses.capacity', data);
+  }
+  
+  // Dashboard live updates
+  notifyDashboardUpdate(metrics: any) {
+    this.broadcastToChannel('dashboard', {
+      type: 'dashboard_update',
+      metrics,
+      timestamp: Date.now()
     });
   }
 }
