@@ -10,54 +10,137 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
   return new Promise<void>((resolve, reject) => {
     // Check if API is already loaded
     if (window.google && window.google.maps) {
+      console.log("Google Maps API already loaded, reusing existing instance");
       resolve();
       return;
     }
     
-    // Define callback function that Google Maps will call
-    window.initGoogleMap = () => {
-      resolve();
-    };
+    // Safety check for empty API key
+    if (!apiKey) {
+      console.error("No Google Maps API key provided");
+      reject(new Error('Google Maps API key is missing or empty'));
+      return;
+    }
     
-    // Create script element
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=${libraries.join(',')}&callback=initGoogleMap`;
-    script.async = true;
-    script.defer = true;
-    
-    // Handle errors
-    script.onerror = () => {
-      reject(new Error('Failed to load Google Maps API'));
-    };
-    
-    // Add script to document
-    document.head.appendChild(script);
+    try {
+      // Clear any existing callback that might be lingering
+      if ('initGoogleMap' in window) {
+        (window as any).initGoogleMap = undefined;
+      }
+      
+      // Define callback function that Google Maps will call
+      window.initGoogleMap = () => {
+        console.log("Google Maps API loaded successfully");
+        resolve();
+      };
+      
+      // Remove any existing Google Maps script tags to avoid conflicts
+      const existingScripts = document.querySelectorAll('script[src*="maps.googleapis.com/maps/api/js"]');
+      existingScripts.forEach(script => script.remove());
+      
+      // Create script element
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=${libraries.join(',')}&callback=initGoogleMap`;
+      script.async = true;
+      script.defer = true;
+      
+      // Handle errors
+      script.onerror = (event) => {
+        console.error("Failed to load Google Maps API script:", event);
+        reject(new Error('Failed to load Google Maps API script'));
+      };
+      
+      // Set a timeout in case Google never calls our callback
+      const timeoutId = setTimeout(() => {
+        if (!window.google || !window.google.maps) {
+          console.error("Google Maps API loading timed out after 10 seconds");
+          reject(new Error('Google Maps API loading timed out'));
+        }
+      }, 10000);
+      
+      // Override the callback to clear the timeout
+      const originalCallback = window.initGoogleMap;
+      window.initGoogleMap = () => {
+        clearTimeout(timeoutId);
+        originalCallback();
+      };
+      
+      // Add script to document
+      document.head.appendChild(script);
+      console.log("Google Maps API script added to document");
+    } catch (error) {
+      console.error("Error during Google Maps API setup:", error);
+      reject(error);
+    }
   });
 }
 
 /**
+ * Cache for the Google Maps API key to avoid unnecessary fetches
+ */
+let cachedApiKey: string | null = null;
+
+/**
  * Fetch Google Maps API key from server
+ * @param forceRefresh Force a refresh of the API key even if cached
  * @returns Promise that resolves with the API key
  */
-export async function fetchGoogleMapsApiKey(): Promise<string> {
+export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Promise<string> {
+  // Return cached API key if available and not forcing refresh
+  if (!forceRefresh && cachedApiKey) {
+    console.log("Using cached Google Maps API key");
+    return cachedApiKey;
+  }
+  
   try {
-    const response = await fetch('/api/config/maps');
+    console.log("Fetching Google Maps API key from server");
+    
+    // Add a cache-busting query parameter to avoid browser caching
+    const timestamp = new Date().getTime();
+    const response = await fetch(`/api/config/maps?_=${timestamp}`, {
+      method: 'GET',
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
+    });
+    
     if (!response.ok) {
-      throw new Error(`Failed to fetch API key: ${response.status}`);
+      const errorText = await response.text();
+      console.error(`Server returned ${response.status}: ${errorText}`);
+      throw new Error(`Failed to fetch API key: ${response.status} ${response.statusText}`);
     }
     
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (parseError) {
+      console.error("Failed to parse API key response:", await response.text());
+      throw new Error("Invalid response format from server");
+    }
     
     // Handle both property names for backward compatibility
     const apiKey = data.googleMapsApiKey || data.apiKey || '';
     
     if (!apiKey) {
+      console.error("No API key in server response:", data);
       throw new Error('No API key provided by the server');
     }
+    
+    // Cache the API key for future use
+    cachedApiKey = apiKey;
     
     return apiKey;
   } catch (error: any) {
     console.error('Error fetching Google Maps API key:', error);
+    
+    // If we have a cached key, fall back to it in case of network errors
+    if (cachedApiKey) {
+      console.warn('Falling back to cached API key after fetch error');
+      return cachedApiKey;
+    }
+    
     throw error;
   }
 }
