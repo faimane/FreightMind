@@ -48,6 +48,9 @@ import { getShippingRecommendations, getShipmentAnalysis, getWarehouseOptimizati
 import { hashPassword, comparePasswords } from "./services/auth";
 import { globalRateLimiter, authRateLimiter, apiServiceRateLimiter } from "./middleware/rate-limiter";
 import { initializeServerMonitoring, sentryRequestHandler, sentryErrorHandler, captureError } from "./services/monitoring";
+import { validateBody, validateParams, validateQuery } from "./middleware/validator";
+import { setupSwagger } from "./swagger";
+import logger, { requestLogger } from "./services/logger";
 import { wsService } from "./services/websocket";
 
 const PgSession = pgSessionStore(session);
@@ -69,6 +72,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Set trust proxy to ensure cookies work properly behind Replit's proxy
   app.set('trust proxy', 1);
+  
+  // Setup Swagger API documentation
+  setupSwagger(app);
+  
+  // Setup request logging with Winston
+  app.use(requestLogger);
   
   // Apply Sentry request handler at the beginning
   app.use(sentryRequestHandler);
@@ -210,16 +219,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/auth/login", (req, res, next) => {
+  /**
+   * @swagger
+   * /api/auth/login:
+   *   post:
+   *     summary: Authenticate a user
+   *     description: Authenticates a user with username and password
+   *     tags: [Authentication]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - username
+   *               - password
+   *             properties:
+   *               username:
+   *                 type: string
+   *               password:
+   *                 type: string
+   *                 format: password
+   *     responses:
+   *       200:
+   *         description: User authenticated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/User'
+   *       401:
+   *         description: Authentication failed
+   *       429:
+   *         description: Too many login attempts
+   */
+  app.post("/api/auth/login", authRateLimiter, (req, res, next) => {
+    // Log login attempt
+    logger.info("Login attempt", { 
+      username: req.body.username,
+      ip: req.ip,
+      userAgent: req.get('user-agent')
+    });
+    
     passport.authenticate("local", (err: Error, user: any, info: { message: string }) => {
       if (err) {
+        logger.error("Login error", { error: err.message });
         return next(err);
       }
       if (!user) {
+        logger.warn("Login failed", { 
+          username: req.body.username,
+          reason: info?.message || "Authentication failed"
+        });
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
+      
       req.logIn(user, (err: Error) => {
         if (err) {
+          logger.error("Session creation error", { error: err.message });
           return next(err);
         }
         
@@ -230,6 +287,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Remove password from response
         const { password, ...userWithoutPassword } = user;
+        
+        logger.info("Login successful", { 
+          userId: user.id,
+          username: user.username,
+          role: user.role
+        });
         
         return res.json(userWithoutPassword);
       });
