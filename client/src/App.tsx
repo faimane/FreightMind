@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/lib/protected-route";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
+import LoginPage from "@/pages/login";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 
@@ -72,10 +73,11 @@ function Router() {
   const [location] = useLocation();
   
   // Public routes that don't require authentication
-  if (location === "/auth") {
+  if (location === "/auth" || location === "/login") {
     return (
       <Switch>
         <Route path="/auth" component={AuthPage} />
+        <Route path="/login" component={LoginPage} />
       </Switch>
     );
   }
@@ -122,7 +124,6 @@ function Router() {
         path="/device-management" 
         component={() => <SuspenseWrapper component={DeviceManagementPage} />} 
       />
-      <Route path="/login" component={AuthPage} /> {/* Legacy path for compatibility */}
       <Route component={NotFoundPage} />
     </Switch>
   );
