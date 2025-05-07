@@ -8,7 +8,7 @@ import {
   shipmentStatusUpdates, ShipmentStatusUpdate, InsertShipmentStatusUpdate,
   activities, Activity, InsertActivity
 } from "@shared/schema";
-import { eq, and, desc, sql, like, gte, lte, or, ne } from "drizzle-orm";
+import { eq, and, desc, sql, like, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { generateTrackingNumber } from "../shared/utils";
 
 // User operations
@@ -335,10 +335,40 @@ export const storage = {
         whereClause || sql`1=1`
       ));
 
-    // Warehouse usage
-    const warehousesData = await db.query.warehouses.findMany({
-      orderBy: [warehouses.name]
-    });
+    // Warehouse usage - filter by associated warehouses if user is specified
+    let warehousesData;
+    
+    if (userId) {
+      // For regular users, only show warehouses related to their shipments
+      const userShipments = await db.query.shipments.findMany({
+        where: eq(shipments.userId, userId),
+        columns: {
+          originWarehouseId: true,
+          destinationWarehouseId: true
+        }
+      });
+      
+      // Extract unique warehouse IDs from user's shipments
+      const warehouseIds = new Set<number>();
+      userShipments.forEach(shipment => {
+        if (shipment.originWarehouseId) warehouseIds.add(shipment.originWarehouseId);
+        if (shipment.destinationWarehouseId) warehouseIds.add(shipment.destinationWarehouseId);
+      });
+      
+      if (warehouseIds.size > 0) {
+        warehousesData = await db.query.warehouses.findMany({
+          where: inArray(warehouses.id, Array.from(warehouseIds)),
+          orderBy: [warehouses.name]
+        });
+      } else {
+        warehousesData = [];
+      }
+    } else {
+      // For admins, show all warehouses
+      warehousesData = await db.query.warehouses.findMany({
+        orderBy: [warehouses.name]
+      });
+    }
     
     let totalCapacity = 0;
     let totalUsedSpace = 0;
@@ -352,14 +382,33 @@ export const storage = {
       ? Math.round((totalUsedSpace / totalCapacity) * 100) 
       : 0;
 
-    // Recent activities
-    const recentActivities = await db.query.activities.findMany({
+    // Recent activities - filter by user if specified
+    let activitiesQuery: any = {
       orderBy: [desc(activities.createdAt)],
       limit: 5,
       with: {
         user: true
       }
-    });
+    };
+    
+    if (userId) {
+      // For regular users, show activities related to their operations
+      // This includes activities they created and activities on their shipments
+      activitiesQuery.where = or(
+        eq(activities.userId, userId),
+        and(
+          eq(activities.entityType, 'shipment'),
+          inArray(
+            activities.entityId, 
+            db.select({ id: shipments.id })
+              .from(shipments)
+              .where(eq(shipments.userId, userId))
+          )
+        )
+      );
+    }
+    
+    const recentActivities = await db.query.activities.findMany(activitiesQuery);
 
     return {
       activeShipments: activeShipments[0]?.count || 0,
