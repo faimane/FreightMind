@@ -133,7 +133,7 @@ export const geocodingCacheService = {
           [query]
         );
         
-        if (result.rowCount > 0) {
+        if (result.rows && result.rows.length > 0) {
           return result.rows[0].result;
         }
         
@@ -189,7 +189,7 @@ export const geocodingCacheService = {
           `DELETE FROM geocode_cache WHERE expires_at <= NOW() RETURNING id`
         );
         
-        return result.rowCount;
+        return result.rows.length;
       } finally {
         client.release();
       }

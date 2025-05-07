@@ -267,7 +267,7 @@ export const routeCacheService = {
           `DELETE FROM route_segments WHERE expires_at <= NOW() RETURNING id`
         );
         
-        return result.rowCount;
+        return result.rows.length;
       } finally {
         client.release();
       }
