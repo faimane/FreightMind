@@ -1,13 +1,24 @@
-import sgMail from '@sendgrid/mail';
+import formData from 'form-data';
+import Mailgun from 'mailgun.js';
 
-// Initialize SendGrid with API key
-if (process.env.SENDGRID_API_KEY) {
-  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+const mailgun = new Mailgun(formData);
+
+// Initialize Mailgun with API key and domain
+const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
+const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN || 'sandbox.mailgun.org';
+
+let mg: ReturnType<typeof mailgun.client> | null = null;
+
+if (MAILGUN_API_KEY) {
+  mg = mailgun.client({
+    username: 'api',
+    key: MAILGUN_API_KEY,
+  });
 } else {
-  console.warn("SENDGRID_API_KEY is not set. Email functionality will not work.");
+  console.warn("MAILGUN_API_KEY is not set. Email functionality will not work.");
 }
 
-const FROM_EMAIL = process.env.EMAIL_FROM || 'noreply@logisticstracker.com';
+const FROM_EMAIL = process.env.EMAIL_FROM || `noreply@${MAILGUN_DOMAIN}`;
 const APP_NAME = 'LogisticsTracker';
 
 interface EmailOptions {
@@ -18,11 +29,11 @@ interface EmailOptions {
 }
 
 /**
- * Send an email using SendGrid
+ * Send an email using Mailgun
  */
 export async function sendEmail({ to, subject, text, html }: EmailOptions): Promise<boolean> {
-  if (!process.env.SENDGRID_API_KEY) {
-    console.error("Cannot send email: SENDGRID_API_KEY is not set");
+  if (!MAILGUN_API_KEY || !mg) {
+    console.error("Cannot send email: MAILGUN_API_KEY is not set");
     return false;
   }
 
@@ -35,7 +46,7 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
       html,
     };
 
-    await sgMail.send(msg);
+    await mg.messages.create(MAILGUN_DOMAIN, msg);
     return true;
   } catch (error) {
     console.error('Error sending email:', error);

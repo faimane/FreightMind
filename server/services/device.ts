@@ -1,4 +1,4 @@
-import { db } from '../../db';
+import { db } from '../../db/index';
 import { userDevices, insertUserDeviceSchema } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { Request } from 'express';
@@ -159,7 +159,7 @@ export async function verifyDevice(userId: number, deviceId: string): Promise<bo
     )
     .execute();
   
-  return result.rowCount > 0;
+  return !!result.rowCount;
 }
 
 // Get all devices for a user
@@ -182,5 +182,5 @@ export async function removeDevice(userId: number, deviceId: string): Promise<bo
     )
     .execute();
   
-  return result.rowCount > 0;
+  return !!result.rowCount;
 }
