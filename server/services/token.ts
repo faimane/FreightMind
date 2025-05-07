@@ -83,8 +83,11 @@ export async function verifyToken(
     .execute();
     
   // Check if token is expired
-  if (result.length > 0 && result[0].expires < now) {
-    return null;
+  if (result.length > 0) {
+    const expireDate = new Date(result[0].expires);
+    if (expireDate < now) {
+      return null;
+    }
   }
 
   if (!result || result.length === 0) {
