@@ -47,6 +47,10 @@ export default function Shipments() {
   // Fetch shipments with filters
   const { data, isLoading, isError } = useQuery({
     queryKey: [`/api/shipments?page=${page}&status=${status}&query=${search}`],
+    // Log the query key for debugging purposes
+    onSuccess: (data) => {
+      console.log("Shipments data fetched successfully", data);
+    },
   });
   
   const shipments = data?.shipments || [];
