@@ -348,7 +348,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toast({
           title: "Partial logout",
           description: "You've been logged out locally, but the server session may still be active.",
-          variant: "warning",
+          variant: "default",
         });
       }
       

@@ -1,21 +1,84 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
+// Standard responsive breakpoints
+const breakpoints = {
+  xs: 480,    // Extra small devices (phones)
+  sm: 640,    // Small devices (large phones, small tablets)
+  md: 768,    // Medium devices (tablets)
+  lg: 1024,   // Large devices (laptops/desktops)
+  xl: 1280,   // Extra large devices (large desktops)
+  xxl: 1536   // Ultra wide screens
+};
 
-export function useMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(
-    undefined,
-  );
+type Breakpoint = keyof typeof breakpoints;
+type DeviceSize = {
+  isMobile: boolean;          // xs to sm (< 768px)
+  isTablet: boolean;          // md to lg (768px - 1280px) 
+  isDesktop: boolean;         // xl and up (>= 1280px)
+  isTouch: boolean;           // xs to lg (< 1280px)
+  width: number | null;       // Current width
+  breakpoint: Breakpoint;     // Current breakpoint name
+  lessThan: (size: Breakpoint) => boolean;  // Helper for custom checks
+  greaterThan: (size: Breakpoint) => boolean;  // Helper for custom checks
+};
 
+/**
+ * Enhanced hook for responsive design that provides multiple breakpoints
+ * and helper methods for different device sizes
+ */
+export function useMobile(): DeviceSize {
+  const [width, setWidth] = React.useState<number | null>(null);
+  
   React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    // Initialize on mount
+    setWidth(window.innerWidth);
+    
+    // Update on resize
+    const handleResize = () => {
+      setWidth(window.innerWidth);
     };
-    mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener("change", onChange);
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  return !!isMobile;
+  
+  // Determine current breakpoint
+  const getCurrentBreakpoint = (): Breakpoint => {
+    if (!width) return 'md'; // Default fallback
+    
+    if (width < breakpoints.xs) return 'xs';
+    if (width < breakpoints.sm) return 'sm';
+    if (width < breakpoints.md) return 'md';
+    if (width < breakpoints.lg) return 'lg';
+    if (width < breakpoints.xl) return 'xl';
+    return 'xxl';
+  };
+  
+  const breakpoint = getCurrentBreakpoint();
+  
+  // Helper methods for common device types
+  const isMobile = width !== null && width < breakpoints.md;  
+  const isTablet = width !== null && width >= breakpoints.md && width < breakpoints.xl;
+  const isDesktop = width !== null && width >= breakpoints.xl;
+  const isTouch = width !== null && width < breakpoints.xl;
+  
+  // Helper methods for custom breakpoint checks
+  const lessThan = (size: Breakpoint): boolean => {
+    return width !== null && width < breakpoints[size];
+  };
+  
+  const greaterThan = (size: Breakpoint): boolean => {
+    return width !== null && width >= breakpoints[size];
+  };
+  
+  return {
+    isMobile,
+    isTablet,
+    isDesktop,
+    isTouch,
+    width,
+    breakpoint,
+    lessThan,
+    greaterThan
+  };
 }
