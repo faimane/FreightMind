@@ -186,6 +186,14 @@ export default function Sidebar() {
                 <span>AR Package Preview</span>
             </Link>
             
+            <Link href="/maps-example"
+              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
+                isActive("/maps-example") ? "active" : "text-gray-700"
+              }`}>
+                <MapIcon className="h-5 w-5" />
+                <span>Maps Example</span>
+            </Link>
+            
             {user?.role === "admin" && (
               <>
                 <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 mt-6">Management</p>
