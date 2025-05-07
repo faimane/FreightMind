@@ -252,10 +252,4 @@ export function SimpleMap({ shipments, className = "", title = "Shipment Map" }:
 
 // Define Google Maps types for TypeScript
 // @ts-ignore - Necessary to suppress TypeScript errors with Google Maps typings
-declare global {
-  interface Window {
-    // Using any type to avoid complex Google Maps typing
-    google: any;
-    initMap: () => void;
-  }
-}
+// Global types are defined in client/src/types/google-maps.d.ts
