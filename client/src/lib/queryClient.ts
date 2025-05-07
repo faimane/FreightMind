@@ -39,16 +39,37 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
+  options: { skipErrorHandling?: boolean } = {}
 ): Promise<Response> {
-  const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
-  });
+  try {
+    // Add cache-busting for GET requests to avoid stale data
+    const finalUrl = method === 'GET' && !url.includes('?_=') 
+      ? `${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}` 
+      : url;
+    
+    const res = await fetch(finalUrl, {
+      method,
+      headers: {
+        ...(data ? { "Content-Type": "application/json" } : {}),
+        // Add cache control headers for GET requests
+        ...(method === 'GET' ? {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache'
+        } : {})
+      },
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "include",
+    });
 
-  await throwIfResNotOk(res);
-  return res;
+    if (!options.skipErrorHandling) {
+      await throwIfResNotOk(res);
+    }
+    
+    return res;
+  } catch (error) {
+    console.error(`API request error (${method} ${url}):`, error);
+    throw error;
+  }
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
