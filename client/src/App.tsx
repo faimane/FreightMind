@@ -15,7 +15,6 @@ import Settings from "@/pages/settings";
 import DocumentScanner from "@/pages/document-scanner";
 import ShippingRecommendationsPage from "@/pages/shipping-recommendations";
 import DeviceManagement from "@/pages/device-management";
-import MapsExample from "@/pages/maps-example";
 import Login from "@/pages/login";
 import AuthPage from "@/pages/auth-page";
 import AppLayout from "@/components/layout/AppLayout";
@@ -43,7 +42,6 @@ const SettingsPage = withAppLayout(Settings);
 const DocumentScannerPage = withAppLayout(DocumentScanner);
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
-const MapsExamplePage = withAppLayout(MapsExample);
 const NotFoundPage = withAppLayout(NotFound);
 
 function Router() {
@@ -72,7 +70,6 @@ function Router() {
       <ProtectedRoute path="/document-scanner" component={DocumentScannerPage} />
       <ProtectedRoute path="/shipping-recommendations" component={ShippingRecommendationsPageWithLayout} />
       <ProtectedRoute path="/device-management" component={DeviceManagementPage} />
-      <ProtectedRoute path="/maps-example" component={MapsExamplePage} />
       <Route path="/login" component={AuthPage} /> {/* Legacy path for compatibility */}
       <Route component={NotFoundPage} />
     </Switch>
