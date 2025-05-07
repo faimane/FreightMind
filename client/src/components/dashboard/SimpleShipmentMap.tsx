@@ -4,6 +4,27 @@ import { Badge } from "@/components/ui/badge";
 import { getShipmentRoute } from "@/lib/mapUtils";
 import { Loader } from 'lucide-react';
 
+// Add type definitions for the Google Maps API
+declare global {
+  interface Window {
+    google: typeof google;
+    initMap: () => void;
+  }
+  
+  namespace google.maps.marker {
+    class AdvancedMarkerElement {
+      constructor(options: google.maps.marker.AdvancedMarkerElementOptions);
+    }
+    
+    interface AdvancedMarkerElementOptions {
+      position: google.maps.LatLngLiteral;
+      map?: google.maps.Map;
+      title?: string;
+      content?: Node;
+    }
+  }
+}
+
 interface Shipment {
   id: number;
   trackingNumber: string;
@@ -44,12 +65,51 @@ export default function SimpleShipmentMap({ shipments, className = "" }: SimpleS
         
         console.log("SimpleShipmentMap active shipment:", activeShipment);
         
-        // Ensure Google Maps API is loaded
-        if (!window.google || !window.google.maps) {
-          console.error("Google Maps API not loaded");
-          setMapError("Google Maps API not loaded");
+        // Fetch Google Maps API key first
+        const apiKeyResponse = await fetch('/api/maps/key');
+        if (!apiKeyResponse.ok) {
+          setMapError("Failed to fetch maps API key");
           setIsLoading(false);
           return;
+        }
+        
+        const { apiKey } = await apiKeyResponse.json();
+        if (!apiKey) {
+          setMapError("No API key available");
+          setIsLoading(false);
+          return;
+        }
+        
+        // Load Google Maps API if not already loaded
+        if (!window.google || !window.google.maps) {
+          try {
+            // Create a promise to load the Google Maps script
+            const loadGoogleMapsApi = new Promise<void>((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&callback=initMap`;
+              script.async = true;
+              script.defer = true;
+              
+              // Define the callback that Google Maps will call
+              window.initMap = () => {
+                resolve();
+              };
+              
+              script.onerror = () => {
+                reject(new Error('Failed to load Google Maps API'));
+              };
+              
+              document.head.appendChild(script);
+            });
+            
+            // Wait for the API to load
+            await loadGoogleMapsApi;
+          } catch (error) {
+            console.error("Error loading Google Maps API:", error);
+            setMapError("Failed to load Google Maps API");
+            setIsLoading(false);
+            return;
+          }
         }
         
         // Ensure map container is available
@@ -87,54 +147,114 @@ export default function SimpleShipmentMap({ shipments, className = "" }: SimpleS
         // Create bounds to fit both markers
         const bounds = new window.google.maps.LatLngBounds();
         
-        // Add origin marker
+        // Add origin marker using AdvancedMarkerElement if available
         try {
-          const originMarker = new window.google.maps.Marker({
-            position: { lat: route.origin.lat, lng: route.origin.lng },
-            map,
-            title: route.origin.name,
-            icon: {
-              path: window.google.maps.SymbolPath.CIRCLE,
-              fillColor: '#3b82f6', // Blue
-              fillOpacity: 1,
-              strokeColor: '#ffffff',
-              strokeWeight: 2,
-              scale: 8,
-            },
-            label: {
-              text: 'A',
-              color: 'white',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }
-          });
+          // Check if AdvancedMarkerElement is available
+          if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
+            // Create marker element
+            const markerDiv = document.createElement('div');
+            markerDiv.className = 'marker-container';
+            markerDiv.innerHTML = `
+              <div style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                background-color: #3b82f6;
+                color: white;
+                font-weight: bold;
+                border: 2px solid white;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+              ">A</div>
+            `;
+            
+            const originMarker = new window.google.maps.marker.AdvancedMarkerElement({
+              map,
+              position: { lat: route.origin.lat, lng: route.origin.lng },
+              title: route.origin.name,
+              content: markerDiv
+            });
+          } else {
+            // Fallback to standard Marker
+            const originMarker = new window.google.maps.Marker({
+              position: { lat: route.origin.lat, lng: route.origin.lng },
+              map,
+              title: route.origin.name,
+              icon: {
+                path: window.google.maps.SymbolPath.CIRCLE,
+                fillColor: '#3b82f6', // Blue
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 2,
+                scale: 8,
+              },
+              label: {
+                text: 'A',
+                color: 'white',
+                fontSize: '12px',
+                fontWeight: 'bold'
+              }
+            });
+          }
           
           bounds.extend({ lat: route.origin.lat, lng: route.origin.lng });
         } catch (err) {
           console.warn("Error creating origin marker:", err);
         }
         
-        // Add destination marker
+        // Add destination marker using AdvancedMarkerElement if available
         try {
-          const destinationMarker = new window.google.maps.Marker({
-            position: { lat: route.destination.lat, lng: route.destination.lng },
-            map,
-            title: route.destination.name,
-            icon: {
-              path: window.google.maps.SymbolPath.CIRCLE,
-              fillColor: '#10b981', // Green
-              fillOpacity: 1,
-              strokeColor: '#ffffff', 
-              strokeWeight: 2,
-              scale: 8,
-            },
-            label: {
-              text: 'B',
-              color: 'white',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }
-          });
+          // Check if AdvancedMarkerElement is available
+          if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
+            // Create marker element
+            const markerDiv = document.createElement('div');
+            markerDiv.className = 'marker-container';
+            markerDiv.innerHTML = `
+              <div style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                background-color: #10b981;
+                color: white;
+                font-weight: bold;
+                border: 2px solid white;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+              ">B</div>
+            `;
+            
+            const destinationMarker = new window.google.maps.marker.AdvancedMarkerElement({
+              map,
+              position: { lat: route.destination.lat, lng: route.destination.lng },
+              title: route.destination.name,
+              content: markerDiv
+            });
+          } else {
+            // Fallback to standard Marker
+            const destinationMarker = new window.google.maps.Marker({
+              position: { lat: route.destination.lat, lng: route.destination.lng },
+              map,
+              title: route.destination.name,
+              icon: {
+                path: window.google.maps.SymbolPath.CIRCLE,
+                fillColor: '#10b981', // Green
+                fillOpacity: 1,
+                strokeColor: '#ffffff', 
+                strokeWeight: 2,
+                scale: 8,
+              },
+              label: {
+                text: 'B',
+                color: 'white',
+                fontSize: '12px',
+                fontWeight: 'bold'
+              }
+            });
+          }
           
           bounds.extend({ lat: route.destination.lat, lng: route.destination.lng });
         } catch (err) {
