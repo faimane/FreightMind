@@ -44,6 +44,7 @@ interface ShipmentDetail {
   user?: {
     id: number;
     username: string;
+    email?: string;
     fullName?: string;
   };
 }
@@ -295,7 +296,7 @@ export default function ShipmentDetails() {
                 onSuccess={handleEditSuccess} 
                 initialData={getInitialFormData()} 
                 isEdit={true}
-                shipmentId={parseInt(id)}
+                shipmentId={id ? parseInt(id) : 0}
               />
             </DialogContent>
           </Dialog>
@@ -616,7 +617,7 @@ export default function ShipmentDetails() {
                 </TabsContent>
                 
                 <TabsContent value="analysis">
-                  <ShipmentAnalysis shipmentId={parseInt(id as string)} />
+                  <ShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
                 </TabsContent>
               </CardContent>
             </Tabs>
