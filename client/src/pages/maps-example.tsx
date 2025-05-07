@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../lib/auth';
 import ReactGoogleMap from '../components/ui/react-google-map';
+import SimpleGoogleMap from '../components/ui/simple-google-map';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import GoogleMaps from '../components/ui/google-maps';
 
@@ -79,12 +80,12 @@ export default function MapsExample() {
         </Card>
       </div>
       
-      <div className="mt-8">
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
             <CardTitle>Simple Map Example</CardTitle>
             <CardDescription>
-              Basic map with just a center marker
+              Basic map with just a center marker using ReactGoogleMap
             </CardDescription>
           </CardHeader>
           <CardContent className="h-[400px]">
@@ -95,6 +96,24 @@ export default function MapsExample() {
               }]}
               center={{ lat: 39.8283, lng: -98.5795 }}
               zoom={4}
+            />
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Simple Google Map Component</CardTitle>
+            <CardDescription>
+              Example from your code snippet with minimal wrapper
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="h-[400px]">
+            <SimpleGoogleMap 
+              center={{ lat: -3.745, lng: -38.523 }}
+              zoom={10}
+              markers={[
+                { position: { lat: -3.745, lng: -38.523 }, title: 'Fortaleza, Brazil' }
+              ]}
             />
           </CardContent>
         </Card>
