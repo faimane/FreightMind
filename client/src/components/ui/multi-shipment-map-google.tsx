@@ -50,6 +50,18 @@ const defaultOptions = {
   mapTypeControl: false,
   streetViewControl: false,
   fullscreenControl: true,
+  styles: [
+    {
+      featureType: "poi",
+      elementType: "labels",
+      stylers: [{ visibility: "off" }],
+    },
+    {
+      featureType: "transit",
+      elementType: "labels",
+      stylers: [{ visibility: "off" }],
+    },
+  ],
 };
 
 // Default container style
@@ -83,6 +95,12 @@ export default function MultiShipmentMapGoogle({
   // Map center
   const [center, setCenter] = useState({ lat: 40.7128, lng: -74.006 }); // Default to NYC
 
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<any[]>([]); // Using any[] to accommodate both Marker and AdvancedMarkerElement
+  const polylineRef = useRef<google.maps.Polyline | null>(null);
+  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
+  const animationIntervalRef = useRef<number | null>(null);
+
   // Fetch Google Maps API key
   useEffect(() => {
     async function fetchApiKey() {
@@ -107,6 +125,165 @@ export default function MultiShipmentMapGoogle({
     }
 
     fetchApiKey();
+  }, []);
+
+  // Helper function to add markers to the map
+  const addMapMarkers = useCallback((map: google.maps.Map, origin: {lat: number, lng: number}, destination: {lat: number, lng: number}) => {
+    // Origin marker with custom styling
+    const originMarker = new google.maps.Marker({
+      position: origin,
+      map,
+      label: { 
+        text: "A", 
+        color: "#ffffff",
+        fontWeight: "bold"
+      },
+      animation: google.maps.Animation.DROP,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        fillColor: "#3b82f6",
+        fillOpacity: 1,
+        strokeWeight: 2,
+        strokeColor: "#1d4ed8",
+        scale: 10
+      },
+      title: "Origin"
+    });
+    
+    // Destination marker with custom styling
+    const destinationMarker = new google.maps.Marker({
+      position: destination,
+      map,
+      label: { 
+        text: "B", 
+        color: "#ffffff",
+        fontWeight: "bold"
+      },
+      animation: google.maps.Animation.DROP,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        fillColor: "#10b981",
+        fillOpacity: 1,
+        strokeWeight: 2,
+        strokeColor: "#047857",
+        scale: 10
+      },
+      title: "Destination"
+    });
+    
+    // Store references for later cleanup
+    markersRef.current.push(originMarker);
+    markersRef.current.push(destinationMarker);
+    
+    // Add info windows for markers
+    const originInfo = new google.maps.InfoWindow({
+      content: `<div class="marker-info"><strong>Origin:</strong> ${shipments[selectedShipmentIndex]?.origin || "Unknown"}</div>`
+    });
+    
+    const destinationInfo = new google.maps.InfoWindow({
+      content: `<div class="marker-info"><strong>Destination:</strong> ${shipments[selectedShipmentIndex]?.destination || "Unknown"}</div>`
+    });
+    
+    // Add click event listeners to show info windows
+    originMarker.addListener("click", () => {
+      originInfo.open(map, originMarker);
+    });
+    
+    destinationMarker.addListener("click", () => {
+      destinationInfo.open(map, destinationMarker);
+    });
+  }, [shipments, selectedShipmentIndex]);
+
+  // Helper function to create a fallback route
+  const createFallbackRoute = useCallback((map: google.maps.Map, origin: {lat: number, lng: number}, destination: {lat: number, lng: number}) => {
+    console.info("Creating improved fallback route visualization with straight line");
+    
+    try {
+      // If there's an existing polyline, remove it
+      if (polylineRef.current) {
+        polylineRef.current.setMap(null);
+      }
+      
+      // If there's an existing animation interval, clear it
+      if (animationIntervalRef.current) {
+        window.clearInterval(animationIntervalRef.current);
+        animationIntervalRef.current = null;
+      }
+      
+      // Calculate distance using the Haversine formula for accuracy
+      const R = 6371; // Earth's radius in km
+      const dLat = (destination.lat - origin.lat) * Math.PI / 180;
+      const dLon = (destination.lng - origin.lng) * Math.PI / 180;
+      const a = 
+        Math.sin(dLat/2) * Math.sin(dLat/2) +
+        Math.cos(origin.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
+        Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const distance = R * c; // Distance in km
+      
+      // Create a more visually appealing polyline with animations
+      polylineRef.current = new google.maps.Polyline({
+        path: [
+          new google.maps.LatLng(origin),
+          new google.maps.LatLng(destination)
+        ],
+        geodesic: true, // Follow the curvature of the earth
+        strokeColor: '#3b82f6', // Blue color
+        strokeOpacity: 0.8,
+        strokeWeight: 4,
+        icons: [{
+          icon: {
+            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+            scale: 3,
+            strokeColor: '#1d4ed8'
+          },
+          offset: '0',
+          repeat: '80px'
+        }],
+        map: map
+      });
+      
+      // Animate the polyline symbols
+      if (polylineRef.current) {
+        let count = 0;
+        animationIntervalRef.current = window.setInterval(() => {
+          if (polylineRef.current) {
+            const icons = polylineRef.current.get('icons');
+            if (icons && icons.length > 0) {
+              icons[0].offset = (count / 2) + '%';
+              polylineRef.current.set('icons', icons);
+              count = (count + 1) % 200;
+            }
+          }
+        }, 50);
+        
+        // Create bounds for the route
+        const bounds = new google.maps.LatLngBounds();
+        bounds.extend(new google.maps.LatLng(origin));
+        bounds.extend(new google.maps.LatLng(destination));
+        
+        // Add some padding to the bounds
+        map.fitBounds(bounds, {
+          top: 50,
+          right: 50,
+          bottom: 50,
+          left: 50
+        });
+      }
+      
+      // Clear any existing directions
+      setDirections(null);
+      
+      // Create a more informative warning message with distance estimate
+      const travelTimeEstimate = Math.round(distance * 60 / 60); // rough estimate in minutes
+      setDirectionsError(
+        `Showing approximate direct route (${Math.round(distance)} km, ~${travelTimeEstimate} mins). ` +
+        `Actual road routes may vary significantly.`
+      );
+    } catch (error) {
+      console.error("Error creating fallback route:", error);
+      setDirectionsError("Unable to create route visualization");
+    }
   }, []);
 
   // Geocode all shipment addresses when API key is available
@@ -221,9 +398,9 @@ export default function MultiShipmentMapGoogle({
     destination: {lat: number, lng: number},
     shipment?: any // Optional shipment object containing route data
   ) => {
-    if (!origin || !destination) {
-      console.warn("Cannot request directions: missing origin or destination coordinates");
-      setDirectionsError("Cannot calculate route: missing origin or destination coordinates.");
+    if (!origin || !destination || !mapRef.current) {
+      console.warn("Cannot request directions: missing origin, destination, or map");
+      setDirectionsError("Cannot calculate route: missing required data.");
       return;
     }
     
@@ -231,7 +408,6 @@ export default function MultiShipmentMapGoogle({
       setDirectionsError(null);
       
       // First try to use stored polyline data if available from the database
-      // This helps when Google API is unavailable or has issues
       if (shipment?.mapRoute?.polyline) {
         try {
           console.log("Using stored polyline data from database");
@@ -317,17 +493,23 @@ export default function MultiShipmentMapGoogle({
             switch (status) {
               case google.maps.DirectionsStatus.ZERO_RESULTS:
                 errorMessage = "No driving route exists between these locations";
-                createFallbackRoute();
+                if (mapRef.current) {
+                  createFallbackRoute(mapRef.current, origin, destination);
+                }
                 break;
               
               case google.maps.DirectionsStatus.NOT_FOUND:
                 errorMessage = "One or both locations couldn't be found";
-                createFallbackRoute();
+                if (mapRef.current) {
+                  createFallbackRoute(mapRef.current, origin, destination);
+                }
                 break;
                 
               case google.maps.DirectionsStatus.UNKNOWN_ERROR:
                 errorMessage = "Route service encountered an unknown error";
-                createFallbackRoute();
+                if (mapRef.current) {
+                  createFallbackRoute(mapRef.current, origin, destination);
+                }
                 break;
                 
               case google.maps.DirectionsStatus.MAX_WAYPOINTS_EXCEEDED:
@@ -358,66 +540,13 @@ export default function MultiShipmentMapGoogle({
             
             console.warn(`Directions request status: ${status} - ${errorMessage}`);
           }
-          
-          // Helper function to create a fallback route with a straight line
-          function createFallbackRoute() {
-            console.info("Creating fallback route visualization with straight line");
-            
-            try {
-              // Calculate distance using the Haversine formula
-              const R = 6371; // Earth's radius in km
-              const dLat = (destination.lat - origin.lat) * Math.PI / 180;
-              const dLon = (destination.lng - origin.lng) * Math.PI / 180;
-              const a = 
-                Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(origin.lat * Math.PI / 180) * Math.cos(destination.lat * Math.PI / 180) * 
-                Math.sin(dLon/2) * Math.sin(dLon/2);
-              const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-              const distance = R * c; // Distance in km
-              
-              // Create a Polyline for the direct route
-              const polyline = new google.maps.Polyline({
-                path: [
-                  new google.maps.LatLng(origin),
-                  new google.maps.LatLng(destination)
-                ],
-                geodesic: true,
-                strokeColor: '#4285F4',
-                strokeOpacity: 0.8,
-                strokeWeight: 3
-              });
-              
-              if (mapRef.current) {
-                polyline.setMap(mapRef.current);
-              }
-              
-              // Create bounds for the route
-              const bounds = new google.maps.LatLngBounds();
-              bounds.extend(new google.maps.LatLng(origin));
-              bounds.extend(new google.maps.LatLng(destination));
-              
-              // Set the map bounds to fit the route
-              if (mapRef.current) {
-                mapRef.current.fitBounds(bounds);
-              }
-              
-              // Clear any existing directions
-              setDirections(null);
-              
-              // Show a warning message
-              setDirectionsError("Showing an approximate direct route (not following roads)");
-            } catch (error) {
-              console.error("Error creating fallback route:", error);
-              setDirectionsError("Unable to create route visualization");
-            }
-          }
         }
       );
     } catch (error) {
       console.error("Error requesting directions:", error);
       setDirectionsError("An unexpected error occurred while calculating the route.");
     }
-  }, []);
+  }, [createFallbackRoute]);
   
   // Handle shipment selection change
   const handleShipmentChange = (value: string) => {
@@ -504,10 +633,6 @@ export default function MultiShipmentMapGoogle({
   
   // Create a simpler isLoaded equivalent
   const isLoaded = apiKey && mapLibraryLoaded;
-
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
   
   // Initialize map
   const onMapLoad = (map: google.maps.Map) => {
@@ -532,6 +657,17 @@ export default function MultiShipmentMapGoogle({
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = [];
     
+    // Clear any existing polyline if it exists
+    if (polylineRef.current) {
+      polylineRef.current.setMap(null);
+    }
+    
+    // Clear animation interval if it exists
+    if (animationIntervalRef.current) {
+      window.clearInterval(animationIntervalRef.current);
+      animationIntervalRef.current = null;
+    }
+    
     try {
       // Update map center
       map.setCenter(center);
@@ -540,21 +676,8 @@ export default function MultiShipmentMapGoogle({
       if (shipmentCoords[selectedShipmentIndex]) {
         const { origin, destination } = shipmentCoords[selectedShipmentIndex];
         
-        // Origin marker
-        const originMarker = new google.maps.Marker({
-          position: origin,
-          map,
-          label: { text: "A", color: "white" }
-        });
-        markersRef.current.push(originMarker);
-        
-        // Destination marker
-        const destinationMarker = new google.maps.Marker({
-          position: destination,
-          map,
-          label: { text: "B", color: "white" }
-        });
-        markersRef.current.push(destinationMarker);
+        // Add origin and destination markers using standard markers
+        addMapMarkers(map, origin, destination);
       }
       
       // Update directions if available
@@ -574,35 +697,34 @@ export default function MultiShipmentMapGoogle({
           directionsRendererRef.current = new google.maps.DirectionsRenderer({
             directions: directions,
             suppressMarkers: true, // We're using our own markers
+            polylineOptions: {
+              strokeColor: '#3b82f6',
+              strokeOpacity: 0.8,
+              strokeWeight: 4
+            },
             map
           });
         } else {
           // If we don't have a valid polyline, create a simple polyline between origin and destination
-          directionsRendererRef.current = new google.maps.DirectionsRenderer({
-            directions: directions,
-            suppressMarkers: true,
-            polylineOptions: {
-              strokeColor: '#4285F4',
-              strokeOpacity: 0.8,
-              strokeWeight: 4,
-              icons: [{
-                icon: {
-                  path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-                  scale: 3,
-                  strokeColor: '#4285F4'
-                },
-                offset: '50%',
-                repeat: '100px'
-              }]
-            },
-            map
-          });
+          if (shipmentCoords[selectedShipmentIndex]) {
+            const { origin, destination } = shipmentCoords[selectedShipmentIndex];
+            createFallbackRoute(map, origin, destination);
+          }
         }
       }
     } catch (error) {
       console.error("Error updating map:", error);
     }
-  }, [directions, selectedShipmentIndex, center, shipmentCoords, isLoaded]);
+  }, [directions, selectedShipmentIndex, center, shipmentCoords, isLoaded, addMapMarkers, createFallbackRoute]);
+  
+  // Clean up animation interval on unmount
+  useEffect(() => {
+    return () => {
+      if (animationIntervalRef.current) {
+        window.clearInterval(animationIntervalRef.current);
+      }
+    };
+  }, []);
   
   if (!apiKey) {
     return (
@@ -706,9 +828,9 @@ export default function MultiShipmentMapGoogle({
         )}
         
         {directionsError && (
-          <Alert variant="warning" className="mt-4 mx-2 mb-2">
-            <AlertTitle>Route Information</AlertTitle>
-            <AlertDescription>{directionsError}</AlertDescription>
+          <Alert className="mt-4 mx-2 mb-2 bg-amber-50 border-amber-200">
+            <AlertTitle className="text-amber-800">Route Information</AlertTitle>
+            <AlertDescription className="text-amber-700">{directionsError}</AlertDescription>
           </Alert>
         )}
       </CardContent>
