@@ -9,6 +9,24 @@ import { Loader2, AlertCircle, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 
+// Define proper types for DirectionsResult to avoid TypeScript errors with overview_polyline.points
+declare global {
+  namespace google.maps {
+    interface DirectionsResult {
+      routes: Array<{
+        overview_polyline: {
+          points: string;
+        };
+        bounds: LatLngBounds;
+        legs: Array<DirectionsLeg>;
+        waypoint_order: Array<number>;
+        warnings: Array<string>;
+      }>;
+      request: any;
+    }
+  }
+}
+
 interface ShipmentForMap {
   trackingNumber: string;
   origin: string;
@@ -516,10 +534,7 @@ export default function MultiShipmentMapGoogle({
         }
         
         // Check if we have a valid polyline in the directions result
-        const hasValidPolyline = 
-          directions?.routes && 
-          directions.routes[0]?.overview_polyline?.points && 
-          directions.routes[0].overview_polyline.points.length > 0;
+        const hasValidPolyline = !!directions?.routes?.[0]?.overview_polyline?.points;
         
         // If we have a valid polyline, use DirectionsRenderer
         if (hasValidPolyline) {
@@ -682,10 +697,7 @@ export default function MultiShipmentMapGoogle({
                 // Add directions if available
                 if (directions) {
                   // Check if we have a valid polyline in the directions result
-                  const hasValidPolyline = 
-                    directions?.routes && 
-                    directions.routes[0]?.overview_polyline?.points && 
-                    directions.routes[0].overview_polyline.points.length > 0;
+                  const hasValidPolyline = !!directions?.routes?.[0]?.overview_polyline?.points;
                   
                   // If we have a valid polyline, use standard DirectionsRenderer
                   if (hasValidPolyline) {
