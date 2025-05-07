@@ -224,7 +224,10 @@ export const storage = {
         },
         statusUpdates: {
           orderBy: [desc(shipmentStatusUpdates.createdAt)]
-        }
+        },
+        originLocation: true,
+        destinationLocation: true,
+        mapRoute: true
       }
     });
   },

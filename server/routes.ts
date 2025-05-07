@@ -1206,7 +1206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Map and geocoding routes
-  app.get("/api/locations", isAuthenticated, async (req, res) => {
+  app.get("/api/locations", async (req, res) => {
     try {
       const { query } = req.query;
       
