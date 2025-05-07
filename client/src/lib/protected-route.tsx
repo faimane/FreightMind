@@ -32,30 +32,65 @@ export function ProtectedRoute({
 
     // Redirect to auth page if not authenticated
     if (!isAuthenticated) {
-      // Only save and redirect if the session check is complete (not still loading)
-      if (!isLoading) {
-        // To avoid redirect loops, add a timestamp to know if we've just logged in
-        const lastLoginTime = parseInt(localStorage.getItem("lastLoginTime") || "0", 10);
-        const currentTime = Date.now();
-        
-        // If we just logged in (within the last 3 seconds), don't redirect again
-        if (currentTime - lastLoginTime > 3000) {
-          // Save the current path for redirection after login
-          localStorage.setItem("redirectAfterLogin", path);
-          console.log(`Not authenticated, redirecting to login. Will redirect back to: ${path}`);
-          return <Redirect to="/login" />;
-        } else {
-          console.log("Recently logged in, not redirecting to prevent loop");
-          // Continue showing loading state briefly to break the redirect loop
-          return (
-            <div className="flex items-center justify-center min-h-screen">
-              <div className="text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
-                <p className="text-muted-foreground">Loading dashboard...</p>
-              </div>
+      // Track authentication attempts to prevent redirect loops
+      const redirectAttempts = parseInt(localStorage.getItem("authRedirectAttempts") || "0", 10);
+      const lastRedirectTime = parseInt(localStorage.getItem("lastAuthRedirectTime") || "0", 10);
+      const currentTime = Date.now();
+      
+      // If we've had too many redirects in a short time window, show an error instead of redirecting again
+      if (redirectAttempts > 5 && currentTime - lastRedirectTime < 10000) {
+        console.error("Too many redirect attempts detected, breaking the loop");
+        return (
+          <div className="flex flex-col items-center justify-center min-h-screen p-4">
+            <div className="max-w-md text-center">
+              <h1 className="text-2xl font-bold text-destructive mb-2">Authentication Error</h1>
+              <p className="text-muted-foreground mb-4">
+                There seems to be an issue with the authentication system. Please try:
+              </p>
+              <ul className="text-left mb-4 space-y-2">
+                <li>• Clearing your browser cookies</li>
+                <li>• Refreshing the page</li>
+                <li>• Trying a different browser</li>
+              </ul>
+              <Button 
+                onClick={() => {
+                  localStorage.removeItem("authRedirectAttempts");
+                  localStorage.removeItem("lastAuthRedirectTime");
+                  window.location.href = "/login";
+                }}
+                variant="outline"
+              >
+                Try Again
+              </Button>
             </div>
-          );
-        }
+          </div>
+        );
+      }
+      
+      // To avoid redirect loops, add a timestamp to know if we've just logged in
+      const lastLoginTime = parseInt(localStorage.getItem("lastLoginTime") || "0", 10);
+      
+      // If we just logged in (within the last 5 seconds), don't redirect again
+      if (currentTime - lastLoginTime > 5000) {
+        // Update redirect attempt counter
+        localStorage.setItem("authRedirectAttempts", (redirectAttempts + 1).toString());
+        localStorage.setItem("lastAuthRedirectTime", currentTime.toString());
+        
+        // Save the current path for redirection after login
+        localStorage.setItem("redirectAfterLogin", path);
+        console.log(`Not authenticated, redirecting to login. Will redirect back to: ${path}`);
+        return <Redirect to="/login" />;
+      } else {
+        console.log("Recently logged in, not redirecting to prevent loop");
+        // Continue showing loading state briefly to break the redirect loop
+        return (
+          <div className="flex items-center justify-center min-h-screen">
+            <div className="text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+              <p className="text-muted-foreground">Loading dashboard...</p>
+            </div>
+          </div>
+        );
       }
     }
 
