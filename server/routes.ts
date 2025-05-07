@@ -64,6 +64,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize error monitoring
   initializeServerMonitoring();
   
+  // Create HTTP server early
+  const httpServer = createServer(app);
+  
   // Set trust proxy to ensure cookies work properly behind Replit's proxy
   app.set('trust proxy', 1);
   
@@ -1638,14 +1641,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create the HTTP server
-  const httpServer = createServer(app);
-  
   // Apply Sentry error handler at the end
   app.use(sentryErrorHandler);
   
   // Initialize WebSocket server
   wsService.initialize(httpServer);
+  
+  console.log("[websocket] WebSocket server initialized");
   
   return httpServer;
 }

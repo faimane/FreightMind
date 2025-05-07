@@ -26,66 +26,76 @@ export function useWebSocket(): WebSocketHookResult {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
     
-    console.log("Connecting to WebSocket server...");
-    socketRef.current = new WebSocket(wsUrl);
+    console.log("Connecting to WebSocket server at " + wsUrl);
     
-    socketRef.current.onopen = () => {
-      console.log("WebSocket connection established");
-      setIsConnected(true);
+    try {
+      socketRef.current = new WebSocket(wsUrl);
       
-      // Authenticate the connection if user is logged in
-      if (user) {
-        sendAuthMessage();
-      }
-    };
-    
-    socketRef.current.onclose = () => {
-      console.log("WebSocket connection closed");
-      setIsConnected(false);
-      
-      // Try to reconnect after a delay
-      setTimeout(() => {
-        if (socketRef.current?.readyState === WebSocket.CLOSED) {
-          console.log("Attempting to reconnect...");
-          // The useEffect will run again, creating a new connection
+      socketRef.current.onopen = () => {
+        console.log("WebSocket connection established");
+        setIsConnected(true);
+        
+        // Authenticate the connection if user is logged in
+        if (user) {
+          sendAuthMessage();
         }
-      }, 5000);
-    };
-    
-    socketRef.current.onerror = (error) => {
-      console.error("WebSocket error:", error);
+      };
+      
+      socketRef.current.onclose = () => {
+        console.log("WebSocket connection closed");
+        setIsConnected(false);
+        
+        // Try to reconnect after a delay
+        setTimeout(() => {
+          if (socketRef.current?.readyState === WebSocket.CLOSED) {
+            console.log("Attempting to reconnect...");
+            // The useEffect will run again, creating a new connection
+          }
+        }, 5000);
+      };
+      
+      socketRef.current.onerror = (error) => {
+        console.error("WebSocket error:", error);
+        toast({
+          title: "Connection Error",
+          description: "Unable to connect to real-time updates server. Please refresh the page.",
+          variant: "destructive"
+        });
+      };
+      
+      socketRef.current.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          console.log("Received WebSocket message:", data);
+          
+          // Set last message received
+          setLastMessage(data);
+          
+          // Call appropriate message handlers
+          if (data.type && messageHandlers.current.has(data.type)) {
+            messageHandlers.current.get(data.type)?.forEach(handler => {
+              handler(data);
+            });
+          }
+          
+          // Handle system messages
+          if (data.type === "connection") {
+            if (user) {
+              sendAuthMessage();
+            }
+          }
+        } catch (error) {
+          console.error("Error parsing WebSocket message:", error);
+        }
+      };
+    } catch (error) {
+      console.error("Error creating WebSocket connection:", error);
       toast({
         title: "Connection Error",
         description: "Unable to connect to real-time updates server. Please refresh the page.",
         variant: "destructive"
       });
-    };
-    
-    socketRef.current.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        console.log("Received WebSocket message:", data);
-        
-        // Set last message received
-        setLastMessage(data);
-        
-        // Call appropriate message handlers
-        if (data.type && messageHandlers.current.has(data.type)) {
-          messageHandlers.current.get(data.type)?.forEach(handler => {
-            handler(data);
-          });
-        }
-        
-        // Handle system messages
-        if (data.type === "connection") {
-          if (user) {
-            sendAuthMessage();
-          }
-        }
-      } catch (error) {
-        console.error("Error parsing WebSocket message:", error);
-      }
-    };
+    }
     
     // Cleanup on unmount
     return () => {
