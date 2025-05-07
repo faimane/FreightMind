@@ -6,7 +6,8 @@ import {
   shipments, Shipment, InsertShipment,
   shipmentItems, ShipmentItem, InsertShipmentItem,
   shipmentStatusUpdates, ShipmentStatusUpdate, InsertShipmentStatusUpdate,
-  activities, Activity, InsertActivity
+  activities, Activity, InsertActivity,
+  locations, mapRoutes
 } from "@shared/schema";
 import { eq, and, desc, sql, like, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { generateTrackingNumber } from "../shared/utils";
