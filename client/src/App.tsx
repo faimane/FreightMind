@@ -4,21 +4,36 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/lib/auth";
 import { ProtectedRoute } from "@/lib/protected-route";
-import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import Shipments from "@/pages/shipments";
-import ShipmentDetails from "@/pages/shipment-details";
-import Warehouse from "@/pages/warehouse";
-import Inventory from "@/pages/inventory";
-import Analytics from "@/pages/analytics";
-import Settings from "@/pages/settings";
-import DocumentScanner from "@/pages/document-scanner";
-import ShippingRecommendationsPage from "@/pages/shipping-recommendations";
-import DeviceManagement from "@/pages/device-management";
-import Login from "@/pages/login";
+import { lazy, Suspense } from "react";
+import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
+
+// Eagerly loaded core components
+import NotFound from "@/pages/not-found";
+import Dashboard from "@/pages/dashboard";
+import Shipments from "@/pages/shipments";
+
+// Lazy load heavy or less frequently accessed components
+const ShipmentDetails = lazy(() => import("@/pages/shipment-details"));
+const Warehouse = lazy(() => import("@/pages/warehouse"));
+const Inventory = lazy(() => import("@/pages/inventory"));
+const Analytics = lazy(() => import("@/pages/analytics"));
+const Settings = lazy(() => import("@/pages/settings"));
+const DocumentScanner = lazy(() => import("@/pages/document-scanner"));
+const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
+const DeviceManagement = lazy(() => import("@/pages/device-management"));
+
+// Loading fallback component
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-screen p-4">
+    <div className="text-center">
+      <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+      <p className="text-muted-foreground text-lg">Loading component...</p>
+    </div>
+  </div>
+);
 
 // HOC to wrap a component with the AppLayout
 function withAppLayout(Component: React.ComponentType<any>) {
@@ -44,6 +59,15 @@ const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendati
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 const NotFoundPage = withAppLayout(NotFound);
 
+// Wrapper component to apply Suspense to lazy-loaded components
+function SuspenseWrapper({ component: Component }: { component: React.ComponentType<any> }) {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <Component />
+    </Suspense>
+  );
+}
+
 function Router() {
   const [location] = useLocation();
   
@@ -56,20 +80,48 @@ function Router() {
     );
   }
 
-  // Protected routes
+  // Protected routes - eagerly loaded components don't need Suspense
   return (
     <Switch>
       <ProtectedRoute path="/" component={DashboardPage} />
       <ProtectedRoute path="/dashboard" component={DashboardPage} />
       <ProtectedRoute path="/shipments" component={ShipmentsPage} />
-      <ProtectedRoute path="/shipments/:id" component={ShipmentDetailsPage} />
-      <ProtectedRoute path="/warehouse" component={WarehousePage} roles={["admin", "warehouse_staff"]} />
-      <ProtectedRoute path="/inventory" component={InventoryPage} />
-      <ProtectedRoute path="/analytics" component={AnalyticsPage} roles={["admin"]} />
-      <ProtectedRoute path="/settings" component={SettingsPage} />
-      <ProtectedRoute path="/document-scanner" component={DocumentScannerPage} />
-      <ProtectedRoute path="/shipping-recommendations" component={ShippingRecommendationsPageWithLayout} />
-      <ProtectedRoute path="/device-management" component={DeviceManagementPage} />
+      
+      {/* Wrap lazy-loaded components with Suspense */}
+      <ProtectedRoute 
+        path="/shipments/:id" 
+        component={() => <SuspenseWrapper component={ShipmentDetailsPage} />} 
+      />
+      <ProtectedRoute 
+        path="/warehouse" 
+        component={() => <SuspenseWrapper component={WarehousePage} />} 
+        roles={["admin", "warehouse_staff"]} 
+      />
+      <ProtectedRoute 
+        path="/inventory" 
+        component={() => <SuspenseWrapper component={InventoryPage} />} 
+      />
+      <ProtectedRoute 
+        path="/analytics" 
+        component={() => <SuspenseWrapper component={AnalyticsPage} />} 
+        roles={["admin"]} 
+      />
+      <ProtectedRoute 
+        path="/settings" 
+        component={() => <SuspenseWrapper component={SettingsPage} />} 
+      />
+      <ProtectedRoute 
+        path="/document-scanner" 
+        component={() => <SuspenseWrapper component={DocumentScannerPage} />} 
+      />
+      <ProtectedRoute 
+        path="/shipping-recommendations" 
+        component={() => <SuspenseWrapper component={ShippingRecommendationsPageWithLayout} />} 
+      />
+      <ProtectedRoute 
+        path="/device-management" 
+        component={() => <SuspenseWrapper component={DeviceManagementPage} />} 
+      />
       <Route path="/login" component={AuthPage} /> {/* Legacy path for compatibility */}
       <Route component={NotFoundPage} />
     </Switch>
