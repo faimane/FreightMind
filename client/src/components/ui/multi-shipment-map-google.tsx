@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { GoogleMap, useJsApiLoader, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
+import { GoogleMap, Marker, DirectionsRenderer } from "@react-google-maps/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -310,17 +310,62 @@ export default function MultiShipmentMapGoogle({
     }
   };
 
-  // We'll only load the map if we have a valid API key
-  const mapsApiKey = apiKey || '';
+  // We need to ensure we only initialize the loader with the same options across the application
+  const [mapLibraryLoaded, setMapLibraryLoaded] = useState(false);
   
-  // Only initialize once with the same API key
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: mapsApiKey,
-  });
+  // Instead of using the hook directly, we'll check if Google Maps API is globally available
+  useEffect(() => {
+    if (!apiKey) return;
+    
+    // If window.google is defined, Maps API is already loaded
+    if (window.google && window.google.maps) {
+      setMapLibraryLoaded(true);
+      return;
+    }
+    
+    // Otherwise, we need to check if we're in the process of loading
+    const loaderScript = document.getElementById('google-map-script');
+    if (loaderScript) {
+      // A script is already loading, wait for it to complete
+      const checkIfLoaded = setInterval(() => {
+        if (window.google && window.google.maps) {
+          setMapLibraryLoaded(true);
+          clearInterval(checkIfLoaded);
+        }
+      }, 100);
+      
+      return () => clearInterval(checkIfLoaded);
+    }
+    
+    // No script is loading, so we need to load it
+    const script = document.createElement('script');
+    script.id = 'google-map-script';
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&v=weekly`;
+    script.async = true;
+    script.onload = () => {
+      setMapLibraryLoaded(true);
+    };
+    script.onerror = (e) => {
+      console.error('Error loading Google Maps script:', e);
+      setMapError('Failed to load Google Maps. Please try again later.');
+    };
+    document.head.appendChild(script);
+    
+    return () => {
+      // Don't remove the script on unmount to avoid reloading it
+    };
+  }, [apiKey]);
+  
+  // Create a simpler isLoaded equivalent
+  const isLoaded = apiKey && mapLibraryLoaded;
 
   const mapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<google.maps.Marker[]>([]);
+  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
+  
+  // Initialize map
   const onMapLoad = (map: google.maps.Map) => {
+    console.log("Map loaded");
     mapRef.current = map;
 
     // When map loads and we have coordinates, initialize directions
@@ -329,6 +374,57 @@ export default function MultiShipmentMapGoogle({
       requestDirections(origin, destination);
     }
   };
+  
+  // Update map when selected shipment, directions, or center changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !shipmentCoords.length) return;
+    
+    // Clear existing markers
+    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current = [];
+    
+    try {
+      // Update map center
+      map.setCenter(center);
+      
+      // Add markers for the selected shipment
+      if (shipmentCoords[selectedShipmentIndex]) {
+        const { origin, destination } = shipmentCoords[selectedShipmentIndex];
+        
+        // Origin marker
+        const originMarker = new google.maps.Marker({
+          position: origin,
+          map,
+          label: { text: "A", color: "white" }
+        });
+        markersRef.current.push(originMarker);
+        
+        // Destination marker
+        const destinationMarker = new google.maps.Marker({
+          position: destination,
+          map,
+          label: { text: "B", color: "white" }
+        });
+        markersRef.current.push(destinationMarker);
+      }
+      
+      // Update directions if available
+      if (directions) {
+        if (directionsRendererRef.current) {
+          directionsRendererRef.current.setMap(null);
+        }
+        
+        directionsRendererRef.current = new google.maps.DirectionsRenderer({
+          directions: directions,
+          suppressMarkers: true, // We're using our own markers
+          map
+        });
+      }
+    } catch (error) {
+      console.error("Error updating map:", error);
+    }
+  }, [directions, selectedShipmentIndex, center, shipmentCoords, isLoaded]);
   
   if (!apiKey) {
     return (
@@ -423,35 +519,49 @@ export default function MultiShipmentMapGoogle({
             <p className="text-muted-foreground">Loading map...</p>
           </div>
         ) : (
-          <GoogleMap
-            mapContainerStyle={containerStyle}
-            center={center}
-            zoom={5}
-            options={defaultOptions}
-            onLoad={onMapLoad}
-          >
-            {shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex] && (
-              <>
-                <Marker
-                  position={shipmentCoords[selectedShipmentIndex].origin}
-                  label={{ text: "A", color: "white" }}
-                />
-                <Marker
-                  position={shipmentCoords[selectedShipmentIndex].destination}
-                  label={{ text: "B", color: "white" }}
-                />
-              </>
-            )}
-            
-            {directions && (
-              <DirectionsRenderer
-                options={{
-                  directions: directions,
-                  suppressMarkers: true // We're using our own markers
-                }}
-              />
-            )}
-          </GoogleMap>
+          <div 
+            ref={(el) => {
+              if (el && window.google && window.google.maps && !mapRef.current) {
+                // Initialize map
+                const map = new google.maps.Map(el, {
+                  center,
+                  zoom: 5,
+                  ...defaultOptions
+                });
+                
+                mapRef.current = map;
+                
+                // When map is loaded, call the onMapLoad function
+                onMapLoad(map);
+                
+                // Add markers
+                if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
+                  const originMarker = new google.maps.Marker({
+                    position: shipmentCoords[selectedShipmentIndex].origin,
+                    map,
+                    label: { text: "A", color: "white" }
+                  });
+                  
+                  const destinationMarker = new google.maps.Marker({
+                    position: shipmentCoords[selectedShipmentIndex].destination,
+                    map,
+                    label: { text: "B", color: "white" }
+                  });
+                }
+                
+                // Add directions if available
+                if (directions) {
+                  const directionsRenderer = new google.maps.DirectionsRenderer({
+                    directions: directions,
+                    suppressMarkers: true,
+                    map
+                  });
+                }
+              }
+            }}
+            style={containerStyle}
+            className="rounded-md"
+          />
         )}
         
         {directionsError && (
