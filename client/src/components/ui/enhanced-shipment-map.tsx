@@ -34,6 +34,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
+interface CustomMapRoute {
+  polyline?: string;
+  distance?: number;
+  duration?: number;
+}
+
 interface ShipmentForMap {
   id?: number;
   trackingNumber: string;
@@ -41,7 +47,7 @@ interface ShipmentForMap {
   destination: string;
   status: string;
   estimatedDelivery?: string;
-  mapRoute?: google.maps.DirectionsResult | null;
+  mapRoute?: CustomMapRoute | google.maps.DirectionsResult | null;
 }
 
 interface ShipmentCoords {
