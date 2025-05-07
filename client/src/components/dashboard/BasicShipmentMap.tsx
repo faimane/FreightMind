@@ -70,13 +70,18 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
           {/* Curved path between origin and destination */}
           <div className="absolute inset-0 flex items-center justify-center">
             <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
+              {/* Route path with major waypoints */}
               <path 
-                d="M 100,100 C 150,50 250,150 300,100" 
+                d="M 100,100 C 140,80 160,110 180,95 C 200,80 220,115 250,100 C 270,90 280,105 300,100" 
                 fill="none" 
                 stroke="#3b82f6" 
                 strokeWidth="3"
                 strokeDasharray={activeShipment.status === 'in_transit' ? "10,5" : ""}
               />
+              
+              {/* Waypoint markers along the route */}
+              <circle cx="180" cy="95" r="3" fill="white" stroke="#3b82f6" strokeWidth="1" />
+              <circle cx="250" cy="100" r="3" fill="white" stroke="#3b82f6" strokeWidth="1" />
               
               {/* Arrow marker */}
               <polygon 
@@ -85,22 +90,51 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
                 transform="rotate(0 300 100)"
               />
               
-              {/* Vehicle icon for in-transit shipments */}
+              {/* Route progress indicator */}
               {activeShipment.status === 'in_transit' && (
-                <g transform="translate(200, 80) scale(0.04)">
-                  <rect x="0" y="0" width="60" height="30" fill="#4f46e5" rx="5" />
-                  <rect x="60" y="5" width="30" height="25" fill="#4f46e5" rx="5" />
-                  <circle cx="20" cy="35" r="10" fill="#27272a" />
-                  <circle cx="70" cy="35" r="10" fill="#27272a" />
-                </g>
+                <>
+                  {/* Progress circle - positioned about 60% along the route */}
+                  <circle cx="230" cy="97" r="6" fill="#3b82f6" stroke="white" strokeWidth="2" />
+                  
+                  {/* Vehicle icon */}
+                  <g transform="translate(230, 97) scale(0.04)">
+                    <rect x="-30" y="-15" width="60" height="30" fill="#4f46e5" rx="5" />
+                    <rect x="30" y="-10" width="30" height="25" fill="#4f46e5" rx="5" />
+                    <circle cx="-10" cy="20" r="10" fill="#27272a" />
+                    <circle cx="40" cy="20" r="10" fill="#27272a" />
+                  </g>
+                </>
               )}
               
-              {/* Warning icon for delayed shipments */}
+              {/* Progress indication for delivered shipments */}
+              {activeShipment.status === 'delivered' && (
+                <circle cx="300" cy="100" r="6" fill="#10b981" stroke="white" strokeWidth="2" />
+              )}
+              
+              {/* Warning indicator for delayed shipments */}
               {activeShipment.status === 'delayed' && (
-                <g transform="translate(200, 80)">
-                  <circle cx="0" cy="0" r="15" fill="#fbbf24" />
-                  <text x="0" y="5" fontSize="18" fontWeight="bold" fill="white" textAnchor="middle">!</text>
-                </g>
+                <>
+                  {/* Position the delay about 40% along the route */}
+                  <circle cx="180" cy="95" r="8" fill="#fbbf24" stroke="white" strokeWidth="2" />
+                  <text x="180" y="99" fontSize="10" fontWeight="bold" fill="white" textAnchor="middle">!</text>
+                  
+                  {/* Truck with issue */}
+                  <g transform="translate(180, 95) scale(0.035)">
+                    <rect x="-40" y="-35" width="60" height="30" fill="#f43f5e" rx="5" />
+                    <rect x="20" y="-30" width="30" height="25" fill="#f43f5e" rx="5" />
+                    <circle cx="-20" cy="-5" r="10" fill="#27272a" />
+                    <circle cx="30" cy="-5" r="10" fill="#27272a" />
+                  </g>
+                  
+                  {/* Dotted line to show remaining route */}
+                  <path 
+                    d="M 180,95 C 200,80 220,115 250,100 C 270,90 280,105 300,100" 
+                    fill="none" 
+                    stroke="#f59e0b" 
+                    strokeWidth="2"
+                    strokeDasharray="4,3"
+                  />
+                </>
               )}
             </svg>
           </div>
@@ -125,17 +159,45 @@ export default function BasicShipmentMap({ shipments, className = "" }: BasicShi
             </div>
           </div>
           
-          {/* Status indicator */}
-          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2">
-            <div className={`px-3 py-1 rounded-full text-xs font-medium shadow 
-              ${activeShipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' : 
-                activeShipment.status === 'delivered' ? 'bg-green-100 text-green-800' : 
-                activeShipment.status === 'delayed' ? 'bg-amber-100 text-amber-800' : 
-                'bg-gray-100 text-gray-800'}`}>
-              {activeShipment.status === 'in_transit' && '🚚 In Transit'}
-              {activeShipment.status === 'delivered' && '✅ Delivered'}
-              {activeShipment.status === 'delayed' && '⚠️ Delayed'}
-              {!['in_transit', 'delivered', 'delayed'].includes(activeShipment.status) && activeShipment.status}
+          {/* Route information */}
+          <div className="absolute bottom-2 left-0 right-0 px-2">
+            <div className="flex justify-between items-center gap-2">
+              {/* Distance */}
+              <div className="bg-white/90 px-2 py-1 rounded text-xs font-medium shadow-sm border border-gray-200">
+                <div className="flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83" />
+                  </svg>
+                  <span>1,254 miles</span>
+                </div>
+              </div>
+              
+              {/* Status */}
+              <div className={`px-3 py-1 rounded-full text-xs font-medium shadow 
+                ${activeShipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' : 
+                  activeShipment.status === 'delivered' ? 'bg-green-100 text-green-800' : 
+                  activeShipment.status === 'delayed' ? 'bg-amber-100 text-amber-800' : 
+                  'bg-gray-100 text-gray-800'}`}>
+                {activeShipment.status === 'in_transit' && '🚚 In Transit'}
+                {activeShipment.status === 'delivered' && '✅ Delivered'}
+                {activeShipment.status === 'delayed' && '⚠️ Delayed'}
+                {!['in_transit', 'delivered', 'delayed'].includes(activeShipment.status) && activeShipment.status}
+              </div>
+              
+              {/* Time */}
+              <div className="bg-white/90 px-2 py-1 rounded text-xs font-medium shadow-sm border border-gray-200">
+                <div className="flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span>
+                    {activeShipment.status === 'delivered' ? 'Arrived' : 
+                     activeShipment.status === 'delayed' ? '2 days delayed' : 
+                     '2 days remaining'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
