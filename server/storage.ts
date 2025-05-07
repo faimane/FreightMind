@@ -252,10 +252,10 @@ export const storage = {
     const trackingNumber = generateTrackingNumber();
     
     // Process date fields to convert them to string for database storage
-    const processedData = { ...shipmentData };
+    const processedData = { ...shipmentData } as any;
     
     // Convert estimatedDelivery Date to string if it's a Date object
-    if (processedData.estimatedDelivery instanceof Date) {
+    if (processedData.estimatedDelivery && processedData.estimatedDelivery instanceof Date) {
       processedData.estimatedDelivery = processedData.estimatedDelivery.toISOString();
     }
     
@@ -268,30 +268,34 @@ export const storage = {
 
   async updateShipment(id: number, shipmentData: Partial<InsertShipment>): Promise<Shipment | undefined> {
     // Process date fields to convert them to string for database storage
-    const processedData = { ...shipmentData };
+    const processedData = { ...shipmentData } as any;
     
     // Convert estimatedDelivery Date to string if it's a Date object
-    if (processedData.estimatedDelivery instanceof Date) {
+    if (processedData.estimatedDelivery && typeof processedData.estimatedDelivery === 'object') {
       processedData.estimatedDelivery = processedData.estimatedDelivery.toISOString();
     }
     
     // Convert actualDelivery Date to string if it's a Date object
-    if (processedData.actualDelivery instanceof Date) {
+    if (processedData.actualDelivery && typeof processedData.actualDelivery === 'object') {
       processedData.actualDelivery = processedData.actualDelivery.toISOString();
     }
     
+    const updatedAt = new Date().toISOString();
+    
     const [updatedShipment] = await db
       .update(shipments)
-      .set({ ...processedData, updatedAt: new Date().toISOString() })
+      .set({ ...processedData, updatedAt })
       .where(eq(shipments.id, id))
       .returning();
     return updatedShipment;
   },
 
   async updateShipmentStatus(id: number, status: string): Promise<void> {
+    const updatedAt = new Date();
+    
     await db
       .update(shipments)
-      .set({ status, updatedAt: new Date().toISOString() })
+      .set({ status, updatedAt })
       .where(eq(shipments.id, id));
   },
 
@@ -310,9 +314,11 @@ export const storage = {
     const [newStatusUpdate] = await db.insert(shipmentStatusUpdates).values(statusUpdate).returning();
     
     // Also update the shipment's main status
+    const updatedAt = new Date().toISOString();
+    
     await db
       .update(shipments)
-      .set({ status: statusUpdate.status, updatedAt: new Date().toISOString() })
+      .set({ status: statusUpdate.status, updatedAt })
       .where(eq(shipments.id, statusUpdate.shipmentId));
     
     return newStatusUpdate;
