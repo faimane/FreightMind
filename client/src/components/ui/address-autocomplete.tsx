@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
+// Type definitions for the component
+type GoogleMaps = any;
+
 interface AddressAutocompleteProps {
   label?: string;
   placeholder?: string;
@@ -38,23 +41,30 @@ export default function AddressAutocomplete({
   const [geocodedAddress, setGeocodedAddress] = useState<any | null>(null);
   const { toast } = useToast();
   const autocompleteRef = useRef<HTMLInputElement>(null);
-  const autocompleteInstance = useRef<google.maps.places.Autocomplete | null>(null);
+  const autocompleteInstance = useRef<any>(null);
   
-  // Fetch Google Maps API key
+  // Fetch Google Maps API key and initialize Autocomplete
   useEffect(() => {
-    const fetchApiKey = async () => {
+    let googleMapsScript: HTMLScriptElement | null = null;
+    
+    const fetchApiKeyAndInitialize = async () => {
       try {
-        const response = await fetch('/api/maps/key');
-        if (!response.ok) {
-          throw new Error('Failed to fetch Google Maps API key');
+        // Check if API key is already in state
+        if (!apiKey) {
+          const response = await fetch('/api/config/maps');
+          if (!response.ok) {
+            throw new Error('Failed to fetch Google Maps API key');
+          }
+          
+          const data = await response.json();
+          if (!data.googleMapsApiKey) {
+            throw new Error('Google Maps API key is missing');
+          }
+          
+          setApiKey(data.googleMapsApiKey);
+          return data.googleMapsApiKey;
         }
-        
-        const data = await response.json();
-        if (!data.apiKey) {
-          throw new Error('Google Maps API key is missing');
-        }
-        
-        setApiKey(data.apiKey);
+        return apiKey;
       } catch (error) {
         console.error('Error fetching Google Maps API key:', error);
         toast({
@@ -62,85 +72,123 @@ export default function AddressAutocomplete({
           description: (error as Error).message,
           variant: "destructive",
         });
+        return null;
       }
     };
     
-    fetchApiKey();
-  }, [toast]);
-  
-  // Initialize Google Maps Autocomplete
-  useEffect(() => {
-    if (!apiKey || !autocompleteRef.current || autocompleteInstance.current) return;
-    
-    // Use Loader from @googlemaps/js-api-loader for better performance
-    const loader = new google.maps.plugins.loader.Loader({
-      apiKey: apiKey,
-      version: "weekly",
-      libraries: ["places"]
-    });
-    
-    loader.load().then(() => {
-      if (!autocompleteRef.current) return;
+    const initializeAutocomplete = () => {
+      if (!autocompleteRef.current || autocompleteInstance.current) return;
       
       // Initialize the autocomplete feature
-      autocompleteInstance.current = new google.maps.places.Autocomplete(
-        autocompleteRef.current,
-        { types: ['address'] }
-      );
-      
-      // Add listener for place selection
-      autocompleteInstance.current.addListener('place_changed', () => {
-        if (!autocompleteInstance.current) return;
+      try {
+        autocompleteInstance.current = new window.google.maps.places.Autocomplete(
+          autocompleteRef.current,
+          { types: ['address'] }
+        );
         
-        const place = autocompleteInstance.current.getPlace();
-        
-        if (!place.geometry) {
-          // User entered the name of a place that was not suggested
-          toast({
-            title: "Invalid address",
-            description: "Please select an address from the dropdown suggestions",
-            variant: "destructive",
-          });
-          return;
-        }
-        
-        // Format and set the address
-        const addressComponents = place.address_components;
-        const formattedAddress = place.formatted_address || '';
-        setValue(formattedAddress);
-        setIsValid(true);
-        
-        // Extract useful address components
-        const addressData = {
-          formattedAddress,
-          lat: place.geometry.location?.lat(),
-          lng: place.geometry.location?.lng(),
-          placeId: place.place_id,
-          components: addressComponents?.reduce((acc: any, component) => {
-            component.types.forEach(type => {
-              acc[type] = component.long_name;
-              if (type === 'country') {
-                acc.countryCode = component.short_name;
-              }
+        // Add listener for place selection
+        autocompleteInstance.current.addListener('place_changed', () => {
+          if (!autocompleteInstance.current) return;
+          
+          const place = autocompleteInstance.current.getPlace();
+          
+          if (!place.geometry) {
+            // User entered the name of a place that was not suggested
+            toast({
+              title: "Invalid address",
+              description: "Please select an address from the dropdown suggestions",
+              variant: "destructive",
             });
-            return acc;
-          }, {})
-        };
-        
-        setGeocodedAddress(addressData);
-        
-        // Call onSelect and onChange callbacks if provided
-        if (onSelect) onSelect(formattedAddress, addressData);
-        if (onChange) onChange(formattedAddress, true, addressData);
-      });
+            return;
+          }
+          
+          // Format and set the address
+          const addressComponents = place.address_components;
+          const formattedAddress = place.formatted_address || '';
+          setValue(formattedAddress);
+          setIsValid(true);
+          
+          // Extract useful address components
+          const addressData = {
+            formattedAddress,
+            lat: place.geometry.location?.lat(),
+            lng: place.geometry.location?.lng(),
+            placeId: place.place_id,
+            components: addressComponents?.reduce((acc: any, component) => {
+              component.types.forEach((type: string) => {
+                acc[type] = component.long_name;
+                if (type === 'country') {
+                  acc.countryCode = component.short_name;
+                }
+              });
+              return acc;
+            }, {} as Record<string, string>)
+          };
+          
+          setGeocodedAddress(addressData);
+          
+          // Call onSelect and onChange callbacks if provided
+          if (onSelect) onSelect(formattedAddress, addressData);
+          if (onChange) onChange(formattedAddress, true, addressData);
+        });
+      } catch (error) {
+        console.error('Error initializing Google Maps autocomplete:', error);
+        toast({
+          title: "Error initializing address autocomplete",
+          description: "There was a problem with the Google Maps API",
+          variant: "destructive",
+        });
+      }
     };
     
-    // Add the script to the document
-    document.head.appendChild(googleMapsScript);
+    const loadGoogleMapsScript = (key: string) => {
+      // Check if the script is already loaded
+      if (window.google && window.google.maps && window.google.maps.places) {
+        console.log("Google Maps API already loaded");
+        initializeAutocomplete();
+        return;
+      }
+      
+      // Create script element
+      googleMapsScript = document.createElement('script');
+      googleMapsScript.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async`;
+      googleMapsScript.async = true;
+      googleMapsScript.defer = true;
+      
+      googleMapsScript.onload = () => {
+        console.log("Google Maps API loaded successfully");
+        initializeAutocomplete();
+      };
+      
+      googleMapsScript.onerror = () => {
+        console.error("Failed to load Google Maps API script");
+        toast({
+          title: "Error loading Google Maps",
+          description: "Failed to load the Google Maps API script",
+          variant: "destructive",
+        });
+      };
+      
+      // Add script to document
+      document.head.appendChild(googleMapsScript);
+    };
     
+    if (autocompleteRef.current && !autocompleteInstance.current) {
+      fetchApiKeyAndInitialize().then(key => {
+        if (key) loadGoogleMapsScript(key);
+      });
+    }
+    
+    // Cleanup function
     return () => {
-      // Clean up the script when component unmounts
-      document.head.removeChild(googleMapsScript);
+      if (googleMapsScript && document.head.contains(googleMapsScript)) {
+        document.head.removeChild(googleMapsScript);
+      }
+      
+      if (autocompleteInstance.current) {
+        window.google.maps.event.clearInstanceListeners(autocompleteInstance.current);
+        autocompleteInstance.current = null;
+      }
     };
   }, [apiKey, onChange, onSelect, toast]);
   
