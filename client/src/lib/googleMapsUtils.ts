@@ -1,4 +1,4 @@
-import { LoaderOptions, Loader } from '@googlemaps/js-api-loader';
+import { LoaderOptions, Loader, Libraries } from '@googlemaps/js-api-loader';
 
 // Cache for the Google Maps API key to avoid unnecessary fetches
 let cachedApiKey: string | null = null;
@@ -11,7 +11,7 @@ let cacheTimestamp = 0;
  * @param libraries Libraries to load
  * @returns Promise that resolves when the API is loaded
  */
-export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places', 'geometry', 'marker']): Promise<void> {
+export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places', 'geometry']): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     // Check if API is already loaded
     if (window.google && window.google.maps) {
@@ -23,7 +23,9 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
     const options: LoaderOptions = {
       apiKey,
       version: 'weekly',
-      libraries: libraries as Array<'places'|'geometry'|'drawing'|'visualization'|'localContext'|'marker'>
+      libraries: libraries.filter(lib => 
+        ['places', 'geometry', 'drawing', 'visualization'].includes(lib)
+      ) as Libraries[]
     };
 
     // Create loader and load the API
@@ -75,7 +77,7 @@ export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Prom
     cachedApiKey = data.googleMapsApiKey;
     cacheTimestamp = Date.now();
 
-    return cachedApiKey;
+    return cachedApiKey || '';
   } catch (error) {
     console.error('Error fetching Google Maps API key:', error);
     throw error;
