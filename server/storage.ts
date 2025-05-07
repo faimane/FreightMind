@@ -254,6 +254,10 @@ export const storage = {
         statusUpdates: {
           orderBy: [desc(shipmentStatusUpdates.createdAt)]
         },
+        locationUpdates: {
+          orderBy: [desc(shipmentLocationUpdates.timestamp)],
+          limit: 100 // Limit to last 100 location updates
+        },
         originLocation: true,
         destinationLocation: true,
         mapRoute: true
@@ -277,6 +281,10 @@ export const storage = {
         },
         statusUpdates: {
           orderBy: [desc(shipmentStatusUpdates.createdAt)]
+        },
+        locationUpdates: {
+          orderBy: [desc(shipmentLocationUpdates.timestamp)],
+          limit: 100 // Limit to last 100 location updates
         },
         originLocation: true,
         destinationLocation: true,
@@ -419,6 +427,10 @@ export const storage = {
       // Delete related status updates
       await tx.delete(shipmentStatusUpdates)
         .where(eq(shipmentStatusUpdates.shipmentId, id));
+        
+      // Delete related location updates
+      await tx.delete(shipmentLocationUpdates)
+        .where(eq(shipmentLocationUpdates.shipmentId, id));
       
       // Delete the shipment itself
       await tx.delete(shipments)
