@@ -1,10 +1,7 @@
-import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useMobile } from "@/hooks/use-mobile";
 import { 
-  Menu as MenuIcon,
   Home as HomeIcon,
   Package as PackageIcon,
   Warehouse as WarehouseIcon,
@@ -13,201 +10,162 @@ import {
   Users as UsersIcon,
   Settings as SettingsIcon,
   Camera as CameraIcon,
-  MapPin as MapPinIcon,
   Search as SearchIcon,
   Smartphone as DeviceIcon,
 } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
-  const isMobile = useMobile();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) {
-        setSidebarOpen(false);
-      }
-    };
-    
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-  
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen);
-  };
-  
-  // Close sidebar when clicking outside on mobile
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const sidebarElement = document.getElementById("sidebar");
-      const toggleButton = document.getElementById("sidebarToggle");
-      
-      if (sidebarElement && toggleButton) {
-        const isClickInsideSidebar = sidebarElement.contains(event.target as Node);
-        const isClickInsideToggle = toggleButton.contains(event.target as Node);
-        
-        if (isMobile && sidebarOpen && !isClickInsideSidebar && !isClickInsideToggle) {
-          setSidebarOpen(false);
-        }
-      }
-    };
-    
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, [isMobile, sidebarOpen]);
+  const { isMobile } = useMobile();
   
   const isActive = (path: string) => {
-    if (path === "/dashboard" && location === "/") return true;
+    if (path === "/dashboard" && (location === "/" || location === "/dashboard")) return true;
+    if (path.startsWith("/shipments") && location.startsWith("/shipments")) return true;
     return location === path;
   };
   
   return (
-    <>
-      {/* Mobile sidebar toggle */}
-      <div className="md:hidden fixed top-4 left-4 z-50">
-        <Button
-          id="sidebarToggle"
-          variant="outline"
-          size="icon"
-          onClick={toggleSidebar}
-          className="bg-white shadow-md text-gray-700"
-        >
-          <MenuIcon className="h-5 w-5" />
-        </Button>
+    <div className="h-full flex flex-col bg-sidebar-background border-r border-sidebar-border">
+      {/* Logo and Application Name */}
+      <div className="p-4 flex items-center gap-2 border-b border-sidebar-border">
+        <PackageIcon className="h-6 w-6 text-primary" />
+        <div>
+          <h1 className="text-xl font-semibold text-sidebar-foreground">LogiTrack</h1>
+          <p className="text-xs text-muted-foreground">Logistics Management</p>
+        </div>
       </div>
       
-      {/* Sidebar */}
-      <div
-        id="sidebar"
-        className={`w-64 bg-white shadow-lg fixed inset-y-0 left-0 z-40 md:relative md:translate-x-0 transform transition-transform duration-300 ease-in-out overflow-y-auto ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }`}
-      >
-        <div className="p-6">
-          <div className="flex items-center space-x-3">
-            <span className="text-primary text-3xl">
-              <PackageIcon className="h-8 w-8" />
+      {/* User Profile */}
+      <div className="p-4 border-b border-sidebar-border">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground">
+            <span className="font-semibold">
+              {user?.fullName?.charAt(0) || 'U'}
             </span>
-            <h1 className="text-2xl font-semibold text-gray-800">LogiTrack</h1>
           </div>
-          <p className="text-xs text-gray-500 mt-1">Logistics Management System</p>
+          <div>
+            <p className="font-medium text-sidebar-foreground">{user?.fullName || 'User'}</p>
+            <p className="text-xs text-muted-foreground">
+              {user?.role === "admin" ? "Administrator" :
+               user?.role === "warehouse_staff" ? "Warehouse Staff" :
+               user?.role === "driver" ? "Driver" : "Client"}
+            </p>
+          </div>
         </div>
-        
-        <div className="mt-2">
-          {/* User profile section */}
-          <div className="px-6 py-4 border-b border-gray-100">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center">
-                <span className="font-semibold">
-                  {user?.fullName?.charAt(0) || 'U'}
-                </span>
-              </div>
-              <div>
-                <p className="font-medium text-gray-800">{user?.fullName || 'User'}</p>
-                <p className="text-xs text-gray-500">
-                  {user?.role === "admin" ? "Administrator" :
-                   user?.role === "warehouse_staff" ? "Warehouse Staff" :
-                   user?.role === "driver" ? "Driver" : "Client"}
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          {/* Navigation */}
-          <div className="mt-4 px-3">
-            <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Main Menu</p>
+      </div>
+      
+      {/* Navigation */}
+      <ScrollArea className="flex-1">
+        <div className="p-3">
+          <div className="pb-1">
+            <p className="px-2 text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+              Main Menu
+            </p>
             
             <Link href="/dashboard" 
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/dashboard") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/dashboard") ? "active" : "text-sidebar-foreground"
               }`}>
-                <HomeIcon className="h-5 w-5" />
+                <HomeIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Dashboard</span>
             </Link>
             
             <Link href="/shipments"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/shipments") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/shipments") ? "active" : "text-sidebar-foreground"
               }`}>
-                <PackageIcon className="h-5 w-5" />
+                <PackageIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Shipments</span>
             </Link>
             
             <Link href="/warehouse"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/warehouse") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/warehouse") ? "active" : "text-sidebar-foreground"
               }`}>
-                <WarehouseIcon className="h-5 w-5" />
+                <WarehouseIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Warehouse</span>
             </Link>
             
             <Link href="/inventory"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/inventory") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/inventory") ? "active" : "text-sidebar-foreground"
               }`}>
-                <InventoryIcon className="h-5 w-5" />
+                <InventoryIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Inventory</span>
             </Link>
             
             <Link href="/analytics"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/analytics") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/analytics") ? "active" : "text-sidebar-foreground"
               }`}>
-                <AnalyticsIcon className="h-5 w-5" />
+                <AnalyticsIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Analytics</span>
             </Link>
+          </div>
+
+          <div className="mt-4 pb-1">
+            <p className="px-2 text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+              Tools
+            </p>
             
             <Link href="/document-scanner"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/document-scanner") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/document-scanner") ? "active" : "text-sidebar-foreground"
               }`}>
-                <CameraIcon className="h-5 w-5" />
+                <CameraIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Document Scanner</span>
             </Link>
             
             <Link href="/shipping-recommendations"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/shipping-recommendations") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/shipping-recommendations") ? "active" : "text-sidebar-foreground"
               }`}>
-                <SearchIcon className="h-5 w-5" />
+                <SearchIcon className="h-4 w-4 flex-shrink-0" />
                 <span>AI Recommendations</span>
             </Link>
-            
-            {user?.role === "admin" && (
-              <>
-                <p className="px-3 text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 mt-6">Management</p>
-                
-                <Link href="/users"
-                  className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                    isActive("/users") ? "active" : "text-gray-700"
-                  }`}>
-                    <UsersIcon className="h-5 w-5" />
-                    <span>Users</span>
-                </Link>
-              </>
-            )}
+          </div>
+          
+          {user?.role === "admin" && (
+            <div className="mt-4 pb-1">
+              <p className="px-2 text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                Management
+              </p>
+              
+              <Link href="/users"
+                className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                  isActive("/users") ? "active" : "text-sidebar-foreground"
+                }`}>
+                  <UsersIcon className="h-4 w-4 flex-shrink-0" />
+                  <span>Users</span>
+              </Link>
+            </div>
+          )}
+          
+          <div className="mt-4 pb-1">
+            <p className="px-2 text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+              Settings
+            </p>
             
             <Link href="/device-management"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/device-management") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/device-management") ? "active" : "text-sidebar-foreground"
               }`}>
-                <DeviceIcon className="h-5 w-5" />
+                <DeviceIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Device Management</span>
             </Link>
             
             <Link href="/settings"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/settings") ? "active" : "text-gray-700"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/settings") ? "active" : "text-sidebar-foreground"
               }`}>
-                <SettingsIcon className="h-5 w-5" />
+                <SettingsIcon className="h-4 w-4 flex-shrink-0" />
                 <span>Settings</span>
             </Link>
           </div>
         </div>
-      </div>
-    </>
+      </ScrollArea>
+    </div>
   );
 }
