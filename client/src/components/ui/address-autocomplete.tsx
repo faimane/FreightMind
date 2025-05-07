@@ -7,6 +7,12 @@ import { Loader2, X, CheckCircle, MapPin, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { 
+  getPlaceAutocomplete, 
+  generatePlacesSessionToken,
+  getCoordinatesFromAddress,
+  getAddressFromCoordinates
+} from "@/lib/googleMapsUtils";
 
 // Type definitions for the component
 interface GoogleAddressComponent {
@@ -61,178 +67,108 @@ export default function AddressAutocomplete({
   const autocompleteRef = useRef<HTMLInputElement>(null);
   const autocompleteInstance = useRef<any>(null);
   
-  // Fetch Google Maps API key and initialize Autocomplete
+  // State for the dropdown suggestions
+  const [suggestions, setSuggestions] = useState<Array<{
+    description: string;
+    place_id: string;
+    structured_formatting?: {
+      main_text: string;
+      secondary_text: string;
+    };
+  }>>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [sessionToken, setSessionToken] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  
+  // Generate a session token for places API when component mounts
   useEffect(() => {
-    let googleMapsScript: HTMLScriptElement | null = null;
-    
-    const fetchApiKeyAndInitialize = async () => {
-      try {
-        // Check if API key is already in state
-        if (!apiKey) {
-          console.log('Fetching API key from server');
-          
-          // Use a cache-busting timestamp to avoid caching issues
-          const timestamp = Date.now();
-          // Using try-catch around fetch to handle network errors
-          console.log('Sending fetch request to /api/config/maps');
-          const response = await fetch(`/api/config/maps?_=${timestamp}`, {
-            method: 'GET',
-            headers: {
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              'Pragma': 'no-cache'
-            },
-            credentials: 'same-origin'
-          });
-          
-          if (!response.ok) {
-            throw new Error(`Failed to fetch Google Maps API key: ${response.status}`);
-          }
-          
-          let data;
-          try {
-            data = await response.json();
-          } catch (e) {
-            console.error('Failed to parse API response', e);
-            throw new Error('Invalid API response format');
-          }
-          
-          if (!data.googleMapsApiKey) {
-            console.error('API response missing key:', data);
-            throw new Error('Google Maps API key is missing in response');
-          }
-          
-          setApiKey(data.googleMapsApiKey);
-          return data.googleMapsApiKey;
-        }
-        return apiKey;
-      } catch (error) {
-        console.error('Error fetching Google Maps API key:', error);
-        toast({
-          title: "Error fetching Google Maps API",
-          description: (error as Error).message,
-          variant: "destructive",
-        });
-        return null;
-      }
-    };
-    
-    const initializeAutocomplete = () => {
-      if (!autocompleteRef.current || autocompleteInstance.current) return;
-      
-      // Initialize the autocomplete feature
-      try {
-        autocompleteInstance.current = new window.google.maps.places.Autocomplete(
-          autocompleteRef.current,
-          { types: ['address'] }
-        );
-        
-        // Add listener for place selection
-        autocompleteInstance.current.addListener('place_changed', () => {
-          if (!autocompleteInstance.current) return;
-          
-          const place = autocompleteInstance.current.getPlace();
-          
-          if (!place.geometry) {
-            // User entered the name of a place that was not suggested
-            toast({
-              title: "Invalid address",
-              description: "Please select an address from the dropdown suggestions",
-              variant: "destructive",
-            });
-            return;
-          }
-          
-          // Format and set the address
-          const addressComponents = place.address_components;
-          const formattedAddress = place.formatted_address || '';
-          setValue(formattedAddress);
-          setIsValid(true);
-          
-          // Extract useful address components
-          const addressData = {
-            formattedAddress,
-            lat: place.geometry.location?.lat(),
-            lng: place.geometry.location?.lng(),
-            placeId: place.place_id,
-            components: addressComponents?.reduce((acc: Record<string, string>, component: any) => {
-              component.types.forEach((type: string) => {
-                acc[type] = component.long_name;
-                if (type === 'country') {
-                  acc.countryCode = component.short_name;
-                }
-              });
-              return acc;
-            }, {} as Record<string, string>)
-          };
-          
-          setGeocodedAddress(addressData);
-          
-          // Call onSelect and onChange callbacks if provided
-          if (onSelect) onSelect(formattedAddress, addressData);
-          if (onChange) onChange(formattedAddress, true, addressData);
-        });
-      } catch (error) {
-        console.error('Error initializing Google Maps autocomplete:', error);
-        toast({
-          title: "Error initializing address autocomplete",
-          description: "There was a problem with the Google Maps API",
-          variant: "destructive",
-        });
-      }
-    };
-    
-    const loadGoogleMapsScript = (key: string) => {
-      // Check if the script is already loaded
-      if (window.google && window.google.maps && window.google.maps.places) {
-        console.log("Google Maps API already loaded");
-        initializeAutocomplete();
+    setSessionToken(generatePlacesSessionToken());
+  }, []);
+  
+  // Fetch suggestions when input changes
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      // Don't fetch suggestions if input is empty or too short
+      if (!value || value.trim().length < 3) {
+        setSuggestions([]);
+        setShowSuggestions(false);
         return;
       }
       
-      // Create script element
-      googleMapsScript = document.createElement('script');
-      googleMapsScript.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async`;
-      googleMapsScript.async = true;
-      googleMapsScript.defer = true;
-      
-      googleMapsScript.onload = () => {
-        console.log("Google Maps API loaded successfully");
-        initializeAutocomplete();
-      };
-      
-      googleMapsScript.onerror = () => {
-        console.error("Failed to load Google Maps API script");
-        toast({
-          title: "Error loading Google Maps",
-          description: "Failed to load the Google Maps API script",
-          variant: "destructive",
-        });
-      };
-      
-      // Add script to document
-      document.head.appendChild(googleMapsScript);
-    };
-    
-    if (autocompleteRef.current && !autocompleteInstance.current) {
-      fetchApiKeyAndInitialize().then(key => {
-        if (key) loadGoogleMapsScript(key);
-      });
-    }
-    
-    // Cleanup function
-    return () => {
-      if (googleMapsScript && document.head.contains(googleMapsScript)) {
-        document.head.removeChild(googleMapsScript);
-      }
-      
-      if (autocompleteInstance.current) {
-        window.google.maps.event.clearInstanceListeners(autocompleteInstance.current);
-        autocompleteInstance.current = null;
+      try {
+        // Use our cached API instead of direct Google Maps API
+        const suggestions = await getPlaceAutocomplete(value, sessionToken);
+        setSuggestions(suggestions);
+        setShowSuggestions(suggestions.length > 0);
+      } catch (error) {
+        console.error('Error fetching address suggestions:', error);
+        setSuggestions([]);
+        setShowSuggestions(false);
       }
     };
-  }, [apiKey, onChange, onSelect, toast]);
+    
+    // Debounce the API call to avoid excessive requests
+    const debounceTimer = setTimeout(fetchSuggestions, 300);
+    
+    return () => clearTimeout(debounceTimer);
+  }, [value, sessionToken]);
   
-  // Validate address with our backend geocoding service
+  // Handle suggestion selection
+  const handleSelectSuggestion = async (suggestion: { description: string, place_id: string }) => {
+    setValue(suggestion.description);
+    setShowSuggestions(false);
+    
+    try {
+      setIsLoading(true);
+      
+      // Get detailed address information using our cached geocoding service
+      const coordinates = await getCoordinatesFromAddress(suggestion.description);
+      
+      if (coordinates) {
+        const addressData = {
+          formattedAddress: suggestion.description,
+          lat: coordinates.lat,
+          lng: coordinates.lng,
+          placeId: suggestion.place_id
+        };
+        
+        setIsValid(true);
+        setGeocodedAddress(addressData);
+        
+        // Call onSelect and onChange callbacks if provided
+        if (onSelect) onSelect(suggestion.description, addressData);
+        if (onChange) onChange(suggestion.description, true, addressData);
+      } else {
+        throw new Error('Failed to get coordinates for the selected address');
+      }
+    } catch (error) {
+      console.error('Error selecting suggestion:', error);
+      toast({
+        title: "Error selecting address",
+        description: (error as Error).message || "Failed to get address details",
+        variant: "destructive",
+      });
+      setIsValid(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
+  // Close suggestions dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+  
+  // Validate address with our cached geocoding service
   const validateAddress = async () => {
     if (!value.trim()) {
       toast({
@@ -246,13 +182,27 @@ export default function AddressAutocomplete({
     setIsLoading(true);
     
     try {
-      const response = await apiRequest('GET', `/api/locations?query=${encodeURIComponent(value)}`);
+      // Use our optimized cached geocoding API
+      const coordinates = await getCoordinatesFromAddress(value);
       
-      if (!response.ok) {
-        throw new Error('Failed to validate address');
+      if (!coordinates) {
+        throw new Error('Failed to validate address. Address not found.');
       }
       
-      const locationData = await response.json();
+      // Get formatted address from coordinates
+      const geocodeResult = await getAddressFromCoordinates(coordinates);
+      
+      // Create the location data object
+      const locationData = {
+        formattedAddress: geocodeResult || value,
+        lat: coordinates.lat,
+        lng: coordinates.lng,
+        // Extract address components if available
+        city: geocodeResult?.split(',')[0] || '',
+        state: geocodeResult?.split(',')[1]?.trim() || '',
+        country: geocodeResult?.split(',')[2]?.trim() || '',
+        postalCode: geocodeResult?.match(/\d{5}(?:-\d{4})?/)?.join('') || ''
+      };
       
       setValue(locationData.formattedAddress);
       setIsValid(true);
@@ -314,7 +264,7 @@ export default function AddressAutocomplete({
       )}
       
       <div className="flex space-x-2">
-        <div className="relative flex-1">
+        <div className="relative flex-1" ref={dropdownRef}>
           <Input
             ref={autocompleteRef}
             value={value}
@@ -337,6 +287,30 @@ export default function AddressAutocomplete({
             >
               <X className="h-4 w-4" />
             </button>
+          )}
+          
+          {/* Suggestions dropdown */}
+          {showSuggestions && (
+            <div className="absolute z-10 w-full mt-1 bg-white rounded-md shadow-lg border border-gray-200 max-h-60 overflow-auto">
+              <ul className="py-1">
+                {suggestions.map((suggestion) => (
+                  <li
+                    key={suggestion.place_id}
+                    className="px-4 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+                    onClick={() => handleSelectSuggestion(suggestion)}
+                  >
+                    {suggestion.structured_formatting ? (
+                      <>
+                        <div className="font-medium">{suggestion.structured_formatting.main_text}</div>
+                        <div className="text-gray-500">{suggestion.structured_formatting.secondary_text}</div>
+                      </>
+                    ) : (
+                      <div>{suggestion.description}</div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
         
