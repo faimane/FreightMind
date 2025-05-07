@@ -16,6 +16,7 @@ import DocumentScanner from "@/pages/document-scanner";
 import ShippingRecommendationsPage from "@/pages/shipping-recommendations";
 import DeviceManagement from "@/pages/device-management";
 import ARPreview from "@/pages/ar-preview";
+import MapsExample from "@/pages/maps-example";
 import Login from "@/pages/login";
 import AuthPage from "@/pages/auth-page";
 import AppLayout from "@/components/layout/AppLayout";
@@ -44,6 +45,7 @@ const DocumentScannerPage = withAppLayout(DocumentScanner);
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 const ARPreviewPage = withAppLayout(ARPreview);
+const MapsExamplePage = withAppLayout(MapsExample);
 const NotFoundPage = withAppLayout(NotFound);
 
 function Router() {
@@ -73,6 +75,7 @@ function Router() {
       <ProtectedRoute path="/shipping-recommendations" component={ShippingRecommendationsPageWithLayout} />
       <ProtectedRoute path="/device-management" component={DeviceManagementPage} />
       <ProtectedRoute path="/ar-preview" component={ARPreviewPage} />
+      <ProtectedRoute path="/maps-example" component={MapsExamplePage} />
       <Route path="/login" component={AuthPage} /> {/* Legacy path for compatibility */}
       <Route component={NotFoundPage} />
     </Switch>

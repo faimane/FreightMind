@@ -17,6 +17,7 @@ import {
   Search as SearchIcon,
   Box as BoxIcon,
   Smartphone as DeviceIcon,
+  Map as MapIcon,
 } from "lucide-react";
 
 export default function Sidebar() {
