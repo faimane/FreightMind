@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { getGeocodingService } from "./services/geocoding";
 import { 
   insertUserSchema, 
   insertWarehouseSchema, 
@@ -8,7 +9,8 @@ import {
   insertShipmentSchema,
   insertShipmentItemSchema,
   insertShipmentStatusUpdateSchema,
-  insertActivitySchema
+  insertActivitySchema,
+  insertLocationSchema
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -981,6 +983,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Map and geocoding routes
+  app.get("/api/locations", isAuthenticated, async (req, res) => {
+    try {
+      const { query } = req.query;
+      
+      if (query && typeof query === 'string') {
+        // If a search query is provided, use the geocoding service to look up the address
+        const geocodingService = getGeocodingService();
+        const location = await geocodingService.getOrCreateLocation(query);
+        return res.json(location);
+      } else {
+        // Otherwise, return all stored locations
+        const locationsResult = await db.query.locations.findMany();
+        return res.json(locationsResult);
+      }
+    } catch (error) {
+      console.error("Error fetching locations:", error);
+      return res.status(500).json({ 
+        message: "Error fetching locations", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  app.post("/api/locations", isAuthenticated, async (req, res) => {
+    try {
+      const data = insertLocationSchema.parse(req.body);
+      const geocodingService = getGeocodingService();
+      const location = await geocodingService.getOrCreateLocation(data.address);
+      
+      return res.status(201).json(location);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating location:", error);
+      return res.status(500).json({ 
+        message: "Error creating location", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  app.get("/api/routes", isAuthenticated, async (req, res) => {
+    try {
+      const { origin, destination, mode } = req.query;
+      
+      if (!origin || !destination || typeof origin !== 'string' || typeof destination !== 'string') {
+        return res.status(400).json({ message: "Origin and destination are required" });
+      }
+      
+      const geocodingService = getGeocodingService();
+      
+      // First get or create both locations
+      const originLocation = await geocodingService.getOrCreateLocation(origin);
+      const destinationLocation = await geocodingService.getOrCreateLocation(destination);
+      
+      // Then get or create the route between them
+      const transportMode = typeof mode === 'string' ? mode : 'driving';
+      const route = await geocodingService.getOrCreateRoute(
+        originLocation.id, 
+        destinationLocation.id,
+        transportMode
+      );
+      
+      return res.json({
+        route,
+        origin: originLocation,
+        destination: destinationLocation
+      });
+    } catch (error) {
+      console.error("Error fetching route:", error);
+      return res.status(500).json({ 
+        message: "Error fetching route", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
+  app.post("/api/shipments/:id/geocode", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      const shipment = await storage.getShipmentById(shipmentId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Only admin, warehouse staff, or the shipment owner can geocode a shipment
+      if ((req.user as any).role !== "admin" && 
+          (req.user as any).role !== "warehouse_staff" && 
+          (req.user as any).id !== shipment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const geocodingService = getGeocodingService();
+      const result = await geocodingService.processShipment(
+        shipmentId, 
+        shipment.origin, 
+        shipment.destination
+      );
+      
+      return res.json(result);
+    } catch (error) {
+      console.error("Error geocoding shipment:", error);
+      return res.status(500).json({ 
+        message: "Error geocoding shipment", 
+        error: (error as Error).message 
+      });
+    }
+  });
+
   // Google Maps API key endpoint (public access)
   app.get("/api/maps/key", (req, res) => {
     res.json({ apiKey: process.env.GOOGLE_MAPS_API_KEY || '' });
