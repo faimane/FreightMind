@@ -271,12 +271,50 @@ export default function SingleShipmentMap({
   }
 
   async function geocodeAddress(address: string): Promise<google.maps.LatLngLiteral | null> {
+    // If address is empty or just whitespace, return null
+    if (!address || !address.trim()) {
+      console.warn("Empty address provided for geocoding");
+      return null;
+    }
+    
     try {
+      // First, try to use the Geocoding API directly through Google Maps
+      if (google && google.maps && google.maps.Geocoder) {
+        const geocoder = new google.maps.Geocoder();
+        
+        try {
+          // Create a promise wrapper around the geocoder
+          const result = await new Promise<google.maps.GeocoderResult[] | null>((resolve, reject) => {
+            geocoder.geocode({ address }, (results, status) => {
+              if (status === google.maps.GeocoderStatus.OK && results && results.length > 0) {
+                resolve(results);
+              } else if (status === google.maps.GeocoderStatus.ZERO_RESULTS) {
+                resolve(null); // No error, just no results
+              } else {
+                reject(new Error(`Geocoding failed: ${status}`));
+              }
+            });
+          });
+          
+          if (result && result.length > 0) {
+            const location = result[0].geometry.location;
+            return { lat: location.lat(), lng: location.lng() };
+          }
+        } catch (geoCodingError) {
+          console.warn("Error with Google Maps Geocoder, falling back to API:", geoCodingError);
+          // Fall through to the API method below
+        }
+      }
+      
+      // Fallback to REST API if the direct method fails or isn't available
       const apiKey = await fetchGoogleMapsApiKey();
+      
+      // Add a cache buster to avoid potential caching issues
+      const cacheBuster = new Date().getTime();
       
       // Use Google's Geocoding API
       const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
+        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}&_=${cacheBuster}`
       );
       
       if (!response.ok) {
@@ -289,11 +327,20 @@ export default function SingleShipmentMap({
         const { lat, lng } = data.results[0].geometry.location;
         return { lat, lng };
       } else {
-        console.warn(`Geocoding failed for address "${address}": ${data.status}`);
+        // Don't expose potentially sensitive address information in warnings
+        console.warn(`Geocoding failed: ${data.status}`);
+        
+        // For user-friendly feedback
+        if (data.status === "ZERO_RESULTS") {
+          setMapError(`Could not find location: "${address}". Please check the address and try again.`);
+        } else {
+          setMapError(`Geocoding error: ${data.status}`);
+        }
         return null;
       }
     } catch (error) {
-      console.error(`Error geocoding address "${address}":`, error);
+      console.error(`Error geocoding address:`, error);
+      setMapError("Could not convert address to coordinates. Please check your internet connection and try again.");
       return null;
     }
   }
