@@ -16,7 +16,6 @@ import {
   MapPin as MapPinIcon,
   Search as SearchIcon,
   Smartphone as DeviceIcon,
-  Map as MapIcon,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -175,14 +174,6 @@ export default function Sidebar() {
               }`}>
                 <SearchIcon className="h-5 w-5" />
                 <span>AI Recommendations</span>
-            </Link>
-            
-            <Link href="/maps-example"
-              className={`sidebar-item flex items-center space-x-3 px-3 py-3 rounded-md hover:bg-gray-50 transition-colors ${
-                isActive("/maps-example") ? "active" : "text-gray-700"
-              }`}>
-                <MapIcon className="h-5 w-5" />
-                <span>Maps Example</span>
             </Link>
             
             {user?.role === "admin" && (
