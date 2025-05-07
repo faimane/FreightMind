@@ -95,8 +95,39 @@ export function PlaceAutocomplete({
     );
   }
 
+  useEffect(() => {
+    // Fix z-index issues with the Google Places autocomplete dropdown
+    // Google renders this outside the component as a direct child of body
+    // We need to ensure the PAC container is properly styled
+    if (isLoaded) {
+      // Add custom styling for the PAC container for proper z-index
+      const styleElement = document.createElement('style');
+      styleElement.innerHTML = `
+        .pac-container {
+          z-index: 10000 !important;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+          border-radius: 0.375rem !important;
+          margin-top: 4px !important;
+          font-family: inherit !important;
+        }
+        .pac-item {
+          padding: 8px 12px !important;
+          cursor: pointer !important;
+        }
+        .pac-item:hover {
+          background-color: rgba(0, 0, 0, 0.05) !important;
+        }
+      `;
+      document.head.appendChild(styleElement);
+      
+      return () => {
+        document.head.removeChild(styleElement);
+      };
+    }
+  }, [isLoaded]);
+
   return (
-    <div className="relative">
+    <div className="relative" style={{ zIndex: 10 }}>
       <Input
         ref={inputRef}
         type="text"
@@ -107,6 +138,7 @@ export function PlaceAutocomplete({
         className={cn(className)}
         disabled={disabled || !isLoaded}
         required={required}
+        style={{ position: "relative" }}
       />
       {!isLoaded && (
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
