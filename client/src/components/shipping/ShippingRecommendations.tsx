@@ -249,7 +249,7 @@ export default function ShippingRecommendations() {
             <TabsContent value="weather">
               <div className="space-y-4">
                 {!form.watch('origin') || !form.watch('destination') ? (
-                  <Alert variant="warning" className="bg-amber-50 border-amber-200">
+                  <Alert className="bg-amber-50 border-amber-200">
                     <AlertCircle className="h-4 w-4" />
                     <AlertTitle>Origin and destination required</AlertTitle>
                     <AlertDescription>
