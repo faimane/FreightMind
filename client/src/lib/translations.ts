@@ -96,7 +96,9 @@ const translations: Translations = {
       authenticating: 'Authenticating...',
       or_continue_with: 'Or continue with',
       create_secure_account: 'Create Secure Account',
-      registration_disabled: 'Registration is disabled in this demo version'
+      registration_disabled: 'Registration is disabled in this demo version',
+      demo_credentials: 'Demo',
+      verified_secure: 'VERIFIED SECURE'
     },
     navigation: {
       home: 'Home',
@@ -183,7 +185,10 @@ const translations: Translations = {
       sign_in_securely: 'Connectez-vous en Toute Sécurité',
       authenticating: 'Authentification...',
       or_continue_with: 'Ou continuer avec',
-      create_secure_account: 'Créer un Compte Sécurisé'
+      create_secure_account: 'Créer un Compte Sécurisé',
+      registration_disabled: 'L\'inscription est désactivée dans cette version de démonstration',
+      demo_credentials: 'Démo',
+      verified_secure: 'SÉCURITÉ VÉRIFIÉE'
     },
     navigation: {
       home: 'Accueil',
@@ -249,7 +254,10 @@ const translations: Translations = {
       sign_in_securely: 'Iniciar Sesión Seguramente',
       authenticating: 'Autenticando...',
       or_continue_with: 'O continuar con',
-      create_secure_account: 'Crear Cuenta Segura'
+      create_secure_account: 'Crear Cuenta Segura',
+      registration_disabled: 'El registro está desactivado en esta versión de demostración',
+      demo_credentials: 'Demo',
+      verified_secure: 'SEGURIDAD VERIFICADA'
     },
     navigation: {
       home: 'Inicio',

@@ -564,13 +564,13 @@ export default function AuthPage() {
                       <User className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      Demo: <span className="font-medium text-foreground">admin/admin123</span>
+                      {t('auth.demo_credentials')}: <span className="font-medium text-foreground">admin/admin123</span>
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-xs">
                     <div className="flex items-center bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-2 py-1 rounded-full border border-green-100 dark:border-green-800/30">
                       <BadgeCheck className="h-3 w-3 mr-1" />
-                      <span className="font-medium text-[10px]">VERIFIED SECURE</span>
+                      <span className="font-medium text-[10px]">{t('auth.verified_secure')}</span>
                     </div>
                   </div>
                 </div>
