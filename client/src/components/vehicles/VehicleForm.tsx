@@ -99,10 +99,6 @@ export default function VehicleForm({
   const { data: carriers = [], isLoading: isLoadingCarriers } = useQuery<Carrier[]>({
     queryKey: ["/api/carriers"],
     staleTime: 60000, // 1 minute
-    // If API fails, fallback to default carrier we created
-    onError: () => {
-      return [{ id: 1, name: "LogiTrack Express" }];
-    }
   });
 
   // Initialize form with default values or provided initialData
@@ -117,7 +113,7 @@ export default function VehicleForm({
       manufacturingYear: undefined,
       features: "",
       status: "active",
-      carrierId: 1,
+      carrierId: carriers && carriers.length > 0 ? carriers[0].id : 1, // Use the first carrier or default to ID 1
       categoryId: null,
       adminUserId: null,
       trackingEnabled: true,
