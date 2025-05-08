@@ -219,26 +219,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Determine the role to assign
       let role = "admin"; // Default: all new sign-ups are automatically assigned admin role
       
-      // Check if this is an invited user registration
-      if (req.session.invitation) {
-        // Verify the invitation is for this email
-        if (req.session.invitation.email.toLowerCase() === data.email.toLowerCase()) {
+      // Check if this is an invited user registration - either from session or from direct token
+      const invitationToken = data.invitationToken || (req.session.invitation ? req.session.invitation.token : null);
+      
+      if (invitationToken) {
+        logger.info("Processing registration with invitation token", { token: invitationToken });
+        
+        // Verify the invitation token
+        const invitation = await verifyInvitation(invitationToken);
+        
+        if (!invitation) {
+          logger.warn("Invalid invitation token used in registration", { token: invitationToken });
+          return res.status(400).json({ message: "Invalid or expired invitation token" });
+        }
+        
+        // Verify the email matches
+        if (invitation.email.toLowerCase() === data.email.toLowerCase()) {
           // Use the role from the invitation
-          role = req.session.invitation.role;
+          role = invitation.role;
           
           // Mark the invitation as used
-          await markInvitationAsUsed(req.session.invitation.token);
+          await markInvitationAsUsed(invitationToken);
           
-          // Clear the invitation data from session
-          delete req.session.invitation;
+          logger.info("Registration with valid invitation token", { 
+            email: data.email,
+            role: role,
+            token: invitationToken
+          });
         } else {
           // If emails don't match, this might be an attempt to use someone else's invitation
           logger.warn("Email mismatch during invited registration", { 
-            invitedEmail: req.session.invitation.email,
+            invitedEmail: invitation.email,
             submittedEmail: data.email
           });
           return res.status(400).json({ message: "The email does not match the invitation" });
         }
+      }
+      
+      // Clear the invitation data from session if it exists
+      if (req.session.invitation) {
+        delete req.session.invitation;
       }
       
       // Create the user with the determined role
