@@ -226,24 +226,46 @@ export default function ShippingRecommendations() {
       }
     },
     onSuccess: (data) => {
-      console.log("Setting recommendation data:", data);
-      // Force recommendation state update and ensure it's in the correct format
-      try {
-        setRecommendation(data);
-        console.log("Recommendation state updated, current recommendation:", data);
-        
-        // Log actual state after update
-        setTimeout(() => {
-          console.log("Recommendation state check:", recommendation);
-        }, 100);
-        
+      console.log("Recommendation mutation success with data:", data);
+      
+      // Validate the data structure matches what we expect
+      if (!data || typeof data !== 'object') {
+        console.error("Invalid recommendation data format:", data);
         toast({
-          title: 'Recommendations generated',
-          description: 'AI-powered shipping recommendations are ready.',
+          title: 'Error displaying recommendations',
+          description: 'The recommendation data is not in the expected format',
+          variant: 'destructive',
         });
-      } catch (error) {
-        console.error("Error setting recommendation state:", error);
+        return;
       }
+      
+      // Create a properly formatted recommendation object to ensure all fields are present
+      const formattedRecommendation: ShippingRecommendation = {
+        recommendedShipmentType: data.recommendedShipmentType || 'standard',
+        estimatedCost: {
+          min: data.estimatedCost?.min || 0,
+          max: data.estimatedCost?.max || 0
+        },
+        estimatedDeliveryDays: {
+          min: data.estimatedDeliveryDays?.min || 0,
+          max: data.estimatedDeliveryDays?.max || 0
+        },
+        packagingTips: Array.isArray(data.packagingTips) ? data.packagingTips : [],
+        routeOptimizations: Array.isArray(data.routeOptimizations) ? data.routeOptimizations : [],
+        costSavingTips: Array.isArray(data.costSavingTips) ? data.costSavingTips : [],
+        risksToMitigate: Array.isArray(data.risksToMitigate) ? data.risksToMitigate : [],
+        confidenceScore: typeof data.confidenceScore === 'number' ? data.confidenceScore : 0.7
+      };
+      
+      console.log("Setting formatted recommendation:", formattedRecommendation);
+      
+      // Update state with the validated recommendation data
+      setRecommendation(formattedRecommendation);
+      
+      toast({
+        title: 'Recommendations generated',
+        description: 'AI-powered shipping recommendations are ready.',
+      });
     },
     onError: (error) => {
       console.error("Recommendation mutation error:", error);
@@ -319,6 +341,13 @@ export default function ShippingRecommendations() {
     if (score >= 0.4) return 'bg-yellow-50 text-yellow-700 border-yellow-200';
     return 'bg-red-50 text-red-700 border-red-200';
   };
+
+  // For debugging purposes, log the recommendation status right before rendering
+  console.log("Rendering ShippingRecommendations with:", {
+    hasRecommendation: !!recommendation,
+    recommendationKeys: recommendation ? Object.keys(recommendation) : [],
+    isPending: recommendationMutation.isPending
+  });
 
   return (
     <div className="space-y-8">
@@ -517,7 +546,7 @@ export default function ShippingRecommendations() {
               </div>
             </CardContent>
           </Card>
-        ) : recommendation ? (
+        ) : recommendation && Object.keys(recommendation).length > 0 ? (
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center justify-between">
