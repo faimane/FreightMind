@@ -97,7 +97,9 @@ export default function EnhancedShipmentMap({
   
   // Initialize the map
   useEffect(() => {
+    console.info("EnhancedShipmentMap received shipments:", shipments);
     if (!mapRef.current || shipments.length === 0) {
+      console.warn("Map not initialized - mapRef exists:", !!mapRef.current, "shipments length:", shipments.length);
       setIsLoading(false);
       return;
     }
