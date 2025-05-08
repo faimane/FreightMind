@@ -10,9 +10,11 @@ import { z } from "zod";
 /**
  * Configure authentication routes
  */
+import { apiServiceRateLimiter } from "../middleware/rate-limiter";
+
 export function setupAuthRoutes(app: Express) {
   // Firebase Google Auth integration
-  app.post("/api/auth/firebase", async (req, res) => {
+  app.post("/api/auth/firebase", apiServiceRateLimiter, async (req, res) => {
     try {
       const { idToken } = req.body;
       
