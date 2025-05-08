@@ -1,0 +1,244 @@
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { 
+  Loader2, 
+  Search, 
+  Trash, 
+  Edit, 
+  UserPlus, 
+  Shield, 
+  ShieldCheck, 
+  AlertCircle,
+  ArrowLeft
+} from "lucide-react";
+import { Link } from "wouter";
+
+// Demo data
+const demoUsers = [
+  {
+    id: 1,
+    username: "admin",
+    email: "admin@logitrack.com",
+    fullName: "Admin User",
+    role: "admin",
+    isDeleted: false,
+  },
+  {
+    id: 2,
+    username: "sarah",
+    email: "sarah@warehouse.com",
+    fullName: "Sarah Johnson",
+    role: "warehouse_staff",
+    isDeleted: false,
+  },
+  {
+    id: 3,
+    username: "michael",
+    email: "michael@client.com",
+    fullName: "Michael Brown",
+    role: "user",
+    isDeleted: false,
+  },
+  {
+    id: 4,
+    username: "johndoe",
+    email: "john@driver.com",
+    fullName: "John Doe",
+    role: "driver",
+    isDeleted: false,
+  },
+  {
+    id: 5,
+    username: "deactivated",
+    email: "deactivated@example.com",
+    fullName: "Deactivated Account",
+    role: "user",
+    isDeleted: true,
+  },
+];
+
+export default function UsersPreviewPage() {
+  const [search, setSearch] = useState<string>("");
+  
+  // Filter users based on search term
+  const filteredUsers = demoUsers.filter(user => {
+    if (!search) return true;
+    const searchLower = search.toLowerCase();
+    return (
+      user.username.toLowerCase().includes(searchLower) ||
+      user.fullName.toLowerCase().includes(searchLower) ||
+      user.email.toLowerCase().includes(searchLower) ||
+      user.role.toLowerCase().includes(searchLower)
+    );
+  });
+  
+  return (
+    <div className="container px-4 py-6 mx-auto">
+      <div className="flex items-center mb-6">
+        <Link href="/">
+          <Button variant="ghost" size="sm" className="mr-2">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+        </Link>
+        <h2 className="text-xl font-semibold">Design Preview Only</h2>
+      </div>
+
+      <div className="relative mb-8 rounded-xl bg-gradient-to-r from-white to-gray-100 dark:from-gray-900 dark:to-gray-800 border border-gray-200 dark:border-gray-800 p-6 shadow-lg overflow-hidden">
+        <div className="absolute -right-10 -top-10 w-40 h-40 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+        <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-gradient-to-tr from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+        
+        <div className="relative">
+          <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            User Management
+          </h1>
+          <div className="flex items-center gap-2">
+            <p className="text-muted-foreground">
+              Secure account management and authorization system
+            </p>
+            <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400 flex items-center gap-1">
+              <ShieldCheck className="h-3 w-3" />
+              <span>Protected</span>
+            </Badge>
+          </div>
+        </div>
+      </div>
+      
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500 dark:text-gray-400" />
+            <Input
+              type="search"
+              placeholder="Search users..."
+              className="pl-8 w-[300px]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex space-x-2">
+            <Button>
+              <UserPlus className="mr-2 h-4 w-4" />
+              Add User
+            </Button>
+          </div>
+        </div>
+        
+        <Card className="relative overflow-hidden border-gray-200 dark:border-gray-700 shadow-md">
+          <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-white/50 dark:from-gray-900/50 dark:to-gray-800/50"></div>
+          <CardContent className="p-0 relative">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Username</TableHead>
+                    <TableHead>Full Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredUsers?.length > 0 ? (
+                    filteredUsers.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell className="font-medium">{user.username}</TableCell>
+                        <TableCell>{user.fullName}</TableCell>
+                        <TableCell>{user.email}</TableCell>
+                        <TableCell>
+                          <Badge variant={
+                            user.role === "admin" 
+                              ? "destructive" 
+                              : user.role === "warehouse_staff" 
+                              ? "secondary" 
+                              : user.role === "driver"
+                              ? "outline"
+                              : "outline"
+                          } className={user.role === "driver" ? "bg-amber-500 text-white hover:bg-amber-600" : ""}>
+                            {user.role === "admin" 
+                              ? "Admin" 
+                              : user.role === "warehouse_staff" 
+                              ? "Warehouse Staff" 
+                              : user.role === "driver"
+                              ? "Driver"
+                              : "Client User"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {user.isDeleted ? (
+                            <Badge variant="destructive">Deactivated</Badge>
+                          ) : (
+                            <Badge variant="outline" className="bg-green-500 text-white hover:bg-green-600">Active</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                            >
+                              <Edit className="h-4 w-4" />
+                              <span className="sr-only">Edit</span>
+                            </Button>
+                            
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-destructive border-destructive hover:bg-destructive/10"
+                            >
+                              <Trash className="h-4 w-4" />
+                              <span className="sr-only">Delete</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-10">
+                        {search ? (
+                          <div className="text-center">
+                            <p className="text-muted-foreground mb-2">No users found matching "{search}"</p>
+                            <Button variant="outline" onClick={() => setSearch("")}>
+                              Clear Search
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="text-center">
+                            <p className="text-muted-foreground mb-2">No users found</p>
+                            <Button>
+                              <UserPlus className="mr-2 h-4 w-4" />
+                              Add First User
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

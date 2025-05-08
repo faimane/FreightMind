@@ -15,6 +15,10 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Shipments from "@/pages/shipments";
 
+// Preview pages for design review (no auth required)
+import UsersPreview from "@/pages/demo/users-preview";
+import VehicleManagementPreview from "@/pages/demo/vehicle-management-preview";
+
 // Lazy load heavy or less frequently accessed components
 const ShipmentDetails = lazy(() => import("@/pages/shipment-details"));
 const Warehouse = lazy(() => import("@/pages/warehouse"));
@@ -91,15 +95,17 @@ function Router() {
   }
   
   // Public routes that don't require authentication
-  if (location === "/auth") {
-    // If already authenticated, redirect to dashboard
-    if (user) {
+  if (location === "/auth" || location === "/demo/users" || location === "/demo/vehicle-management") {
+    // If already authenticated, redirect to dashboard from auth page, but allow demo routes
+    if (user && location === "/auth") {
       return <Redirect to="/" />;
     }
     
     return (
       <Switch>
         <Route path="/auth" component={AuthPage} />
+        <Route path="/demo/users" component={UsersPreview} />
+        <Route path="/demo/vehicle-management" component={VehicleManagementPreview} />
       </Switch>
     );
   }
