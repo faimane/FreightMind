@@ -72,6 +72,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+// Define role type to match with the backend
+const UserRoles = ["admin", "warehouse_staff", "driver", "user"] as const;
+type UserRole = typeof UserRoles[number];
+
 const userFormSchema = z.object({
   username: z.string().min(3, {
     message: "Username must be at least 3 characters",
@@ -85,7 +89,7 @@ const userFormSchema = z.object({
   password: z.string().min(6, {
     message: "Password must be at least 6 characters",
   }).optional(),
-  role: z.enum(["admin", "warehouse_staff", "driver", "user"], {
+  role: z.enum(UserRoles, {
     message: "Please select a valid role",
   }),
 });
@@ -242,7 +246,7 @@ export default function UsersPage() {
       username: user.username,
       email: user.email,
       fullName: user.fullName,
-      role: user.role,
+      role: user.role as UserRole,
     });
     setIsEditDialogOpen(true);
   }
@@ -463,9 +467,9 @@ export default function UsersPage() {
                                 : user.role === "warehouse_staff" 
                                 ? "secondary" 
                                 : user.role === "driver"
-                                ? "warning"
+                                ? "outline"
                                 : "outline"
-                            }>
+                            } className={user.role === "driver" ? "bg-amber-500 text-white hover:bg-amber-600" : ""}>
                               {user.role === "admin" 
                                 ? "Admin" 
                                 : user.role === "warehouse_staff" 
@@ -479,7 +483,7 @@ export default function UsersPage() {
                             {user.isDeleted ? (
                               <Badge variant="destructive">Deactivated</Badge>
                             ) : (
-                              <Badge variant="success" className="bg-green-500 hover:bg-green-600">Active</Badge>
+                              <Badge variant="outline" className="bg-green-500 text-white hover:bg-green-600">Active</Badge>
                             )}
                           </TableCell>
                           <TableCell className="text-right">
