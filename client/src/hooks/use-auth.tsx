@@ -138,12 +138,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         if (!res.ok) {
           console.error("Backend authentication failed with status:", res.status);
+          
+          // Check for specific response status codes
+          if (res.status === 403) {
+            // This is typically used for deleted/inactive accounts
+            const errorData = await res.json().catch(() => ({}));
+            if (errorData.message && errorData.message.includes("deactivated")) {
+              // User has been deleted, sign them out of Firebase too
+              await firebaseSignOut();
+              throw new Error("Your account has been deactivated. Please contact support.");
+            }
+          }
+          
+          // Handle rate limiting specifically
+          if (res.status === 429) {
+            throw new Error("Login throttled. Please wait a moment before trying again.");
+          }
+          
+          // Generic error handling
           const errorData = await res.json().catch(() => ({ message: "Failed to authenticate with Google" }));
           throw new Error(errorData.message || "Failed to authenticate with Google");
         }
         
         const userData = await res.json();
         console.log("Successfully authenticated with backend, user data:", userData);
+        
+        // Extra validation for deleted users
+        if (userData.isDeleted) {
+          console.error("Authentication attempted with deleted account");
+          await firebaseSignOut();
+          throw new Error("Your account has been deactivated. Please contact support.");
+        }
+        
         return userData;
       } catch (error) {
         console.error("Google authentication error:", error);
