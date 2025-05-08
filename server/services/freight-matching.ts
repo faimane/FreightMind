@@ -67,23 +67,26 @@ export async function findSuitableCarriers(params: MatchingParams): Promise<any[
       throw new Error(`Shipment not found with id: ${params.shipmentId}`);
     }
 
-    // Construct the base query for carriers
-    const baseQuery = db.select().from(carriers);
-    let carriersQuery = baseQuery.where(and(
+    // Construct the query for carriers
+    let conditions = and(
       eq(carriers.isActive, true),
       eq(carriers.availabilityStatus, 'available')
-    ))
-    .orderBy(desc(carriers.ratingAverage));
-
-    // Add filter for service types that match the shipment type
+    );
+    
+    // Add filter for service types that match the shipment type (if available)
     if (shipment.shipmentType) {
-      carriersQuery = carriersQuery.where(
+      conditions = and(
+        conditions,
         sql`${carriers.serviceTypes}::text ILIKE ${'%' + shipment.shipmentType + '%'}`
       );
     }
-
-    // Execute the query
-    const matchingCarriers = await carriersQuery.execute();
+    
+    // Execute the query with all conditions
+    const matchingCarriers = await db.select()
+      .from(carriers)
+      .where(conditions)
+      .orderBy(desc(carriers.ratingAverage))
+      .execute();
 
     // Calculate match scores
     const carrierScores: MatchScore[] = await Promise.all(
