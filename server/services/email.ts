@@ -85,6 +85,67 @@ export async function sendVerificationEmail(email: string, token: string): Promi
 }
 
 /**
+ * Send a welcome email to newly created users
+ */
+export async function sendWelcomeEmail(
+  email: string,
+  username: string,
+  fullName: string,
+  role: string
+): Promise<boolean> {
+  const loginUrl = `${process.env.APP_URL || 'http://localhost:5000'}/auth`;
+  
+  const subject = `Welcome to ${APP_NAME}!`;
+  
+  const roleDisplay = role === 'admin' 
+    ? 'Administrator' 
+    : role === 'warehouse_staff'
+    ? 'Warehouse Staff'
+    : role === 'driver'
+    ? 'Driver'
+    : 'User';
+  
+  const text = `Welcome to ${APP_NAME}, ${fullName}!\n\n`
+    + `Your account has been created successfully with the following details:\n\n`
+    + `Username: ${username}\n`
+    + `Role: ${roleDisplay}\n\n`
+    + `You can now log in to your account at: ${loginUrl}\n\n`
+    + `If you have any questions, please don't hesitate to contact our support team.\n\n`
+    + `Best regards,\n`
+    + `The ${APP_NAME} Team`;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #3b82f6;">Welcome to ${APP_NAME}!</h2>
+      <p>Hello ${fullName},</p>
+      
+      <p>Your account has been created successfully with the following details:</p>
+      
+      <div style="background-color: #f3f4f6; padding: 15px; border-radius: 4px; margin: 20px 0;">
+        <p style="margin: 5px 0;"><strong>Username:</strong> ${username}</p>
+        <p style="margin: 5px 0;"><strong>Role:</strong> <span style="color: #3b82f6; font-weight: bold;">${roleDisplay}</span></p>
+      </div>
+      
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${loginUrl}" style="background-color: #3b82f6; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+          Log In to Your Account
+        </a>
+      </div>
+      
+      <p>If you have any questions, please don't hesitate to contact our support team.</p>
+      
+      <p>Best regards,<br>The ${APP_NAME} Team</p>
+      
+      <div style="margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px; color: #6b7280; font-size: 12px;">
+        <p>&copy; ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+  
+  return sendEmail({ to: email, subject, text, html });
+}
+
+/**
  * Send a password reset email
  */
 export async function sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
