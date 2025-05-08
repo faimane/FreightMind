@@ -1915,6 +1915,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Shipping Recommendations
   app.post("/api/shipping/recommendations", isAuthenticated, async (req, res) => {
     try {
+      console.log("Received shipping recommendation request:", req.body);
+      
       const recommendationSchema = z.object({
         origin: z.string().min(2, { message: 'Origin location is required' }),
         destination: z.string().min(2, { message: 'Destination location is required' }),
@@ -1924,6 +1926,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const data = recommendationSchema.parse(req.body);
+      console.log("Validated shipping data:", data);
       
       // Get previous shipments for the user
       const { shipments } = await storage.getAllShipments({ 
@@ -1938,15 +1941,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         deliveryTime: Math.floor(Math.random() * 7) + 1, // Mock delivery time
       }));
       
+      // Check if Anthropic API key is available
+      if (!process.env.ANTHROPIC_API_KEY) {
+        console.error("Missing ANTHROPIC_API_KEY in environment variables");
+        return res.status(500).json({ message: "AI service is not configured" });
+      }
+      
       // Ensure dimensions is properly handled as string | null to match ShippingData interface
-      const recommendations = await getShippingRecommendations({
+      const shippingData = {
         origin: data.origin,
         destination: data.destination,
         weight: data.weight,
         dimensions: data.dimensions || null, // Convert empty string or undefined to null
         shipmentType: data.shipmentType,
         prevShipments
-      });
+      };
+      
+      console.log("Calling getShippingRecommendations with data:", shippingData);
+      
+      // Call Anthropic AI for recommendations
+      const recommendations = await getShippingRecommendations(shippingData);
+      console.log("AI recommendations received:", recommendations);
       
       await storage.addActivity({
         type: "recommendation_requested",
@@ -1962,7 +1977,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.errors });
       }
-      return res.status(500).json({ message: "Failed to generate recommendations" });
+      // Provide more detailed error message
+      const errorMessage = error instanceof Error ? error.message : "Failed to generate recommendations";
+      return res.status(500).json({ 
+        message: errorMessage,
+        timestamp: new Date().toISOString() 
+      });
     }
   });
 
