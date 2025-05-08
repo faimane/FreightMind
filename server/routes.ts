@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { registerMapOptimizationRoutes } from "./routes/maps-api";
 import { registerFreightRoutes } from "./routes/freight-routes";
+import { registerVehicleRoutes } from "./routes/vehicle-routes";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -2390,6 +2391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register freight matching routes
   registerFreightRoutes(app);
+  registerVehicleRoutes(app);
   console.log("[maps] Map optimization routes registered with caching support");
   
   // Apply Sentry error handler at the end
