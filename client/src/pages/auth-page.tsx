@@ -374,13 +374,13 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <LockKeyhole className="h-4 w-4 text-primary" />
-                                Password
+                                {t('auth.password')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
                                     type="password" 
-                                    placeholder="••••••••" 
+                                    placeholder={t('auth.enter_password')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
@@ -422,12 +422,12 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <UserCircle className="h-4 w-4 text-primary" />
-                                Full Name
+                                {t('auth.fullname')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
-                                    placeholder="John Doe" 
+                                    placeholder={t('auth.enter_fullname')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
@@ -445,13 +445,13 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <Mail className="h-4 w-4 text-primary" />
-                                Email
+                                {t('auth.email')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
                                     type="email" 
-                                    placeholder="john@example.com" 
+                                    placeholder={t('auth.enter_email')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
@@ -469,12 +469,12 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <UserCircle className="h-4 w-4 text-primary" />
-                                Username
+                                {t('auth.username')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
-                                    placeholder="johndoe" 
+                                    placeholder={t('auth.enter_username')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
@@ -492,13 +492,13 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <LockKeyhole className="h-4 w-4 text-primary" />
-                                Password
+                                {t('auth.password')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
                                     type="password" 
-                                    placeholder="••••••••" 
+                                    placeholder={t('auth.enter_password')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
