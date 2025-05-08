@@ -74,7 +74,7 @@ import { RealTimeShipmentTracker } from "@/components/ui/real-time-shipment-trac
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import { 
   ArrowLeft, 
