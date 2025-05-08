@@ -520,6 +520,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   locationUpdates: many(shipmentLocationUpdates),
   carrierProfiles: many(carriers),
   carrierReviews: many(carrierReviews),
+  managedVehicles: many(carrierVehicles, { relationName: "adminUser" }),
+  vehicleAssignments: many(shipmentVehicleAssignments, { relationName: "assignedByUser" }),
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
@@ -568,6 +570,7 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
   locationUpdates: many(shipmentLocationUpdates),
   freightMatches: many(freightMatches),
   carrierReviews: many(carrierReviews),
+  vehicleAssignments: many(shipmentVehicleAssignments),
 }));
 
 export const shipmentItemsRelations = relations(shipmentItems, ({ one }) => ({
@@ -663,15 +666,45 @@ export const carriersRelations = relations(carriers, ({ one, many }) => ({
   reviews: many(carrierReviews),
 }));
 
+// Vehicle Category relations
+export const vehicleCategoriesRelations = relations(vehicleCategories, ({ many }) => ({
+  vehicles: many(carrierVehicles),
+}));
+
 // Carrier Vehicle relations
-export const carrierVehiclesRelations = relations(carrierVehicles, ({ one }) => ({
+export const carrierVehiclesRelations = relations(carrierVehicles, ({ one, many }) => ({
   carrier: one(carriers, {
     fields: [carrierVehicles.carrierId],
     references: [carriers.id],
   }),
+  adminUser: one(users, {
+    fields: [carrierVehicles.adminUserId],
+    references: [users.id],
+  }),
+  category: one(vehicleCategories, {
+    fields: [carrierVehicles.categoryId],
+    references: [vehicleCategories.id],
+  }),
   currentLocation: one(locations, {
     fields: [carrierVehicles.currentLocationId],
     references: [locations.id],
+  }),
+  shipmentAssignments: many(shipmentVehicleAssignments),
+}));
+
+// Shipment Vehicle Assignment relations
+export const shipmentVehicleAssignmentsRelations = relations(shipmentVehicleAssignments, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [shipmentVehicleAssignments.shipmentId],
+    references: [shipments.id],
+  }),
+  vehicle: one(carrierVehicles, {
+    fields: [shipmentVehicleAssignments.vehicleId],
+    references: [carrierVehicles.id],
+  }),
+  assignedByUser: one(users, {
+    fields: [shipmentVehicleAssignments.assignedBy],
+    references: [users.id],
   }),
 }));
 
