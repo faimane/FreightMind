@@ -393,70 +393,76 @@ export default function MultiShipmentMapGoogle({
         });
       });
     } else {
-      // Fallback to legacy markers if AdvancedMarkerElement is not available
-      // Origin marker with custom styling
-      const originMarker = new google.maps.Marker({
-        position: origin,
-        map,
-        label: { 
-          text: "A", 
-          color: "#ffffff",
-          fontWeight: "bold"
-        },
-        animation: google.maps.Animation.DROP,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: "#3b82f6",
-          fillOpacity: 1,
-          strokeWeight: 2,
-          strokeColor: "#1d4ed8",
-          scale: 10
-        },
-        title: "Origin"
-      });
+      // Display a warning that the modern marker API is not available
+      console.warn("Google Maps AdvancedMarkerElement is not available. Using basic visualization instead.");
       
-      // Destination marker with custom styling
-      const destinationMarker = new google.maps.Marker({
-        position: destination,
-        map,
-        label: { 
-          text: "B", 
-          color: "#ffffff",
-          fontWeight: "bold"
-        },
-        animation: google.maps.Animation.DROP,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: "#10b981",
-          fillOpacity: 1,
-          strokeWeight: 2,
-          strokeColor: "#047857",
-          scale: 10
-        },
-        title: "Destination"
-      });
+      // Create a very basic content div for fallback visuals
+      const createMarkerElement = (label: string, color: string) => {
+        const element = document.createElement('div');
+        element.className = 'fallback-marker';
+        element.style.width = '30px';
+        element.style.height = '30px';
+        element.style.borderRadius = '50%';
+        element.style.backgroundColor = color;
+        element.style.color = '#ffffff';
+        element.style.textAlign = 'center';
+        element.style.fontWeight = 'bold';
+        element.style.fontSize = '14px';
+        element.style.lineHeight = '30px';
+        element.style.border = '2px solid white';
+        element.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+        element.innerText = label;
+        return element;
+      };
+      
+      // Create origin element
+      const originElement = createMarkerElement('A', '#3b82f6');
+      const destinationElement = createMarkerElement('B', '#10b981');
+      
+      // Use DOM API directly as fallback (non-interactive)
+      const originOverlay = new google.maps.OverlayView();
+      originOverlay.setMap(map);
+      originOverlay.draw = function() {
+        const div = this.getPanes()?.overlayMouseTarget;
+        if (div) {
+          div.appendChild(originElement);
+          const projection = this.getProjection();
+          if (projection) {
+            const position = projection.fromLatLngToDivPixel(new google.maps.LatLng(origin));
+            if (position) {
+              originElement.style.position = 'absolute';
+              originElement.style.left = (position.x - 15) + 'px';
+              originElement.style.top = (position.y - 15) + 'px';
+            }
+          }
+        }
+      };
+      
+      const destinationOverlay = new google.maps.OverlayView();
+      destinationOverlay.setMap(map);
+      destinationOverlay.draw = function() {
+        const div = this.getPanes()?.overlayMouseTarget;
+        if (div) {
+          div.appendChild(destinationElement);
+          const projection = this.getProjection();
+          if (projection) {
+            const position = projection.fromLatLngToDivPixel(new google.maps.LatLng(destination));
+            if (position) {
+              destinationElement.style.position = 'absolute';
+              destinationElement.style.left = (position.x - 15) + 'px';
+              destinationElement.style.top = (position.y - 15) + 'px';
+            }
+          }
+        }
+      };
       
       // Store references for later cleanup
-      markersRef.current.push(originMarker);
-      markersRef.current.push(destinationMarker);
+      markersRef.current.push(originOverlay as any);
+      markersRef.current.push(destinationOverlay as any);
       
-      // Add info windows for markers
-      const originInfo = new google.maps.InfoWindow({
-        content: `<div class="marker-info"><strong>Origin:</strong> ${shipments[selectedShipmentIndex]?.origin || "Unknown"}</div>`
-      });
-      
-      const destinationInfo = new google.maps.InfoWindow({
-        content: `<div class="marker-info"><strong>Destination:</strong> ${shipments[selectedShipmentIndex]?.destination || "Unknown"}</div>`
-      });
-      
-      // Add click event listeners to show info windows
-      originMarker.addListener("click", () => {
-        originInfo.open(map, originMarker);
-      });
-      
-      destinationMarker.addListener("click", () => {
-        destinationInfo.open(map, destinationMarker);
-      });
+      // Create tooltip for origin (simple HTML popup)
+      originElement.title = `Origin: ${shipments[selectedShipmentIndex]?.origin || "Unknown"}`;
+      destinationElement.title = `Destination: ${shipments[selectedShipmentIndex]?.destination || "Unknown"}`;
     }
   }, [shipments, selectedShipmentIndex]);
   
@@ -723,7 +729,7 @@ export default function MultiShipmentMapGoogle({
     
     // Clear existing markers
     markersRef.current.forEach(marker => {
-      if (marker instanceof google.maps.Marker) {
+      if (marker instanceof google.maps.OverlayView) {
         marker.setMap(null);
       } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
         marker.map = null;
