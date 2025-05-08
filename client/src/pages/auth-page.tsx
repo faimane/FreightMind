@@ -74,13 +74,25 @@ export default function AuthPage() {
   const onGoogleLogin = async () => {
     try {
       await handleGoogleLogin();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error during Google login:", error);
-      toast({
-        title: "Google Login Failed",
-        description: "Could not sign in with Google. Please try again.",
-        variant: "destructive",
-      });
+      
+      // Check if it's an unauthorized domain error
+      if (error.originalError && error.originalError.code === 'auth/unauthorized-domain') {
+        const currentDomain = window.location.hostname;
+        toast({
+          title: "Firebase Domain Not Authorized",
+          description: `Add "${currentDomain}" to Firebase console → Authentication → Settings → Authorized domains`,
+          variant: "destructive",
+          duration: 10000, // Show for longer (10 seconds)
+        });
+      } else {
+        toast({
+          title: "Google Login Failed",
+          description: error.message || "Could not sign in with Google. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -239,14 +251,23 @@ export default function AuthPage() {
                   </div>
                 </div>
 
-                <Button
-                  variant="outline"
-                  className="w-full flex items-center justify-center gap-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
-                  onClick={onGoogleLogin}
-                >
-                  <FcGoogle className="h-5 w-5" /> 
-                  Sign in with Google
-                </Button>
+                <div className="space-y-4">
+                  <Button
+                    variant="outline"
+                    className="w-full flex items-center justify-center gap-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    onClick={onGoogleLogin}
+                  >
+                    <FcGoogle className="h-5 w-5" /> 
+                    Sign in with Google
+                  </Button>
+                  
+                  <div className="p-3 border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30 rounded-md text-xs">
+                    <p className="font-medium text-amber-800 dark:text-amber-400">Firebase Domain Setup: {window.location.hostname}</p>
+                    <p className="mt-1 text-amber-700 dark:text-amber-500">
+                      To enable Google Sign-In, this domain must be added to Firebase authorized domains.
+                    </p>
+                  </div>
+                </div>
               </CardContent>
               <CardFooter className="text-center text-sm text-muted-foreground">
                 <p className="mx-auto">
