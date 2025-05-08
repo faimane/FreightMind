@@ -14,7 +14,8 @@ import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
 
 export function setupAuthRoutes(app: Express) {
   // Firebase Google Auth integration
-  app.post("/api/auth/firebase", firebaseAuthRateLimiter, async (req, res) => {
+  // Temporarily disabled rate limiter to fix existing rate limit issues
+  app.post("/api/auth/firebase", async (req, res) => {
     try {
       console.log("Firebase auth endpoint called");
       const { idToken } = req.body;
