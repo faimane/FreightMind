@@ -29,6 +29,59 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { Link } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+// Form validation schema for adding a new user
+const userFormSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string()
+    .min(6, "Password must be at least 6 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[0-9]/, "Password must contain at least one number"),
+  role: z.enum(["admin", "warehouse_staff", "driver", "user"], {
+    required_error: "Please select a role",
+  }),
+});
+
+type UserFormValues = z.infer<typeof userFormSchema>;
+
+// Demo function to handle user creation
+const createUser = (data: UserFormValues) => {
+  // In a real application, this would make an API call to create the user
+  console.log("Creating user:", data);
+  // For demo purposes, just show an alert
+  alert(`User ${data.username} created successfully!`);
+  return { ...data, id: Date.now(), isDeleted: false };
+};
 
 // Demo data
 const demoUsers = [
@@ -76,9 +129,31 @@ const demoUsers = [
 
 export default function UsersPreviewPage() {
   const [search, setSearch] = useState<string>("");
+  const [users, setUsers] = useState(demoUsers);
+  const [open, setOpen] = useState(false);
+  
+  // Initialize form
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: {
+      username: "",
+      fullName: "",
+      email: "",
+      password: "",
+      role: "user",
+    },
+  });
+  
+  // Handle form submission
+  const onSubmit = (data: UserFormValues) => {
+    const newUser = createUser(data);
+    setUsers([...users, newUser]);
+    setOpen(false);
+    form.reset();
+  };
   
   // Filter users based on search term
-  const filteredUsers = demoUsers.filter(user => {
+  const filteredUsers = users.filter(user => {
     if (!search) return true;
     const searchLower = search.toLowerCase();
     return (
@@ -134,10 +209,110 @@ export default function UsersPreviewPage() {
             />
           </div>
           <div className="flex space-x-2">
-            <Button>
-              <UserPlus className="mr-2 h-4 w-4" />
-              Add User
-            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Add User
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle>Add New User</DialogTitle>
+                  <DialogDescription>
+                    Create a new user account. All users automatically become administrators by default.
+                  </DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="johndoe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="John Doe" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input placeholder="john@example.com" type="email" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input placeholder="••••••••" type="password" {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            Password must contain at least 6 characters, including one uppercase letter and one number.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>User Role</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="warehouse_staff">Warehouse Staff</SelectItem>
+                              <SelectItem value="driver">Driver</SelectItem>
+                              <SelectItem value="user">Regular User</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            This defines what permissions and access the user will have.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter>
+                      <Button type="submit">Create User</Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
         
@@ -224,7 +399,7 @@ export default function UsersPreviewPage() {
                         ) : (
                           <div className="text-center">
                             <p className="text-muted-foreground mb-2">No users found</p>
-                            <Button>
+                            <Button onClick={() => setOpen(true)}>
                               <UserPlus className="mr-2 h-4 w-4" />
                               Add First User
                             </Button>
