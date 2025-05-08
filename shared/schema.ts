@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
   role: text("role").notNull().default("user"), // admin, warehouse_staff, driver, user
+  firebaseUid: text("firebase_uid").unique(), // Firebase User ID for Google Auth
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
