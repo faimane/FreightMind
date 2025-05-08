@@ -4,6 +4,8 @@ import WarehouseCapacity from "@/components/dashboard/WarehouseCapacity";
 import RecentActivities from "@/components/dashboard/RecentActivities";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { Package, TrendingUp, Shield, Zap, Users } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Dashboard() {
   const { isError } = useQuery({ 
@@ -11,6 +13,7 @@ export default function Dashboard() {
   });
 
   const { toast } = useToast();
+  const { user } = useAuth();
 
   if (isError) {
     toast({
@@ -21,8 +24,86 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-8 p-1">
-      <h1 className="text-2xl font-bold tracking-tight mb-6">Dashboard Overview</h1>
+    <div className="space-y-8">
+      {/* Welcome section */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Welcome back, {user?.fullName?.split(' ')[0] || 'User'}
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Here's what's happening with your logistics operations today
+          </p>
+        </div>
+        
+        <div className="flex items-center mt-4 md:mt-0 gap-2 bg-secondary/10 px-3 py-2 rounded-full">
+          <Shield className="h-4 w-4 text-secondary" />
+          <span className="text-sm font-medium text-secondary">System Status: Normal</span>
+        </div>
+      </div>
+
+      {/* Quick Stats Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-4 shadow-md border border-gray-100 dark:border-gray-800">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Active Shipments</p>
+              <h3 className="text-2xl font-bold mt-1">32</h3>
+              <p className="text-xs text-green-600 mt-1 flex items-center">
+                <TrendingUp className="h-3 w-3 mr-1" /> +5% from last week
+              </p>
+            </div>
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Package className="h-5 w-5 text-primary" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-4 shadow-md border border-gray-100 dark:border-gray-800">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Total Carriers</p>
+              <h3 className="text-2xl font-bold mt-1">12</h3>
+              <p className="text-xs text-green-600 mt-1 flex items-center">
+                <TrendingUp className="h-3 w-3 mr-1" /> +2 new carriers added
+              </p>
+            </div>
+            <div className="p-2 rounded-lg bg-secondary/10">
+              <Users className="h-5 w-5 text-secondary" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-4 shadow-md border border-gray-100 dark:border-gray-800">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Warehouse Capacity</p>
+              <h3 className="text-2xl font-bold mt-1">78%</h3>
+              <p className="text-xs text-amber-600 mt-1 flex items-center">
+                <TrendingUp className="h-3 w-3 mr-1" /> +12% from last month
+              </p>
+            </div>
+            <div className="p-2 rounded-lg bg-amber-500/10">
+              <Shield className="h-5 w-5 text-amber-500" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-4 shadow-md border border-gray-100 dark:border-gray-800">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">AI Recommendations</p>
+              <h3 className="text-2xl font-bold mt-1">8</h3>
+              <p className="text-xs text-blue-600 mt-1 flex items-center">
+                <Zap className="h-3 w-3 mr-1" /> New suggestions available
+              </p>
+            </div>
+            <div className="p-2 rounded-lg bg-blue-500/10">
+              <Zap className="h-5 w-5 text-blue-500" />
+            </div>
+          </div>
+        </div>
+      </div>
       
       {/* Metrics Overview */}
       <MetricsOverview />
