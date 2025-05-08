@@ -331,6 +331,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     return res.status(401).json({ message: "Not authenticated" });
   });
+  
+  // Add API endpoint for fetching current user that matches client app expectations
+  app.get("/api/user", (req, res) => {
+    if (req.isAuthenticated()) {
+      const { password, ...userWithoutPassword } = req.user as any;
+      return res.json(userWithoutPassword);
+    }
+    return res.status(401).json({ message: "Not authenticated" });
+  });
 
   // API endpoint to provide Google Maps API key to frontend
   app.get("/api/config/maps", (req, res) => {
