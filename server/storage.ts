@@ -24,11 +24,18 @@ export const storage = {
   },
 
   async getUserById(id: number, includeDeleted: boolean = false): Promise<User | undefined> {
-    return await db.query.users.findFirst({
+    const user = await db.query.users.findFirst({
       where: includeDeleted 
         ? eq(users.id, id)
         : and(eq(users.id, id), eq(users.isDeleted, false))
     });
+    
+    // If user is deleted but we're not including deleted users, return undefined
+    if (user && user.isDeleted && !includeDeleted) {
+      return undefined;
+    }
+    
+    return user;
   },
 
   async getUserByUsername(username: string, includeDeleted: boolean = false): Promise<User | undefined> {
