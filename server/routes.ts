@@ -148,10 +148,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        const user = await storage.getUserByUsername(username);
+        // Make sure we only get active users, not deleted ones
+        const user = await storage.getUserByUsername(username, false);
         
         if (!user) {
           return done(null, false, { message: "Invalid username or password" });
+        }
+        
+        // Additional check for deleted user
+        if (user.isDeleted) {
+          logger.warn("Login attempt for deleted account", { username });
+          return done(null, false, { message: "Account has been deactivated" });
         }
         
         // Compare passwords
@@ -163,6 +170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         return done(null, user);
       } catch (error) {
+        logger.error("Authentication error", { error });
         return done(error);
       }
     })
@@ -174,12 +182,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   passport.deserializeUser(async (id: number, done) => {
     try {
-      const user = await storage.getUserById(id);
+      // We explicitly DO NOT include deleted users here
+      // This ensures deleted users can't access the system even with a valid session
+      const user = await storage.getUserById(id, false);
+      
       if (!user) {
-        // User not found - probably deleted or invalid session
-        logger.warn("Session deserialization failed - user not found", { userId: id });
+        // User not found or is deleted - clear session
+        logger.warn("Session deserialization failed - user not found or deleted", { userId: id });
         return done(null, false);
       }
+      
+      // User exists and is not deleted
       done(null, user);
     } catch (error) {
       logger.error("Session deserialization error", { error, userId: id });
