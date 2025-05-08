@@ -16,12 +16,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertCircle, CheckCircle, Download, Printer } from 'lucide-react';
+import { AlertCircle, CheckCircle, Download, Printer, CalendarIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { format } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -31,7 +34,10 @@ const recommendationFormSchema = z.object({
   destination: z.string().min(3, 'Destination must be at least 3 characters'),
   weight: z.coerce.number().positive('Weight must be a positive number'),
   dimensions: z.string().optional(),
-  shipmentType: z.string().min(1, 'Please select a shipment type')
+  shipmentType: z.string().min(1, 'Please select a shipment type'),
+  shipmentDate: z.date({
+    required_error: "Please select a shipment date",
+  })
 });
 
 type RecommendationFormValues = z.infer<typeof recommendationFormSchema>;
@@ -155,7 +161,8 @@ export default function ShippingRecommendations() {
       destination: '',
       weight: 10,
       dimensions: '',
-      shipmentType: 'standard'
+      shipmentType: 'standard',
+      shipmentDate: new Date()
     }
   });
 
