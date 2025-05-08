@@ -23,10 +23,16 @@ import {
 import {
   generateToken,
   createToken,
-  verifyToken
+  verifyToken,
+  createInvitation,
+  verifyInvitation,
+  markInvitationAsUsed
 } from "./services/token";
 import {
-  sendDeviceLinkingEmail
+  sendDeviceLinkingEmail,
+  sendInvitationEmail,
+  sendShipmentStatusEmail,
+  sendItemScannedEmail
 } from "./services/email";
 import { 
   insertUserSchema, 
@@ -460,6 +466,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Invitation routes
+  app.post("/api/invitations", isAdmin, async (req, res) => {
+    try {
+      const { email, role } = req.body;
+      
+      if (!email || !role) {
+        return res.status(400).json({ message: "Email and role are required" });
+      }
+      
+      // Check if a user with this email already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "A user with this email already exists" });
+      }
+      
+      // Create invitation token
+      const invitationToken = await createInvitation(
+        email,
+        (req.user as any).id,
+        role,
+        7 // Expire in 7 days
+      );
+      
+      // Send invitation email
+      const success = await sendInvitationEmail(
+        email,
+        (req.user as any).fullName,
+        role,
+        invitationToken
+      );
+      
+      if (!success) {
+        logger.error("Failed to send invitation email", { email });
+        return res.status(500).json({ message: "Failed to send invitation email" });
+      }
+      
+      return res.status(201).json({ message: "Invitation sent successfully" });
+    } catch (error) {
+      logger.error("Error sending invitation:", { error });
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  app.get("/api/auth/accept-invitation", async (req, res) => {
+    try {
+      const token = req.query.token as string;
+      
+      if (!token) {
+        return res.status(400).json({ message: "Invitation token is required" });
+      }
+      
+      // Verify the invitation token
+      const invitation = await verifyInvitation(token);
+      
+      if (!invitation) {
+        return res.status(400).json({ message: "Invalid or expired invitation token" });
+      }
+      
+      // Store invitation details in session for registration
+      req.session.invitation = {
+        email: invitation.email,
+        role: invitation.role,
+        token: token
+      };
+      
+      // Redirect to the registration page
+      return res.redirect('/auth/register?invited=true');
+    } catch (error) {
+      logger.error("Error accepting invitation:", { error });
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
   // User routes
   app.get("/api/users", isAdmin, async (req, res) => {
     try {
