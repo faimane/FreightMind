@@ -143,7 +143,25 @@ export default function AuthPage() {
           variant: "destructive",
           duration: 10000, // Show for longer (10 seconds)
         });
-      } else {
+      } 
+      // Check for deactivated account errors
+      else if (error.message && error.message.includes("deactivated")) {
+        toast({
+          title: "Account Deactivated",
+          description: "This account has been deactivated. Please contact support for assistance.",
+          variant: "destructive",
+          duration: 8000, // Show for longer (8 seconds)
+        });
+      }
+      // Handle rate limiting errors
+      else if (error.status === 429 || (error.message && error.message.includes("throttled"))) {
+        toast({
+          title: "Too Many Attempts",
+          description: "Please wait a moment before trying to log in again.",
+          variant: "destructive",
+        });
+      }
+      else {
         toast({
           title: "Google Login Failed",
           description: error.message || "Could not sign in with Google. Please try again.",
