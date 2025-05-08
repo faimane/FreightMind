@@ -94,13 +94,16 @@ export default function VehicleForm({
     queryKey: ["/api/vehicle-admin-users"],
     staleTime: 60000, // 1 minute
   });
-
-  // Mock carrier data - would typically be fetched from an API
-  const carriers: Carrier[] = [
-    { id: 1, name: "FastTrack Logistics" },
-    { id: 2, name: "Global Freight Solutions" },
-    { id: 3, name: "Express Delivery Services" },
-  ];
+  
+  // Fetch carriers from API
+  const { data: carriers = [], isLoading: isLoadingCarriers } = useQuery<Carrier[]>({
+    queryKey: ["/api/carriers"],
+    staleTime: 60000, // 1 minute
+    // If API fails, fallback to default carrier we created
+    onError: () => {
+      return [{ id: 1, name: "LogiTrack Express" }];
+    }
+  });
 
   // Initialize form with default values or provided initialData
   const form = useForm<VehicleFormValues>({
