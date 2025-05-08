@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, useGoogleLogin } from "@/hooks/use-auth";
 import { Redirect } from "wouter";
-import { Loader2 } from "lucide-react";
+import { Loader2, Shield, Check, Package, ShieldCheck, LockKeyhole, Mail } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 
 // Login form schema
@@ -106,22 +106,103 @@ export default function AuthPage() {
       <Helmet>
         <title>Login | LogiTrack</title>
       </Helmet>
-      <div className="flex min-h-screen bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800">
-        <div className="flex flex-col md:flex-row flex-1 items-center justify-center p-4">
-          {/* Left column - Auth forms */}
-          <div className="w-full max-w-md p-4">
-            <Card className="shadow-lg border-slate-200 dark:border-slate-700">
-              <CardHeader className="space-y-1">
-                <CardTitle className="text-2xl font-bold text-center">LogiTrack</CardTitle>
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+        <div className="container mx-auto px-4 py-8 md:py-16 flex flex-col md:flex-row min-h-screen items-center justify-center gap-8">
+          {/* Left column - Hero Section */}
+          <div className="hidden md:flex flex-col w-full md:w-1/2 max-w-xl">
+            <div className="flex items-center mb-8">
+              <div className="bg-primary rounded-xl p-3 mr-4 shadow-lg">
+                <Package className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                  LogiTrack
+                </h1>
+                <p className="text-lg text-muted-foreground">
+                  Intelligent Logistics Management
+                </p>
+              </div>
+            </div>
+            
+            <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-800">
+              <h2 className="text-2xl font-bold mb-6">Trusted by supply chain professionals worldwide</h2>
+              
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="bg-primary/10 p-2 rounded-lg">
+                    <ShieldCheck className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg">Secure Logistics Platform</h3>
+                    <p className="text-muted-foreground">End-to-end encryption for all your shipment data with advanced security protocols</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-4">
+                  <div className="bg-secondary/10 p-2 rounded-lg">
+                    <Package className="h-6 w-6 text-secondary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg">Complete Visibility</h3>
+                    <p className="text-muted-foreground">Track shipments, manage warehouses, and optimize routes from a single dashboard</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-4">
+                  <div className="bg-accent/10 p-2 rounded-lg">
+                    <Mail className="h-6 w-6 text-accent" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg">Intelligent Recommendations</h3>
+                    <p className="text-muted-foreground">AI-powered suggestions for optimal shipping methods, routes, and inventory management</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 flex items-center gap-4">
+                <div className="flex -space-x-2">
+                  <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">JD</div>
+                  <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">KL</div>
+                  <div className="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">MR</div>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  Joined by <span className="font-medium text-foreground">2,500+</span> logistics professionals
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Right column - Auth Forms */}
+          <div className="w-full md:w-1/2 max-w-md">
+            <Card className="shadow-2xl border-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl overflow-hidden">
+              <CardHeader className="pb-2 space-y-1">
+                <div className="flex justify-center mb-2 md:hidden">
+                  <div className="bg-primary rounded-xl p-2 mb-2">
+                    <Package className="h-6 w-6 text-white" />
+                  </div>
+                </div>
+                <CardTitle className="text-2xl font-bold text-center">
+                  <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                    Welcome to LogiTrack
+                  </span>
+                </CardTitle>
                 <CardDescription className="text-center">
-                  Sign in to your account to continue
+                  Sign in to your logistics dashboard
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              
+              <CardContent className="space-y-6 pt-4">
+                <div className="flex items-center justify-center bg-primary/5 rounded-lg p-2 mb-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    <span className="text-sm text-primary font-medium">Secure authentication</span>
+                  </div>
+                </div>
+                
                 <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-4">
-                    <TabsTrigger value="login">Login</TabsTrigger>
-                    <TabsTrigger value="register">Register</TabsTrigger>
+                  <TabsList className="grid w-full grid-cols-2 mb-4 rounded-lg bg-gray-100 dark:bg-gray-800 p-1">
+                    <TabsTrigger value="login" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950">Login</TabsTrigger>
+                    <TabsTrigger value="register" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950">Register</TabsTrigger>
                   </TabsList>
 
                   {/* Login Tab */}
@@ -133,9 +214,12 @@ export default function AuthPage() {
                           name="username"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Username</FormLabel>
+                              <FormLabel className="flex items-center gap-2">
+                                <Mail className="h-4 w-4 text-muted-foreground" />
+                                Username
+                              </FormLabel>
                               <FormControl>
-                                <Input placeholder="admin" {...field} />
+                                <Input placeholder="admin" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -146,9 +230,12 @@ export default function AuthPage() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Password</FormLabel>
+                              <FormLabel className="flex items-center gap-2">
+                                <LockKeyhole className="h-4 w-4 text-muted-foreground" />
+                                Password
+                              </FormLabel>
                               <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
+                                <Input type="password" placeholder="••••••••" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -156,7 +243,7 @@ export default function AuthPage() {
                         />
                         <Button 
                           type="submit" 
-                          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                          className="w-full rounded-lg font-medium shadow-lg"
                           disabled={loginMutation.isPending || isLoading}
                         >
                           {loginMutation.isPending ? (
@@ -183,7 +270,7 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel>Full Name</FormLabel>
                               <FormControl>
-                                <Input placeholder="John Doe" {...field} />
+                                <Input placeholder="John Doe" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -196,7 +283,7 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel>Email</FormLabel>
                               <FormControl>
-                                <Input type="email" placeholder="john@example.com" {...field} />
+                                <Input type="email" placeholder="john@example.com" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -209,7 +296,7 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel>Username</FormLabel>
                               <FormControl>
-                                <Input placeholder="johndoe" {...field} />
+                                <Input placeholder="johndoe" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -222,7 +309,7 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel>Password</FormLabel>
                               <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
+                                <Input type="password" placeholder="••••••••" className="rounded-lg" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -230,7 +317,7 @@ export default function AuthPage() {
                         />
                         <Button 
                           type="submit" 
-                          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                          className="w-full rounded-lg font-medium shadow-lg"
                           disabled={true}
                         >
                           Create Account
@@ -242,10 +329,10 @@ export default function AuthPage() {
 
                 <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-slate-300 dark:border-slate-600" />
+                    <span className="w-full border-t border-gray-200 dark:border-gray-700" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white dark:bg-slate-800 px-2 text-slate-500 dark:text-slate-400">
+                    <span className="bg-white dark:bg-gray-900 px-2 text-muted-foreground">
                       Or continue with
                     </span>
                   </div>
@@ -254,45 +341,42 @@ export default function AuthPage() {
                 <div className="space-y-4">
                   <Button
                     variant="outline"
-                    className="w-full flex items-center justify-center gap-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    className="w-full rounded-lg flex items-center justify-center gap-2 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
                     onClick={onGoogleLogin}
                   >
                     <FcGoogle className="h-5 w-5" /> 
-                    Sign in with Google
+                    <span className="font-medium">Sign in with Google</span>
                   </Button>
                   
-                  <div className="p-3 border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30 rounded-md text-xs">
-                    <p className="font-medium text-amber-800 dark:text-amber-400">Firebase Domain Setup: {window.location.hostname}</p>
-                    <p className="mt-1 text-amber-700 dark:text-amber-500">
-                      To enable Google Sign-In, this domain must be added to Firebase authorized domains.
+                  <div className="p-3 bg-secondary/5 border border-secondary/10 rounded-lg text-xs">
+                    <div className="flex items-center gap-2 mb-1">
+                      <ShieldCheck className="h-4 w-4 text-secondary" />
+                      <p className="font-medium">Firebase Domain: {window.location.hostname}</p>
+                    </div>
+                    <p className="text-muted-foreground">
+                      For Google Sign-In, add this domain to Firebase authorized domains list.
                     </p>
                   </div>
                 </div>
               </CardContent>
-              <CardFooter className="text-center text-sm text-muted-foreground">
-                <p className="mx-auto">
-                  Default credentials: admin/admin123
-                </p>
+              
+              <CardFooter className="border-t border-gray-100 dark:border-gray-800 pt-4">
+                <div className="w-full flex items-center justify-between">
+                  <div className="flex items-center">
+                    <Shield className="h-4 w-4 text-muted-foreground mr-2" />
+                    <span className="text-xs text-muted-foreground">
+                      Default: admin/admin123
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-xs">
+                    <div className="flex items-center bg-secondary/10 px-2 py-1 rounded-full">
+                      <Check className="h-3 w-3 text-secondary mr-1" />
+                      <span className="text-secondary font-medium">Verified</span>
+                    </div>
+                  </div>
+                </div>
               </CardFooter>
             </Card>
-          </div>
-
-          {/* Right column - Hero section */}
-          <div className="hidden md:block w-full max-w-md p-8">
-            <div className="space-y-4">
-              <h1 className="text-3xl font-bold tracking-tight">LogiTrack</h1>
-              <p className="text-xl text-slate-600 dark:text-slate-300">
-                Comprehensive Logistics Management Platform
-              </p>
-              <ul className="space-y-2 list-disc list-inside text-slate-600 dark:text-slate-300">
-                <li>Manage shipments across any carrier or mode</li>
-                <li>Track inventory in real-time across warehouses</li>
-                <li>Optimize route planning with AI recommendations</li>
-                <li>Monitor vehicle locations with GPS integration</li>
-                <li>Scan documents with OCR capabilities</li>
-                <li>Generate detailed logistics insights and reports</li>
-              </ul>
-            </div>
           </div>
         </div>
       </div>
