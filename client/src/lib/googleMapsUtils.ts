@@ -94,7 +94,7 @@ interface LocationCoordinates {
  * @param map Google Maps map instance
  * @param position Marker position
  * @param options Additional marker options
- * @returns Google Maps marker instance
+ * @returns Google Maps marker instance (either AdvancedMarkerElement or legacy Marker)
  */
 export function createMarker(
   map: google.maps.Map, 
@@ -109,15 +109,90 @@ export function createMarker(
     clickable?: boolean,
     opacity?: number
   } = {}
-): google.maps.Marker {
-  // Create marker with default options overridden by passed options
-  const marker = new google.maps.Marker({
-    position,
-    map,
-    ...options
-  });
-  
-  return marker;
+): google.maps.Marker | google.maps.marker.AdvancedMarkerElement {
+  // Check if the AdvancedMarkerElement is available
+  if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+    // Create an AdvancedMarkerElement
+    const position_ = new google.maps.LatLng(position.lat, position.lng);
+    
+    // Create the pin with appropriate options
+    const pinOptions: google.maps.marker.PinElementOptions = {};
+    
+    // Handle label conversion
+    if (options.label) {
+      if (typeof options.label === 'string') {
+        pinOptions.glyph = options.label;
+      } else if (options.label.text) {
+        pinOptions.glyph = options.label.text;
+      }
+    }
+    
+    // Handle icon conversion
+    if (options.icon) {
+      if (typeof options.icon === 'string') {
+        // String URL for icon - we'll use a custom element later
+      } else if (typeof options.icon === 'object') {
+        // Check for SVG path icon properties
+        const iconObj = options.icon as any;
+        if ('path' in iconObj) {
+          // SVG path icon - use background and scale
+          if ('fillColor' in iconObj && typeof iconObj.fillColor === 'string') {
+            pinOptions.background = iconObj.fillColor;
+          }
+          // Handle scale if present
+          if ('scale' in iconObj && typeof iconObj.scale === 'number') {
+            pinOptions.scale = iconObj.scale / 10; // Adjust scale for difference between API versions
+          }
+        }
+      }
+    }
+    
+    // Create the pin element
+    let content: HTMLElement | google.maps.marker.PinElement;
+    
+    // If we have a string URL icon, create a custom element
+    if (typeof options.icon === 'string') {
+      const element = document.createElement('div');
+      element.style.width = '24px';
+      element.style.height = '24px';
+      element.style.backgroundImage = `url(${options.icon})`;
+      element.style.backgroundSize = 'contain';
+      element.style.backgroundRepeat = 'no-repeat';
+      content = element;
+    } else {
+      // Otherwise use PinElement
+      content = new google.maps.marker.PinElement(pinOptions);
+    }
+    
+    // Set up advanced marker options
+    const advancedMarkerOptions: google.maps.marker.AdvancedMarkerElementOptions = {
+      map,
+      position: position_,
+      content,
+      title: options.title,
+      zIndex: options.zIndex,
+    };
+    
+    // Create the advanced marker
+    const marker = new google.maps.marker.AdvancedMarkerElement(advancedMarkerOptions);
+    
+    // Make draggable if specified
+    if (options.draggable) {
+      marker.gmpDraggable = true;
+    }
+    
+    return marker;
+  } else {
+    // Fall back to legacy Marker if AdvancedMarkerElement is not available
+    // Create marker with default options overridden by passed options
+    const marker = new google.maps.Marker({
+      position,
+      map,
+      ...options
+    });
+    
+    return marker;
+  }
 }
 
 /**
