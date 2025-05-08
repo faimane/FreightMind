@@ -24,7 +24,7 @@ import { useMobile } from "@/hooks/use-mobile";
 
 export default function Header() {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
   
@@ -38,7 +38,7 @@ export default function Header() {
   }, [location]);
   
   const handleLogout = async () => {
-    await logout();
+    await logoutMutation.mutate();
   };
   
   return (
