@@ -251,13 +251,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
                   <span className="mx-1.5">•</span>
                   <div 
                     className="flex items-center relative"
-                    onMouseOver={() => setDropdownOpen(true)}
-                    onMouseLeave={() => setDropdownOpen(false)}
                   >
                     <Globe className="h-3 w-3 text-blue-500 mr-1" />
                     <button 
                       type="button"
-                      className="flex items-center cursor-pointer focus:outline-none"
+                      className="flex items-center cursor-pointer focus:outline-none py-1 px-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
                       onClick={() => setDropdownOpen(!dropdownOpen)}
                       aria-haspopup="true" 
                       aria-expanded={dropdownOpen}
@@ -269,7 +267,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     
                     {/* Language dropdown */}
                     {dropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1 z-50 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 p-1 min-w-[120px]">
+                      <div className="fixed mt-6 ml-5 z-[9999] bg-white dark:bg-gray-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 p-1 min-w-[120px]">
                         {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
                           <button 
                             key={lang}
@@ -287,6 +285,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
                           </button>
                         ))}
                       </div>
+                    )}
+                    
+                    {/* Click outside to close dropdown */}
+                    {dropdownOpen && (
+                      <div 
+                        className="fixed inset-0 z-[9998]" 
+                        onClick={() => setDropdownOpen(false)}
+                      />
                     )}
                   </div>
                   <span className="mx-1.5">•</span>
