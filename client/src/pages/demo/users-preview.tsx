@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
 import {
   Table,
   TableBody,
@@ -74,8 +75,8 @@ const userFormSchema = z.object({
 
 type UserFormValues = z.infer<typeof userFormSchema>;
 
-// Demo function to handle user creation
-const createUser = async (data: UserFormValues) => {
+// Demo function to handle user creation with toast integration
+const createUser = async (data: UserFormValues, toast: any) => {
   // In a real application, this would make an API call to create the user
   console.log("Creating user:", data);
   
@@ -96,15 +97,49 @@ const createUser = async (data: UserFormValues) => {
     
     if (response.ok) {
       const result = await response.json();
-      alert(`User ${data.username} created successfully! Welcome email sent to ${data.email}`);
+      
+      // Show success toast notification
+      toast({
+        title: "User Created Successfully",
+        description: `User ${data.username} has been created.`,
+        variant: "success",
+      });
+      
+      // Second toast with email info
+      toast({
+        title: "Email Status",
+        description: `Welcome email for ${data.email} has been queued. Note: Due to Mailgun limitations in sandbox mode, delivery may be restricted to authorized recipients.`,
+        variant: "info",
+        duration: 8000,
+      });
+      
+      if (result.note) {
+        // Show any additional information returned from the API
+        toast({
+          title: "Important Note",
+          description: result.note,
+          variant: "default",
+          duration: 8000,
+        });
+      }
     } else {
       const error = await response.text();
       console.error("Error sending welcome email:", error);
-      alert(`User ${data.username} created, but there was an error sending the welcome email.`);
+      
+      toast({
+        title: "User Created with Warning",
+        description: `User ${data.username} was created successfully, but the welcome email could not be sent.`,
+        variant: "warning",
+      });
     }
   } catch (error) {
     console.error("Error creating user:", error);
-    alert(`User ${data.username} created, but there was an error sending the welcome email.`);
+    
+    toast({
+      title: "Email Error",
+      description: `User created but there was a problem with the welcome email service. Mailgun connection may need verification.`,
+      variant: "destructive",
+    });
   }
   
   return { ...data, id: Date.now(), isDeleted: false };
@@ -158,6 +193,7 @@ export default function UsersPreviewPage() {
   const [search, setSearch] = useState<string>("");
   const [users, setUsers] = useState(demoUsers);
   const [open, setOpen] = useState(false);
+  const { toast } = useToast();
   
   // Initialize form
   const form = useForm<UserFormValues>({
@@ -174,7 +210,7 @@ export default function UsersPreviewPage() {
   // Handle form submission
   const onSubmit = async (data: UserFormValues) => {
     try {
-      const newUser = await createUser(data);
+      const newUser = await createUser(data, toast);
       // Add the new user to the users array
       setUsers(prev => [...prev, {
         id: Date.now(),
@@ -188,6 +224,11 @@ export default function UsersPreviewPage() {
       form.reset();
     } catch (error) {
       console.error("Error in form submission:", error);
+      toast({
+        title: "Error",
+        description: "There was an error creating the user. Please try again.",
+        variant: "destructive",
+      });
     }
   };
   
