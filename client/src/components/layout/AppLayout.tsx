@@ -20,7 +20,8 @@ import {
   Sparkles,
   ArrowRight,
   Timer,
-  ShieldCheck
+  ShieldCheck,
+  ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMobile } from "@/hooks/use-mobile";
@@ -33,11 +34,34 @@ interface AppLayoutProps {
   children: ReactNode;
 }
 
+// Available languages
+type Language = 'en' | 'fr' | 'es' | 'ar' | 'zh';
+
+// Language labels for display
+const languageLabels: Record<Language, string> = {
+  'en': 'English',
+  'fr': 'Français',
+  'es': 'Español',
+  'ar': 'العربية',
+  'zh': '中文'
+};
+
+// Language flags (emoji)
+const languageFlags: Record<Language, string> = {
+  'en': '🇺🇸',
+  'fr': '🇫🇷',
+  'es': '🇪🇸',
+  'ar': '🇸🇦',
+  'zh': '🇨🇳'
+};
+
 export default function AppLayout({ children }: AppLayoutProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
+  const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
   // Update sidebar visibility when screen size changes
@@ -66,6 +90,25 @@ export default function AppLayout({ children }: AppLayoutProps) {
       console.error("Error loading Google Maps API:", mapsError);
     }
   }, [mapsLoaded, mapsError]);
+  
+  // Load saved language preference when component mounts
+  useEffect(() => {
+    const savedLanguage = localStorage.getItem('preferred_language');
+    if (savedLanguage && Object.keys(languageLabels).includes(savedLanguage)) {
+      setCurrentLanguage(savedLanguage as Language);
+    }
+  }, []);
+  
+  // Save language preference whenever it changes
+  useEffect(() => {
+    localStorage.setItem('preferred_language', currentLanguage);
+    
+    // Here we could also update the document lang attribute
+    document.documentElement.lang = currentLanguage;
+    
+    // If we were using a translation library, we would update it here
+    // For example: i18n.changeLanguage(currentLanguage);
+  }, [currentLanguage]);
   
   if (isLoading) {
     return (
@@ -206,9 +249,45 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <span>AI-Powered Insights</span>
                   </div>
                   <span className="mx-1.5">•</span>
-                  <div className="flex items-center">
+                  <div 
+                    className="flex items-center relative"
+                    onMouseOver={() => setDropdownOpen(true)}
+                    onMouseLeave={() => setDropdownOpen(false)}
+                  >
                     <Globe className="h-3 w-3 text-blue-500 mr-1" />
-                    <span>Global Coverage</span>
+                    <button 
+                      type="button"
+                      className="flex items-center cursor-pointer focus:outline-none"
+                      onClick={() => setDropdownOpen(!dropdownOpen)}
+                      aria-haspopup="true" 
+                      aria-expanded={dropdownOpen}
+                    >
+                      <span>{languageFlags[currentLanguage]}</span>
+                      <span className="ml-1">{languageLabels[currentLanguage]}</span>
+                      <ChevronDown className="h-3 w-3 ml-0.5" />
+                    </button>
+                    
+                    {/* Language dropdown */}
+                    {dropdownOpen && (
+                      <div className="absolute top-full left-0 mt-1 z-50 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 p-1 min-w-[120px]">
+                        {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
+                          <button 
+                            key={lang}
+                            className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex items-center gap-2 ${
+                              currentLanguage === lang ? 'bg-primary/10 font-medium' : ''
+                            }`}
+                            onClick={() => {
+                              setCurrentLanguage(lang);
+                              setDropdownOpen(false);
+                              // Here we would normally dispatch a language change event
+                              console.log(`Language changed to ${languageLabels[lang]}`);
+                            }}
+                          >
+                            <span className="opacity-75">{languageFlags[lang]}</span> {languageLabels[lang]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <span className="mx-1.5">•</span>
                   <div className="flex items-center">
