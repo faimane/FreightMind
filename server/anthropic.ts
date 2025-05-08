@@ -521,6 +521,7 @@ Capacity: ${warehouseData.capacity} cubic meters
 Used Space: ${warehouseData.usedSpace} cubic meters
 Utilization: ${((warehouseData.usedSpace / warehouseData.capacity) * 100).toFixed(2)}%
 ${warehouseData.description ? `Description: ${warehouseData.description}` : ''}
+Output Language: ${language}
 
 ${warehouseData.inventory && warehouseData.inventory.length > 0 ? `
 Current Inventory:
@@ -573,7 +574,9 @@ Based on this information, please provide warehouse optimization recommendations
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are a supply chain and warehouse optimization expert with advanced knowledge of logistics operations, inventory management, and warehouse best practices. Provide detailed, actionable recommendations to optimize warehouse operations based on the provided data. Your insights should be practical, specific, and tailored to the warehouse details provided. Always respond with valid, properly formatted JSON."
+      system: `You are a supply chain and warehouse optimization expert with advanced knowledge of logistics operations, inventory management, and warehouse best practices. Provide detailed, actionable recommendations to optimize warehouse operations based on the provided data. Your insights should be practical, specific, and tailored to the warehouse details provided. Always respond with valid, properly formatted JSON.
+      
+IMPORTANT: You should respond in the language specified in the "Output Language" field. Provide all text values in the JSON in that language. The field names should remain in English, but all the content should be in the requested language. You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali.`
     });
 
     // Extract text from response content
