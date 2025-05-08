@@ -1,4 +1,8 @@
-// Simple script to test login functionality
+// Simple script to test login functionality directly against the server
+import fetch from 'node-fetch';
+import { CookieJar } from 'tough-cookie';
+import fetchCookie from 'fetch-cookie';
+
 async function testLogin() {
   console.log("Testing login flow...");
   
@@ -7,14 +11,16 @@ async function testLogin() {
     const baseUrl = 'http://localhost:5000';
     console.log("Using base URL:", baseUrl);
     
+    const jar = new CookieJar();
+    const fetchWithCookies = fetchCookie(fetch, jar);
+    
     // Step 1: Attempt to fetch current user (should be 401 if not logged in)
-    const checkUserResponse = await fetch(`${baseUrl}/api/user`, {
+    const checkUserResponse = await fetchWithCookies(`${baseUrl}/api/user`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
         "Cache-Control": "no-cache"
-      },
-      credentials: "include"
+      }
     });
     
     console.log("Current user status:", checkUserResponse.status);
@@ -26,7 +32,7 @@ async function testLogin() {
     }
     
     // Step 2: Attempt to log in with test credentials
-    const loginResponse = await fetch(`${baseUrl}/api/login`, {
+    const loginResponse = await fetchWithCookies(`${baseUrl}/api/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -35,8 +41,7 @@ async function testLogin() {
       body: JSON.stringify({
         username: "admin",
         password: "admin123"
-      }),
-      credentials: "include"
+      })
     });
     
     console.log("Login response status:", loginResponse.status);
@@ -46,13 +51,12 @@ async function testLogin() {
       console.log("Login successful:", loginData);
       
       // Step 3: Check if user is now logged in
-      const verifyResponse = await fetch(`${baseUrl}/api/user`, {
+      const verifyResponse = await fetchWithCookies(`${baseUrl}/api/user`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "no-cache"
-        },
-        credentials: "include"
+        }
       });
       
       console.log("Verification status:", verifyResponse.status);
