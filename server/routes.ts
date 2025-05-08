@@ -198,11 +198,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hash the password
       const hashedPassword = await hashPassword(data.password);
       
-      // Create the user
+      // Create the user - all new sign-ups are automatically assigned admin role
       const newUser = await storage.insertUser({
         ...data,
         password: hashedPassword,
-        role: data.role || "user", // Default role if not specified
+        role: "admin", // All new users automatically become admins
       });
       
       // Automatically log the user in after registration
