@@ -67,11 +67,12 @@ const updateVehicleAssignmentSchema = z.object({
 export function registerVehicleRoutes(app: Express) {
   // Middleware to check if user is admin
   const isAdmin = (req: Request, res: Response, next: any) => {
-    if (!req.session?.userId) {
+    if (!req.isAuthenticated()) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
     
-    if (req.session?.role !== 'admin') {
+    const user = req.user as any;
+    if (!user || user.role !== 'admin') {
       return res.status(403).json({ error: 'Access denied. Admin role required' });
     }
     
@@ -394,7 +395,7 @@ export function registerVehicleRoutes(app: Express) {
         .values({
           shipmentId: validatedData.shipmentId,
           vehicleId: validatedData.vehicleId,
-          assignedBy: req.session.userId as number,
+          assignedBy: (req.user as any).id,
           priority: validatedData.priority || 0,
           status: validatedData.status || 'active',
           notes: validatedData.notes
