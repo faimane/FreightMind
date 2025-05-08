@@ -292,3 +292,5 @@ export function PlaceAutocomplete({
     </div>
   );
 }
+
+// Already exported as a named function
