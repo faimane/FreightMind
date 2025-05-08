@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
 import {
   Select,
   SelectContent,
@@ -315,7 +316,18 @@ export default function ShippingRecommendations() {
                       <FormItem>
                         <FormLabel>Origin Location</FormLabel>
                         <FormControl>
-                          <Input placeholder="City, State" {...field} />
+                          <PlaceAutocomplete 
+                            placeholder="Enter origin address" 
+                            value={field.value} 
+                            onChange={(value, placeData) => {
+                              field.onChange(value);
+                              // Store the place data or coordinates if needed
+                              if (placeData?.geometry?.location) {
+                                const location = placeData.geometry.location;
+                                console.log("Origin coordinates:", location.lat(), location.lng());
+                              }
+                            }}
+                          />
                         </FormControl>
                         <FormDescription>
                           Enter the pickup location
@@ -331,7 +343,18 @@ export default function ShippingRecommendations() {
                       <FormItem>
                         <FormLabel>Destination</FormLabel>
                         <FormControl>
-                          <Input placeholder="City, State" {...field} />
+                          <PlaceAutocomplete 
+                            placeholder="Enter destination address" 
+                            value={field.value} 
+                            onChange={(value, placeData) => {
+                              field.onChange(value);
+                              // Store the place data or coordinates if needed
+                              if (placeData?.geometry?.location) {
+                                const location = placeData.geometry.location;
+                                console.log("Destination coordinates:", location.lat(), location.lng());
+                              }
+                            }}
+                          />
                         </FormControl>
                         <FormDescription>
                           Enter the delivery location
