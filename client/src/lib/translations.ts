@@ -56,7 +56,8 @@ const translations: Translations = {
       delayed: 'Delayed',
       archived: 'Archived',
       home: 'Home',
-      dashboard: 'Dashboard'
+      dashboard: 'Dashboard',
+      new: 'New'
     },
     auth: {
       login: 'Login',
@@ -153,7 +154,8 @@ const translations: Translations = {
       yes: 'Oui',
       no: 'Non',
       home: 'Accueil',
-      dashboard: 'Tableau de bord'
+      dashboard: 'Tableau de bord',
+      new: 'Nouveau'
     },
     auth: {
       login: 'Connexion',
@@ -171,7 +173,8 @@ const translations: Translations = {
       email: 'Email',
       password: 'Mot de passe',
       welcome_to_app: 'Bienvenue sur {{app}}',
-      credentials_prompt: 'Entrez vos identifiants pour accéder à votre tableau de bord'
+      credentials_prompt: 'Entrez vos identifiants pour accéder à votre tableau de bord',
+      secure_login: 'Connexion Sécurisée'
     },
     navigation: {
       home: 'Accueil',
@@ -225,13 +228,15 @@ const translations: Translations = {
       optional: 'Opcional',
       dateFormat: 'DD/MM/AAAA',
       yes: 'Sí',
-      no: 'No'
+      no: 'No',
+      new: 'Nuevo'
     },
     auth: {
       login: 'Iniciar sesión',
       register: 'Registrarse',
       welcome_to_app: 'Bienvenido a {{app}}',
-      credentials_prompt: 'Ingrese sus credenciales para acceder a su panel'
+      credentials_prompt: 'Ingrese sus credenciales para acceder a su panel',
+      secure_login: 'Inicio de Sesión Seguro'
     },
     navigation: {
       home: 'Inicio',

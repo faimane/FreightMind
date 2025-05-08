@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
+import { LanguageProvider } from "@/lib/language-context";
 
 // Eagerly loaded core components
 import NotFound from "@/pages/not-found";
@@ -171,10 +172,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light">
-        <AuthProvider>
-          <Router />
-          <Toaster />
-        </AuthProvider>
+        <LanguageProvider initialLanguage="en">
+          <AuthProvider>
+            <Router />
+            <Toaster />
+          </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
