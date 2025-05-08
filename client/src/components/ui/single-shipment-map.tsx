@@ -18,6 +18,7 @@ interface SingleShipmentMapProps {
   destination: string;
   title?: string;
   shipmentStatus?: string;
+  shipmentType?: string;
   enableDeviceTracking?: boolean;
   className?: string;
 }
@@ -27,6 +28,7 @@ export default function SingleShipmentMap({
   destination,
   title = "Shipment Route",
   shipmentStatus = "in_transit",
+  shipmentType = "",
   enableDeviceTracking = true,
   className = ""
 }: SingleShipmentMapProps) {
@@ -305,9 +307,16 @@ export default function SingleShipmentMap({
       const distance = R * c; // Distance in km
       
       // For maritime or airfreight shipments, create a curved arc
-      const shipmentTypeStr = shipmentStatus.toLowerCase();
-      const isMaritime = shipmentTypeStr.includes('maritime');
-      const isAirfreight = shipmentTypeStr.includes('air');
+      const shipmentStatusStr = shipmentStatus.toLowerCase();
+      const shipmentTypeStr = shipmentType.toLowerCase();
+      const isMaritime = shipmentStatusStr.includes('maritime') || 
+                         shipmentTypeStr.includes('maritime') ||
+                         origin.toLowerCase().includes('port') ||
+                         destination.toLowerCase().includes('port');
+      const isAirfreight = shipmentStatusStr.includes('air') || 
+                          shipmentTypeStr.includes('air') ||
+                          origin.toLowerCase().includes('airport') ||
+                          destination.toLowerCase().includes('airport');
       
       // Generate path points - curved for maritime/air, straight for others
       let pathPoints: google.maps.LatLngLiteral[];
