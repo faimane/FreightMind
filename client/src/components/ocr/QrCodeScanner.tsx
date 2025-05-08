@@ -60,7 +60,8 @@ export default function QrCodeScanner({ onCodeDetected }: ScannerProps) {
 
   const handleScanSuccess = (decodedText: string, decodedResult: any) => {
     // Get the type of code scanned
-    const codeType = decodedResult.result?.format || 'UNKNOWN';
+    const formatType = decodedResult.result?.format || 'UNKNOWN';
+    const codeType = typeof formatType === 'string' ? formatType : 'UNKNOWN';
     
     // Store the last result
     setLastResult({ code: decodedText, type: codeType });
@@ -183,7 +184,7 @@ export default function QrCodeScanner({ onCodeDetected }: ScannerProps) {
             <div className="mt-4 p-4 border rounded-md bg-muted/50">
               <p className="font-medium">Last Scanned Code:</p>
               <p className="font-mono text-sm mt-1">{lastResult.code}</p>
-              <p className="text-xs text-muted-foreground mt-1">Type: {lastResult.type}</p>
+              <p className="text-xs text-muted-foreground mt-1">Type: {typeof lastResult.type === 'string' ? lastResult.type : 'UNKNOWN'}</p>
             </div>
           )}
           
