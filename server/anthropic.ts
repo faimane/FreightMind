@@ -20,6 +20,7 @@ export interface ShippingData {
   shipmentDate?: Date;
   routePreference?: 'any' | 'highway' | 'normal' | 'scenic';
   excludedShipmentTypes?: string[];
+  language?: string; // Added language field for multilingual support
   prevShipments?: {
     origin: string;
     destination: string;
@@ -130,6 +131,9 @@ ${data.weatherData.weatherRecommendations ? data.weatherData.weatherRecommendati
 `;
     }
 
+    // Determine which language to use
+    const language = data.language || 'en';
+    
     // Create a prompt with shipping data including weather information
     const prompt = `
 I need personalized shipping recommendations based on the following details:
@@ -142,6 +146,7 @@ Current Chosen Shipment Type: ${data.shipmentType}
 Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
 Route Preference: ${data.routePreference || 'any'}
 Excluded Shipment Types: ${data.excludedShipmentTypes && data.excludedShipmentTypes.length > 0 ? data.excludedShipmentTypes.join(', ') : 'None'}
+Output Language: ${language}
 
 ${data.prevShipments ? `
 Previous Shipping History:
@@ -197,7 +202,11 @@ It's very important that you only respond with valid JSON that matches the exact
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations.\n\nWhen a route preference is specified, prioritize that type of route in your recommendations: 'highway' means faster routes using major highways, 'normal' means regular roads (possibly avoiding highways), and 'scenic' means more picturesque but potentially longer routes. When 'any' is specified, recommend the most practical route type based on the shipment details. Never recommend a shipment type that is in the excluded list. If the user's currently selected shipment type is in the excluded list, you must recommend an alternative."
+      system: `You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations.
+
+When a route preference is specified, prioritize that type of route in your recommendations: 'highway' means faster routes using major highways, 'normal' means regular roads (possibly avoiding highways), and 'scenic' means more picturesque but potentially longer routes. When 'any' is specified, recommend the most practical route type based on the shipment details. Never recommend a shipment type that is in the excluded list. If the user's currently selected shipment type is in the excluded list, you must recommend an alternative.
+
+IMPORTANT: You should respond in the language specified in the "Output Language" field. Provide all text values in the JSON in that language. The field names should remain in English, but all the content should be in the requested language. You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali.`
     });
 
     console.log("Anthropic API response received. Processing response...");
@@ -282,7 +291,7 @@ It's very important that you only respond with valid JSON that matches the exact
 /**
  * Analyze a shipment's details to provide insights and improvement suggestions
  */
-export async function getShipmentAnalysis(shipmentId: number, shipmentDetails: any): Promise<any> {
+export async function getShipmentAnalysis(shipmentId: number, shipmentDetails: any, language: string = 'en'): Promise<any> {
   try {
     // Get weather data for the route
     let weatherAnalysis = null;
@@ -339,6 +348,7 @@ Status: ${shipmentDetails.status}
 Created: ${shipmentDetails.createdAt}
 ${shipmentDetails.estimatedDelivery ? `Estimated Delivery: ${shipmentDetails.estimatedDelivery}` : ''}
 ${shipmentDetails.actualDelivery ? `Actual Delivery: ${shipmentDetails.actualDelivery}` : ''}
+Output Language: ${language}
 
 ${shipmentDetails.items ? `
 Items:
@@ -399,7 +409,9 @@ Please provide an analysis with the following JSON structure:
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested."
+      system: `You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested.
+      
+IMPORTANT: You should respond in the language specified in the "Output Language" field. Provide all text values in the JSON in that language. The field names should remain in English, but all the content should be in the requested language. You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali.`
     });
 
     // Extract text from response content
@@ -494,7 +506,8 @@ interface WarehouseOptimizationResult {
  * Generate AI-powered warehouse optimization recommendations
  */
 export async function getWarehouseOptimization(
-  warehouseData: WarehouseData
+  warehouseData: WarehouseData,
+  language: string = 'en'
 ): Promise<WarehouseOptimizationResult> {
   try {
     // Create a prompt with warehouse data
