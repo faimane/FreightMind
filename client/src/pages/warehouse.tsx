@@ -82,7 +82,9 @@ export default function Warehouse() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   
-  // Import the Warehouse type
+  // We've already imported WarehouseType at the top of the file
+  // Use the imported type instead of redefining it
+  /*
   type WarehouseType = {
     id: number;
     name: string;
@@ -92,6 +94,7 @@ export default function Warehouse() {
     createdAt: string;
     updatedAt: string;
   };
+  */
 
   // Fetch warehouses
   const { data: warehousesData, isLoading, isError } = useQuery<{
