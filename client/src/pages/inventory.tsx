@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
@@ -58,6 +58,24 @@ const inventoryItemFormSchema = z.object({
 
 type InventoryItemFormValues = z.infer<typeof inventoryItemFormSchema>;
 
+interface WarehouseType {
+  id: number;
+  name: string;
+  location: string;
+  capacity: number;
+  usedSpace: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface WarehousesResponse {
+  warehouses: WarehouseType[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 interface InventoryItem {
   id: number;
   name: string;
@@ -75,6 +93,14 @@ interface InventoryItem {
   };
 }
 
+interface InventoryResponse {
+  items: InventoryItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export default function Inventory() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState<string>("all");
@@ -83,18 +109,18 @@ export default function Inventory() {
   const canEditInventory = user?.role === "admin" || user?.role === "warehouse_staff";
   
   // Fetch warehouses for the form
-  const { data: warehousesData } = useQuery({
+  const { data: warehousesData } = useQuery<WarehousesResponse>({
     queryKey: ['/api/warehouses'],
   });
   
-  const warehouses = warehousesData || [];
+  const warehouses = warehousesData?.warehouses || [];
   
   // Fetch inventory
-  const { data: inventoryData, isLoading, isError } = useQuery({
+  const { data: inventoryData, isLoading, isError } = useQuery<InventoryResponse>({
     queryKey: [`/api/inventory${selectedWarehouse !== "all" ? `?warehouseId=${selectedWarehouse}` : ''}`],
   });
   
-  const inventory = inventoryData || [];
+  const inventory = inventoryData?.items || [];
   
   // Form setup
   const form = useForm<InventoryItemFormValues>({
@@ -106,9 +132,16 @@ export default function Inventory() {
       quantity: 0,
       unitWeight: undefined,
       dimensions: "",
-      warehouseId: warehouses.length > 0 ? warehouses[0].id : 0,
+      warehouseId: 0, // Will be updated when warehouses are loaded
     },
   });
+  
+  // Update default warehouse ID when warehouses are loaded
+  useEffect(() => {
+    if (warehouses.length > 0) {
+      form.setValue('warehouseId', warehouses[0].id);
+    }
+  }, [warehouses, form]);
   
   // Create inventory item mutation
   const createInventoryItem = useMutation({
@@ -335,7 +368,7 @@ export default function Inventory() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {warehouses.map((warehouse: any) => (
+                            {warehouses.map((warehouse: WarehouseType) => (
                               <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
                                 {warehouse.name}
                               </SelectItem>
@@ -407,7 +440,7 @@ export default function Inventory() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Warehouses</SelectItem>
-                  {warehouses.map((warehouse: any) => (
+                  {warehouses.map((warehouse: WarehouseType) => (
                     <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
                       {warehouse.name}
                     </SelectItem>
