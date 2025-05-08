@@ -68,7 +68,8 @@ import {
   inventoryQuerySchema,
   shipmentQuerySchema,
   dashboardQuerySchema,
-  userLoginSchema
+  userLoginSchema,
+  invitationSchema
 } from "./schemas/validation";
 import { wsService } from "./services/websocket";
 import recommendationsRouter from "./routes/recommendations";
@@ -547,13 +548,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invitation routes
-  app.post("/api/invitations", isAdmin, async (req, res) => {
+  app.post("/api/invitations", isAdmin, validateBody(invitationSchema), async (req, res) => {
     try {
       const { email, role } = req.body;
-      
-      if (!email || !role) {
-        return res.status(400).json({ message: "Email and role are required" });
-      }
       
       // Check if a user with this email already exists
       const existingUser = await storage.getUserByEmail(email);

@@ -60,3 +60,11 @@ export const dashboardQuerySchema = z.object({
     z.enum(['shipments', 'inventory', 'warehouses', 'activity'])
   ).optional(),
 });
+
+// User invitation schema
+export const invitationSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  role: z.enum(["user", "admin", "warehouse_staff", "driver"], {
+    errorMap: () => ({ message: "Please select a valid role" }),
+  }),
+});
