@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, PencilIcon, Trash2Icon, PackageSearchIcon } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/use-auth";
 import { ColumnDef } from "@tanstack/react-table";
 
 // Form schema for creating/editing inventory items

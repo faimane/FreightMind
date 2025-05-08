@@ -1,4 +1,4 @@
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/use-auth";
 import { Helmet } from "react-helmet";
 import DeviceManager from "@/components/devices/DeviceManager";
 import { Redirect } from "wouter";

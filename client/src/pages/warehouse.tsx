@@ -57,7 +57,7 @@ import {
   ChevronRight,
   BrainCircuit,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/hooks/use-auth";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Form schema for creating/editing warehouses
