@@ -250,11 +250,31 @@ export function addCurrentLocationMarker(
     
     // Create marker if it doesn't exist
     if (!marker) {
-      marker = createMarker(map, position, {
+      const newMarker = createMarker(map, position, {
         icon: markerIcon,
         zIndex: 100,
         clickable: false
       });
+      
+      // We know we'll only get a legacy Marker here because we need to call setPosition later
+      // Cast safely only for legacy Marker
+      if (newMarker instanceof google.maps.Marker) {
+        marker = newMarker;
+      } else {
+        // If we got an AdvancedMarkerElement, remove it and create a legacy Marker instead
+        // since we need Marker-specific methods for the tracking functionality
+        if (newMarker instanceof google.maps.marker.AdvancedMarkerElement) {
+          newMarker.map = null;
+        }
+        
+        marker = new google.maps.Marker({
+          position,
+          map,
+          icon: markerIcon,
+          zIndex: 100,
+          clickable: false
+        });
+      }
     } else {
       // Update existing marker
       marker.setPosition(position);
