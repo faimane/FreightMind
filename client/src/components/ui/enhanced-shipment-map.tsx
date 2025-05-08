@@ -102,38 +102,240 @@ export default function EnhancedShipmentMap({
   // Initialize the map
   useEffect(() => {
     console.info("EnhancedShipmentMap received shipments:", shipments);
-    if (!mapRef.current || shipments.length === 0) {
-      console.warn("Map not initialized - mapRef exists:", !!mapRef.current, "shipments length:", shipments.length);
+    
+    // Always set loading to false if no shipments
+    if (shipments.length === 0) {
+      console.warn("No shipments provided to map component");
       setIsLoading(false);
       return;
     }
-
-    async function initializeMap() {
+    
+    async function initializeMapWithRetry() {
       try {
+        console.log("Initializing map with container ID:", mapContainerId);
         setIsLoading(true);
         
         // Fetch API key
         const apiKey = await fetchGoogleMapsApiKey();
+        console.log("Google Maps API key fetched:", apiKey ? "✓" : "✗");
         
         // Load Google Maps API
         await loadGoogleMapsApi(apiKey, ['places', 'marker', 'geometry']);
+        console.log("Google Maps API loaded");
         
         // Get coordinates for all shipments
         const coords = await Promise.all(
           shipments.map(async (shipment) => {
+            console.log("Getting coordinates for shipment:", shipment.trackingNumber);
             return getCoordinatesForShipment(shipment, apiKey);
           })
         );
         
         // Filter out any null results
         const validCoords = coords.filter(Boolean) as ShipmentCoords[];
+        console.log("Valid coordinates found:", validCoords.length, "of", shipments.length);
         setShipmentCoords(validCoords);
         
         if (validCoords.length === 0) {
+          console.error("No valid coordinates found for any shipments");
           setMapError("Could not determine coordinates for any shipments");
           setIsLoading(false);
           return;
         }
+        
+        // Wait for the map container to be fully rendered
+        setTimeout(() => {
+          // Create map instance if it doesn't exist yet
+          if (!mapInstanceRef.current && mapRef.current) {
+            const { origin, destination } = validCoords[0];
+            const center = {
+              lat: (origin.lat + destination.lat) / 2,
+              lng: (origin.lng + destination.lng) / 2
+            };
+            
+            // Create map
+            const map = new google.maps.Map(mapRef.current, {
+              center,
+              zoom: 5,
+              mapTypeId: google.maps.MapTypeId.ROADMAP,
+              fullscreenControl: true,
+              mapTypeControl: false,
+              streetViewControl: false,
+              zoomControl: true,
+            });
+            
+            mapInstanceRef.current = map;
+            
+            // Add device location tracking if enabled
+            if (enableDeviceTracking) {
+              locationTrackerRef.current = addCurrentLocationMarker(map, {
+                trackingFrequency: 3000,
+                enableHighAccuracy: true,
+                showAccuracyRadius: true,
+                markerIcon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  fillColor: '#f87171',
+                  fillOpacity: 1,
+                  strokeColor: '#ffffff',
+                  strokeWeight: 2,
+                  scale: 8
+                }
+              });
+              
+              addLocationControl(map, {
+                locationTracker: locationTrackerRef.current
+              });
+            }
+          }
+          
+          // Add all shipments to the map
+          if (validCoords.length > 0 && mapInstanceRef.current) {
+            const map = mapInstanceRef.current;
+            const bounds = new google.maps.LatLngBounds();
+            const allMarkers: (google.maps.Marker | google.maps.marker.AdvancedMarkerElement)[] = [];
+            
+            // Add markers for all shipments
+            validCoords.forEach((coords, index) => {
+              // Add origin marker
+              const originMarker = createMarker(
+                map,
+                { lat: coords.origin.lat, lng: coords.origin.lng },
+                { 
+                  title: coords.origin.name,
+                  label: `${index + 1}A`,
+                  icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: '#3b82f6',
+                    fillOpacity: 1,
+                    strokeColor: '#ffffff',
+                    strokeWeight: 2,
+                    scale: 8
+                  }
+                }
+              );
+              
+              // Add destination marker
+              const destinationMarker = createMarker(
+                map,
+                { lat: coords.destination.lat, lng: coords.destination.lng },
+                { 
+                  title: coords.destination.name,
+                  label: `${index + 1}B`,
+                  icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: '#10b981',
+                    fillOpacity: 1,
+                    strokeColor: '#ffffff',
+                    strokeWeight: 2,
+                    scale: 8
+                  }
+                }
+              );
+              
+              allMarkers.push(originMarker, destinationMarker);
+              
+              // Extend bounds to include this shipment
+              bounds.extend({ lat: coords.origin.lat, lng: coords.origin.lng });
+              bounds.extend({ lat: coords.destination.lat, lng: coords.destination.lng });
+              
+              // Draw simple line between origin and destination
+              new google.maps.Polyline({
+                path: [
+                  { lat: coords.origin.lat, lng: coords.origin.lng },
+                  { lat: coords.destination.lat, lng: coords.destination.lng }
+                ],
+                strokeColor: index === selectedShipmentIndex ? '#3b82f6' : '#94a3b8',
+                strokeOpacity: 0.5,
+                strokeWeight: 2,
+                map
+              });
+            });
+            
+            // Store all markers for cleanup
+            markersRef.current = allMarkers;
+            
+            // Fit the map to include all markers
+            if (map) {
+              map.fitBounds(bounds, { 
+                top: 50, 
+                right: 50, 
+                bottom: 50, 
+                left: 50 
+              });
+            }
+          }
+          
+          setIsLoading(false);
+        }, 200);
+      } catch (error) {
+        console.error("Error initializing map:", error);
+        setMapError("Failed to initialize map. Please try again later.");
+        setIsLoading(false);
+      }
+    }
+
+    // Give the DOM time to render the map container
+    const initTimer = setTimeout(() => {
+      initializeMapWithRetry();
+    }, 300);
+    
+    return () => {
+      clearTimeout(initTimer);
+      
+      // Clean up on unmount
+      if (markersRef.current.length > 0) {
+        markersRef.current.forEach(marker => {
+          if (marker instanceof google.maps.Marker) {
+            marker.setMap(null);
+          }
+        });
+        markersRef.current = [];
+      }
+      
+      // Stop location tracking if active
+      if (locationTrackerRef.current && locationTrackerRef.current.isTracking) {
+        try {
+          locationTrackerRef.current.stopTracking();
+        } catch (e) {
+          console.warn("Error stopping location tracking:", e);
+        }
+      }
+    };
+  }, [mapContainerId, shipments, enableDeviceTracking, selectedShipmentIndex]);
+
+  // Separate function for map initialization
+  async function initializeMap() {
+    try {
+      console.log("Initializing map with container ID:", mapContainerId);
+      setIsLoading(true);
+      
+      // Fetch API key
+      const apiKey = await fetchGoogleMapsApiKey();
+      console.log("Google Maps API key fetched:", apiKey ? "✓" : "✗");
+      
+      // Load Google Maps API
+      await loadGoogleMapsApi(apiKey, ['places', 'marker', 'geometry']);
+      console.log("Google Maps API loaded");
+      
+      // Get coordinates for all shipments
+      const coords = await Promise.all(
+        shipments.map(async (shipment) => {
+          console.log("Getting coordinates for shipment:", shipment.trackingNumber);
+          return getCoordinatesForShipment(shipment, apiKey);
+        })
+      );
+      
+      // Filter out any null results
+      const validCoords = coords.filter(Boolean) as ShipmentCoords[];
+      console.log("Valid coordinates found:", validCoords.length, "of", shipments.length);
+      setShipmentCoords(validCoords);
+      
+      if (validCoords.length === 0) {
+        console.error("No valid coordinates found for any shipments");
+        setMapError("Could not determine coordinates for any shipments");
+        setIsLoading(false);
+        return;
+      }
         
         // Create map instance
         if (!mapInstanceRef.current && mapRef.current) {
@@ -302,8 +504,6 @@ export default function EnhancedShipmentMap({
       }
     }
     
-    initializeMap();
-    
     // Clean up on unmount
     return () => {
       clearMapElements();
@@ -313,7 +513,7 @@ export default function EnhancedShipmentMap({
         locationTrackerRef.current.stopTracking();
       }
     };
-  }, [shipments, enableDeviceTracking]);
+  }, [shipments, enableDeviceTracking, mapContainerId]);
   
   // Update map when selected shipment changes
   useEffect(() => {

@@ -115,26 +115,19 @@ export default function ShipmentTracker() {
         
         {/* Show full-width map with admin's shipments */}
         <div className="mb-4">
-          {shipments.length > 0 ? (
-            <EnhancedShipmentMap 
-              shipments={shipments.map(shipment => ({
-                id: shipment.id,
-                trackingNumber: shipment.trackingNumber,
-                origin: shipment.origin,
-                destination: shipment.destination,
-                status: shipment.status,
-                estimatedDelivery: shipment.estimatedDelivery
-              }))} 
-              className="h-[350px]"
-              enableDeviceTracking={true}
-              title="Live Shipment Map"
-              description="View all active shipments in real-time"
-            />
-          ) : (
-            <div className="flex items-center justify-center h-[350px] bg-gray-50 rounded-md">
-              <p className="text-gray-500">No shipments to display on map</p>
-            </div>
-          )}
+          <SimpleShipmentMap 
+            shipments={shipments.map(shipment => ({
+              id: shipment.id,
+              trackingNumber: shipment.trackingNumber,
+              origin: shipment.origin,
+              destination: shipment.destination,
+              status: shipment.status,
+              estimatedDelivery: shipment.estimatedDelivery
+            }))} 
+            className="h-[350px]"
+            title="Live Shipment Map"
+            description="View all active shipments in real-time"
+          />
         </div>
         
         <div className="overflow-x-auto">
