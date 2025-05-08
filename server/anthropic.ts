@@ -1,4 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { 
+  analyzeRouteWeather, 
+  getWeatherByLocationName, 
+  getWeatherForecast 
+} from './services/weather';
+import logger from './services/logger';
 
 // The newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
 const anthropic = new Anthropic({
@@ -18,6 +24,13 @@ interface ShippingData {
     deliveryTime: number;
     issues?: string[];
   }[];
+  // Added weather data optional property
+  weatherData?: {
+    originWeather?: any;
+    destinationWeather?: any;
+    routeRiskLevel?: string;
+    weatherRecommendations?: string[];
+  };
 }
 
 interface ShippingRecommendation {
@@ -44,7 +57,7 @@ export async function getShippingRecommendations(
   data: ShippingData
 ): Promise<ShippingRecommendation> {
   try {
-    console.log("Starting getShippingRecommendations function with data:", {
+    logger.info("Starting getShippingRecommendations function with data:", {
       origin: data.origin,
       destination: data.destination,
       weight: data.weight,
@@ -58,7 +71,60 @@ export async function getShippingRecommendations(
       throw new Error('ANTHROPIC_API_KEY environment variable is not set');
     }
 
-    // Create a prompt with shipping data
+    // Get weather data for origin and destination if not already provided
+    if (!data.weatherData) {
+      try {
+        logger.info("Fetching weather data for shipping route", {
+          origin: data.origin,
+          destination: data.destination
+        });
+        
+        const routeWeatherData = await analyzeRouteWeather(
+          data.origin,
+          data.destination
+        );
+        
+        // Add weather data to the shipping data
+        data.weatherData = {
+          originWeather: routeWeatherData.originWeather,
+          destinationWeather: routeWeatherData.destinationWeather,
+          routeRiskLevel: routeWeatherData.routeRiskLevel,
+          weatherRecommendations: routeWeatherData.recommendations
+        };
+        
+        logger.info("Weather data fetched successfully", {
+          originCity: data.origin,
+          destinationCity: data.destination,
+          riskLevel: routeWeatherData.routeRiskLevel
+        });
+      } catch (weatherError) {
+        logger.error("Error fetching weather data", {
+          error: weatherError,
+          origin: data.origin,
+          destination: data.destination
+        });
+        // Continue without weather data if there's an error
+      }
+    }
+
+    // Create weather condition details for the prompt
+    let weatherDetails = 'Weather data unavailable for this route.';
+    if (data.weatherData) {
+      const originWeatherCondition = data.weatherData.originWeather?.weather?.[0]?.main || 'Unknown';
+      const destinationWeatherCondition = data.weatherData.destinationWeather?.weather?.[0]?.main || 'Unknown';
+      
+      weatherDetails = `
+Weather Conditions:
+- Origin (${data.origin}): ${originWeatherCondition}${data.weatherData.originWeather?.main ? `, Temperature: ${data.weatherData.originWeather.main.temp}°C` : ''}
+- Destination (${data.destination}): ${destinationWeatherCondition}${data.weatherData.destinationWeather?.main ? `, Temperature: ${data.weatherData.destinationWeather.main.temp}°C` : ''}
+- Route Risk Level: ${data.weatherData.routeRiskLevel || 'Unknown'}
+
+Weather-Related Recommendations:
+${data.weatherData.weatherRecommendations ? data.weatherData.weatherRecommendations.map(rec => `- ${rec}`).join('\n') : '- No specific weather recommendations available'}
+`;
+    }
+
+    // Create a prompt with shipping data including weather information
     const prompt = `
 I need personalized shipping recommendations based on the following details:
 
@@ -80,6 +146,8 @@ ${ship.issues ? `- Issues: ${ship.issues.join(', ')}` : '- No issues reported'}
 `).join('')}
 ` : 'No previous shipping history available.'}
 
+${weatherDetails}
+
 Additional factors to consider:
 1. Current weather conditions and seasonal patterns between origin and destination
 2. Traffic patterns and known road construction or closures
@@ -87,9 +155,15 @@ Additional factors to consider:
 4. Customs and border crossing requirements if international
 5. Urban density and delivery complexity in major cities
 
+As a logistics expert, consider industry best practices for this specific route and shipment type.
+Take into account current fuel prices, carrier availability, and seasonal demand patterns.
+Consider known carrier performance data for reliability and on-time delivery statistics.
+Factor in specialized handling requirements based on the package characteristics.
+Evaluate any geographic or infrastructure factors specific to this route.
+
 Based on this information, please provide shipping recommendations in the following JSON format:
 {
-  "recommendedShipmentType": string, // e.g., "express", "standard", "priority"
+  "recommendedShipmentType": string, // e.g., "express", "standard", "priority", "maritime", "airfreight"
   "estimatedCost": {
     "min": number, // minimum estimated cost in USD
     "max": number  // maximum estimated cost in USD
@@ -101,20 +175,20 @@ Based on this information, please provide shipping recommendations in the follow
   "packagingTips": string[], // list of packaging recommendations
   "routeOptimizations": string[], // suggestions for optimizing the route
   "costSavingTips": string[], // ideas for reducing shipping costs
-  "risksToMitigate": string[], // potential risks to address
+  "risksToMitigate": string[], // potential risks to address including weather-related risks
   "confidenceScore": number // confidence in recommendations (0-1)
 }
 
 It's very important that you only respond with valid JSON that matches the exact format above. Do not include any explanations or text before or after the JSON object.
 `;
 
-    console.log("Calling Anthropic API...");
-    // Call Anthropic API
+    logger.info("Calling Anthropic API for shipping recommendations...");
+    // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are a logistics expert specializing in optimizing shipping operations. Your task is to analyze shipping data and provide personalized recommendations. Always respond with valid, properly formatted JSON containing actionable insights for shipping logistics. Your recommendations should be detailed, practical, and tailored to the specific shipping parameters provided."
+      system: "You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations."
     });
 
     console.log("Anthropic API response received. Processing response...");
@@ -201,6 +275,50 @@ It's very important that you only respond with valid JSON that matches the exact
  */
 export async function getShipmentAnalysis(shipmentId: number, shipmentDetails: any): Promise<any> {
   try {
+    // Get weather data for the route
+    let weatherAnalysis = null;
+    try {
+      logger.info("Fetching weather data for shipment analysis", {
+        shipmentId,
+        origin: shipmentDetails.origin,
+        destination: shipmentDetails.destination
+      });
+      
+      weatherAnalysis = await analyzeRouteWeather(
+        shipmentDetails.origin,
+        shipmentDetails.destination
+      );
+      
+      logger.info("Weather data fetched successfully for shipment analysis", {
+        shipmentId,
+        routeRiskLevel: weatherAnalysis.routeRiskLevel
+      });
+    } catch (weatherError) {
+      logger.error("Error fetching weather data for shipment analysis", {
+        error: weatherError,
+        shipmentId
+      });
+      // Continue without weather data
+    }
+
+    // Create weather section for the prompt
+    let weatherSection = 'Weather data unavailable for this route.';
+    if (weatherAnalysis) {
+      const originWeather = weatherAnalysis.originWeather;
+      const destinationWeather = weatherAnalysis.destinationWeather;
+      
+      weatherSection = `
+Weather Conditions:
+- Origin (${shipmentDetails.origin}): ${originWeather?.weather?.[0]?.main || 'Unknown'}${originWeather?.main ? `, Temperature: ${originWeather.main.temp}°C` : ''}
+- Destination (${shipmentDetails.destination}): ${destinationWeather?.weather?.[0]?.main || 'Unknown'}${destinationWeather?.main ? `, Temperature: ${destinationWeather.main.temp}°C` : ''}
+- Route Risk Level: ${weatherAnalysis.routeRiskLevel || 'Unknown'}
+
+Weather-Related Recommendations:
+${weatherAnalysis.recommendations.map((rec: string) => `- ${rec}`).join('\n')}
+`;
+    }
+
+    // Generate the prompt with shipment details and weather data
     const prompt = `
 Please analyze this shipment and provide improvement suggestions:
 
@@ -218,6 +336,8 @@ Items:
 ${shipmentDetails.items.map((item: any) => `- ${item.quantity}x ${item.name} (${item.weight} kg)`).join('\n')}
 ` : 'No item details available.'}
 
+${weatherSection}
+
 Important environmental and route factors to consider:
 1. Current and forecasted weather conditions along the route
 2. Seasonal weather patterns that could affect transportation
@@ -226,6 +346,17 @@ Important environmental and route factors to consider:
 5. Geographic challenges like mountain passes, bridges, or ferries
 6. Cross-border requirements if applicable
 7. Historical performance on similar routes
+
+As a logistics expert, consider:
+- The most efficient routing options based on historical traffic patterns
+- Alternative carriers or transportation modes if applicable
+- Packaging optimization for the specific cargo and route conditions
+- Specialized handling requirements for this specific shipment type
+- Best practices for similar shipments on this route
+- Carrier performance history on this specific route
+- Opportunities for consolidation with other shipments
+- Strategies to mitigate potential delays or disruptions
+- Cost optimization opportunities without sacrificing quality
 
 Please provide an analysis with the following JSON structure:
 {
@@ -241,6 +372,10 @@ Please provide an analysis with the following JSON structure:
     "routeEfficiency": {
       "rating": string, // "excellent", "good", "average", "poor"
       "description": string
+    },
+    "weatherImpact": {
+      "rating": string, // "none", "low", "moderate", "high", "severe"
+      "description": string
     }
   },
   "improvementSuggestions": string[], // List of actionable suggestions
@@ -249,12 +384,13 @@ Please provide an analysis with the following JSON structure:
 }
 `;
 
-    // Call Anthropic API
+    // Call Anthropic API with enhanced system prompt
+    logger.info("Calling Anthropic API for shipment analysis...");
     const response = await anthropic.messages.create({
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are a logistics operations analyst specializing in optimizing shipment performance. Provide detailed, data-driven analysis of shipments with actionable insights. Your responses must be in valid JSON format and contain practical recommendations that could improve shipping efficiency, reduce costs, or enhance delivery performance."
+      system: "You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested."
     });
 
     // Extract text from response content
