@@ -44,6 +44,20 @@ export async function getShippingRecommendations(
   data: ShippingData
 ): Promise<ShippingRecommendation> {
   try {
+    console.log("Starting getShippingRecommendations function with data:", {
+      origin: data.origin,
+      destination: data.destination,
+      weight: data.weight,
+      dimensions: data.dimensions,
+      shipmentType: data.shipmentType,
+      hasPrevShipments: !!data.prevShipments && data.prevShipments.length > 0
+    });
+
+    // Validate API key is present
+    if (!process.env.ANTHROPIC_API_KEY) {
+      throw new Error('ANTHROPIC_API_KEY environment variable is not set');
+    }
+
     // Create a prompt with shipping data
     const prompt = `
 I need personalized shipping recommendations based on the following details:
@@ -91,9 +105,10 @@ Based on this information, please provide shipping recommendations in the follow
   "confidenceScore": number // confidence in recommendations (0-1)
 }
 
-Please analyze the data carefully to provide realistic and helpful recommendations.
+It's very important that you only respond with valid JSON that matches the exact format above. Do not include any explanations or text before or after the JSON object.
 `;
 
+    console.log("Calling Anthropic API...");
     // Call Anthropic API
     const response = await anthropic.messages.create({
       model: 'claude-3-7-sonnet-20250219',
@@ -102,18 +117,54 @@ Please analyze the data carefully to provide realistic and helpful recommendatio
       system: "You are a logistics expert specializing in optimizing shipping operations. Your task is to analyze shipping data and provide personalized recommendations. Always respond with valid, properly formatted JSON containing actionable insights for shipping logistics. Your recommendations should be detailed, practical, and tailored to the specific shipping parameters provided."
     });
 
+    console.log("Anthropic API response received. Processing response...");
     // Extract text from response content
     const responseContent = response.content[0];
-    if ('text' in responseContent) {
-      const responseText = responseContent.text;
+    if (!responseContent || !('text' in responseContent)) {
+      throw new Error('Invalid or empty response from Anthropic API');
+    }
+    
+    const responseText = responseContent.text;
+    console.log("Response text (first 100 chars):", responseText.substring(0, 100));
+    
+    // Try to extract JSON from the response
+    let parsedJson: ShippingRecommendation;
+    
+    try {
+      // First, try to parse the entire response as JSON
+      parsedJson = JSON.parse(responseText);
+      console.log("Successfully parsed entire response as JSON");
+    } catch (jsonError) {
+      // If that fails, try to extract JSON using regex or string indexing
+      console.log("Could not parse entire response, trying to extract JSON...");
       const jsonStartIdx = responseText.indexOf('{');
       const jsonEndIdx = responseText.lastIndexOf('}') + 1;
-      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
       
-      return JSON.parse(jsonString);
-    } else {
-      throw new Error('Expected text response from Anthropic API');
+      if (jsonStartIdx === -1 || jsonEndIdx <= jsonStartIdx) {
+        console.error("Could not find valid JSON in response");
+        throw new Error('Could not extract valid JSON from Anthropic API response');
+      }
+      
+      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
+      try {
+        parsedJson = JSON.parse(jsonString);
+        console.log("Successfully extracted and parsed JSON from response");
+      } catch (extractJsonError) {
+        console.error("Failed to parse extracted JSON:", extractJsonError);
+        throw new Error('Failed to parse JSON from Anthropic API response');
+      }
     }
+    
+    // Validate the parsed JSON has the expected structure
+    if (!parsedJson || 
+        typeof parsedJson.recommendedShipmentType !== 'string' || 
+        !parsedJson.estimatedCost || 
+        !parsedJson.estimatedDeliveryDays) {
+      console.error("Invalid JSON structure in API response");
+      throw new Error('API response did not contain the expected JSON structure');
+    }
+    
+    return parsedJson;
   } catch (error) {
     console.error('Error getting shipping recommendations:', error);
     // Return default recommendations if AI fails

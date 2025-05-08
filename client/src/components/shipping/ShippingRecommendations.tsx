@@ -202,10 +202,26 @@ export default function ShippingRecommendations() {
 
   const recommendationMutation = useMutation({
     mutationFn: async (data: RecommendationFormValues) => {
-      const response = await apiRequest('POST', '/api/shipping/recommendations', data);
-      return response.json();
+      console.log("Sending recommendation request with data:", JSON.stringify(data));
+      try {
+        const response = await apiRequest('POST', '/api/shipping/recommendations', data);
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => null);
+          console.error("API error response:", errorData);
+          throw new Error(errorData?.message || `Request failed with status ${response.status}`);
+        }
+        
+        const responseData = await response.json();
+        console.log("Received recommendation response:", responseData);
+        return responseData;
+      } catch (err) {
+        console.error("Error in recommendation request:", err);
+        throw err;
+      }
     },
     onSuccess: (data) => {
+      console.log("Setting recommendation data:", data);
       setRecommendation(data);
       toast({
         title: 'Recommendations generated',
@@ -213,6 +229,7 @@ export default function ShippingRecommendations() {
       });
     },
     onError: (error) => {
+      console.error("Recommendation mutation error:", error);
       toast({
         title: 'Failed to generate recommendations',
         description: error instanceof Error ? error.message : 'Please try again',
