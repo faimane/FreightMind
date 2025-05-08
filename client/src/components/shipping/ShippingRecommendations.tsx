@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -169,7 +169,8 @@ export default function ShippingRecommendations() {
       shipmentType: 'standard',
       shipmentDate: new Date(),
       routePreference: 'any',
-      excludedShipmentTypes: []
+      excludedShipmentTypes: [],
+      language: currentLanguage
     }
   });
 
@@ -200,8 +201,18 @@ export default function ShippingRecommendations() {
 
   // Handle form submission
   const onSubmit = (values: RecommendationFormValues) => {
-    recommendationMutation.mutate(values);
+    // Ensure current language is included in submission
+    const dataWithLanguage = {
+      ...values,
+      language: currentLanguage
+    };
+    recommendationMutation.mutate(dataWithLanguage);
   };
+
+  // Update the language value when the user changes their language preference
+  useEffect(() => {
+    form.setValue('language', currentLanguage);
+  }, [currentLanguage, form]);
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
