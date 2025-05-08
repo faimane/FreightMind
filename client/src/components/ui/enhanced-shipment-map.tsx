@@ -174,10 +174,10 @@ export default function EnhancedShipmentMap({
         }
         
         // Add all shipments to the map first
-        if (validCoords.length > 0) {
+        if (validCoords.length > 0 && mapInstanceRef.current) {
           const map = mapInstanceRef.current;
           const bounds = new google.maps.LatLngBounds();
-          const allMarkers: google.maps.Marker[] = [];
+          const allMarkers: (google.maps.Marker | google.maps.marker.AdvancedMarkerElement)[] = [];
           
           // Add markers for all shipments
           validCoords.forEach((coords, index) => {
@@ -228,15 +228,31 @@ export default function EnhancedShipmentMap({
               content: `<div style="padding: 8px;"><strong>Shipment #${index + 1} Destination:</strong> ${coords.destination.name}</div>`
             });
             
-            originMarker.addListener('click', () => {
-              originInfo.open(map, originMarker);
-              setSelectedShipmentIndex(index);
-            });
+            if (originMarker instanceof google.maps.Marker) {
+              originMarker.addListener('click', () => {
+                originInfo.open(map, originMarker);
+                setSelectedShipmentIndex(index);
+              });
+            } else {
+              // For AdvancedMarkerElement
+              (originMarker as any).addEventListener('click', () => {
+                originInfo.open({ map, anchor: originMarker as any });
+                setSelectedShipmentIndex(index);
+              });
+            }
             
-            destinationMarker.addListener('click', () => {
-              destinationInfo.open(map, destinationMarker);
-              setSelectedShipmentIndex(index);
-            });
+            if (destinationMarker instanceof google.maps.Marker) {
+              destinationMarker.addListener('click', () => {
+                destinationInfo.open(map, destinationMarker);
+                setSelectedShipmentIndex(index);
+              });
+            } else {
+              // For AdvancedMarkerElement
+              (destinationMarker as any).addEventListener('click', () => {
+                destinationInfo.open({ map, anchor: destinationMarker as any });
+                setSelectedShipmentIndex(index);
+              });
+            }
             
             // Extend bounds to include this shipment
             bounds.extend({ lat: coords.origin.lat, lng: coords.origin.lng });
@@ -259,12 +275,14 @@ export default function EnhancedShipmentMap({
           markersRef.current = allMarkers;
           
           // Fit the map to include all markers
-          map.fitBounds(bounds, { 
-            top: 50, 
-            right: 50, 
-            bottom: 50, 
-            left: 50 
-          });
+          if (map) {
+            map.fitBounds(bounds, { 
+              top: 50, 
+              right: 50, 
+              bottom: 50, 
+              left: 50 
+            });
+          }
           
           // Still show detailed route for selected shipment
           showShipmentRoute(validCoords[selectedShipmentIndex], shipments[selectedShipmentIndex]);
