@@ -11,7 +11,7 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-interface ShippingData {
+export interface ShippingData {
   origin: string;
   destination: string;
   weight: number;
@@ -33,7 +33,7 @@ interface ShippingData {
   };
 }
 
-interface ShippingRecommendation {
+export interface ShippingRecommendation {
   recommendedShipmentType: string;
   estimatedCost: {
     min: number;
