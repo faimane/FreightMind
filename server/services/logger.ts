@@ -1,122 +1,81 @@
 import winston from 'winston';
-import path from 'path';
+import { Request, Response, NextFunction } from 'express';
 
-// Define logger levels
-const levels = {
-  error: 0,
-  warn: 1,
-  info: 2,
-  http: 3,
-  debug: 4,
-};
-
-// Determine log level based on environment
-const level = () => {
-  const env = process.env.NODE_ENV || 'development';
-  return env === 'development' ? 'debug' : 'warn';
-};
-
-// Define log colors
-const colors = {
-  error: 'red',
-  warn: 'yellow',
-  info: 'green',
-  http: 'magenta',
-  debug: 'blue',
-};
-
-// Add colors to winston
-winston.addColors(colors);
-
-// Define the custom format with timestamp and colorization
-const format = winston.format.combine(
-  winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
-  winston.format.colorize({ all: true }),
-  winston.format.printf(
-    (info) => `${info.timestamp} [${info.level}] [${info.service || 'server'}]: ${info.message}`
-  )
-);
-
-// Define transport options
-const transports = [
-  // Console transport
-  new winston.transports.Console(),
-  
-  // File transport for all logs
-  new winston.transports.File({
-    filename: 'logs/all.log',
-    level: 'debug',
-  }),
-  
-  // File transport for error logs
-  new winston.transports.File({
-    filename: 'logs/error.log',
-    level: 'error',
-  }),
-];
-
-// Create a logger instance
+// Configure the Winston logger
 const logger = winston.createLogger({
-  level: level(),
-  levels,
-  format,
-  transports,
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp({
+      format: 'YYYY-MM-DD HH:mm:ss:ms',
+    }),
+    winston.format.errors({ stack: true }),
+    winston.format.splat(),
+    winston.format.json()
+  ),
   defaultMeta: { service: 'logitrack-api' },
+  transports: [
+    // Write all logs with importance level of 'error' or less to error.log
+    new winston.transports.File({ 
+      filename: 'logs/error.log', 
+      level: 'error' 
+    }),
+    // Write all logs with importance level of 'info' or less to combined.log
+    new winston.transports.File({ 
+      filename: 'logs/combined.log' 
+    }),
+    // Console transport with custom format
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.timestamp(),
+        winston.format.printf(info => {
+          const { timestamp, level, message, ...args } = info;
+          const ts = timestamp && typeof timestamp === 'string' ? timestamp.slice(11, 19) : '';
+          return `${ts} [${level}] ${message} ${Object.keys(args).length ? JSON.stringify(args, null, 2) : ''}`;
+        })
+      ),
+    }),
+  ],
 });
 
-// Export custom loggers for different services
-export const createServiceLogger = (serviceName: string) => {
-  return {
-    error: (message: string, meta: Record<string, any> = {}) => 
-      logger.error(message, { ...meta, service: serviceName }),
-    warn: (message: string, meta: Record<string, any> = {}) => 
-      logger.warn(message, { ...meta, service: serviceName }),
-    info: (message: string, meta: Record<string, any> = {}) => 
-      logger.info(message, { ...meta, service: serviceName }),
-    http: (message: string, meta: Record<string, any> = {}) => 
-      logger.http(message, { ...meta, service: serviceName }),
-    debug: (message: string, meta: Record<string, any> = {}) => 
-      logger.debug(message, { ...meta, service: serviceName }),
-  };
+// Create a stream object with a 'write' function that will be used by Morgan
+logger.stream = {
+  // @ts-ignore
+  write: (message: string) => {
+    // Remove the last newline character
+    const msg = message.substring(0, message.lastIndexOf('\n'));
+    logger.http(msg);
+  }
 };
 
-// Express middleware to log HTTP requests
-export const requestLogger = (req: any, res: any, next: any) => {
-  // Create a unique request ID
-  const requestId = Math.random().toString(36).substring(2, 15);
-  
-  // Set start time
+// Request logging middleware
+export const requestLogger = (req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   
-  // Log the request
-  logger.http(`${req.method} ${req.url}`, {
-    service: 'http',
-    requestId,
-    ip: req.ip,
+  // Log request details
+  logger.info(`${req.method} ${req.url}`, {
     method: req.method,
-    url: req.url,
+    url: req.originalUrl || req.url,
+    ip: req.ip,
     userAgent: req.get('user-agent'),
+    sessionId: req.sessionID
   });
   
-  // Log when the response is finished
+  // After response is sent, log response details
   res.on('finish', () => {
     const duration = Date.now() - start;
+    const logLevel = res.statusCode >= 400 ? 'warn' : 'info';
     
-    // Determine if the response is an error
-    const isError = res.statusCode >= 400;
-    const logMethod = isError ? 'error' : 'http';
-    
-    logger[logMethod](`${req.method} ${req.url} ${res.statusCode} ${duration}ms`, {
-      service: 'http',
-      requestId,
+    logger[logLevel](`${req.method} ${req.url} ${res.statusCode} in ${duration}ms`, {
+      method: req.method,
+      url: req.originalUrl || req.url,
       statusCode: res.statusCode,
       duration,
-      responseSize: res.get('content-length'),
+      ip: req.ip
     });
   });
   
   next();
 };
 
-// Default logger instance
 export default logger;
