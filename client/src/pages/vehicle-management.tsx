@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Plus, FileText } from "lucide-react";
+import { Loader2, Plus, FileText, PenSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import VehicleCategoryList from "@/components/vehicles/VehicleCategoryList";
 import VehicleAssignmentForm from "@/components/vehicles/VehicleAssignmentForm";
+import VehicleForm from "@/components/vehicles/VehicleForm";
 
 interface Vehicle {
   id: number;
@@ -169,11 +170,33 @@ export default function VehicleManagement() {
         
         <TabsContent value="vehicles" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Available Vehicles</CardTitle>
-              <CardDescription>
-                View and manage your fleet of vehicles
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Available Vehicles</CardTitle>
+                <CardDescription>
+                  View and manage your fleet of vehicles
+                </CardDescription>
+              </div>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Vehicle
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Add New Vehicle</DialogTitle>
+                    <DialogDescription>
+                      Fill out the form below to add a new vehicle to your fleet
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Separator />
+                  <div className="py-4">
+                    <VehicleForm onSuccess={() => setOpenDialog(false)} />
+                  </div>
+                </DialogContent>
+              </Dialog>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[650px]">
@@ -224,15 +247,56 @@ export default function VehicleManagement() {
                             )}
                           </TableCell>
                           <TableCell>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="ml-2"
-                              onClick={() => handleAssign(vehicle)}
-                            >
-                              <Plus className="h-4 w-4 mr-1" />
-                              Assign
-                            </Button>
+                            <div className="flex space-x-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAssign(vehicle)}
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                Assign
+                              </Button>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                  >
+                                    <PenSquare className="h-4 w-4 mr-1" />
+                                    Edit
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-[600px]">
+                                  <DialogHeader>
+                                    <DialogTitle>Edit Vehicle</DialogTitle>
+                                    <DialogDescription>
+                                      Update the details of this vehicle
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <Separator />
+                                  <div className="py-4">
+                                    <VehicleForm 
+                                      isEdit={true}
+                                      vehicleId={vehicle.id}
+                                      initialData={{
+                                        type: vehicle.type,
+                                        model: vehicle.model || "",
+                                        licensePlate: vehicle.licensePlate,
+                                        capacity: vehicle.capacity || undefined,
+                                        maxWeight: vehicle.maxWeight || undefined,
+                                        manufacturingYear: vehicle.manufacturingYear || undefined,
+                                        features: vehicle.features || "",
+                                        status: vehicle.status as "active" | "maintenance" | "inactive",
+                                        carrierId: vehicle.carrier.id,
+                                        categoryId: vehicle.category?.id || null,
+                                        adminUserId: vehicle.adminUser?.id || null,
+                                        trackingEnabled: vehicle.trackingEnabled
+                                      }}
+                                    />
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))

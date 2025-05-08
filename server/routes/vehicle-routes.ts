@@ -19,6 +19,21 @@ const createVehicleCategorySchema = z.object({
   features: z.string().optional()
 });
 
+const createVehicleSchema = z.object({
+  type: z.string().min(2, "Type must be at least 2 characters"),
+  model: z.string().optional(),
+  adminUserId: z.coerce.number().optional().nullable(),
+  categoryId: z.coerce.number().optional().nullable(),
+  carrierId: z.coerce.number(),
+  licensePlate: z.string().min(2, "License plate is required"),
+  capacity: z.coerce.number().optional(),
+  maxWeight: z.coerce.number().optional(),
+  manufacturingYear: z.coerce.number().optional(),
+  features: z.string().optional(),
+  status: z.enum(['active', 'maintenance', 'inactive']).default('active'),
+  trackingEnabled: z.boolean().default(true)
+});
+
 const updateVehicleSchema = z.object({
   type: z.string().min(2, "Type must be at least 2 characters"),
   model: z.string().optional(),
