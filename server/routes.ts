@@ -264,9 +264,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
    *       429:
    *         description: Too many login attempts
    */
-  app.post("/api/auth/login", authRateLimiter, (req, res, next) => {
+  app.post("/api/login", authRateLimiter, (req, res, next) => {
     // Log login attempt
     logger.info("Login attempt", { 
+      username: req.body.username,
+      ip: req.ip,
+      userAgent: req.get('user-agent')
+    });
+    
+    // Process login with Passport
+    passport.authenticate("local", (err, user, info) => {
+      if (err) {
+        return next(err);
+      }
+      
+      if (!user) {
+        logger.warn("Login failed - invalid credentials", { 
+          username: req.body.username,
+          ip: req.ip
+        });
+        return res.status(401).json({ message: info?.message || "Invalid username or password" });
+      }
+      
+      // Log user in
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          logger.error("Login error", { error: loginErr });
+          return next(loginErr);
+        }
+        
+        // Store user info in session
+        req.session.userId = user.id;
+        req.session.username = user.username;
+        req.session.role = user.role;
+        
+        // Remove password from response
+        const { password, ...userWithoutPassword } = user;
+        
+        logger.info("Login successful", { 
+          userId: user.id,
+          username: user.username,
+          role: user.role
+        });
+        
+        return res.json(userWithoutPassword);
+      });
+    })(req, res, next);
+  });
+
+  // Keep the original endpoint for backward compatibility
+  app.post("/api/auth/login", authRateLimiter, (req, res, next) => {
+    // Log login attempt
+    logger.info("Login attempt (legacy endpoint)", { 
       username: req.body.username,
       ip: req.ip,
       userAgent: req.get('user-agent')
@@ -310,6 +359,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     })(req, res, next);
   });
 
+  app.post("/api/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Error logging out" });
+      }
+      req.session.destroy((err) => {
+        if (err) {
+          return res.status(500).json({ message: "Error destroying session" });
+        }
+        return res.json({ message: "Logged out successfully" });
+      });
+    });
+  });
+  
+  // Keep old endpoint for backwards compatibility
   app.post("/api/auth/logout", (req, res) => {
     req.logout((err) => {
       if (err) {
