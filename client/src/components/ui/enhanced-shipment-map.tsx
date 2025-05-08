@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Map, Loader2, Navigation } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { 
@@ -75,6 +75,7 @@ export default function EnhancedShipmentMap({
   // State for map
   const [mapError, setMapError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mapInitialized, setMapInitialized] = useState(false);
   
   // State for shipment data
   const [shipmentCoords, setShipmentCoords] = useState<ShipmentCoords[]>([]);
@@ -86,6 +87,9 @@ export default function EnhancedShipmentMap({
   
   // Device tracking
   const [deviceTrackingActive, setDeviceTrackingActive] = useState(false);
+  
+  // Generate a stable ID for the map container
+  const mapContainerId = useMemo(() => `shipment-map-${Math.floor(Math.random() * 10000)}`, []);
   
   // References
   const mapRef = useRef<HTMLDivElement>(null);
@@ -834,7 +838,12 @@ export default function EnhancedShipmentMap({
           </Alert>
         )}
         
-        <div ref={mapRef} className="h-[400px] w-full" />
+        <div 
+          id={mapContainerId}
+          ref={mapRef} 
+          className="h-[400px] w-full" 
+          style={{ minHeight: '350px' }} 
+        />
       </CardContent>
       
       {routeInfo && (
