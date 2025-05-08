@@ -35,7 +35,7 @@ interface AppLayoutProps {
 }
 
 // Available languages
-type Language = 'en' | 'fr' | 'es' | 'ar' | 'zh';
+type Language = 'en' | 'fr' | 'es' | 'ar' | 'zh' | 'de' | 'it' | 'ja' | 'ko' | 'pt' | 'ru' | 'tr' | 'nl' | 'hi' | 'bn';
 
 // Language labels for display
 const languageLabels: Record<Language, string> = {
@@ -43,7 +43,17 @@ const languageLabels: Record<Language, string> = {
   'fr': 'Français',
   'es': 'Español',
   'ar': 'العربية',
-  'zh': '中文'
+  'zh': '中文',
+  'de': 'Deutsch',
+  'it': 'Italiano',
+  'ja': '日本語',
+  'ko': '한국어',
+  'pt': 'Português',
+  'ru': 'Русский',
+  'tr': 'Türkçe',
+  'nl': 'Nederlands',
+  'hi': 'हिन्दी',
+  'bn': 'বাংলা'
 };
 
 // Language flags (emoji)
@@ -52,7 +62,17 @@ const languageFlags: Record<Language, string> = {
   'fr': '🇫🇷',
   'es': '🇪🇸',
   'ar': '🇸🇦',
-  'zh': '🇨🇳'
+  'zh': '🇨🇳',
+  'de': '🇩🇪',
+  'it': '🇮🇹',
+  'ja': '🇯🇵',
+  'ko': '🇰🇷',
+  'pt': '🇵🇹',
+  'ru': '🇷🇺',
+  'tr': '🇹🇷',
+  'nl': '🇳🇱',
+  'hi': '🇮🇳',
+  'bn': '🇧🇩'
 };
 
 export default function AppLayout({ children }: AppLayoutProps) {
@@ -267,11 +287,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     
                     {/* Language dropdown */}
                     {dropdownOpen && (
-                      <div className="fixed mt-6 ml-5 z-[9999] bg-white dark:bg-gray-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 p-1 min-w-[120px]">
+                      <div 
+                        className="language-dropdown fixed mt-6 ml-5 z-[9999] bg-white dark:bg-gray-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 p-1 min-w-[150px] max-h-[180px] overflow-y-auto"
+                        style={{ overscrollBehavior: 'contain' }}
+                      >
                         {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
                           <button 
                             key={lang}
-                            className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex items-center gap-2 ${
+                            className={`w-full text-left px-3 py-2 mb-0.5 text-xs hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex items-center gap-2 ${
                               currentLanguage === lang ? 'bg-primary/10 font-medium' : ''
                             }`}
                             onClick={() => {
