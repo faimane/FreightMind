@@ -175,8 +175,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   passport.deserializeUser(async (id: number, done) => {
     try {
       const user = await storage.getUserById(id);
+      if (!user) {
+        // User not found - probably deleted or invalid session
+        logger.warn("Session deserialization failed - user not found", { userId: id });
+        return done(null, false);
+      }
       done(null, user);
     } catch (error) {
+      logger.error("Session deserialization error", { error, userId: id });
       done(error);
     }
   });
