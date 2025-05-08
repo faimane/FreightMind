@@ -106,16 +106,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const idToken = await firebaseUser.getIdToken();
         
         // Send to backend to verify and create session
-        const res = await apiRequest("POST", "/api/login/google", { token: idToken });
+        const res = await apiRequest("POST", "/api/auth/firebase", { idToken });
         
         if (!res.ok) {
-          throw new Error("Failed to authenticate with Google");
+          const errorData = await res.json().catch(() => ({ message: "Failed to authenticate with Google" }));
+          throw new Error(errorData.message || "Failed to authenticate with Google");
         }
         
         return await res.json();
       } catch (error) {
         console.error("Google authentication error:", error);
-        throw new Error("Failed to authenticate with Google");
+        throw error instanceof Error 
+          ? error 
+          : new Error("Failed to authenticate with Google");
       }
     },
     onSuccess: (userData: User) => {
