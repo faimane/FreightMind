@@ -471,16 +471,25 @@ export default function UsersPage() {
           </div>
         </div>
         
-        <Card>
-          <CardContent className="p-0">
+        <Card className="relative overflow-hidden border-gray-200 dark:border-gray-700 shadow-md">
+          <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-white/50 dark:from-gray-900/50 dark:to-gray-800/50"></div>
+          <CardContent className="p-0 relative">
             {isLoading ? (
-              <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div className="flex flex-col justify-center items-center h-64">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-primary/10 rounded-full blur-md animate-pulse"></div>
+                  <Loader2 className="h-8 w-8 animate-spin text-primary relative" />
+                </div>
+                <p className="mt-4 text-sm text-muted-foreground">Loading secure user data...</p>
               </div>
             ) : isError ? (
               <div className="flex flex-col items-center justify-center h-64">
-                <AlertCircle className="h-10 w-10 text-destructive mb-4" />
-                <p className="text-destructive">Failed to load users</p>
+                <div className="relative mb-4">
+                  <div className="absolute inset-0 bg-red-500/20 rounded-full blur-md"></div>
+                  <AlertCircle className="h-10 w-10 text-destructive relative" />
+                </div>
+                <p className="text-destructive font-medium">Failed to load users</p>
+                <p className="text-muted-foreground text-sm mt-1">Please try again or contact support</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
