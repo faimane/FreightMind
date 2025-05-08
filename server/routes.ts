@@ -73,6 +73,7 @@ import {
 } from "./schemas/validation";
 import { wsService } from "./services/websocket";
 import recommendationsRouter from "./routes/recommendations";
+import demoRouter from "./routes/demo";
 
 const PgSession = pgSessionStore(session);
 
@@ -2872,6 +2873,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   logger.info("[auth] Firebase authentication routes registered");
   
   app.use("/api/recommendations", recommendationsRouter);
+  
+  // Setup demo routes
+  app.use("/api/demo", demoRouter);
+  logger.info("[demo] Demo routes registered");
   logger.info("[recommendations] AI recommendation routes registered with weather integration");
   
   // Apply Sentry error handler at the end
