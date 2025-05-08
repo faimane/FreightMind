@@ -147,6 +147,11 @@ export default function ShippingRecommendations() {
   const [showWeatherInfo, setShowWeatherInfo] = useState(false);
   const [showHistoryInfo, setShowHistoryInfo] = useState(false);
   
+  // Debug recommendation state changes
+  useEffect(() => {
+    console.log("Recommendation state changed:", recommendation);
+  }, [recommendation]);
+  
   // Query user's shipment history for improved recommendations
   const { data: userShipments } = useQuery({
     queryKey: ['/api/shipments'],
