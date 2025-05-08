@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,21 +11,37 @@ import {
   User as UserIcon,
   Settings as SettingsIcon,
   ShieldCheck,
-  Shield
+  Shield,
+  Check,
+  Mail,
+  BadgeHelp,
+  ChevronDown,
+  Command,
+  Home,
+  Package,
+  Warehouse,
+  Crown
 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ui/theme-provider";
 import { useMobile } from "@/hooks/use-mobile";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 export default function Header() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
@@ -44,24 +60,80 @@ export default function Header() {
   };
   
   return (
-    <header className="bg-white dark:bg-gray-900 z-10 px-4 py-4 shadow-sm">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-              {pageTitle}
-            </h2>
-          </div>
+    <header className="fixed top-0 left-0 right-0 z-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md">
+      <div className="border-b border-gray-100 dark:border-gray-800">
+        <div className="flex h-16 items-center px-4 md:px-6">
+          <div className="md:hidden w-8"></div>
           
-          <div className="flex items-center space-x-3 md:space-x-4">
+          <div className="ml-auto flex items-center space-x-2 md:space-x-4">
+            {/* Command palette button */}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="hidden md:flex items-center gap-2 h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm"
+            >
+              <Command className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs font-medium">Quick actions</span>
+              <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
+            </Button>
+            
+            {/* Quick navigation dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1"
+                >
+                  <span className="text-xs font-medium hidden sm:inline-block">Navigate</span>
+                  <Home className="h-4 w-4 sm:hidden" />
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              
+              <DropdownMenuContent align="end" className="w-52 rounded-xl p-2">
+                <DropdownMenuItem 
+                  onClick={() => navigate("/dashboard")}
+                  className="rounded-lg cursor-pointer"
+                >
+                  <Home className="mr-2 h-4 w-4" />
+                  <span>Dashboard</span>
+                </DropdownMenuItem>
+                
+                <DropdownMenuItem 
+                  onClick={() => navigate("/shipments")}
+                  className="rounded-lg cursor-pointer"
+                >
+                  <Package className="mr-2 h-4 w-4" />
+                  <span>Shipments</span>
+                </DropdownMenuItem>
+                
+                <DropdownMenuItem 
+                  onClick={() => navigate("/warehouse")}
+                  className="rounded-lg cursor-pointer"
+                >
+                  <Warehouse className="mr-2 h-4 w-4" />
+                  <span>Warehouse</span>
+                </DropdownMenuItem>
+                
+                <DropdownMenuSeparator />
+                
+                <DropdownMenuItem className="rounded-lg cursor-pointer opacity-60">
+                  <SearchIcon className="mr-2 h-4 w-4" />
+                  <span>Search</span>
+                  <DropdownMenuShortcut>⌘F</DropdownMenuShortcut>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
             {/* Search field with rounded design */}
-            <div className="relative hidden md:block">
+            <div className="relative hidden lg:block">
               <Input
                 type="text"
-                placeholder="Search..."
-                className="w-64 pl-10 pr-4 py-2 rounded-full border-none bg-gray-100 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                placeholder="Search anything..."
+                className="w-64 pl-10 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus-visible:ring-1 focus-visible:ring-primary h-9 shadow-sm"
               />
-              <SearchIcon className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             </div>
             
             {/* Theme toggle button */}
@@ -70,58 +142,80 @@ export default function Header() {
             </div>
             
             {/* Security badge - desktop only */}
-            <div className="hidden md:flex items-center">
-              <Button variant="outline" size="sm" className="rounded-full flex items-center gap-2 bg-secondary/10 text-secondary border-secondary/20 hover:bg-secondary/20">
-                <ShieldCheck className="h-4 w-4" />
-                <span className="font-medium text-xs">Secured</span>
-              </Button>
+            <div className="hidden lg:flex">
+              <Badge variant="outline" className="gap-1 rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
+                <ShieldCheck className="h-3 w-3" />
+                <span className="text-xs">Secured</span>
+              </Badge>
             </div>
+            
+            {/* Help button */}
+            <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
+              <BadgeHelp className="h-5 w-5 text-muted-foreground" />
+            </Button>
             
             {/* Notifications button */}
             <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
               <BellIcon className="h-5 w-5 text-muted-foreground" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive"></span>
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary animate-pulse"></span>
             </Button>
             
             {/* User dropdown menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full overflow-hidden border-2 border-primary">
-                  <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">
-                    <span className="font-semibold">
+                <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full">
+                  <Avatar className="h-9 w-9 rounded-full ring-2 ring-primary/20 ring-offset-2 ring-offset-background">
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white font-medium">
                       {user?.fullName?.charAt(0) || 'U'}
-                    </span>
-                  </div>
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-background bg-green-500 ring-1 ring-white dark:border-gray-800">
+                    <Check className="h-3 w-3 text-white" />
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl p-2">
-                <div className="flex items-center gap-3 px-2 py-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center">
-                    <span className="font-semibold text-lg">
+              
+              <DropdownMenuContent align="end" className="w-60 rounded-xl p-3">
+                <div className="flex items-center gap-3 px-1 py-1.5">
+                  <Avatar className="h-12 w-12 rounded-xl ring-2 ring-primary/20">
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white text-lg font-semibold rounded-xl">
                       {user?.fullName?.charAt(0) || 'U'}
-                    </span>
-                  </div>
+                    </AvatarFallback>
+                  </Avatar>
+                  
                   <div>
-                    <p className="font-semibold">{user?.fullName || 'User'}</p>
-                    <div className="flex items-center">
-                      <Shield className="h-3 w-3 text-secondary mr-1" />
-                      <p className="text-xs text-muted-foreground">
-                        {user?.role === "admin" ? "Administrator" :
-                         user?.role === "warehouse_staff" ? "Warehouse Staff" :
+                    <div className="font-semibold flex items-center gap-1">
+                      {user?.fullName || 'User'}
+                      {user?.role === "admin" && (
+                        <Crown className="h-3 w-3 text-amber-500 ml-0.5" />
+                      )}
+                    </div>
+                    <div className="flex gap-1 items-center mt-0.5">
+                      <Badge variant="secondary" className="px-1 py-0 h-4 text-[10px] rounded-sm">
+                        {user?.role === "admin" ? "Admin" :
+                         user?.role === "warehouse_staff" ? "Staff" :
                          user?.role === "driver" ? "Driver" : "Client"}
-                      </p>
+                      </Badge>
+                      <span className="w-1 h-1 rounded-full bg-green-500"></span>
+                      <span className="text-xs text-muted-foreground">Active</span>
                     </div>
                   </div>
                 </div>
                 
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="my-2" />
                 
-                <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800">
+                <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
                   <UserIcon className="mr-2 h-4 w-4" />
                   <span>My Profile</span>
                 </DropdownMenuItem>
                 
-                <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800">
+                <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
+                  <Mail className="mr-2 h-4 w-4" />
+                  <span>Messages</span>
+                  <Badge className="ml-auto bg-primary text-[10px] rounded-full h-4 min-w-4 flex items-center justify-center">3</Badge>
+                </DropdownMenuItem>
+                
+                <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
                   <SettingsIcon className="mr-2 h-4 w-4" />
                   <span>Settings</span>
                 </DropdownMenuItem>
@@ -129,36 +223,51 @@ export default function Header() {
                 {/* Only show mobile-specific items on small screens */}
                 {isMobile && (
                   <>
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className="my-2" />
                     
-                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800">
+                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
                       <SearchIcon className="mr-2 h-4 w-4" />
                       <span>Search</span>
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800">
+                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
                       <ThemeToggle />
                       <span className="ml-2">Toggle Theme</span>
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800">
+                    <DropdownMenuItem className="rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-2">
                       <HelpIcon className="mr-2 h-4 w-4" />
                       <span>Help Center</span>
                     </DropdownMenuItem>
                   </>
                 )}
                 
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="my-2" />
                 
                 <DropdownMenuItem 
                   onClick={handleLogout}
-                  className="rounded-lg cursor-pointer text-destructive focus:bg-destructive/10"
+                  className="rounded-lg cursor-pointer hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/30 dark:focus:bg-red-950/30 hover:text-red-600 focus:text-red-600 dark:hover:text-red-400 dark:focus:text-red-400 py-2"
                 >
                   <LogOutIcon className="mr-2 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+        </div>
+      </div>
+      
+      {/* Breadcrumb and current page title */}
+      <div className="hidden md:flex items-center px-6 py-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-1">
+          <Link href="/dashboard" className="hover:text-foreground">Home</Link>
+          <span>/</span>
+          <span className="font-medium text-foreground">{pageTitle}</span>
+        </div>
+        
+        <div className="ml-auto">
+          <div className="text-xs text-muted-foreground">
+            Last activity: 2 minutes ago
           </div>
         </div>
       </div>
