@@ -107,10 +107,23 @@ const userFormSchema = z.object({
 
 type UserFormValues = z.infer<typeof userFormSchema>;
 
+// Schema for user invitation form
+const invitationFormSchema = z.object({
+  email: z.string().email({
+    message: "Please enter a valid email address."
+  }),
+  role: z.enum(UserRoles, {
+    message: "Please select a valid role."
+  })
+});
+
+type InvitationFormValues = z.infer<typeof invitationFormSchema>;
+
 export default function UsersPage() {
   const [search, setSearch] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState<boolean>(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState<boolean>(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState<boolean>(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { toast } = useToast();
   
@@ -135,6 +148,15 @@ export default function UsersPage() {
           path: ["username"]
         })
     ),
+  });
+  
+  // Form setup for user invitation
+  const inviteForm = useForm<InvitationFormValues>({
+    resolver: zodResolver(invitationFormSchema),
+    defaultValues: {
+      email: "",
+      role: "user"
+    }
   });
   
   // Fetch users
@@ -214,6 +236,29 @@ export default function UsersPage() {
     }
   });
   
+  // Invite user mutation
+  const inviteUserMutation = useMutation({
+    mutationFn: async (data: InvitationFormValues) => {
+      const response = await apiRequest("POST", "/api/invitations", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      setIsInviteDialogOpen(false);
+      inviteForm.reset();
+      toast({
+        title: "Invitation sent",
+        description: "The invitation email has been sent successfully."
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to send invitation: ${error.message}`,
+        variant: "destructive"
+      });
+    }
+  });
+  
   // Handle search input change
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value);
@@ -276,6 +321,17 @@ export default function UsersPage() {
     setSelectedUser(null);
   }
   
+  // Handle invite dialog close
+  function handleInviteDialogClose() {
+    setIsInviteDialogOpen(false);
+    inviteForm.reset();
+  }
+  
+  // Handle invitation submission
+  function onInviteSubmit(data: InvitationFormValues) {
+    inviteUserMutation.mutate(data);
+  }
+  
   // Filter users based on search term
   const filteredUsers = users?.filter(user => {
     if (!search) return true;
@@ -323,6 +379,81 @@ export default function UsersPage() {
             />
           </div>
           <div className="flex space-x-2">
+            <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="secondary">
+                  <Mail className="mr-2 h-4 w-4" />
+                  Invite User
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Invite New User</DialogTitle>
+                  <DialogDescription>
+                    Send an invitation email to a new user. They'll be able to set up their account with the specified permission level.
+                  </DialogDescription>
+                </DialogHeader>
+                <Form {...inviteForm}>
+                  <form onSubmit={inviteForm.handleSubmit(onInviteSubmit)} className="space-y-4">
+                    <FormField
+                      control={inviteForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="someone@example.com" {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            The invitation will be sent to this email address
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={inviteForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="user">Client User</SelectItem>
+                              <SelectItem value="warehouse_staff">Warehouse Staff</SelectItem>
+                              <SelectItem value="driver">Driver</SelectItem>
+                              <SelectItem value="admin">Administrator</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            Sets the permission level for the invited user
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter className="mt-6">
+                      <Button variant="outline" type="button" onClick={handleInviteDialogClose}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={inviteUserMutation.isPending}>
+                        {inviteUserMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        <Send className="mr-2 h-4 w-4" />
+                        Send Invitation
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+            
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button>

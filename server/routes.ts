@@ -474,6 +474,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     return res.status(401).json({ message: "Not authenticated" });
   });
+  
+  // Process invitation and store in session
+  app.get("/api/invitations/accept/:token", async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      if (!token) {
+        return res.status(400).json({ message: "Invalid invitation link" });
+      }
+      
+      // Verify the invitation
+      const invitation = await verifyInvitation(token);
+      
+      if (!invitation) {
+        return res.status(400).json({ message: "Invitation link is invalid or has expired" });
+      }
+      
+      // Store invitation data in session for the registration process
+      req.session.invitation = {
+        email: invitation.email,
+        role: invitation.role,
+        token
+      };
+      
+      logger.info("Invitation processed", { 
+        email: invitation.email, 
+        role: invitation.role
+      });
+      
+      // Redirect to the registration page with invitation flag
+      return res.redirect(`/?invited=true&email=${encodeURIComponent(invitation.email)}`);
+    } catch (error) {
+      logger.error("Error processing invitation", { error });
+      return res.status(500).json({ message: "Error processing invitation" });
+    }
+  });
 
   // API endpoint to provide Google Maps API key to frontend
   app.get("/api/config/maps", (req, res) => {
