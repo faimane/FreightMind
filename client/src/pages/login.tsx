@@ -29,7 +29,7 @@ export default function LoginPage() {
 
     try {
       // Direct API login approach since it's more reliable
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -49,7 +49,7 @@ export default function LoginPage() {
         
         // Now verify the session was established correctly
         await new Promise(resolve => setTimeout(resolve, 100)); // Give cookies time to set
-        const sessionResponse = await fetch("/api/auth/session", {
+        const sessionResponse = await fetch("/api/user", {
           credentials: "include",
           headers: {
             "Cache-Control": "no-cache",
