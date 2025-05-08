@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Map, Loader2, Navigation } from "lucide-react";
+import { Map, Loader2, Navigation, Plane, Ship, Truck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import {
   addCurrentLocationMarker,
   addLocationControl
 } from '@/lib/googleMapsUtils';
+import { useGoogleMapsApi } from "@/hooks/use-google-maps";
 
 interface SingleShipmentMapProps {
   origin: string;
@@ -74,14 +75,24 @@ export default function SingleShipmentMap({
           
           // Add device location tracking if enabled
           if (enableDeviceTracking) {
-            locationTrackerRef.current = addCurrentLocationMarker(map, {
-              followUser: false,
-              markerTitle: 'Your location',
-              markerColor: '#f87171',
-              onLocationChange: (position) => {
+            locationTrackerRef.current = addCurrentLocationMarker(
+              map, 
+              {
+                markerIcon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  fillColor: '#f87171',
+                  fillOpacity: 1,
+                  strokeColor: '#ffffff',
+                  strokeWeight: 2,
+                  scale: 8
+                },
+                showAccuracyRadius: true,
+                animateCenterChanges: false
+              },
+              (position) => {
                 console.log("Location updated:", position);
               }
-            });
+            );
             
             // Add a location control button to the map
             addLocationControl(map, {
@@ -139,13 +150,35 @@ export default function SingleShipmentMap({
       const originMarker = createMarker(
         map,
         originCoords,
-        { title: `Origin: ${origin}`, color: '#3b82f6', label: 'A' }
+        { 
+          title: `Origin: ${origin}`, 
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: '#3b82f6',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2,
+            scale: 8
+          },
+          label: 'A' 
+        }
       );
       
       const destinationMarker = createMarker(
         map,
         destinationCoords,
-        { title: `Destination: ${destination}`, color: '#10b981', label: 'B' }
+        { 
+          title: `Destination: ${destination}`, 
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: '#10b981',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2,
+            scale: 8
+          },
+          label: 'B' 
+        }
       );
       
       // Store markers for later cleanup
@@ -272,13 +305,9 @@ export default function SingleShipmentMap({
       const distance = R * c; // Distance in km
       
       // For maritime or airfreight shipments, create a curved arc
-      const shipmentTypeStr = shipmentType.toLowerCase();  
-      const isMaritime = shipmentTypeStr.includes('maritime') || 
-        (typeof origin === 'string' && origin.toLowerCase().includes('port')) || 
-        (typeof destination === 'string' && destination.toLowerCase().includes('port'));
-      const isAirfreight = shipmentTypeStr.includes('air') || 
-        (typeof origin === 'string' && origin.toLowerCase().includes('airport')) || 
-        (typeof destination === 'string' && destination.toLowerCase().includes('airport'));
+      const shipmentTypeStr = shipmentStatus.toLowerCase();
+      const isMaritime = shipmentTypeStr.includes('maritime');
+      const isAirfreight = shipmentTypeStr.includes('air');
       
       // Generate path points - curved for maritime/air, straight for others
       let pathPoints: google.maps.LatLngLiteral[];
