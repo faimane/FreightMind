@@ -5,6 +5,7 @@ import { registerMapOptimizationRoutes } from "./routes/maps-api";
 import { registerFreightRoutes } from "./routes/freight-routes";
 import { registerVehicleRoutes } from "./routes/vehicle-routes";
 import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
+import { setupAuthRoutes } from "./routes/auth";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -2639,6 +2640,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   console.log("[scanner] Shipment item routes registered for QR/barcode scanning");
   
   // Register AI recommendation routes
+  // Setup Firebase Google Authentication routes
+  setupAuthRoutes(app);
+  logger.info("[auth] Firebase authentication routes registered");
+  
   app.use("/api/recommendations", recommendationsRouter);
   logger.info("[recommendations] AI recommendation routes registered with weather integration");
   
