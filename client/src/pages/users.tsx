@@ -265,17 +265,41 @@ export default function UsersPage() {
   // If the user is not an admin, show an error
   if (user?.role !== "admin") {
     return (
-      <Card className="max-w-3xl mx-auto mt-12">
-        <CardHeader>
-          <CardTitle className="text-center text-2xl">Access Denied</CardTitle>
-          <CardDescription className="text-center">
-            You don't have permission to access the user management section.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex justify-center pb-6">
-          <AlertCircle className="h-16 w-16 text-destructive" />
-        </CardContent>
-      </Card>
+      <div className="container mx-auto px-4 py-8">
+        <Card className="max-w-3xl mx-auto mt-12 overflow-hidden border-red-200 dark:border-red-800/30">
+          <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5"></div>
+          <div className="relative">
+            <CardHeader className="pb-2">
+              <div className="flex justify-center mb-4">
+                <div className="relative">
+                  <div className="absolute -inset-1 bg-red-500/20 rounded-full blur-md"></div>
+                  <div className="relative bg-red-100 dark:bg-red-900/50 rounded-full p-3 border border-red-200 dark:border-red-700">
+                    <AlertCircle className="h-10 w-10 text-red-500 dark:text-red-400" />
+                  </div>
+                </div>
+              </div>
+              <CardTitle className="text-center text-2xl bg-gradient-to-r from-red-500 to-red-600 bg-clip-text text-transparent">
+                Access Denied
+              </CardTitle>
+              <CardDescription className="text-center">
+                You don't have permission to access the user management section.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center pb-8">
+              <p className="text-muted-foreground mb-6">
+                This section is restricted to administrators only. Please contact your system administrator if you need access.
+              </p>
+              <Button
+                variant="outline"
+                className="border-red-200 dark:border-red-700/50 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                onClick={() => window.history.back()}
+              >
+                Go Back
+              </Button>
+            </CardContent>
+          </div>
+        </Card>
+      </div>
     );
   }
 
@@ -286,41 +310,59 @@ export default function UsersPage() {
       </Helmet>
       
       <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">User Management</h1>
-            <p className="text-muted-foreground mb-4 md:mb-0">
-              Manage user accounts and permissions
-            </p>
-          </div>
+        <div className="relative mb-8 rounded-xl bg-gradient-to-r from-white to-gray-100 dark:from-gray-900 dark:to-gray-800 border border-gray-200 dark:border-gray-800 p-6 shadow-lg overflow-hidden">
+          <div className="absolute -right-10 -top-10 w-40 h-40 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+          <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-gradient-to-tr from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
           
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative">
-              <Input
-                placeholder="Search users..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full sm:w-[260px]"
-              />
-              {search && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-0 top-0 h-full"
-                  onClick={() => setSearch("")}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between relative">
+            <div>
+              <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                User Management
+              </h1>
+              <div className="flex items-center gap-2">
+                <p className="text-muted-foreground">
+                  Manage user accounts and permissions with enhanced security
+                </p>
+                <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400 flex items-center gap-1">
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>Protected</span>
+                </Badge>
+              </div>
             </div>
             
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Add User
-                </Button>
-              </DialogTrigger>
+            <div className="flex flex-col sm:flex-row gap-3 mt-4 md:mt-0">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-lg blur-sm -m-0.5"></div>
+                <div className="relative">
+                  <Input
+                    placeholder="Search users..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full sm:w-[260px] border-gray-200 dark:border-gray-700 shadow-sm"
+                  />
+                  {search && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full"
+                      onClick={() => setSearch("")}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="relative overflow-hidden shadow-md">
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary to-secondary opacity-90 hover:opacity-100 transition-opacity"></div>
+                    <span className="relative flex items-center">
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Add User
+                    </span>
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle>Create New User</DialogTitle>
