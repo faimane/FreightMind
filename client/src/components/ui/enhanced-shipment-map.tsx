@@ -173,8 +173,100 @@ export default function EnhancedShipmentMap({
           }
         }
         
-        // Show the first shipment route
+        // Add all shipments to the map first
         if (validCoords.length > 0) {
+          const map = mapInstanceRef.current;
+          const bounds = new google.maps.LatLngBounds();
+          const allMarkers: google.maps.Marker[] = [];
+          
+          // Add markers for all shipments
+          validCoords.forEach((coords, index) => {
+            // Origin marker (blue)
+            const originMarker = createMarker(
+              map,
+              { lat: coords.origin.lat, lng: coords.origin.lng },
+              { 
+                title: coords.origin.name,
+                label: `${index + 1}A`,
+                icon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  fillColor: '#3b82f6',
+                  fillOpacity: 1,
+                  strokeColor: '#ffffff',
+                  strokeWeight: 2,
+                  scale: 8
+                }
+              }
+            );
+            
+            // Destination marker (green)
+            const destinationMarker = createMarker(
+              map,
+              { lat: coords.destination.lat, lng: coords.destination.lng },
+              { 
+                title: coords.destination.name,
+                label: `${index + 1}B`,
+                icon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  fillColor: '#10b981',
+                  fillOpacity: 1,
+                  strokeColor: '#ffffff',
+                  strokeWeight: 2,
+                  scale: 8
+                }
+              }
+            );
+            
+            allMarkers.push(originMarker, destinationMarker);
+            
+            // Create info windows for the markers
+            const originInfo = new google.maps.InfoWindow({
+              content: `<div style="padding: 8px;"><strong>Shipment #${index + 1} Origin:</strong> ${coords.origin.name}</div>`
+            });
+            
+            const destinationInfo = new google.maps.InfoWindow({
+              content: `<div style="padding: 8px;"><strong>Shipment #${index + 1} Destination:</strong> ${coords.destination.name}</div>`
+            });
+            
+            originMarker.addListener('click', () => {
+              originInfo.open(map, originMarker);
+              setSelectedShipmentIndex(index);
+            });
+            
+            destinationMarker.addListener('click', () => {
+              destinationInfo.open(map, destinationMarker);
+              setSelectedShipmentIndex(index);
+            });
+            
+            // Extend bounds to include this shipment
+            bounds.extend({ lat: coords.origin.lat, lng: coords.origin.lng });
+            bounds.extend({ lat: coords.destination.lat, lng: coords.destination.lng });
+            
+            // Draw simple line between origin and destination for each shipment
+            const polyline = new google.maps.Polyline({
+              path: [
+                { lat: coords.origin.lat, lng: coords.origin.lng },
+                { lat: coords.destination.lat, lng: coords.destination.lng }
+              ],
+              strokeColor: index === selectedShipmentIndex ? '#3b82f6' : '#94a3b8',
+              strokeOpacity: 0.5,
+              strokeWeight: 2,
+              map
+            });
+          });
+          
+          // Store all markers for cleanup
+          markersRef.current = allMarkers;
+          
+          // Fit the map to include all markers
+          map.fitBounds(bounds, { 
+            top: 50, 
+            right: 50, 
+            bottom: 50, 
+            left: 50 
+          });
+          
+          // Still show detailed route for selected shipment
           showShipmentRoute(validCoords[selectedShipmentIndex], shipments[selectedShipmentIndex]);
         }
         
@@ -296,8 +388,16 @@ export default function EnhancedShipmentMap({
     
     const map = mapInstanceRef.current;
     
-    // Clear existing markers and routes
-    clearMapElements();
+    // Only clear directions and polylines but keep markers
+    if (directionsRendererRef.current) {
+      directionsRendererRef.current.setMap(null);
+      directionsRendererRef.current = null;
+    }
+    
+    if (polylineRef.current) {
+      polylineRef.current.setMap(null);
+      polylineRef.current = null;
+    }
     
     // Add markers for origin and destination
     try {
