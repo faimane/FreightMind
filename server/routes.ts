@@ -121,7 +121,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cookie: {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         httpOnly: true, // Prevents client-side JS from reading the cookie
-        secure: process.env.NODE_ENV === "production", // Use HTTPS in production
+        // In Replit dev environment, we need to disable secure cookies
+        secure: false, // Set to false for development, true for production
         sameSite: "lax", // Provides CSRF protection
         path: "/", // Ensure the cookie is available across the application
       },

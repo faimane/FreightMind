@@ -102,18 +102,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const googleLoginMutation = useMutation({
     mutationFn: async (firebaseUser: FirebaseUser) => {
       try {
+        console.log("Attempting to authenticate Firebase user with backend...");
         // Get Firebase ID token
         const idToken = await firebaseUser.getIdToken();
+        console.log("Got ID token, length:", idToken.length);
         
         // Send to backend to verify and create session
+        console.log("Sending token to backend at /api/auth/firebase");
         const res = await apiRequest("POST", "/api/auth/firebase", { idToken });
+        console.log("Backend response status:", res.status);
         
         if (!res.ok) {
+          console.error("Backend authentication failed with status:", res.status);
           const errorData = await res.json().catch(() => ({ message: "Failed to authenticate with Google" }));
           throw new Error(errorData.message || "Failed to authenticate with Google");
         }
         
-        return await res.json();
+        const userData = await res.json();
+        console.log("Successfully authenticated with backend, user data:", userData);
+        return userData;
       } catch (error) {
         console.error("Google authentication error:", error);
         throw error instanceof Error 
@@ -122,12 +129,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (userData: User) => {
+      console.log("Google login mutation successful, setting user data");
       queryClient.setQueryData(["/api/user"], userData);
       setRecentlyLoggedIn(true);
+      
+      // Clear any stale loading states
+      googleLoginMutation.reset();
+      
+      // Force immediate cache update
+      queryClient.invalidateQueries({queryKey: ["/api/user"]});
+      
       toast({
         title: "Google login successful",
         description: `Welcome, ${userData.fullName || userData.username}!`,
       });
+      
+      // Redirect to dashboard after successful login
+      setTimeout(() => {
+        console.log("Redirecting to dashboard after successful Google login");
+        if (savedPathForRedirect && savedPathForRedirect !== "/auth") {
+          setLocation(savedPathForRedirect);
+          setSavedPathForRedirect(null);
+        } else {
+          setLocation("/");
+        }
+      }, 500);
     },
     onError: (error: Error) => {
       toast({
