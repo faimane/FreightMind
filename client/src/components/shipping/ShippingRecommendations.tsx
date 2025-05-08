@@ -608,7 +608,7 @@ export default function ShippingRecommendations() {
           {/* Hidden elements that will be converted to PDF */}
           <div id="shipping-label" className="hidden">
             <div ref={labelRef} className="p-8 bg-white" style={{ width: "8.5in", height: "11in", position: "relative" }}>
-              <div className="border-4 border-gray-800 h-full p-6 relative">
+              <div className="border-4 border-gray-800 h-full p-6 relative overflow-hidden">
                 {/* LogiTrack header */}
                 <div className="flex justify-between items-center border-b-2 border-gray-800 pb-4 mb-6">
                   <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-700 text-transparent bg-clip-text">
@@ -708,7 +708,7 @@ export default function ShippingRecommendations() {
           {/* Risks to Mitigate Page */}
           <div id="risks-page" className="hidden">
             <div id="risks-content" className="p-8 bg-white" style={{ width: "8.5in", height: "11in", position: "relative" }}>
-              <div className="border-4 border-gray-800 h-full p-6 relative">
+              <div className="border-4 border-gray-800 h-full p-6 relative overflow-hidden">
                 {/* LogiTrack header */}
                 <div className="flex justify-between items-center border-b-2 border-gray-800 pb-4 mb-6">
                   <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-700 text-transparent bg-clip-text">
@@ -742,7 +742,7 @@ export default function ShippingRecommendations() {
                     Risks to Mitigate
                   </h2>
                   
-                  <div className="space-y-8 max-h-[300px] overflow-y-auto pr-2">
+                  <div className="space-y-6 max-h-[240px] overflow-y-auto pr-2">
                     {result.risksToMitigate.map((risk, i) => (
                       <div key={i} className="border-l-4 border-red-500 pl-6 py-3">
                         <h3 className="font-bold text-xl mb-3">Risk #{i+1}</h3>
@@ -765,7 +765,7 @@ export default function ShippingRecommendations() {
                 </div>
 
                 {/* Risk Level Summary */}
-                <div className="border-2 border-gray-300 p-6 rounded-md mb-6 bg-gradient-to-r from-red-50 to-orange-50">
+                <div className="border-2 border-gray-300 p-4 rounded-md mb-6 bg-gradient-to-r from-red-50 to-orange-50">
                   <h3 className="font-bold text-xl mb-4 text-gray-800">Overall Risk Assessment</h3>
                   
                   <div className="flex flex-col md:flex-row items-center mb-3">
@@ -816,7 +816,7 @@ export default function ShippingRecommendations() {
           {/* Route Optimizations Page */}
           <div id="routes-page" className="hidden">
             <div id="routes-content" className="p-8 bg-white" style={{ width: "8.5in", height: "11in", position: "relative" }}>
-              <div className="border-4 border-gray-800 h-full p-6 relative">
+              <div className="border-4 border-gray-800 h-full p-6 relative overflow-hidden">
                 {/* LogiTrack header */}
                 <div className="flex justify-between items-center border-b-2 border-gray-800 pb-4 mb-6">
                   <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-700 text-transparent bg-clip-text">
@@ -850,7 +850,7 @@ export default function ShippingRecommendations() {
                     Route Optimizations
                   </h2>
                   
-                  <div className="space-y-6 max-h-[300px] overflow-y-auto pr-2">
+                  <div className="space-y-6 max-h-[240px] overflow-y-auto pr-2">
                     {result.routeOptimizations.map((opt, i) => (
                       <div key={i} className="border-l-4 border-green-500 pl-4 py-3">
                         <h3 className="font-bold text-xl mb-3">Route Strategy #{i+1}</h3>
@@ -872,7 +872,7 @@ export default function ShippingRecommendations() {
                 </div>
 
                 {/* Cost Savings */}
-                <div className="border-2 border-gray-300 p-6 rounded-md mb-6">
+                <div className="border-2 border-gray-300 p-4 rounded-md mb-6">
                   <h3 className="font-bold text-xl mb-4 text-green-700">Cost Saving Opportunities</h3>
                   <div className="grid grid-cols-1 gap-y-3 mb-5">
                     {result.costSavingTips.map((tip, i) => (
