@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -51,8 +51,14 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<string>("login");
   const { toast } = useToast();
-  const { loginMutation, user, isLoading } = useAuth();
+  const { loginMutation, registerMutation, user, isLoading } = useAuth();
   const { handleGoogleLogin } = useGoogleLogin();
+  
+  // Handle invitation code if present in URL
+  const [searchParams] = useState(new URLSearchParams(window.location.search));
+  const invitationToken = searchParams.get('invitation');
+  const invitedEmail = searchParams.get('email');
+  const invitedRole = searchParams.get('role');
 
   // Login form
   const loginForm = useForm<LoginFormValues>({
@@ -81,11 +87,28 @@ export default function AuthPage() {
 
   // Register form submission
   const onRegisterSubmit = (data: RegisterFormValues) => {
-    toast({
-      title: "Registration not implemented",
-      description: "Registration is not implemented in this version. Please use the login form.",
-    });
+    // Include invitation token if available
+    const registerData = {
+      ...data,
+      invitationToken: invitationToken || undefined,
+    };
+    
+    registerMutation.mutate(registerData);
   };
+  
+  // Set initial values for register form if we have invitation data
+  React.useEffect(() => {
+    if (invitedEmail) {
+      registerForm.setValue('email', invitedEmail);
+      // Switch to register tab if we have an invitation
+      setActiveTab("register");
+      
+      toast({
+        title: "Invitation Detected",
+        description: `You've been invited to join LogiTrack${invitedRole ? ` as ${invitedRole}` : ''}. Please complete your registration.`,
+      });
+    }
+  }, [invitedEmail, invitedRole, registerForm]);
 
   // Google login handler
   const onGoogleLogin = async () => {

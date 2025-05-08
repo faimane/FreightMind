@@ -25,6 +25,14 @@ type LoginData = {
   password: string;
 };
 
+// Define the registration data type
+type RegisterData = {
+  username: string;
+  password: string;
+  email: string;
+  fullName: string;
+};
+
 type AuthContextType = {
   user: User | null;
   firebaseUser: FirebaseUser | null;
@@ -32,6 +40,7 @@ type AuthContextType = {
   isAuthenticated: boolean;
   error: Error | null;
   loginMutation: UseMutationResult<User, Error, LoginData>;
+  registerMutation: UseMutationResult<User, Error, RegisterData>;
   googleLoginMutation: UseMutationResult<User, Error, FirebaseUser>;
   logoutMutation: UseMutationResult<void, Error, void>;
 };
@@ -164,6 +173,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  // Registration mutation
+  const registerMutation = useMutation({
+    mutationFn: async (registrationData: RegisterData) => {
+      console.log("Attempting registration...");
+      const res = await apiRequest("POST", "/api/auth/register", registrationData);
+      console.log("Registration response status:", res.status);
+      
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ message: "Registration failed" }));
+        throw new Error(errorData.message || "Registration failed");
+      }
+      
+      const userData = await res.json();
+      console.log("Registration successful, user data:", userData);
+      return userData;
+    },
+    onSuccess: (userData: User) => {
+      queryClient.setQueryData(["/api/user"], userData);
+      setRecentlyLoggedIn(true);
+      toast({
+        title: "Registration successful",
+        description: `Welcome, ${userData.fullName || userData.username}!`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Registration failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Logout mutation
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -284,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         error,
         loginMutation,
+        registerMutation,
         googleLoginMutation,
         logoutMutation,
       }}
