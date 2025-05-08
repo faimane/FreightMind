@@ -188,3 +188,62 @@ export async function sendShipmentStatusEmail(
 
   return sendEmail({ to: email, subject, text, html });
 }
+
+/**
+ * Send a notification email when an item is scanned and added to a shipment
+ */
+export async function sendItemScannedEmail(
+  email: string,
+  recipientName: string,
+  trackingNumber: string,
+  itemCode: string,
+  itemType: string,
+  quantity: number
+): Promise<boolean> {
+  const trackingUrl = `${process.env.APP_URL || 'http://localhost:5000'}/shipments/${trackingNumber}`;
+  
+  const subject = `New Item Added to Shipment ${trackingNumber}`;
+  
+  const text = `
+    Hello ${recipientName},
+    
+    A new item has been added to your shipment (${trackingNumber}).
+    
+    Item Code: ${itemCode}
+    Type: ${itemType}
+    Quantity: ${quantity}
+    
+    You can view your shipment details here: ${trackingUrl}
+    
+    Best regards,
+    The ${APP_NAME} Team
+  `;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #3b82f6;">Item Added to Shipment</h2>
+      <p>Hello ${recipientName},</p>
+      <p>A new item has been added to your shipment <strong>${trackingNumber}</strong> using our QR/barcode scanning system.</p>
+      
+      <div style="background-color: #f3f4f6; padding: 15px; border-radius: 4px; margin: 20px 0;">
+        <p style="margin: 5px 0;"><strong>Item Code:</strong> ${itemCode}</p>
+        <p style="margin: 5px 0;"><strong>Type:</strong> ${itemType}</p>
+        <p style="margin: 5px 0;"><strong>Quantity:</strong> ${quantity}</p>
+      </div>
+      
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${trackingUrl}" style="background-color: #3b82f6; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+          View Shipment Details
+        </a>
+      </div>
+      
+      <p>If you have any questions about this update, please contact our support team.</p>
+      
+      <div style="margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px; color: #6b7280; font-size: 12px;">
+        <p>&copy; ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, text, html });
+}

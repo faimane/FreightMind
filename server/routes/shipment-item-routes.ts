@@ -3,7 +3,7 @@ import { db } from "@db";
 import { z } from "zod";
 import { inventoryItems, shipments, shipmentItems, users } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { sendEmail } from "../services/email";
+import { sendItemScannedEmail } from "../services/email";
 
 export function setupShipmentItemRoutes(app: Express) {
   // Get all shipment items
@@ -116,44 +116,15 @@ export function setupShipmentItemRoutes(app: Express) {
       let emailSent = false;
       
       if (shipment.user?.email) {
-        const emailText = `
-          Hello ${shipment.user.fullName},
-          
-          A new item has been added to your shipment (${shipment.trackingNumber}).
-          
-          Item Code: ${code}
-          Type: ${codeType || 'Standard'}
-          Quantity: 1
-          
-          You can view your shipment details on the LogiTrack platform.
-          
-          Best regards,
-          The LogiTrack Team
-        `;
-        
-        const emailHtml = `
-          <p>Hello ${shipment.user.fullName},</p>
-          
-          <p>A new item has been added to your shipment <strong>(${shipment.trackingNumber})</strong>.</p>
-          
-          <ul>
-            <li><strong>Item Code:</strong> ${code}</li>
-            <li><strong>Type:</strong> ${codeType || 'Standard'}</li>
-            <li><strong>Quantity:</strong> 1</li>
-          </ul>
-          
-          <p>You can view your shipment details on the LogiTrack platform.</p>
-          
-          <p>Best regards,<br>
-          The LogiTrack Team</p>
-        `;
-        
-        emailSent = await sendEmail({
-          to: shipment.user.email,
-          subject: `New Item Added to Shipment ${shipment.trackingNumber}`,
-          text: emailText,
-          html: emailHtml,
-        });
+        // Use our dedicated email notification function
+        emailSent = await sendItemScannedEmail(
+          shipment.user.email,
+          shipment.user.fullName || 'Valued Customer',
+          shipment.trackingNumber,
+          code,
+          codeType || 'Standard',
+          1
+        );
       }
       
       res.status(201).json({
