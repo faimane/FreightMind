@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { db } from '../../db';
-import { tokens, insertTokenSchema } from '@shared/schema';
+import { tokens, insertTokenSchema, invitations, insertInvitationSchema } from '@shared/schema';
 import { eq, and, lt } from 'drizzle-orm';
 
 /**
@@ -104,4 +104,101 @@ export async function verifyToken(
     userId: result[0].userId,
     deviceId: result[0].deviceId || undefined
   };
+}
+
+/**
+ * Create a user invitation
+ * @param email Email address to invite
+ * @param invitedBy User ID of the admin who created the invitation
+ * @param role Role to assign to the invited user
+ * @param expiresInDays Number of days until the invitation expires
+ * @returns Created invitation token
+ */
+export async function createInvitation(
+  email: string,
+  invitedBy: number,
+  role: 'user' | 'admin' | 'warehouse_staff' | 'driver',
+  expiresInDays = 7
+): Promise<string> {
+  // Invalidate any existing invitations for this email
+  await db.update(invitations)
+    .set({ used: true })
+    .where(
+      and(
+        eq(invitations.email, email),
+        eq(invitations.used, false)
+      )
+    )
+    .execute();
+
+  // Generate new invitation token
+  const invitationToken = generateToken(40); // Longer token for invitations
+  const expires = new Date();
+  expires.setDate(expires.getDate() + expiresInDays);
+
+  // Create invitation in database
+  await db.insert(invitations)
+    .values({
+      email,
+      invitationToken,
+      invitedBy,
+      role,
+      expires,
+      used: false
+    })
+    .execute();
+
+  return invitationToken;
+}
+
+/**
+ * Verify and use an invitation token
+ * @param token Invitation token to verify
+ * @returns Invitation details if valid, null otherwise
+ */
+export async function verifyInvitation(
+  token: string
+): Promise<{ email: string; role: string; invitedBy: number } | null> {
+  const now = new Date();
+
+  // Find invitation
+  const result = await db.select()
+    .from(invitations)
+    .where(
+      and(
+        eq(invitations.invitationToken, token),
+        eq(invitations.used, false)
+      )
+    )
+    .execute();
+    
+  // Check if invitation exists and is not expired
+  if (!result || result.length === 0) {
+    return null;
+  }
+
+  const invitation = result[0];
+  const expireDate = new Date(invitation.expires);
+  if (expireDate < now) {
+    return null;
+  }
+
+  return {
+    email: invitation.email,
+    role: invitation.role,
+    invitedBy: invitation.invitedBy
+  };
+}
+
+/**
+ * Mark an invitation as used
+ * @param token Invitation token to mark as used
+ */
+export async function markInvitationAsUsed(token: string): Promise<boolean> {
+  const result = await db.update(invitations)
+    .set({ used: true })
+    .where(eq(invitations.invitationToken, token))
+    .execute();
+  
+  return result.count > 0;
 }

@@ -247,3 +247,75 @@ export async function sendItemScannedEmail(
 
   return sendEmail({ to: email, subject, text, html });
 }
+
+/**
+ * Send an invitation email to join the platform
+ */
+export async function sendInvitationEmail(
+  email: string,
+  inviterName: string,
+  role: string,
+  token: string
+): Promise<boolean> {
+  const acceptUrl = `${process.env.APP_URL || 'http://localhost:5000'}/auth/accept-invitation?token=${token}`;
+  
+  // Format the role for display (e.g., "warehouse_staff" -> "Warehouse Staff")
+  const formattedRole = role
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  
+  const subject = `You've been invited to join ${APP_NAME}`;
+  
+  const text = `
+    Hello,
+    
+    ${inviterName} has invited you to join ${APP_NAME} as a ${formattedRole}.
+    
+    LogiTrack is a comprehensive logistics management platform that streamlines shipment tracking, 
+    inventory management, and intelligent routing for businesses and individuals.
+    
+    Click the link below to accept the invitation and create your account:
+    ${acceptUrl}
+    
+    This invitation link will expire in 7 days.
+    
+    Best regards,
+    The ${APP_NAME} Team
+  `;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background: linear-gradient(to right, #4f46e5, #3b82f6); padding: 30px; border-radius: 8px 8px 0 0; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 24px;">You've Been Invited!</h1>
+      </div>
+      
+      <div style="background-color: white; padding: 30px; border-radius: 0 0 8px 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <p style="font-size: 16px; line-height: 1.5;">Hello,</p>
+        
+        <p style="font-size: 16px; line-height: 1.5;"><strong>${inviterName}</strong> has invited you to join <strong>${APP_NAME}</strong> as a <strong>${formattedRole}</strong>.</p>
+        
+        <p style="font-size: 16px; line-height: 1.5;">LogiTrack is a comprehensive logistics management platform that streamlines shipment tracking, inventory management, and intelligent routing for businesses and individuals.</p>
+        
+        <div style="background-color: #f3f4f6; padding: 15px; border-radius: 4px; margin: 20px 0;">
+          <p style="margin: 5px 0;"><strong>Your Role:</strong> ${formattedRole}</p>
+          <p style="margin: 5px 0;"><strong>Invited By:</strong> ${inviterName}</p>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${acceptUrl}" style="background: linear-gradient(to right, #4f46e5, #3b82f6); color: white; padding: 14px 28px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">
+            Accept Invitation & Create Account
+          </a>
+        </div>
+        
+        <p style="font-size: 14px; color: #6b7280;">This invitation link will expire in 7 days.</p>
+      </div>
+      
+      <div style="margin-top: 20px; text-align: center; color: #6b7280; font-size: 12px;">
+        <p>&copy; ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, text, html });
+}
