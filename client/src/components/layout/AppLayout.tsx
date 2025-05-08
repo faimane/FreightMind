@@ -12,13 +12,22 @@ import {
   Lock, 
   LayoutGrid, 
   Globe, 
-  CloudCog
+  CloudCog,
+  ShieldAlert,
+  BadgeCheck,
+  Settings2,
+  Star,
+  Sparkles,
+  ArrowRight,
+  Timer,
+  ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMobile } from "@/hooks/use-mobile";
 import { useGoogleMapsApi } from "@/hooks/use-google-maps";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -60,32 +69,46 @@ export default function AppLayout({ children }: AppLayoutProps) {
   
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-background/80">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-primary/5 via-background to-secondary/5">
         <div className="text-center max-w-md mx-auto p-8">
-          <div className="relative w-20 h-20 mx-auto mb-6">
-            <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping"></div>
-            <div className="relative rounded-full bg-primary/20 p-5">
-              <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          <div className="relative w-24 h-24 mx-auto mb-8">
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-primary/30 to-secondary/30 animate-pulse blur-sm"></div>
+            <div className="absolute inset-3 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20 animate-ping"></div>
+            <div className="relative rounded-full bg-white/90 dark:bg-gray-900/90 shadow-xl p-6 border border-gray-100 dark:border-gray-800">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
             </div>
           </div>
-          <h3 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">
-            Loading LogiTrack
-          </h3>
-          <p className="text-muted-foreground mb-4">
-            Please wait while we prepare your logistics dashboard
-          </p>
-          <div className="flex justify-center gap-4 mt-8">
-            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
+          
+          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl p-6 border border-gray-100 dark:border-gray-800 shadow-lg mb-6">
+            <h3 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-3">
+              Loading LogiTrack
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Preparing your secure logistics dashboard...
+            </p>
+            
+            <div className="w-full bg-gray-100 dark:bg-gray-800 h-1.5 rounded-full overflow-hidden mb-4">
+              <div className="h-full bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse" style={{width: '75%'}}></div>
+            </div>
+            
+            <div className="flex items-center justify-center">
+              <Timer className="h-4 w-4 text-muted-foreground mr-1.5" />
+              <span className="text-xs text-muted-foreground">Initializing security protocols</span>
+            </div>
+          </div>
+          
+          <div className="flex justify-center flex-wrap gap-2 mt-4">
+            <Badge variant="outline" className="rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30 shadow-sm">
               <Lock className="h-3 w-3 mr-1" />
-              <span className="text-xs">Secure</span>
+              <span className="text-xs">End-to-End Encryption</span>
             </Badge>
-            <Badge variant="outline" className="bg-secondary/5 text-secondary border-secondary/20">
+            <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30 shadow-sm">
               <Globe className="h-3 w-3 mr-1" />
-              <span className="text-xs">Global</span>
+              <span className="text-xs">Global Infrastructure</span>
             </Badge>
-            <Badge variant="outline" className="bg-blue-500/5 text-blue-500 border-blue-500/20">
-              <CloudCog className="h-3 w-3 mr-1" />
-              <span className="text-xs">Verified</span>
+            <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30 shadow-sm">
+              <BadgeCheck className="h-3 w-3 mr-1" />
+              <span className="text-xs">SOC 2 Compliant</span>
             </Badge>
           </div>
         </div>
@@ -108,7 +131,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         transform transition-transform duration-300 ease-in-out
         fixed inset-y-0 left-0 z-50 w-72 md:relative md:translate-x-0
         bg-white dark:bg-gray-900 text-sidebar-foreground 
-        md:rounded-r-2xl shadow-xl border-r border-gray-100 dark:border-gray-800
+        md:rounded-r-3xl shadow-xl border-r border-gray-100 dark:border-gray-800
       `}>
         <Sidebar />
       </div>
@@ -140,42 +163,85 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 md:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {/* Trustworthy banner */}
-            <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-4 mb-6 border border-gray-100 dark:border-gray-800 shadow-md">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="bg-gradient-to-r from-white/90 to-white/80 dark:from-gray-900/90 dark:to-gray-900/80 backdrop-blur-sm rounded-3xl p-4 md:p-5 mb-6 border border-gray-100 dark:border-gray-800 shadow-lg relative overflow-hidden">
+              <div className="absolute -right-20 -top-20 w-40 h-40 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
+              <div className="absolute -left-20 -bottom-20 w-40 h-40 bg-gradient-to-tr from-secondary/5 to-primary/5 rounded-full blur-3xl"></div>
+              
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 relative">
                 <div className="flex items-center gap-3">
-                  <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-2.5 rounded-full">
-                    <Shield className="h-5 w-5 text-primary" />
+                  <div className="relative">
+                    <div className="absolute -inset-1.5 bg-gradient-to-r from-primary/40 to-secondary/40 rounded-full blur-sm opacity-70"></div>
+                    <div className="relative bg-gradient-to-r from-primary to-secondary rounded-full p-2.5 shadow-lg">
+                      <Shield className="h-5 w-5 text-white" />
+                    </div>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">Trusted Logistics Dashboard</h3>
-                    <p className="text-sm text-muted-foreground">All connections are encrypted and secure</p>
+                    <h3 className="font-semibold text-foreground">Trusted Logistics Platform</h3>
+                    <p className="text-sm text-muted-foreground">Enterprise-grade security for your supply chain</p>
                   </div>
                 </div>
+                
                 <div className="ml-auto flex flex-wrap gap-2">
-                  <Badge variant="outline" className="rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                    <span className="text-xs">End-to-end encrypted</span>
+                  <Badge variant="outline" className="rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30 gap-1 shadow-sm">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span className="text-xs">Verified Secure</span>
                   </Badge>
-                  <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30">
-                    <LayoutGrid className="h-3 w-3 mr-1" />
+                  <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30 gap-1 shadow-sm">
+                    <Star className="h-3 w-3" />
+                    <span className="text-xs">4.9/5 Rated</span>
+                  </Badge>
+                  <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30 gap-1 shadow-sm">
+                    <Settings2 className="h-3 w-3" />
                     <span className="text-xs">SOC 2 Compliant</span>
                   </Badge>
                 </div>
+              </div>
+              
+              <Separator className="my-3 bg-gray-100 dark:bg-gray-800" />
+              
+              <div className="flex items-center justify-between flex-wrap text-xs">
+                <div className="flex items-center text-muted-foreground gap-1.5">
+                  <div className="flex items-center">
+                    <Sparkles className="h-3 w-3 text-amber-500 mr-1" />
+                    <span>AI-Powered Insights</span>
+                  </div>
+                  <span className="mx-1.5">•</span>
+                  <div className="flex items-center">
+                    <Globe className="h-3 w-3 text-blue-500 mr-1" />
+                    <span>Global Coverage</span>
+                  </div>
+                  <span className="mx-1.5">•</span>
+                  <div className="flex items-center">
+                    <Shield className="h-3 w-3 text-green-500 mr-1" />
+                    <span>Encrypted Data</span>
+                  </div>
+                </div>
+                
+                <Button variant="link" size="sm" className="h-auto p-0 text-xs text-primary flex items-center gap-1">
+                  <span>View Security Details</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
               </div>
             </div>
             
             {/* Display Google Maps API error if any */}
             {mapsError && (
               <Alert variant="destructive" className="mb-6 rounded-xl shadow-md">
-                <Map className="h-4 w-4 mr-2" />
+                <ShieldAlert className="h-4 w-4 mr-2" />
                 <AlertTitle>Google Maps API Error</AlertTitle>
                 <AlertDescription>
-                  There was an error loading the Google Maps API. Some map features may not work properly.
+                  There was an issue loading the Google Maps API. Some location features may not work properly.
                 </AlertDescription>
               </Alert>
             )}
             
             {children}
+            
+            {/* Footer copyright info */}
+            <div className="mt-8 pb-4 text-center text-xs text-muted-foreground">
+              <p>&copy; {new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+              <p className="mt-1">Trusted by logistics professionals worldwide.</p>
+            </div>
           </div>
         </main>
       </div>
