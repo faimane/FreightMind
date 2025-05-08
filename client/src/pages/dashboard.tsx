@@ -39,13 +39,13 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/users">
+            <Link href="/demo/users">
               <Button size="sm" variant="outline" className="border-primary/20 shadow-sm">
                 <UserCog className="h-4 w-4 mr-2 text-primary" />
                 <span>User Management</span>
               </Button>
             </Link>
-            <Link href="/vehicle-management">
+            <Link href="/demo/vehicle-management">
               <Button size="sm" variant="outline" className="border-primary/20 shadow-sm">
                 <Truck className="h-4 w-4 mr-2 text-primary" />
                 <span>Vehicle Management</span>
