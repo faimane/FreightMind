@@ -18,6 +18,8 @@ export interface ShippingData {
   dimensions: string | null;
   shipmentType: string;
   shipmentDate?: Date;
+  routePreference?: 'any' | 'highway' | 'normal' | 'scenic';
+  excludedShipmentTypes?: string[];
   prevShipments?: {
     origin: string;
     destination: string;
@@ -65,6 +67,8 @@ export async function getShippingRecommendations(
       dimensions: data.dimensions,
       shipmentType: data.shipmentType,
       shipmentDate: data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : undefined,
+      routePreference: data.routePreference || 'any',
+      excludedShipmentTypes: data.excludedShipmentTypes || [],
       hasPrevShipments: !!data.prevShipments && data.prevShipments.length > 0
     });
 
@@ -136,6 +140,8 @@ Package Weight: ${data.weight} kg
 Package Dimensions: ${data.dimensions || 'Not specified'}
 Current Chosen Shipment Type: ${data.shipmentType}
 Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
+Route Preference: ${data.routePreference || 'any'}
+Excluded Shipment Types: ${data.excludedShipmentTypes && data.excludedShipmentTypes.length > 0 ? data.excludedShipmentTypes.join(', ') : 'None'}
 
 ${data.prevShipments ? `
 Previous Shipping History:
@@ -191,7 +197,7 @@ It's very important that you only respond with valid JSON that matches the exact
       model: 'claude-3-7-sonnet-20250219',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
-      system: "You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations."
+      system: "You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations.\n\nWhen a route preference is specified, prioritize that type of route in your recommendations: 'highway' means faster routes using major highways, 'normal' means regular roads (possibly avoiding highways), and 'scenic' means more picturesque but potentially longer routes. When 'any' is specified, recommend the most practical route type based on the shipment details. Never recommend a shipment type that is in the excluded list. If the user's currently selected shipment type is in the excluded list, you must recommend an alternative."
     });
 
     console.log("Anthropic API response received. Processing response...");
