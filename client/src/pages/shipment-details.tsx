@@ -427,13 +427,13 @@ export default function ShipmentDetails() {
           </Card>
           
           {/* Tabs for Shipment Details & Status History */}
-          <Card>
-            <Tabs defaultValue="details">
+          <Card className="border-2 shadow-lg">
+            <Tabs defaultValue="analysis">
               <CardHeader className="pb-0">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="details">Shipment Details</TabsTrigger>
                   <TabsTrigger value="history">Status History</TabsTrigger>
-                  <TabsTrigger value="analysis">
+                  <TabsTrigger value="analysis" className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:text-white hover:bg-gradient-to-r hover:from-indigo-600 hover:to-purple-700 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-700 data-[state=active]:text-white data-[state=active]:shadow-lg font-medium">
                     <div className="flex items-center">
                       <BrainCircuit className="mr-2 h-4 w-4" />
                       <span>AI Analysis</span>
@@ -638,7 +638,20 @@ export default function ShipmentDetails() {
                 </TabsContent>
                 
                 <TabsContent value="analysis">
-                  <ShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
+                  <div className="bg-gradient-to-br from-indigo-50 to-purple-50 p-5 rounded-lg border border-indigo-100 shadow-inner">
+                    <div className="flex items-center mb-4">
+                      <BrainCircuit className="h-8 w-8 text-indigo-600 mr-3" />
+                      <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-700 to-purple-700 bg-clip-text text-transparent">
+                        AI-Powered Shipment Analysis
+                      </h2>
+                    </div>
+                    <p className="text-gray-600 mb-6">
+                      Our advanced AI analyzes your shipment data to provide insights, recommendations, and optimization opportunities.
+                    </p>
+                    <div className="bg-white rounded-lg shadow-lg p-4">
+                      <ShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
+                    </div>
+                  </div>
                 </TabsContent>
               </CardContent>
             </Tabs>
