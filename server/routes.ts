@@ -2478,11 +2478,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Register map optimization routes with caching to reduce API costs
   registerMapOptimizationRoutes(app);
+  console.log("[maps] Map optimization routes registered with caching support");
   
   // Register freight matching routes
   registerFreightRoutes(app);
+  
+  // Register vehicle management routes
   registerVehicleRoutes(app);
-  console.log("[maps] Map optimization routes registered with caching support");
+  
+  // Register shipment item routes for QR/barcode scanning
+  setupShipmentItemRoutes(app);
+  console.log("[scanner] Shipment item routes registered for QR/barcode scanning");
   
   // Apply Sentry error handler at the end
   app.use(sentryErrorHandler);
