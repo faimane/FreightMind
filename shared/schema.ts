@@ -378,10 +378,31 @@ export const insertCarrierSchema = createInsertSchema(carriers, {
 export type InsertCarrier = z.infer<typeof insertCarrierSchema>;
 export type Carrier = typeof carriers.$inferSelect;
 
+// Vehicle Categories
+export const vehicleCategories = pgTable("vehicle_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  maxCapacity: real("max_capacity"), // Default capacity in cubic meters
+  maxWeight: real("max_weight"), // Default max weight in kg
+  features: text("features"), // Default features as JSON string
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertVehicleCategorySchema = createInsertSchema(vehicleCategories, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+});
+
+export type InsertVehicleCategory = z.infer<typeof insertVehicleCategorySchema>;
+export type VehicleCategory = typeof vehicleCategories.$inferSelect;
+
 // Carrier Vehicles
 export const carrierVehicles = pgTable("carrier_vehicles", {
   id: serial("id").primaryKey(),
   carrierId: integer("carrier_id").references(() => carriers.id).notNull(),
+  adminUserId: integer("admin_user_id").references(() => users.id), // Reference to admin user who manages this vehicle
+  categoryId: integer("category_id").references(() => vehicleCategories.id), // Reference to vehicle category
   type: text("type").notNull(), // truck, van, container, trailer, etc.
   model: text("model"),
   capacity: real("capacity"), // in cubic meters
@@ -393,10 +414,13 @@ export const carrierVehicles = pgTable("carrier_vehicles", {
   currentLocationId: integer("current_location_id").references(() => locations.id),
   lastLocationUpdateTime: timestamp("last_location_update_time"),
   metadata: json("metadata"), // Additional vehicle data in JSON format
+  trackingEnabled: boolean("tracking_enabled").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, table => ({
   carrierIdIdx: index("idx_carrier_vehicles_carrier_id").on(table.carrierId),
+  adminUserIdIdx: index("idx_carrier_vehicles_admin_user_id").on(table.adminUserId),
+  categoryIdIdx: index("idx_carrier_vehicles_category_id").on(table.categoryId),
   statusIdx: index("idx_carrier_vehicles_status").on(table.status),
   typeIdx: index("idx_carrier_vehicles_type").on(table.type),
   currentLocationIdIdx: index("idx_carrier_vehicles_current_location_id").on(table.currentLocationId),
@@ -408,6 +432,31 @@ export const insertCarrierVehicleSchema = createInsertSchema(carrierVehicles, {
 
 export type InsertCarrierVehicle = z.infer<typeof insertCarrierVehicleSchema>;
 export type CarrierVehicle = typeof carrierVehicles.$inferSelect;
+
+// Shipment Vehicle Assignments
+export const shipmentVehicleAssignments = pgTable("shipment_vehicle_assignments", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  vehicleId: integer("vehicle_id").references(() => carrierVehicles.id).notNull(),
+  assignedBy: integer("assigned_by").references(() => users.id).notNull(), // Admin user who assigned
+  assignedAt: timestamp("assigned_at").defaultNow().notNull(),
+  status: text("status").notNull().default("active"), // active, completed, cancelled
+  priority: integer("priority").default(0), // Higher numbers indicate higher priority
+  startTime: timestamp("start_time"), // When vehicle started carrying the shipment
+  endTime: timestamp("end_time"), // When vehicle finished carrying the shipment
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => ({
+  shipmentIdIdx: index("idx_shipment_vehicle_assignments_shipment_id").on(table.shipmentId),
+  vehicleIdIdx: index("idx_shipment_vehicle_assignments_vehicle_id").on(table.vehicleId),
+  statusIdx: index("idx_shipment_vehicle_assignments_status").on(table.status),
+  assignedByIdx: index("idx_shipment_vehicle_assignments_assigned_by").on(table.assignedBy),
+}));
+
+export const insertShipmentVehicleAssignmentSchema = createInsertSchema(shipmentVehicleAssignments);
+export type InsertShipmentVehicleAssignment = z.infer<typeof insertShipmentVehicleAssignmentSchema>;
+export type ShipmentVehicleAssignment = typeof shipmentVehicleAssignments.$inferSelect;
 
 // Freight Matching
 export const freightMatches = pgTable("freight_matches", {
