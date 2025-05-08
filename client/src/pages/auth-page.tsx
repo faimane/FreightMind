@@ -11,8 +11,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, useGoogleLogin } from "@/hooks/use-auth";
 import { Redirect } from "wouter";
-import { Loader2, Shield, Check, Package, ShieldCheck, LockKeyhole, Mail } from "lucide-react";
+import { 
+  Loader2, 
+  Shield, 
+  Check, 
+  Package, 
+  ShieldCheck, 
+  LockKeyhole, 
+  Mail, 
+  Star, 
+  BadgeCheck, 
+  Globe, 
+  User, 
+  Building2, 
+  CloudCog, 
+  Boxes,
+  UserCircle
+} from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
+import { Badge } from "@/components/ui/badge";
 
 // Login form schema
 const loginSchema = z.object({
@@ -111,62 +128,84 @@ export default function AuthPage() {
           {/* Left column - Hero Section */}
           <div className="hidden md:flex flex-col w-full md:w-1/2 max-w-xl">
             <div className="flex items-center mb-8">
-              <div className="bg-primary rounded-xl p-3 mr-4 shadow-lg">
-                <Package className="h-8 w-8 text-white" />
+              <div className="relative">
+                <div className="absolute -inset-1 bg-gradient-to-r from-primary/50 to-secondary/50 rounded-xl blur-sm opacity-70"></div>
+                <div className="relative bg-gradient-to-r from-primary to-secondary rounded-xl p-3 shadow-lg">
+                  <Boxes className="h-8 w-8 text-white" />
+                </div>
               </div>
-              <div>
+              <div className="ml-4">
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                   LogiTrack
                 </h1>
-                <p className="text-lg text-muted-foreground">
+                <p className="text-lg text-muted-foreground flex items-center gap-1.5">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
                   Intelligent Logistics Management
                 </p>
               </div>
             </div>
             
             <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-800">
-              <h2 className="text-2xl font-bold mb-6">Trusted by supply chain professionals worldwide</h2>
+              <div className="flex items-center gap-3 mb-6">
+                <h2 className="text-2xl font-bold">Enterprise-Grade Logistics Platform</h2>
+                <Badge variant="outline" className="bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400 border-green-200 dark:border-green-800/30 gap-1">
+                  <BadgeCheck className="h-3 w-3" />
+                  <span className="text-[10px] font-medium">Trusted</span>
+                </Badge>
+              </div>
               
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="bg-primary/10 p-2 rounded-lg">
+                  <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-3 rounded-xl">
                     <ShieldCheck className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg">Secure Logistics Platform</h3>
-                    <p className="text-muted-foreground">End-to-end encryption for all your shipment data with advanced security protocols</p>
+                    <h3 className="font-semibold text-lg">End-to-End Security</h3>
+                    <p className="text-muted-foreground">Encrypted data transfers with SOC 2 compliance and advanced access controls</p>
                   </div>
                 </div>
                 
                 <div className="flex items-start gap-4">
-                  <div className="bg-secondary/10 p-2 rounded-lg">
-                    <Package className="h-6 w-6 text-secondary" />
+                  <div className="bg-gradient-to-br from-blue-400/20 to-blue-400/5 p-3 rounded-xl">
+                    <CloudCog className="h-6 w-6 text-blue-500" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg">Complete Visibility</h3>
-                    <p className="text-muted-foreground">Track shipments, manage warehouses, and optimize routes from a single dashboard</p>
+                    <h3 className="font-semibold text-lg">Cloud-Native Infrastructure</h3>
+                    <p className="text-muted-foreground">Modern architecture with 99.9% uptime and real-time data synchronization</p>
                   </div>
                 </div>
                 
                 <div className="flex items-start gap-4">
-                  <div className="bg-accent/10 p-2 rounded-lg">
-                    <Mail className="h-6 w-6 text-accent" />
+                  <div className="bg-gradient-to-br from-secondary/20 to-secondary/5 p-3 rounded-xl">
+                    <Building2 className="h-6 w-6 text-secondary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg">Intelligent Recommendations</h3>
-                    <p className="text-muted-foreground">AI-powered suggestions for optimal shipping methods, routes, and inventory management</p>
+                    <h3 className="font-semibold text-lg">Enterprise Integrations</h3>
+                    <p className="text-muted-foreground">Connect with your existing ERP, WMS, and TMS systems for seamless operations</p>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 flex items-center gap-4">
-                <div className="flex -space-x-2">
-                  <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">JD</div>
-                  <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">KL</div>
-                  <div className="w-10 h-10 rounded-full bg-amber-500 flex items-center justify-center text-white text-sm font-bold ring-2 ring-white">MR</div>
+              <div className="mt-8 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-800">
+                <div className="flex justify-between items-center mb-3">
+                  <div className="flex items-center gap-2">
+                    <Star className="h-4 w-4 text-amber-500" />
+                    <span className="font-medium text-sm">Customer Trust Score</span>
+                  </div>
+                  <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400 border-amber-200 dark:border-amber-800/30">
+                    4.9/5
+                  </Badge>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  Joined by <span className="font-medium text-foreground">2,500+</span> logistics professionals
+                <div className="flex items-center gap-2">
+                  <div className="flex -space-x-3">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-[11px] font-medium border-2 border-white dark:border-gray-800">MM</div>
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center text-white text-[11px] font-medium border-2 border-white dark:border-gray-800">TS</div>
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white text-[11px] font-medium border-2 border-white dark:border-gray-800">JR</div>
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white text-[11px] font-medium border-2 border-white dark:border-gray-800">KL</div>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    <span className="font-medium">3,000+</span> clients use LogiTrack worldwide
+                  </span>
                 </div>
               </div>
             </div>
@@ -176,9 +215,12 @@ export default function AuthPage() {
           <div className="w-full md:w-1/2 max-w-md">
             <Card className="shadow-2xl border-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl overflow-hidden">
               <CardHeader className="pb-2 space-y-1">
-                <div className="flex justify-center mb-2 md:hidden">
-                  <div className="bg-primary rounded-xl p-2 mb-2">
-                    <Package className="h-6 w-6 text-white" />
+                <div className="flex justify-center mb-3 md:hidden">
+                  <div className="relative">
+                    <div className="absolute -inset-1 bg-gradient-to-r from-primary/50 to-secondary/50 rounded-xl blur-sm opacity-70"></div>
+                    <div className="relative bg-gradient-to-r from-primary to-secondary rounded-xl p-2.5 shadow-lg">
+                      <Boxes className="h-6 w-6 text-white" />
+                    </div>
                   </div>
                 </div>
                 <CardTitle className="text-2xl font-bold text-center">
@@ -187,22 +229,21 @@ export default function AuthPage() {
                   </span>
                 </CardTitle>
                 <CardDescription className="text-center">
-                  Sign in to your logistics dashboard
+                  Enter your credentials to access your dashboard
                 </CardDescription>
               </CardHeader>
               
               <CardContent className="space-y-6 pt-4">
-                <div className="flex items-center justify-center bg-primary/5 rounded-lg p-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-primary" />
-                    <span className="text-sm text-primary font-medium">Secure authentication</span>
-                  </div>
+                <div className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-xl p-2 mb-2 shadow-sm border border-gray-200/30 dark:border-gray-700/30">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  <span className="text-sm text-primary font-medium">Enhanced Secure Authentication</span>
+                  <Badge className="bg-white/50 text-xs text-primary ml-1">New</Badge>
                 </div>
                 
                 <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
                   <TabsList className="grid w-full grid-cols-2 mb-4 rounded-lg bg-gray-100 dark:bg-gray-800 p-1">
-                    <TabsTrigger value="login" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950">Login</TabsTrigger>
-                    <TabsTrigger value="register" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950">Register</TabsTrigger>
+                    <TabsTrigger value="login" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">Login</TabsTrigger>
+                    <TabsTrigger value="register" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">Register</TabsTrigger>
                   </TabsList>
 
                   {/* Login Tab */}
@@ -214,14 +255,21 @@ export default function AuthPage() {
                           name="username"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center gap-2">
-                                <Mail className="h-4 w-4 text-muted-foreground" />
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <UserCircle className="h-4 w-4 text-primary" />
                                 Username
                               </FormLabel>
                               <FormControl>
-                                <Input placeholder="admin" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    placeholder="admin" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <User className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
@@ -230,29 +278,39 @@ export default function AuthPage() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center gap-2">
-                                <LockKeyhole className="h-4 w-4 text-muted-foreground" />
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <LockKeyhole className="h-4 w-4 text-primary" />
                                 Password
                               </FormLabel>
                               <FormControl>
-                                <Input type="password" placeholder="••••••••" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    type="password" 
+                                    placeholder="••••••••" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <Shield className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
                         <Button 
                           type="submit" 
-                          className="w-full rounded-lg font-medium shadow-lg"
+                          className="w-full rounded-xl font-medium shadow-lg mt-2 bg-gradient-to-r from-primary to-secondary border-0 text-white transition-all duration-200 hover:shadow-xl"
                           disabled={loginMutation.isPending || isLoading}
                         >
                           {loginMutation.isPending ? (
                             <>
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Signing in...
+                              Authenticating...
                             </>
                           ) : (
-                            "Sign In"
+                            <>
+                              <span className="mr-1">Sign In Securely</span>
+                            </>
                           )}
                         </Button>
                       </form>
@@ -268,11 +326,21 @@ export default function AuthPage() {
                           name="fullName"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Full Name</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <UserCircle className="h-4 w-4 text-primary" />
+                                Full Name
+                              </FormLabel>
                               <FormControl>
-                                <Input placeholder="John Doe" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    placeholder="John Doe" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <User className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
@@ -281,11 +349,22 @@ export default function AuthPage() {
                           name="email"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Email</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <Mail className="h-4 w-4 text-primary" />
+                                Email
+                              </FormLabel>
                               <FormControl>
-                                <Input type="email" placeholder="john@example.com" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    type="email" 
+                                    placeholder="john@example.com" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <Mail className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
@@ -294,11 +373,21 @@ export default function AuthPage() {
                           name="username"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Username</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <UserCircle className="h-4 w-4 text-primary" />
+                                Username
+                              </FormLabel>
                               <FormControl>
-                                <Input placeholder="johndoe" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    placeholder="johndoe" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <User className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
@@ -307,21 +396,33 @@ export default function AuthPage() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Password</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-sm font-medium">
+                                <LockKeyhole className="h-4 w-4 text-primary" />
+                                Password
+                              </FormLabel>
                               <FormControl>
-                                <Input type="password" placeholder="••••••••" className="rounded-lg" {...field} />
+                                <div className="relative">
+                                  <Input 
+                                    type="password" 
+                                    placeholder="••••••••" 
+                                    className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
+                                    {...field} 
+                                  />
+                                  <Shield className="h-4 w-4 text-gray-400 dark:text-gray-600 absolute left-3 top-3" />
+                                </div>
                               </FormControl>
-                              <FormMessage />
+                              <FormMessage className="text-xs" />
                             </FormItem>
                           )}
                         />
                         <Button 
                           type="submit" 
-                          className="w-full rounded-lg font-medium shadow-lg"
+                          className="w-full rounded-xl font-medium shadow-lg mt-2 bg-gradient-to-r from-primary/80 to-secondary/80 border-0 text-white/80 transition-all duration-200"
                           disabled={true}
                         >
-                          Create Account
+                          Create Secure Account
                         </Button>
+                        <p className="text-center text-xs text-muted-foreground">Registration is disabled in this demo version</p>
                       </form>
                     </Form>
                   </TabsContent>
@@ -341,20 +442,22 @@ export default function AuthPage() {
                 <div className="space-y-4">
                   <Button
                     variant="outline"
-                    className="w-full rounded-lg flex items-center justify-center gap-2 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
+                    className="w-full rounded-xl flex items-center justify-center gap-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm"
                     onClick={onGoogleLogin}
                   >
-                    <FcGoogle className="h-5 w-5" /> 
+                    <FcGoogle className="h-4 w-4" /> 
                     <span className="font-medium">Sign in with Google</span>
                   </Button>
                   
-                  <div className="p-3 bg-secondary/5 border border-secondary/10 rounded-lg text-xs">
-                    <div className="flex items-center gap-2 mb-1">
-                      <ShieldCheck className="h-4 w-4 text-secondary" />
-                      <p className="font-medium">Firebase Domain: {window.location.hostname}</p>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200/50 dark:border-gray-700/50 rounded-xl text-xs shadow-sm">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <div className="p-1 bg-green-100 dark:bg-green-900/30 rounded-md">
+                        <ShieldCheck className="h-3 w-3 text-green-600 dark:text-green-400" />
+                      </div>
+                      <p className="font-medium">Firebase Domain: <span className="text-green-600 dark:text-green-400">{window.location.hostname}</span></p>
                     </div>
-                    <p className="text-muted-foreground">
-                      For Google Sign-In, add this domain to Firebase authorized domains list.
+                    <p className="text-muted-foreground text-[10px] leading-relaxed">
+                      Google Sign-In requires this domain in Firebase authorized domains list for proper authentication.
                     </p>
                   </div>
                 </div>
@@ -363,15 +466,17 @@ export default function AuthPage() {
               <CardFooter className="border-t border-gray-100 dark:border-gray-800 pt-4">
                 <div className="w-full flex items-center justify-between">
                   <div className="flex items-center">
-                    <Shield className="h-4 w-4 text-muted-foreground mr-2" />
+                    <div className="p-1 bg-blue-50 dark:bg-blue-900/20 rounded-md mr-2">
+                      <User className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                    </div>
                     <span className="text-xs text-muted-foreground">
-                      Default: admin/admin123
+                      Demo: <span className="font-medium text-foreground">admin/admin123</span>
                     </span>
                   </div>
                   <div className="flex items-center gap-1 text-xs">
-                    <div className="flex items-center bg-secondary/10 px-2 py-1 rounded-full">
-                      <Check className="h-3 w-3 text-secondary mr-1" />
-                      <span className="text-secondary font-medium">Verified</span>
+                    <div className="flex items-center bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-2 py-1 rounded-full border border-green-100 dark:border-green-800/30">
+                      <BadgeCheck className="h-3 w-3 mr-1" />
+                      <span className="font-medium text-[10px]">VERIFIED SECURE</span>
                     </div>
                   </div>
                 </div>
