@@ -1,8 +1,11 @@
 import { Helmet } from 'react-helmet';
 import ScannerComponent from '@/components/ocr/ScannerComponent';
+import QrCodeScanner from '@/components/ocr/QrCodeScanner';
 import AppLayout from '@/components/layout/AppLayout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InfoIcon } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { QrCode, Camera, FileText } from 'lucide-react';
 
 export default function DocumentScanner() {
   return (
@@ -15,34 +18,53 @@ export default function DocumentScanner() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Document Scanner</h1>
           <p className="text-muted-foreground">
-            Use your device's camera or upload images to extract text from shipping documents.
+            Scan documents, QR codes, or barcodes to manage shipments and inventory.
           </p>
         </div>
         
         <Alert className="mb-6">
           <InfoIcon className="h-4 w-4" />
           <AlertDescription>
-            This tool uses OCR (Optical Character Recognition) technology to extract text from images. 
-            For best results, ensure good lighting and a clear image of the document.
+            This tool supports both OCR (Optical Character Recognition) for document scanning and QR/barcode scanning
+            for quick shipment item processing. Scanned items will be added to inventory and notifications sent via email.
           </AlertDescription>
         </Alert>
         
-        <ScannerComponent />
+        <Tabs defaultValue="qrcode" className="w-full mb-8">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="qrcode">
+              <QrCode className="mr-2 h-4 w-4" />
+              QR Code / Barcode
+            </TabsTrigger>
+            <TabsTrigger value="ocr">
+              <FileText className="mr-2 h-4 w-4" />
+              Document OCR
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="qrcode">
+            <QrCodeScanner />
+          </TabsContent>
+          
+          <TabsContent value="ocr">
+            <ScannerComponent />
+          </TabsContent>
+        </Tabs>
         
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="bg-card p-6 rounded-lg shadow-sm">
-            <h3 className="font-semibold text-lg mb-2">Tips for Good Scans</h3>
+            <h3 className="font-semibold text-lg mb-2">QR Code & Barcode Scanning</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm">
-              <li>Ensure good lighting without glare on the document</li>
-              <li>Hold the camera steady and center the document</li>
-              <li>Make sure the text is in focus before capturing</li>
-              <li>For multi-page documents, scan one page at a time</li>
-              <li>Position your camera directly over the document (90° angle)</li>
+              <li>Quickly scan product QR codes to add items to shipments</li>
+              <li>Support for multiple barcode formats (QR, Code39, Code128, etc.)</li>
+              <li>Automatic email notifications when items are added</li>
+              <li>Real-time inventory updates upon scanning</li>
+              <li>Works with both front and rear cameras on mobile devices</li>
             </ul>
           </div>
           
           <div className="bg-card p-6 rounded-lg shadow-sm">
-            <h3 className="font-semibold text-lg mb-2">Scanner Uses</h3>
+            <h3 className="font-semibold text-lg mb-2">Document OCR</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm">
               <li>Extract tracking numbers from shipping labels</li>
               <li>Digitize paper invoices and receipts</li>

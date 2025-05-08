@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { registerMapOptimizationRoutes } from "./routes/maps-api";
 import { registerFreightRoutes } from "./routes/freight-routes";
 import { registerVehicleRoutes } from "./routes/vehicle-routes";
+import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
