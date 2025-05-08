@@ -26,10 +26,18 @@ import {
   Building2, 
   CloudCog, 
   Boxes,
-  UserCircle
+  UserCircle,
+  Languages
 } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage, languageLabels, Language, languageFlags } from "@/lib/language-context";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
 
 // Login form schema
 const loginSchema = z.object({
@@ -53,6 +61,7 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { loginMutation, registerMutation, user, isLoading } = useAuth();
   const { handleGoogleLogin } = useGoogleLogin();
+  const { currentLanguage, setLanguage, t } = useLanguage();
   
   // Handle invitation code if present in URL
   const [searchParams] = useState(new URLSearchParams(window.location.search));
@@ -182,6 +191,33 @@ export default function AuthPage() {
         <title>Login | LogiTrack</title>
       </Helmet>
       <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+        {/* Language selector */}
+        <div className="absolute top-4 right-4 z-10">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
+                <Languages className="h-4 w-4" />
+                <span>{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-[300px] overflow-y-auto">
+              {(Object.keys(languageLabels) as Language[]).map((lang) => (
+                <DropdownMenuItem 
+                  key={lang} 
+                  onClick={() => setLanguage(lang)}
+                  className={`flex items-center gap-2 ${currentLanguage === lang ? 'bg-primary/10 font-medium' : ''}`}
+                >
+                  <span>{languageFlags[lang]}</span>
+                  <span>{languageLabels[lang]}</span>
+                  {currentLanguage === lang && (
+                    <Check className="h-4 w-4 ml-2" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        
         <div className="container mx-auto px-4 py-8 md:py-16 flex flex-col md:flex-row min-h-screen items-center justify-center gap-8">
           {/* Left column - Hero Section */}
           <div className="hidden md:flex flex-col w-full md:w-1/2 max-w-xl">
@@ -283,11 +319,11 @@ export default function AuthPage() {
                 </div>
                 <CardTitle className="text-2xl font-bold text-center">
                   <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                    Welcome to LogiTrack
+                    {t('auth.welcome_to_app', { app: 'LogiTrack' })}
                   </span>
                 </CardTitle>
                 <CardDescription className="text-center">
-                  Enter your credentials to access your dashboard
+                  {t('auth.credentials_prompt')}
                 </CardDescription>
               </CardHeader>
               
@@ -300,8 +336,8 @@ export default function AuthPage() {
                 
                 <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
                   <TabsList className="grid w-full grid-cols-2 mb-4 rounded-lg bg-gray-100 dark:bg-gray-800 p-1">
-                    <TabsTrigger value="login" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">Login</TabsTrigger>
-                    <TabsTrigger value="register" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">Register</TabsTrigger>
+                    <TabsTrigger value="login" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">{t('auth.login')}</TabsTrigger>
+                    <TabsTrigger value="register" className="rounded-md font-medium data-[state=active]:bg-white dark:data-[state=active]:bg-gray-950 data-[state=active]:shadow-sm">{t('auth.register')}</TabsTrigger>
                   </TabsList>
 
                   {/* Login Tab */}
