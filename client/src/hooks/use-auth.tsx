@@ -31,6 +31,7 @@ type RegisterData = {
   password: string;
   email: string;
   fullName: string;
+  invitationToken?: string;
 };
 
 type AuthContextType = {
