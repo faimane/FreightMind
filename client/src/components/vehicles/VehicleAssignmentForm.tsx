@@ -121,7 +121,11 @@ export default function VehicleAssignmentForm({
         title: "Success",
         description: "Shipment assigned to vehicle successfully",
       });
+      // Invalidate related queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/unassigned-shipments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shipment-vehicle-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+      
       if (shipmentId) {
         queryClient.invalidateQueries({ queryKey: ["/api/shipments", shipmentId, "vehicle-assignments"] });
       }

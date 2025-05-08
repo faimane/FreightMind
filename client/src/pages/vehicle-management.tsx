@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator";
 import VehicleCategoryList from "@/components/vehicles/VehicleCategoryList";
 import VehicleAssignmentForm from "@/components/vehicles/VehicleAssignmentForm";
 import VehicleForm from "@/components/vehicles/VehicleForm";
+import AllVehicleAssignments from "@/components/vehicles/AllVehicleAssignments";
 
 interface Vehicle {
   id: number;
