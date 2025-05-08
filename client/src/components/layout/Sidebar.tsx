@@ -25,6 +25,7 @@ export default function Sidebar() {
     if (path === "/dashboard" && (location === "/" || location === "/dashboard")) return true;
     if (path.startsWith("/shipments") && location.startsWith("/shipments")) return true;
     if (path === "/freight-matching" && location.startsWith("/freight-matching")) return true;
+    if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
     return location === path;
   };
   
@@ -149,6 +150,14 @@ export default function Sidebar() {
                 }`}>
                   <UsersIcon className="h-4 w-4 flex-shrink-0" />
                   <span>Users</span>
+              </Link>
+
+              <Link href="/vehicle-management"
+                className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                  isActive("/vehicle-management") ? "active" : "text-sidebar-foreground"
+                }`}>
+                  <TruckIcon className="h-4 w-4 flex-shrink-0" />
+                  <span>Vehicle Management</span>
               </Link>
             </div>
           )}

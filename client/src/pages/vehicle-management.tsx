@@ -1,0 +1,361 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, Plus, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
+import { Separator } from "@/components/ui/separator";
+import VehicleCategoryList from "@/components/vehicles/VehicleCategoryList";
+import VehicleAssignmentForm from "@/components/vehicles/VehicleAssignmentForm";
+
+interface Vehicle {
+  id: number;
+  type: string;
+  model: string;
+  licensePlate: string;
+  capacity: number | null;
+  maxWeight: number | null;
+  manufacturingYear: number | null;
+  features: string | null;
+  status: string;
+  trackingEnabled: boolean;
+  carrier: {
+    id: number;
+    name: string;
+  };
+  category?: {
+    id: number;
+    name: string;
+  } | null;
+  adminUser?: {
+    id: number;
+    username: string;
+    fullName: string;
+    email: string;
+  } | null;
+  currentLocation?: {
+    id: number;
+    name: string;
+    address: string;
+  } | null;
+  shipmentAssignments?: Array<{
+    id: number;
+    shipmentId: number;
+    status: string;
+    priority: number;
+    assignedAt: string;
+    shipment: {
+      trackingNumber: string;
+      origin: string;
+      destination: string;
+      status: string;
+    };
+  }>;
+}
+
+interface ShipmentAssignment {
+  id: number;
+  shipmentId: number;
+  vehicleId: number;
+  assignedBy: number;
+  assignedAt: string;
+  status: string;
+  priority: number;
+  notes: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  shipment: {
+    id: number;
+    trackingNumber: string;
+    origin: string;
+    destination: string;
+    status: string;
+  };
+  vehicle: {
+    id: number;
+    type: string;
+    licensePlate: string;
+    carrier: {
+      id: number;
+      name: string;
+    };
+  };
+  assignedByUser: {
+    id: number;
+    username: string;
+    fullName: string;
+  };
+}
+
+export default function VehicleManagement() {
+  const [openDialog, setOpenDialog] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const { toast } = useToast();
+
+  const { data: vehicles, isLoading } = useQuery<Vehicle[]>({
+    queryKey: ["/api/vehicles"],
+    staleTime: 60000, // 1 minute
+  });
+
+  const handleAssign = (vehicle: Vehicle) => {
+    setSelectedVehicle(vehicle);
+    setOpenDialog(true);
+  };
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "N/A";
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const renderStatusBadge = (status: string) => {
+    const variant = 
+      status === "active" ? "success" : 
+      status === "maintenance" ? "warning" : 
+      status === "completed" ? "success" : 
+      "destructive";
+    
+    return (
+      <Badge variant={variant as any}>
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </Badge>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="container px-4 py-6 mx-auto">
+      <h1 className="text-3xl font-bold mb-6">Vehicle Management</h1>
+      
+      <Tabs defaultValue="vehicles" className="w-full">
+        <TabsList className="mb-6">
+          <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
+          <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="vehicles" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Available Vehicles</CardTitle>
+              <CardDescription>
+                View and manage your fleet of vehicles
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[650px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Vehicle</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>License Plate</TableHead>
+                      <TableHead>Carrier</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Admin</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {vehicles && vehicles.length > 0 ? (
+                      vehicles.map((vehicle) => (
+                        <TableRow key={vehicle.id}>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              <span className="font-medium">{vehicle.type}</span>
+                              {vehicle.model && (
+                                <span className="text-gray-500">{vehicle.model}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {vehicle.category?.name || "Uncategorized"}
+                          </TableCell>
+                          <TableCell>{vehicle.licensePlate}</TableCell>
+                          <TableCell>{vehicle.carrier.name}</TableCell>
+                          <TableCell>
+                            {renderStatusBadge(vehicle.status)}
+                          </TableCell>
+                          <TableCell>
+                            {vehicle.adminUser ? (
+                              <div className="flex items-center space-x-2">
+                                <Avatar className="h-6 w-6">
+                                  <AvatarFallback>
+                                    {vehicle.adminUser.fullName.charAt(0)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{vehicle.adminUser.fullName}</span>
+                              </div>
+                            ) : (
+                              <span className="text-gray-500">Unassigned</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="ml-2"
+                              onClick={() => handleAssign(vehicle)}
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Assign
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center">
+                          No vehicles found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="categories">
+          <VehicleCategoryList />
+        </TabsContent>
+
+        <TabsContent value="assignments" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Vehicle Assignments</CardTitle>
+              <CardDescription>
+                View and manage shipment assignments to vehicles
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex justify-end mb-4">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="h-4 w-4 mr-2" />
+                      New Assignment
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader>
+                      <DialogTitle>Assign Shipment to Vehicle</DialogTitle>
+                      <DialogDescription>
+                        Select a shipment and a vehicle to create a new assignment
+                      </DialogDescription>
+                    </DialogHeader>
+                    <Separator />
+                    <div className="py-4">
+                      <VehicleAssignmentForm />
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+              
+              {selectedVehicle && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-medium mb-4">
+                    Assignments for {selectedVehicle.type} {selectedVehicle.model} ({selectedVehicle.licensePlate})
+                  </h3>
+                  
+                  {selectedVehicle.shipmentAssignments && 
+                   selectedVehicle.shipmentAssignments.length > 0 ? (
+                    <div className="space-y-4">
+                      {selectedVehicle.shipmentAssignments.map((assignment) => (
+                        <Card key={assignment.id}>
+                          <CardHeader className="pb-2">
+                            <CardTitle className="text-md">
+                              {assignment.shipment.trackingNumber}
+                            </CardTitle>
+                            <CardDescription>
+                              {assignment.shipment.origin} to {assignment.shipment.destination}
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent className="pb-2">
+                            <div className="flex justify-between">
+                              <div>
+                                <p className="text-sm">
+                                  <span className="font-medium">Priority:</span> {assignment.priority}
+                                </p>
+                                <p className="text-sm">
+                                  <span className="font-medium">Assigned:</span> {formatDate(assignment.assignedAt)}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-sm">
+                                  <span className="font-medium">Status:</span> {renderStatusBadge(assignment.status)}
+                                </p>
+                                <p className="text-sm">
+                                  <span className="font-medium">Shipment Status:</span> {renderStatusBadge(assignment.shipment.status)}
+                                </p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-gray-500">No shipments assigned to this vehicle</p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>
+              Assign Shipment to {selectedVehicle?.type} {selectedVehicle?.model}
+            </DialogTitle>
+            <DialogDescription>
+              Select a shipment to assign to this vehicle
+            </DialogDescription>
+          </DialogHeader>
+          <Separator />
+          <div className="py-4">
+            <VehicleAssignmentForm
+              onSuccess={() => setOpenDialog(false)}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
