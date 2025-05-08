@@ -257,7 +257,9 @@ export function registerFreightRoutes(app: Express) {
         return res.status(400).json({ errors: error.errors });
       }
       console.error('Error getting AI recommendations:', error);
-      if (error.message && error.message.includes('ANTHROPIC_API_KEY')) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
+      if (errorMessage.includes('ANTHROPIC_API_KEY')) {
         return res.status(500).json({ error: 'API key not configured for AI recommendations' });
       }
       res.status(500).json({ error: 'Failed to get AI recommendations' });

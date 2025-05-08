@@ -335,7 +335,7 @@ export async function getAIShipmentRecommendations(shipmentId: number): Promise<
       rating: match.carrier.ratingAverage,
       serviceTypes: match.carrier.serviceTypes ? JSON.parse(match.carrier.serviceTypes) : [],
       specialities: match.carrier.specialities ? JSON.parse(match.carrier.specialities) : [],
-      vehicles: match.vehicles.map(v => ({
+      vehicles: match.vehicles.map((v: any) => ({
         type: v.type,
         capacity: v.capacity,
         maxWeight: v.maxWeight,
@@ -398,7 +398,14 @@ Please provide your analysis and recommendations in the specified JSON format.`
     // Parse the AI-generated recommendations
     let recommendations;
     try {
-      recommendations = JSON.parse(message.content[0].text);
+      const responseContent = message.content[0];
+      const responseText = 'text' in responseContent ? responseContent.text : '';
+      
+      if (!responseText) {
+        throw new Error('AI response did not contain text');
+      }
+      
+      recommendations = JSON.parse(responseText);
     } catch (error) {
       console.error('Error parsing AI response:', error);
       throw new Error('Failed to parse AI recommendations');
