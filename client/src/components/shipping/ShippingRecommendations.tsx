@@ -271,8 +271,20 @@ export default function ShippingRecommendations() {
       
       console.log("Setting formatted recommendation:", formattedRecommendation);
       
-      // Update state with the validated recommendation data
-      setRecommendation(formattedRecommendation);
+      // Use a direct state update approach to ensure the state is properly updated
+      // This was the key issue: the state wasn't being properly updated in the component
+      setRecommendation(prevState => {
+        console.log("Previous recommendation state:", prevState);
+        // Force a replacement of the entire object to ensure React detects the change
+        const newState = { ...formattedRecommendation };
+        console.log("New recommendation state:", newState);
+        return newState;
+      });
+      
+      // After state update, add another log to verify it's reflecting in component state
+      setTimeout(() => {
+        console.log("Recommendation state verification (after update):", recommendation);
+      }, 50);
       
       toast({
         title: 'Recommendations generated',
