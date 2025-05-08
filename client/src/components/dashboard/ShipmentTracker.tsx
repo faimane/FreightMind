@@ -23,13 +23,23 @@ export default function ShipmentTracker() {
   const { toast } = useToast();
   const { data, isLoading, isError } = useQuery<{ 
     shipments: Shipment[];
-    pagination: { page: number; limit: number; total: number; totalPages: number };
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
   }>({ 
     queryKey: [`/api/shipments?page=${page}&limit=5`],
   });
 
+  console.info("Dashboard shipment data received:", data);
+  
   const shipments: Shipment[] = data?.shipments || [];
-  const pagination = data?.pagination || { page: 1, limit: 5, total: 0, totalPages: 0 };
+  const pagination = {
+    page: data?.page || 1,
+    limit: data?.limit || 5,
+    total: data?.total || 0,
+    totalPages: data?.totalPages || 0
+  };
 
   if (isError) {
     toast({
@@ -88,13 +98,26 @@ export default function ShipmentTracker() {
       <CardContent className="p-4">
         {/* Show full-width map with all shipments */}
         <div className="mb-4">
-          <EnhancedShipmentMap 
-            shipments={shipments} 
-            className="h-[350px]"
-            enableDeviceTracking={true}
-            title="Live Shipment Map"
-            description="View all active shipments in real-time"
-          />
+          {shipments.length > 0 ? (
+            <EnhancedShipmentMap 
+              shipments={shipments.map(shipment => ({
+                id: shipment.id,
+                trackingNumber: shipment.trackingNumber,
+                origin: shipment.origin,
+                destination: shipment.destination,
+                status: shipment.status,
+                estimatedDelivery: shipment.estimatedDelivery
+              }))} 
+              className="h-[350px]"
+              enableDeviceTracking={true}
+              title="Live Shipment Map"
+              description="View all active shipments in real-time"
+            />
+          ) : (
+            <div className="flex items-center justify-center h-[350px] bg-gray-50 rounded-md">
+              <p className="text-gray-500">No shipments to display on map</p>
+            </div>
+          )}
         </div>
         
         <div className="overflow-x-auto">
