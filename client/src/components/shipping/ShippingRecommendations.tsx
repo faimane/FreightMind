@@ -264,7 +264,7 @@ export default function ShippingRecommendations() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <FormField
                       control={form.control}
                       name="weight"
@@ -288,6 +288,45 @@ export default function ShippingRecommendations() {
                           <FormControl>
                             <Input placeholder="Length x Width x Height" {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="shipmentDate"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Shipment Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  className={`w-full pl-3 text-left font-normal ${!field.value ? "text-muted-foreground" : ""}`}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) => date < new Date("1900-01-01")}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -600,6 +639,10 @@ export default function ShippingRecommendations() {
                   </h2>
                   <div className="flex flex-col md:flex-row justify-center space-y-4 md:space-y-0 md:space-x-12 mt-3">
                     <div className="text-center px-4 py-2 bg-white rounded-md shadow-sm">
+                      <p className="text-base text-gray-600 mb-1">Ship Date</p>
+                      <p className="font-bold text-xl">{format(form.getValues().shipmentDate, 'MMM dd, yyyy')}</p>
+                    </div>
+                    <div className="text-center px-4 py-2 bg-white rounded-md shadow-sm">
                       <p className="text-base text-gray-600 mb-1">Est. Delivery</p>
                       <p className="font-bold text-xl">{result.estimatedDeliveryDays.min}-{result.estimatedDeliveryDays.max} Days</p>
                     </div>
@@ -683,6 +726,7 @@ export default function ShippingRecommendations() {
                     <div className="mb-3 md:mb-0">
                       <p className="text-base text-gray-600 mb-1">From: <span className="font-medium text-lg text-gray-800">{form.getValues().origin}</span></p>
                       <p className="text-base text-gray-600">To: <span className="font-medium text-lg text-gray-800">{form.getValues().destination}</span></p>
+                      <p className="text-base text-gray-600 mt-1">Ship Date: <span className="font-medium text-lg text-gray-800">{format(form.getValues().shipmentDate, 'MMM dd, yyyy')}</span></p>
                     </div>
                     <div>
                       <p className="text-base text-gray-600 mb-1">Service: <span className="font-medium text-lg text-gray-800">{result.recommendedShipmentType}</span></p>
@@ -790,6 +834,7 @@ export default function ShippingRecommendations() {
                     <div className="mb-3 md:mb-0">
                       <p className="text-base text-gray-600 mb-1">Origin: <span className="font-medium text-lg text-gray-800">{form.getValues().origin}</span></p>
                       <p className="text-base text-gray-600">Destination: <span className="font-medium text-lg text-gray-800">{form.getValues().destination}</span></p>
+                      <p className="text-base text-gray-600 mt-1">Ship Date: <span className="font-medium text-lg text-gray-800">{format(form.getValues().shipmentDate, 'MMM dd, yyyy')}</span></p>
                     </div>
                     <div>
                       <p className="text-base text-gray-600 mb-1">Est. Delivery: <span className="font-medium text-lg text-gray-800">{result.estimatedDeliveryDays.min}-{result.estimatedDeliveryDays.max} days</span></p>

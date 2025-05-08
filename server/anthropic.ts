@@ -17,6 +17,7 @@ export interface ShippingData {
   weight: number;
   dimensions: string | null;
   shipmentType: string;
+  shipmentDate?: Date;
   prevShipments?: {
     origin: string;
     destination: string;
@@ -63,6 +64,7 @@ export async function getShippingRecommendations(
       weight: data.weight,
       dimensions: data.dimensions,
       shipmentType: data.shipmentType,
+      shipmentDate: data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : undefined,
       hasPrevShipments: !!data.prevShipments && data.prevShipments.length > 0
     });
 
@@ -133,6 +135,7 @@ Destination: ${data.destination}
 Package Weight: ${data.weight} kg
 Package Dimensions: ${data.dimensions || 'Not specified'}
 Current Chosen Shipment Type: ${data.shipmentType}
+Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
 
 ${data.prevShipments ? `
 Previous Shipping History:
