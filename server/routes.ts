@@ -80,6 +80,11 @@ declare module "express-session" {
     userId: number;
     username: string;
     role: string;
+    invitation?: {
+      email: string;
+      role: string;
+      token: string;
+    };
   }
 }
 
@@ -201,21 +206,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Username already exists" });
       }
       
+      // Check if email already exists
+      const existingEmail = await storage.getUserByEmail(data.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      
       // Hash the password
       const hashedPassword = await hashPassword(data.password);
       
-      // Create the user - all new sign-ups are automatically assigned admin role
+      // Determine the role to assign
+      let role = "admin"; // Default: all new sign-ups are automatically assigned admin role
+      
+      // Check if this is an invited user registration
+      if (req.session.invitation) {
+        // Verify the invitation is for this email
+        if (req.session.invitation.email.toLowerCase() === data.email.toLowerCase()) {
+          // Use the role from the invitation
+          role = req.session.invitation.role;
+          
+          // Mark the invitation as used
+          await markInvitationAsUsed(req.session.invitation.token);
+          
+          // Clear the invitation data from session
+          delete req.session.invitation;
+        } else {
+          // If emails don't match, this might be an attempt to use someone else's invitation
+          logger.warn("Email mismatch during invited registration", { 
+            invitedEmail: req.session.invitation.email,
+            submittedEmail: data.email
+          });
+          return res.status(400).json({ message: "The email does not match the invitation" });
+        }
+      }
+      
+      // Create the user with the determined role
       const newUser = await storage.insertUser({
         ...data,
         password: hashedPassword,
-        role: "admin", // All new users automatically become admins
+        role: role,
+      });
+      
+      logger.info("User registered", {
+        userId: newUser.id,
+        username: newUser.username,
+        email: newUser.email,
+        role: newUser.role,
+        wasInvited: req.query.invited === "true"
       });
       
       // Automatically log the user in after registration
       // This is done by manually calling Passport's login method
       req.login(newUser, (err) => {
         if (err) {
-          console.error("Auto-login failed:", err);
+          logger.error("Auto-login failed:", { error: err });
           // Even if auto-login fails, we still return 201 since the user was created
           const { password, ...userWithoutPassword } = newUser;
           return res.status(201).json(userWithoutPassword);
@@ -235,7 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.errors });
       }
-      console.error("Registration error:", error);
+      logger.error("Registration error:", { error });
       return res.status(500).json({ message: "Internal server error" });
     }
   });
