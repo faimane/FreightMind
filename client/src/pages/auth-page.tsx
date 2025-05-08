@@ -403,7 +403,7 @@ export default function AuthPage() {
                             </>
                           ) : (
                             <>
-                              <span className="mr-1">Sign In Securely</span>
+                              <span className="mr-1">{t('auth.sign_in_securely')}</span>
                             </>
                           )}
                         </Button>
