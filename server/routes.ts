@@ -495,8 +495,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Add API endpoint for fetching current user that matches client app expectations
-  app.get("/api/user", (req, res) => {
+  app.get("/api/user", async (req, res) => {
     if (req.isAuthenticated()) {
+      try {
+        // Double-check the user exists and is not deleted
+        const userId = (req.user as any)?.id;
+        if (userId) {
+          const freshUserData = await storage.getUserById(userId);
+          if (!freshUserData) {
+            // User might have been deleted after logging in
+            req.logout((err) => {
+              if (err) {
+                logger.error("Error logging out user with invalid session", { error: err });
+              }
+              req.session.destroy((err) => {
+                if (err) {
+                  logger.error("Error destroying invalid session", { error: err });
+                }
+              });
+            });
+            return res.status(401).json({ message: "User account not found or deactivated" });
+          }
+          
+          // User exists and is not deleted
+          const { password, ...userWithoutPassword } = freshUserData;
+          return res.json(userWithoutPassword);
+        }
+      } catch (error) {
+        logger.error("Error retrieving user data", { error, userId: (req.user as any)?.id });
+        return res.status(500).json({ message: "Error retrieving user data" });
+      }
+      
+      // Fallback to use req.user directly if needed
       const { password, ...userWithoutPassword } = req.user as any;
       return res.json(userWithoutPassword);
     }

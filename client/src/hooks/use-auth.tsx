@@ -77,16 +77,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await apiRequest("POST", "/api/login", credentials);
       console.log("Login response status:", res.status);
       if (!res.ok) {
-        throw new Error("Invalid username or password");
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Invalid username or password");
       }
       const userData = await res.json();
       console.log("Login successful, user data:", userData);
       
+      // Check if the user account is deleted
+      if (userData.isDeleted) {
+        throw new Error("Your account has been deactivated. Please contact support.");
+      }
+      
       // Verify session is active
       const sessionCheck = await apiRequest("GET", "/api/user");
       console.log("Session verification status:", sessionCheck.status);
-      if (sessionCheck.ok) {
-        console.log("Session data:", await sessionCheck.json());
+      if (!sessionCheck.ok) {
+        throw new Error("Session verification failed. Please try again.");
+      }
+      
+      const sessionData = await sessionCheck.json();
+      console.log("Session data:", sessionData);
+      
+      // Additional check for deleted user on session data
+      if (sessionData.isDeleted) {
+        throw new Error("Your account has been deactivated. Please contact support.");
       }
       
       return userData;
