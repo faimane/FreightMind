@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { useLanguage } from '@/lib/language-context';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -40,6 +41,7 @@ const recommendationFormSchema = z.object({
   }),
   routePreference: z.enum(["any", "highway", "normal", "scenic"]).default("any"),
   excludedShipmentTypes: z.array(z.string()).default([]),
+  language: z.string().optional(),
 });
 
 type RecommendationFormValues = z.infer<typeof recommendationFormSchema>;
@@ -75,6 +77,7 @@ export default function ShippingRecommendations() {
   const [weatherInfo, setWeatherInfo] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('basic');
   const labelRef = useRef<HTMLDivElement>(null);
+  const { currentLanguage } = useLanguage();
   
   // Function to generate and download PDF shipping label
   const generateShippingLabel = async () => {
