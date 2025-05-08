@@ -63,8 +63,8 @@ import translations from './translations';
 
 // Create the LanguageProvider component
 export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageProviderProps) {
-  // State to store the current language
-  const [currentLanguage, setCurrentLanguage] = useState<Language>(initialLanguage);
+  // State to store the current language - always default to English
+  const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
   
   // Function to change the language
   const setLanguage = (lang: Language) => {
@@ -122,6 +122,9 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
     const savedLanguage = localStorage.getItem('preferred_language');
     if (savedLanguage && Object.keys(languageLabels).includes(savedLanguage)) {
       setLanguage(savedLanguage as Language);
+    } else {
+      // Always default to English if no saved language
+      setLanguage('en');
     }
   }, []);
   
