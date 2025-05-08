@@ -31,33 +31,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Admin Tools Banner */}
-      <div className="relative mb-4 rounded-xl bg-gradient-to-r from-white to-gray-100 dark:from-gray-900 dark:to-gray-800 border border-gray-200 dark:border-gray-800 p-4 shadow-md overflow-hidden">
-        <div className="absolute -right-10 -top-10 w-40 h-40 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
-        
-        <div className="relative flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
-          <div>
-            <h3 className="text-lg font-semibold">Upgraded App Design</h3>
-            <p className="text-sm text-muted-foreground">
-              Visit these pages to see the new Trustworthy App design
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/demo/users">
-              <Button size="sm" variant="outline" className="border-primary/20 shadow-sm">
-                <UserCog className="h-4 w-4 mr-2 text-primary" />
-                <span>User Management</span>
-              </Button>
-            </Link>
-            <Link href="/demo/vehicle-management">
-              <Button size="sm" variant="outline" className="border-primary/20 shadow-sm">
-                <Truck className="h-4 w-4 mr-2 text-primary" />
-                <span>Vehicle Management</span>
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
 
       {/* Welcome section */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8">
