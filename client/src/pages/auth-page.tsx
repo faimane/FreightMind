@@ -514,9 +514,9 @@ export default function AuthPage() {
                           className="w-full rounded-xl font-medium shadow-lg mt-2 bg-gradient-to-r from-primary/80 to-secondary/80 border-0 text-white/80 transition-all duration-200"
                           disabled={true}
                         >
-                          Create Secure Account
+                          {t('auth.create_secure_account')}
                         </Button>
-                        <p className="text-center text-xs text-muted-foreground">Registration is disabled in this demo version</p>
+                        <p className="text-center text-xs text-muted-foreground">{t('auth.registration_disabled')}</p>
                       </form>
                     </Form>
                   </TabsContent>
@@ -540,7 +540,7 @@ export default function AuthPage() {
                     onClick={onGoogleLogin}
                   >
                     <FcGoogle className="h-4 w-4" /> 
-                    <span className="font-medium">Sign in with Google</span>
+                    <span className="font-medium">{t('auth.sign_in_with', { provider: 'Google' })}</span>
                   </Button>
                   
                   <div className="p-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200/50 dark:border-gray-700/50 rounded-xl text-xs shadow-sm">
