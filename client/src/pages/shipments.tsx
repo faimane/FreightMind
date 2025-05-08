@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { 
@@ -44,14 +44,36 @@ export default function Shipments() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
   
+  // Define the expected response type
+  interface ShipmentsResponse {
+    shipments: Array<{
+      id: number;
+      trackingNumber: string;
+      origin: string;
+      destination: string;
+      status: string;
+      estimatedDelivery: string;
+      [key: string]: any; // Allow for additional properties
+    }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  }
+
   // Fetch shipments with filters
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError } = useQuery<ShipmentsResponse>({
     queryKey: [`/api/shipments?page=${page}&status=${status}&query=${search}`],
-    // Log the query key for debugging purposes
-    onSuccess: (data) => {
-      console.log("Shipments data fetched successfully", data);
-    },
   });
+  
+  // Log for debugging when data changes
+  React.useEffect(() => {
+    if (data) {
+      console.log("Shipments data fetched successfully", data);
+    }
+  }, [data]);
   
   const shipments = data?.shipments || [];
   const pagination = data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 0 };
