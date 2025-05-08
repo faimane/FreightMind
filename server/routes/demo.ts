@@ -36,6 +36,12 @@ router.post('/send-welcome-email', async (req, res) => {
       data.role
     );
     
+    // Log Mailgun configuration for debugging
+    console.log(`[DEBUG] Email Configuration for welcome email:`);
+    console.log(`[DEBUG] Domain: ${process.env.MAILGUN_DOMAIN}`);
+    console.log(`[DEBUG] From Email: noreply@${process.env.MAILGUN_DOMAIN}`);
+    console.log(`[DEBUG] API Key exists: ${!!process.env.MAILGUN_API_KEY}`);
+    
     if (emailSent) {
       logger.info("Welcome email sent successfully", { 
         email: data.email,
@@ -44,7 +50,8 @@ router.post('/send-welcome-email', async (req, res) => {
       
       return res.status(200).json({ 
         success: true, 
-        message: "Welcome email sent successfully" 
+        message: "Welcome email sent successfully",
+        note: "If you don't see the email, please check your spam folder or verify that the Mailgun domain is properly configured. Emails sent from sandbox domains require authorized recipients."
       });
     } else {
       logger.warn("Failed to send welcome email", { 
@@ -54,7 +61,8 @@ router.post('/send-welcome-email', async (req, res) => {
       
       return res.status(500).json({ 
         success: false, 
-        message: "Failed to send welcome email" 
+        message: "Failed to send welcome email",
+        note: "This could be due to unauthorized recipient email in sandbox mode or incorrect Mailgun configuration."
       });
     }
   } catch (error) {
