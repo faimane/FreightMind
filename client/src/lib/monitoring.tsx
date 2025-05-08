@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import * as Sentry from '@sentry/react';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/hooks/use-auth';
 
 /**
  * Initialize Sentry for client-side error monitoring
