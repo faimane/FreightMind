@@ -38,6 +38,23 @@ export const storage = {
         : and(eq(users.username, username), eq(users.isDeleted, false))
     });
   },
+  
+  async getUserByEmail(email: string, includeDeleted: boolean = false): Promise<User | undefined> {
+    return await db.query.users.findFirst({
+      where: includeDeleted 
+        ? eq(users.email, email)
+        : and(eq(users.email, email), eq(users.isDeleted, false))
+    });
+  },
+  
+  async getAllUsersByRole(role: string, includeDeleted: boolean = false): Promise<User[]> {
+    return await db.query.users.findMany({
+      where: includeDeleted 
+        ? eq(users.role, role)
+        : and(eq(users.role, role), eq(users.isDeleted, false)),
+      orderBy: [desc(users.createdAt)]
+    });
+  },
 
   async insertUser(user: InsertUser): Promise<User> {
     const [newUser] = await db.insert(users).values(user).returning();

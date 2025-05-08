@@ -460,15 +460,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User routes
   app.get("/api/users", isAdmin, async (req, res) => {
     try {
+      const search = req.query.search as string | undefined;
+      
       const users = await storage.getAllUsers();
+      
+      // Apply search filter if provided
+      let filteredUsers = users;
+      if (search) {
+        const searchLower = search.toLowerCase();
+        filteredUsers = users.filter(user => 
+          user.username.toLowerCase().includes(searchLower) ||
+          user.email.toLowerCase().includes(searchLower) ||
+          user.fullName.toLowerCase().includes(searchLower)
+        );
+      }
+      
       // Remove passwords from response
-      const usersWithoutPasswords = users.map(user => {
+      const usersWithoutPasswords = filteredUsers.map(user => {
         const { password, ...userWithoutPassword } = user;
         return userWithoutPassword;
       });
       
       return res.json(usersWithoutPasswords);
     } catch (error) {
+      logger.error("Error fetching users:", { error });
       return res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -493,6 +508,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       return res.json(userWithoutPassword);
     } catch (error) {
+      logger.error("Error fetching user:", { error, id: req.params.id });
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  app.post("/api/users", isAdmin, async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if username already exists
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      // Check if email already exists
+      const existingEmail = await storage.getUserByEmail(userData.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      
+      // Hash the password
+      const hashedPassword = await hashPassword(userData.password);
+      
+      // Create new user
+      const newUser = await storage.insertUser({
+        ...userData,
+        password: hashedPassword,
+        role: userData.role || "user", // Default role if not specified
+        isDeleted: false,
+      });
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = newUser;
+      
+      logger.info("User created:", { username: userData.username, role: userData.role });
+      return res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      logger.error("Error creating user:", { error });
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  app.patch("/api/users/:id", isAdmin, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Get current user
+      const existingUser = await storage.getUserById(userId);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Parse update data
+      const updateData = req.body;
+      
+      // Verify username is not taken if it's being changed
+      if (updateData.username && updateData.username !== existingUser.username) {
+        const usernameExists = await storage.getUserByUsername(updateData.username);
+        if (usernameExists) {
+          return res.status(400).json({ message: "Username already exists" });
+        }
+      }
+      
+      // Verify email is not taken if it's being changed
+      if (updateData.email && updateData.email !== existingUser.email) {
+        const emailExists = await storage.getUserByEmail(updateData.email);
+        if (emailExists) {
+          return res.status(400).json({ message: "Email already exists" });
+        }
+      }
+      
+      // Hash password if it's being updated
+      let finalUpdateData = { ...updateData };
+      if (updateData.password) {
+        finalUpdateData.password = await hashPassword(updateData.password);
+      }
+      
+      // Update user
+      const updatedUser = await storage.updateUser(userId, finalUpdateData);
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update user" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      
+      logger.info("User updated:", { id: userId, username: updatedUser.username });
+      return res.json(userWithoutPassword);
+    } catch (error) {
+      logger.error("Error updating user:", { error, id: req.params.id });
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  app.delete("/api/users/:id", isAdmin, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      // Check if user exists
+      const existingUser = await storage.getUserById(userId);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Prevent deleting the last admin user
+      if (existingUser.role === "admin") {
+        const admins = await storage.getAllUsersByRole("admin");
+        if (admins.length <= 1) {
+          return res.status(400).json({ 
+            message: "Cannot delete the last admin user. Create another admin first." 
+          });
+        }
+      }
+      
+      // Don't allow self-deletion
+      if (userId === (req.user as any).id) {
+        return res.status(400).json({ 
+          message: "You cannot delete your own account" 
+        });
+      }
+      
+      // Soft delete the user
+      await storage.deleteUser(userId);
+      
+      logger.info("User deleted:", { id: userId, username: existingUser.username });
+      return res.status(200).json({ message: "User deleted successfully" });
+    } catch (error) {
+      logger.error("Error deleting user:", { error, id: req.params.id });
       return res.status(500).json({ message: "Internal server error" });
     }
   });
