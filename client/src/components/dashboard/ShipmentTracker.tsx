@@ -23,12 +23,7 @@ export default function ShipmentTracker() {
   const [page, setPage] = useState(1);
   const { toast } = useToast();
   
-  // Get current user to filter shipments by current admin
-  const { data: userData } = useQuery<any>({
-    queryKey: ['/api/user'],
-  });
-  
-  // Get admin's own shipments
+  // Get shipments without filtering by user ID first, fix later if authenticated
   const { data, isLoading, isError } = useQuery<{ 
     shipments: Shipment[];
     total: number;
@@ -36,13 +31,17 @@ export default function ShipmentTracker() {
     limit: number;
     totalPages: number;
   }>({ 
-    queryKey: [`/api/shipments?page=${page}&limit=5&userId=${userData?.id || ''}`],
-    enabled: !!userData?.id,
+    queryKey: [`/api/shipments?page=${page}&limit=5`],
+  });
+
+  // Get current user data separately
+  const { data: userData } = useQuery<any>({
+    queryKey: ['/api/user'],
   });
 
   console.info("Dashboard shipment data received:", data);
+  console.info("User data:", userData);
   
-  const adminId = userData?.id;
   const shipments: Shipment[] = data?.shipments || [];
   const pagination = {
     page: data?.page || 1,
