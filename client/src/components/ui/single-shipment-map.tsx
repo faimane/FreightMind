@@ -452,27 +452,34 @@ export default function SingleShipmentMap({
     const maritimeTerms = ["sea", "ocean", "gulf", "strait", "maritime", "offshore"];
     const hasMaritime = maritimeTerms.some(term => address.toLowerCase().includes(term));
     
-    // For maritime addresses, create approximate coordinates from the location name
+    // For maritime addresses, use a special approach to get the general area
     if (hasMaritime) {
-      console.log("Maritime address detected, using approximate coordinates");
+      console.log("Maritime address detected, using backend geocoding for region");
       // Try to extract country or major location from the address
       const parts = address.split(/,|;|-/);
       const lastPart = parts[parts.length - 1].trim();
       
-      // We'll use a basic geocoding approach just to get a general area on the map
+      // Use backend geocoding service which uses caching and handles errors better
       try {
-        const response = await fetch(
-          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(lastPart)}&key=${await fetchGoogleMapsApiKey()}`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          if (data.results && data.results.length > 0) {
-            const { lat, lng } = data.results[0].geometry.location;
-            return { lat, lng };
-          }
+        const fallbackResponse = await fetch(`/api/maps/geocode?address=${encodeURIComponent(lastPart)}`);
+        
+        if (!fallbackResponse.ok) {
+          throw new Error(`Backend geocoding error: ${fallbackResponse.status}`);
+        }
+        
+        const fallbackData = await fallbackResponse.json();
+        
+        if (fallbackData.geometry && fallbackData.geometry.location) {
+          const { lat, lng } = fallbackData.geometry.location;
+          console.log(`Successfully geocoded maritime region "${lastPart}" with backend service`);
+          return { lat, lng };
+        } else {
+          throw new Error("Backend geocoding returned invalid coordinates");
         }
       } catch (error) {
-        console.warn("Error getting approximate coordinates for maritime address", error);
+        console.warn("Error getting coordinates for maritime address:", error);
+        setMapError(`Could not find maritime location. Please try a different address format.`);
+        return null;
       }
     }
     
@@ -505,37 +512,64 @@ export default function SingleShipmentMap({
         }
       }
       
-      // Fallback to REST API if the direct method fails or isn't available
-      const apiKey = await fetchGoogleMapsApiKey();
-      
-      // Add a cache buster to avoid potential caching issues
-      const cacheBuster = new Date().getTime();
-      
-      // Use Google's Geocoding API
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}&_=${cacheBuster}`
-      );
-      
-      if (!response.ok) {
-        throw new Error(`Geocoding API error: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      if (data.status === "OK" && data.results && data.results.length > 0) {
-        const { lat, lng } = data.results[0].geometry.location;
-        return { lat, lng };
-      } else {
-        // Don't expose potentially sensitive address information in warnings
-        console.warn(`Geocoding failed: ${data.status}`);
+      // Try our backend geocoding service which uses caching
+      try {
+        console.log(`Using backend geocoding service for address`);
+        const fallbackResponse = await fetch(`/api/maps/geocode?address=${encodeURIComponent(address)}`);
         
-        // For user-friendly feedback
-        if (data.status === "ZERO_RESULTS") {
-          setMapError(`Could not find location: "${address}". Please check the address and try again.`);
-        } else {
-          setMapError(`Geocoding error: ${data.status}`);
+        if (!fallbackResponse.ok) {
+          throw new Error(`Backend geocoding error: ${fallbackResponse.status}`);
         }
-        return null;
+        
+        const fallbackData = await fallbackResponse.json();
+        
+        if (fallbackData.geometry && fallbackData.geometry.location) {
+          const { lat, lng } = fallbackData.geometry.location;
+          console.log(`Successfully geocoded address with backend service`);
+          return { lat, lng };
+        } else {
+          throw new Error("Backend geocoding returned invalid coordinates");
+        }
+      } catch (backendError) {
+        console.warn("Backend geocoding failed:", backendError);
+        
+        // Final fallback - try direct Google Maps API
+        try {
+          // Add a cache buster to avoid potential caching issues
+          const cacheBuster = new Date().getTime();
+          const apiKey = await fetchGoogleMapsApiKey();
+          
+          // Use Google's Geocoding API directly
+          const response = await fetch(
+            `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}&_=${cacheBuster}`
+          );
+          
+          if (!response.ok) {
+            throw new Error(`Geocoding API error: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          
+          if (data.status === "OK" && data.results && data.results.length > 0) {
+            const { lat, lng } = data.results[0].geometry.location;
+            return { lat, lng };
+          } else {
+            // Don't expose potentially sensitive address information in warnings
+            console.warn(`Geocoding failed: ${data.status}`);
+            
+            // For user-friendly feedback
+            if (data.status === "ZERO_RESULTS") {
+              setMapError(`Could not find location: "${address}". Please check the address and try again.`);
+            } else {
+              setMapError(`Geocoding error: ${data.status}`);
+            }
+            return null;
+          }
+        } catch (directApiError) {
+          console.error("All geocoding methods failed:", directApiError);
+          setMapError("Could not find coordinates for the address. Please check your internet connection and try again.");
+          return null;
+        }
       }
     } catch (error) {
       console.error(`Error geocoding address:`, error);

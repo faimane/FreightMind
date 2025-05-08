@@ -154,9 +154,17 @@ export default function EnhancedShipmentMap({
           // Add device location tracking if enabled
           if (enableDeviceTracking) {
             locationTrackerRef.current = addCurrentLocationMarker(map, {
-              followUser: false,
-              markerTitle: 'Your location',
-              markerColor: '#f87171'
+              trackingFrequency: 3000,     // Update frequency in ms
+              enableHighAccuracy: true,    // Use high-accuracy mode
+              showAccuracyRadius: true,    // Show accuracy circle
+              markerIcon: {                // Custom marker icon
+                path: google.maps.SymbolPath.CIRCLE,
+                fillColor: '#f87171',
+                fillOpacity: 1,
+                strokeColor: '#ffffff',
+                strokeWeight: 2,
+                scale: 8
+              }
             });
             
             addLocationControl(map, {
@@ -256,7 +264,7 @@ export default function EnhancedShipmentMap({
       
       // Try using the backend geocoding service as fallback
       try {
-        const fallbackResponse = await fetch(`/api/geocode?address=${encodeURIComponent(address)}`);
+        const fallbackResponse = await fetch(`/api/maps/geocode?address=${encodeURIComponent(address)}`);
         
         if (!fallbackResponse.ok) {
           throw new Error(`Backend geocoding error: ${fallbackResponse.status}`);
@@ -264,27 +272,17 @@ export default function EnhancedShipmentMap({
         
         const fallbackData = await fallbackResponse.json();
         
-        if (fallbackData.lat && fallbackData.lng) {
-          return { lat: fallbackData.lat, lng: fallbackData.lng };
+        if (fallbackData.geometry && fallbackData.geometry.location) {
+          const { lat, lng } = fallbackData.geometry.location;
+          console.log(`Successfully geocoded address "${address}" with backend service`);
+          return { lat, lng };
         } else {
           throw new Error("Backend geocoding returned invalid coordinates");
         }
       } catch (fallbackError) {
         console.error("Fallback geocoding also failed:", fallbackError);
-        
-        // Use fake coordinates as last resort to keep the UI working
-        console.warn(`Could not get coordinates for "${address}". Using approximate location.`);
-        
-        // Generate deterministic but randomized coordinates based on the address string
-        const hash = Array.from(address).reduce((hash, char) => {
-          return ((hash << 5) - hash) + char.charCodeAt(0) | 0;
-        }, 0);
-        
-        const lat = 40 + (hash % 20) / 10;
-        const lng = -100 + (hash % 50) / 10;
-        
-        console.warn(`Using approximate coordinates for "${address}": ${lat}, ${lng}`);
-        return { lat, lng };
+        setMapError(`Could not find location for address: "${address}". Please check the address and try again.`);
+        return null;
       }
     }
   }
@@ -307,14 +305,36 @@ export default function EnhancedShipmentMap({
       const originMarker = createMarker(
         map,
         { lat: coords.origin.lat, lng: coords.origin.lng },
-        { title: coords.origin.name, color: '#3b82f6', label: 'A' }
+        { 
+          title: coords.origin.name,
+          label: 'A',
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: '#3b82f6',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2,
+            scale: 10
+          }
+        }
       );
       
       // Destination marker (green)
       const destinationMarker = createMarker(
         map,
         { lat: coords.destination.lat, lng: coords.destination.lng },
-        { title: coords.destination.name, color: '#10b981', label: 'B' }
+        { 
+          title: coords.destination.name,
+          label: 'B',
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: '#10b981',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2,
+            scale: 10
+          }
+        }
       );
       
       // Store markers for later cleanup
