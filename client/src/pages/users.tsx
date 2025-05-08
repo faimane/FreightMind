@@ -67,7 +67,10 @@ import {
   UserPlus, 
   Shield, 
   ShieldCheck, 
-  AlertCircle 
+  AlertCircle,
+  Mail,
+  UserCog,
+  Send
 } from "lucide-react";
 
 const UserRoles = ["admin", "warehouse_staff", "driver", "user"] as const;
