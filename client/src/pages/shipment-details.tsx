@@ -401,6 +401,7 @@ export default function ShipmentDetails() {
                 destination={shipment.destination}
                 title={`Tracking #${shipment.trackingNumber}`}
                 shipmentStatus={shipment.status}
+                shipmentType={shipment.shipmentType}
                 enableDeviceTracking={true}
                 className="h-[350px]"
               />

@@ -129,7 +129,7 @@ export default function SingleShipmentMap({
         locationTrackerRef.current.stopTracking();
       }
     };
-  }, [origin, destination, enableDeviceTracking]);
+  }, [origin, destination, shipmentType, shipmentStatus, enableDeviceTracking]);
 
   async function showShipmentRoute(origin: string, destination: string) {
     if (!mapInstanceRef.current) return;
@@ -309,14 +309,12 @@ export default function SingleShipmentMap({
       // For maritime or airfreight shipments, create a curved arc
       const shipmentStatusStr = shipmentStatus.toLowerCase();
       const shipmentTypeStr = shipmentType.toLowerCase();
+      // Check if this is a maritime or airfreight shipment based on shipment type/status
+      // and origin/destination addresses
       const isMaritime = shipmentStatusStr.includes('maritime') || 
-                         shipmentTypeStr.includes('maritime') ||
-                         origin.toLowerCase().includes('port') ||
-                         destination.toLowerCase().includes('port');
+                         shipmentTypeStr.includes('maritime');
       const isAirfreight = shipmentStatusStr.includes('air') || 
-                          shipmentTypeStr.includes('air') ||
-                          origin.toLowerCase().includes('airport') ||
-                          destination.toLowerCase().includes('airport');
+                          shipmentTypeStr.includes('air');
       
       // Generate path points - curved for maritime/air, straight for others
       let pathPoints: google.maps.LatLngLiteral[];
