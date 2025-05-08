@@ -18,13 +18,13 @@ export const globalRateLimiter = rateLimit({
 });
 
 /**
- * Stricter rate limiter for authentication endpoints
- * Limits each IP to 10 requests per 15 minutes to prevent brute force attacks
- * Increased slightly from 5 to accommodate Firebase authentication flow
+ * Rate limiter for authentication endpoints
+ * Limits each IP to 20 requests per 15 minutes to prevent brute force attacks
+ * Increased from 10 to better accommodate Firebase authentication flow
  */
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 requests per windowMs
+  max: 20, // Limit each IP to 20 requests per windowMs
   standardHeaders: true,
   legacyHeaders: false,
   message: 'Too many login attempts from this IP, please try again after 15 minutes',
@@ -36,11 +36,11 @@ export const authRateLimiter = rateLimit({
 
 /**
  * Rate limiter for API endpoints that consume external services
- * Limits each IP to 50 requests per 15 minutes
+ * Limits each IP to 100 requests per 15 minutes
  */
 export const apiServiceRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // Limit each IP to 50 requests per windowMs
+  max: 100, // Limit each IP to 100 requests per windowMs
   standardHeaders: true,
   legacyHeaders: false,
   message: 'Too many API service requests from this IP, please try again after 15 minutes',
