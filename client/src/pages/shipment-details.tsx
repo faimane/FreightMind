@@ -67,7 +67,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import SingleShipmentMap from "@/components/ui/single-shipment-map";
+{/* SingleShipmentMap import removed */}
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
 import { RealTimeShipmentTracker } from "@/components/ui/real-time-shipment-tracker";
@@ -387,24 +387,42 @@ export default function ShipmentDetails() {
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {/* Map Card */}
+          {/* Shipment Route Card (without map) */}
           <Card>
             <CardHeader>
               <CardTitle>Shipment Route</CardTitle>
               <CardDescription>
-                Current route and tracking information
+                Route and tracking information
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <SingleShipmentMap 
-                origin={shipment.origin}
-                destination={shipment.destination}
-                title={`Tracking #${shipment.trackingNumber}`}
-                shipmentStatus={shipment.status}
-                shipmentType={shipment.shipmentType}
-                enableDeviceTracking={true}
-                className="h-[350px]"
-              />
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="border rounded-md p-4 bg-muted/20">
+                    <p className="text-sm font-medium mb-1">Origin</p>
+                    <div className="flex items-center">
+                      <MapPin className="h-4 w-4 mr-2 text-blue-500" />
+                      <p className="text-sm">{shipment.origin}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="border rounded-md p-4 bg-muted/20">
+                    <p className="text-sm font-medium mb-1">Destination</p>
+                    <div className="flex items-center">
+                      <MapPin className="h-4 w-4 mr-2 text-green-500" />
+                      <p className="text-sm">{shipment.destination}</p>
+                    </div>
+                  </div>
+                </div>
+                  
+                <div className="border rounded-md p-4 bg-muted/20">
+                  <p className="text-sm font-medium mb-1">Shipping Method</p>
+                  <p className="flex items-center">
+                    <Truck className="h-4 w-4 mr-2 text-primary" />
+                    <span className="text-sm capitalize">{shipment.shipmentType.replace(/_/g, ' ')}</span>
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
           
