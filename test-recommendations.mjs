@@ -13,7 +13,7 @@ async function testRecommendationsAPI() {
     const destination = 'Miami';
     
     console.log(`Fetching weather data for route: ${origin} -> ${destination}`);
-    const weatherResponse = await fetch(`http://localhost:3000/api/recommendations/weather/${origin}/${destination}`);
+    const weatherResponse = await fetch(`http://localhost:5000/api/recommendations/weather/${origin}/${destination}`);
     
     if (weatherResponse.ok) {
       const weatherData = await weatherResponse.json();
@@ -51,7 +51,7 @@ async function testRecommendationsAPI() {
     };
     
     console.log('Requesting shipping recommendations with data:', JSON.stringify(shippingData, null, 2));
-    const recommendationsResponse = await fetch('http://localhost:3000/api/recommendations/shipping', {
+    const recommendationsResponse = await fetch('http://localhost:5000/api/recommendations/shipping', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -98,7 +98,7 @@ async function testRecommendationsAPI() {
     };
     
     console.log('Requesting shipment analysis with data:', JSON.stringify(shipmentData, null, 2));
-    const analysisResponse = await fetch('http://localhost:3000/api/recommendations/analyze', {
+    const analysisResponse = await fetch('http://localhost:5000/api/recommendations/analyze', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
