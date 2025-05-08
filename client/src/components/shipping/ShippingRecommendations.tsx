@@ -222,11 +222,23 @@ export default function ShippingRecommendations() {
     },
     onSuccess: (data) => {
       console.log("Setting recommendation data:", data);
-      setRecommendation(data);
-      toast({
-        title: 'Recommendations generated',
-        description: 'AI-powered shipping recommendations are ready.',
-      });
+      // Force recommendation state update and ensure it's in the correct format
+      try {
+        setRecommendation(data);
+        console.log("Recommendation state updated, current recommendation:", data);
+        
+        // Log actual state after update
+        setTimeout(() => {
+          console.log("Recommendation state check:", recommendation);
+        }, 100);
+        
+        toast({
+          title: 'Recommendations generated',
+          description: 'AI-powered shipping recommendations are ready.',
+        });
+      } catch (error) {
+        console.error("Error setting recommendation state:", error);
+      }
     },
     onError: (error) => {
       console.error("Recommendation mutation error:", error);
