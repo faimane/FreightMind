@@ -18,11 +18,18 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users, {
+// Base schema using Drizzle
+const baseInsertUserSchema = createInsertSchema(users, {
   username: (schema) => schema.min(3, "Username must be at least 3 characters"),
   password: (schema) => schema.min(6, "Password must be at least 6 characters"),
   email: (schema) => schema.email("Must provide a valid email"),
   fullName: (schema) => schema.min(2, "Full name must be at least 2 characters"),
+});
+
+// Extended schema with invitation token
+export const insertUserSchema = baseInsertUserSchema.extend({
+  // Add invitation token for registration via invitation
+  invitationToken: z.string().optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

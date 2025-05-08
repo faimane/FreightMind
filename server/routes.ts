@@ -199,6 +199,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes - apply stricter rate limiting for authentication endpoints
   app.post("/api/auth/register", authRateLimiter, async (req, res) => {
     try {
+      // Parse request with the insertUserSchema which now includes invitationToken
       const data = insertUserSchema.parse(req.body);
       
       // Check if username already exists
