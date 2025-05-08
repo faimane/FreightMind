@@ -7,6 +7,11 @@ const mailgun = new Mailgun(formData);
 const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
 const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN || 'sandbox.mailgun.org';
 
+// Add debugging logs for Mailgun configuration
+console.log(`[DEBUG] Mailgun Domain: ${MAILGUN_DOMAIN}`);
+// Don't log the actual API key, just whether it exists
+console.log(`[DEBUG] Mailgun API Key exists: ${!!MAILGUN_API_KEY}`);
+
 let mg: ReturnType<typeof mailgun.client> | null = null;
 
 if (MAILGUN_API_KEY) {
@@ -32,6 +37,12 @@ interface EmailOptions {
  * Send an email using Mailgun
  */
 export async function sendEmail({ to, subject, text, html }: EmailOptions): Promise<boolean> {
+  // Enhanced error logging for email sending
+  console.log(`[DEBUG] Attempting to send email to: ${to}`);
+  console.log(`[DEBUG] From: ${FROM_EMAIL}`);
+  console.log(`[DEBUG] Subject: ${subject}`);
+  console.log(`[DEBUG] Using domain: ${MAILGUN_DOMAIN}`);
+  
   if (!MAILGUN_API_KEY || !mg) {
     console.error("Cannot send email: MAILGUN_API_KEY is not set");
     return false;
@@ -46,10 +57,24 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
       html,
     };
 
-    await mg.messages.create(MAILGUN_DOMAIN, msg);
+    console.log(`[DEBUG] Sending email via Mailgun...`);
+    const result = await mg.messages.create(MAILGUN_DOMAIN, msg);
+    console.log(`[DEBUG] Mailgun response:`, result);
     return true;
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error sending email:', error);
+    // Provide more detailed error information
+    if (error && typeof error === 'object') {
+      if ('details' in error && error.details) {
+        console.error('Error details:', error.details);
+      }
+      if ('message' in error && error.message) {
+        console.error('Error message:', error.message);
+      }
+      if ('stack' in error && error.stack) {
+        console.error('Error stack:', error.stack);
+      }
+    }
     return false;
   }
 }
