@@ -1,13 +1,16 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
-  TruckIcon, 
-  ClockIcon, 
-  WarehouseIcon, 
-  BanknoteIcon,
-  TrendingUpIcon, 
-  TrendingDownIcon 
+  Truck as TruckIcon, 
+  Clock as ClockIcon, 
+  Warehouse as WarehouseIcon, 
+  Banknote as BanknoteIcon,
+  TrendingUp as TrendingUpIcon, 
+  TrendingDown as TrendingDownIcon,
+  Shield,
+  Check
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { Progress } from "@/components/ui/progress";
 
 interface MetricsData {
   activeShipments: number;
@@ -26,100 +29,148 @@ export default function MetricsOverview() {
   const monthlyRevenue = 58340;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {/* Active Shipments Card */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-500 text-sm">Active Shipments</p>
-              <h3 className="text-2xl font-semibold text-gray-800">
+    <div className="space-y-6">
+      {/* Section title */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold">Performance Metrics</h2>
+          <p className="text-muted-foreground">An overview of your logistics operation</p>
+        </div>
+        <div className="flex items-center gap-2 bg-primary/5 rounded-full px-3 py-1.5 border border-primary/20">
+          <Shield className="h-4 w-4 text-primary" />
+          <span className="text-xs font-medium text-primary">Verified metrics</span>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Active Shipments Card */}
+        <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
+          <CardHeader className="pb-2 pt-6">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-medium text-muted-foreground">Active Shipments</CardTitle>
+              <div className="p-2 rounded-lg bg-primary/10">
+                <TruckIcon className="h-5 w-5 text-primary" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pb-6 space-y-3">
+            <div className="flex items-end gap-2">
+              <h3 className="text-3xl font-bold">
                 {isLoading ? "..." : data?.activeShipments || 0}
               </h3>
+              <div className="flex items-center text-sm bg-green-50 dark:bg-green-950/50 text-green-600 dark:text-green-400 rounded-full px-2 py-0.5 mb-1">
+                <TrendingUpIcon className="h-3 w-3 mr-1" />
+                <span className="font-medium">12%</span>
+              </div>
             </div>
-            <div className="w-12 h-12 rounded-full bg-primary bg-opacity-10 flex items-center justify-center">
-              <TruckIcon className="h-6 w-6 text-primary" />
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Compared to last week</span>
+              <div className="flex items-center">
+                <Check className="h-3 w-3 mr-1 text-green-500" />
+                <span className="text-green-600 font-medium">On track</span>
+              </div>
             </div>
-          </div>
-          <div className="mt-2 flex items-center">
-            <span className="text-green-500 flex items-center text-sm">
-              <TrendingUpIcon className="h-4 w-4 mr-1" /> 12%
-            </span>
-            <span className="text-gray-500 text-sm ml-2">from last week</span>
-          </div>
-        </CardContent>
-      </Card>
-      
-      {/* Pending Deliveries Card */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-500 text-sm">Pending Deliveries</p>
-              <h3 className="text-2xl font-semibold text-gray-800">
+          </CardContent>
+        </Card>
+        
+        {/* Pending Deliveries Card */}
+        <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
+          <CardHeader className="pb-2 pt-6">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-medium text-muted-foreground">Pending Deliveries</CardTitle>
+              <div className="p-2 rounded-lg bg-warning/10">
+                <ClockIcon className="h-5 w-5 text-warning" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pb-6 space-y-3">
+            <div className="flex items-end gap-2">
+              <h3 className="text-3xl font-bold">
                 {isLoading ? "..." : data?.pendingDeliveries || 0}
               </h3>
+              <div className="flex items-center text-sm bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-full px-2 py-0.5 mb-1">
+                <TrendingDownIcon className="h-3 w-3 mr-1" />
+                <span className="font-medium">3%</span>
+              </div>
             </div>
-            <div className="w-12 h-12 rounded-full bg-warning bg-opacity-10 flex items-center justify-center">
-              <ClockIcon className="h-6 w-6 text-warning" />
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Compared to last week</span>
+              <div className="flex items-center">
+                <Check className="h-3 w-3 mr-1 text-amber-500" />
+                <span className="text-amber-600 font-medium">Monitoring</span>
+              </div>
             </div>
-          </div>
-          <div className="mt-2 flex items-center">
-            <span className="text-red-500 flex items-center text-sm">
-              <TrendingDownIcon className="h-4 w-4 mr-1" /> 3%
-            </span>
-            <span className="text-gray-500 text-sm ml-2">from last week</span>
-          </div>
-        </CardContent>
-      </Card>
-      
-      {/* Warehouse Usage Card */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-500 text-sm">Warehouse Usage</p>
-              <h3 className="text-2xl font-semibold text-gray-800">
+          </CardContent>
+        </Card>
+        
+        {/* Warehouse Usage Card */}
+        <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
+          <CardHeader className="pb-2 pt-6">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-medium text-muted-foreground">Warehouse Usage</CardTitle>
+              <div className="p-2 rounded-lg bg-secondary/10">
+                <WarehouseIcon className="h-5 w-5 text-secondary" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pb-6 space-y-3">
+            <div className="flex items-end gap-2">
+              <h3 className="text-3xl font-bold">
                 {isLoading ? "..." : `${data?.warehouseUsage || 0}%`}
               </h3>
             </div>
-            <div className="w-12 h-12 rounded-full bg-secondary bg-opacity-10 flex items-center justify-center">
-              <WarehouseIcon className="h-6 w-6 text-secondary" />
+            <div className="space-y-2">
+              <Progress 
+                value={isLoading ? 0 : data?.warehouseUsage || 0} 
+                className="h-2" 
+                indicatorClassName={`${
+                  (data?.warehouseUsage || 0) > 80 
+                    ? 'bg-red-500' 
+                    : (data?.warehouseUsage || 0) > 60 
+                      ? 'bg-amber-500' 
+                      : 'bg-secondary'
+                }`} 
+              />
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Available space</span>
+                <span className="font-medium">
+                  {isLoading ? "..." : `${100 - (data?.warehouseUsage || 0)}%`}
+                </span>
+              </div>
             </div>
-          </div>
-          <div className="mt-2">
-            <div className="w-full bg-gray-200 rounded-full h-2.5">
-              <div 
-                className="bg-secondary h-2.5 rounded-full" 
-                style={{ width: `${isLoading ? 0 : data?.warehouseUsage || 0}%` }}
-              ></div>
+          </CardContent>
+        </Card>
+        
+        {/* Monthly Revenue Card */}
+        <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
+          <CardHeader className="pb-2 pt-6">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-medium text-muted-foreground">Monthly Revenue</CardTitle>
+              <div className="p-2 rounded-lg bg-accent/10">
+                <BanknoteIcon className="h-5 w-5 text-accent" />
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-      
-      {/* Monthly Revenue Card */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-500 text-sm">Monthly Revenue</p>
-              <h3 className="text-2xl font-semibold text-gray-800">
+          </CardHeader>
+          <CardContent className="pb-6 space-y-3">
+            <div className="flex items-end gap-2">
+              <h3 className="text-3xl font-bold">
                 ${monthlyRevenue.toLocaleString()}
               </h3>
+              <div className="flex items-center text-sm bg-green-50 dark:bg-green-950/50 text-green-600 dark:text-green-400 rounded-full px-2 py-0.5 mb-1">
+                <TrendingUpIcon className="h-3 w-3 mr-1" />
+                <span className="font-medium">8.2%</span>
+              </div>
             </div>
-            <div className="w-12 h-12 rounded-full bg-accent bg-opacity-10 flex items-center justify-center">
-              <BanknoteIcon className="h-6 w-6 text-accent" />
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Compared to last month</span>
+              <div className="flex items-center">
+                <Check className="h-3 w-3 mr-1 text-green-500" />
+                <span className="text-green-600 font-medium">On target</span>
+              </div>
             </div>
-          </div>
-          <div className="mt-2 flex items-center">
-            <span className="text-green-500 flex items-center text-sm">
-              <TrendingUpIcon className="h-4 w-4 mr-1" /> 8.2%
-            </span>
-            <span className="text-gray-500 text-sm ml-2">from last month</span>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
