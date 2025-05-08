@@ -64,17 +64,16 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
 
   const { data, isLoading, isError } = useQuery<ShipmentAnalysis>({
     queryKey: [`/api/shipments/${shipmentId}/analysis`],
-    enabled: !!shipmentId,
-    onSuccess: (data) => {
-      if (isMounted.current && data) {
-        console.log("Shipment analysis data received:", data);
-        setAnalysis(data);
-      }
-    },
-    onError: (error) => {
-      console.error("Error fetching shipment analysis:", error);
-    }
+    enabled: !!shipmentId
   });
+  
+  // Handle data changes with an effect instead of query callbacks
+  useEffect(() => {
+    if (isMounted.current && data) {
+      console.log("Shipment analysis data received:", data);
+      setAnalysis(data);
+    }
+  }, [data]);
 
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {

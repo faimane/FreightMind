@@ -649,7 +649,7 @@ export default function ShipmentDetails() {
                       Our advanced AI analyzes your shipment data to provide insights, recommendations, and optimization opportunities.
                     </p>
                     <div className="bg-white rounded-lg shadow-lg p-4">
-                      <ShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
+                      <AiShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
                     </div>
                   </div>
                 </TabsContent>
