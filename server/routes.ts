@@ -64,6 +64,7 @@ import {
   userLoginSchema
 } from "./schemas/validation";
 import { wsService } from "./services/websocket";
+import recommendationsRouter from "./routes/recommendations";
 
 const PgSession = pgSessionStore(session);
 
@@ -2636,6 +2637,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register shipment item routes for QR/barcode scanning
   setupShipmentItemRoutes(app);
   console.log("[scanner] Shipment item routes registered for QR/barcode scanning");
+  
+  // Register AI recommendation routes
+  app.use("/api/recommendations", recommendationsRouter);
+  logger.info("[recommendations] AI recommendation routes registered with weather integration");
   
   // Apply Sentry error handler at the end
   app.use(sentryErrorHandler);
