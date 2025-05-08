@@ -122,6 +122,62 @@ export function registerVehicleRoutes(app: Express) {
   });
 
   /**
+   * Create a new vehicle (admin only)
+   */
+  app.post('/api/vehicles', isAdmin, async (req: Request, res: Response) => {
+    try {
+      const validatedData = createVehicleSchema.parse(req.body);
+
+      // Check if a vehicle with the same license plate already exists
+      const existingVehicle = await db.query.carrierVehicles.findFirst({
+        where: eq(carrierVehicles.licensePlate, validatedData.licensePlate)
+      });
+
+      if (existingVehicle) {
+        return res.status(400).json({ error: 'A vehicle with this license plate already exists' });
+      }
+
+      // Create the vehicle
+      const [vehicle] = await db.insert(carrierVehicles)
+        .values({
+          type: validatedData.type,
+          model: validatedData.model,
+          licensePlate: validatedData.licensePlate,
+          capacity: validatedData.capacity,
+          maxWeight: validatedData.maxWeight,
+          manufacturingYear: validatedData.manufacturingYear,
+          features: validatedData.features,
+          status: validatedData.status,
+          trackingEnabled: validatedData.trackingEnabled,
+          carrierId: validatedData.carrierId,
+          categoryId: validatedData.categoryId,
+          adminUserId: validatedData.adminUserId,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      // Get the vehicle with relationships
+      const vehicleWithRelations = await db.query.carrierVehicles.findFirst({
+        where: eq(carrierVehicles.id, vehicle.id),
+        with: {
+          carrier: true,
+          category: true,
+          adminUser: true
+        }
+      });
+
+      res.status(201).json(vehicleWithRelations);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error('Error creating vehicle:', error);
+      res.status(500).json({ error: 'Failed to create vehicle' });
+    }
+  });
+
+  /**
    * Get all vehicles with optional filtering
    */
   app.get('/api/vehicles', async (req: Request, res: Response) => {
