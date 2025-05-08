@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       
       while (retries > 0 && !success) {
         try {
-          const response = await fetch("/api/auth/session", {
+          const response = await fetch("/api/user", {
             credentials: "include",
             headers: {
               "Cache-Control": "no-cache",
@@ -149,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       while (retries > 0 && !success) {
         try {
           console.log(`Sending login request... (attempts remaining: ${retries})`);
-          const response = await fetch("/api/auth/login", {
+          const response = await fetch("/api/login", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -271,7 +271,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       while (retries > 0 && !success) {
         try {
           console.log(`Sending logout request... (attempts remaining: ${retries})`);
-          const response = await fetch("/api/auth/logout", {
+          const response = await fetch("/api/logout", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
