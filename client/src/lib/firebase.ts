@@ -35,8 +35,21 @@ export const signInWithGoogle = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error signing in with Google:", error);
+    // Provide more helpful error message for unauthorized domain
+    if (error.code === 'auth/unauthorized-domain') {
+      console.error("Google login error:", error);
+      console.error("Current domain not authorized in Firebase. Add this domain to Firebase Console -> Authentication -> Settings -> Authorized domains");
+      // Get the current domain to help with troubleshooting
+      console.info("Current domain:", window.location.hostname);
+      
+      const enhancedError = new Error(
+        "This domain is not authorized for Google Sign-In. Please contact the administrator to add this domain to Firebase authorized domains list."
+      ) as any;
+      enhancedError.originalError = error;
+      throw enhancedError;
+    }
     throw error;
   }
 };
