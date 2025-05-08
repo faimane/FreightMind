@@ -1,13 +1,26 @@
 import { Helmet } from 'react-helmet';
+import { useState } from 'react';
 import ScannerComponent from '@/components/ocr/ScannerComponent';
 import QrCodeScanner from '@/components/ocr/QrCodeScanner';
 import AppLayout from '@/components/layout/AppLayout';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { InfoIcon, CheckCircle2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QrCode, Camera, FileText } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 
 export default function DocumentScanner() {
+  const [scannedCodes, setScannedCodes] = useState<
+    Array<{ code: string; type: string; timestamp: Date }>
+  >([]);
+
+  const handleCodeDetected = (code: string, type: string) => {
+    setScannedCodes((prev) => [
+      { code, type, timestamp: new Date() },
+      ...prev.slice(0, 9), // Keep only the 10 most recent codes
+    ]);
+  };
+
   return (
     <AppLayout>
       <Helmet>
@@ -43,7 +56,40 @@ export default function DocumentScanner() {
           </TabsList>
           
           <TabsContent value="qrcode">
-            <QrCodeScanner />
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="md:col-span-2">
+                <QrCodeScanner onCodeDetected={handleCodeDetected} />
+              </div>
+              <div>
+                <Card className="p-4">
+                  <h3 className="font-semibold mb-3">Scan History</h3>
+                  
+                  {scannedCodes.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic">
+                      No codes have been scanned yet. 
+                      Scan a QR code or barcode to see the history here.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {scannedCodes.map((item, i) => (
+                        <div key={i} className="border rounded-md p-2 text-sm">
+                          <div className="flex items-center text-green-600 mb-1">
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                            <span className="font-medium">{item.type}</span>
+                          </div>
+                          <p className="font-mono text-xs truncate" title={item.code}>
+                            {item.code}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {item.timestamp.toLocaleTimeString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              </div>
+            </div>
           </TabsContent>
           
           <TabsContent value="ocr">
