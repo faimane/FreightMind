@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Plus, FileText, PenSquare } from "lucide-react";
+import { Loader2, Plus, FileText, PenSquare, Truck, CheckCircle2, AlertCircle, Check, AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -345,12 +345,19 @@ export default function VehicleManagement() {
         </TabsContent>
 
         <TabsContent value="assignments" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+          <Card className="relative overflow-hidden border-gray-200 dark:border-gray-700 shadow-md">
+            <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-white/50 dark:from-gray-900/50 dark:to-gray-800/50"></div>
+            <CardHeader className="flex flex-row items-center justify-between relative">
               <div>
-                <CardTitle>Vehicle Assignments</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-primary" />
+                  <span>Vehicle Assignments</span>
+                  <Badge variant="outline" className="ml-2 text-xs py-0 h-5 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
+                    Secure Tracking
+                  </Badge>
+                </CardTitle>
                 <CardDescription>
-                  View and manage shipment assignments to vehicles
+                  View and manage shipment assignments to vehicles with enhanced security
                 </CardDescription>
               </div>
               <Dialog>
