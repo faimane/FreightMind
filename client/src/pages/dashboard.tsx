@@ -8,6 +8,7 @@ import { Package, TrendingUp, Shield, Zap, Users, UserCog, Truck } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useEffect } from "react";
 
 export default function Dashboard() {
   const { isError } = useQuery({ 
@@ -17,13 +18,16 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  if (isError) {
-    toast({
-      title: "Error loading dashboard",
-      description: "Failed to load dashboard data. Please try again later.",
-      variant: "destructive",
-    });
-  }
+  // Use useEffect for side effects like showing toast messages
+  useEffect(() => {
+    if (isError) {
+      toast({
+        title: "Error loading dashboard",
+        description: "Failed to load dashboard data. Please try again later.",
+        variant: "destructive",
+      });
+    }
+  }, [isError, toast]);
 
   return (
     <div className="space-y-8">

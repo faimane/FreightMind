@@ -19,7 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Link } from "wouter";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 
@@ -60,13 +60,16 @@ export default function ShipmentTracker() {
     totalPages: data?.totalPages || 0
   };
 
-  if (isError) {
-    toast({
-      title: "Error",
-      description: "Failed to load shipment data",
-      variant: "destructive",
-    });
-  }
+  // Use useEffect for side effects like showing toast messages
+  useEffect(() => {
+    if (isError) {
+      toast({
+        title: "Error",
+        description: "Failed to load shipment data",
+        variant: "destructive",
+      });
+    }
+  }, [isError, toast]);
 
   // Get status details
   const getStatusDetails = (status: string): { 
