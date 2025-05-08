@@ -41,6 +41,7 @@ export function setupAuthRoutes(app: Express) {
       const { uid, email, name } = decodedToken;
       
       // Check if user exists with this Firebase UID
+      // Note: We need to include deleted users in this query to properly check deletion status
       const existingUser = await db.query.users.findFirst({
         where: eq(users.firebaseUid, uid)
       });
@@ -48,7 +49,17 @@ export function setupAuthRoutes(app: Express) {
       let user;
       
       if (existingUser) {
-        // User exists, log them in
+        // User exists, check if they're deleted
+        if (existingUser.isDeleted) {
+          logger.warn("Attempted login with deleted account", { 
+            userId: existingUser.id, 
+            email: existingUser.email,
+            firebaseUid: uid
+          });
+          return res.status(403).json({ message: "This account has been deactivated. Please contact support." });
+        }
+        
+        // User exists and is not deleted, log them in
         user = existingUser;
         logger.info("Firebase user logged in", { 
           userId: user.id, 
