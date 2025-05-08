@@ -528,6 +528,63 @@ export function registerVehicleRoutes(app: Express) {
   });
 
   /**
+   * Get all shipment-vehicle assignments
+   */
+  app.get('/api/shipment-vehicle-assignments', async (req: Request, res: Response) => {
+    try {
+      const { status, vehicleId, shipmentId } = req.query;
+      
+      let conditions = {};
+      
+      // Build the where conditions
+      const whereConditions = [];
+      
+      if (status) {
+        whereConditions.push(eq(shipmentVehicleAssignments.status, status as string));
+      }
+      
+      if (vehicleId) {
+        whereConditions.push(eq(shipmentVehicleAssignments.vehicleId, parseInt(vehicleId as string)));
+      }
+      
+      if (shipmentId) {
+        whereConditions.push(eq(shipmentVehicleAssignments.shipmentId, parseInt(shipmentId as string)));
+      }
+      
+      // Combine conditions with AND if there are any
+      const finalWhere = whereConditions.length > 0 
+        ? whereConditions.length === 1 
+          ? whereConditions[0] 
+          : and(...whereConditions)
+        : undefined;
+      
+      const assignments = await db.query.shipmentVehicleAssignments.findMany({
+        where: finalWhere,
+        with: {
+          vehicle: {
+            with: {
+              carrier: true,
+              category: true
+            }
+          },
+          shipment: true,
+          assignedByUser: true
+        },
+        orderBy: [
+          desc(shipmentVehicleAssignments.status),
+          desc(shipmentVehicleAssignments.priority),
+          desc(shipmentVehicleAssignments.assignedAt)
+        ]
+      });
+      
+      res.json(assignments);
+    } catch (error) {
+      console.error('Error getting vehicle assignments:', error);
+      res.status(500).json({ error: 'Failed to get vehicle assignments' });
+    }
+  });
+
+  /**
    * Get all shipment-vehicle assignments for a shipment
    */
   app.get('/api/shipments/:id/vehicle-assignments', async (req: Request, res: Response) => {

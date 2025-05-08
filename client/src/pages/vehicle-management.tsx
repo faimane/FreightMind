@@ -320,38 +320,44 @@ export default function VehicleManagement() {
 
         <TabsContent value="assignments" className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Vehicle Assignments</CardTitle>
-              <CardDescription>
-                View and manage shipment assignments to vehicles
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Vehicle Assignments</CardTitle>
+                <CardDescription>
+                  View and manage shipment assignments to vehicles
+                </CardDescription>
+              </div>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    New Assignment
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Assign Shipment to Vehicle</DialogTitle>
+                    <DialogDescription>
+                      Select a shipment and a vehicle to create a new assignment
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Separator />
+                  <div className="py-4">
+                    <VehicleAssignmentForm onSuccess={() => {
+                      toast({
+                        title: "Assignment created",
+                        description: "Shipment has been successfully assigned to a vehicle",
+                      });
+                    }} />
+                  </div>
+                </DialogContent>
+              </Dialog>
             </CardHeader>
             <CardContent>
-              <div className="flex justify-end mb-4">
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Plus className="h-4 w-4 mr-2" />
-                      New Assignment
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[600px]">
-                    <DialogHeader>
-                      <DialogTitle>Assign Shipment to Vehicle</DialogTitle>
-                      <DialogDescription>
-                        Select a shipment and a vehicle to create a new assignment
-                      </DialogDescription>
-                    </DialogHeader>
-                    <Separator />
-                    <div className="py-4">
-                      <VehicleAssignmentForm />
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
+              <AllVehicleAssignments />
               
               {selectedVehicle && (
-                <div className="mb-6">
+                <div className="mt-8 pt-6 border-t border-gray-200">
                   <h3 className="text-lg font-medium mb-4">
                     Assignments for {selectedVehicle.type} {selectedVehicle.model} ({selectedVehicle.licensePlate})
                   </h3>
