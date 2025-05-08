@@ -75,11 +75,38 @@ const userFormSchema = z.object({
 type UserFormValues = z.infer<typeof userFormSchema>;
 
 // Demo function to handle user creation
-const createUser = (data: UserFormValues) => {
+const createUser = async (data: UserFormValues) => {
   // In a real application, this would make an API call to create the user
   console.log("Creating user:", data);
-  // For demo purposes, just show an alert
-  alert(`User ${data.username} created successfully!`);
+  
+  // Send welcome email using the Mailgun API
+  try {
+    const response = await fetch('/api/demo/send-welcome-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: data.email,
+        username: data.username,
+        fullName: data.fullName,
+        role: data.role
+      }),
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      alert(`User ${data.username} created successfully! Welcome email sent to ${data.email}`);
+    } else {
+      const error = await response.text();
+      console.error("Error sending welcome email:", error);
+      alert(`User ${data.username} created, but there was an error sending the welcome email.`);
+    }
+  } catch (error) {
+    console.error("Error creating user:", error);
+    alert(`User ${data.username} created, but there was an error sending the welcome email.`);
+  }
+  
   return { ...data, id: Date.now(), isDeleted: false };
 };
 
@@ -145,11 +172,23 @@ export default function UsersPreviewPage() {
   });
   
   // Handle form submission
-  const onSubmit = (data: UserFormValues) => {
-    const newUser = createUser(data);
-    setUsers([...users, newUser]);
-    setOpen(false);
-    form.reset();
+  const onSubmit = async (data: UserFormValues) => {
+    try {
+      const newUser = await createUser(data);
+      // Add the new user to the users array
+      setUsers(prev => [...prev, {
+        id: Date.now(),
+        username: data.username,
+        fullName: data.fullName,
+        email: data.email,
+        role: data.role,
+        isDeleted: false
+      }]);
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      console.error("Error in form submission:", error);
+    }
   };
   
   // Filter users based on search term
