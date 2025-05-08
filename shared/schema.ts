@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid, index, json } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -340,12 +340,137 @@ export const insertShipmentLocationUpdateSchema = createInsertSchema(shipmentLoc
 export type InsertShipmentLocationUpdate = z.infer<typeof insertShipmentLocationUpdateSchema>;
 export type ShipmentLocationUpdate = typeof shipmentLocationUpdates.$inferSelect;
 
+// Carriers
+export const carriers = pgTable("carriers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  contactPhone: text("contact_phone"),
+  companySize: text("company_size"), // small, medium, large
+  fleetSize: integer("fleet_size"),
+  basedLocationId: integer("based_location_id").references(() => locations.id),
+  serviceAreas: text("service_areas"), // Stored as JSON string of location IDs or region names
+  serviceTypes: text("service_types"), // Stored as JSON string: ["ltl", "ftl", "express", "international"]
+  specialities: text("specialities"), // Stored as JSON string: ["refrigerated", "hazardous", "oversized"]
+  availabilityStatus: text("availability_status").notNull().default("available"), // available, limited, unavailable
+  ratingAverage: real("rating_average").default(0),
+  ratingCount: integer("rating_count").default(0),
+  userId: integer("user_id").references(() => users.id), // If carrier has a user account
+  isVerified: boolean("is_verified").default(false).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  metadata: json("metadata"), // Additional carrier data in JSON format
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => ({
+  nameIdx: index("idx_carriers_name").on(table.name),
+  availabilityStatusIdx: index("idx_carriers_availability_status").on(table.availabilityStatus),
+  serviceTypesIdx: index("idx_carriers_service_types").on(table.serviceTypes),
+  basedLocationIdIdx: index("idx_carriers_based_location_id").on(table.basedLocationId),
+  userIdIdx: index("idx_carriers_user_id").on(table.userId),
+}));
+
+export const insertCarrierSchema = createInsertSchema(carriers, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  contactEmail: (schema) => schema.email("Must provide a valid email"),
+  availabilityStatus: (schema) => schema.default("available"),
+});
+
+export type InsertCarrier = z.infer<typeof insertCarrierSchema>;
+export type Carrier = typeof carriers.$inferSelect;
+
+// Carrier Vehicles
+export const carrierVehicles = pgTable("carrier_vehicles", {
+  id: serial("id").primaryKey(),
+  carrierId: integer("carrier_id").references(() => carriers.id).notNull(),
+  type: text("type").notNull(), // truck, van, container, trailer, etc.
+  model: text("model"),
+  capacity: real("capacity"), // in cubic meters
+  maxWeight: real("max_weight"), // in kg
+  licensePlate: text("license_plate"),
+  manufacturingYear: integer("manufacturing_year"),
+  features: text("features"), // Stored as JSON string: ["gps", "refrigeration", "liftgate"]
+  status: text("status").notNull().default("active"), // active, maintenance, inactive
+  currentLocationId: integer("current_location_id").references(() => locations.id),
+  lastLocationUpdateTime: timestamp("last_location_update_time"),
+  metadata: json("metadata"), // Additional vehicle data in JSON format
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => ({
+  carrierIdIdx: index("idx_carrier_vehicles_carrier_id").on(table.carrierId),
+  statusIdx: index("idx_carrier_vehicles_status").on(table.status),
+  typeIdx: index("idx_carrier_vehicles_type").on(table.type),
+  currentLocationIdIdx: index("idx_carrier_vehicles_current_location_id").on(table.currentLocationId),
+}));
+
+export const insertCarrierVehicleSchema = createInsertSchema(carrierVehicles, {
+  type: (schema) => schema.min(2, "Type must be at least 2 characters"),
+});
+
+export type InsertCarrierVehicle = z.infer<typeof insertCarrierVehicleSchema>;
+export type CarrierVehicle = typeof carrierVehicles.$inferSelect;
+
+// Freight Matching
+export const freightMatches = pgTable("freight_matches", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  carrierId: integer("carrier_id").references(() => carriers.id).notNull(),
+  status: text("status").notNull().default("pending"), // pending, accepted, rejected, completed
+  matchScore: real("match_score"), // Algorithm-generated score (0-100)
+  matchReason: text("match_reason"), // Explanation of why this match was made
+  proposeAt: timestamp("propose_at").defaultNow().notNull(), // When the match was proposed
+  respondedAt: timestamp("responded_at"), // When the carrier responded
+  completedAt: timestamp("completed_at"), // When the match was completed
+  price: decimal("price", { precision: 10, scale: 2 }), // Agreed price
+  currency: text("currency").default("USD"),
+  notes: text("notes"),
+  metadata: json("metadata"), // Additional matching data
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => ({
+  shipmentIdIdx: index("idx_freight_matches_shipment_id").on(table.shipmentId),
+  carrierIdIdx: index("idx_freight_matches_carrier_id").on(table.carrierId),
+  statusIdx: index("idx_freight_matches_status").on(table.status),
+  matchScoreIdx: index("idx_freight_matches_match_score").on(table.matchScore),
+}));
+
+export const insertFreightMatchSchema = createInsertSchema(freightMatches, {
+  status: (schema) => schema.default("pending"),
+});
+
+export type InsertFreightMatch = z.infer<typeof insertFreightMatchSchema>;
+export type FreightMatch = typeof freightMatches.$inferSelect;
+
+// Carrier Reviews
+export const carrierReviews = pgTable("carrier_reviews", {
+  id: serial("id").primaryKey(),
+  carrierId: integer("carrier_id").references(() => carriers.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  rating: integer("rating").notNull(), // 1-5 stars
+  review: text("review"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => ({
+  carrierIdIdx: index("idx_carrier_reviews_carrier_id").on(table.carrierId),
+  userIdIdx: index("idx_carrier_reviews_user_id").on(table.userId),
+  shipmentIdIdx: index("idx_carrier_reviews_shipment_id").on(table.shipmentId),
+}));
+
+export const insertCarrierReviewSchema = createInsertSchema(carrierReviews, {
+  rating: (schema) => schema.min(1, "Rating must be at least 1").max(5, "Rating cannot exceed 5"),
+});
+
+export type InsertCarrierReview = z.infer<typeof insertCarrierReviewSchema>;
+export type CarrierReview = typeof carrierReviews.$inferSelect;
+
 // Define all relations after all tables are defined to avoid circular dependencies
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
   devices: many(userDevices),
   tokens: many(tokens),
   locationUpdates: many(shipmentLocationUpdates),
+  carrierProfiles: many(carriers),
+  carrierReviews: many(carrierReviews),
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
@@ -392,6 +517,8 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
   locationUpdates: many(shipmentLocationUpdates),
+  freightMatches: many(freightMatches),
+  carrierReviews: many(carrierReviews),
 }));
 
 export const shipmentItemsRelations = relations(shipmentItems, ({ one }) => ({
@@ -443,6 +570,8 @@ export const locationsRelations = relations(locations, ({ many }) => ({
   originShipments: many(shipments, { relationName: "originLocation" }),
   destinationShipments: many(shipments, { relationName: "destinationLocation" }),
   statusUpdates: many(shipmentStatusUpdates, { relationName: "location" }),
+  basedCarriers: many(carriers, { relationName: "basedLocation" }),
+  currentVehicles: many(carrierVehicles, { relationName: "currentLocation" }),
 }));
 
 export const mapRoutesRelations = relations(mapRoutes, ({ one, many }) => ({
@@ -467,5 +596,60 @@ export const shipmentLocationUpdatesRelations = relations(shipmentLocationUpdate
   user: one(users, {
     fields: [shipmentLocationUpdates.userId],
     references: [users.id],
+  }),
+}));
+
+// Carrier relations
+export const carriersRelations = relations(carriers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [carriers.userId],
+    references: [users.id],
+  }),
+  basedLocation: one(locations, {
+    fields: [carriers.basedLocationId],
+    references: [locations.id],
+  }),
+  vehicles: many(carrierVehicles),
+  freightMatches: many(freightMatches),
+  reviews: many(carrierReviews),
+}));
+
+// Carrier Vehicle relations
+export const carrierVehiclesRelations = relations(carrierVehicles, ({ one }) => ({
+  carrier: one(carriers, {
+    fields: [carrierVehicles.carrierId],
+    references: [carriers.id],
+  }),
+  currentLocation: one(locations, {
+    fields: [carrierVehicles.currentLocationId],
+    references: [locations.id],
+  }),
+}));
+
+// Freight Match relations
+export const freightMatchesRelations = relations(freightMatches, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [freightMatches.shipmentId],
+    references: [shipments.id],
+  }),
+  carrier: one(carriers, {
+    fields: [freightMatches.carrierId],
+    references: [carriers.id],
+  }),
+}));
+
+// Carrier Review relations
+export const carrierReviewsRelations = relations(carrierReviews, ({ one }) => ({
+  carrier: one(carriers, {
+    fields: [carrierReviews.carrierId],
+    references: [carriers.id],
+  }),
+  user: one(users, {
+    fields: [carrierReviews.userId],
+    references: [users.id],
+  }),
+  shipment: one(shipments, {
+    fields: [carrierReviews.shipmentId],
+    references: [shipments.id],
   }),
 }));
