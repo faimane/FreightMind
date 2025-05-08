@@ -330,8 +330,8 @@ export default function AuthPage() {
               <CardContent className="space-y-6 pt-4">
                 <div className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-xl p-2 mb-2 shadow-sm border border-gray-200/30 dark:border-gray-700/30">
                   <ShieldCheck className="h-4 w-4 text-primary" />
-                  <span className="text-sm text-primary font-medium">Enhanced Secure Authentication</span>
-                  <Badge className="bg-white/50 text-xs text-primary ml-1">New</Badge>
+                  <span className="text-sm text-primary font-medium">{t('auth.secure_login')}</span>
+                  <Badge className="bg-white/50 text-xs text-primary ml-1">{t('common.new')}</Badge>
                 </div>
                 
                 <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
