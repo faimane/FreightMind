@@ -548,10 +548,10 @@ export default function AuthPage() {
                       <div className="p-1 bg-green-100 dark:bg-green-900/30 rounded-md">
                         <ShieldCheck className="h-3 w-3 text-green-600 dark:text-green-400" />
                       </div>
-                      <p className="font-medium">Firebase Domain: <span className="text-green-600 dark:text-green-400">{window.location.hostname}</span></p>
+                      <p className="font-medium">{t('auth.firebase_domain')}: <span className="text-green-600 dark:text-green-400">{window.location.hostname}</span></p>
                     </div>
                     <p className="text-muted-foreground text-[10px] leading-relaxed">
-                      Google Sign-In requires this domain in Firebase authorized domains list for proper authentication.
+                      {t('auth.firebase_domain_info')}
                     </p>
                   </div>
                 </div>

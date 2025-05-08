@@ -98,7 +98,9 @@ const translations: Translations = {
       create_secure_account: 'Create Secure Account',
       registration_disabled: 'Registration is disabled in this demo version',
       demo_credentials: 'Demo',
-      verified_secure: 'VERIFIED SECURE'
+      verified_secure: 'VERIFIED SECURE',
+      firebase_domain: 'Firebase Domain',
+      firebase_domain_info: 'Google Sign-In requires this domain in Firebase authorized domains list for proper authentication.'
     },
     navigation: {
       home: 'Home',
@@ -188,7 +190,9 @@ const translations: Translations = {
       create_secure_account: 'Créer un Compte Sécurisé',
       registration_disabled: 'L\'inscription est désactivée dans cette version de démonstration',
       demo_credentials: 'Démo',
-      verified_secure: 'SÉCURITÉ VÉRIFIÉE'
+      verified_secure: 'SÉCURITÉ VÉRIFIÉE',
+      firebase_domain: 'Domaine Firebase',
+      firebase_domain_info: 'La connexion Google nécessite ce domaine dans la liste des domaines autorisés Firebase pour une authentification correcte.'
     },
     navigation: {
       home: 'Accueil',
@@ -257,7 +261,9 @@ const translations: Translations = {
       create_secure_account: 'Crear Cuenta Segura',
       registration_disabled: 'El registro está desactivado en esta versión de demostración',
       demo_credentials: 'Demo',
-      verified_secure: 'SEGURIDAD VERIFICADA'
+      verified_secure: 'SEGURIDAD VERIFICADA',
+      firebase_domain: 'Dominio de Firebase',
+      firebase_domain_info: 'El inicio de sesión con Google requiere este dominio en la lista de dominios autorizados de Firebase para una autenticación correcta.'
     },
     navigation: {
       home: 'Inicio',
@@ -265,6 +271,89 @@ const translations: Translations = {
       shipments: 'Envíos',
       analytics: 'Análisis',
       inventory: 'Inventario'
+    }
+  },
+
+  // Dutch translations
+  nl: {
+    common: {
+      app_name: 'LogiTrack',
+      language: 'Taal',
+      welcome: 'Welkom',
+      loading: 'Laden...',
+      error: 'Fout',
+      success: 'Succes',
+      cancel: 'Annuleren',
+      save: 'Opslaan',
+      edit: 'Bewerken',
+      delete: 'Verwijderen',
+      search: 'Zoeken',
+      filter: 'Filteren',
+      sort: 'Sorteren',
+      createNew: 'Nieuw Maken',
+      view: 'Bekijken',
+      actions: 'Acties',
+      status: 'Status',
+      no_data: 'Geen gegevens beschikbaar',
+      noResults: 'Geen resultaten gevonden',
+      back: 'Terug',
+      next: 'Volgende',
+      submit: 'Verzenden',
+      required: 'Verplicht',
+      optional: 'Optioneel',
+      dateFormat: 'DD-MM-YYYY',
+      yes: 'Ja',
+      no: 'Nee',
+      new: 'Nieuw'
+    },
+    auth: {
+      login: 'Inloggen',
+      register: 'Registreren',
+      logout: 'Uitloggen',
+      sign_up: 'Aanmelden',
+      forgotten_password: 'Wachtwoord vergeten?',
+      reset_password: 'Wachtwoord resetten',
+      change_password: 'Wachtwoord wijzigen',
+      sign_in_with: 'Inloggen met {{provider}}',
+      create_account: 'Account aanmaken',
+      already_have_account: 'Heeft u al een account?',
+      dont_have_account: 'Heeft u nog geen account?',
+      username: 'Gebruikersnaam',
+      email: 'E-mail',
+      password: 'Wachtwoord',
+      welcome_to_app: 'Welkom bij {{app}}',
+      credentials_prompt: 'Voer uw gegevens in om toegang te krijgen tot uw dashboard',
+      secure_login: 'Veilig Inloggen',
+      sign_in_securely: 'Log Veilig In',
+      authenticating: 'Authenticeren...',
+      or_continue_with: 'Of ga verder met',
+      create_secure_account: 'Beveiligd Account Aanmaken',
+      registration_disabled: 'Registratie is uitgeschakeld in deze demo-versie',
+      demo_credentials: 'Demo',
+      verified_secure: 'GEVERIFIEERD VEILIG',
+      firebase_domain: 'Firebase Domein',
+      firebase_domain_info: 'Google-inloggen vereist dit domein in de lijst met geautoriseerde Firebase-domeinen voor correcte authenticatie.'
+    },
+    navigation: {
+      home: 'Home',
+      dashboard: 'Dashboard',
+      shipments: 'Zendingen',
+      analytics: 'Analyse',
+      inventory: 'Inventaris',
+      warehouse: 'Magazijn',
+      settings: 'Instellingen',
+      users: 'Gebruikers',
+      help: 'Help',
+      profile: 'Profiel',
+      logout: 'Uitloggen',
+      search: 'Zoeken...',
+      more: 'Meer',
+      freight_matching: 'Vrachtmatching',
+      vehicle_management: 'Voertuigbeheer',
+      document_scanner: 'Documentscanner',
+      shipping_recommendations: 'Verzendaanbevelingen',
+      route_planner: 'Routeplanner',
+      demo: 'Demo'
     }
   }
 };
