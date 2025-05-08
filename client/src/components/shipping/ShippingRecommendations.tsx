@@ -37,7 +37,9 @@ const recommendationFormSchema = z.object({
   shipmentType: z.string().min(1, 'Please select a shipment type'),
   shipmentDate: z.date({
     required_error: "Please select a shipment date",
-  })
+  }),
+  routePreference: z.enum(["any", "highway", "normal", "scenic"]).default("any"),
+  excludedShipmentTypes: z.array(z.string()).default([]),
 });
 
 type RecommendationFormValues = z.infer<typeof recommendationFormSchema>;
@@ -162,7 +164,9 @@ export default function ShippingRecommendations() {
       weight: 10,
       dimensions: '',
       shipmentType: 'standard',
-      shipmentDate: new Date()
+      shipmentDate: new Date(),
+      routePreference: 'any',
+      excludedShipmentTypes: []
     }
   });
 
@@ -361,7 +365,66 @@ export default function ShippingRecommendations() {
                     />
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <FormField
+                      control={form.control}
+                      name="routePreference"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Route Preference</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select route preference" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="any">Any Route Type</SelectItem>
+                              <SelectItem value="highway">Highway (Faster)</SelectItem>
+                              <SelectItem value="normal">Normal Roads</SelectItem>
+                              <SelectItem value="scenic">Scenic Route</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="excludedShipmentTypes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Excluded Shipment Types</FormLabel>
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {shipmentTypes.map((type) => (
+                              <Badge 
+                                key={type.value}
+                                variant={field.value.includes(type.value) ? "destructive" : "outline"}
+                                className="cursor-pointer"
+                                onClick={() => {
+                                  const newValue = field.value.includes(type.value)
+                                    ? field.value.filter(t => t !== type.value)
+                                    : [...field.value, type.value];
+                                  field.onChange(newValue);
+                                }}
+                              >
+                                {type.label}
+                                {field.value.includes(type.value) && " ✕"}
+                              </Badge>
+                            ))}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">Click to toggle exclusion of shipment types</p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="flex justify-end mt-4">
                     <Button 
                       type="submit" 
                       disabled={recommendationMutation.isPending}
@@ -727,10 +790,14 @@ export default function ShippingRecommendations() {
                       <p className="text-base text-gray-600 mb-1">From: <span className="font-medium text-lg text-gray-800">{form.getValues().origin}</span></p>
                       <p className="text-base text-gray-600">To: <span className="font-medium text-lg text-gray-800">{form.getValues().destination}</span></p>
                       <p className="text-base text-gray-600 mt-1">Ship Date: <span className="font-medium text-lg text-gray-800">{format(form.getValues().shipmentDate, 'MMM dd, yyyy')}</span></p>
+                      <p className="text-base text-gray-600 mt-1">Route Preference: <span className="font-medium text-lg text-gray-800 capitalize">{form.getValues().routePreference}</span></p>
                     </div>
                     <div>
                       <p className="text-base text-gray-600 mb-1">Service: <span className="font-medium text-lg text-gray-800">{result.recommendedShipmentType}</span></p>
                       <p className="text-base text-gray-600">Weight: <span className="font-medium text-lg text-gray-800">{form.getValues().weight} kg</span></p>
+                      {form.getValues().excludedShipmentTypes.length > 0 && (
+                        <p className="text-base text-gray-600 mt-1">Excluded Types: <span className="font-medium text-lg text-gray-800">{form.getValues().excludedShipmentTypes.join(', ')}</span></p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -835,10 +902,14 @@ export default function ShippingRecommendations() {
                       <p className="text-base text-gray-600 mb-1">Origin: <span className="font-medium text-lg text-gray-800">{form.getValues().origin}</span></p>
                       <p className="text-base text-gray-600">Destination: <span className="font-medium text-lg text-gray-800">{form.getValues().destination}</span></p>
                       <p className="text-base text-gray-600 mt-1">Ship Date: <span className="font-medium text-lg text-gray-800">{format(form.getValues().shipmentDate, 'MMM dd, yyyy')}</span></p>
+                      <p className="text-base text-gray-600 mt-1">Route Preference: <span className="font-medium text-lg text-gray-800 capitalize">{form.getValues().routePreference}</span></p>
                     </div>
                     <div>
                       <p className="text-base text-gray-600 mb-1">Est. Delivery: <span className="font-medium text-lg text-gray-800">{result.estimatedDeliveryDays.min}-{result.estimatedDeliveryDays.max} days</span></p>
                       <p className="text-base text-gray-600">Service: <span className="font-medium text-lg text-gray-800">{result.recommendedShipmentType}</span></p>
+                      {form.getValues().excludedShipmentTypes.length > 0 && (
+                        <p className="text-base text-gray-600 mt-1">Excluded Types: <span className="font-medium text-lg text-gray-800">{form.getValues().excludedShipmentTypes.join(', ')}</span></p>
+                      )}
                     </div>
                   </div>
                 </div>
