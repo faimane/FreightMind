@@ -16,6 +16,7 @@ const shippingRecommendationSchema = z.object({
   shipmentDate: z.date().optional(),
   routePreference: z.enum(['any', 'highway', 'normal', 'scenic']).default('any'),
   excludedShipmentTypes: z.array(z.string()).optional(),
+  language: z.string().optional(),
   prevShipments: z.array(
     z.object({
       origin: z.string(),
@@ -81,6 +82,7 @@ recommendationsRouter.post('/shipping', async (req, res) => {
       shipmentDate: data.shipmentDate,
       routePreference: data.routePreference,
       excludedShipmentTypes: data.excludedShipmentTypes,
+      language: data.language || 'en',
       prevShipments: data.prevShipments,
       weatherData: (data as any).weatherData
     };
@@ -128,6 +130,7 @@ const shipmentAnalysisSchema = z.object({
   createdAt: z.string(),
   estimatedDelivery: z.string().optional().nullable(),
   actualDelivery: z.string().optional().nullable(),
+  language: z.string().optional(),
   items: z.array(
     z.object({
       name: z.string(),
@@ -150,7 +153,7 @@ recommendationsRouter.post('/analyze', async (req, res) => {
     });
     
     // Get shipment analysis from AI
-    const analysis = await getShipmentAnalysis(data.shipmentId, data);
+    const analysis = await getShipmentAnalysis(data.shipmentId, data, data.language || 'en');
     
     logger.info('Generated shipment analysis', {
       shipmentId: data.shipmentId,
