@@ -23,7 +23,7 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { EnhancedShipmentMap } from '@/components/ui/enhanced-shipment-map';
+import SingleShipmentMap from '@/components/ui/single-shipment-map';
 import { apiRequest } from '@/lib/queryClient';
 
 export default function FreightMatchingPage() {
@@ -292,11 +292,12 @@ export default function FreightMatchingPage() {
           </CardHeader>
           <CardContent>
             <div className="h-[200px] rounded-md overflow-hidden">
-              {shipment.originLocation && shipment.destinationLocation && (
-                <EnhancedShipmentMap 
-                  shipment={shipment}
+              {shipment.origin && shipment.destination && (
+                <SingleShipmentMap 
+                  origin={shipment.origin}
+                  destination={shipment.destination}
+                  shipmentStatus={shipment.status}
                   height="200px"
-                  interactive={true}
                 />
               )}
             </div>
