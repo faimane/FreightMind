@@ -19,12 +19,12 @@ export const globalRateLimiter = rateLimit({
 
 /**
  * Rate limiter for authentication endpoints
- * Limits each IP to 20 requests per 15 minutes to prevent brute force attacks
- * Increased from 10 to better accommodate Firebase authentication flow
+ * Limits each IP to 50 requests per 15 minutes to prevent brute force attacks
+ * Increased from 20 to better accommodate Firebase authentication flow
  */
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Limit each IP to 20 requests per windowMs
+  max: 50, // Limit each IP to 50 requests per windowMs
   standardHeaders: true,
   legacyHeaders: false,
   message: 'Too many login attempts from this IP, please try again after 15 minutes',
@@ -36,16 +36,32 @@ export const authRateLimiter = rateLimit({
 
 /**
  * Rate limiter for API endpoints that consume external services
- * Limits each IP to 100 requests per 15 minutes
+ * Limits each IP to 200 requests per 15 minutes
  */
 export const apiServiceRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: 200, // Limit each IP to 200 requests per windowMs
   standardHeaders: true,
   legacyHeaders: false,
   message: 'Too many API service requests from this IP, please try again after 15 minutes',
   handler: (req, res, next, options) => {
     log(`API service rate limit exceeded for IP: ${req.ip}`, 'rate-limiter');
+    res.status(options.statusCode).send(options.message);
+  }
+});
+
+/**
+ * Special rate limiter for Firebase authentication
+ * Much higher limit to handle the Firebase authentication flow
+ */
+export const firebaseAuthRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 500, // Very high limit to accommodate Firebase auth flow
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Too many Firebase authentication requests from this IP, please try again after 15 minutes',
+  handler: (req, res, next, options) => {
+    log(`Firebase auth rate limit exceeded for IP: ${req.ip}`, 'rate-limiter');
     res.status(options.statusCode).send(options.message);
   }
 });
