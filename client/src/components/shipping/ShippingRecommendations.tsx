@@ -191,11 +191,19 @@ export default function ShippingRecommendations() {
   // Setup mutation for recommendation submission
   const recommendationMutation = useMutation({
     mutationFn: async (data: RecommendationFormValues) => {
+      console.log('Submitting recommendation request with language:', data.language);
       const response = await apiRequest('POST', '/api/recommendations/shipping', data);
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+      }
       return await response.json();
     },
     onSuccess: (data: ShippingRecommendation) => {
+      console.log('Received recommendation with language:', currentLanguage);
       setResult(data);
+    },
+    onError: (error) => {
+      console.error('Error fetching recommendations:', error);
     }
   });
 
