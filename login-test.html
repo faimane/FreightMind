@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login Debug Tool</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #1a73e8;
+    }
+    
+    .login-form {
+      background: #f9f9f9;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    
+    button {
+      background-color: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.3s;
+    }
+    
+    button:hover {
+      background-color: #0d62cf;
+    }
+    
+    .status {
+      margin-top: 20px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    
+    .status.error {
+      background-color: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+    }
+    
+    .status.success {
+      background-color: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #a5d6a7;
+    }
+    
+    .preset-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    
+    .preset-buttons button {
+      flex: 1;
+      margin: 0 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Login Debug Tool</h1>
+  
+  <div class="login-form">
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="Enter username">
+    </div>
+    
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Enter password">
+    </div>
+    
+    <button id="loginButton">Login</button>
+    
+    <div class="preset-buttons">
+      <button id="adminButton">Use Admin</button>
+      <button id="staffButton">Use Staff</button>
+      <button id="userButton">Use Regular User</button>
+    </div>
+    
+    <div id="status" class="status" style="display: none;"></div>
+  </div>
+  
+  <script>
+    // Initialize form elements
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const loginButton = document.getElementById('loginButton');
+    const adminButton = document.getElementById('adminButton');
+    const staffButton = document.getElementById('staffButton');
+    const userButton = document.getElementById('userButton');
+    const statusElement = document.getElementById('status');
+    
+    // Set preset credentials
+    adminButton.addEventListener('click', () => {
+      usernameInput.value = 'admin';
+      passwordInput.value = 'admin123';
+    });
+    
+    staffButton.addEventListener('click', () => {
+      usernameInput.value = 'sarah';
+      passwordInput.value = 'password123';
+    });
+    
+    userButton.addEventListener('click', () => {
+      usernameInput.value = 'michael';
+      passwordInput.value = 'password123';
+    });
+    
+    // Login function
+    async function performLogin(username, password) {
+      try {
+        showStatus('Logging in...', 'pending');
+        
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            username,
+            password
+          }),
+          credentials: "include"
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Login failed: ${response.status}`);
+        }
+        
+        const userData = await response.json();
+        console.log("Login successful:", userData);
+        
+        // Check authentication status
+        const checkResponse = await fetch("/api/user", {
+          credentials: "include"
+        });
+        
+        if (!checkResponse.ok) {
+          throw new Error(`Auth check failed: ${checkResponse.status}`);
+        }
+        
+        const authData = await checkResponse.json();
+        console.log("Auth check successful:", authData);
+        
+        showStatus(`Login successful as ${authData.username} (${authData.role}). Redirecting to dashboard...`, 'success');
+        
+        // Redirect after a brief delay
+        setTimeout(() => {
+          window.location.href = "/";
+        }, 1500);
+        
+      } catch (error) {
+        console.error("Error:", error);
+        showStatus(`Error: ${error.message}`, 'error');
+      }
+    }
+    
+    // Show status message
+    function showStatus(message, type) {
+      statusElement.textContent = message;
+      statusElement.style.display = 'block';
+      
+      // Remove all class types
+      statusElement.classList.remove('error', 'success', 'pending');
+      
+      // Add appropriate class
+      if (type) {
+        statusElement.classList.add(type);
+      }
+    }
+    
+    // Add event listener for login
+    loginButton.addEventListener('click', () => {
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+      
+      if (!username || !password) {
+        showStatus('Please enter both username and password', 'error');
+        return;
+      }
+      
+      performLogin(username, password);
+    });
+    
+    // Allow form submission with Enter key
+    passwordInput.addEventListener('keyup', (event) => {
+      if (event.key === 'Enter') {
+        loginButton.click();
+      }
+    });
+  </script>
+</body>
+</html>
