@@ -534,32 +534,8 @@ export function registerVehicleRoutes(app: Express) {
     try {
       const { status, vehicleId, shipmentId } = req.query;
       
-      let conditions = {};
-      
-      // Build the where conditions
-      const whereConditions = [];
-      
-      if (status) {
-        whereConditions.push(eq(shipmentVehicleAssignments.status, status as string));
-      }
-      
-      if (vehicleId) {
-        whereConditions.push(eq(shipmentVehicleAssignments.vehicleId, parseInt(vehicleId as string)));
-      }
-      
-      if (shipmentId) {
-        whereConditions.push(eq(shipmentVehicleAssignments.shipmentId, parseInt(shipmentId as string)));
-      }
-      
-      // Combine conditions with AND if there are any
-      const finalWhere = whereConditions.length > 0 
-        ? whereConditions.length === 1 
-          ? whereConditions[0] 
-          : and(...whereConditions)
-        : undefined;
-      
-      const assignments = await db.query.shipmentVehicleAssignments.findMany({
-        where: finalWhere,
+      // Using a type-safe approach without empty objects
+      let query = db.query.shipmentVehicleAssignments.findMany({
         with: {
           vehicle: {
             with: {
@@ -576,6 +552,79 @@ export function registerVehicleRoutes(app: Express) {
           desc(shipmentVehicleAssignments.assignedAt)
         ]
       });
+      
+      // Apply filters dynamically if provided
+      if (status) {
+        query = db.query.shipmentVehicleAssignments.findMany({
+          where: eq(shipmentVehicleAssignments.status, status as string),
+          with: {
+            vehicle: {
+              with: {
+                carrier: true,
+                category: true
+              }
+            },
+            shipment: true,
+            assignedByUser: true
+          },
+          orderBy: [
+            desc(shipmentVehicleAssignments.status),
+            desc(shipmentVehicleAssignments.priority),
+            desc(shipmentVehicleAssignments.assignedAt)
+          ]
+        });
+      }
+      
+      if (vehicleId) {
+        const vehicleIdNum = parseInt(vehicleId as string);
+        if (!isNaN(vehicleIdNum)) {
+          query = db.query.shipmentVehicleAssignments.findMany({
+            where: eq(shipmentVehicleAssignments.vehicleId, vehicleIdNum),
+            with: {
+              vehicle: {
+                with: {
+                  carrier: true,
+                  category: true
+                }
+              },
+              shipment: true,
+              assignedByUser: true
+            },
+            orderBy: [
+              desc(shipmentVehicleAssignments.status),
+              desc(shipmentVehicleAssignments.priority),
+              desc(shipmentVehicleAssignments.assignedAt)
+            ]
+          });
+        }
+      }
+      
+      if (shipmentId) {
+        const shipmentIdNum = parseInt(shipmentId as string);
+        if (!isNaN(shipmentIdNum)) {
+          query = db.query.shipmentVehicleAssignments.findMany({
+            where: eq(shipmentVehicleAssignments.shipmentId, shipmentIdNum),
+            with: {
+              vehicle: {
+                with: {
+                  carrier: true,
+                  category: true
+                }
+              },
+              shipment: true,
+              assignedByUser: true
+            },
+            orderBy: [
+              desc(shipmentVehicleAssignments.status),
+              desc(shipmentVehicleAssignments.priority),
+              desc(shipmentVehicleAssignments.assignedAt)
+            ]
+          });
+        }
+      }
+      
+      // Execute the query
+      const assignments = await query;
       
       res.json(assignments);
     } catch (error) {
