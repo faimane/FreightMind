@@ -183,23 +183,58 @@ export default function SingleShipmentMap({
       
       directionsRendererRef.current = directionsRenderer;
       
-      directionsService.route({
-        origin: originCoords,
-        destination: destinationCoords,
-        travelMode: google.maps.TravelMode.DRIVING
-      }, (result, status) => {
-        if (status === google.maps.DirectionsStatus.OK && result) {
-          directionsRenderer.setDirections(result);
-          
-          if (result.routes.length > 0 && result.routes[0].legs.length > 0) {
-            const leg = result.routes[0].legs[0];
-            setRouteInfo({
-              distance: leg.distance?.text || 'Unknown',
-              duration: leg.duration?.text || 'Unknown'
+      console.log("Requesting directions from", originCoords, "to", destinationCoords);
+      
+      // Try multiple travel modes if driving doesn't work
+      const tryRouteModes = async () => {
+        const modes = [
+          google.maps.TravelMode.DRIVING,
+          google.maps.TravelMode.WALKING,
+          google.maps.TravelMode.TRANSIT
+        ];
+        
+        for (const mode of modes) {
+          try {
+            const result = await new Promise<google.maps.DirectionsResult | null>((resolve, reject) => {
+              directionsService.route({
+                origin: originCoords,
+                destination: destinationCoords,
+                travelMode: mode
+              }, (result, status) => {
+                if (status === google.maps.DirectionsStatus.OK && result) {
+                  resolve(result);
+                } else if (status === google.maps.DirectionsStatus.ZERO_RESULTS) {
+                  resolve(null); // No results but not an error
+                } else {
+                  reject(new Error(`Directions request failed: ${status}`));
+                }
+              });
             });
+            
+            if (result) {
+              directionsRenderer.setDirections(result);
+              
+              if (result.routes.length > 0 && result.routes[0].legs.length > 0) {
+                const leg = result.routes[0].legs[0];
+                setRouteInfo({
+                  distance: leg.distance?.text || 'Unknown',
+                  duration: leg.duration?.text || 'Unknown'
+                });
+                return true; // Success
+              }
+            }
+          } catch (error) {
+            console.error("Error requesting directions:", error);
           }
-        } else {
-          console.info(`Directions request failed. Status: ${status}`);
+        }
+        
+        return false; // All modes failed
+      };
+      
+      // Try all travel modes, fall back to simple line if needed
+      tryRouteModes().then(success => {
+        if (!success) {
+          console.info("Creating fallback route visualization");
           createFallbackRoute(originCoords, destinationCoords);
         }
       });
@@ -218,6 +253,8 @@ export default function SingleShipmentMap({
     const map = mapInstanceRef.current;
     
     try {
+      console.log("Creating fallback route visualization");
+      
       // Clean up any existing polyline
       if (polylineRef.current) {
         polylineRef.current.setMap(null);
@@ -234,20 +271,98 @@ export default function SingleShipmentMap({
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
       const distance = R * c; // Distance in km
       
-      // Create a direct polyline
-      polylineRef.current = new google.maps.Polyline({
-        path: [origin, destination],
-        geodesic: true,
-        strokeColor: '#3b82f6',
-        strokeOpacity: 0.8,
-        strokeWeight: 4,
-        map
-      });
+      // For maritime or airfreight shipments, create a curved arc
+      const shipmentTypeStr = shipmentType.toLowerCase();  
+      const isMaritime = shipmentTypeStr.includes('maritime') || 
+        (typeof origin === 'string' && origin.toLowerCase().includes('port')) || 
+        (typeof destination === 'string' && destination.toLowerCase().includes('port'));
+      const isAirfreight = shipmentTypeStr.includes('air') || 
+        (typeof origin === 'string' && origin.toLowerCase().includes('airport')) || 
+        (typeof destination === 'string' && destination.toLowerCase().includes('airport'));
       
-      // Create bounds for the route
+      // Generate path points - curved for maritime/air, straight for others
+      let pathPoints: google.maps.LatLngLiteral[];
+      
+      if (isMaritime || isAirfreight) {
+        // Create a curved path with multiple points
+        const numPoints = 20;
+        pathPoints = [];
+        
+        // Calculate midpoint with offset to create curve
+        const midLat = (origin.lat + destination.lat) / 2;
+        const midLng = (origin.lng + destination.lng) / 2;
+        
+        // Calculate perpendicular offset for curve
+        const offsetFactor = isAirfreight ? 0.2 : 0.1; // Higher arc for air
+        const dx = destination.lng - origin.lng;
+        const dy = destination.lat - origin.lat;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        // Perpendicular vector
+        const perpX = -dy / dist * dist * offsetFactor;
+        const perpY = dx / dist * dist * offsetFactor;
+        
+        // Control point for quadratic curve
+        const ctrlLat = midLat + perpY;
+        const ctrlLng = midLng + perpX;
+        
+        // Generate arc points using quadratic Bezier interpolation
+        for (let i = 0; i <= numPoints; i++) {
+          const t = i / numPoints;
+          // Quadratic Bezier formula: (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
+          const lat = Math.pow(1-t, 2) * origin.lat + 
+                     2 * (1-t) * t * ctrlLat + 
+                     Math.pow(t, 2) * destination.lat;
+          const lng = Math.pow(1-t, 2) * origin.lng + 
+                     2 * (1-t) * t * ctrlLng + 
+                     Math.pow(t, 2) * destination.lng;
+          pathPoints.push({ lat, lng });
+        }
+        
+        // Add icons for origin/destination based on transportation mode
+        const iconUrl = isAirfreight ? 
+          "https://maps.google.com/mapfiles/ms/icons/plane.png" :
+          "https://maps.google.com/mapfiles/ms/icons/ferry.png";
+          
+        // Add a symbol to indicate direction of travel
+        const lineSymbol = {
+          path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+          scale: 3,
+          strokeColor: isAirfreight ? "#9c59b6" : "#3498db"
+        };
+          
+        // Create the polyline with special styling for maritime/air
+        polylineRef.current = new google.maps.Polyline({
+          path: pathPoints,
+          geodesic: true,
+          strokeColor: isAirfreight ? '#9c59b6' : '#3498db', // Purple for air, blue for maritime
+          strokeOpacity: 0.7,
+          strokeWeight: 3,
+          icons: [{
+            icon: lineSymbol,
+            offset: '50%',
+            repeat: '100px'
+          }],
+          map
+        });
+      } else {
+        // Standard straight line for road shipments
+        pathPoints = [origin, destination];
+        
+        // Create a direct polyline
+        polylineRef.current = new google.maps.Polyline({
+          path: pathPoints,
+          geodesic: true,
+          strokeColor: '#3b82f6',
+          strokeOpacity: 0.8,
+          strokeWeight: 4,
+          map
+        });
+      }
+      
+      // Create bounds for the route and include all points
       const bounds = new google.maps.LatLngBounds();
-      bounds.extend(origin);
-      bounds.extend(destination);
+      pathPoints.forEach(point => bounds.extend(point));
       
       // Fit the map to the bounds with padding
       map.fitBounds(bounds, { 
@@ -257,13 +372,32 @@ export default function SingleShipmentMap({
         left: 50 
       });
       
-      // Estimate travel time (very rough estimate)
-      const travelTimeEstimate = Math.round(distance / 50 * 60); // Rough estimate (50 km/h average speed)
+      // Determine speed based on shipment type (rough estimates)
+      let avgSpeed: number;
+      if (isAirfreight) {
+        avgSpeed = 800; // km/h for air
+      } else if (isMaritime) {
+        avgSpeed = 30; // km/h for sea
+      } else {
+        avgSpeed = 60; // km/h for ground
+      }
+      
+      // Estimate travel time based on transport mode
+      const travelTimeHours = distance / avgSpeed;
+      let durationText: string;
+      
+      if (travelTimeHours < 1) {
+        durationText = `~${Math.round(travelTimeHours * 60)} mins`;
+      } else if (travelTimeHours < 24) {
+        durationText = `~${Math.round(travelTimeHours * 10) / 10} hours`;
+      } else {
+        durationText = `~${Math.round(travelTimeHours / 24)} days`;
+      }
       
       // Set route info
       setRouteInfo({
         distance: `~${Math.round(distance)} km`,
-        duration: `~${travelTimeEstimate} mins`
+        duration: durationText
       });
     } catch (error) {
       console.error("Error creating fallback route:", error);
@@ -275,6 +409,35 @@ export default function SingleShipmentMap({
     if (!address || !address.trim()) {
       console.warn("Empty address provided for geocoding");
       return null;
+    }
+    
+    // Handle certain address formats that we know will cause issues
+    // Check if the address appears to be maritime (contains sea or ocean references)
+    const maritimeTerms = ["sea", "ocean", "gulf", "strait", "maritime", "offshore"];
+    const hasMaritime = maritimeTerms.some(term => address.toLowerCase().includes(term));
+    
+    // For maritime addresses, create approximate coordinates from the location name
+    if (hasMaritime) {
+      console.log("Maritime address detected, using approximate coordinates");
+      // Try to extract country or major location from the address
+      const parts = address.split(/,|;|-/);
+      const lastPart = parts[parts.length - 1].trim();
+      
+      // We'll use a basic geocoding approach just to get a general area on the map
+      try {
+        const response = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(lastPart)}&key=${await fetchGoogleMapsApiKey()}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.results && data.results.length > 0) {
+            const { lat, lng } = data.results[0].geometry.location;
+            return { lat, lng };
+          }
+        }
+      } catch (error) {
+        console.warn("Error getting approximate coordinates for maritime address", error);
+      }
     }
     
     try {
