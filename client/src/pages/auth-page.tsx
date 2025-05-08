@@ -93,12 +93,29 @@ export default function AuthPage() {
       invitationToken: invitationToken || undefined,
     };
     
+    // Log invitation data for debugging
+    if (invitationToken) {
+      console.log("Registering with invitation token:", {
+        token: invitationToken,
+        email: invitedEmail,
+        role: invitedRole
+      });
+    }
+    
     registerMutation.mutate(registerData);
   };
   
   // Set initial values for register form if we have invitation data
-  React.useEffect(() => {
+  useEffect(() => {
+    // Log all URL parameters for debugging
+    console.log("URL parameters detected:", {
+      invitation: invitationToken,
+      email: invitedEmail,
+      role: invitedRole
+    });
+    
     if (invitedEmail) {
+      console.log("Setting email in registration form:", invitedEmail);
       registerForm.setValue('email', invitedEmail);
       // Switch to register tab if we have an invitation
       setActiveTab("register");
@@ -108,7 +125,7 @@ export default function AuthPage() {
         description: `You've been invited to join LogiTrack${invitedRole ? ` as ${invitedRole}` : ''}. Please complete your registration.`,
       });
     }
-  }, [invitedEmail, invitedRole, registerForm]);
+  }, [invitedEmail, invitedRole, registerForm, invitationToken]);
 
   // Google login handler
   const onGoogleLogin = async () => {
