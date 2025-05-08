@@ -1,55 +1,41 @@
-import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
-import { useAuth } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { Helmet } from "react-helmet";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth, useGoogleLogin } from "@/hooks/use-auth";
+import { Redirect } from "wouter";
 import { Loader2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { FcGoogle } from "react-icons/fc";
 
-// Login schema
+// Login form schema
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
-
-// Registration schema
+// Registration form schema
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
-  email: z.string().email("Please enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8, "Please confirm your password"),
-  fullName: z.string().min(2, "Full name is required"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Invalid email address"),
+  fullName: z.string().min(1, "Full name is required"),
 });
 
+type LoginFormValues = z.infer<typeof loginSchema>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<string>("login");
-  const [isRegistering, setIsRegistering] = useState<boolean>(false);
-  const { login, isAuthenticated } = useAuth();
-  const [, navigate] = useLocation();
   const { toast } = useToast();
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate("/");
-    }
-  }, [isAuthenticated, navigate]);
+  const { loginMutation, user, isLoading } = useAuth();
+  const { handleGoogleLogin } = useGoogleLogin();
 
   // Login form
   const loginForm = useForm<LoginFormValues>({
@@ -67,202 +53,156 @@ export default function AuthPage() {
       username: "",
       email: "",
       password: "",
-      confirmPassword: "",
       fullName: "",
     },
   });
 
-  const onLoginSubmit = async (data: LoginFormValues) => {
-    try {
-      await login(data.username, data.password);
-      // Navigation is handled in the login function
-    } catch (error) {
-      // Error handling is done in the login function
-      console.error("Login error:", error);
-    }
+  // Login form submission
+  const onLoginSubmit = (data: LoginFormValues) => {
+    loginMutation.mutate(data);
   };
 
-  const onRegisterSubmit = async (data: RegisterFormValues) => {
+  // Register form submission
+  const onRegisterSubmit = (data: RegisterFormValues) => {
+    toast({
+      title: "Registration not implemented",
+      description: "Registration is not implemented in this version. Please use the login form.",
+    });
+  };
+
+  // Google login handler
+  const onGoogleLogin = async () => {
     try {
-      setIsRegistering(true);
-      
-      // Remove confirmPassword from the data we send to the server
-      const { confirmPassword, ...registerData } = data;
-      
-      const response = await apiRequest("POST", "/api/auth/register", registerData);
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: "Registration failed" }));
-        throw new Error(errorData.message || "Registration failed");
-      }
-      
-      // Auto-login after successful registration
-      try {
-        await login(data.username, data.password);
-        // If login successful, user will be redirected to dashboard automatically
-        toast({
-          title: "Welcome to LogiTrack!",
-          description: `Account created successfully for ${data.fullName}.`,
-        });
-      } catch (loginError) {
-        // If auto-login fails, at least the account was created
-        toast({
-          title: "Registration successful",
-          description: "Your account has been created. Please log in.",
-        });
-        registerForm.reset();
-        setActiveTab("login");
-      }
+      await handleGoogleLogin();
     } catch (error) {
+      console.error("Error during Google login:", error);
       toast({
-        title: "Registration failed",
-        description: error instanceof Error ? error.message : "Please try again later",
+        title: "Google Login Failed",
+        description: "Could not sign in with Google. Please try again.",
         variant: "destructive",
       });
-    } finally {
-      setIsRegistering(false);
     }
   };
 
+  // If user is already logged in, redirect to home
+  if (user) {
+    return <Redirect to="/" />;
+  }
+
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Left side - Auth forms */}
-      <div className="flex flex-col justify-center flex-1 px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
-        <div className="w-full max-w-sm mx-auto lg:w-96">
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-primary">LogiTrack</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Comprehensive logistics management platform
-            </p>
-          </div>
-          
-          <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="register">Register</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="login">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Welcome back</CardTitle>
-                  <CardDescription>Sign in to your account to continue</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Form {...loginForm}>
-                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-                      <FormField
-                        control={loginForm.control}
-                        name="username"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Username</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Enter your username" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={loginForm.control}
-                        name="password"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" placeholder="••••••••" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <Button 
-                        type="submit" 
-                        className="w-full"
-                        disabled={loginForm.formState.isSubmitting}
-                      >
-                        {loginForm.formState.isSubmitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Signing in...
-                          </>
-                        ) : (
-                          'Sign In'
-                        )}
-                      </Button>
-                    </form>
-                  </Form>
-                </CardContent>
-                <CardFooter className="flex flex-col space-y-2">
-                  <div className="text-sm text-center text-muted-foreground">
-                    Don't have an account?{" "}
-                    <Button
-                      variant="link"
-                      className="p-0 h-auto font-normal"
-                      onClick={() => setActiveTab("register")}
-                    >
-                      Create one
-                    </Button>
-                  </div>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="register">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Create an account</CardTitle>
-                  <CardDescription>Enter your details to get started</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Form {...registerForm}>
-                    <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
-                      <FormField
-                        control={registerForm.control}
-                        name="username"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Username</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Choose a username" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={registerForm.control}
-                        name="fullName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Full Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="John Doe" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={registerForm.control}
-                        name="email"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                              <Input type="email" placeholder="you@example.com" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <div className="grid gap-4 md:grid-cols-2">
+    <>
+      <Helmet>
+        <title>Login | LogiTrack</title>
+      </Helmet>
+      <div className="flex min-h-screen bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800">
+        <div className="flex flex-col md:flex-row flex-1 items-center justify-center p-4">
+          {/* Left column - Auth forms */}
+          <div className="w-full max-w-md p-4">
+            <Card className="shadow-lg border-slate-200 dark:border-slate-700">
+              <CardHeader className="space-y-1">
+                <CardTitle className="text-2xl font-bold text-center">LogiTrack</CardTitle>
+                <CardDescription className="text-center">
+                  Sign in to your account to continue
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 mb-4">
+                    <TabsTrigger value="login">Login</TabsTrigger>
+                    <TabsTrigger value="register">Register</TabsTrigger>
+                  </TabsList>
+
+                  {/* Login Tab */}
+                  <TabsContent value="login">
+                    <Form {...loginForm}>
+                      <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                        <FormField
+                          control={loginForm.control}
+                          name="username"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Username</FormLabel>
+                              <FormControl>
+                                <Input placeholder="admin" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={loginForm.control}
+                          name="password"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Password</FormLabel>
+                              <FormControl>
+                                <Input type="password" placeholder="••••••••" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button 
+                          type="submit" 
+                          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                          disabled={loginMutation.isPending || isLoading}
+                        >
+                          {loginMutation.isPending ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Signing in...
+                            </>
+                          ) : (
+                            "Sign In"
+                          )}
+                        </Button>
+                      </form>
+                    </Form>
+                  </TabsContent>
+
+                  {/* Register Tab */}
+                  <TabsContent value="register">
+                    <Form {...registerForm}>
+                      <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                        <FormField
+                          control={registerForm.control}
+                          name="fullName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Full Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="John Doe" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={registerForm.control}
+                          name="email"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Email</FormLabel>
+                              <FormControl>
+                                <Input type="email" placeholder="john@example.com" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={registerForm.control}
+                          name="username"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Username</FormLabel>
+                              <FormControl>
+                                <Input placeholder="johndoe" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                         <FormField
                           control={registerForm.control}
                           name="password"
@@ -276,105 +216,65 @@ export default function AuthPage() {
                             </FormItem>
                           )}
                         />
-                        
-                        <FormField
-                          control={registerForm.control}
-                          name="confirmPassword"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Confirm Password</FormLabel>
-                              <FormControl>
-                                <Input type="password" placeholder="••••••••" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      
-                      <Button 
-                        type="submit" 
-                        className="w-full"
-                        disabled={isRegistering}
-                      >
-                        {isRegistering ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Creating account...
-                          </>
-                        ) : (
-                          'Create Account'
-                        )}
-                      </Button>
-                    </form>
-                  </Form>
-                </CardContent>
-                <CardFooter className="flex flex-col space-y-2">
-                  <div className="text-sm text-center text-muted-foreground">
-                    Already have an account?{" "}
-                    <Button
-                      variant="link"
-                      className="p-0 h-auto font-normal"
-                      onClick={() => setActiveTab("login")}
-                    >
-                      Sign in
-                    </Button>
+                        <Button 
+                          type="submit" 
+                          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                          disabled={true}
+                        >
+                          Create Account
+                        </Button>
+                      </form>
+                    </Form>
+                  </TabsContent>
+                </Tabs>
+
+                <div className="relative my-6">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-slate-300 dark:border-slate-600" />
                   </div>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
-      
-      {/* Right side - Hero section */}
-      <div className="relative hidden w-0 flex-1 lg:block">
-        <div className="absolute inset-0 object-cover bg-gradient-to-r from-blue-700 to-indigo-700">
-          <div className="flex flex-col items-start justify-center h-full px-16 text-white">
-            <div className="max-w-md">
-              <h2 className="text-4xl font-bold mb-6">Streamline Your Logistics Management</h2>
-              <p className="text-lg mb-8">
-                Track shipments, manage inventory, optimize warehouses, and get personalized recommendations
-                with our comprehensive logistics platform.
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white dark:bg-slate-800 px-2 text-slate-500 dark:text-slate-400">
+                      Or continue with
+                    </span>
+                  </div>
+                </div>
+
+                <Button
+                  variant="outline"
+                  className="w-full flex items-center justify-center gap-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  onClick={onGoogleLogin}
+                >
+                  <FcGoogle className="h-5 w-5" /> 
+                  Sign in with Google
+                </Button>
+              </CardContent>
+              <CardFooter className="text-center text-sm text-muted-foreground">
+                <p className="mx-auto">
+                  Default credentials: admin/admin123
+                </p>
+              </CardFooter>
+            </Card>
+          </div>
+
+          {/* Right column - Hero section */}
+          <div className="hidden md:block w-full max-w-md p-8">
+            <div className="space-y-4">
+              <h1 className="text-3xl font-bold tracking-tight">LogiTrack</h1>
+              <p className="text-xl text-slate-600 dark:text-slate-300">
+                Comprehensive Logistics Management Platform
               </p>
-              <div className="space-y-4">
-                <div className="flex items-center space-x-3">
-                  <div className="rounded-full bg-white bg-opacity-10 p-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                    </svg>
-                  </div>
-                  <span>Real-time shipment tracking</span>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="rounded-full bg-white bg-opacity-10 p-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                    </svg>
-                  </div>
-                  <span>Intelligent warehouse optimization</span>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="rounded-full bg-white bg-opacity-10 p-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                    </svg>
-                  </div>
-                  <span>AI-powered shipping recommendations</span>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="rounded-full bg-white bg-opacity-10 p-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                    </svg>
-                  </div>
-                  <span>Document scanning with OCR</span>
-                </div>
-              </div>
+              <ul className="space-y-2 list-disc list-inside text-slate-600 dark:text-slate-300">
+                <li>Manage shipments across any carrier or mode</li>
+                <li>Track inventory in real-time across warehouses</li>
+                <li>Optimize route planning with AI recommendations</li>
+                <li>Monitor vehicle locations with GPS integration</li>
+                <li>Scan documents with OCR capabilities</li>
+                <li>Generate detailed logistics insights and reports</li>
+              </ul>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

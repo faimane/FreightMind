@@ -2,12 +2,11 @@ import { Switch, Route, useLocation, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
-import { AuthProvider, useAuth } from "@/lib/auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
-import LoginPage from "@/pages/login";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 
@@ -76,7 +75,7 @@ function SuspenseWrapper({ component: Component }: { component: React.ComponentT
 }
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const [location] = useLocation();
   
   // Show loading state when checking authentication
@@ -92,16 +91,15 @@ function Router() {
   }
   
   // Public routes that don't require authentication
-  if (location === "/auth" || location === "/login") {
+  if (location === "/auth") {
     // If already authenticated, redirect to dashboard
-    if (isAuthenticated) {
+    if (user) {
       return <Redirect to="/" />;
     }
     
     return (
       <Switch>
         <Route path="/auth" component={AuthPage} />
-        <Route path="/login" component={LoginPage} />
       </Switch>
     );
   }
@@ -120,8 +118,7 @@ function Router() {
       />
       <ProtectedRoute 
         path="/warehouse" 
-        component={() => <SuspenseWrapper component={WarehousePage} />} 
-        roles={["admin", "warehouse_staff"]} 
+        component={() => <SuspenseWrapper component={WarehousePage} />}
       />
       <ProtectedRoute 
         path="/inventory" 
@@ -129,8 +126,7 @@ function Router() {
       />
       <ProtectedRoute 
         path="/analytics" 
-        component={() => <SuspenseWrapper component={AnalyticsPage} />} 
-        roles={["admin"]} 
+        component={() => <SuspenseWrapper component={AnalyticsPage} />}
       />
       <ProtectedRoute 
         path="/settings" 
@@ -154,13 +150,11 @@ function Router() {
       />
       <ProtectedRoute 
         path="/vehicle-management" 
-        component={() => <SuspenseWrapper component={VehicleManagementPage} />} 
-        roles={["admin"]} 
+        component={() => <SuspenseWrapper component={VehicleManagementPage} />}
       />
       <ProtectedRoute 
         path="/users" 
-        component={() => <SuspenseWrapper component={UsersPage} />} 
-        roles={["admin"]} 
+        component={() => <SuspenseWrapper component={UsersPage} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
