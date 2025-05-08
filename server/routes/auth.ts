@@ -83,7 +83,7 @@ export function setupAuthRoutes(app: Express) {
             password: await hashPassword(Math.random().toString(36).slice(-8)),
             email: email || "",
             fullName: name || username,
-            role: "user",
+            role: "admin", // All new users automatically become admins
             firebaseUid: uid
           }).returning();
           

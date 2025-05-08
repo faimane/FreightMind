@@ -312,6 +312,30 @@ export const insertTokenSchema = createInsertSchema(tokens, {
 export type InsertToken = z.infer<typeof insertTokenSchema>;
 export type Token = typeof tokens.$inferSelect;
 
+// User invitations for admin-controlled onboarding
+export const invitations = pgTable("invitations", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  invitationToken: text("invitation_token").notNull().unique(),
+  invitedBy: integer("invited_by").references(() => users.id),
+  role: text("role").notNull().default("user"), // The role to assign upon accepting invitation
+  expires: timestamp("expires").notNull(),
+  used: boolean("used").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertInvitationSchema = createInsertSchema(invitations, {
+  email: (schema) => schema.email("Must provide a valid email"),
+  invitationToken: (schema) => schema.min(20, "Token must be at least 20 characters"),
+  role: (schema) => schema.refine(
+    val => ['user', 'admin', 'warehouse_staff', 'driver'].includes(val),
+    "Role must be one of: user, admin, warehouse_staff, driver"
+  ),
+});
+
+export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
+export type Invitation = typeof invitations.$inferSelect;
+
 // Shipment Location Updates for real-time tracking
 export const shipmentLocationUpdates = pgTable("shipment_location_updates", {
   id: serial("id").primaryKey(),
