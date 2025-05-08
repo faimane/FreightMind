@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useParams } from 'wouter';
 import { CarrierList } from '@/components/freight/CarrierList';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
@@ -38,12 +38,45 @@ export default function FreightMatchingPage() {
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('carriers');
   
+  // Define shipment interface
+  interface Shipment {
+    id: number;
+    trackingNumber: string;
+    origin: string;
+    destination: string;
+    status: string;
+    estimatedDelivery?: string;
+    shipmentType?: string;
+    weight?: number;
+    dimensions?: string;
+    notes?: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+  
+  // Define freight match interface
+  interface FreightMatch {
+    id: number;
+    shipmentId: number;
+    carrierId: number;
+    status: string;
+    matchScore?: number;
+    matchReason?: string;
+    createdAt: string;
+    updatedAt: string;
+    respondedAt?: string;
+    carrier: {
+      id: number;
+      name: string;
+    };
+  }
+  
   // Fetch the shipment details
   const {
     data: shipment,
     isLoading: isLoadingShipment,
     isError: isErrorShipment
-  } = useQuery({
+  } = useQuery<Shipment>({
     queryKey: [`/api/shipments/${shipmentId}`],
     enabled: !!shipmentId
   });
@@ -53,7 +86,7 @@ export default function FreightMatchingPage() {
     data: freightMatches,
     isLoading: isLoadingMatches,
     isError: isErrorMatches
-  } = useQuery({
+  } = useQuery<FreightMatch[]>({
     queryKey: [`/api/shipments/${shipmentId}/matches`],
     enabled: !!shipmentId
   });
@@ -297,7 +330,7 @@ export default function FreightMatchingPage() {
                   origin={shipment.origin}
                   destination={shipment.destination}
                   shipmentStatus={shipment.status}
-                  height="200px"
+                  className="h-[200px]"
                 />
               )}
             </div>

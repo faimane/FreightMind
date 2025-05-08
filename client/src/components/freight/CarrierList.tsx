@@ -21,13 +21,41 @@ export function CarrierList({ shipmentId, onSelectCarrier }: CarrierListProps) {
   const [sortBy, setSortBy] = useState('rating');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   
+  // Define carrier interface based on the schema
+  interface Carrier {
+    id: number;
+    name: string;
+    contactEmail: string;
+    contactPhone?: string;
+    companySize?: string;
+    fleetSize?: number;
+    basedLocationId?: number;
+    serviceAreas?: string;
+    serviceTypes?: string;
+    specialities?: string;
+    availabilityStatus: string;
+    ratingAverage?: number;
+    ratingCount?: number;
+    userId?: number;
+    isVerified: boolean;
+    isActive: boolean;
+    metadata?: any;
+    createdAt: string;
+    updatedAt: string;
+    basedLocation?: {
+      city: string;
+      state: string;
+      country: string;
+    };
+  }
+  
   // Fetch carriers
   const {
     data: carriers,
     isLoading,
     isError,
     error
-  } = useQuery({
+  } = useQuery<Carrier[]>({
     queryKey: ['/api/carriers'],
     enabled: true
   });
