@@ -587,23 +587,23 @@ export default function ShippingRecommendations() {
                 </div>
 
                 {/* Service Type */}
-                <div className="border-2 border-gray-800 bg-gray-100 p-4 mb-6 rounded-md">
-                  <h2 className="text-xl font-bold text-center uppercase">
+                <div className="border-2 border-gray-800 bg-gradient-to-r from-indigo-50 via-gray-100 to-indigo-50 p-5 mb-6 rounded-md">
+                  <h2 className="text-2xl font-bold text-center uppercase bg-gradient-to-r from-blue-700 to-indigo-700 text-transparent bg-clip-text mb-2">
                     {result.recommendedShipmentType}
                   </h2>
-                  <div className="flex justify-center space-x-10 mt-2">
-                    <div className="text-center">
-                      <p className="text-sm text-gray-600">Est. Delivery</p>
-                      <p className="font-bold">{result.estimatedDeliveryDays.min}-{result.estimatedDeliveryDays.max} Days</p>
+                  <div className="flex flex-col md:flex-row justify-center space-y-4 md:space-y-0 md:space-x-12 mt-3">
+                    <div className="text-center px-4 py-2 bg-white rounded-md shadow-sm">
+                      <p className="text-base text-gray-600 mb-1">Est. Delivery</p>
+                      <p className="font-bold text-xl">{result.estimatedDeliveryDays.min}-{result.estimatedDeliveryDays.max} Days</p>
                     </div>
-                    <div className="text-center">
-                      <p className="text-sm text-gray-600">Weight</p>
-                      <p className="font-bold">{form.getValues().weight} kg</p>
+                    <div className="text-center px-4 py-2 bg-white rounded-md shadow-sm">
+                      <p className="text-base text-gray-600 mb-1">Weight</p>
+                      <p className="font-bold text-xl">{form.getValues().weight} kg</p>
                     </div>
                     {form.getValues().dimensions && (
-                      <div className="text-center">
-                        <p className="text-sm text-gray-600">Dimensions</p>
-                        <p className="font-bold">{form.getValues().dimensions}</p>
+                      <div className="text-center px-4 py-2 bg-white rounded-md shadow-sm">
+                        <p className="text-base text-gray-600 mb-1">Dimensions</p>
+                        <p className="font-bold text-xl">{form.getValues().dimensions}</p>
                       </div>
                     )}
                   </div>
@@ -691,7 +691,7 @@ export default function ShippingRecommendations() {
                     Risks to Mitigate
                   </h2>
                   
-                  <div className="space-y-8 max-h-[500px] overflow-y-auto pr-2">
+                  <div className="space-y-8 max-h-[300px] overflow-y-auto pr-2">
                     {result.risksToMitigate.map((risk, i) => (
                       <div key={i} className="border-l-4 border-red-500 pl-6 py-3">
                         <h3 className="font-bold text-xl mb-3">Risk #{i+1}</h3>
@@ -714,16 +714,43 @@ export default function ShippingRecommendations() {
                 </div>
 
                 {/* Risk Level Summary */}
-                <div className="border-2 border-gray-300 p-6 rounded-md mb-4">
-                  <h3 className="font-bold text-xl mb-3">Overall Risk Assessment</h3>
-                  <div className="flex items-center">
-                    <div className="w-full bg-gray-200 rounded-full h-4 mr-3">
-                      <div className="bg-red-600 h-4 rounded-full" style={{ width: `${(result.risksToMitigate.length / 5) * 100}%` }}></div>
+                <div className="border-2 border-gray-300 p-6 rounded-md mb-6 bg-gradient-to-r from-red-50 to-orange-50">
+                  <h3 className="font-bold text-xl mb-4 text-gray-800">Overall Risk Assessment</h3>
+                  
+                  <div className="flex flex-col md:flex-row items-center mb-3">
+                    <div className="w-full md:w-3/4 mb-4 md:mb-0 md:mr-5">
+                      <div className="w-full bg-gray-200 rounded-full h-5 mb-2">
+                        <div className={`h-5 rounded-full ${
+                          result.risksToMitigate.length > 3 
+                            ? "bg-red-600" 
+                            : result.risksToMitigate.length > 1 
+                              ? "bg-orange-500" 
+                              : "bg-yellow-500"
+                        }`} style={{ width: `${(result.risksToMitigate.length / 5) * 100}%` }}></div>
+                      </div>
+                      <div className="flex justify-between text-xs text-gray-600">
+                        <span>Lower Risk</span>
+                        <span>Higher Risk</span>
+                      </div>
                     </div>
-                    <span className="text-lg font-medium ml-2">
-                      {result.risksToMitigate.length > 3 ? "High" : result.risksToMitigate.length > 1 ? "Medium" : "Low"} Risk
-                    </span>
+                    
+                    <div className="flex items-center justify-center">
+                      <div className={`text-white font-bold text-xl px-5 py-2 rounded-full ${
+                        result.risksToMitigate.length > 3 
+                          ? "bg-red-600" 
+                          : result.risksToMitigate.length > 1 
+                            ? "bg-orange-500" 
+                            : "bg-yellow-500"
+                      }`}>
+                        {result.risksToMitigate.length > 3 ? "High" : result.risksToMitigate.length > 1 ? "Medium" : "Low"} Risk
+                      </div>
+                    </div>
                   </div>
+                  
+                  <p className="text-base mt-4 text-center">
+                    This shipment has been assessed as <span className="font-medium">{result.risksToMitigate.length > 3 ? "high" : result.risksToMitigate.length > 1 ? "medium" : "low"} risk</span>. 
+                    Please review all identified risks on this page and take appropriate precautions.
+                  </p>
                 </div>
 
                 {/* Footer */}
@@ -771,7 +798,7 @@ export default function ShippingRecommendations() {
                     Route Optimizations
                   </h2>
                   
-                  <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                  <div className="space-y-6 max-h-[300px] overflow-y-auto pr-2">
                     {result.routeOptimizations.map((opt, i) => (
                       <div key={i} className="border-l-4 border-green-500 pl-4 py-3">
                         <h3 className="font-bold text-xl mb-3">Route Strategy #{i+1}</h3>
@@ -793,22 +820,38 @@ export default function ShippingRecommendations() {
                 </div>
 
                 {/* Cost Savings */}
-                <div className="border-2 border-gray-300 p-6 rounded-md mb-4">
-                  <h3 className="font-bold text-xl mb-3">Cost Saving Opportunities</h3>
-                  <ul className="list-disc list-inside mb-4">
+                <div className="border-2 border-gray-300 p-6 rounded-md mb-6">
+                  <h3 className="font-bold text-xl mb-4 text-green-700">Cost Saving Opportunities</h3>
+                  <div className="grid grid-cols-1 gap-y-3 mb-5">
                     {result.costSavingTips.map((tip, i) => (
-                      <li key={i} className="text-base mb-2">{tip}</li>
+                      <div key={i} className="flex items-start">
+                        <div className="text-green-600 mr-3 mt-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                        <p className="text-base">{tip}</p>
+                      </div>
                     ))}
-                  </ul>
-                  <div className="mt-4 flex flex-col md:flex-row justify-between bg-gray-50 p-4 rounded-md">
-                    <div className="mb-3 md:mb-0">
-                      <p className="text-lg font-medium">Standard Cost: <span className="text-gray-700">${result.estimatedCost.max.toFixed(2)}</span></p>
-                      <p className="text-lg font-medium text-green-600">Optimized Cost: ${result.estimatedCost.min.toFixed(2)}</p>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="text-xl font-semibold text-green-600 bg-green-50 px-4 py-2 rounded-lg border border-green-200">
-                        Save ${(result.estimatedCost.max - result.estimatedCost.min).toFixed(2)}
-                        <span className="block text-sm">{Math.round(((result.estimatedCost.max - result.estimatedCost.min) / result.estimatedCost.max) * 100)}% off standard cost</span>
+                  </div>
+                  <div className="mt-5 p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-100">
+                    <div className="flex flex-col md:flex-row justify-between items-center">
+                      <div className="mb-4 md:mb-0 text-center md:text-left">
+                        <p className="text-lg text-gray-600 mb-1">Standard Cost:</p>
+                        <p className="text-xl font-medium text-gray-700">${result.estimatedCost.max.toFixed(2)}</p>
+                        <p className="text-lg text-gray-600 mt-2 mb-1">Optimized Cost:</p>
+                        <p className="text-xl font-medium text-green-600">${result.estimatedCost.min.toFixed(2)}</p>
+                      </div>
+                      <div className="flex flex-col items-center justify-center bg-white p-4 rounded-lg shadow-sm border border-green-200">
+                        <p className="text-sm uppercase font-medium text-gray-600">Potential Savings</p>
+                        <p className="text-3xl font-bold text-green-600 my-2">
+                          ${(result.estimatedCost.max - result.estimatedCost.min).toFixed(2)}
+                        </p>
+                        <div className="bg-green-100 px-4 py-1 rounded-full">
+                          <p className="text-sm font-medium text-green-700">
+                            {Math.round(((result.estimatedCost.max - result.estimatedCost.min) / result.estimatedCost.max) * 100)}% reduced cost
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
