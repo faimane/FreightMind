@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { getShippingRecommendations, getShipmentAnalysis } from '../anthropic';
+import { getShippingRecommendations, getShipmentAnalysis, ShippingData } from '../anthropic';
 import { analyzeRouteWeather } from '../services/weather';
 import logger from '../services/logger';
 
@@ -50,7 +50,7 @@ recommendationsRouter.post('/shipping', async (req, res) => {
       });
       
       // Add weather data to the request
-      data.weatherData = {
+      (data as any).weatherData = {
         originWeather: weatherData.originWeather,
         destinationWeather: weatherData.destinationWeather,
         routeRiskLevel: weatherData.routeRiskLevel,
@@ -66,7 +66,17 @@ recommendationsRouter.post('/shipping', async (req, res) => {
     }
     
     // Get shipping recommendations from AI
-    const recommendations = await getShippingRecommendations(data);
+    const shippingData: ShippingData = {
+      origin: data.origin,
+      destination: data.destination,
+      weight: data.weight,
+      dimensions: data.dimensions || null,
+      shipmentType: data.shipmentType,
+      prevShipments: data.prevShipments,
+      weatherData: (data as any).weatherData
+    };
+    
+    const recommendations = await getShippingRecommendations(shippingData);
     
     logger.info('Generated shipping recommendations', {
       origin: data.origin,
