@@ -327,69 +327,137 @@ export default function MultiShipmentMapGoogle({
   
   // Helper function to add markers to the map
   const addMapMarkers = useCallback((map: google.maps.Map, origin: {lat: number, lng: number}, destination: {lat: number, lng: number}) => {
-    // Origin marker with custom styling
-    const originMarker = new google.maps.Marker({
-      position: origin,
-      map,
-      label: { 
-        text: "A", 
-        color: "#ffffff",
-        fontWeight: "bold"
-      },
-      animation: google.maps.Animation.DROP,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: "#3b82f6",
-        fillOpacity: 1,
-        strokeWeight: 2,
-        strokeColor: "#1d4ed8",
-        scale: 10
-      },
-      title: "Origin"
-    });
-    
-    // Destination marker with custom styling
-    const destinationMarker = new google.maps.Marker({
-      position: destination,
-      map,
-      label: { 
-        text: "B", 
-        color: "#ffffff",
-        fontWeight: "bold"
-      },
-      animation: google.maps.Animation.DROP,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: "#10b981",
-        fillOpacity: 1,
-        strokeWeight: 2,
-        strokeColor: "#047857",
-        scale: 10
-      },
-      title: "Destination"
-    });
-    
-    // Store references for later cleanup
-    markersRef.current.push(originMarker);
-    markersRef.current.push(destinationMarker);
-    
-    // Add info windows for markers
-    const originInfo = new google.maps.InfoWindow({
-      content: `<div class="marker-info"><strong>Origin:</strong> ${shipments[selectedShipmentIndex]?.origin || "Unknown"}</div>`
-    });
-    
-    const destinationInfo = new google.maps.InfoWindow({
-      content: `<div class="marker-info"><strong>Destination:</strong> ${shipments[selectedShipmentIndex]?.destination || "Unknown"}</div>`
-    });
-    
-    // Add click event listeners to show info windows
-    originMarker.addListener("click", () => {
-      originInfo.open(map, originMarker);
-    });
-    
-    destinationMarker.addListener("click", () => {
-      destinationInfo.open(map, destinationMarker);
-    });
+    // Check if AdvancedMarkerElement is available (Google Maps JS API v3.52 and above)
+    if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+      // Create info window content
+      const originInfoContent = `<div class="marker-info"><strong>Origin:</strong> ${shipments[selectedShipmentIndex]?.origin || "Unknown"}</div>`;
+      const destinationInfoContent = `<div class="marker-info"><strong>Destination:</strong> ${shipments[selectedShipmentIndex]?.destination || "Unknown"}</div>`;
+      
+      // Create info windows
+      const originInfo = new google.maps.InfoWindow({
+        content: originInfoContent
+      });
+      
+      const destinationInfo = new google.maps.InfoWindow({
+        content: destinationInfoContent
+      });
+      
+      // Create advanced origin marker
+      const originPin = new google.maps.marker.PinElement({
+        glyph: "A",
+        glyphColor: "#ffffff",
+        background: "#3b82f6",
+        borderColor: "#1d4ed8",
+        scale: 1.2
+      });
+      
+      const originMarker = new google.maps.marker.AdvancedMarkerElement({
+        map,
+        position: origin,
+        content: originPin.element,
+        title: "Origin"
+      });
+      
+      // Create advanced destination marker
+      const destinationPin = new google.maps.marker.PinElement({
+        glyph: "B",
+        glyphColor: "#ffffff",
+        background: "#10b981",
+        borderColor: "#047857",
+        scale: 1.2
+      });
+      
+      const destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+        map,
+        position: destination,
+        content: destinationPin.element,
+        title: "Destination"
+      });
+      
+      // Store references for later cleanup
+      markersRef.current.push(originMarker);
+      markersRef.current.push(destinationMarker);
+      
+      // Add click event listeners to show info windows
+      originMarker.addEventListener("click", () => {
+        originInfo.open({
+          anchor: originMarker,
+          map
+        });
+      });
+      
+      destinationMarker.addEventListener("click", () => {
+        destinationInfo.open({
+          anchor: destinationMarker,
+          map
+        });
+      });
+    } else {
+      // Fallback to legacy markers if AdvancedMarkerElement is not available
+      // Origin marker with custom styling
+      const originMarker = new google.maps.Marker({
+        position: origin,
+        map,
+        label: { 
+          text: "A", 
+          color: "#ffffff",
+          fontWeight: "bold"
+        },
+        animation: google.maps.Animation.DROP,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: "#3b82f6",
+          fillOpacity: 1,
+          strokeWeight: 2,
+          strokeColor: "#1d4ed8",
+          scale: 10
+        },
+        title: "Origin"
+      });
+      
+      // Destination marker with custom styling
+      const destinationMarker = new google.maps.Marker({
+        position: destination,
+        map,
+        label: { 
+          text: "B", 
+          color: "#ffffff",
+          fontWeight: "bold"
+        },
+        animation: google.maps.Animation.DROP,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: "#10b981",
+          fillOpacity: 1,
+          strokeWeight: 2,
+          strokeColor: "#047857",
+          scale: 10
+        },
+        title: "Destination"
+      });
+      
+      // Store references for later cleanup
+      markersRef.current.push(originMarker);
+      markersRef.current.push(destinationMarker);
+      
+      // Add info windows for markers
+      const originInfo = new google.maps.InfoWindow({
+        content: `<div class="marker-info"><strong>Origin:</strong> ${shipments[selectedShipmentIndex]?.origin || "Unknown"}</div>`
+      });
+      
+      const destinationInfo = new google.maps.InfoWindow({
+        content: `<div class="marker-info"><strong>Destination:</strong> ${shipments[selectedShipmentIndex]?.destination || "Unknown"}</div>`
+      });
+      
+      // Add click event listeners to show info windows
+      originMarker.addListener("click", () => {
+        originInfo.open(map, originMarker);
+      });
+      
+      destinationMarker.addListener("click", () => {
+        destinationInfo.open(map, destinationMarker);
+      });
+    }
   }, [shipments, selectedShipmentIndex]);
   
   // Request directions
@@ -654,7 +722,13 @@ export default function MultiShipmentMapGoogle({
     if (!map || !shipmentCoords.length) return;
     
     // Clear existing markers
-    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current.forEach(marker => {
+      if (marker instanceof google.maps.Marker) {
+        marker.setMap(null);
+      } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
+        marker.map = null;
+      }
+    });
     markersRef.current = [];
     
     // Clear any existing polyline
