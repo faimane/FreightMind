@@ -46,7 +46,7 @@ async function testLogin() {
       console.log("Login successful:", loginData);
       
       // Step 3: Check if user is now logged in
-      const verifyResponse = await fetch("/api/user", {
+      const verifyResponse = await fetch(`${baseUrl}/api/user`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",

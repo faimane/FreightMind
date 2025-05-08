@@ -298,16 +298,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         req.session.username = user.username;
         req.session.role = user.role;
         
-        // Remove password from response
-        const { password, ...userWithoutPassword } = user;
-        
-        logger.info("Login successful", { 
-          userId: user.id,
-          username: user.username,
-          role: user.role
+        // Force session save to ensure it's persisted
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            logger.error("Session save error", { error: saveErr });
+            return next(saveErr);
+          }
+          
+          // Remove password from response
+          const { password, ...userWithoutPassword } = user;
+          
+          logger.info("Login successful", { 
+            userId: user.id,
+            username: user.username,
+            role: user.role
+          });
+          
+          return res.json(userWithoutPassword);
         });
-        
-        return res.json(userWithoutPassword);
       });
     })(req, res, next);
   });
