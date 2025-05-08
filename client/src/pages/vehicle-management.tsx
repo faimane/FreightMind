@@ -160,22 +160,47 @@ export default function VehicleManagement() {
 
   return (
     <div className="container px-4 py-6 mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Vehicle Management</h1>
+      <div className="relative mb-8 rounded-xl bg-gradient-to-r from-white to-gray-100 dark:from-gray-900 dark:to-gray-800 border border-gray-200 dark:border-gray-800 p-6 shadow-lg overflow-hidden">
+        <div className="absolute -right-10 -top-10 w-40 h-40 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+        <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-gradient-to-tr from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+        
+        <div className="relative">
+          <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Vehicle Management
+          </h1>
+          <div className="flex items-center gap-2">
+            <p className="text-muted-foreground">
+              Monitor and manage your fleet with enhanced security and tracking
+            </p>
+            <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400 flex items-center gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              <span>Protected</span>
+            </Badge>
+          </div>
+        </div>
+      </div>
       
       <Tabs defaultValue="vehicles" className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+        <TabsList className="mb-6 p-1 bg-gray-100/80 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 rounded-lg">
+          <TabsTrigger value="vehicles" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-900 data-[state=active]:text-primary data-[state=active]:shadow-sm">Vehicles</TabsTrigger>
+          <TabsTrigger value="categories" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-900 data-[state=active]:text-primary data-[state=active]:shadow-sm">Categories</TabsTrigger>
+          <TabsTrigger value="assignments" className="rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-gray-900 data-[state=active]:text-primary data-[state=active]:shadow-sm">Assignments</TabsTrigger>
         </TabsList>
         
         <TabsContent value="vehicles" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+          <Card className="relative overflow-hidden border-gray-200 dark:border-gray-700 shadow-md">
+            <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-white/50 dark:from-gray-900/50 dark:to-gray-800/50"></div>
+            <CardHeader className="flex flex-row items-center justify-between relative">
               <div>
-                <CardTitle>Available Vehicles</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Truck className="h-5 w-5 text-primary" />
+                  <span>Available Vehicles</span>
+                  <Badge variant="outline" className="ml-2 text-xs py-0 h-5 bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30">
+                    Fleet Management
+                  </Badge>
+                </CardTitle>
                 <CardDescription>
-                  View and manage your fleet of vehicles
+                  View and manage your fleet of vehicles with secure tracking
                 </CardDescription>
               </div>
               <Dialog>
