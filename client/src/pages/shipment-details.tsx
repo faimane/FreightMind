@@ -69,7 +69,7 @@ import {
 } from "@/components/ui/dialog";
 {/* SingleShipmentMap import removed */}
 import ShipmentForm from "@/components/shipments/ShipmentForm";
-import ShipmentAnalysis from "@/components/shipping/ShipmentAnalysis";
+import AiShipmentAnalysis from "@/components/shipping/AiShipmentAnalysis";
 import { RealTimeShipmentTracker } from "@/components/ui/real-time-shipment-tracker";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
