@@ -12,6 +12,7 @@ import {
   Camera as CameraIcon,
   Search as SearchIcon,
   Smartphone as DeviceIcon,
+  Truck as TruckIcon,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -23,6 +24,7 @@ export default function Sidebar() {
   const isActive = (path: string) => {
     if (path === "/dashboard" && (location === "/" || location === "/dashboard")) return true;
     if (path.startsWith("/shipments") && location.startsWith("/shipments")) return true;
+    if (path === "/freight-matching" && location.startsWith("/freight-matching")) return true;
     return location === path;
   };
   
@@ -124,6 +126,14 @@ export default function Sidebar() {
               }`}>
                 <SearchIcon className="h-4 w-4 flex-shrink-0" />
                 <span>AI Recommendations</span>
+            </Link>
+            
+            <Link href="/freight-matching"
+              className={`sidebar-item flex items-center gap-3 px-2 py-2 rounded-md hover:bg-sidebar-accent/10 transition-colors ${
+                isActive("/freight-matching") ? "active" : "text-sidebar-foreground"
+              }`}>
+                <TruckIcon className="h-4 w-4 flex-shrink-0" />
+                <span>Freight Matching</span>
             </Link>
           </div>
           
