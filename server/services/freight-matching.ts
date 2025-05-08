@@ -1,10 +1,10 @@
 import { db } from '@db';
 import { carriers, carrierVehicles, freightMatches, shipments, locations } from '@shared/schema';
 import { eq, gt, lt, between, and, or, not, isNull, desc, asc, sql } from 'drizzle-orm';
-import anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 
 // Initialize Anthropic client
-const anthropicClient = new anthropic({
+const anthropicClient = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 

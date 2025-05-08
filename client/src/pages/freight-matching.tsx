@@ -346,7 +346,7 @@ export default function FreightMatchingPage() {
           </TabsTrigger>
           <TabsTrigger value="matches" className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
-            Matches {freightMatches?.length > 0 && `(${freightMatches.length})`}
+            Matches {freightMatches && freightMatches.length > 0 ? `(${freightMatches.length})` : ''}
           </TabsTrigger>
         </TabsList>
         
@@ -386,7 +386,7 @@ export default function FreightMatchingPage() {
               </p>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                {freightMatches.map((match: any) => (
+                {freightMatches && freightMatches.map((match: FreightMatch) => (
                   <Card key={match.id} className="overflow-hidden">
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-center">
