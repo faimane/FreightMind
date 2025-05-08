@@ -169,40 +169,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Effect to watch for Firebase auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      console.log("Firebase auth state changed:", fbUser ? "User authenticated" : "No user");
       setFirebaseUser(fbUser);
       
       // If Firebase user exists but we don't have a session, try to login with Firebase
-      if (fbUser && !isLoading && !error && !user) {
-        googleLoginMutation.mutate(fbUser);
+      if (fbUser && !isLoading && !user) {
+        console.log("Firebase user exists but no session, attempting to create session");
+        // Add a small delay to avoid race conditions with other auth state checks
+        setTimeout(() => {
+          googleLoginMutation.mutate(fbUser);
+        }, 500);
       }
     });
 
     return () => unsubscribe();
-  }, [isLoading, error, user, googleLoginMutation]);
+  }, [isLoading, user, googleLoginMutation]);
 
   // Handle route changes for authentication
   useEffect(() => {
-    // Skip redirects during initial load or if we just logged in
-    if (isLoading || recentlyLoggedIn) return;
+    // Skip redirects during initial load
+    if (isLoading) return;
 
-    // Not authenticated and not on login page
+    // Handle redirect after login
+    if (user && recentlyLoggedIn) {
+      console.log("Recently logged in, redirecting to dashboard");
+      // First, clear the recently logged in flag to prevent future redirects
+      setRecentlyLoggedIn(false);
+      
+      if (savedPathForRedirect && savedPathForRedirect !== "/auth") {
+        console.log("Redirecting to saved path:", savedPathForRedirect);
+        const path = savedPathForRedirect;
+        setSavedPathForRedirect(null);
+        setLocation(path);
+      } else {
+        // Default to dashboard if no saved path
+        setLocation("/");
+      }
+      return;
+    }
+
+    // Not authenticated and not on login page - redirect to login
     if (!user && !isOnLogin) {
       console.log("Not authenticated, redirecting to login. Will redirect back to:", window.location.pathname);
-      setSavedPathForRedirect(window.location.pathname);
+      
+      // Don't set redirect path if we're already headed to login
+      if (window.location.pathname !== "/auth") {
+        setSavedPathForRedirect(window.location.pathname);
+      }
+      
       setLocation("/auth");
-    }
-    
-    // If authenticated and have a saved path, redirect to it
-    if (user && savedPathForRedirect && !isOnLogin) {
-      console.log("Redirecting to saved path:", savedPathForRedirect);
-      const path = savedPathForRedirect;
-      setSavedPathForRedirect(null);
-      setLocation(path);
-    }
-    
-    // Reset recently logged in flag
-    if (recentlyLoggedIn) {
-      setTimeout(() => setRecentlyLoggedIn(false), 1000);
     }
   }, [user, isLoading, isOnLogin, savedPathForRedirect, setLocation, recentlyLoggedIn]);
 
