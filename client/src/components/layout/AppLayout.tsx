@@ -3,9 +3,11 @@ import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import { Loader2, Menu } from "lucide-react";
+import { Loader2, Menu, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMobile } from "@/hooks/use-mobile";
+import { useGoogleMapsApi } from "@/hooks/use-google-maps";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -16,6 +18,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
+  const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
   // Update sidebar visibility when screen size changes
   useEffect(() => {
@@ -34,6 +37,15 @@ export default function AppLayout({ children }: AppLayoutProps) {
       setSidebarOpen(false);
     }
   }, [location, isMobile]);
+  
+  useEffect(() => {
+    // Log Google Maps loading status for debugging
+    if (mapsLoaded) {
+      console.log("Google Maps API loaded successfully");
+    } else if (mapsError) {
+      console.error("Error loading Google Maps API:", mapsError);
+    }
+  }, [mapsLoaded, mapsError]);
   
   if (isLoading) {
     return (
@@ -89,6 +101,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
         
         <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
+            {/* Display Google Maps API error if any */}
+            {mapsError && (
+              <Alert variant="destructive" className="mb-4">
+                <Map className="h-4 w-4 mr-2" />
+                <AlertTitle>Google Maps API Error</AlertTitle>
+                <AlertDescription>
+                  There was an error loading the Google Maps API. Some map features may not work properly.
+                </AlertDescription>
+              </Alert>
+            )}
             {children}
           </div>
         </main>
