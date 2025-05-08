@@ -6,27 +6,31 @@ import { admin, verifyFirebaseToken, firebaseInitialized } from "../firebase";
 import logger from "../services/logger";
 import { hashPassword } from "../services/auth";
 import { z } from "zod";
+import { apiServiceRateLimiter } from "../middleware/rate-limiter";
 
 /**
  * Configure authentication routes
  */
-import { apiServiceRateLimiter } from "../middleware/rate-limiter";
 
 export function setupAuthRoutes(app: Express) {
   // Firebase Google Auth integration
   app.post("/api/auth/firebase", apiServiceRateLimiter, async (req, res) => {
     try {
+      console.log("Firebase auth endpoint called");
       const { idToken } = req.body;
       
       if (!idToken) {
+        console.log("No ID token provided");
         return res.status(400).json({ message: "ID token is required" });
       }
       
+      console.log("Firebase initialization status:", firebaseInitialized ? "initialized" : "not initialized");
       if (!firebaseInitialized) {
         return res.status(500).json({ message: "Firebase authentication not configured" });
       }
       
       // Verify the ID token
+      console.log("Verifying Firebase ID token...");
       const decodedToken = await verifyFirebaseToken(idToken);
       
       if (!decodedToken) {
@@ -93,21 +97,34 @@ export function setupAuthRoutes(app: Express) {
       }
       
       // Manually log user in with Passport
+      console.log("Attempting to log in Firebase user with Passport");
       req.login(user, (err) => {
         if (err) {
+          console.error("Error logging in Firebase user:", err);
           logger.error("Error logging in Firebase user", { error: err });
           return res.status(500).json({ message: "Error during login" });
         }
         
+        console.log("Login successful, storing session data");
         // Store session data
         req.session.userId = user.id;
         req.session.username = user.username;
         req.session.role = user.role;
         
-        // Return user data (without password)
-        const { password, ...userWithoutPassword } = user;
-        
-        return res.status(200).json(userWithoutPassword);
+        // Force session save to ensure persistence
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error("Failed to save session:", saveErr);
+            logger.error("Session save error", { error: saveErr });
+            return res.status(500).json({ message: "Error saving session" });
+          }
+          
+          console.log("Session saved successfully");
+          // Return user data (without password)
+          const { password, ...userWithoutPassword } = user;
+          
+          return res.status(200).json(userWithoutPassword);
+        });
       });
     } catch (error) {
       logger.error("Firebase authentication error", { error });
