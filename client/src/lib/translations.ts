@@ -91,7 +91,9 @@ const translations: Translations = {
       secure_login: 'Secure Login',
       credential_management: 'Credential Management',
       welcome_to_app: 'Welcome to {{app}}',
-      credentials_prompt: 'Enter your credentials to access your dashboard'
+      credentials_prompt: 'Enter your credentials to access your dashboard',
+      sign_in_securely: 'Sign In Securely',
+      authenticating: 'Authenticating...'
     },
     navigation: {
       home: 'Home',
@@ -174,7 +176,9 @@ const translations: Translations = {
       password: 'Mot de passe',
       welcome_to_app: 'Bienvenue sur {{app}}',
       credentials_prompt: 'Entrez vos identifiants pour accéder à votre tableau de bord',
-      secure_login: 'Connexion Sécurisée'
+      secure_login: 'Connexion Sécurisée',
+      sign_in_securely: 'Connectez-vous en Toute Sécurité',
+      authenticating: 'Authentification...'
     },
     navigation: {
       home: 'Accueil',
@@ -236,7 +240,9 @@ const translations: Translations = {
       register: 'Registrarse',
       welcome_to_app: 'Bienvenido a {{app}}',
       credentials_prompt: 'Ingrese sus credenciales para acceder a su panel',
-      secure_login: 'Inicio de Sesión Seguro'
+      secure_login: 'Inicio de Sesión Seguro',
+      sign_in_securely: 'Iniciar Sesión Seguramente',
+      authenticating: 'Autenticando...'
     },
     navigation: {
       home: 'Inicio',

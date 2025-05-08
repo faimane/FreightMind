@@ -399,7 +399,7 @@ export default function AuthPage() {
                           {loginMutation.isPending ? (
                             <>
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Authenticating...
+                              {t('auth.authenticating')}
                             </>
                           ) : (
                             <>
@@ -528,7 +528,7 @@ export default function AuthPage() {
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-white dark:bg-gray-900 px-2 text-muted-foreground">
-                      Or continue with
+                      {t('auth.or_continue_with')}
                     </span>
                   </div>
                 </div>
