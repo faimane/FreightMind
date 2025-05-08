@@ -213,13 +213,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (user) {
         googleLoginMutation.mutate(user);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Google sign in error:", error);
-      toast({
-        title: "Google login failed",
-        description: "Could not sign in with Google",
-        variant: "destructive",
-      });
+      
+      // Show a more helpful error message for unauthorized domain
+      if (error.originalError && error.originalError.code === 'auth/unauthorized-domain') {
+        const currentDomain = window.location.hostname;
+        toast({
+          title: "Domain Not Authorized",
+          description: `The domain "${currentDomain}" needs to be added to Firebase authorized domains. Please check the Firebase console.`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Google login failed",
+          description: error.message || "Could not sign in with Google",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -255,7 +266,7 @@ export function useGoogleLogin() {
   const handleGoogleLogin = async () => {
     try {
       return await signInWithGoogle();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Google login error:", error);
       throw error;
     }
