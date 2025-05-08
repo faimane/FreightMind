@@ -356,8 +356,11 @@ export default function EnhancedShipmentMap({
         });
       } else {
         // For AdvancedMarkerElement
-        (originMarker as google.maps.marker.AdvancedMarkerElement).addListener('click', () => {
-          originInfo.open(map);
+        (originMarker as google.maps.marker.AdvancedMarkerElement).addEventListener('click', () => {
+          originInfo.open({
+            map: map,
+            anchor: originMarker as google.maps.marker.AdvancedMarkerElement,
+          });
         });
       }
       
@@ -367,8 +370,11 @@ export default function EnhancedShipmentMap({
         });
       } else {
         // For AdvancedMarkerElement
-        (destinationMarker as google.maps.marker.AdvancedMarkerElement).addListener('click', () => {
-          destinationInfo.open(map);
+        (destinationMarker as google.maps.marker.AdvancedMarkerElement).addEventListener('click', () => {
+          destinationInfo.open({
+            map: map,
+            anchor: destinationMarker as google.maps.marker.AdvancedMarkerElement,
+          });
         });
       }
     } catch (error) {
@@ -557,9 +563,9 @@ export default function EnhancedShipmentMap({
     markersRef.current.forEach(marker => {
       if (marker instanceof google.maps.Marker) {
         marker.setMap(null);
-      } else {
+      } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
         // For AdvancedMarkerElement
-        (marker as unknown as google.maps.marker.AdvancedMarkerElement).map = null;
+        marker.map = null;
       }
     });
     markersRef.current = [];
