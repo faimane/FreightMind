@@ -284,6 +284,8 @@ export default function ShipmentForm({
                     <SelectItem value="standard">Standard</SelectItem>
                     <SelectItem value="express">Express</SelectItem>
                     <SelectItem value="priority">Priority</SelectItem>
+                    <SelectItem value="maritime">Maritime</SelectItem>
+                    <SelectItem value="airfreight">Air Freight</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />

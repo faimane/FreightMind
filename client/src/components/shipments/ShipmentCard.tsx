@@ -90,6 +90,10 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         return "Express";
       case "priority":
         return "Priority";
+      case "maritime":
+        return "Maritime";
+      case "airfreight":
+        return "Air Freight";
       default:
         return shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1);
     }

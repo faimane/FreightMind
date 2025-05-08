@@ -139,7 +139,7 @@ export const shipments = pgTable("shipments", {
   status: text("status").notNull().default("pending"), // pending, in_transit, delivered, delayed, cancelled
   estimatedDelivery: date("estimated_delivery"),
   actualDelivery: date("actual_delivery"),
-  shipmentType: text("shipment_type").notNull().default("standard"), // standard, express, priority
+  shipmentType: text("shipment_type").notNull().default("standard"), // standard, express, priority, maritime, airfreight
   weight: real("weight"), // in kg
   dimensions: text("dimensions"), // stored as JSON string "length,width,height"
   notes: text("notes"),
