@@ -419,46 +419,68 @@ export default function MultiShipmentMapGoogle({
       const originElement = createMarkerElement('A', '#3b82f6');
       const destinationElement = createMarkerElement('B', '#10b981');
       
-      // Use DOM API directly as fallback (non-interactive)
-      const originOverlay = new google.maps.OverlayView();
-      originOverlay.setMap(map);
-      originOverlay.draw = function() {
-        const div = this.getPanes()?.overlayMouseTarget;
-        if (div) {
-          div.appendChild(originElement);
+      // Create a custom marker element with DOM element
+      // A proper implementation that can be cleaned up correctly
+      class CustomMarkerOverlay extends google.maps.OverlayView {
+        private position: google.maps.LatLng;
+        private element: HTMLElement;
+        private containerDiv: HTMLElement | null = null;
+        
+        constructor(position: google.maps.LatLng, element: HTMLElement) {
+          super();
+          this.position = position;
+          this.element = element;
+          
+          // Create a container div for the marker
+          this.containerDiv = document.createElement('div');
+          this.containerDiv.style.position = 'absolute';
+          this.containerDiv.appendChild(element);
+        }
+        
+        onAdd() {
+          const panes = this.getPanes();
+          if (panes && panes.overlayMouseTarget && this.containerDiv) {
+            panes.overlayMouseTarget.appendChild(this.containerDiv);
+          }
+        }
+        
+        draw() {
           const projection = this.getProjection();
-          if (projection) {
-            const position = projection.fromLatLngToDivPixel(new google.maps.LatLng(origin));
-            if (position) {
-              originElement.style.position = 'absolute';
-              originElement.style.left = (position.x - 15) + 'px';
-              originElement.style.top = (position.y - 15) + 'px';
+          if (projection && this.containerDiv) {
+            const pos = projection.fromLatLngToDivPixel(this.position);
+            if (pos) {
+              this.containerDiv.style.left = (pos.x - 15) + 'px';
+              this.containerDiv.style.top = (pos.y - 15) + 'px';
             }
           }
         }
-      };
+        
+        onRemove() {
+          if (this.containerDiv && this.containerDiv.parentNode) {
+            this.containerDiv.parentNode.removeChild(this.containerDiv);
+            this.containerDiv = null;
+          }
+        }
+      }
       
-      const destinationOverlay = new google.maps.OverlayView();
-      destinationOverlay.setMap(map);
-      destinationOverlay.draw = function() {
-        const div = this.getPanes()?.overlayMouseTarget;
-        if (div) {
-          div.appendChild(destinationElement);
-          const projection = this.getProjection();
-          if (projection) {
-            const position = projection.fromLatLngToDivPixel(new google.maps.LatLng(destination));
-            if (position) {
-              destinationElement.style.position = 'absolute';
-              destinationElement.style.left = (position.x - 15) + 'px';
-              destinationElement.style.top = (position.y - 15) + 'px';
-            }
-          }
-        }
-      };
+      // Create the custom overlays
+      const originMarker = new CustomMarkerOverlay(
+        new google.maps.LatLng(origin),
+        originElement
+      );
+      
+      const destinationMarker = new CustomMarkerOverlay(
+        new google.maps.LatLng(destination),
+        destinationElement
+      );
+      
+      // Set them on the map
+      originMarker.setMap(map);
+      destinationMarker.setMap(map);
       
       // Store references for later cleanup
-      markersRef.current.push(originOverlay as any);
-      markersRef.current.push(destinationOverlay as any);
+      markersRef.current.push(originMarker as any);
+      markersRef.current.push(destinationMarker as any);
       
       // Create tooltip for origin (simple HTML popup)
       originElement.title = `Origin: ${shipments[selectedShipmentIndex]?.origin || "Unknown"}`;
@@ -729,10 +751,28 @@ export default function MultiShipmentMapGoogle({
     
     // Clear existing markers
     markersRef.current.forEach(marker => {
-      if (marker instanceof google.maps.OverlayView) {
-        marker.setMap(null);
-      } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
-        marker.map = null;
+      try {
+        // Handle AdvancedMarkerElement
+        if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
+          marker.map = null;
+        } 
+        // Try standard marker cleanup (custom overlay view will go here too)
+        else if (typeof marker.setMap === 'function') {
+          marker.setMap(null);
+        }
+        // Fallback for other types
+        else if (marker && typeof marker === 'object') {
+          // Try to access an overlay
+          if (marker.draw && typeof marker.draw === 'function') {
+            try {
+              marker.setMap(null);
+            } catch (err) {
+              console.warn("Could not properly clean up a map overlay", err);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to clean up map marker", e);
       }
     });
     markersRef.current = [];
