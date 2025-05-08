@@ -189,14 +189,16 @@ export default function SimpleShipmentMap({
   // Show loading state
   if (isLoading) {
     return (
-      <Card className={className}>
-        <CardHeader>
+      <Card className={cn("w-full overflow-hidden", className)}>
+        <CardHeader className="px-6 py-4">
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[350px]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-          <p className="text-muted-foreground">Loading map...</p>
+        <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[350px] p-0">
+          <div className="flex items-center justify-center w-full h-[350px]">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
+            <p className="text-muted-foreground ml-3">Loading map...</p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -205,12 +207,12 @@ export default function SimpleShipmentMap({
   // Show error state
   if (error) {
     return (
-      <Card className={className}>
-        <CardHeader>
+      <Card className={cn("w-full overflow-hidden", className)}>
+        <CardHeader className="px-6 py-4">
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
-        <CardContent className="min-h-[300px]">
+        <CardContent className="min-h-[350px] p-6">
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -222,12 +224,12 @@ export default function SimpleShipmentMap({
   // No shipments to display
   if (shipments.length === 0) {
     return (
-      <Card className={className}>
-        <CardHeader>
+      <Card className={cn("w-full overflow-hidden", className)}>
+        <CardHeader className="px-6 py-4">
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
-        <CardContent className="flex items-center justify-center bg-muted/20 min-h-[300px]">
+        <CardContent className="flex items-center justify-center bg-muted/20 min-h-[350px] p-0">
           <div className="text-center">
             <Map className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">No shipments to display</p>
@@ -239,8 +241,8 @@ export default function SimpleShipmentMap({
   
   // Show map
   return (
-    <Card className={cn("w-full", className)}>
-      <CardHeader>
+    <Card className={cn("w-full overflow-hidden", className)}>
+      <CardHeader className="px-6 py-4">
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
@@ -248,8 +250,7 @@ export default function SimpleShipmentMap({
         <div 
           id={mapId.current}
           ref={mapRef} 
-          className="h-[400px] w-full" 
-          style={{ minHeight: '350px' }} 
+          className="h-[350px] w-full" 
         />
       </CardContent>
     </Card>

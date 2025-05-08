@@ -21,8 +21,8 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Dashboard Overview</h1>
+    <div className="space-y-8 p-1">
+      <h1 className="text-2xl font-bold tracking-tight mb-6">Dashboard Overview</h1>
       
       {/* Metrics Overview */}
       <MetricsOverview />
@@ -31,7 +31,7 @@ export default function Dashboard() {
       <ShipmentTracker />
       
       {/* Bottom Row: Warehouse Capacity and Recent Activities */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <WarehouseCapacity />
         <RecentActivities />
       </div>

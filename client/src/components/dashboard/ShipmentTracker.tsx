@@ -100,13 +100,13 @@ export default function ShipmentTracker() {
   };
 
   return (
-    <Card className="mb-6">
+    <Card className="mb-6 overflow-hidden">
       <CardHeader className="px-6 py-4 border-b border-gray-100">
         <CardTitle className="text-lg font-semibold text-gray-800">Live Shipment Tracking</CardTitle>
       </CardHeader>
-      <CardContent className="p-4">
+      <CardContent className="p-6">
         {/* Alert explaining the filtered view */}
-        <Alert className="mb-4 bg-blue-50 text-blue-800 border-blue-100">
+        <Alert className="mb-6 bg-blue-50 text-blue-800 border-blue-100">
           <AlertCircle className="h-4 w-4 mr-2" />
           <AlertDescription>
             Showing only shipments created by your account. {userData?.role === 'admin' && "As an admin, you can view all shipments from the Shipments page."}
@@ -114,7 +114,7 @@ export default function ShipmentTracker() {
         </Alert>
         
         {/* Show full-width map with admin's shipments */}
-        <div className="mb-4">
+        <div className="mb-6">
           <SimpleShipmentMap 
             shipments={shipments.map(shipment => ({
               id: shipment.id,
@@ -124,22 +124,22 @@ export default function ShipmentTracker() {
               status: shipment.status,
               estimatedDelivery: shipment.estimatedDelivery
             }))} 
-            className="h-[350px]"
+            className="h-[350px] w-full"
             title="Live Shipment Map"
             description="View all active shipments in real-time"
           />
         </div>
         
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-md border border-gray-100">
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">Shipment ID</TableHead>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">Origin</TableHead>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">Destination</TableHead>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">Status</TableHead>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">ETA</TableHead>
-                <TableHead className="text-xs font-medium text-gray-500 uppercase">Actions</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">Shipment ID</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">Origin</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">Destination</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">Status</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">ETA</TableHead>
+                <TableHead className="text-xs font-medium text-gray-500 uppercase py-3">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-gray-200">
@@ -153,21 +153,21 @@ export default function ShipmentTracker() {
                 </TableRow>
               ) : (
                 shipments.map((shipment) => (
-                  <TableRow key={shipment.id}>
-                    <TableCell className="font-medium text-primary">
+                  <TableRow key={shipment.id} className="hover:bg-gray-50/50">
+                    <TableCell className="font-medium text-primary py-3">
                       #{shipment.trackingNumber}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-700">{shipment.origin}</TableCell>
-                    <TableCell className="text-sm text-gray-700">{shipment.destination}</TableCell>
-                    <TableCell>
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(shipment.status)}`}>
+                    <TableCell className="text-sm text-gray-700 py-3">{shipment.origin}</TableCell>
+                    <TableCell className="text-sm text-gray-700 py-3">{shipment.destination}</TableCell>
+                    <TableCell className="py-3">
+                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusClass(shipment.status)}`}>
                         {getStatusLabel(shipment.status)}
                       </span>
                     </TableCell>
-                    <TableCell className="text-sm text-gray-700">
+                    <TableCell className="text-sm text-gray-700 py-3">
                       {formatDate(shipment.estimatedDelivery)}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-sm py-3">
                       <Link href={`/shipments/${shipment.id}`}>
                         <Button variant="link" className="text-primary hover:text-primary-dark p-0 h-auto">
                           View Details
@@ -181,7 +181,7 @@ export default function ShipmentTracker() {
           </Table>
         </div>
         
-        <div className="mt-4 flex justify-between items-center">
+        <div className="mt-6 flex justify-between items-center">
           <div className="text-sm text-gray-700">
             Showing <span className="font-medium">{pagination.total > 0 ? ((pagination.page - 1) * pagination.limit) + 1 : 0}</span> to <span className="font-medium">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> of <span className="font-medium">{pagination.total}</span> shipments
           </div>
@@ -191,7 +191,7 @@ export default function ShipmentTracker() {
               size="sm"
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="text-sm"
+              className="text-sm bg-white"
             >
               <ChevronLeftIcon className="h-4 w-4 mr-1" />
               Previous
@@ -201,7 +201,7 @@ export default function ShipmentTracker() {
               size="sm"
               onClick={() => setPage(p => p + 1)}
               disabled={page >= pagination.totalPages}
-              className="text-sm"
+              className="text-sm bg-white"
             >
               Next
               <ChevronRightIcon className="h-4 w-4 ml-1" />
