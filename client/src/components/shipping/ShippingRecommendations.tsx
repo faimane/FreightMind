@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
@@ -146,6 +146,18 @@ export default function ShippingRecommendations() {
   const [shipmentHistory, setShipmentHistory] = useState<ShipmentHistory[]>([]);
   const [showWeatherInfo, setShowWeatherInfo] = useState(false);
   const [showHistoryInfo, setShowHistoryInfo] = useState(false);
+  
+  // Used to track if component is mounted
+  const isMounted = useRef(true);
+  
+  // Component mount and unmount handling
+  useEffect(() => {
+    isMounted.current = true;
+    
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   
   // Debug recommendation state changes
   useEffect(() => {
@@ -342,11 +354,18 @@ export default function ShippingRecommendations() {
     return 'bg-red-50 text-red-700 border-red-200';
   };
 
+  // Function to force a deep clone of the recommendation to ensure it's not a reference issue
+  const cloneRecommendation = (rec: ShippingRecommendation | null): ShippingRecommendation | null => {
+    if (!rec) return null;
+    return JSON.parse(JSON.stringify(rec));
+  };
+  
   // For debugging purposes, log the recommendation status right before rendering
   console.log("Rendering ShippingRecommendations with:", {
     hasRecommendation: !!recommendation,
     recommendationKeys: recommendation ? Object.keys(recommendation) : [],
-    isPending: recommendationMutation.isPending
+    isPending: recommendationMutation.isPending,
+    fullRecommendation: cloneRecommendation(recommendation)
   });
 
   return (
@@ -546,7 +565,7 @@ export default function ShippingRecommendations() {
               </div>
             </CardContent>
           </Card>
-        ) : recommendation && Object.keys(recommendation).length > 0 ? (
+        ) : recommendation ? (
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center justify-between">
