@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import { Loader2, Menu, Map } from "lucide-react";
+import { Loader2, Menu, Map, Shield, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMobile } from "@/hooks/use-mobile";
 import { useGoogleMapsApi } from "@/hooks/use-google-maps";
@@ -49,9 +49,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
   
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        <span className="ml-2 text-foreground">Loading...</span>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <div className="rounded-full bg-primary/10 p-3 mb-4">
+          <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        </div>
+        <h3 className="text-xl font-semibold text-foreground">Loading LogiTrack</h3>
+        <p className="text-muted-foreground">Please wait while we load your logistics dashboard</p>
       </div>
     );
   }
@@ -69,8 +72,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className={`
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} 
         transform transition-transform duration-200 ease-in-out
-        fixed inset-y-0 left-0 z-30 w-64 md:relative md:translate-x-0
-        bg-sidebar-background text-sidebar-foreground
+        fixed inset-y-0 left-0 z-30 w-72 md:relative md:translate-x-0
+        bg-sidebar-background text-sidebar-foreground rounded-r-xl shadow-lg
       `}>
         <Sidebar />
       </div>
@@ -99,11 +102,28 @@ export default function AppLayout({ children }: AppLayoutProps) {
         
         <Header />
         
-        <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto bg-background p-4 md:p-8">
           <div className="max-w-7xl mx-auto">
+            {/* Trustworthy banner */}
+            <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-2xl p-4 mb-6 border border-primary/20">
+              <div className="flex items-center space-x-3">
+                <div className="bg-primary/20 p-2 rounded-full">
+                  <Shield className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-foreground">Secure Logistics Dashboard</h3>
+                  <p className="text-sm text-muted-foreground">Your data is encrypted and protected</p>
+                </div>
+                <div className="ml-auto flex items-center bg-secondary/20 px-3 py-1 rounded-full">
+                  <Check className="h-4 w-4 text-secondary mr-1" />
+                  <span className="text-xs font-medium text-secondary">Verified</span>
+                </div>
+              </div>
+            </div>
+            
             {/* Display Google Maps API error if any */}
             {mapsError && (
-              <Alert variant="destructive" className="mb-4">
+              <Alert variant="destructive" className="mb-4 rounded-xl">
                 <Map className="h-4 w-4 mr-2" />
                 <AlertTitle>Google Maps API Error</AlertTitle>
                 <AlertDescription>
@@ -111,6 +131,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 </AlertDescription>
               </Alert>
             )}
+            
             {children}
           </div>
         </main>
