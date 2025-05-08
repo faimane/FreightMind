@@ -504,8 +504,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: invitation.role
       });
       
-      // Redirect to the registration page with invitation flag
-      return res.redirect(`/?invited=true&email=${encodeURIComponent(invitation.email)}`);
+      // Redirect to the auth page with invitation parameters
+      return res.redirect(`/auth?invitation=${token}&email=${encodeURIComponent(invitation.email)}&role=${invitation.role}`);
     } catch (error) {
       logger.error("Error processing invitation", { error });
       return res.status(500).json({ message: "Error processing invitation" });
@@ -608,8 +608,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         token: token
       };
       
-      // Redirect to the registration page
-      return res.redirect('/auth/register?invited=true');
+      // Redirect to the auth page with invitation parameters
+      return res.redirect(`/auth?invitation=${token}&email=${invitation.email}&role=${invitation.role}`);
     } catch (error) {
       logger.error("Error accepting invitation:", { error });
       return res.status(500).json({ message: "Internal server error" });
