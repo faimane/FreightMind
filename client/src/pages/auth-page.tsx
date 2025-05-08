@@ -351,12 +351,12 @@ export default function AuthPage() {
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-sm font-medium">
                                 <UserCircle className="h-4 w-4 text-primary" />
-                                Username
+                                {t('auth.username')}
                               </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <Input 
-                                    placeholder="admin" 
+                                    placeholder={t('auth.enter_username')} 
                                     className="rounded-xl pl-10 border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus-visible:ring-primary" 
                                     {...field} 
                                   />
@@ -540,7 +540,7 @@ export default function AuthPage() {
                     onClick={onGoogleLogin}
                   >
                     <FcGoogle className="h-4 w-4" /> 
-                    <span className="font-medium">{t('auth.sign_in_with', { provider: 'Google' })}</span>
+                    <span className="font-medium">{t('auth.sign_in_with_google')}</span>
                   </Button>
                   
                   <div className="p-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200/50 dark:border-gray-700/50 rounded-xl text-xs shadow-sm">
