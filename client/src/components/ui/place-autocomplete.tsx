@@ -13,7 +13,7 @@ interface PlaceAutocompleteProps {
   required?: boolean;
 }
 
-export function PlaceAutocomplete({
+function PlaceAutocomplete({
   value,
   onChange,
   placeholder = "Enter an address",
@@ -293,4 +293,5 @@ export function PlaceAutocomplete({
   );
 }
 
-// Already exported as a named function
+// Export the component
+export { PlaceAutocomplete };
