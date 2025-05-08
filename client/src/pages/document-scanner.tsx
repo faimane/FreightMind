@@ -2,7 +2,6 @@ import { Helmet } from 'react-helmet';
 import { useState } from 'react';
 import ScannerComponent from '@/components/ocr/ScannerComponent';
 import QrCodeScanner from '@/components/ocr/QrCodeScanner';
-import AppLayout from '@/components/layout/AppLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { InfoIcon, CheckCircle2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -22,7 +21,7 @@ export default function DocumentScanner() {
   };
 
   return (
-    <AppLayout>
+    <>
       <Helmet>
         <title>Document Scanner - LogiTrack</title>
       </Helmet>
@@ -121,6 +120,6 @@ export default function DocumentScanner() {
           </div>
         </div>
       </div>
-    </AppLayout>
+    </>
   );
 }
