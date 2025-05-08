@@ -100,7 +100,13 @@ const translations: Translations = {
       demo_credentials: 'Demo',
       verified_secure: 'VERIFIED SECURE',
       firebase_domain: 'Firebase Domain',
-      firebase_domain_info: 'Google Sign-In requires this domain in Firebase authorized domains list for proper authentication.'
+      firebase_domain_info: 'Google Sign-In requires this domain in Firebase authorized domains list for proper authentication.',
+      enter_username: 'Enter your username',
+      enter_password: 'Enter your password',
+      enter_fullname: 'Enter your full name',
+      enter_email: 'Enter your email',
+      fullname: 'Full Name',
+      sign_in_with_google: 'Sign in with Google'
     },
     navigation: {
       home: 'Home',
@@ -192,7 +198,13 @@ const translations: Translations = {
       demo_credentials: 'Démo',
       verified_secure: 'SÉCURITÉ VÉRIFIÉE',
       firebase_domain: 'Domaine Firebase',
-      firebase_domain_info: 'La connexion Google nécessite ce domaine dans la liste des domaines autorisés Firebase pour une authentification correcte.'
+      firebase_domain_info: 'La connexion Google nécessite ce domaine dans la liste des domaines autorisés Firebase pour une authentification correcte.',
+      enter_username: 'Entrez votre nom d\'utilisateur',
+      enter_password: 'Entrez votre mot de passe',
+      enter_fullname: 'Entrez votre nom complet',
+      enter_email: 'Entrez votre email',
+      fullname: 'Nom Complet',
+      sign_in_with_google: 'Se connecter avec Google'
     },
     navigation: {
       home: 'Accueil',
@@ -263,7 +275,13 @@ const translations: Translations = {
       demo_credentials: 'Demo',
       verified_secure: 'SEGURIDAD VERIFICADA',
       firebase_domain: 'Dominio de Firebase',
-      firebase_domain_info: 'El inicio de sesión con Google requiere este dominio en la lista de dominios autorizados de Firebase para una autenticación correcta.'
+      firebase_domain_info: 'El inicio de sesión con Google requiere este dominio en la lista de dominios autorizados de Firebase para una autenticación correcta.',
+      enter_username: 'Ingrese su nombre de usuario',
+      enter_password: 'Ingrese su contraseña',
+      enter_fullname: 'Ingrese su nombre completo',
+      enter_email: 'Ingrese su correo electrónico',
+      fullname: 'Nombre Completo',
+      sign_in_with_google: 'Iniciar sesión con Google'
     },
     navigation: {
       home: 'Inicio',
@@ -332,7 +350,13 @@ const translations: Translations = {
       demo_credentials: 'Demo',
       verified_secure: 'GEVERIFIEERD VEILIG',
       firebase_domain: 'Firebase Domein',
-      firebase_domain_info: 'Google-inloggen vereist dit domein in de lijst met geautoriseerde Firebase-domeinen voor correcte authenticatie.'
+      firebase_domain_info: 'Google-inloggen vereist dit domein in de lijst met geautoriseerde Firebase-domeinen voor correcte authenticatie.',
+      enter_username: 'Voer uw gebruikersnaam in',
+      enter_password: 'Voer uw wachtwoord in',
+      enter_fullname: 'Voer uw volledige naam in',
+      enter_email: 'Voer uw e-mailadres in',
+      fullname: 'Volledige Naam',
+      sign_in_with_google: 'Inloggen met Google'
     },
     navigation: {
       home: 'Home',
