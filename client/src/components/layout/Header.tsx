@@ -3,6 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/language-context";
 import { 
   Search as SearchIcon, 
   Bell as BellIcon, 
@@ -45,6 +46,7 @@ export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
+  const { t } = useLanguage();
   
   useEffect(() => {
     // Set page title based on current location
@@ -73,7 +75,7 @@ export default function Header() {
               className="hidden md:flex items-center gap-2 h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm"
             >
               <Command className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-medium">Quick actions</span>
+              <span className="text-xs font-medium">{t('common.quick_actions')}</span>
               <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
             </Button>
             
@@ -85,7 +87,7 @@ export default function Header() {
                   size="sm" 
                   className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1"
                 >
-                  <span className="text-xs font-medium hidden sm:inline-block">Navigate</span>
+                  <span className="text-xs font-medium hidden sm:inline-block">{t('navigation.navigate')}</span>
                   <Home className="h-4 w-4 sm:hidden" />
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </Button>
@@ -97,7 +99,7 @@ export default function Header() {
                   className="rounded-lg cursor-pointer"
                 >
                   <Home className="mr-2 h-4 w-4" />
-                  <span>Dashboard</span>
+                  <span>{t('navigation.dashboard')}</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuItem 
@@ -105,7 +107,7 @@ export default function Header() {
                   className="rounded-lg cursor-pointer"
                 >
                   <Package className="mr-2 h-4 w-4" />
-                  <span>Shipments</span>
+                  <span>{t('navigation.shipments')}</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuItem 
@@ -113,14 +115,14 @@ export default function Header() {
                   className="rounded-lg cursor-pointer"
                 >
                   <Warehouse className="mr-2 h-4 w-4" />
-                  <span>Warehouse</span>
+                  <span>{t('navigation.warehouse')}</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator />
                 
                 <DropdownMenuItem className="rounded-lg cursor-pointer opacity-60">
                   <SearchIcon className="mr-2 h-4 w-4" />
-                  <span>Search</span>
+                  <span>{t('common.search')}</span>
                   <DropdownMenuShortcut>⌘F</DropdownMenuShortcut>
                 </DropdownMenuItem>
               </DropdownMenuContent>
