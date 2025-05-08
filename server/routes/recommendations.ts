@@ -36,7 +36,10 @@ recommendationsRouter.post('/shipping', async (req, res) => {
     logger.info('Received shipping recommendation request', {
       origin: data.origin,
       destination: data.destination,
-      weight: data.weight
+      weight: data.weight,
+      shipmentType: data.shipmentType,
+      routePreference: data.routePreference,
+      excludedTypes: data.excludedShipmentTypes || []
     });
 
     // Get weather data for the route
@@ -75,6 +78,9 @@ recommendationsRouter.post('/shipping', async (req, res) => {
       weight: data.weight,
       dimensions: data.dimensions || null,
       shipmentType: data.shipmentType,
+      shipmentDate: data.shipmentDate,
+      routePreference: data.routePreference,
+      excludedShipmentTypes: data.excludedShipmentTypes,
       prevShipments: data.prevShipments,
       weatherData: (data as any).weatherData
     };
@@ -84,7 +90,10 @@ recommendationsRouter.post('/shipping', async (req, res) => {
     logger.info('Generated shipping recommendations', {
       origin: data.origin,
       destination: data.destination,
-      recommendedType: recommendations.recommendedShipmentType
+      recommendedType: recommendations.recommendedShipmentType,
+      routePreference: data.routePreference,
+      excludedTypes: data.excludedShipmentTypes || [],
+      estimatedDeliveryDays: recommendations.estimatedDeliveryDays
     });
     
     return res.json(recommendations);
