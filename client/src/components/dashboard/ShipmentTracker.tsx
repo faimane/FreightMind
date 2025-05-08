@@ -5,9 +5,10 @@ import EnhancedShipmentMap from "@/components/ui/enhanced-shipment-map";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Shipment {
   id: number;
@@ -21,6 +22,13 @@ interface Shipment {
 export default function ShipmentTracker() {
   const [page, setPage] = useState(1);
   const { toast } = useToast();
+  
+  // Get current user to filter shipments by current admin
+  const { data: userData } = useQuery<any>({
+    queryKey: ['/api/user'],
+  });
+  
+  // Get admin's own shipments
   const { data, isLoading, isError } = useQuery<{ 
     shipments: Shipment[];
     total: number;
@@ -28,11 +36,13 @@ export default function ShipmentTracker() {
     limit: number;
     totalPages: number;
   }>({ 
-    queryKey: [`/api/shipments?page=${page}&limit=5`],
+    queryKey: [`/api/shipments?page=${page}&limit=5&userId=${userData?.id || ''}`],
+    enabled: !!userData?.id,
   });
 
   console.info("Dashboard shipment data received:", data);
   
+  const adminId = userData?.id;
   const shipments: Shipment[] = data?.shipments || [];
   const pagination = {
     page: data?.page || 1,
@@ -96,7 +106,15 @@ export default function ShipmentTracker() {
         <CardTitle className="text-lg font-semibold text-gray-800">Live Shipment Tracking</CardTitle>
       </CardHeader>
       <CardContent className="p-4">
-        {/* Show full-width map with all shipments */}
+        {/* Alert explaining the filtered view */}
+        <Alert className="mb-4 bg-blue-50 text-blue-800 border-blue-100">
+          <AlertCircle className="h-4 w-4 mr-2" />
+          <AlertDescription>
+            Showing only shipments created by your account. {userData?.role === 'admin' && "As an admin, you can view all shipments from the Shipments page."}
+          </AlertDescription>
+        </Alert>
+        
+        {/* Show full-width map with admin's shipments */}
         <div className="mb-4">
           {shipments.length > 0 ? (
             <EnhancedShipmentMap 
