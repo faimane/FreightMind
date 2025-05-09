@@ -2888,6 +2888,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Setup HubSpot integration routes
   setupHubSpotRoutes(app);
+  
+  // Setup social sharing routes for sharing shipment milestones on social media
+  setupSocialSharingRoutes(app);
+  logger.info("[social-sharing] Social sharing routes registered");
+  
   logger.info("[hubspot] HubSpot integration routes registered");
   
   logger.info("[recommendations] AI recommendation routes registered with weather integration");
