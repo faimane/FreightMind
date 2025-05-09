@@ -407,7 +407,7 @@ const translations: Translations = {
         delayed: 'Retardé',
         cancelled: 'Annulé'
       },
-      shipment_status: {
+      status_filter: {
         pending: 'En attente',
         in_transit: 'En transit',
         delivered: 'Livré',
