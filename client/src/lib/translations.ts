@@ -30,6 +30,7 @@ const translations: Translations = {
       logistics_operations: 'Here\'s what\'s happening with your logistics operations today',
       all_rights_reserved: 'All rights reserved',
       loading: 'Loading...',
+      loading_shipments: 'Loading shipments...',
       error: 'Error',
       success: 'Success',
       cancel: 'Cancel',
@@ -41,12 +42,14 @@ const translations: Translations = {
       sort: 'Sort',
       createNew: 'Create New',
       view: 'View',
+      view_details: 'View Details',
       actions: 'Actions',
       status: 'Status',
       no_data: 'No data available',
       noResults: 'No results found',
       back: 'Back',
       next: 'Next',
+      previous: 'Previous',
       submit: 'Submit',
       required: 'Required',
       optional: 'Optional',
@@ -79,7 +82,8 @@ const translations: Translations = {
       monitoring: 'Monitoring',
       on_target: 'On target',
       available_space: 'Available space',
-      new_carriers_added: 'new carriers added'
+      new_carriers_added: 'new carriers added',
+      showing_items: 'Showing {{start}} to {{end}} of {{total}} {{items}}'
     },
     dashboard: {
       performance_metrics: 'Performance Metrics',
@@ -203,6 +207,17 @@ const translations: Translations = {
       main_menu: 'Main Menu',
       route_planner: 'Route Planner',
       demo: 'Demo'
+    },
+    shipment: {
+      tracking_number: 'Tracking Number',
+      route: 'Route',
+      eta: 'ETA',
+      shipments: 'Shipments',
+      status: 'Status',
+      create_shipment: 'Create Shipment',
+      no_shipments_found: 'No shipments found',
+      create_shipment_prompt: 'Create a new shipment to get started with tracking',
+      recent_deliveries_description: 'Your most recent package deliveries and their status'
     }
   },
   
