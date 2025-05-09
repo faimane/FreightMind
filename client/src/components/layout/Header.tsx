@@ -17,7 +17,6 @@ import {
   Mail,
   BadgeHelp,
   ChevronDown,
-  Command,
   Home,
   Package,
   Warehouse,
@@ -68,16 +67,6 @@ export default function Header() {
           <div className="md:hidden w-8"></div>
           
           <div className="ml-auto flex items-center space-x-2 md:space-x-4">
-            {/* Command palette button */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="hidden md:flex items-center gap-2 h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm"
-            >
-              <Command className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs font-medium">{t('common.quick_actions')}</span>
-              <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
-            </Button>
             
             {/* Quick navigation dropdown */}
             <DropdownMenu>
