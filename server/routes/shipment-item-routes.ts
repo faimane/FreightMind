@@ -54,26 +54,120 @@ export function setupShipmentItemRoutes(app: Express) {
 
       const { code, codeType } = scanSchema.parse(req.body);
       
-      // Find the shipment based on the code (assuming code might be a tracking number or SKU)
-      // This is a simplified example - in a real app, the code might need to be parsed
-      // to determine which shipment it belongs to
+      // Log the received code for debugging
+      console.log("[scanner] Received code:", code, "Type:", codeType);
       
-      // For demo, let's try to match the code with a shipment tracking number
-      const shipment = await db.query.shipments.findFirst({
+      // Try to parse the code - it could be in several formats:
+      let shipmentId: number | null = null;
+      let shipmentTrackingNumber: string | null = null;
+      let itemInfo: { name?: string; description?: string; category?: string; } = {};
+      
+      // Option 1: Direct tracking number match
+      let shipment = await db.query.shipments.findFirst({
         where: eq(shipments.trackingNumber, code),
         with: {
           user: true,
         },
       });
-
+      
+      // Option 2: Try to parse JSON if the code is in a structured format
       if (!shipment) {
-        return res.status(404).json({ error: "No shipment found with the given code" });
+        try {
+          // Check if code is a JSON string we generated
+          const parsedCode = JSON.parse(code);
+          
+          console.log("[scanner] Parsed JSON code:", parsedCode);
+          
+          // If it has a shipmentId property
+          if (parsedCode.shipmentId) {
+            shipmentId = parseInt(parsedCode.shipmentId);
+            
+            if (!isNaN(shipmentId)) {
+              shipment = await db.query.shipments.findFirst({
+                where: eq(shipments.id, shipmentId),
+                with: {
+                  user: true,
+                },
+              });
+            }
+          }
+          
+          // If it has a trackingNumber property
+          if (!shipment && parsedCode.trackingNumber) {
+            shipmentTrackingNumber = parsedCode.trackingNumber;
+            
+            shipment = await db.query.shipments.findFirst({
+              where: eq(shipments.trackingNumber, shipmentTrackingNumber),
+              with: {
+                user: true,
+              },
+            });
+          }
+          
+          // Collect any item information
+          if (parsedCode.itemName) itemInfo.name = parsedCode.itemName;
+          if (parsedCode.itemDescription) itemInfo.description = parsedCode.itemDescription;
+          if (parsedCode.itemCategory) itemInfo.category = parsedCode.itemCategory;
+          
+        } catch (parseError) {
+          // If it's not valid JSON, check for URL format or other patterns
+          console.log("[scanner] Not JSON format:", parseError.message);
+        }
       }
       
-      // Look for an inventory item with this code
-      // In a real app, you might have a separate table for product codes/SKUs
+      // Option 3: Check if code contains a tracking number in a URL format
+      if (!shipment) {
+        // Try to extract tracking number from a URL-like format
+        const trackingRegex = /tracking[=/]([A-Z0-9-]+)/i;
+        const match = code.match(trackingRegex);
+        
+        if (match && match[1]) {
+          shipmentTrackingNumber = match[1];
+          
+          shipment = await db.query.shipments.findFirst({
+            where: eq(shipments.trackingNumber, shipmentTrackingNumber),
+            with: {
+              user: true,
+            },
+          });
+        }
+      }
+      
+      // If we still don't have a shipment, try a partial match on tracking number
+      if (!shipment) {
+        // Get all tracking numbers and look for partial matches
+        const allShipments = await db.query.shipments.findMany({
+          select: {
+            id: true,
+            trackingNumber: true,
+          },
+        });
+        
+        // Find the first tracking number that contains our code
+        const partialMatch = allShipments.find(s => 
+          s.trackingNumber && s.trackingNumber.includes(code)
+        );
+        
+        if (partialMatch) {
+          shipment = await db.query.shipments.findFirst({
+            where: eq(shipments.id, partialMatch.id),
+            with: {
+              user: true,
+            },
+          });
+        }
+      }
+
+      if (!shipment) {
+        return res.status(404).json({ error: "No shipment found matching the scanned code. Please try again or manually enter the shipment tracking number." });
+      }
+      
+      // Default item name to code if we don't have better info
+      const itemName = itemInfo.name || `Item ${code.substring(0, 20)}`;
+      
+      // Look for an existing inventory item with this name
       const inventoryItem = await db.query.inventoryItems.findFirst({
-        where: eq(inventoryItems.name, code),
+        where: eq(inventoryItems.name, itemName),
       });
       
       let inventoryItemId: number;
@@ -82,9 +176,9 @@ export function setupShipmentItemRoutes(app: Express) {
         // Create a new inventory item if not found
         const [newItem] = await db.insert(inventoryItems)
           .values({
-            name: code,
-            description: `Item scanned via QR/barcode (${codeType || 'UNKNOWN'})`,
-            category: 'Auto-Scanned',
+            name: itemName,
+            description: itemInfo.description || `Item scanned via ${codeType || 'QR/barcode'} - ${new Date().toLocaleString()}`,
+            category: itemInfo.category || 'Auto-Scanned',
             quantity: 1,
             warehouseId: 1, // Default warehouse - in a real app, this would be determined dynamically
           })
@@ -121,7 +215,7 @@ export function setupShipmentItemRoutes(app: Express) {
           shipment.user.email,
           shipment.user.fullName || 'Valued Customer',
           shipment.trackingNumber,
-          code,
+          itemName,
           codeType || 'Standard',
           1
         );

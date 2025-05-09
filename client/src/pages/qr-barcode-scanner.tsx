@@ -1,12 +1,16 @@
 import { Helmet } from 'react-helmet';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import QrCodeScanner from '@/components/ocr/QrCodeScanner';
+import QrCodeGenerator from '@/components/ocr/QrCodeGenerator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { InfoIcon, CheckCircle2, ScanLine, QrCode, PackageCheck, BellRing, RefreshCcw, History, Clock, Smartphone, HistoryIcon } from 'lucide-react';
+import { InfoIcon, CheckCircle2, ScanLine, QrCode, QrCodeIcon, PackageCheck, BellRing, RefreshCcw, History, Clock, Smartphone, HistoryIcon, Package, Tag } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/lib/language-context';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useQuery } from '@tanstack/react-query';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function QrBarcodeScanner() {
   const { t } = useLanguage();
@@ -14,6 +18,14 @@ export default function QrBarcodeScanner() {
   const [scannedCodes, setScannedCodes] = useState<
     Array<{ code: string; type: string; timestamp: Date }>
   >([]);
+  
+  // State for the shipment selector in generator tab
+  const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(null);
+  
+  // Fetch available shipments for the generator
+  const { data: shipments, isLoading: shipmentsLoading } = useQuery({
+    queryKey: ['/api/shipments'],
+  });
 
   // Handle newly detected codes
   const handleCodeDetected = (code: string, type: string) => {
@@ -56,10 +68,14 @@ export default function QrBarcodeScanner() {
         </Alert>
         
         <Tabs defaultValue="scanner" className="w-full mb-6">
-          <TabsList className="grid grid-cols-2 mb-4 w-64">
+          <TabsList className="grid grid-cols-3 mb-4 w-full max-w-md">
             <TabsTrigger value="scanner" className="flex items-center gap-1.5">
-              <QrCode className="h-3.5 w-3.5" />
+              <ScanLine className="h-3.5 w-3.5" />
               <span>{t('scanner.scanner_tab')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="generate" className="flex items-center gap-1.5">
+              <QrCode className="h-3.5 w-3.5" />
+              <span>Generate QR</span>
             </TabsTrigger>
             <TabsTrigger value="history" className="flex items-center gap-1.5">
               <History className="h-3.5 w-3.5" />
@@ -117,6 +133,130 @@ export default function QrBarcodeScanner() {
                     )}
                   </CardContent>
                 </Card>
+              </div>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="generate">
+            <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 shadow-md p-6">
+              <h3 className="text-lg font-medium mb-4">Generate QR Codes for Shipments</h3>
+              
+              <div className="mb-6 max-w-md">
+                <p className="text-sm text-muted-foreground mb-4">
+                  Select a shipment to generate a QR code. This code can be scanned to quickly add items to the shipment.
+                </p>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Select Shipment</label>
+                    {shipmentsLoading ? (
+                      <Skeleton className="h-10 w-full" />
+                    ) : (
+                      <Select
+                        value={selectedShipmentId || ""}
+                        onValueChange={(value) => setSelectedShipmentId(value)}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select a shipment" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {shipments?.shipments?.map((shipment: any) => (
+                            <SelectItem key={shipment.id} value={shipment.id.toString()}>
+                              {shipment.trackingNumber} - {shipment.origin} to {shipment.destination}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-6">
+                {selectedShipmentId ? (
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      {shipments?.shipments && selectedShipmentId && (
+                        (() => {
+                          const shipment = shipments.shipments.find(
+                            (s: any) => s.id.toString() === selectedShipmentId
+                          );
+                          return shipment ? (
+                            <QrCodeGenerator
+                              shipmentId={shipment.id}
+                              trackingNumber={shipment.trackingNumber}
+                              itemName={`Item for ${shipment.trackingNumber}`}
+                              itemDescription={`Shipment from ${shipment.origin} to ${shipment.destination}`}
+                              itemCategory={shipment.shipmentType}
+                            />
+                          ) : null;
+                        })()
+                      )}
+                    </div>
+                    <div>
+                      <Card className="shadow-md border border-gray-100 dark:border-gray-800">
+                        <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-b border-gray-100 dark:border-gray-800 pb-4">
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            <div className="bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full p-1">
+                              <InfoIcon className="h-4 w-4" />
+                            </div>
+                            <span>How to Use QR Codes</span>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-5 space-y-4">
+                          <div className="space-y-2">
+                            <h4 className="font-medium flex items-center">
+                              <div className="bg-primary/10 w-5 h-5 rounded-full flex items-center justify-center mr-2">
+                                <span className="text-xs text-primary font-bold">1</span>
+                              </div>
+                              Generate the QR code
+                            </h4>
+                            <p className="text-sm text-muted-foreground pl-7">
+                              Select a shipment and the QR code will be generated automatically.
+                              You can choose different formats depending on your needs.
+                            </p>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h4 className="font-medium flex items-center">
+                              <div className="bg-primary/10 w-5 h-5 rounded-full flex items-center justify-center mr-2">
+                                <span className="text-xs text-primary font-bold">2</span>
+                              </div>
+                              Download or share the code
+                            </h4>
+                            <p className="text-sm text-muted-foreground pl-7">
+                              Download the QR code image or copy the data to share with colleagues
+                              who need to add items to this shipment.
+                            </p>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h4 className="font-medium flex items-center">
+                              <div className="bg-primary/10 w-5 h-5 rounded-full flex items-center justify-center mr-2">
+                                <span className="text-xs text-primary font-bold">3</span>
+                              </div>
+                              Scan with LogiTrack app
+                            </h4>
+                            <p className="text-sm text-muted-foreground pl-7">
+                              Use the scanner tab to scan this QR code. Items will be automatically
+                              added to the correct shipment, with notifications sent to the shipment owner.
+                            </p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
+                      <Package className="h-10 w-10 text-gray-400" />
+                    </div>
+                    <p className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">Select a shipment</p>
+                    <p className="text-sm text-muted-foreground max-w-md">
+                      Choose a shipment from the dropdown menu above to generate a QR code for it.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </TabsContent>
