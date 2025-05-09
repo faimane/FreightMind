@@ -152,6 +152,11 @@ const translations: Translations = {
   
   // French translations
   fr: {
+    security: {
+      status: 'État de sécurité',
+      fully_protected: 'Votre compte est entièrement protégé',
+      active: 'Actif'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Langue',
@@ -237,6 +242,14 @@ const translations: Translations = {
       vehicle_management: 'Gestion des véhicules',
       document_scanner: 'Scanner de documents',
       shipping_recommendations: 'Recommandations d\'expédition',
+      ai_recommendations: 'Recommandations IA',
+      user_management: 'Gestion des utilisateurs',
+      device_management: 'Gestion des appareils',
+      account: 'Compte',
+      admin_panel: 'Panneau d\'administration',
+      enhanced_features: 'Fonctionnalités améliorées',
+      smart_tools: 'Outils intelligents',
+      main_menu: 'Menu principal',
       route_planner: 'Planificateur d\'itinéraire',
       demo: 'Démonstration'
     }
@@ -244,6 +257,11 @@ const translations: Translations = {
   
   // Spanish translations
   es: {
+    security: {
+      status: 'Estado de Seguridad',
+      fully_protected: 'Su cuenta está completamente protegida',
+      active: 'Activo'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Idioma',
@@ -301,12 +319,39 @@ const translations: Translations = {
       dashboard: 'Panel',
       shipments: 'Envíos',
       analytics: 'Análisis',
-      inventory: 'Inventario'
+      inventory: 'Inventario',
+      warehouse: 'Almacén',
+      settings: 'Configuración',
+      users: 'Usuarios',
+      help: 'Ayuda',
+      profile: 'Perfil',
+      logout: 'Cerrar sesión',
+      search: 'Buscar...',
+      more: 'Más',
+      freight_matching: 'Emparejamiento de carga',
+      vehicle_management: 'Gestión de vehículos',
+      document_scanner: 'Escáner de documentos',
+      shipping_recommendations: 'Recomendaciones de envío',
+      ai_recommendations: 'Recomendaciones de IA',
+      user_management: 'Gestión de usuarios',
+      device_management: 'Gestión de dispositivos',
+      account: 'Cuenta',
+      admin_panel: 'Panel de administración',
+      enhanced_features: 'Funciones mejoradas',
+      smart_tools: 'Herramientas inteligentes',
+      main_menu: 'Menú principal',
+      route_planner: 'Planificador de rutas',
+      demo: 'Demostración'
     }
   },
 
   // Dutch translations
   nl: {
+    security: {
+      status: 'Beveiligingsstatus',
+      fully_protected: 'Uw account is volledig beschermd',
+      active: 'Actief'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Taal',
@@ -389,6 +434,14 @@ const translations: Translations = {
       vehicle_management: 'Voertuigbeheer',
       document_scanner: 'Documentscanner',
       shipping_recommendations: 'Verzendaanbevelingen',
+      ai_recommendations: 'AI-aanbevelingen',
+      user_management: 'Gebruikersbeheer',
+      device_management: 'Apparaatbeheer',
+      account: 'Account',
+      admin_panel: 'Beheerderspaneel',
+      enhanced_features: 'Uitgebreide functies',
+      smart_tools: 'Slimme tools',
+      main_menu: 'Hoofdmenu',
       route_planner: 'Routeplanner',
       demo: 'Demo'
     }
