@@ -2184,6 +2184,14 @@ const translations: Translations = {
         tagline: 'Vertrouwd door logistieke professionals wereldwijd.'
       },
       loading: 'Laden...',
+      loading_app: 'LogiTrack laden',
+      preparing_dashboard: 'Uw beveiligde logistiek dashboard wordt voorbereid...',
+      initializing_security: 'Beveiligingsprotocollen initialiseren',
+      security: {
+        encryption: 'End-to-end encryptie',
+        global_infrastructure: 'Wereldwijde infrastructuur',
+        compliance: 'SOC 2-compliant'
+      },
       error: 'Fout',
       success: 'Succes',
       cancel: 'Annuleren',
