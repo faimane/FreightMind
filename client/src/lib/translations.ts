@@ -1121,6 +1121,7 @@ const translations: Translations = {
       app_name: 'LogiTrack',
       language: 'Dil',
       welcome: 'Hoşgeldiniz',
+      welcome_back: 'Tekrar hoşgeldiniz',
       all_rights_reserved: 'Tüm hakları saklıdır',
       maps_error: {
         title: 'Google Haritalar API Hatası',
@@ -1254,6 +1255,7 @@ const translations: Translations = {
       app_name: 'LogiTrack',
       language: '语言',
       welcome: '欢迎',
+      welcome_back: '欢迎回来',
       all_rights_reserved: '版权所有',
       maps_error: {
         title: 'Google地图API错误',
@@ -1386,6 +1388,7 @@ const translations: Translations = {
       app_name: 'لوجي تراك',
       language: 'اللغة',
       welcome: 'مرحبًا',
+      welcome_back: 'مرحبًا بعودتك',
       all_rights_reserved: 'جميع الحقوق محفوظة',
       maps_error: {
         title: 'خطأ في واجهة برمجة تطبيقات خرائط Google',
@@ -1879,6 +1882,7 @@ const translations: Translations = {
       app_name: 'LogiTrack',
       language: 'Sprache',
       welcome: 'Willkommen',
+      welcome_back: 'Willkommen zurück',
       all_rights_reserved: 'Alle Rechte vorbehalten',
       maps_error: {
         title: 'Google Maps API-Fehler',
@@ -2180,6 +2184,7 @@ const translations: Translations = {
       app_name: 'LogiTrack',
       language: 'Taal',
       welcome: 'Welkom',
+      welcome_back: 'Welkom terug',
       all_rights_reserved: 'Alle rechten voorbehouden',
       maps_error: {
         title: 'Google Maps API-fout',
