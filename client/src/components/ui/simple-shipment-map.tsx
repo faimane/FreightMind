@@ -77,6 +77,8 @@ function SimpleShipmentMapInternal({
 
     let mapInstance: google.maps.Map | null = null;
     let markers: google.maps.Marker[] = [];
+    let retryCount = 0;
+    const maxRetries = 3;
     
     async function initMap() {
       try {
@@ -86,8 +88,15 @@ function SimpleShipmentMapInternal({
         // Check if map container exists
         const mapContainer = mapRef.current || document.getElementById(mapId.current);
         if (!mapContainer) {
-          console.error("Map container not found");
-          setError("Map container not found in DOM");
+          console.warn("Map container not found, will retry", retryCount + 1, "of", maxRetries);
+          
+          if (retryCount < maxRetries) {
+            retryCount++;
+            setTimeout(initMap, 500); // Try again after a delay
+            return;
+          }
+          
+          setError(t('map.container_not_found'));
           setIsLoading(false);
           return;
         }

@@ -14,6 +14,13 @@ type Translations = {
 const translations: Translations = {
   // French translations
   fr: {
+    map: {
+      container_not_found: 'Conteneur de carte non trouvé dans le DOM',
+      error_loading: 'Erreur lors du chargement de la carte',
+      no_data: 'Aucune donnée cartographique disponible',
+      shipment_map: 'Carte d\'expédition',
+      view_and_track: 'Visualisez et suivez vos expéditions'
+    },
     security: {
       status: 'État de sécurité',
       fully_protected: 'Votre compte est entièrement protégé',
@@ -431,6 +438,13 @@ const translations: Translations = {
   },
   // English translations
   en: {
+    map: {
+      container_not_found: 'Map container not found in DOM',
+      error_loading: 'Error loading map',
+      no_data: 'No map data available',
+      shipment_map: 'Shipment Map',
+      view_and_track: 'View and track your shipments'
+    },
     security: {
       status: 'Security Status',
       fully_protected: 'Your account is fully protected',
