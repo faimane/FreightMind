@@ -159,7 +159,7 @@ export default function FreightMatchingPage() {
     createFreightMatchMutation.mutate({
       shipmentId,
       carrierId: selectedCarrierId,
-      matchReason: matchNotes || 'Manual match by user'
+      matchReason: matchNotes || t('freight.manual_match_by_user')
     });
   };
   
@@ -171,10 +171,10 @@ export default function FreightMatchingPage() {
     return (
       <div className="container mx-auto py-8">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4">No Shipment Selected</h2>
-          <p className="text-muted-foreground mb-6">Please select a shipment to begin freight matching.</p>
+          <h2 className="text-2xl font-bold mb-4">{t('freight.no_shipment_selected')}</h2>
+          <p className="text-muted-foreground mb-6">{t('freight.select_shipment_message')}</p>
           <Button onClick={() => setLocation('/shipments')}>
-            Go to Shipments
+            {t('freight.go_to_shipments')}
           </Button>
         </div>
       </div>
@@ -196,10 +196,10 @@ export default function FreightMatchingPage() {
       <div className="container mx-auto py-8">
         <div className="text-center">
           <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Error Loading Shipment</h2>
-          <p className="text-muted-foreground mb-6">We couldn't load the shipment details. Please try again.</p>
+          <h2 className="text-2xl font-bold mb-2">{t('freight.error_loading_shipment')}</h2>
+          <p className="text-muted-foreground mb-6">{t('freight.couldnt_load_shipment')}</p>
           <Button onClick={() => setLocation('/shipments')}>
-            Go Back
+            {t('common.go_back')}
           </Button>
         </div>
       </div>
