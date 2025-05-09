@@ -141,7 +141,14 @@ const translations: Translations = {
       security: {
         encryption: 'Chiffrement de bout en bout',
         global_infrastructure: 'Infrastructure mondiale',
-        compliance: 'Conforme SOC 2'
+        compliance: 'Conforme SOC 2',
+        status: 'État de sécurité',
+        fully_protected: 'Votre compte est entièrement protégé',
+        active: 'Actif',
+        system_status: 'État du système',
+        normal: 'Normal',
+        verified_metrics: 'Métriques vérifiées',
+        secure_tracking: 'Suivi sécurisé'
       },
       loading_shipments: 'Chargement des expéditions...',
       error: 'Erreur',
@@ -399,6 +406,14 @@ const translations: Translations = {
         delivered: 'Livré',
         delayed: 'Retardé',
         cancelled: 'Annulé'
+      },
+      shipment_status: {
+        pending: 'En attente',
+        in_transit: 'En transit',
+        delivered: 'Livré',
+        delayed: 'Retardé',
+        cancelled: 'Annulé',
+        on_hold: 'En attente'
       },
       view: {
         grid: 'Vue en grille',
