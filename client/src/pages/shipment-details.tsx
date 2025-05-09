@@ -91,8 +91,10 @@ import {
   Weight,
   Box,
   Loader2,
-  BrainCircuit
+  BrainCircuit,
+  Share2
 } from "lucide-react";
+import ShipmentShareDialog from "@/components/shipments/ShipmentShareDialog";
 
 export default function ShipmentDetails() {
   const { id } = useParams();
@@ -280,6 +282,11 @@ export default function ShipmentDetails() {
         </div>
         
         <div className="flex items-center space-x-2">
+          <ShipmentShareDialog 
+            shipment={shipment} 
+            milestone={shipment.status}
+          />
+          
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline">
@@ -375,14 +382,25 @@ export default function ShipmentDetails() {
       </div>
       
       {/* Status badge */}
-      <div className="flex items-center">
-        <Badge className={`${statusInfo.class} flex items-center py-1 px-3 text-sm`}>
-          {statusInfo.icon}
-          <span>
-            {shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ')}
-          </span>
-        </Badge>
-        <span className="ml-2 text-sm text-gray-500">Last updated: {formatDate(shipment.updatedAt)}</span>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center">
+          <Badge className={`${statusInfo.class} flex items-center py-1 px-3 text-sm`}>
+            {statusInfo.icon}
+            <span>
+              {shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ')}
+            </span>
+          </Badge>
+          <span className="ml-2 text-sm text-gray-500">Last updated: {formatDate(shipment.updatedAt)}</span>
+        </div>
+        <ShipmentShareDialog 
+          shipment={shipment} 
+          milestone={shipment.status}
+        >
+          <Button variant="ghost" size="sm" className="gap-1">
+            <Share2 className="h-4 w-4" />
+            <span>Share Status</span>
+          </Button>
+        </ShipmentShareDialog>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
