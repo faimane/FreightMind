@@ -545,12 +545,17 @@ const translations: Translations = {
     security: {
       status: 'Estado de Seguridad',
       fully_protected: 'Su cuenta está completamente protegida',
-      active: 'Activo'
+      active: 'Activo',
+      system_status: 'Estado del Sistema',
+      normal: 'Normal',
+      verified_metrics: 'Métricas verificadas'
     },
     common: {
       app_name: 'LogiTrack',
       language: 'Idioma',
       welcome: 'Bienvenido',
+      welcome_back: 'Bienvenido de nuevo',
+      logistics_operations: 'Aquí está lo que está sucediendo con tus operaciones logísticas hoy',
       all_rights_reserved: 'Todos los derechos reservados',
       loading: 'Cargando...',
       error: 'Error',
@@ -592,7 +597,21 @@ const translations: Translations = {
       completed: 'Completado',
       in_progress: 'En Progreso',
       delayed: 'Retrasado',
-      archived: 'Archivado'
+      archived: 'Archivado',
+      from_last_week: 'desde la semana pasada',
+      from_last_month: 'desde el mes pasado',
+      compared_to_last_week: 'Comparado con la semana pasada',
+      compared_to_last_month: 'Comparado con el mes pasado',
+      new_suggestions: 'Nuevas sugerencias disponibles',
+      on_track: 'En camino',
+      monitoring: 'Monitoreo',
+      on_target: 'En objetivo',
+      available_space: 'Espacio disponible',
+      new_carriers_added: 'nuevos transportistas añadidos',
+      view_details: 'Ver Detalles',
+      previous: 'Anterior',
+      loading_shipments: 'Cargando envíos...',
+      showing_items: 'Mostrando {{start}} a {{end}} de {{total}} {{items}}'
     },
     auth: {
       login: 'Iniciar Sesión',
@@ -673,6 +692,17 @@ const translations: Translations = {
       main_menu: 'Menú Principal',
       route_planner: 'Planificador de Rutas',
       demo: 'Demo'
+    },
+    shipment: {
+      tracking_number: 'Número de Seguimiento',
+      route: 'Ruta',
+      eta: 'Tiempo Estimado de Llegada',
+      shipments: 'Envíos',
+      status: 'Estado',
+      create_shipment: 'Crear Envío',
+      no_shipments_found: 'No se encontraron envíos',
+      create_shipment_prompt: 'Cree un nuevo envío para comenzar con el seguimiento',
+      recent_deliveries_description: 'Sus entregas de paquetes más recientes y su estado'
     }
   },
 
@@ -681,7 +711,10 @@ const translations: Translations = {
     security: {
       status: 'Beveiligingsstatus',
       fully_protected: 'Uw account is volledig beschermd',
-      active: 'Actief'
+      active: 'Actief',
+      system_status: 'Systeemstatus',
+      normal: 'Normaal',
+      verified_metrics: 'Geverifieerde metrieken'
     },
     common: {
       app_name: 'LogiTrack',
@@ -728,7 +761,21 @@ const translations: Translations = {
       completed: 'Voltooid',
       in_progress: 'In uitvoering',
       delayed: 'Vertraagd',
-      archived: 'Gearchiveerd'
+      archived: 'Gearchiveerd',
+      from_last_week: 'sinds vorige week',
+      from_last_month: 'sinds vorige maand',
+      compared_to_last_week: 'Vergeleken met vorige week',
+      compared_to_last_month: 'Vergeleken met vorige maand',
+      new_suggestions: 'Nieuwe suggesties beschikbaar',
+      on_track: 'Op schema',
+      monitoring: 'Monitoring',
+      on_target: 'Op doel',
+      available_space: 'Beschikbare ruimte',
+      new_carriers_added: 'nieuwe vervoerders toegevoegd',
+      view_details: 'Details Bekijken',
+      previous: 'Vorige',
+      loading_shipments: 'Zendingen laden...',
+      showing_items: 'Toont {{start}} tot {{end}} van {{total}} {{items}}'
     },
     auth: {
       login: 'Inloggen',
@@ -812,6 +859,17 @@ const translations: Translations = {
       main_menu: 'Hoofdmenu',
       route_planner: 'Routeplanner',
       demo: 'Demo'
+    },
+    shipment: {
+      tracking_number: 'Trackingnummer',
+      route: 'Route',
+      eta: 'Verwachte aankomsttijd',
+      shipments: 'Zendingen',
+      status: 'Status',
+      create_shipment: 'Zending Aanmaken',
+      no_shipments_found: 'Geen zendingen gevonden',
+      create_shipment_prompt: 'Maak een nieuwe zending aan om te beginnen met tracking',
+      recent_deliveries_description: 'Uw meest recente pakketleveringen en hun status'
     }
   }
 };
