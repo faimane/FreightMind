@@ -29,58 +29,20 @@ import { useGoogleMapsApi } from "@/hooks/use-google-maps";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage, Language, languageLabels, languageFlags } from "@/lib/language-context";
 
 interface AppLayoutProps {
   children: ReactNode;
 }
 
-// Available languages
-type Language = 'en' | 'fr' | 'es' | 'ar' | 'zh' | 'de' | 'it' | 'ja' | 'ko' | 'pt' | 'ru' | 'tr' | 'nl' | 'hi' | 'bn';
-
-// Language labels for display
-const languageLabels: Record<Language, string> = {
-  'en': 'English',
-  'fr': 'Français',
-  'es': 'Español',
-  'ar': 'العربية',
-  'zh': '中文',
-  'de': 'Deutsch',
-  'it': 'Italiano',
-  'ja': '日本語',
-  'ko': '한국어',
-  'pt': 'Português',
-  'ru': 'Русский',
-  'tr': 'Türkçe',
-  'nl': 'Nederlands',
-  'hi': 'हिन्दी',
-  'bn': 'বাংলা'
-};
-
-// Language flags (emoji)
-const languageFlags: Record<Language, string> = {
-  'en': '🇺🇸',
-  'fr': '🇫🇷',
-  'es': '🇪🇸',
-  'ar': '🇸🇦',
-  'zh': '🇨🇳',
-  'de': '🇩🇪',
-  'it': '🇮🇹',
-  'ja': '🇯🇵',
-  'ko': '🇰🇷',
-  'pt': '🇵🇹',
-  'ru': '🇷🇺',
-  'tr': '🇹🇷',
-  'nl': '🇳🇱',
-  'hi': '🇮🇳',
-  'bn': '🇧🇩'
-};
+// Language configuration is now imported from language-context.tsx
 
 export default function AppLayout({ children }: AppLayoutProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
-  const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
+  const { currentLanguage, setLanguage, t } = useLanguage();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
@@ -110,25 +72,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
       console.error("Error loading Google Maps API:", mapsError);
     }
   }, [mapsLoaded, mapsError]);
-  
-  // Load saved language preference when component mounts
-  useEffect(() => {
-    const savedLanguage = localStorage.getItem('preferred_language');
-    if (savedLanguage && Object.keys(languageLabels).includes(savedLanguage)) {
-      setCurrentLanguage(savedLanguage as Language);
-    }
-  }, []);
-  
-  // Save language preference whenever it changes
-  useEffect(() => {
-    localStorage.setItem('preferred_language', currentLanguage);
-    
-    // Here we could also update the document lang attribute
-    document.documentElement.lang = currentLanguage;
-    
-    // If we were using a translation library, we would update it here
-    // For example: i18n.changeLanguage(currentLanguage);
-  }, [currentLanguage]);
   
   if (isLoading) {
     return (
@@ -298,10 +241,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
                               currentLanguage === lang ? 'bg-primary/10 font-medium' : ''
                             }`}
                             onClick={() => {
-                              setCurrentLanguage(lang);
+                              setLanguage(lang);
                               setDropdownOpen(false);
-                              // Here we would normally dispatch a language change event
-                              console.log(`Language changed to ${languageLabels[lang]}`);
                             }}
                           >
                             <span className="opacity-75">{languageFlags[lang]}</span> {languageLabels[lang]}
