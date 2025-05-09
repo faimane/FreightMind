@@ -76,6 +76,7 @@ import recommendationsRouter from "./routes/recommendations";
 import demoRouter from "./routes/demo";
 import { setupIntegrationRoutes } from "./routes/integration-routes";
 import setupHubSpotRoutes from "./routes/hubspot-routes";
+import setupSocialSharingRoutes from "./routes/social-sharing-routes";
 
 const PgSession = pgSessionStore(session);
 
