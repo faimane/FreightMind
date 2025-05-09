@@ -31,6 +31,7 @@ const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommen
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
 const FreightMatching = lazy(() => import("@/pages/freight-matching"));
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
+const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
 const SocialSharing = lazy(() => import("@/pages/social-sharing"));
@@ -69,6 +70,7 @@ const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendati
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 const FreightMatchingPage = withAppLayout(FreightMatching);
 const VehicleManagementPage = withAppLayout(VehicleManagement);
+const VehicleExportPage = withAppLayout(VehicleExport);
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
 const SocialSharingPage = withAppLayout(SocialSharing);
@@ -166,6 +168,10 @@ function Router() {
       <ProtectedRoute 
         path="/vehicle-management" 
         component={() => <SuspenseWrapper component={VehicleManagementPage} />}
+      />
+      <ProtectedRoute 
+        path="/vehicle-export" 
+        component={() => <SuspenseWrapper component={VehicleExportPage} />}
       />
       <ProtectedRoute 
         path="/users" 
