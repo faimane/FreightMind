@@ -174,7 +174,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/warehouse") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <WarehouseIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Warehouse</span>
+                  <span className="text-sm">{t('navigation.warehouse')}</span>
                   {isActive("/warehouse") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -189,7 +189,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/inventory") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <InventoryIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Inventory</span>
+                  <span className="text-sm">{t('navigation.inventory')}</span>
                   {isActive("/inventory") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -204,7 +204,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/analytics") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <AnalyticsIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Analytics</span>
+                  <span className="text-sm">{t('navigation.analytics')}</span>
                   {isActive("/analytics") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
