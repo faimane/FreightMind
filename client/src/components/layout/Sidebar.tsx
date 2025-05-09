@@ -38,6 +38,7 @@ export default function Sidebar() {
     if (path === "/shipments" && location.startsWith("/shipments")) return true;
     if (path === "/freight-matching" && location.startsWith("/freight-matching")) return true;
     if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
+    if (path === "/integrations" && location.startsWith("/integrations")) return true;
     if (path === "/demo/users" && location === "/demo/users") return true;
     if (path === "/demo/vehicle-management" && location === "/demo/vehicle-management") return true;
     return location === path;
@@ -342,7 +343,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/integrations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <Activity className="h-3.5 w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-sm">Integrations</span>
+                    <span className="text-sm">{t('navigation.integrations')}</span>
                     <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                       New
                     </Badge>
