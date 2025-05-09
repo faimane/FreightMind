@@ -421,7 +421,7 @@ export default function Sidebar() {
             className="w-full justify-start gap-2 text-sm bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden" 
             onClick={handleLogout}
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5 opacity-0 hover:opacity-100 transition-opacity"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5 opacity-0 hover:opacity-100 transition-opacity">lougout</div>
             <LogOut className="h-4 w-4 text-red-500" />
             <span>{t('auth.sign_out_securely')}</span>
           </Button>
