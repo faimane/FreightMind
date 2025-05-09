@@ -291,23 +291,7 @@ export default function Sidebar() {
                   )}
               </Link>
 
-              <Link href="/demo/vehicle-management"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
-                  isActive("/demo/vehicle-management") 
-                    ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
-                    : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
-                }`}>
-                  <div className={`p-1 rounded-lg ${isActive("/demo/vehicle-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <TruckIcon className="h-3.5 w-3.5 flex-shrink-0" />
-                  </div>
-                  <span className="text-sm">{t('navigation.vehicle_management')}</span>
-                  <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
-                    {t('common.new')}
-                  </Badge>
-                  {isActive("/demo/vehicle-management") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
-                  )}
-              </Link>
+
             </div>
           </div>
           
@@ -345,6 +329,24 @@ export default function Sidebar() {
                     </div>
                     <span className="text-sm">{t('navigation.vehicle_management')}</span>
                     {isActive("/vehicle-management") && (
+                      <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    )}
+                </Link>
+                
+                <Link href="/integrations"
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                    isActive("/integrations") 
+                      ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
+                      : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
+                  }`}>
+                    <div className={`p-1 rounded-lg ${isActive("/integrations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
+                      <Activity className="h-3.5 w-3.5 flex-shrink-0" />
+                    </div>
+                    <span className="text-sm">Integrations</span>
+                    <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
+                      New
+                    </Badge>
+                    {isActive("/integrations") && (
                       <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
                 </Link>
