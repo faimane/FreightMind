@@ -162,16 +162,33 @@ export default function AppLayout({ children }: AppLayoutProps) {
           }}
         >
           <div className="relative">
-            {/* Outer rotating ring */}
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-white/50 menu-icon-rotate" style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}></div>
+            {/* Outer futuristic rotating rings */}
+            <div className="absolute inset-0 rounded-full border border-white/30 menu-icon-rotate" 
+                 style={{ width: '130%', height: '130%', top: '-15%', left: '-15%', animationDirection: 'reverse', animationDuration: '15s' }}>
+            </div>
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-white/50 menu-icon-rotate" 
+                 style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}>
+            </div>
             
-            {/* Central spinning icon */}
+            {/* Central spinning icon - modern futuristic design */}
             <div className="menu-icon-rotate" style={{ animationDuration: "20s" }}>
               <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Outer circle */}
                 <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="1.5" />
-                <path d="M5 12H19" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-                <path d="M12 5V19" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-                <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="1.5" />
+                
+                {/* Hexagon shape */}
+                <path d="M12 4L18.5 8V16L12 20L5.5 16V8L12 4Z" stroke="white" strokeWidth="1.2" />
+                
+                {/* Center dot */}
+                <circle cx="12" cy="12" r="2" fill="white" />
+                
+                {/* Tech circuit lines */}
+                <path d="M12 4V6" stroke="white" strokeWidth="1" />
+                <path d="M12 18V20" stroke="white" strokeWidth="1" />
+                <path d="M18.5 8L16.5 9" stroke="white" strokeWidth="1" />
+                <path d="M18.5 16L16.5 15" stroke="white" strokeWidth="1" />
+                <path d="M5.5 8L7.5 9" stroke="white" strokeWidth="1" />
+                <path d="M5.5 16L7.5 15" stroke="white" strokeWidth="1" />
               </svg>
             </div>
             
