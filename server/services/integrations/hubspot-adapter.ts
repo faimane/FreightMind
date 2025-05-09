@@ -96,8 +96,9 @@ export class HubSpotAdapter {
       // Test the connection
       await this.testConnection();
       return true;
-    } catch (error) {
-      await this.logSync('initialize', 'failed', `Failed to initialize HubSpot adapter: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      await this.logSync('initialize', 'failed', `Failed to initialize HubSpot adapter: ${errorMessage}`);
       throw error;
     }
   }
