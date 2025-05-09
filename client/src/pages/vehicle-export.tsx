@@ -20,17 +20,41 @@ export default function VehicleExportPage() {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
   const [exportFormat, setExportFormat] = useState<string>('html');
 
+  // Define carrier and vehicle types
+  interface Carrier {
+    id: number;
+    name: string;
+  }
+  
+  interface Vehicle {
+    id: number;
+    license_plate: string;
+    model: string;
+  }
+
   // Fetch all carriers
-  const { data: carriers, isLoading: isLoadingCarriers } = useQuery({
+  const { data: carriers, isLoading: isLoadingCarriers } = useQuery<Carrier[]>({
     queryKey: ['/api/carriers'],
-    queryFn: getQueryFn,
+    queryFn: () => fetch('/api/carriers').then(res => {
+      if (!res.ok) {
+        if (res.status === 401) return null;
+        throw new Error('Network response was not ok');
+      }
+      return res.json();
+    }),
     enabled: !!user && user.role === 'admin'
   });
 
   // Fetch vehicles when a carrier is selected
-  const { data: vehicles, isLoading: isLoadingVehicles } = useQuery({
+  const { data: vehicles, isLoading: isLoadingVehicles } = useQuery<Vehicle[]>({
     queryKey: ['/api/vehicles', selectedCarrierId],
-    queryFn: getQueryFn,
+    queryFn: () => fetch(`/api/vehicles?carrierId=${selectedCarrierId}`).then(res => {
+      if (!res.ok) {
+        if (res.status === 401) return null;
+        throw new Error('Network response was not ok');
+      }
+      return res.json();
+    }),
     enabled: !!selectedCarrierId && selectedCarrierId !== 'all'
   });
 
@@ -120,7 +144,7 @@ export default function VehicleExportPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t('All Carriers')}</SelectItem>
-                    {carriers?.map(carrier => (
+                    {carriers?.map((carrier: Carrier) => (
                       <SelectItem key={carrier.id} value={carrier.id.toString()}>
                         {carrier.name}
                       </SelectItem>
@@ -146,7 +170,7 @@ export default function VehicleExportPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t('All Vehicles')}</SelectItem>
-                      {vehicles?.map(vehicle => (
+                      {vehicles?.map((vehicle: Vehicle) => (
                         <SelectItem key={vehicle.id} value={vehicle.id.toString()}>
                           {vehicle.license_plate} ({vehicle.model})
                         </SelectItem>
