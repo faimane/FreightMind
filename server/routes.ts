@@ -78,6 +78,8 @@ import { setupIntegrationRoutes } from "./routes/integration-routes";
 import setupHubSpotRoutes from "./routes/hubspot-routes";
 import setupSocialSharingRoutes from "./routes/social-sharing-routes";
 import vehicleExportRoutes from "./routes/vehicle-export-routes";
+import { registerDriverLocationRoutes } from "./routes/driver-location-routes";
+import { setupDriverLocationWebSocket, startConnectionCleanup } from "./services/driver-location-tracker";
 
 const PgSession = pgSessionStore(session);
 
@@ -2908,6 +2910,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize WebSocket server
   wsService.initialize(httpServer);
   
+  // Register the driver location tracking WebSocket service
+  setupDriverLocationWebSocket(wsService.getWebSocketServer());
+  
+  // Start connection cleanup for driver location tracking
+  startConnectionCleanup();
+  
+  // Register driver location API routes
+  registerDriverLocationRoutes(app);
+  
+  logger.info("[driver-location] Driver location tracking services initialized");
   console.log("[websocket] WebSocket server initialized");
   
   return httpServer;

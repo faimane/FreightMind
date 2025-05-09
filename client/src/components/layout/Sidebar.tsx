@@ -18,6 +18,8 @@ import {
   Boxes,
   BadgeCheck,
   Activity,
+  MapPin,
+  Map,
   Clock,
   User,
   ShieldCheck,

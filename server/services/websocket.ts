@@ -20,6 +20,14 @@ export class WebSocketService {
   private wss: WebSocketServer | null = null;
   private clients: Map<string, WebSocketClient> = new Map();
   private channelSubscribers: Map<string, Set<string>> = new Map();
+  
+  // Method to get the WebSocket server for external services to use
+  getWebSocketServer(): WebSocketServer {
+    if (!this.wss) {
+      throw new Error('WebSocket server not initialized');
+    }
+    return this.wss;
+  }
 
   initialize(server: Server) {
     try {

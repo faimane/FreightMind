@@ -191,6 +191,18 @@ function Router() {
         path="/social-sharing" 
         component={() => <SuspenseWrapper component={SocialSharingPage} />}
       />
+      <ProtectedRoute 
+        path="/driver-location-config" 
+        component={() => <SuspenseWrapper component={DriverLocationConfigPage} />}
+      />
+      <ProtectedRoute 
+        path="/driver-tracking" 
+        component={() => <SuspenseWrapper component={DriverTrackingPage} />}
+      />
+      <ProtectedRoute 
+        path="/admin-driver-tracking" 
+        component={() => <SuspenseWrapper component={AdminDriverTrackingPage} />}
+      />
       <Route component={NotFoundPage} />
     </Switch>
   );

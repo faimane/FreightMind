@@ -987,3 +987,51 @@ export const carrierReviewsRelations = relations(carrierReviews, ({ one }) => ({
     references: [shipments.id],
   }),
 }));
+
+// Driver Location Tracking Tables
+
+// Update existing shipmentLocationUpdates table to add vehicleId for tracking
+export const shipmentLocationUpdatesExtended = {
+  vehicleId: integer("vehicle_id").references(() => carrierVehicles.id), // The vehicle providing the update
+  metadata: json("metadata"), // Additional location data in JSON format
+};
+
+// Driver Location Configuration
+export const driver_location_configs = pgTable("driver_location_configs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(), // The driver user
+  vehicleId: integer("vehicle_id").references(() => carrierVehicles.id), // The assigned vehicle
+  updateInterval: integer("update_interval").notNull().default(120), // Interval in seconds (default: 2 minutes)
+  isActive: boolean("is_active").notNull().default(true),
+  lastConfigUpdate: timestamp("last_config_update").defaultNow().notNull(), // When the config was last updated
+  configVersion: integer("config_version").notNull().default(1), // Version for tracking config changes
+  configData: json("config_data"), // Additional configuration data in JSON format
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_driver_location_configs_user_id").on(table.userId),
+    vehicleIdIdx: index("idx_driver_location_configs_vehicle_id").on(table.vehicleId),
+    isActiveIdx: index("idx_driver_location_configs_is_active").on(table.isActive),
+  };
+});
+
+export const insertDriverLocationConfigSchema = createInsertSchema(driver_location_configs, {
+  updateInterval: (schema) => schema.refine(val => val >= 30, "Update interval must be at least 30 seconds"),
+});
+export type InsertDriverLocationConfig = z.infer<typeof insertDriverLocationConfigSchema>;
+export type DriverLocationConfig = typeof driver_location_configs.$inferSelect;
+
+// Relations for Driver Location Tracking
+
+// Driver Location Configs relations
+export const driverLocationConfigsRelations = relations(driver_location_configs, ({ one }) => ({
+  user: one(users, {
+    fields: [driver_location_configs.userId],
+    references: [users.id],
+  }),
+  vehicle: one(carrierVehicles, {
+    fields: [driver_location_configs.vehicleId],
+    references: [carrierVehicles.id],
+  }),
+}));
