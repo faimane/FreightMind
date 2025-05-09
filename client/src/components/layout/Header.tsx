@@ -63,12 +63,12 @@ export default function Header() {
   };
   
   return (
-    <header className="fixed top-0 left-0 right-0 z-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md">
+    <header className="fixed top-0 left-0 right-0 z-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="border-b border-gray-100 dark:border-gray-800">
-        <div className="flex h-16 items-center px-4 md:px-6">
+        <div className="flex h-16 items-center justify-between px-4 md:px-6">
           <div className="md:hidden w-8"></div>
           
-          <div className="ml-auto flex items-center space-x-2 md:space-x-4">
+          <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-2 md:space-x-reverse md:space-x-4' : 'space-x-2 md:space-x-4'}`}>
             
             {/* Language selector dropdown */}
             <DropdownMenu open={languageDropdownOpen} onOpenChange={setLanguageDropdownOpen}>
@@ -76,12 +76,14 @@ export default function Header() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className={`h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : ''}`}
+                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5"
                   dir={isRtl ? 'rtl' : 'ltr'}
                 >
-                  <Globe className={`h-4 w-4 text-primary ${isRtl ? 'ml-0.5' : 'mr-0.5'}`} />
-                  <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  <div className="flex items-center gap-1.5" dir={isRtl ? 'rtl' : 'ltr'}>
+                    <Globe className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </div>
                 </Button>
               </DropdownMenuTrigger>
               
@@ -246,16 +248,16 @@ export default function Header() {
       </div>
       
       {/* Breadcrumb and current page title */}
-      <div className="hidden md:flex items-center px-6 py-2 text-sm text-muted-foreground">
+      <div className="hidden md:flex items-center justify-between px-6 py-2 text-sm text-muted-foreground">
         <div className="flex items-center gap-1">
-          <Link href="/dashboard" className="hover:text-foreground">Home</Link>
+          <Link href="/dashboard" className="hover:text-foreground">{t('common.home')}</Link>
           <span>/</span>
           <span className="font-medium text-foreground">{pageTitle}</span>
         </div>
         
-        <div className="ml-auto">
+        <div>
           <div className="text-xs text-muted-foreground">
-            Last activity: 2 minutes ago
+            {t('common.lastActivity')}: 2 {t('common.minutesAgo')}
           </div>
         </div>
       </div>
