@@ -22,12 +22,41 @@ const translations: Translations = {
       normal: 'Normal',
       verified_metrics: 'Verified metrics'
     },
+    social: {
+      share: 'Share',
+      share_shipment: 'Share Shipment',
+      share_description: 'Share this shipment update with others via social media or by copying the link.',
+      social_media: 'Social Media',
+      customize: 'Customize',
+      share_preview: 'Share Preview',
+      customize_message: 'Customize Message',
+      share_link: 'Share Link',
+      copy_link: 'Copy Link',
+      copy_text_and_link: 'Copy Text & Link',
+      copy_to_clipboard: 'Copy to Clipboard',
+      link_copied: 'Link Copied',
+      link_copied_description: 'Share link has been copied to your clipboard',
+      text_copied: 'Text Copied',
+      text_copied_description: 'Message and link have been copied to your clipboard',
+      privacy_note: 'Sharing information may contain private shipment details',
+      shared_title: 'Shared Successfully',
+      shared_on: 'Shared on {{platform}}',
+      email_subject: 'Shipment Update from LogiTrack',
+      
+      // Share templates
+      status_update_template: 'Shipment #{{trackingNumber}} status has been updated to: {{status}}',
+      shipped_template: 'My shipment #{{trackingNumber}} has been dispatched from {{origin}} to {{destination}}!',
+      in_transit_template: 'My shipment #{{trackingNumber}} is now in transit from {{origin}} to {{destination}}.',
+      delivered_template: 'Great news! My shipment #{{trackingNumber}} has been delivered to {{destination}}.',
+      delayed_template: 'FYI: My shipment #{{trackingNumber}} to {{destination}} is experiencing a delay.'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Language',
       welcome: 'Welcome',
       welcome_back: 'Welcome back',
       logistics_operations: 'Here\'s what\'s happening with your logistics operations today',
+      or: 'or',
       all_rights_reserved: 'All rights reserved',
       loading: 'Loading...',
       loading_shipments: 'Loading shipments...',
@@ -550,6 +579,34 @@ const translations: Translations = {
       normal: 'Normal',
       verified_metrics: 'Métricas verificadas'
     },
+    social: {
+      share: 'Compartir',
+      share_shipment: 'Compartir Envío',
+      share_description: 'Comparte esta actualización de envío con otros mediante redes sociales o copiando el enlace.',
+      social_media: 'Redes Sociales',
+      customize: 'Personalizar',
+      share_preview: 'Vista Previa',
+      customize_message: 'Personalizar Mensaje',
+      share_link: 'Enlace para Compartir',
+      copy_link: 'Copiar Enlace',
+      copy_text_and_link: 'Copiar Texto y Enlace',
+      copy_to_clipboard: 'Copiar al Portapapeles',
+      link_copied: 'Enlace Copiado',
+      link_copied_description: 'El enlace ha sido copiado al portapapeles',
+      text_copied: 'Texto Copiado',
+      text_copied_description: 'El mensaje y el enlace han sido copiados al portapapeles',
+      privacy_note: 'La información compartida puede contener detalles privados del envío',
+      shared_title: 'Compartido Exitosamente',
+      shared_on: 'Compartido en {{platform}}',
+      email_subject: 'Actualización de Envío de LogiTrack',
+      
+      // Share templates
+      status_update_template: 'Envío #{{trackingNumber}} estado actualizado a: {{status}}',
+      shipped_template: '¡Mi envío #{{trackingNumber}} ha sido despachado desde {{origin}} a {{destination}}!',
+      in_transit_template: 'Mi envío #{{trackingNumber}} está en tránsito desde {{origin}} hacia {{destination}}.',
+      delivered_template: '¡Buenas noticias! Mi envío #{{trackingNumber}} ha sido entregado en {{destination}}.',
+      delayed_template: 'Aviso: Mi envío #{{trackingNumber}} hacia {{destination}} está experimentando un retraso.'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Idioma',
@@ -611,7 +668,8 @@ const translations: Translations = {
       view_details: 'Ver Detalles',
       previous: 'Anterior',
       loading_shipments: 'Cargando envíos...',
-      showing_items: 'Mostrando {{start}} a {{end}} de {{total}} {{items}}'
+      showing_items: 'Mostrando {{start}} a {{end}} de {{total}} {{items}}',
+      or: 'o'
     },
     auth: {
       login: 'Iniciar Sesión',
@@ -722,6 +780,34 @@ const translations: Translations = {
       system_status: 'Systeemstatus',
       normal: 'Normaal',
       verified_metrics: 'Geverifieerde metrieken'
+    },
+    social: {
+      share: 'Delen',
+      share_shipment: 'Zending Delen',
+      share_description: 'Deel deze zendingsupdate met anderen via social media of door de link te kopiëren.',
+      social_media: 'Social Media',
+      customize: 'Aanpassen',
+      share_preview: 'Voorbeeldweergave',
+      customize_message: 'Bericht Aanpassen',
+      share_link: 'Deel Link',
+      copy_link: 'Link Kopiëren',
+      copy_text_and_link: 'Tekst & Link Kopiëren',
+      copy_to_clipboard: 'Kopiëren naar Klembord',
+      link_copied: 'Link Gekopieerd',
+      link_copied_description: 'Deellink is naar uw klembord gekopieerd',
+      text_copied: 'Tekst Gekopieerd',
+      text_copied_description: 'Bericht en link zijn naar uw klembord gekopieerd',
+      privacy_note: 'Gedeelde informatie kan privé zendingsdetails bevatten',
+      shared_title: 'Succesvol Gedeeld',
+      shared_on: 'Gedeeld op {{platform}}',
+      email_subject: 'Zendingsupdate van LogiTrack',
+      
+      // Share templates
+      status_update_template: 'Zending #{{trackingNumber}} status is bijgewerkt naar: {{status}}',
+      shipped_template: 'Mijn zending #{{trackingNumber}} is verzonden van {{origin}} naar {{destination}}!',
+      in_transit_template: 'Mijn zending #{{trackingNumber}} is nu onderweg van {{origin}} naar {{destination}}.',
+      delivered_template: 'Goed nieuws! Mijn zending #{{trackingNumber}} is afgeleverd in {{destination}}.',
+      delayed_template: 'Let op: Mijn zending #{{trackingNumber}} naar {{destination}} ondervindt vertraging.'
     },
     common: {
       app_name: 'LogiTrack',
