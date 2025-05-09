@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth, useGoogleLogin, useAppleLogin } from "@/hooks/use-auth";
+import { useAuth, useGoogleLogin } from "@/hooks/use-auth";
 import { Redirect } from "wouter";
 import { 
   Loader2, 
@@ -30,7 +30,7 @@ import {
   Languages
 } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
-import { FaApple } from "react-icons/fa";
+
 import { Badge } from "@/components/ui/badge";
 import { useLanguage, languageLabels, Language, languageFlags } from "@/lib/language-context";
 import { 
@@ -62,7 +62,6 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { loginMutation, registerMutation, user, isLoading } = useAuth();
   const { handleGoogleLogin } = useGoogleLogin();
-  const { handleAppleLogin } = useAppleLogin();
   const { currentLanguage, setLanguage, t } = useLanguage();
   
   // Handle invitation code if present in URL
@@ -182,49 +181,7 @@ export default function AuthPage() {
     }
   };
   
-  // Apple login handler
-  const onAppleLogin = async () => {
-    try {
-      await handleAppleLogin();
-    } catch (error: any) {
-      console.error("Error during Apple login:", error);
-      
-      // Check if it's an unauthorized domain error
-      if (error.originalError && error.originalError.code === 'auth/unauthorized-domain') {
-        const currentDomain = window.location.hostname;
-        toast({
-          title: "Firebase Domain Not Authorized",
-          description: `Add "${currentDomain}" to Firebase console → Authentication → Settings → Authorized domains`,
-          variant: "destructive",
-          duration: 10000, // Show for longer (10 seconds)
-        });
-      } 
-      // Check for deactivated account errors
-      else if (error.message && error.message.includes("deactivated")) {
-        toast({
-          title: "Account Deactivated",
-          description: "This account has been deactivated. Please contact support for assistance.",
-          variant: "destructive",
-          duration: 8000, // Show for longer (8 seconds)
-        });
-      }
-      // Handle rate limiting errors
-      else if (error.status === 429 || (error.message && error.message.includes("throttled"))) {
-        toast({
-          title: "Too Many Attempts",
-          description: "Please wait a moment before trying to log in again.",
-          variant: "destructive",
-        });
-      }
-      else {
-        toast({
-          title: "Apple Login Failed",
-          description: error.message || "Could not sign in with Apple. Please try again.",
-          variant: "destructive",
-        });
-      }
-    }
-  };
+
 
   // If user is already logged in, redirect to home
   if (user) {
@@ -587,15 +544,6 @@ export default function AuthPage() {
                   >
                     <FcGoogle className="h-4 w-4" /> 
                     <span className="font-medium">{t('auth.sign_in_with_google')}</span>
-                  </Button>
-                  
-                  <Button
-                    variant="outline"
-                    className="w-full rounded-xl flex items-center justify-center gap-2 bg-black text-white hover:bg-gray-800 border-black"
-                    onClick={onAppleLogin}
-                  >
-                    <FaApple className="h-4 w-4" /> 
-                    <span className="font-medium">{t('auth.sign_in_with_apple', 'Sign in with Apple')}</span>
                   </Button>
                 </div>
               </CardContent>
