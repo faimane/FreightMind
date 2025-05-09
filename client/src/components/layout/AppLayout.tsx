@@ -206,9 +206,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {mapsError && (
               <Alert variant="destructive" className="mb-6 rounded-xl shadow-md">
                 <ShieldAlert className="h-4 w-4 mr-2" />
-                <AlertTitle>Google Maps API Error</AlertTitle>
+                <AlertTitle>{t('common.maps_error.title')}</AlertTitle>
                 <AlertDescription>
-                  There was an issue loading the Google Maps API. Some location features may not work properly.
+                  {t('common.maps_error.description')}
                 </AlertDescription>
               </Alert>
             )}
@@ -217,8 +217,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             
             {/* Footer copyright info */}
             <div className="mt-8 pb-4 text-center text-xs text-muted-foreground">
-              <p>&copy; {new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-              <p className="mt-1">Trusted by logistics professionals worldwide.</p>
+              <p>&copy; {new Date().getFullYear()} {t('common.footer.copyright')}</p>
+              <p className="mt-1">{t('common.footer.tagline')}</p>
             </div>
           </div>
         </main>
