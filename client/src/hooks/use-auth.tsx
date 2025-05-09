@@ -405,3 +405,17 @@ export function useGoogleLogin() {
 
   return { handleGoogleLogin };
 }
+
+// Hook to trigger Apple login
+export function useAppleLogin() {
+  const handleAppleLogin = async () => {
+    try {
+      return await signInWithApple();
+    } catch (error: any) {
+      console.error("Apple login error:", error);
+      throw error;
+    }
+  };
+
+  return { handleAppleLogin };
+}
