@@ -107,15 +107,17 @@ class GenericLMSAdapter extends BaseLMSAdapter {
       return response.data || [];
     } catch (error) {
       // Log failed sync
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'import_shipments',
         'failed',
-        `Failed to fetch shipments: ${error.message}`,
+        `Failed to fetch shipments: ${errorMessage}`,
         0
       );
       
       console.error('Error fetching shipments from LMS:', error);
-      throw new Error(`Failed to fetch shipments: ${error.message}`);
+      throw new Error(`Failed to fetch shipments: ${errorMessage}`);
     }
   }
 
@@ -140,15 +142,17 @@ class GenericLMSAdapter extends BaseLMSAdapter {
       return response.data;
     } catch (error) {
       // Log failed sync
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'sync_shipment',
         'failed',
-        `Failed to sync shipment ${shipmentId}: ${error.message}`,
+        `Failed to sync shipment ${shipmentId}: ${errorMessage}`,
         0
       );
       
       console.error(`Error syncing shipment ${shipmentId} from LMS:`, error);
-      throw new Error(`Failed to sync shipment: ${error.message}`);
+      throw new Error(`Failed to sync shipment: ${errorMessage}`);
     }
   }
 
