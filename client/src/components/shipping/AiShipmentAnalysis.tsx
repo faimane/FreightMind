@@ -93,14 +93,14 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
         return (
           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-            {t('shipment_status.on_track')}
+            {t('shipment.analysis_status.on_track')}
           </Badge>
         );
       case 'at_risk':
         return (
           <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
             <AlertTriangle className="h-3.5 w-3.5 mr-1" />
-            {t('shipment_status.at_risk')}
+            {t('shipment.analysis_status.at_risk')}
           </Badge>
         );
       case 'delayed':

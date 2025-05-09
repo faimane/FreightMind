@@ -100,21 +100,21 @@ export default function ShipmentTracker() {
           bg: 'bg-amber-100 dark:bg-amber-900/20',
           text: 'text-amber-700 dark:text-amber-400',
           icon: <ClockIcon className="h-3 w-3 mr-1" />,
-          label: t('shipment.status.pending')
+          label: t('shipment.shipment_status.pending')
         };
       case 'delayed':
         return {
           bg: 'bg-red-100 dark:bg-red-900/20',
           text: 'text-red-700 dark:text-red-400',
           icon: <AlertCircle className="h-3 w-3 mr-1" />,
-          label: t('shipment.status.delayed')
+          label: t('shipment.shipment_status.delayed')
         };
       case 'cancelled':
         return {
           bg: 'bg-gray-100 dark:bg-gray-800',
           text: 'text-gray-700 dark:text-gray-400',
           icon: <XCircle className="h-3 w-3 mr-1" />,
-          label: t('shipment.status.cancelled')
+          label: t('shipment.shipment_status.cancelled')
         };
       default:
         return {
