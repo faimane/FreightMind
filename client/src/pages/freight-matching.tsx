@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import SingleShipmentMap from '@/components/ui/single-shipment-map';
 import { apiRequest } from '@/lib/queryClient';
+import { useLanguage } from '@/lib/language-context';
 
 export default function FreightMatchingPage() {
   const [, setLocation] = useLocation();
@@ -32,6 +33,7 @@ export default function FreightMatchingPage() {
   const shipmentId = params.id ? parseInt(params.id) : undefined;
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
   
   const [selectedCarrierId, setSelectedCarrierId] = useState<number | null>(null);
   const [matchNotes, setMatchNotes] = useState('');
@@ -235,8 +237,8 @@ export default function FreightMatchingPage() {
                 shipment.status === 'delayed' ? 'bg-red-100 text-red-800 hover:bg-red-200' : 
                 'bg-gray-100 text-gray-800 hover:bg-gray-200'
               }>
-                {shipment.status === 'in_transit' ? 'In Transit' : 
-                 shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1)}
+                {shipment.status === 'in_transit' ? t('shipment.status.in_transit') : 
+                 t(`shipment.status.${shipment.status}`)}
               </Badge>
             </div>
           </CardHeader>
@@ -398,7 +400,7 @@ export default function FreightMatchingPage() {
                           match.status === 'rejected' ? 'bg-red-100 text-red-800' :
                           'bg-gray-100 text-gray-800'
                         }>
-                          {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
+                          {t(`freight.match_status.${match.status}`, match.status.charAt(0).toUpperCase() + match.status.slice(1))}
                         </Badge>
                       </div>
                       {match.matchScore && (
