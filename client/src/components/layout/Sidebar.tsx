@@ -39,6 +39,7 @@ export default function Sidebar() {
     if (path === "/shipments" && location.startsWith("/shipments")) return true;
     if (path === "/freight-matching" && location.startsWith("/freight-matching")) return true;
     if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
+    if (path === "/vehicle-export" && location.startsWith("/vehicle-export")) return true;
     if (path === "/integrations" && location.startsWith("/integrations")) return true;
     if (path === "/social-sharing" && location.startsWith("/social-sharing")) return true;
     if (path === "/demo/users" && location === "/demo/users") return true;
@@ -332,6 +333,24 @@ export default function Sidebar() {
                     </div>
                     <span className="text-sm">{t('navigation.vehicle_management')}</span>
                     {isActive("/vehicle-management") && (
+                      <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    )}
+                </Link>
+
+                <Link href="/vehicle-export"
+                  className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                    isActive("/vehicle-export") 
+                      ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
+                      : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
+                  }`}>
+                    <div className={`p-1 rounded-lg ${isActive("/vehicle-export") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
+                      <Download className="h-3.5 w-3.5 flex-shrink-0" />
+                    </div>
+                    <span className="text-sm">{t('navigation.vehicle_export')}</span>
+                    <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30">
+                      New
+                    </Badge>
+                    {isActive("/vehicle-export") && (
                       <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
                 </Link>
