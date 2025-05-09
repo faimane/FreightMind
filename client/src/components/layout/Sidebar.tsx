@@ -228,7 +228,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/document-scanner") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <CameraIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.document_scanner')}</span>
+                  <span className="text-sm">{t('navigation.qr_barcode_scanner')}</span>
                   {isActive("/document-scanner") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
