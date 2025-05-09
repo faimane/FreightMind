@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useMobile } from "@/hooks/use-mobile";
+import { useLanguage } from "@/lib/language-context";
 import { 
   LayoutDashboard as HomeIcon,
   Package as PackageIcon,
@@ -30,6 +31,7 @@ export default function Sidebar() {
   const [location] = useLocation();
   const { user, logoutMutation } = useAuth();
   const { isMobile } = useMobile();
+  const { t } = useLanguage();
   
   const isActive = (path: string) => {
     if (path === "/dashboard" && (location === "/" || location === "/dashboard")) return true;
@@ -64,11 +66,11 @@ export default function Sidebar() {
               </h1>
               <div className="flex items-center gap-1.5">
                 <p className="text-xs text-muted-foreground">
-                  Trusted Logistics
+                  {t('app.tagline')}
                 </p>
                 <Badge variant="outline" className="h-4 px-1 py-0 text-[9px] rounded-full bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400">
                   <ShieldCheck className="h-2 w-2 mr-0.5" />
-                  <span>Verified</span>
+                  <span>{t('common.verified')}</span>
                 </Badge>
               </div>
             </div>
@@ -102,7 +104,7 @@ export default function Sidebar() {
                 </Badge>
                 <div className="flex items-center gap-1">
                   <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse"></div>
-                  <p className="text-[10px] text-muted-foreground">Active Now</p>
+                  <p className="text-[10px] text-muted-foreground">{t('user.active_now')}</p>
                 </div>
               </div>
             </div>
@@ -116,7 +118,7 @@ export default function Sidebar() {
               </div>
               <div className="flex items-center gap-1">
                 <ShieldCheck className="h-3 w-3 text-green-500" />
-                <span>Verified identity</span>
+                <span>{t('user.verified_identity')}</span>
               </div>
             </div>
           </div>
