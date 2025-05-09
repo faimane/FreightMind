@@ -50,7 +50,7 @@ const shareFormSchema = z.object({
   shipmentId: z.number().positive("A shipment is required"),
   platform: z.string().min(1, "Platform is required"),
   milestoneType: z.string().min(1, "Milestone type is required"),
-  templateId: z.number().optional(),
+  templateId: z.union([z.number(), z.string(), z.undefined()]),
   customMessage: z.string().optional(),
 });
 
@@ -365,7 +365,10 @@ function SocialSharingPageContent() {
       return;
     }
     
-    if (templateId && templateId !== "custom" && typeof templateId === "number") {
+    const isCustomMessage = templateId === "custom" || !templateId;
+    const isNumericTemplate = typeof templateId === "number";
+    
+    if (!isCustomMessage && isNumericTemplate) {
       previewTemplateMutation.mutate({ templateId, shipmentId });
     } else {
       setPreviewMessage(shareForm.getValues("customMessage") || "");
@@ -548,6 +551,8 @@ function SocialSharingPageContent() {
                         render={({ field }) => {
                           const templateId = shareForm.getValues("templateId");
                           const isCustomMessage = templateId === "custom" || !templateId;
+                          const isNumericTemplate = typeof templateId === "number";
+                          const shouldDisable = templateId && !isCustomMessage && isNumericTemplate;
                           
                           return (
                             <FormItem>
@@ -556,7 +561,7 @@ function SocialSharingPageContent() {
                                 <Textarea
                                   placeholder="Enter a custom message or leave blank to use template..."
                                   {...field}
-                                  disabled={!isCustomMessage}
+                                  disabled={shouldDisable}
                                 />
                               </FormControl>
                               <FormDescription>
