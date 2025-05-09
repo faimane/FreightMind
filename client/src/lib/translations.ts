@@ -1607,6 +1607,14 @@ const translations: Translations = {
       welcome_back: 'Bienvenido de nuevo',
       logistics_operations: 'Aquí está lo que está sucediendo con tus operaciones logísticas hoy',
       all_rights_reserved: 'Todos los derechos reservados',
+      maps_error: {
+        title: 'Error de API de Google Maps',
+        description: 'Hubo un problema al cargar la API de Google Maps. Algunas funciones de ubicación pueden no funcionar correctamente.'
+      },
+      footer: {
+        copyright: 'LogiTrack. Todos los derechos reservados.',
+        tagline: 'De confianza para profesionales logísticos en todo el mundo.'
+      },
       loading: 'Cargando...',
       error: 'Error',
       success: 'Éxito',
@@ -1818,6 +1826,14 @@ const translations: Translations = {
       language: 'Sprache',
       welcome: 'Willkommen',
       all_rights_reserved: 'Alle Rechte vorbehalten',
+      maps_error: {
+        title: 'Google Maps API-Fehler',
+        description: 'Beim Laden der Google Maps API ist ein Problem aufgetreten. Einige Standortfunktionen funktionieren möglicherweise nicht richtig.'
+      },
+      footer: {
+        copyright: 'LogiTrack. Alle Rechte vorbehalten.',
+        tagline: 'Vertrauenswürdig für Logistikprofis weltweit.'
+      },
       loading: 'Wird geladen...',
       error: 'Fehler',
       success: 'Erfolg',
