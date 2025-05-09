@@ -101,7 +101,7 @@ export default function QrBarcodeScanner() {
                               <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                               <span className="font-medium">{item.type}</span>
                               <Badge variant="outline" className="ml-auto px-1.5 py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30 text-[10px]">
-                                Success
+                                {t('scanner.success_status')}
                               </Badge>
                             </div>
                             <div className="bg-gray-50 dark:bg-gray-800 rounded p-2 font-mono text-xs truncate my-1" title={item.code}>
@@ -123,16 +123,16 @@ export default function QrBarcodeScanner() {
           
           <TabsContent value="history">
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800 shadow-md p-6">
-              <h3 className="text-lg font-medium mb-4">Scan History</h3>
+              <h3 className="text-lg font-medium mb-4">{t('scanner.scan_history')}</h3>
               
               {scannedCodes.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                   <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
                     <History className="h-10 w-10 text-gray-400" />
                   </div>
-                  <p className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No scan history available</p>
+                  <p className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">{t('scanner.no_scan_history')}</p>
                   <p className="text-sm text-muted-foreground max-w-md">
-                    When you scan QR codes or barcodes, they will appear here with timestamps and processing status.
+                    {t('scanner.scan_history_appear')}
                   </p>
                 </div>
               ) : (
@@ -156,7 +156,7 @@ export default function QrBarcodeScanner() {
                         <div className="flex items-center justify-between text-xs mt-2">
                           <span className="text-green-600 flex items-center">
                             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                            Processed Successfully
+                            {t('scanner.processed_successfully')}
                           </span>
                           <span className="text-muted-foreground">
                             {item.timestamp.toLocaleDateString()}
@@ -179,9 +179,9 @@ export default function QrBarcodeScanner() {
                   <QrCode className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-base mb-1">Multi-Format Support</h3>
+                  <h3 className="font-medium text-base mb-1">{t('scanner.multi_format_support')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Scans QR, Code39, Code128, and other barcode formats for maximum compatibility
+                    {t('scanner.multi_format_description')}
                   </p>
                 </div>
               </div>
@@ -195,9 +195,9 @@ export default function QrBarcodeScanner() {
                   <BellRing className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-base mb-1">Instant Notifications</h3>
+                  <h3 className="font-medium text-base mb-1">{t('scanner.instant_notifications')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Automatic email alerts when items are scanned and added to inventory
+                    {t('scanner.notifications_description')}
                   </p>
                 </div>
               </div>
@@ -211,9 +211,9 @@ export default function QrBarcodeScanner() {
                   <PackageCheck className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-base mb-1">Real-Time Updates</h3>
+                  <h3 className="font-medium text-base mb-1">{t('scanner.real_time_updates')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Instantly updates inventory and shipment records upon successful scanning
+                    {t('scanner.updates_description')}
                   </p>
                 </div>
               </div>
@@ -227,9 +227,9 @@ export default function QrBarcodeScanner() {
                   <Smartphone className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-base mb-1">Multi-Camera Support</h3>
+                  <h3 className="font-medium text-base mb-1">{t('scanner.multi_camera_support')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Works with both front and rear cameras on mobile devices for flexible scanning
+                    {t('scanner.camera_description')}
                   </p>
                 </div>
               </div>
