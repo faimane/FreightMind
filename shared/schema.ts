@@ -556,6 +556,7 @@ export const integrationSystems = pgTable("integration_systems", {
   apiDocUrl: text("api_doc_url"),
   requiresSubdomain: boolean("requires_subdomain").default(false),
   active: boolean("active").default(true),
+  config: json("config"), // Configuration settings specific to this integration system
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
