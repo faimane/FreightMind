@@ -158,7 +158,7 @@ function SocialSharingPageContent() {
   });
 
   // Fetch shipments for dropdown
-  const { data: shipments, isLoading: shipmentsLoading } = useQuery({
+  const { data: shipmentsData, isLoading: shipmentsLoading } = useQuery({
     queryKey: ["/api/shipments"],
     queryFn: async () => {
       const response = await fetch("/api/shipments");
@@ -168,6 +168,9 @@ function SocialSharingPageContent() {
       return response.json();
     },
   });
+  
+  // Extract shipments array from response data
+  const shipments = shipmentsData?.shipments || [];
 
   // Create template mutation
   const createTemplateMutation = useMutation({
@@ -369,8 +372,13 @@ function SocialSharingPageContent() {
     const isNumericTemplate = typeof templateId === "number";
     
     if (!isCustomMessage && isNumericTemplate) {
-      previewTemplateMutation.mutate({ templateId, shipmentId });
+      // Template is selected, call the API to process the template
+      previewTemplateMutation.mutate({ 
+        templateId: Number(templateId), 
+        shipmentId: Number(shipmentId) 
+      });
     } else {
+      // Custom message or no template, just use the custom message
       setPreviewMessage(shareForm.getValues("customMessage") || "");
     }
   };
@@ -552,7 +560,8 @@ function SocialSharingPageContent() {
                           const templateId = shareForm.getValues("templateId");
                           const isCustomMessage = templateId === "custom" || !templateId;
                           const isNumericTemplate = typeof templateId === "number";
-                          const shouldDisable = templateId && !isCustomMessage && isNumericTemplate;
+                          // Convert to strict boolean to avoid type errors
+                          const shouldDisable = Boolean(templateId && !isCustomMessage && isNumericTemplate);
                           
                           return (
                             <FormItem>
@@ -561,7 +570,7 @@ function SocialSharingPageContent() {
                                 <Textarea
                                   placeholder="Enter a custom message or leave blank to use template..."
                                   {...field}
-                                  disabled={shouldDisable}
+                                  disabled={shouldDisable ? true : false}
                                 />
                               </FormControl>
                               <FormDescription>
