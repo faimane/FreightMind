@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Map, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fetchGoogleMapsApiKey, loadGoogleMapsApi } from '@/lib/googleMapsUtils';
-import { useLanguage } from '@/lib/language-context';
+import { useLanguage, LanguageProvider } from '@/lib/language-context';
 
 import {
   Card,
@@ -15,6 +15,22 @@ import {
   Alert,
   AlertDescription,
 } from "@/components/ui/alert";
+
+// Helper component for safely using languages
+function SafeLanguageWrapper({ children }: { children: React.ReactNode }) {
+  try {
+    // If useLanguage works, just render children
+    useLanguage();
+    return <>{children}</>;
+  } catch (error) {
+    // If it fails, wrap in a LanguageProvider with default language
+    return (
+      <LanguageProvider>
+        {children}
+      </LanguageProvider>
+    );
+  }
+}
 
 interface ShipmentForMap {
   id?: number;
@@ -32,7 +48,8 @@ interface SimpleShipmentMapProps {
   description?: string;
 }
 
-export default function SimpleShipmentMap({ 
+// The internal map component that uses the language context
+function SimpleShipmentMapInternal({ 
   shipments = [], 
   className, 
   title,
@@ -260,5 +277,14 @@ export default function SimpleShipmentMap({
         />
       </CardContent>
     </Card>
+  );
+}
+
+// Export the wrapped component as default
+export default function SimpleShipmentMap(props: SimpleShipmentMapProps) {
+  return (
+    <SafeLanguageWrapper>
+      <SimpleShipmentMapInternal {...props} />
+    </SafeLanguageWrapper>
   );
 }
