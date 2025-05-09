@@ -132,8 +132,8 @@ export default function WarehouseCapacity() {
                   />
                   
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{warehouse.usedSpace.toLocaleString()} / {warehouse.capacity.toLocaleString()} units</span>
-                    <span className="font-medium">{usagePercentage}% utilized</span>
+                    <span>{warehouse.usedSpace.toLocaleString()} / {warehouse.capacity.toLocaleString()} {t('warehouse.units')}</span>
+                    <span className="font-medium">{usagePercentage}% {t('warehouse.utilized')}</span>
                   </div>
                 </div>
               );
@@ -145,7 +145,7 @@ export default function WarehouseCapacity() {
           <div className="mt-6 flex justify-center">
             <Link href="/warehouse">
               <Button variant="outline" size="sm" className="rounded-full gap-1 border-primary/20 text-primary hover:bg-primary/5 hover:text-primary">
-                <span>View All Warehouses</span>
+                <span>{t('warehouse.view_all_warehouses')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>

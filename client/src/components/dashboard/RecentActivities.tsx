@@ -16,6 +16,7 @@ import {
 import { Link } from "wouter";
 import { format, isToday, isYesterday } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/lib/language-context";
 
 interface Activity {
   id: number;
@@ -34,6 +35,7 @@ export default function RecentActivities() {
   const { data, isLoading } = useQuery<{ recentActivities: Activity[] }>({
     queryKey: ['/api/dashboard']
   });
+  const { t } = useLanguage();
 
   const activities = data?.recentActivities || [];
 
@@ -99,9 +101,9 @@ export default function RecentActivities() {
   const formatActivityDate = (dateString: string) => {
     const date = new Date(dateString);
     if (isToday(date)) {
-      return `Today at ${format(date, 'h:mm a')}`;
+      return t('common.today_at', { time: format(date, 'h:mm a') });
     } else if (isYesterday(date)) {
-      return `Yesterday at ${format(date, 'h:mm a')}`;
+      return t('common.yesterday_at', { time: format(date, 'h:mm a') });
     } else {
       return format(date, 'MMM dd, yyyy • h:mm a');
     }
@@ -119,12 +121,12 @@ export default function RecentActivities() {
       <CardHeader className="pb-2 pt-6">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-xl font-bold">Activity Feed</CardTitle>
-            <CardDescription>Latest updates and activities</CardDescription>
+            <CardTitle className="text-xl font-bold">{t('dashboard.activity_feed')}</CardTitle>
+            <CardDescription>{t('dashboard.latest_updates')}</CardDescription>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
             <Shield className="h-3 w-3 mr-1 text-primary" />
-            <span className="text-xs font-medium">Real-time</span>
+            <span className="text-xs font-medium">{t('common.real_time')}</span>
           </Badge>
         </div>
       </CardHeader>
@@ -148,10 +150,10 @@ export default function RecentActivities() {
                 <HistoryIcon className="w-8 h-8 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-semibold text-lg">No recent activity</h3>
-                <p className="text-muted-foreground text-sm mt-1">Activities will appear here as they occur</p>
+                <h3 className="font-semibold text-lg">{t('activity.no_recent')}</h3>
+                <p className="text-muted-foreground text-sm mt-1">{t('activity.will_appear')}</p>
               </div>
-              <Button variant="outline" className="mt-2 rounded-lg">Refresh</Button>
+              <Button variant="outline" className="mt-2 rounded-lg">{t('common.refresh')}</Button>
             </div>
           ) : (
             <div className="relative">
@@ -203,7 +205,7 @@ export default function RecentActivities() {
           <div className="mt-6 flex justify-center">
             <Link href="/activities">
               <Button variant="outline" size="sm" className="rounded-full gap-1 border-primary/20 text-primary hover:bg-primary/5 hover:text-primary">
-                <span>View All Activities</span>
+                <span>{t('activity.view_all')}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
