@@ -253,6 +253,10 @@ export function setupIntegrationRoutes(app: Express) {
   // Get external shipments from a specific integration system
   app.get('/api/integrations/systems/:id/shipments', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const systemId = parseInt(req.params.id);
       if (isNaN(systemId)) {
         return res.status(400).json({ message: 'Invalid system ID' });
@@ -263,14 +267,17 @@ export function setupIntegrationRoutes(app: Express) {
       
       res.status(200).json(shipments);
     } catch (error) {
-      console.error('Error fetching external shipments:', error);
-      res.status(500).json({ message: `Failed to fetch external shipments: ${error.message}` });
+      handleError(res, error, 'Failed to fetch external shipments');
     }
   });
 
   // Create a shipment in external LMS
   app.post('/api/integrations/credentials/:id/shipments', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -284,14 +291,17 @@ export function setupIntegrationRoutes(app: Express) {
         shipment: result
       });
     } catch (error) {
-      console.error('Error creating shipment in external system:', error);
-      res.status(500).json({ message: `Failed to create shipment in external system: ${error.message}` });
+      handleError(res, error, 'Failed to create shipment in external system');
     }
   });
 
   // Update a shipment in external LMS
   app.put('/api/integrations/credentials/:id/shipments/:shipmentId', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -307,14 +317,17 @@ export function setupIntegrationRoutes(app: Express) {
         shipment: result
       });
     } catch (error) {
-      console.error('Error updating shipment in external system:', error);
-      res.status(500).json({ message: `Failed to update shipment in external system: ${error.message}` });
+      handleError(res, error, 'Failed to update shipment in external system');
     }
   });
 
   // Sync customers from external CRM
   app.post('/api/integrations/credentials/:id/sync-customers', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -328,14 +341,17 @@ export function setupIntegrationRoutes(app: Express) {
         customers: result
       });
     } catch (error) {
-      console.error('Error syncing customers:', error);
-      res.status(500).json({ message: `Failed to sync customers: ${error.message}` });
+      handleError(res, error, 'Failed to sync customers');
     }
   });
 
   // Link a shipment to a customer in external CRM
   app.post('/api/integrations/credentials/:id/link-shipment', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -354,8 +370,7 @@ export function setupIntegrationRoutes(app: Express) {
         message: 'Successfully linked shipment to customer in external system'
       });
     } catch (error) {
-      console.error('Error linking shipment to customer:', error);
-      res.status(500).json({ message: `Failed to link shipment to customer: ${error.message}` });
+      handleError(res, error, 'Failed to link shipment to customer');
     }
   });
 }
