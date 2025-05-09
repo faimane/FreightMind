@@ -1,6 +1,6 @@
 import { Express } from 'express';
 import { db } from '../../db';
-import { users, carrier_vehicles } from '../../shared/schema';
+import { users, carrierVehicles } from '../../shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { generateDriverConfig, verifyDriverConfig } from '../services/driver-location-tracker';
 
@@ -39,8 +39,8 @@ export function registerDriverLocationRoutes(app: Express) {
       }
 
       // Verify vehicle exists
-      const vehicle = await db.query.carrier_vehicles.findFirst({
-        where: eq(carrier_vehicles.id, vehicleId)
+      const vehicle = await db.query.carrierVehicles.findFirst({
+        where: eq(carrierVehicles.id, vehicleId)
       });
 
       if (!vehicle) {
@@ -101,8 +101,8 @@ export function registerDriverLocationRoutes(app: Express) {
         where: eq(users.id, result.userId)
       });
 
-      const vehicle = await db.query.carrier_vehicles.findFirst({
-        where: eq(carrier_vehicles.id, result.vehicleId)
+      const vehicle = await db.query.carrierVehicles.findFirst({
+        where: eq(carrierVehicles.id, result.vehicleId)
       });
 
       res.json({
@@ -114,7 +114,7 @@ export function registerDriverLocationRoutes(app: Express) {
         },
         vehicle: {
           id: vehicle?.id,
-          licensePlate: vehicle?.license_plate,
+          licensePlate: vehicle?.licensePlate,
           model: vehicle?.model
         },
         updateInterval: result.interval

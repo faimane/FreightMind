@@ -1,5 +1,5 @@
 import { db } from '../../db';
-import { locations, shipment_location_updates, shipment_vehicle_assignments } from '../../shared/schema';
+import { carrierVehicles, locations, shipmentLocationUpdates, shipmentVehicleAssignments, users } from '../../shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { WebSocketServer } from 'ws';
 import crypto from 'crypto';
@@ -19,7 +19,7 @@ const adminConnections: Map<string, any> = new Map();
 export async function generateDriverConfig(userId: number, vehicleId: number): Promise<string> {
   // Check if user and vehicle exists and user has permission to drive this vehicle
   const user = await db.query.users.findFirst({
-    where: eq(db.users.id, userId)
+    where: eq(users.id, userId)
   });
   
   if (!user) {
@@ -32,8 +32,8 @@ export async function generateDriverConfig(userId: number, vehicleId: number): P
   }
   
   // Check if vehicle exists
-  const vehicle = await db.query.carrier_vehicles.findFirst({
-    where: eq(db.carrier_vehicles.id, vehicleId)
+  const vehicle = await db.query.carrierVehicles.findFirst({
+    where: eq(carrierVehicles.id, vehicleId)
   });
   
   if (!vehicle) {
@@ -131,8 +131,8 @@ export async function updateDriverLocation(
     
     // Update the location in the database
     await db.insert(locations).values({
-      vehicle_id: vehicleId,
-      user_id: userId,
+      vehicleId: vehicleId,
+      userId: userId,
       latitude,
       longitude,
       accuracy: accuracy || null,
@@ -143,8 +143,8 @@ export async function updateDriverLocation(
     });
     
     // Get current shipments assigned to this vehicle
-    const vehicleAssignments = await db.query.shipment_vehicle_assignments.findMany({
-      where: eq(shipment_vehicle_assignments.vehicle_id, vehicleId),
+    const vehicleAssignments = await db.query.shipmentVehicleAssignments.findMany({
+      where: eq(shipmentVehicleAssignments.vehicleId, vehicleId),
       with: {
         shipment: true
       }
@@ -153,13 +153,13 @@ export async function updateDriverLocation(
     // Update shipment locations for all assigned shipments
     for (const assignment of vehicleAssignments) {
       if (assignment.shipment && assignment.shipment.status !== 'delivered') {
-        await db.insert(shipment_location_updates).values({
-          shipment_id: assignment.shipment_id,
+        await db.insert(shipmentLocationUpdates).values({
+          shipmentId: assignment.shipmentId,
           latitude,
           longitude,
           timestamp,
-          user_id: userId,
-          vehicle_id: vehicleId
+          userId: userId,
+          vehicleId: vehicleId
         });
       }
     }
