@@ -36,23 +36,22 @@ export default function QrBarcodeScanner() {
               {t('navigation.qr_barcode_scanner')}
             </h1>
             <p className="text-muted-foreground max-w-2xl">
-              Scan QR codes or barcodes to quickly manage shipments and inventory with real-time tracking and notifications.
+              {t('scanner.description')}
             </p>
           </div>
           <Badge className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-3 py-0.5 text-xs font-medium shadow-sm gap-1.5">
             <ScanLine className="h-3.5 w-3.5" />
-            <span>Enterprise Feature</span>
+            <span>{t('scanner.enterprise_feature')}</span>
           </Badge>
         </div>
         
         <Alert className="mb-6 border-primary/20 bg-primary/5 text-primary">
           <InfoIcon className="h-4 w-4" />
           <AlertTitle className="font-medium text-primary">
-            Quick Start
+            {t('scanner.quick_start')}
           </AlertTitle>
           <AlertDescription className="text-primary/90">
-            Scan QR codes and barcodes to quickly add items to shipments and inventory.
-            Scanned items will be automatically added and notifications sent via email.
+            {t('scanner.quick_start_description')}
           </AlertDescription>
         </Alert>
         
@@ -60,11 +59,11 @@ export default function QrBarcodeScanner() {
           <TabsList className="grid grid-cols-2 mb-4 w-64">
             <TabsTrigger value="scanner" className="flex items-center gap-1.5">
               <QrCode className="h-3.5 w-3.5" />
-              <span>Scanner</span>
+              <span>{t('scanner.scanner_tab')}</span>
             </TabsTrigger>
             <TabsTrigger value="history" className="flex items-center gap-1.5">
               <History className="h-3.5 w-3.5" />
-              <span>History</span>
+              <span>{t('scanner.history_tab')}</span>
             </TabsTrigger>
           </TabsList>
           
@@ -78,7 +77,7 @@ export default function QrBarcodeScanner() {
                   <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <CardTitle className="flex items-center gap-2 text-base">
                       <Clock className="h-4 w-4 text-primary" />
-                      Recent Scans
+                      {t('scanner.scan_history')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-4">
@@ -88,10 +87,10 @@ export default function QrBarcodeScanner() {
                           <ScanLine className="h-7 w-7 text-gray-400" />
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          No codes have been scanned yet
+                          {t('scanner.no_codes_scanned')}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Scan a QR code or barcode to see the history here
+                          {t('scanner.scan_to_see_history')}
                         </p>
                       </div>
                     ) : (
