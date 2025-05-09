@@ -151,17 +151,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle */}
-        {isMobile && (
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="absolute top-4 left-4 z-40 md:hidden rounded-full bg-white/90 dark:bg-gray-800/90 shadow-md border border-gray-100 dark:border-gray-700"
-            onClick={toggleSidebar}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-        )}
+        {/* Mobile menu toggle - Always visible on mobile */}
+        <Button 
+          variant="outline" 
+          size="default" 
+          className="fixed top-4 left-4 z-50 md:hidden flex items-center gap-2 rounded-full bg-primary text-white hover:bg-primary/90 shadow-lg border-0 animate-pulse"
+          onClick={toggleSidebar}
+        >
+          <Menu className="h-5 w-5" />
+          <span className="mr-1">Menu</span>
+        </Button>
         
         <Header />
         
