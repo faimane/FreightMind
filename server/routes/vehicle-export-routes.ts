@@ -15,7 +15,7 @@ const router = Router();
 const exportFormatSchema = z.enum(['csv', 'json', 'kml', 'html']);
 
 // Middleware to verify admin permissions
-const verifyAdminRole = (req, res, next) => {
+const verifyAdminRole = (req: any, res: any, next: any) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ error: 'Authentication required' });
   }

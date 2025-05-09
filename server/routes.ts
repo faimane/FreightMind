@@ -77,6 +77,7 @@ import demoRouter from "./routes/demo";
 import { setupIntegrationRoutes } from "./routes/integration-routes";
 import setupHubSpotRoutes from "./routes/hubspot-routes";
 import setupSocialSharingRoutes from "./routes/social-sharing-routes";
+import vehicleExportRoutes from "./routes/vehicle-export-routes";
 
 const PgSession = pgSessionStore(session);
 
@@ -2892,6 +2893,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup social sharing routes for sharing shipment milestones on social media
   setupSocialSharingRoutes(app);
   logger.info("[social-sharing] Social sharing routes registered");
+  
+  // Register vehicle location export routes
+  app.use(vehicleExportRoutes);
+  logger.info("[vehicle-export] Vehicle location export routes registered");
   
   logger.info("[hubspot] HubSpot integration routes registered");
   
