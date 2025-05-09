@@ -588,6 +588,15 @@ export default function AuthPage() {
                     <FcGoogle className="h-4 w-4" /> 
                     <span className="font-medium">{t('auth.sign_in_with_google')}</span>
                   </Button>
+                  
+                  <Button
+                    variant="outline"
+                    className="w-full rounded-xl flex items-center justify-center gap-2 bg-black text-white hover:bg-gray-800 border-black"
+                    onClick={onAppleLogin}
+                  >
+                    <FaApple className="h-4 w-4" /> 
+                    <span className="font-medium">{t('auth.sign_in_with_apple', 'Sign in with Apple')}</span>
+                  </Button>
                 </div>
               </CardContent>
               
