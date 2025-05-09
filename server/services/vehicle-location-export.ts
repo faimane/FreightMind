@@ -1,4 +1,4 @@
-import { db } from '../db';
+import { db } from '../../db';
 import { sql } from 'drizzle-orm';
 import { locations } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
@@ -52,19 +52,19 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
       return null;
     }
 
-    const data = vehicle.rows[0];
+    const data = vehicle.rows[0] as any;
     return {
-      vehicleId: data.vehicle_id,
-      vehicleLicensePlate: data.license_plate,
-      vehicleType: data.type,
-      vehicleModel: data.model,
-      currentLocationId: data.current_location_id,
-      locationName: data.location_name,
-      latitude: data.latitude,
-      longitude: data.longitude,
-      formattedAddress: data.formatted_address,
-      lastUpdated: data.last_location_update_time,
-      carrierName: data.carrier_name
+      vehicleId: data.vehicle_id as number,
+      vehicleLicensePlate: data.license_plate as string,
+      vehicleType: data.type as string,
+      vehicleModel: data.model as string,
+      currentLocationId: data.current_location_id as number | undefined,
+      locationName: data.location_name as string | undefined,
+      latitude: data.latitude as number | undefined,
+      longitude: data.longitude as number | undefined,
+      formattedAddress: data.formatted_address as string | undefined,
+      lastUpdated: data.last_location_update_time as Date | undefined,
+      carrierName: data.carrier_name as string | undefined
     };
   } catch (error) {
     console.error('Error fetching vehicle location data:', error);
@@ -121,18 +121,18 @@ export async function getAllVehicleLocations(carrierId?: number): Promise<Vehicl
 
     const vehicles = await db.execute(query);
 
-    return vehicles.rows.map(v => ({
-      vehicleId: v.vehicle_id,
-      vehicleLicensePlate: v.license_plate,
-      vehicleType: v.type,
-      vehicleModel: v.model,
-      currentLocationId: v.current_location_id,
-      locationName: v.location_name,
-      latitude: v.latitude,
-      longitude: v.longitude,
-      formattedAddress: v.formatted_address,
-      lastUpdated: v.last_location_update_time,
-      carrierName: v.carrier_name
+    return vehicles.rows.map((v: any) => ({
+      vehicleId: v.vehicle_id as number,
+      vehicleLicensePlate: v.license_plate as string,
+      vehicleType: v.type as string,
+      vehicleModel: v.model as string,
+      currentLocationId: v.current_location_id as number | undefined,
+      locationName: v.location_name as string | undefined,
+      latitude: v.latitude as number | undefined,
+      longitude: v.longitude as number | undefined,
+      formattedAddress: v.formatted_address as string | undefined,
+      lastUpdated: v.last_location_update_time as Date | undefined,
+      carrierName: v.carrier_name as string | undefined
     }));
   } catch (error) {
     console.error('Error fetching all vehicle locations:', error);
