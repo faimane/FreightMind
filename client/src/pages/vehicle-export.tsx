@@ -23,14 +23,14 @@ export default function VehicleExportPage() {
   // Fetch all carriers
   const { data: carriers, isLoading: isLoadingCarriers } = useQuery({
     queryKey: ['/api/carriers'],
-    queryFn: getQueryFn(),
+    queryFn: getQueryFn,
     enabled: !!user && user.role === 'admin'
   });
 
   // Fetch vehicles when a carrier is selected
   const { data: vehicles, isLoading: isLoadingVehicles } = useQuery({
     queryKey: ['/api/vehicles', selectedCarrierId],
-    queryFn: getQueryFn(),
+    queryFn: getQueryFn,
     enabled: !!selectedCarrierId && selectedCarrierId !== 'all'
   });
 
