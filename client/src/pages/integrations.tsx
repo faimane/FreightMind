@@ -18,8 +18,15 @@ import {
   Settings, 
   RefreshCw, 
   AlertCircle,
-  ExternalLink 
+  ExternalLink,
+  Truck,
+  Boxes,
+  BarChart
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Define integration system types for UI
 interface IntegrationSystem {
@@ -47,9 +54,83 @@ interface IntegrationCredential {
   system: IntegrationSystem;
 }
 
+// Define LMS systems
+const lmsSystems = [
+  {
+    id: 1,
+    name: "FleetOps",
+    description: "Comprehensive fleet management and logistics tracking solution",
+    logo: "fleet-ops.png",
+    features: ["Real-time fleet tracking", "Automated dispatching", "Driver mobile app", "Route optimization"]
+  },
+  {
+    id: 2,
+    name: "Samsara",
+    description: "Connected operations cloud for physical operations",
+    logo: "samsara.png",
+    features: ["GPS fleet tracking", "Driver safety", "Compliance management", "Vehicle diagnostics"]
+  },
+  {
+    id: 3,
+    name: "Onfleet",
+    description: "Last-mile delivery management software",
+    logo: "onfleet.png",
+    features: ["Dispatch optimization", "Real-time driver tracking", "Proof of delivery", "Automated customer notifications"]
+  },
+  {
+    id: 4,
+    name: "OpenTMS",
+    description: "Open-source transportation management system",
+    logo: "opentms.png",
+    features: ["Shipment planning", "Carrier selection", "Load optimization", "Document management"]
+  },
+  {
+    id: 5,
+    name: "Odoo",
+    description: "Open-source business management suite with logistics modules",
+    logo: "odoo.png",
+    features: ["Inventory management", "Purchase management", "Shipping management", "Dropshipping"]
+  }
+];
+
+// Define CRM systems
+const crmSystems = [
+  {
+    id: 6,
+    name: "HubSpot CRM",
+    description: "Full-featured CRM platform with marketing, sales, and service hubs",
+    logo: "hubspot.png",
+    features: ["Contact management", "Deal tracking", "Marketing automation", "Customer service tools"]
+  },
+  {
+    id: 7,
+    name: "Salesforce",
+    description: "Leading cloud-based CRM software for businesses of all sizes",
+    logo: "salesforce.png",
+    features: ["Contact and account management", "Opportunity tracking", "Sales forecasting", "Analytics dashboard"]
+  },
+  {
+    id: 8,
+    name: "Zoho CRM",
+    description: "Web-based CRM designed to attract, retain, and satisfy customers",
+    logo: "zoho.png",
+    features: ["Lead management", "Process management", "Workflow automation", "Analytics and reporting"]
+  },
+  {
+    id: 9,
+    name: "Pipedrive",
+    description: "Sales CRM and pipeline management software",
+    logo: "pipedrive.png",
+    features: ["Visual sales pipeline", "Email integration", "Sales reporting", "Activity reminders"]
+  }
+];
+
 export default function IntegrationsPage() {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("systems");
+  const [activeSystemsTab, setActiveSystemsTab] = useState("lms");
+  const [selectedSystem, setSelectedSystem] = useState<any>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   // Fetch integration systems
   const { 
@@ -69,6 +150,11 @@ export default function IntegrationsPage() {
     retry: 1
   });
 
+  const handleOpenAddDialog = (system: any) => {
+    setSelectedSystem(system);
+    setIsAddDialogOpen(true);
+  };
+
   return (
     <AppLayout>
       <div className="container py-6 mx-auto">
@@ -79,6 +165,50 @@ export default function IntegrationsPage() {
               Connect your LogiTrack platform with external systems
             </p>
           </div>
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Connect {selectedSystem?.name}</DialogTitle>
+                <DialogDescription>
+                  Enter your API credentials to connect to {selectedSystem?.name}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="name" className="text-right">
+                    Connection Name
+                  </Label>
+                  <Input id="name" placeholder="My Company Connection" className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="api-key" className="text-right">
+                    API Key
+                  </Label>
+                  <Input id="api-key" placeholder="Enter API key" className="col-span-3" type="password" />
+                </div>
+                {selectedSystem?.name === "Salesforce" || selectedSystem?.name === "HubSpot CRM" ? (
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="api-secret" className="text-right">
+                      API Secret
+                    </Label>
+                    <Input id="api-secret" placeholder="Enter API secret" className="col-span-3" type="password" />
+                  </div>
+                ) : null}
+                {selectedSystem?.name === "Odoo" || selectedSystem?.name === "Zoho CRM" ? (
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="subdomain" className="text-right">
+                      Subdomain
+                    </Label>
+                    <Input id="subdomain" placeholder="company" className="col-span-3" />
+                  </div>
+                ) : null}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+                <Button type="submit">Connect</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <Button className="mt-4 md:mt-0">
             <Plus className="h-4 w-4 mr-2" />
             Add Integration
@@ -93,126 +223,98 @@ export default function IntegrationsPage() {
           </TabsList>
           
           <div className="mt-6">
-            <TabsContent value="systems" className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* LMS Card */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="p-2 rounded-md bg-blue-100 text-blue-700">
-                        <Package className="h-5 w-5" />
-                      </div>
-                      <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
-                        Available
-                      </Badge>
+            <TabsContent value="systems">
+              <div className="mb-6">
+                <Tabs defaultValue="lms" value={activeSystemsTab} onValueChange={setActiveSystemsTab} className="w-full">
+                  <TabsList className="grid w-full md:w-auto grid-cols-2">
+                    <TabsTrigger value="lms">
+                      <Truck className="h-4 w-4 mr-2" />
+                      LMS Systems
+                    </TabsTrigger>
+                    <TabsTrigger value="crm">
+                      <Users className="h-4 w-4 mr-2" />
+                      CRM Systems
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="lms" className="mt-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {lmsSystems.map(system => (
+                        <Card key={system.id}>
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                              <div className="p-2 rounded-md bg-blue-100 text-blue-700">
+                                <Truck className="h-5 w-5" />
+                              </div>
+                              <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
+                                Available
+                              </Badge>
+                            </div>
+                            <CardTitle className="mt-4">{system.name}</CardTitle>
+                            <CardDescription>
+                              {system.description}
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-2 text-sm">
+                              {system.features.map((feature, index) => (
+                                <div key={index} className="flex items-center">
+                                  <Check className="h-4 w-4 text-green-500 mr-2" />
+                                  <span>{feature}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </CardContent>
+                          <CardFooter>
+                            <Button className="w-full" onClick={() => handleOpenAddDialog(system)}>
+                              <Plus className="h-4 w-4 mr-2" />
+                              Connect {system.name}
+                            </Button>
+                          </CardFooter>
+                        </Card>
+                      ))}
                     </div>
-                    <CardTitle className="mt-4">Logistics Management System</CardTitle>
-                    <CardDescription>
-                      Connect with external LMS to sync shipments and tracking information
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Import shipments from external LMS</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Update shipment statuses automatically</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Push shipment information to LMS</span>
-                      </div>
+                  </TabsContent>
+                  
+                  <TabsContent value="crm" className="mt-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {crmSystems.map(system => (
+                        <Card key={system.id}>
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                              <div className="p-2 rounded-md bg-purple-100 text-purple-700">
+                                <Users className="h-5 w-5" />
+                              </div>
+                              <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
+                                Available
+                              </Badge>
+                            </div>
+                            <CardTitle className="mt-4">{system.name}</CardTitle>
+                            <CardDescription>
+                              {system.description}
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-2 text-sm">
+                              {system.features.map((feature, index) => (
+                                <div key={index} className="flex items-center">
+                                  <Check className="h-4 w-4 text-green-500 mr-2" />
+                                  <span>{feature}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </CardContent>
+                          <CardFooter>
+                            <Button className="w-full" onClick={() => handleOpenAddDialog(system)}>
+                              <Plus className="h-4 w-4 mr-2" />
+                              Connect {system.name}
+                            </Button>
+                          </CardFooter>
+                        </Card>
+                      ))}
                     </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button className="w-full">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Connect LMS
-                    </Button>
-                  </CardFooter>
-                </Card>
-
-                {/* CRM Card */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="p-2 rounded-md bg-purple-100 text-purple-700">
-                        <Users className="h-5 w-5" />
-                      </div>
-                      <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
-                        Available
-                      </Badge>
-                    </div>
-                    <CardTitle className="mt-4">Customer Relationship Management</CardTitle>
-                    <CardDescription>
-                      Connect with external CRM systems to sync customer data
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Import customer data from CRM</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Link shipments to customer records</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 text-green-500 mr-2" />
-                        <span>Sync shipping preferences automatically</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button className="w-full">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Connect CRM
-                    </Button>
-                  </CardFooter>
-                </Card>
-
-                {/* WMS Card */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="p-2 rounded-md bg-amber-100 text-amber-700">
-                        <ClipboardList className="h-5 w-5" />
-                      </div>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
-                        Coming Soon
-                      </Badge>
-                    </div>
-                    <CardTitle className="mt-4">Warehouse Management System</CardTitle>
-                    <CardDescription>
-                      Connect with WMS to synchronize inventory and warehouse operations
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm text-muted-foreground">
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 mr-2" />
-                        <span>Real-time inventory synchronization</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 mr-2" />
-                        <span>Warehouse operation monitoring</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Check className="h-4 w-4 mr-2" />
-                        <span>Optimize space utilization</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button className="w-full" variant="outline" disabled>
-                      Coming Soon
-                    </Button>
-                  </CardFooter>
-                </Card>
+                  </TabsContent>
+                </Tabs>
               </div>
             </TabsContent>
 
@@ -233,7 +335,7 @@ export default function IntegrationsPage() {
                           <div className="flex items-center gap-3">
                             <div className="p-2 rounded-md bg-blue-100 text-blue-700">
                               {credential.system.type === 'LMS' ? (
-                                <Package className="h-5 w-5" />
+                                <Truck className="h-5 w-5" />
                               ) : credential.system.type === 'CRM' ? (
                                 <Users className="h-5 w-5" />
                               ) : (
@@ -320,80 +422,198 @@ export default function IntegrationsPage() {
             </TabsContent>
 
             <TabsContent value="logs">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Integration Sync Logs</CardTitle>
-                  <CardDescription>
-                    View history of integration synchronization activities
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="rounded-md border">
-                    <div className="p-4">
-                      <div className="flex flex-col gap-8">
-                        <div className="flex items-start gap-4">
-                          <div className="p-2 rounded-full bg-blue-100 text-blue-700">
-                            <Activity className="h-5 w-5" />
-                          </div>
-                          <div className="grid gap-1">
-                            <div className="font-medium">Shipments Sync Completed</div>
-                            <div className="text-sm text-muted-foreground">
-                              Successfully synced 24 shipments from external LMS
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Sync Activity</CardTitle>
+                    <CardDescription>
+                      Recent integration synchronization activity logs
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="rounded-md border">
+                      <div className="p-4">
+                        <div className="flex flex-col gap-8">
+                          {/* LMS Sync - FleetOps */}
+                          <div className="flex items-start gap-4">
+                            <div className="p-2 rounded-full bg-blue-100 text-blue-700">
+                              <Activity className="h-5 w-5" />
                             </div>
-                            <div className="flex items-center gap-2 pt-2">
-                              <Badge variant="secondary" className="text-xs">LMS</Badge>
-                              <span className="text-xs text-muted-foreground">
-                                May 8, 2025 at 3:45 PM
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <Separator />
-                        <div className="flex items-start gap-4">
-                          <div className="p-2 rounded-full bg-green-100 text-green-700">
-                            <Activity className="h-5 w-5" />
-                          </div>
-                          <div className="grid gap-1">
-                            <div className="font-medium">Customers Sync Completed</div>
-                            <div className="text-sm text-muted-foreground">
-                              Successfully imported 12 customers from CRM system
-                            </div>
-                            <div className="flex items-center gap-2 pt-2">
-                              <Badge variant="secondary" className="text-xs">CRM</Badge>
-                              <span className="text-xs text-muted-foreground">
-                                May 7, 2025 at 2:15 PM
-                              </span>
+                            <div className="grid gap-1">
+                              <div className="font-medium">FleetOps Shipments Sync Completed</div>
+                              <div className="text-sm text-muted-foreground">
+                                Successfully synced 24 shipments from FleetOps LMS
+                              </div>
+                              <div className="flex items-center gap-2 pt-2">
+                                <Badge variant="secondary" className="text-xs">FleetOps</Badge>
+                                <Badge variant="outline" className="text-xs">LMS</Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  May 8, 2025 at 3:45 PM
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <Separator />
-                        <div className="flex items-start gap-4">
-                          <div className="p-2 rounded-full bg-red-100 text-red-700">
-                            <Activity className="h-5 w-5" />
-                          </div>
-                          <div className="grid gap-1">
-                            <div className="font-medium">Shipment Sync Failed</div>
-                            <div className="text-sm text-muted-foreground">
-                              Failed to sync shipment SH-3244 - API authentication error
+                          <Separator />
+                          
+                          {/* CRM Sync - HubSpot */}
+                          <div className="flex items-start gap-4">
+                            <div className="p-2 rounded-full bg-green-100 text-green-700">
+                              <Activity className="h-5 w-5" />
                             </div>
-                            <div className="flex items-center gap-2 pt-2">
-                              <Badge variant="secondary" className="text-xs">LMS</Badge>
-                              <span className="text-xs text-muted-foreground">
-                                May 6, 2025 at 10:30 AM
-                              </span>
+                            <div className="grid gap-1">
+                              <div className="font-medium">HubSpot Customers Sync Completed</div>
+                              <div className="text-sm text-muted-foreground">
+                                Successfully imported 12 customers from HubSpot CRM
+                              </div>
+                              <div className="flex items-center gap-2 pt-2">
+                                <Badge variant="secondary" className="text-xs">HubSpot</Badge>
+                                <Badge variant="outline" className="text-xs">CRM</Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  May 7, 2025 at 2:15 PM
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <Separator />
+                          
+                          {/* Failed Sync - Samsara */}
+                          <div className="flex items-start gap-4">
+                            <div className="p-2 rounded-full bg-red-100 text-red-700">
+                              <Activity className="h-5 w-5" />
+                            </div>
+                            <div className="grid gap-1">
+                              <div className="font-medium">Samsara Shipment Sync Failed</div>
+                              <div className="text-sm text-muted-foreground">
+                                Failed to sync shipment SH-3244 - API authentication error
+                              </div>
+                              <div className="flex items-center gap-2 pt-2">
+                                <Badge variant="secondary" className="text-xs">Samsara</Badge>
+                                <Badge variant="outline" className="text-xs">LMS</Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  May 6, 2025 at 10:30 AM
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <Separator />
+                          
+                          {/* Salesforce Sync */}
+                          <div className="flex items-start gap-4">
+                            <div className="p-2 rounded-full bg-blue-100 text-blue-700">
+                              <Activity className="h-5 w-5" />
+                            </div>
+                            <div className="grid gap-1">
+                              <div className="font-medium">Salesforce Data Sync Completed</div>
+                              <div className="text-sm text-muted-foreground">
+                                Successfully synced 8 accounts and 15 contacts from Salesforce
+                              </div>
+                              <div className="flex items-center gap-2 pt-2">
+                                <Badge variant="secondary" className="text-xs">Salesforce</Badge>
+                                <Badge variant="outline" className="text-xs">CRM</Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  May 5, 2025 at 9:15 AM
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <Button variant="outline" className="w-full">
-                    View All Logs
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </CardContent>
+                  <CardFooter>
+                    <Button variant="outline" className="w-full">
+                      View All Logs
+                    </Button>
+                  </CardFooter>
+                </Card>
+                
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Data Sync Status</CardTitle>
+                    <CardDescription>
+                      Overview of your integration sync statuses
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-5">
+                      {/* FleetOps Status */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Truck className="h-4 w-4 text-blue-600" />
+                            <span className="font-medium">FleetOps</span>
+                          </div>
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Healthy</Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground">Last successful sync: 2 hours ago</div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">24</span> 
+                            <span className="text-muted-foreground">Shipments</span>
+                          </div>
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">15</span> 
+                            <span className="text-muted-foreground">Vehicles</span>
+                          </div>
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">8</span> 
+                            <span className="text-muted-foreground">Drivers</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* HubSpot Status */}
+                      <Separator />
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Users className="h-4 w-4 text-orange-600" />
+                            <span className="font-medium">HubSpot CRM</span>
+                          </div>
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Healthy</Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground">Last successful sync: 1 day ago</div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">12</span> 
+                            <span className="text-muted-foreground">Customers</span>
+                          </div>
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">35</span> 
+                            <span className="text-muted-foreground">Contacts</span>
+                          </div>
+                          <div className="flex-1 flex items-center gap-1">
+                            <span className="font-medium">18</span> 
+                            <span className="text-muted-foreground">Deals</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Samsara Status */}
+                      <Separator />
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Truck className="h-4 w-4 text-blue-600" />
+                            <span className="font-medium">Samsara</span>
+                          </div>
+                          <Badge className="bg-red-100 text-red-800 hover:bg-red-100">Error</Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground">Last successful sync: 3 days ago</div>
+                        <div className="flex items-center text-xs text-red-600">
+                          API authentication error - please check your API credentials
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="flex justify-between">
+                    <Button variant="outline" size="sm" className="w-full">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Configure Sync Settings
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </div>
             </TabsContent>
           </div>
         </Tabs>
