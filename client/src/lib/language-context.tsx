@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 // Define the list of supported languages
-export type Language = 'en' | 'tr' | 'zh' | 'ar' | 'es' | 'nl';
+export type Language = 'en' | 'tr' | 'zh' | 'ar' | 'es' | 'nl' | 'fr';
 
 // Language labels for display
 export const languageLabels: Record<Language, string> = {
@@ -10,7 +10,8 @@ export const languageLabels: Record<Language, string> = {
   'zh': '中文',
   'ar': 'العربية',
   'es': 'Español',
-  'nl': 'Nederlands'
+  'nl': 'Nederlands',
+  'fr': 'Français'
 };
 
 // Language flags (emoji)
@@ -20,7 +21,8 @@ export const languageFlags: Record<Language, string> = {
   'zh': '🇨🇳',
   'ar': '🇸🇦',
   'es': '🇪🇸',
-  'nl': '🇳🇱'
+  'nl': '🇳🇱',
+  'fr': '🇫🇷'
 };
 
 // Define the LanguageContext type
