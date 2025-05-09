@@ -56,7 +56,18 @@ const shareFormSchema = z.object({
 
 type ShareFormValues = z.infer<typeof shareFormSchema>;
 
+import { LanguageProvider } from "@/lib/language-context";
+
+// Wrapper component that ensures access to language context
 export default function SocialSharingPage() {
+  return (
+    <LanguageProvider initialLanguage="en">
+      <SocialSharingPageContent />
+    </LanguageProvider>
+  );
+}
+
+function SocialSharingPageContent() {
   const { toast } = useToast();
   const { user } = useAuth();
   const { t } = useLanguage();
