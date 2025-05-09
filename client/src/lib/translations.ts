@@ -189,7 +189,9 @@ const translations: Translations = {
       showing_items: 'Showing {{start}} to {{end}} of {{total}} {{items}}',
       refresh: 'Refresh',
       today_at: 'Today at {{time}}',
-      yesterday_at: 'Yesterday at {{time}}'
+      yesterday_at: 'Yesterday at {{time}}',
+      not_available: 'N/A',
+      invalid_date: 'Invalid date'
     },
     dashboard: {
       performance_metrics: 'Performance Metrics',
@@ -231,7 +233,13 @@ const translations: Translations = {
       today: 'Today',
       yesterday: 'Yesterday',
       earlier_this_week: 'Earlier this week',
-      current_month: 'Current month'
+      current_month: 'Current month',
+      monitor_shipments_description: 'Monitor your shipments in real-time',
+      shipment_tracking: 'Shipment Tracking',
+      live_tracking_map: 'Live Tracking Map',
+      realtime_location_description: 'Real-time location of your active shipments',
+      admin_shipment_view_note: 'You are viewing all company shipments as an administrator',
+      user_shipment_view_note: 'You are viewing your personal shipments'
     },
     auth: {
       login: 'Login',
@@ -322,11 +330,18 @@ const translations: Translations = {
       route: 'Route',
       eta: 'ETA',
       shipments: 'Shipments',
-      status: 'Status',
+      status_label: 'Status',
       create_shipment: 'Create Shipment',
       no_shipments_found: 'No shipments found',
       create_shipment_prompt: 'Create a new shipment to get started with tracking',
-      recent_deliveries_description: 'Your most recent package deliveries and their status'
+      recent_deliveries_description: 'Your most recent package deliveries and their status',
+      status: {
+        in_transit: 'In Transit',
+        delivered: 'Delivered',
+        pending: 'Pending',
+        delayed: 'Delayed',
+        cancelled: 'Cancelled'
+      }
     },
     warehouse: {
       no_warehouses: 'No warehouses available',
