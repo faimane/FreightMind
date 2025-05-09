@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Map, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fetchGoogleMapsApiKey, loadGoogleMapsApi } from '@/lib/googleMapsUtils';
+import { useLanguage } from '@/lib/language-context';
 
 import {
   Card,
@@ -37,6 +38,7 @@ export default function SimpleShipmentMap({
   title = "Shipment Map",
   description = "View and track your shipments"
 }: SimpleShipmentMapProps) {
+  const { t } = useLanguage();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -125,7 +127,7 @@ export default function SimpleShipmentMap({
             const originMarker = new google.maps.Marker({
               position: originLocation,
               map: mapInstance,
-              title: `Origin: ${shipment.origin}`,
+              title: `${t('shipment.origin')}: ${shipment.origin}`,
               label: "A",
             });
             
@@ -133,7 +135,7 @@ export default function SimpleShipmentMap({
             const destMarker = new google.maps.Marker({
               position: destLocation,
               map: mapInstance,
-              title: `Destination: ${shipment.destination}`,
+              title: `${t('shipment.destination')}: ${shipment.destination}`,
               label: "B",
             });
             
@@ -172,7 +174,7 @@ export default function SimpleShipmentMap({
         setIsLoading(false);
       } catch (error) {
         console.error("Error initializing map:", error);
-        setError("Failed to initialize map. Please try again later.");
+        setError(t('common.error'));
         setIsLoading(false);
       }
     }
@@ -197,7 +199,7 @@ export default function SimpleShipmentMap({
         <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[350px] p-0">
           <div className="flex items-center justify-center w-full h-[350px]">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-            <p className="text-muted-foreground ml-3">Loading map...</p>
+            <p className="text-muted-foreground ml-3">{t('common.loading')}</p>
           </div>
         </CardContent>
       </Card>
@@ -232,7 +234,7 @@ export default function SimpleShipmentMap({
         <CardContent className="flex items-center justify-center bg-muted/20 min-h-[350px] p-0">
           <div className="text-center">
             <Map className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">No shipments to display</p>
+            <p className="text-muted-foreground">{t('shipment.no_shipments_found')}</p>
           </div>
         </CardContent>
       </Card>
