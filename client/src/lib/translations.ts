@@ -868,7 +868,8 @@ const translations: Translations = {
       view_details: 'Details Bekijken',
       previous: 'Vorige',
       loading_shipments: 'Zendingen laden...',
-      showing_items: 'Toont {{start}} tot {{end}} van {{total}} {{items}}'
+      showing_items: 'Toont {{start}} tot {{end}} van {{total}} {{items}}',
+      or: 'of'
     },
     auth: {
       login: 'Inloggen',
