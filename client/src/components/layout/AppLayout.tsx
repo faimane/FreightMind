@@ -165,74 +165,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
         
         <Header />
         
-        {/* Fixed Trustworthy banner */}
-        <div className="fixed top-16 left-0 right-0 z-30 px-4 md:px-6 lg:px-8 pt-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="bg-gradient-to-r from-white/90 to-white/80 dark:from-gray-900/90 dark:to-gray-900/80 backdrop-blur-sm rounded-3xl p-4 md:p-5 border border-gray-100 dark:border-gray-800 shadow-lg relative overflow-hidden">
-              <div className="absolute -right-20 -top-20 w-40 h-40 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
-              <div className="absolute -left-20 -bottom-20 w-40 h-40 bg-gradient-to-tr from-secondary/5 to-primary/5 rounded-full blur-3xl"></div>
-              
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 relative">
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <div className="absolute -inset-1.5 bg-gradient-to-r from-primary/40 to-secondary/40 rounded-full blur-sm opacity-70"></div>
-                    <div className="relative bg-gradient-to-r from-primary to-secondary rounded-full p-2.5 shadow-lg">
-                      <Shield className="h-5 w-5 text-white" />
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground">Trusted Logistics Platform</h3>
-                    <p className="text-sm text-muted-foreground">Enterprise-grade security for your supply chain</p>
-                  </div>
-                </div>
-                
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <Badge variant="outline" className="rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30 gap-1 shadow-sm">
-                    <CheckCircle2 className="h-3 w-3" />
-                    <span className="text-xs">Verified Secure</span>
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30 gap-1 shadow-sm">
-                    <Star className="h-3 w-3" />
-                    <span className="text-xs">4.9/5 Rated</span>
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30 gap-1 shadow-sm">
-                    <Settings2 className="h-3 w-3" />
-                    <span className="text-xs">SOC 2 Compliant</span>
-                  </Badge>
-                </div>
-              </div>
-              
-              <Separator className="my-3 bg-gray-100 dark:bg-gray-800" />
-              
-              <div className="flex items-center justify-between flex-wrap text-xs">
-                <div className="flex items-center text-muted-foreground gap-1.5">
-                  <div className="flex items-center">
-                    <Sparkles className="h-3 w-3 text-amber-500 mr-1" />
-                    <span>AI-Powered Insights</span>
-                  </div>
-                  <span className="mx-1.5">•</span>
-                  <div className="flex items-center">
-                    <Globe className="h-3 w-3 text-blue-500 mr-1" />
-                    <span>Multi-language</span>
-                  </div>
-                  <span className="mx-1.5">•</span>
-                  <div className="flex items-center">
-                    <Shield className="h-3 w-3 text-green-500 mr-1" />
-                    <span>Encrypted Data</span>
-                  </div>
-                </div>
-                
-                <Button variant="link" size="sm" className="h-auto p-0 text-xs text-primary flex items-center gap-1">
-                  <span>View Security Details</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Main content with adjusted top padding to account for fixed header and banner */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-[calc(4rem+9rem)] p-4 md:p-6 lg:p-8">
+        {/* Main content with adjusted top padding to account for fixed header */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 md:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (
