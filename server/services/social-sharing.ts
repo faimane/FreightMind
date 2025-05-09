@@ -11,8 +11,8 @@ import {
   SocialShareTemplate,
   SocialShareHistory
 } from '@shared/schema';
-import { eq, and, desc, isNull, asc } from 'drizzle-orm';
-import logger from '../logger';
+import { eq, and, desc, isNull, asc, ne } from 'drizzle-orm';
+import logger from '../services/logger';
 
 /**
  * Service for managing social sharing functionality
@@ -23,20 +23,25 @@ export class SocialSharingService {
    */
   static async getTemplates(platform?: string, milestoneType?: string): Promise<SocialShareTemplate[]> {
     try {
-      let query = db.select().from(socialShareTemplates);
-      
+      // Build where conditions based on provided filters
+      const whereConditions = [];
       if (platform) {
-        query = query.where(eq(socialShareTemplates.platform, platform));
+        whereConditions.push(eq(socialShareTemplates.platform, platform));
       }
-      
       if (milestoneType) {
-        query = query.where(eq(socialShareTemplates.milestoneType, milestoneType));
+        whereConditions.push(eq(socialShareTemplates.milestoneType, milestoneType));
       }
       
-      return await query.orderBy(
-        asc(socialShareTemplates.platform), 
-        asc(socialShareTemplates.milestoneType)
-      );
+      // Use query builder with findMany
+      const templates = await db.query.socialShareTemplates.findMany({
+        where: whereConditions.length > 0 ? and(...whereConditions) : undefined,
+        orderBy: [
+          asc(socialShareTemplates.platform),
+          asc(socialShareTemplates.milestoneType)
+        ]
+      });
+      
+      return templates;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error(`Failed to get social share templates: ${errorMessage}`);
@@ -120,7 +125,7 @@ export class SocialSharingService {
               eq(socialShareTemplates.platform, templateData.platform || existingTemplate.platform),
               eq(socialShareTemplates.milestoneType, templateData.milestoneType || existingTemplate.milestoneType),
               eq(socialShareTemplates.isDefault, true),
-              isNull(socialShareTemplates.id).not(id)
+              ne(socialShareTemplates.id, id)
             )
           );
       }

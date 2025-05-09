@@ -1,6 +1,6 @@
 import { Express, Request, Response, NextFunction } from 'express';
 import SocialSharingService from '../services/social-sharing';
-import logger from '../logger';
+import logger from '../services/logger';
 import { z } from 'zod';
 import { 
   socialShareTemplateInsertSchema, 
