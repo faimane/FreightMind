@@ -42,8 +42,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
-  const { currentLanguage, setLanguage, t } = useLanguage();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const { currentLanguage, t } = useLanguage();
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
   // Update sidebar visibility when screen size changes
@@ -212,56 +211,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <span>AI-Powered Insights</span>
                   </div>
                   <span className="mx-1.5">•</span>
-                  <div 
-                    className="flex items-center relative"
-                  >
+                  <div className="flex items-center">
                     <Globe className="h-3 w-3 text-blue-500 mr-1" />
-                    <button 
-                      type="button"
-                      className="flex items-center gap-1.5 cursor-pointer focus:outline-none py-1 px-2 bg-opacity-50 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full border border-gray-200 dark:border-gray-700 transition-all duration-150 shadow-sm"
-                      onClick={() => setDropdownOpen(!dropdownOpen)}
-                      aria-haspopup="true" 
-                      aria-expanded={dropdownOpen}
-                    >
-                      <span className="text-sm">{languageFlags[currentLanguage]}</span>
-                      <span className="ml-0.5 font-medium">{languageLabels[currentLanguage]}</span>
-                      <ChevronDown className="h-3 w-3 opacity-60" />
-                    </button>
-                    
-                    {/* Language dropdown */}
-                    {dropdownOpen && (
-                      <div 
-                        className="language-dropdown fixed mt-6 ml-5 z-[9999] bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-1.5 min-w-[160px] max-h-[200px] overflow-y-auto backdrop-blur-sm bg-opacity-95 dark:bg-opacity-95"
-                        style={{ overscrollBehavior: 'contain' }}
-                      >
-                        <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-gray-100 dark:border-gray-800 mb-1">
-                          {t('common.language')}
-                        </div>
-                        {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
-                          <button 
-                            key={lang}
-                            className={`w-full text-left px-3 py-2 mb-0.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex items-center gap-2.5 transition-colors ${
-                              currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
-                            }`}
-                            onClick={() => {
-                              setLanguage(lang);
-                              setDropdownOpen(false);
-                            }}
-                          >
-                            <span className="text-base">{languageFlags[lang]}</span> 
-                            <span>{languageLabels[lang]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    
-                    {/* Click outside to close dropdown */}
-                    {dropdownOpen && (
-                      <div 
-                        className="fixed inset-0 z-[9998]" 
-                        onClick={() => setDropdownOpen(false)}
-                      />
-                    )}
+                    <span>Multi-language</span>
                   </div>
                   <span className="mx-1.5">•</span>
                   <div className="flex items-center">

@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { useLanguage } from "@/lib/language-context";
+import { useLanguage, Language, languageLabels, languageFlags } from "@/lib/language-context";
 import { 
   Search as SearchIcon, 
   Bell as BellIcon, 
@@ -20,7 +20,8 @@ import {
   Home,
   Package,
   Warehouse,
-  Crown
+  Crown,
+  Globe
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -45,7 +46,8 @@ export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
-  const { t } = useLanguage();
+  const { t, currentLanguage, setLanguage } = useLanguage();
+  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   
   useEffect(() => {
     // Set page title based on current location
@@ -68,52 +70,42 @@ export default function Header() {
           
           <div className="ml-auto flex items-center space-x-2 md:space-x-4">
             
-            {/* Quick navigation dropdown */}
-            <DropdownMenu>
+            {/* Language selector dropdown */}
+            <DropdownMenu open={languageDropdownOpen} onOpenChange={setLanguageDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1"
+                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5"
                 >
-                  <span className="text-xs font-medium hidden sm:inline-block">{t('navigation.navigate')}</span>
-                  <Home className="h-4 w-4 sm:hidden" />
+                  <Globe className="h-4 w-4 text-primary mr-0.5" />
+                  <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               
-              <DropdownMenuContent align="end" className="w-52 rounded-xl p-2">
-                <DropdownMenuItem 
-                  onClick={() => navigate("/dashboard")}
-                  className="rounded-lg cursor-pointer"
-                >
-                  <Home className="mr-2 h-4 w-4" />
-                  <span>{t('navigation.dashboard')}</span>
-                </DropdownMenuItem>
+              <DropdownMenuContent align="end" className="w-40 rounded-xl p-2">
+                <DropdownMenuLabel className="text-xs text-muted-foreground mb-1">
+                  {t('common.language')}
+                </DropdownMenuLabel>
                 
-                <DropdownMenuItem 
-                  onClick={() => navigate("/shipments")}
-                  className="rounded-lg cursor-pointer"
-                >
-                  <Package className="mr-2 h-4 w-4" />
-                  <span>{t('navigation.shipments')}</span>
-                </DropdownMenuItem>
+                <DropdownMenuSeparator className="mb-1" />
                 
-                <DropdownMenuItem 
-                  onClick={() => navigate("/warehouse")}
-                  className="rounded-lg cursor-pointer"
-                >
-                  <Warehouse className="mr-2 h-4 w-4" />
-                  <span>{t('navigation.warehouse')}</span>
-                </DropdownMenuItem>
-                
-                <DropdownMenuSeparator />
-                
-                <DropdownMenuItem className="rounded-lg cursor-pointer opacity-60">
-                  <SearchIcon className="mr-2 h-4 w-4" />
-                  <span>{t('common.search')}</span>
-                  <DropdownMenuShortcut>⌘F</DropdownMenuShortcut>
-                </DropdownMenuItem>
+                {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
+                  <DropdownMenuItem 
+                    key={lang}
+                    className={`rounded-lg cursor-pointer flex items-center gap-2 ${
+                      currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
+                    }`}
+                    onClick={() => setLanguage(lang)}
+                  >
+                    <span className="text-base">{languageFlags[lang]}</span>
+                    <span className="text-sm">{languageLabels[lang]}</span>
+                    {currentLanguage === lang && (
+                      <Check className="h-3.5 w-3.5 ml-auto" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
             
