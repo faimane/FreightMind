@@ -139,67 +139,103 @@ export default function QrCodeScanner({ onCodeDetected }: ScannerProps) {
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <QrCode className="mr-2 h-5 w-5" />
-          QR Code & Barcode Scanner
+    <Card className="w-full border border-gray-100 dark:border-gray-800 shadow-md overflow-hidden">
+      <CardHeader className="bg-gradient-to-r from-primary/5 to-blue-600/5 border-b border-gray-100 dark:border-gray-800 pb-4">
+        <CardTitle className="flex items-center text-lg">
+          <div className="bg-gradient-to-br from-primary to-blue-600 text-white rounded-full p-1.5 mr-3 shadow-sm">
+            <QrCode className="h-5 w-5" />
+          </div>
+          <span className="bg-gradient-to-br from-primary to-blue-600 bg-clip-text text-transparent">
+            QR Code & Barcode Scanner
+          </span>
         </CardTitle>
-        <CardDescription>
-          Scan QR codes or barcodes on shipment items to quickly add them to inventory
+        <CardDescription className="mt-1 text-gray-600 dark:text-gray-400">
+          Scan QR codes or barcodes on shipment items to quickly add them to inventory and track packages
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
+      <CardContent className="p-5">
+        <div className="space-y-5">
           {/* The scanner will be rendered inside this div */}
-          <div id={scannerContainerId} className="rounded-lg overflow-hidden"></div>
+          <div id={scannerContainerId} className="rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800 shadow-inner"></div>
 
-          <div className="flex justify-center space-x-4">
-            <Button onClick={startScanner}>
+          <div className="flex flex-wrap justify-center gap-3 mt-4">
+            <Button 
+              onClick={startScanner}
+              className="bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 text-white shadow-md"
+            >
               <Camera className="mr-2 h-4 w-4" />
               Start Scanning
             </Button>
-            <Button variant="outline" onClick={resetScanner}>
+            <Button 
+              variant="outline" 
+              onClick={resetScanner}
+              className="border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800"
+            >
               <RotateCcw className="mr-2 h-4 w-4" />
               Reset Scanner
             </Button>
           </div>
 
+          {addShipmentItemMutation.isPending && (
+            <div className="relative py-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-white dark:bg-gray-900 px-2 text-sm text-muted-foreground">
+                  Processing scan
+                </span>
+              </div>
+            </div>
+          )}
+
           {error && (
-            <Alert variant="destructive">
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
+            <Alert variant="destructive" className="border border-red-200 dark:border-red-900/50 shadow-sm animate-in fade-in slide-in-from-top-5 duration-300">
+              <AlertTitle className="font-medium">Error Processing Scan</AlertTitle>
+              <AlertDescription className="mt-1">{error}</AlertDescription>
             </Alert>
           )}
           
           {success && (
-            <Alert variant="default" className="bg-green-50 text-green-800 border-green-200">
+            <Alert variant="default" className="bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-400 border-green-200 dark:border-green-800/30 shadow-sm animate-in fade-in slide-in-from-top-5 duration-300">
               <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>Success</AlertTitle>
-              <AlertDescription>{success}</AlertDescription>
+              <AlertTitle className="font-medium">Scan Processed Successfully</AlertTitle>
+              <AlertDescription className="mt-1">{success}</AlertDescription>
             </Alert>
           )}
           
           {lastResult && (
-            <div className="mt-4 p-4 border rounded-md bg-muted/50">
-              <p className="font-medium">Last Scanned Code:</p>
-              <p className="font-mono text-sm mt-1">{lastResult.code}</p>
-              <p className="text-xs text-muted-foreground mt-1">Type: {typeof lastResult.type === 'string' ? lastResult.type : 'UNKNOWN'}</p>
+            <div className="mt-4 p-4 border border-gray-100 dark:border-gray-800 rounded-lg bg-gray-50 dark:bg-gray-800/50 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-medium text-sm flex items-center">
+                  <CheckCircle2 className="h-4 w-4 mr-1.5 text-green-500" />
+                  Last Scanned Code
+                </h4>
+                <Badge variant="outline" className="px-2 py-0 h-5 bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30">
+                  {typeof lastResult.type === 'string' ? lastResult.type : 'UNKNOWN'}
+                </Badge>
+              </div>
+              <div className="p-3 bg-white dark:bg-gray-900 rounded border border-gray-100 dark:border-gray-700 font-mono text-sm mt-2 break-all">
+                {lastResult.code}
+              </div>
+              <p className="text-xs text-muted-foreground mt-2 text-right italic">
+                Successfully processed and added to inventory
+              </p>
             </div>
-          )}
-          
-          {addShipmentItemMutation.isPending && (
-            <Alert>
-              <AlertTitle>Processing</AlertTitle>
-              <AlertDescription>Processing the scanned code...</AlertDescription>
-            </Alert>
           )}
         </div>
       </CardContent>
-      <CardFooter className="text-sm text-muted-foreground">
-        Point your camera at a QR code or barcode to scan. The system will automatically
-        process the code and add the item to the appropriate shipment, with email notifications.
-      </CardFooter>
+      <div className="bg-gray-50 dark:bg-gray-800 p-4 border-t border-gray-100 dark:border-gray-800">
+        <div className="flex items-start gap-3">
+          <div className="bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full p-1.5 mt-0.5">
+            <InfoIcon className="h-4 w-4" />
+          </div>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Point your camera at a QR code or barcode to scan. The system will automatically
+            process the code and add the item to the appropriate shipment, with email notifications.
+          </p>
+        </div>
+      </div>
     </Card>
   );
 }
