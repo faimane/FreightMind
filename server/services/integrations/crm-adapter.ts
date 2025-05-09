@@ -77,7 +77,8 @@ class GenericCRMAdapter extends BaseCRMAdapter {
   async fetchCustomers(): Promise<any[]> {
     try {
       // Make a GET request to the customers endpoint
-      const endpoint = '/customers' || '/contacts' || '/clients';
+      // Determine the endpoint based on system configuration or a default
+      const endpoint = this.system.config?.customersEndpoint || '/customers';
       const response = await this.apiClient.get(endpoint);
       
       // Log successful sync
@@ -91,15 +92,17 @@ class GenericCRMAdapter extends BaseCRMAdapter {
       return response.data || [];
     } catch (error) {
       // Log failed sync
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'import_customers',
         'failed',
-        `Failed to fetch customers: ${error.message}`,
+        `Failed to fetch customers: ${errorMessage}`,
         0
       );
       
       console.error('Error fetching customers from CRM:', error);
-      throw new Error(`Failed to fetch customers: ${error.message}`);
+      throw new Error(`Failed to fetch customers: ${errorMessage}`);
     }
   }
 
@@ -120,15 +123,17 @@ class GenericCRMAdapter extends BaseCRMAdapter {
       return response.data;
     } catch (error) {
       // Log failed sync
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'sync_customer',
         'failed',
-        `Failed to sync customer ${customerId}: ${error.message}`,
+        `Failed to sync customer ${customerId}: ${errorMessage}`,
         0
       );
       
       console.error(`Error syncing customer ${customerId} from CRM:`, error);
-      throw new Error(`Failed to sync customer: ${error.message}`);
+      throw new Error(`Failed to sync customer: ${errorMessage}`);
     }
   }
 
@@ -149,15 +154,17 @@ class GenericCRMAdapter extends BaseCRMAdapter {
       return response.data;
     } catch (error) {
       // Log failed creation
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'create_customer',
         'failed',
-        `Failed to create customer: ${error.message}`,
+        `Failed to create customer: ${errorMessage}`,
         0
       );
       
       console.error('Error creating customer in CRM:', error);
-      throw new Error(`Failed to create customer: ${error.message}`);
+      throw new Error(`Failed to create customer: ${errorMessage}`);
     }
   }
 
@@ -178,15 +185,17 @@ class GenericCRMAdapter extends BaseCRMAdapter {
       return response.data;
     } catch (error) {
       // Log failed update
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'update_customer',
         'failed',
-        `Failed to update customer ${customerId}: ${error.message}`,
+        `Failed to update customer ${customerId}: ${errorMessage}`,
         0
       );
       
       console.error(`Error updating customer ${customerId} in CRM:`, error);
-      throw new Error(`Failed to update customer: ${error.message}`);
+      throw new Error(`Failed to update customer: ${errorMessage}`);
     }
   }
 
@@ -208,15 +217,17 @@ class GenericCRMAdapter extends BaseCRMAdapter {
       return true;
     } catch (error) {
       // Log failed linking
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'link_shipment_customer',
         'failed',
-        `Failed to link shipment ${shipmentId} to customer ${customerId}: ${error.message}`,
+        `Failed to link shipment ${shipmentId} to customer ${customerId}: ${errorMessage}`,
         0
       );
       
       console.error(`Error linking shipment to customer in CRM:`, error);
-      throw new Error(`Failed to link shipment to customer: ${error.message}`);
+      throw new Error(`Failed to link shipment to customer: ${errorMessage}`);
     }
   }
 }
