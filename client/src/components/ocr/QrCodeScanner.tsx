@@ -3,9 +3,10 @@ import { Html5QrcodeScanner, Html5Qrcode } from 'html5-qrcode';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Camera, QrCode, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { Camera, QrCode, RotateCcw, CheckCircle2, InfoIcon } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface ScannerProps {

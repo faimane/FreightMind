@@ -2,7 +2,7 @@ import { Helmet } from 'react-helmet';
 import { useState } from 'react';
 import QrCodeScanner from '@/components/ocr/QrCodeScanner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { InfoIcon, CheckCircle2, ScanLine, QrCode, PackageCheck, BellRing, RefreshCcw, History, Clock, Smartphone } from 'lucide-react';
+import { InfoIcon, CheckCircle2, ScanLine, QrCode, PackageCheck, BellRing, RefreshCcw, History, Clock, Smartphone, HistoryIcon } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/lib/language-context';
 import { Badge } from '@/components/ui/badge';
@@ -63,7 +63,7 @@ export default function QrBarcodeScanner() {
               <span>Scanner</span>
             </TabsTrigger>
             <TabsTrigger value="history" className="flex items-center gap-1.5">
-              <HistoryClock className="h-3.5 w-3.5" />
+              <History className="h-3.5 w-3.5" />
               <span>History</span>
             </TabsTrigger>
           </TabsList>
@@ -77,7 +77,7 @@ export default function QrBarcodeScanner() {
                 <Card className="shadow-md border border-gray-100 dark:border-gray-800 overflow-hidden">
                   <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <HistoryClock className="h-4 w-4 text-primary" />
+                      <Clock className="h-4 w-4 text-primary" />
                       Recent Scans
                     </CardTitle>
                   </CardHeader>
@@ -129,7 +129,7 @@ export default function QrBarcodeScanner() {
               {scannedCodes.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                   <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
-                    <HistoryClock className="h-10 w-10 text-gray-400" />
+                    <History className="h-10 w-10 text-gray-400" />
                   </div>
                   <p className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No scan history available</p>
                   <p className="text-sm text-muted-foreground max-w-md">
