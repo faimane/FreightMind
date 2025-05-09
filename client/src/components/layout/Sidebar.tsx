@@ -228,7 +228,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/document-scanner") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <CameraIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Document Scanner</span>
+                  <span className="text-sm">{t('navigation.document_scanner')}</span>
                   {isActive("/document-scanner") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -243,7 +243,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipping-recommendations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <Sparkle className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">AI Recommendations</span>
+                  <span className="text-sm">{t('navigation.ai_recommendations')}</span>
                   <Badge className="ml-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white px-1.5 py-0 text-[9px] rounded-full h-4 font-medium shadow-sm">
                     AI
                   </Badge>
@@ -258,7 +258,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/freight-matching") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <TruckIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Freight Matching</span>
+                  <span className="text-sm">{t('navigation.freight_matching')}</span>
                   {isActive("/freight-matching") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
