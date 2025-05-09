@@ -135,6 +135,14 @@ const translations: Translations = {
       or: 'ou',
       all_rights_reserved: 'Tous droits réservés',
       loading: 'Chargement...',
+      loading_app: 'Chargement de LogiTrack',
+      preparing_dashboard: 'Préparation de votre tableau de bord sécurisé...',
+      initializing_security: 'Initialisation des protocoles de sécurité',
+      security: {
+        encryption: 'Chiffrement de bout en bout',
+        global_infrastructure: 'Infrastructure mondiale',
+        compliance: 'Conforme SOC 2'
+      },
       loading_shipments: 'Chargement des expéditions...',
       error: 'Erreur',
       success: 'Succès',
@@ -692,6 +700,14 @@ const translations: Translations = {
         tagline: 'Trusted by logistics professionals worldwide.'
       },
       loading: 'Loading...',
+      loading_app: 'Loading LogiTrack',
+      preparing_dashboard: 'Preparing your secure logistics dashboard...',
+      initializing_security: 'Initializing security protocols',
+      security: {
+        encryption: 'End-to-End Encryption',
+        global_infrastructure: 'Global Infrastructure',
+        compliance: 'SOC 2 Compliant'
+      },
       loading_shipments: 'Loading shipments...',
       error: 'Error',
       success: 'Success',
@@ -1113,6 +1129,14 @@ const translations: Translations = {
         tagline: 'Dünya çapında lojistik profesyonelleri tarafından güvenilir.'
       },
       loading: 'Yükleniyor...',
+      loading_app: 'LogiTrack Yükleniyor',
+      preparing_dashboard: 'Güvenli lojistik paneliniz hazırlanıyor...',
+      initializing_security: 'Güvenlik protokolleri başlatılıyor',
+      security: {
+        encryption: 'Uçtan Uca Şifreleme',
+        global_infrastructure: 'Küresel Altyapı',
+        compliance: 'SOC 2 Uyumlu'
+      },
       error: 'Hata',
       success: 'Başarılı',
       cancel: 'İptal',
@@ -1236,6 +1260,14 @@ const translations: Translations = {
         tagline: '全球物流专业人士信赖的选择。'
       },
       loading: '加载中...',
+      loading_app: '正在加载 LogiTrack',
+      preparing_dashboard: '正在准备您的安全物流仪表板...',
+      initializing_security: '初始化安全协议',
+      security: {
+        encryption: '端到端加密',
+        global_infrastructure: '全球基础设施',
+        compliance: 'SOC 2 合规'
+      },
       error: '错误',
       success: '成功',
       cancel: '取消',
@@ -1358,6 +1390,14 @@ const translations: Translations = {
         tagline: 'موثوق به من قبل محترفي الخدمات اللوجستية في جميع أنحاء العالم.'
       },
       loading: 'جاري التحميل...',
+      loading_app: 'جاري تحميل لوجي تراك',
+      preparing_dashboard: 'جاري إعداد لوحة معلومات الخدمات اللوجستية الآمنة...',
+      initializing_security: 'جاري تهيئة بروتوكولات الأمان',
+      security: {
+        encryption: 'تشفير من طرف إلى طرف',
+        global_infrastructure: 'بنية تحتية عالمية',
+        compliance: 'متوافق مع معيار SOC 2'
+      },
       error: 'خطأ',
       success: 'نجاح',
       cancel: 'إلغاء',
