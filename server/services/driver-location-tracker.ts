@@ -1,5 +1,5 @@
 import { db } from '../../db';
-import { carrierVehicles, locations, shipmentLocationUpdates, shipmentVehicleAssignments, users } from '../../shared/schema';
+import { carrierVehicles, locations, shipmentLocationUpdates, shipmentVehicleAssignments, users, driverLocationUpdates } from '../../shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { WebSocketServer } from 'ws';
 import crypto from 'crypto';
@@ -130,7 +130,7 @@ export async function updateDriverLocation(
     const timestamp = new Date();
     
     // Update the location in the database
-    await db.insert(locations).values({
+    await db.insert(driverLocationUpdates).values({
       vehicleId: vehicleId,
       userId: userId,
       latitude,

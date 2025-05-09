@@ -996,6 +996,35 @@ export const shipmentLocationUpdatesExtended = {
   metadata: json("metadata"), // Additional location data in JSON format
 };
 
+// Driver Location Updates for real-time tracking
+export const driverLocationUpdates = pgTable("driver_location_updates", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id), // The driver
+  vehicleId: integer("vehicle_id").references(() => carrierVehicles.id), // The vehicle
+  latitude: real("latitude").notNull(),
+  longitude: real("longitude").notNull(),
+  accuracy: real("accuracy"),
+  altitude: real("altitude"),
+  heading: real("heading"),
+  speed: real("speed"),
+  locationSource: text("location_source").default("device_gps"), // device_gps, manual, tracking_device
+  deviceId: text("device_id"), // For tracking specific devices
+  notes: text("notes"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+}, table => ({
+  vehicleIdIdx: index("idx_driver_location_updates_vehicle_id").on(table.vehicleId),
+  userIdIdx: index("idx_driver_location_updates_user_id").on(table.userId),
+  timestampIdx: index("idx_driver_location_updates_timestamp").on(table.timestamp),
+}));
+
+export const insertDriverLocationUpdateSchema = createInsertSchema(driverLocationUpdates, {
+  latitude: (schema) => schema.refine(val => val >= -90 && val <= 90, "Latitude must be between -90 and 90"),
+  longitude: (schema) => schema.refine(val => val >= -180 && val <= 180, "Longitude must be between -180 and 180"),
+});
+
+export type InsertDriverLocationUpdate = z.infer<typeof insertDriverLocationUpdateSchema>;
+export type DriverLocationUpdate = typeof driverLocationUpdates.$inferSelect;
+
 // Driver Location Configuration
 export const driver_location_configs = pgTable("driver_location_configs", {
   id: serial("id").primaryKey(),
@@ -1032,6 +1061,18 @@ export const driverLocationConfigsRelations = relations(driver_location_configs,
   }),
   vehicle: one(carrierVehicles, {
     fields: [driver_location_configs.vehicleId],
+    references: [carrierVehicles.id],
+  }),
+}));
+
+// Driver Location Updates relations
+export const driverLocationUpdatesRelations = relations(driverLocationUpdates, ({ one }) => ({
+  user: one(users, {
+    fields: [driverLocationUpdates.userId],
+    references: [users.id],
+  }),
+  vehicle: one(carrierVehicles, {
+    fields: [driverLocationUpdates.vehicleId],
     references: [carrierVehicles.id],
   }),
 }));
