@@ -85,7 +85,7 @@ class GenericCRMAdapter extends BaseCRMAdapter {
     try {
       // Make a GET request to the customers endpoint
       // Use a safe fallback approach to access system configuration
-      const systemConfig: SystemConfig = (this.system as any).config || {};
+      const systemConfig = ((this.system as any).config || {}) as SystemConfig;
       const endpoint = systemConfig.customersEndpoint || '/customers';
       const response = await this.apiClient.get(endpoint);
       

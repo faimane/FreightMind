@@ -2,6 +2,13 @@ import axios from 'axios';
 import { IntegrationCredential, IntegrationSystem } from '@shared/schema';
 import { createSyncLog, upsertExternalShipment } from './index';
 
+// Interface for system configuration
+interface SystemConfig {
+  customersEndpoint?: string;
+  shipmentsEndpoint?: string;
+  [key: string]: any; // Allow for other configuration properties
+}
+
 // Define a generic LMS adapter interface
 interface LMSAdapter {
   fetchShipments(): Promise<any[]>;
@@ -84,8 +91,9 @@ class GenericLMSAdapter extends BaseLMSAdapter {
   async fetchShipments(): Promise<any[]> {
     try {
       // Make a GET request to the shipments endpoint
-      // Determine the endpoint based on system configuration or a default
-      const endpoint = this.system.config?.shipmentsEndpoint || '/shipments';
+      // Use a safe fallback approach to access system configuration
+      const systemConfig = ((this.system as any).config || {}) as SystemConfig;
+      const endpoint = systemConfig.shipmentsEndpoint || '/shipments';
       const response = await this.apiClient.get(endpoint);
       
       // Log successful sync
