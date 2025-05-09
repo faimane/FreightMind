@@ -897,6 +897,13 @@ const translations: Translations = {
   
   // Turkish translations
   tr: {
+    map: {
+      container_not_found: 'DOM\'da harita konteyneri bulunamadı',
+      error_loading: 'Harita yüklenirken hata oluştu',
+      no_data: 'Harita verisi bulunmuyor',
+      shipment_map: 'Gönderi Haritası',
+      view_and_track: 'Gönderilerinizi görüntüleyin ve takip edin'
+    },
     security: {
       status: 'Güvenlik Durumu',
       fully_protected: 'Hesabınız tamamen korunuyor',
@@ -1004,6 +1011,13 @@ const translations: Translations = {
   
   // Chinese translations
   zh: {
+    map: {
+      container_not_found: '在DOM中未找到地图容器',
+      error_loading: '加载地图时出错',
+      no_data: '没有可用的地图数据',
+      shipment_map: '货件地图',
+      view_and_track: '查看和跟踪您的货件'
+    },
     security: {
       status: '安全状态',
       fully_protected: '您的帐户受到完全保护',
@@ -1110,6 +1124,13 @@ const translations: Translations = {
 
   // Arabic translations
   ar: {
+    map: {
+      container_not_found: 'لم يتم العثور على حاوية الخريطة في DOM',
+      error_loading: 'خطأ في تحميل الخريطة',
+      no_data: 'لا توجد بيانات خريطة متاحة',
+      shipment_map: 'خريطة الشحنات',
+      view_and_track: 'عرض وتتبع شحناتك'
+    },
     security: {
       status: 'حالة الأمان',
       fully_protected: 'حسابك محمي بالكامل',
@@ -1216,6 +1237,13 @@ const translations: Translations = {
 
   // Spanish translations
   es: {
+    map: {
+      container_not_found: 'Contenedor de mapa no encontrado en el DOM',
+      error_loading: 'Error al cargar el mapa',
+      no_data: 'No hay datos de mapa disponibles',
+      shipment_map: 'Mapa de Envío',
+      view_and_track: 'Visualiza y rastrea tus envíos'
+    },
     security: {
       status: 'Estado de Seguridad',
       fully_protected: 'Su cuenta está completamente protegida',
@@ -1490,6 +1518,13 @@ const translations: Translations = {
 
   // Dutch translations
   nl: {
+    map: {
+      container_not_found: 'Kaartcontainer niet gevonden in de DOM',
+      error_loading: 'Fout bij het laden van de kaart',
+      no_data: 'Geen kaartgegevens beschikbaar',
+      shipment_map: 'Verzendingenkaart',
+      view_and_track: 'Bekijk en volg uw zendingen'
+    },
     security: {
       status: 'Beveiligingsstatus',
       fully_protected: 'Uw account is volledig beschermd',
