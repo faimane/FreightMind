@@ -84,7 +84,8 @@ class GenericLMSAdapter extends BaseLMSAdapter {
   async fetchShipments(): Promise<any[]> {
     try {
       // Make a GET request to the shipments endpoint
-      const endpoint = '/shipments' || '/orders' || '/packages';
+      // Determine the endpoint based on system configuration or a default
+      const endpoint = this.system.config?.shipmentsEndpoint || '/shipments';
       const response = await this.apiClient.get(endpoint);
       
       // Log successful sync
@@ -177,15 +178,17 @@ class GenericLMSAdapter extends BaseLMSAdapter {
       return response.data;
     } catch (error) {
       // Log failed creation
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'create_shipment',
         'failed',
-        `Failed to create shipment: ${error.message}`,
+        `Failed to create shipment: ${errorMessage}`,
         0
       );
       
       console.error('Error creating shipment in LMS:', error);
-      throw new Error(`Failed to create shipment: ${error.message}`);
+      throw new Error(`Failed to create shipment: ${errorMessage}`);
     }
   }
 
@@ -210,15 +213,17 @@ class GenericLMSAdapter extends BaseLMSAdapter {
       return response.data;
     } catch (error) {
       // Log failed update
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
       await this.logSync(
         'update_shipment',
         'failed',
-        `Failed to update shipment ${shipmentId}: ${error.message}`,
+        `Failed to update shipment ${shipmentId}: ${errorMessage}`,
         0
       );
       
       console.error(`Error updating shipment ${shipmentId} in LMS:`, error);
-      throw new Error(`Failed to update shipment: ${error.message}`);
+      throw new Error(`Failed to update shipment: ${errorMessage}`);
     }
   }
 
