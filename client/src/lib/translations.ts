@@ -1113,7 +1113,9 @@ const translations: Translations = {
     security: {
       status: 'Güvenlik Durumu',
       fully_protected: 'Hesabınız tamamen korunuyor',
-      active: 'Aktif'
+      active: 'Aktif',
+      system_status: 'Sistem Durumu',
+      normal: 'Normal'
     },
     common: {
       app_name: 'LogiTrack',
@@ -1244,7 +1246,9 @@ const translations: Translations = {
     security: {
       status: '安全状态',
       fully_protected: '您的帐户受到完全保护',
-      active: '活跃'
+      active: '活跃',
+      system_status: '系统状态',
+      normal: '正常'
     },
     common: {
       app_name: 'LogiTrack',
@@ -1374,7 +1378,9 @@ const translations: Translations = {
     security: {
       status: 'حالة الأمان',
       fully_protected: 'حسابك محمي بالكامل',
-      active: 'نشط'
+      active: 'نشط',
+      system_status: 'حالة النظام',
+      normal: 'طبيعي'
     },
     common: {
       app_name: 'لوجي تراك',
