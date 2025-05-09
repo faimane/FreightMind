@@ -743,7 +743,6 @@ const translations: Translations = {
       login_to_continue: 'Log in om door te gaan',
       welcome_to_app: 'Welkom bij {{app}}',
       credentials_prompt: 'Voer uw inloggegevens in om toegang te krijgen tot uw dashboard',
-      secure_login: 'Veilig Inloggen',
       sign_in_securely: 'Veilig Inloggen',
       authenticating: 'Authenticeren...',
       or_continue_with: 'Of ga verder met',
@@ -762,7 +761,6 @@ const translations: Translations = {
       registration: 'Registratie',
       admin_panel: 'Beheerderspaneel',
       verify_email: 'E-mail Verifiëren',
-      secure_login: 'Veilig Inloggen',
       credential_management: 'Inloggegevensbeheer'
     },
     navigation: {
