@@ -347,7 +347,8 @@ const translations: Translations = {
       main_menu: 'Menu principal',
       route_planner: 'Planificateur d\'itinéraire',
       demo: 'Démo',
-      integrations: 'Intégrations'
+      integrations: 'Intégrations',
+      social_sharing: 'Partage Social'
     },
     shipment: {
       tracking_number: 'Numéro de suivi',
@@ -914,7 +915,8 @@ const translations: Translations = {
       main_menu: 'Main Menu',
       route_planner: 'Route Planner',
       demo: 'Demo',
-      integrations: 'Integrations'
+      integrations: 'Integrations',
+      social_sharing: 'Social Sharing'
     },
     shipment: {
       tracking_number: 'Tracking Number',
