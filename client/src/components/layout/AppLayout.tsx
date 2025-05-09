@@ -151,18 +151,32 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - Floating action button with animation */}
+        {/* Mobile menu toggle - Futuristic floating action button */}
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-8 right-8 z-50 md:hidden w-16 h-16 rounded-full bg-primary text-white hover:bg-primary/90 menu-button-float flex items-center justify-center border-2 border-white"
+          className="fixed bottom-8 right-8 z-50 md:hidden w-16 h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-[3px] border-white/80 backdrop-blur-sm"
           onClick={toggleSidebar}
+          style={{
+            background: "linear-gradient(145deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9))"
+          }}
         >
           <div className="relative">
-            <Menu className="h-8 w-8" />
-            <span className="absolute -top-3 -right-3 bg-white text-primary text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center animate-pulse">
-              ≡
-            </span>
+            {/* Outer rotating ring */}
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-white/50 menu-icon-rotate" style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}></div>
+            
+            {/* Central spinning icon */}
+            <div className="menu-icon-rotate" style={{ animationDuration: "20s" }}>
+              <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="1.5" />
+                <path d="M5 12H19" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M12 5V19" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="1.5" />
+              </svg>
+            </div>
+            
+            {/* Glowing dot indicator */}
+            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-4 h-4 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
           </div>
         </Button>
         
