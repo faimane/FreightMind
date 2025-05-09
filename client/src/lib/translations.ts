@@ -181,10 +181,15 @@ const translations: Translations = {
       new_suggestions: 'New suggestions available',
       on_track: 'On track',
       monitoring: 'Monitoring',
+      monitored: 'Monitored',
+      real_time: 'Real-time',
       on_target: 'On target',
       available_space: 'Available space',
       new_carriers_added: 'new carriers added',
-      showing_items: 'Showing {{start}} to {{end}} of {{total}} {{items}}'
+      showing_items: 'Showing {{start}} to {{end}} of {{total}} {{items}}',
+      refresh: 'Refresh',
+      today_at: 'Today at {{time}}',
+      yesterday_at: 'Yesterday at {{time}}'
     },
     dashboard: {
       performance_metrics: 'Performance Metrics',
@@ -198,6 +203,9 @@ const translations: Translations = {
       shipment_tracker: 'Shipment Tracker',
       recent_shipments: 'Recent Shipments',
       warehouse_capacity: 'Warehouse Capacity',
+      storage_utilization_description: 'Storage utilization across all locations',
+      activity_feed: 'Activity Feed',
+      latest_updates: 'Latest updates and activities',
       recent_activities: 'Recent Activities',
       error_loading: 'Error loading dashboard',
       failed_to_load: 'Failed to load dashboard data. Please try again later.',
@@ -319,6 +327,24 @@ const translations: Translations = {
       no_shipments_found: 'No shipments found',
       create_shipment_prompt: 'Create a new shipment to get started with tracking',
       recent_deliveries_description: 'Your most recent package deliveries and their status'
+    },
+    warehouse: {
+      no_warehouses: 'No warehouses available',
+      add_warehouses_prompt: 'Add warehouses to view capacity metrics',
+      add_warehouse: 'Add Warehouse',
+      view_all_warehouses: 'View All Warehouses',
+      units: 'units',
+      utilized: 'utilized',
+      status: {
+        critical: 'Critical',
+        warning: 'Warning',
+        good: 'Good'
+      }
+    },
+    activity: {
+      no_recent: 'No recent activity',
+      will_appear: 'Activities will appear here as they occur',
+      view_all: 'View All Activities'
     }
   },
   
