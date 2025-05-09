@@ -4,6 +4,45 @@ import { cn } from "@/lib/utils";
 import { fetchGoogleMapsApiKey, loadGoogleMapsApi } from '@/lib/googleMapsUtils';
 import { useLanguage, LanguageProvider } from '@/lib/language-context';
 
+// Declare types for Google Maps API to ensure type safety
+declare global {
+  interface Window {
+    google: typeof google;
+  }
+  
+  namespace google.maps.marker {
+    class AdvancedMarkerElement {
+      constructor(options: google.maps.marker.AdvancedMarkerElementOptions);
+      map: google.maps.Map | null;
+      position: google.maps.LatLng | null;
+      title: string | null;
+      content: Element | null;
+      gmpDraggable: boolean;
+    }
+    
+    interface AdvancedMarkerElementOptions {
+      map?: google.maps.Map;
+      position?: google.maps.LatLng | google.maps.LatLngLiteral;
+      title?: string;
+      content?: Element;
+      zIndex?: number;
+    }
+    
+    class PinElement {
+      constructor(options?: PinElementOptions);
+      element: HTMLElement;
+    }
+    
+    interface PinElementOptions {
+      glyph?: string;
+      glyphColor?: string;
+      background?: string;
+      borderColor?: string;
+      scale?: number;
+    }
+  }
+}
+
 import {
   Card,
   CardContent,
@@ -76,7 +115,7 @@ function SimpleShipmentMapInternal({
     }
 
     let mapInstance: google.maps.Map | null = null;
-    let markers: google.maps.Marker[] = [];
+    let markers: (google.maps.Marker | google.maps.marker.AdvancedMarkerElement)[] = [];
     let retryCount = 0;
     const maxRetries = 3;
     
@@ -153,21 +192,55 @@ function SimpleShipmentMapInternal({
             const originLocation = originResults[0].geometry.location;
             const destLocation = destResults[0].geometry.location;
             
-            // Create origin marker
-            const originMarker = new google.maps.Marker({
-              position: originLocation,
-              map: mapInstance,
-              title: `${t('shipment.origin')}: ${shipment.origin}`,
-              label: "A",
-            });
+            // Create origin marker using AdvancedMarkerElement if available
+            let originMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
+            let destMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
             
-            // Create destination marker
-            const destMarker = new google.maps.Marker({
-              position: destLocation,
-              map: mapInstance,
-              title: `${t('shipment.destination')}: ${shipment.destination}`,
-              label: "B",
-            });
+            if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+              // Use AdvancedMarkerElement
+              const pinA = new google.maps.marker.PinElement({
+                glyph: "A",
+                glyphColor: "white",
+                background: "#1e88e5",
+                borderColor: "#0d47a1"
+              });
+              
+              originMarker = new google.maps.marker.AdvancedMarkerElement({
+                map: mapInstance,
+                position: originLocation,
+                title: `${t('shipment.origin')}: ${shipment.origin}`,
+                content: pinA.element
+              });
+              
+              const pinB = new google.maps.marker.PinElement({
+                glyph: "B",
+                glyphColor: "white",
+                background: "#43a047",
+                borderColor: "#2e7d32"
+              });
+              
+              destMarker = new google.maps.marker.AdvancedMarkerElement({
+                map: mapInstance,
+                position: destLocation,
+                title: `${t('shipment.destination')}: ${shipment.destination}`,
+                content: pinB.element
+              });
+            } else {
+              // Fall back to legacy Marker if AdvancedMarkerElement is not available
+              originMarker = new google.maps.Marker({
+                position: originLocation,
+                map: mapInstance,
+                title: `${t('shipment.origin')}: ${shipment.origin}`,
+                label: "A",
+              });
+              
+              destMarker = new google.maps.Marker({
+                position: destLocation,
+                map: mapInstance,
+                title: `${t('shipment.destination')}: ${shipment.destination}`,
+                label: "B",
+              });
+            }
             
             // Create a line between origin and destination
             new google.maps.Polyline({
@@ -214,7 +287,13 @@ function SimpleShipmentMapInternal({
     // Cleanup function
     return () => {
       // Remove all markers from the map
-      markers.forEach(marker => marker.setMap(null));
+      markers.forEach(marker => {
+        if (marker instanceof google.maps.Marker) {
+          marker.setMap(null);
+        } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
+          marker.map = null;
+        }
+      });
     };
   }, [shipments, t]);
   
