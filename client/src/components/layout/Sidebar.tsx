@@ -423,11 +423,11 @@ export default function Sidebar() {
           >
             <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 to-red-600/10 opacity-0 group-hover:opacity-100 transition-all duration-300">
               <div className="absolute inset-0 flex items-center justify-center text-red-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-sm">
-                lougout
+                {t('auth.logout')}
               </div>
             </div>
             <LogOut className="h-4 w-4 text-red-500 group-hover:scale-110 transition-transform duration-300" />
-            <span className="group-hover:translate-x-1 transition-transform duration-300">{t('auth.sign_out_securely')}</span>
+            <span className="group-hover:translate-x-1 transition-transform duration-300">{t('auth.logout')}</span>
           </Button>
         </div>
       </div>
