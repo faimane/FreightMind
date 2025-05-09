@@ -33,6 +33,7 @@ const FreightMatching = lazy(() => import("@/pages/freight-matching"));
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
+const SocialSharing = lazy(() => import("@/pages/social-sharing"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -70,6 +71,7 @@ const FreightMatchingPage = withAppLayout(FreightMatching);
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
+const SocialSharingPage = withAppLayout(SocialSharing);
 const NotFoundPage = withAppLayout(NotFound);
 
 // Wrapper component to apply Suspense to lazy-loaded components
@@ -172,6 +174,10 @@ function Router() {
       <ProtectedRoute 
         path="/integrations" 
         component={() => <SuspenseWrapper component={IntegrationsPage} />}
+      />
+      <ProtectedRoute 
+        path="/social-sharing" 
+        component={() => <SuspenseWrapper component={SocialSharingPage} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
