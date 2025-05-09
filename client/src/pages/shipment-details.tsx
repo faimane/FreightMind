@@ -143,8 +143,8 @@ export default function ShipmentDetails() {
     },
     onSuccess: () => {
       toast({
-        title: "Status updated",
-        description: "Shipment status has been updated successfully.",
+        title: t('shipment.status_updated_title'),
+        description: t('shipment.status_updated_description'),
       });
       queryClient.invalidateQueries({ queryKey: [`/api/shipments/${id}`] });
       queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
@@ -154,8 +154,8 @@ export default function ShipmentDetails() {
     },
     onError: (error) => {
       toast({
-        title: "Failed to update status",
-        description: error instanceof Error ? error.message : "Please try again",
+        title: t('shipment.status_update_failed_title'),
+        description: error instanceof Error ? error.message : t('common.please_try_again'),
         variant: "destructive",
       });
     }
@@ -171,8 +171,8 @@ export default function ShipmentDetails() {
     e.preventDefault();
     if (!selectedStatus) {
       toast({
-        title: "Status required",
-        description: "Please select a status",
+        title: t('shipment.status_required_title'),
+        description: t('shipment.status_required_description'),
         variant: "destructive",
       });
       return;
@@ -183,18 +183,18 @@ export default function ShipmentDetails() {
   const handleEditSuccess = () => {
     setEditDialogOpen(false);
     toast({
-      title: "Shipment updated",
-      description: "Shipment details have been updated successfully.",
+      title: t('shipment.updated_title'),
+      description: t('shipment.updated_description'),
     });
   };
   
   // Format date for display
   const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return "N/A";
+    if (!dateString) return t('common.not_available');
     try {
       return format(new Date(dateString), "MMM dd, yyyy");
     } catch (e) {
-      return "Invalid Date";
+      return t('common.invalid_date');
     }
   };
   
@@ -238,12 +238,12 @@ export default function ShipmentDetails() {
   useEffect(() => {
     if (isError) {
       toast({
-        title: "Error loading shipment",
-        description: "Failed to load shipment details. Please try again later.",
+        title: t('shipment.error_title'),
+        description: t('shipment.error_description'),
         variant: "destructive",
       });
     }
-  }, [isError, toast]);
+  }, [isError, toast, t]);
   
   if (isLoading) {
     return (
@@ -256,11 +256,11 @@ export default function ShipmentDetails() {
   if (!shipment) {
     return (
       <div className="text-center py-12">
-        <h1 className="text-xl font-semibold">Shipment not found</h1>
-        <p className="text-gray-500 mt-2">The shipment you're looking for doesn't exist or you don't have permission to view it.</p>
+        <h1 className="text-xl font-semibold">{t('shipment.not_found_title')}</h1>
+        <p className="text-gray-500 mt-2">{t('shipment.not_found_description')}</p>
         <Button onClick={() => navigate("/shipments")} className="mt-4">
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Shipments
+          {t('shipment.back_to_shipments')}
         </Button>
       </div>
     );
@@ -276,9 +276,9 @@ export default function ShipmentDetails() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Shipment #{shipment.trackingNumber}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{t('shipment.title', { id: shipment.trackingNumber })}</h1>
             <p className="text-muted-foreground">
-              {shipment.origin} to {shipment.destination}
+              {shipment.origin} {t('common.to')} {shipment.destination}
             </p>
           </div>
         </div>
@@ -293,14 +293,14 @@ export default function ShipmentDetails() {
             <DialogTrigger asChild>
               <Button variant="outline">
                 <Pencil className="mr-2 h-4 w-4" />
-                Edit
+                {t('common.edit')}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
-                <DialogTitle>Edit Shipment</DialogTitle>
+                <DialogTitle>{t('shipment.edit_shipment')}</DialogTitle>
                 <DialogDescription>
-                  Update the details for shipment #{shipment.trackingNumber}
+                  {t('shipment.edit_description', { id: shipment.trackingNumber })}
                 </DialogDescription>
               </DialogHeader>
               <ShipmentForm 
@@ -315,48 +315,48 @@ export default function ShipmentDetails() {
           <Dialog open={updateStatusDialogOpen} onOpenChange={setUpdateStatusDialogOpen}>
             <DialogTrigger asChild>
               <Button>
-                Update Status
+                {t('shipment.update_status')}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Update Shipment Status</DialogTitle>
+                <DialogTitle>{t('shipment.update_status_title')}</DialogTitle>
                 <DialogDescription>
-                  Change the current status of this shipment.
+                  {t('shipment.update_status_description')}
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleStatusUpdate} className="space-y-4 pt-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Status</label>
+                  <label className="text-sm font-medium">{t('shipment.status')}</label>
                   <select 
                     className="w-full p-2 border border-gray-300 rounded-md"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                     required
                   >
-                    <option value="">Select Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="in_transit">In Transit</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="delayed">Delayed</option>
-                    <option value="cancelled">Cancelled</option>
+                    <option value="">{t('shipment.select_status')}</option>
+                    <option value="pending">{t('shipment.status.pending')}</option>
+                    <option value="in_transit">{t('shipment.status.in_transit')}</option>
+                    <option value="delivered">{t('shipment.status.delivered')}</option>
+                    <option value="delayed">{t('shipment.status.delayed')}</option>
+                    <option value="cancelled">{t('shipment.status.cancelled')}</option>
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Current Location</label>
+                  <label className="text-sm font-medium">{t('shipment.current_location')}</label>
                   <input
                     type="text"
                     className="w-full p-2 border border-gray-300 rounded-md"
-                    placeholder="City, State"
+                    placeholder={t('shipment.location_placeholder')}
                     value={statusLocation}
                     onChange={(e) => setStatusLocation(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Notes</label>
+                  <label className="text-sm font-medium">{t('shipment.notes')}</label>
                   <textarea
                     className="w-full p-2 border border-gray-300 rounded-md"
-                    placeholder="Any additional information about the status change"
+                    placeholder={t('shipment.notes_placeholder')}
                     rows={3}
                     value={statusNotes}
                     onChange={(e) => setStatusNotes(e.target.value)}
@@ -368,13 +368,13 @@ export default function ShipmentDetails() {
                     type="button" 
                     onClick={() => setUpdateStatusDialogOpen(false)}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Button>
                   <Button 
                     type="submit" 
                     disabled={updateStatus.isPending || !selectedStatus}
                   >
-                    {updateStatus.isPending ? "Updating..." : "Update Status"}
+                    {updateStatus.isPending ? t('common.updating') : t('shipment.update_status')}
                   </Button>
                 </div>
               </form>
@@ -389,10 +389,10 @@ export default function ShipmentDetails() {
           <Badge className={`${statusInfo.class} flex items-center py-1 px-3 text-sm`}>
             {statusInfo.icon}
             <span>
-              {shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ')}
+              {t(`shipment.status.${shipment.status}`) || shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ')}
             </span>
           </Badge>
-          <span className="ml-2 text-sm text-gray-500">Last updated: {formatDate(shipment.updatedAt)}</span>
+          <span className="ml-2 text-sm text-gray-500">{t('shipment.last_updated')}: {formatDate(shipment.updatedAt)}</span>
         </div>
         <ShipmentShareDialog 
           shipment={shipment} 
@@ -400,7 +400,7 @@ export default function ShipmentDetails() {
         >
           <Button variant="ghost" size="sm" className="gap-1">
             <Share2 className="h-4 w-4" />
-            <span>Share Status</span>
+            <span>{t('shipment.share_status')}</span>
           </Button>
         </ShipmentShareDialog>
       </div>
@@ -467,33 +467,33 @@ export default function ShipmentDetails() {
                 <TabsContent value="details" className="space-y-6">
                   {/* Basic Information */}
                   <div>
-                    <h3 className="text-lg font-medium">Basic Information</h3>
+                    <h3 className="text-lg font-medium">{t('shipment.basic_information')}</h3>
                     <Separator className="my-2" />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                       <div className="flex items-start space-x-3">
                         <Package className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Shipment Type</p>
+                          <p className="text-sm font-medium">{t('shipment.shipment_type')}</p>
                           <p className="text-sm text-gray-500">
-                            {shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1)}
+                            {t(`shipment.type.${shipment.shipmentType}`) || shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1)}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <Calendar className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Created On</p>
+                          <p className="text-sm font-medium">{t('shipment.created_on')}</p>
                           <p className="text-sm text-gray-500">{formatDate(shipment.createdAt)}</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <MapPin className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Origin</p>
+                          <p className="text-sm font-medium">{t('shipment.origin')}</p>
                           <p className="text-sm text-gray-500">{shipment.origin}</p>
                           {shipment.originWarehouse && (
                             <p className="text-xs text-primary mt-1">
-                              Warehouse: {shipment.originWarehouse.name}
+                              {t('shipment.warehouse')}: {shipment.originWarehouse.name}
                             </p>
                           )}
                         </div>
@@ -501,11 +501,11 @@ export default function ShipmentDetails() {
                       <div className="flex items-start space-x-3">
                         <MapPin className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Destination</p>
+                          <p className="text-sm font-medium">{t('shipment.destination')}</p>
                           <p className="text-sm text-gray-500">{shipment.destination}</p>
                           {shipment.destinationWarehouse && (
                             <p className="text-xs text-primary mt-1">
-                              Warehouse: {shipment.destinationWarehouse.name}
+                              {t('shipment.warehouse')}: {shipment.destinationWarehouse.name}
                             </p>
                           )}
                         </div>
@@ -513,16 +513,16 @@ export default function ShipmentDetails() {
                       <div className="flex items-start space-x-3">
                         <Clock className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Estimated Delivery</p>
+                          <p className="text-sm font-medium">{t('shipment.estimated_delivery')}</p>
                           <p className="text-sm text-gray-500">{formatDate(shipment.estimatedDelivery)}</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <CheckCircle2 className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Actual Delivery</p>
+                          <p className="text-sm font-medium">{t('shipment.actual_delivery')}</p>
                           <p className="text-sm text-gray-500">
-                            {shipment.actualDelivery ? formatDate(shipment.actualDelivery) : "Pending"}
+                            {shipment.actualDelivery ? formatDate(shipment.actualDelivery) : t('shipment.status.pending')}
                           </p>
                         </div>
                       </div>
@@ -531,24 +531,24 @@ export default function ShipmentDetails() {
                   
                   {/* Dimensions & Weight */}
                   <div>
-                    <h3 className="text-lg font-medium">Dimensions & Weight</h3>
+                    <h3 className="text-lg font-medium">{t('shipment.dimensions_weight')}</h3>
                     <Separator className="my-2" />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                       <div className="flex items-start space-x-3">
                         <Weight className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Weight</p>
+                          <p className="text-sm font-medium">{t('shipment.weight')}</p>
                           <p className="text-sm text-gray-500">
-                            {shipment.weight ? `${shipment.weight} kg` : "Not specified"}
+                            {shipment.weight ? `${shipment.weight} kg` : t('shipment.not_specified')}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <Box className="h-5 w-5 text-gray-400 mt-0.5" />
                         <div>
-                          <p className="text-sm font-medium">Dimensions (L×W×H)</p>
+                          <p className="text-sm font-medium">{t('shipment.dimensions')}</p>
                           <p className="text-sm text-gray-500">
-                            {shipment.dimensions ? shipment.dimensions.replace(/,/g, ' × ') + ' cm' : "Not specified"}
+                            {shipment.dimensions ? shipment.dimensions.replace(/,/g, ' × ') + ' cm' : t('shipment.not_specified')}
                           </p>
                         </div>
                       </div>
@@ -558,7 +558,7 @@ export default function ShipmentDetails() {
                   {/* Notes */}
                   {shipment.notes && (
                     <div>
-                      <h3 className="text-lg font-medium">Notes</h3>
+                      <h3 className="text-lg font-medium">{t('shipment.notes')}</h3>
                       <Separator className="my-2" />
                       <div className="flex items-start space-x-3 mt-4">
                         <FileText className="h-5 w-5 text-gray-400 mt-0.5" />
@@ -572,17 +572,25 @@ export default function ShipmentDetails() {
                   {/* Shipment Items */}
                   {shipment.shipmentItems && shipment.shipmentItems.length > 0 && (
                     <div>
-                      <h3 className="text-lg font-medium">Shipment Items</h3>
+                      <h3 className="text-lg font-medium">{t('shipment.items')}</h3>
                       <Separator className="my-2" />
                       <div className="mt-4">
                         <div className="overflow-x-auto">
                           <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
                               <tr>
-                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
-                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
-                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Weight</th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  {t('shipment.item_name')}
+                                </th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  {t('shipment.quantity')}
+                                </th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  {t('shipment.category')}
+                                </th>
+                                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  {t('shipment.weight')}
+                                </th>
                               </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-200">
@@ -595,10 +603,10 @@ export default function ShipmentDetails() {
                                     {item.quantity}
                                   </td>
                                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    {item.inventoryItem.category || "N/A"}
+                                    {item.inventoryItem.category || t('common.not_available')}
                                   </td>
                                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    {item.inventoryItem.unitWeight ? `${item.inventoryItem.unitWeight * item.quantity} kg` : "N/A"}
+                                    {item.inventoryItem.unitWeight ? `${item.inventoryItem.unitWeight * item.quantity} kg` : t('common.not_available')}
                                   </td>
                                 </tr>
                               ))}
@@ -612,7 +620,7 @@ export default function ShipmentDetails() {
                 
                 <TabsContent value="history">
                   <div className="space-y-6">
-                    <h3 className="text-lg font-medium">Status Updates</h3>
+                    <h3 className="text-lg font-medium">{t('shipment.status_updates')}</h3>
                     
                     {shipment.statusUpdates && shipment.statusUpdates.length > 0 ? (
                       <div className="relative">
@@ -630,19 +638,19 @@ export default function ShipmentDetails() {
                                 
                                 <div className="ml-16">
                                   <h4 className="text-sm font-medium">
-                                    {update.status.charAt(0).toUpperCase() + update.status.slice(1).replace(/_/g, ' ')}
+                                    {t(`shipment.status.${update.status}`) || update.status.charAt(0).toUpperCase() + update.status.slice(1).replace(/_/g, ' ')}
                                   </h4>
                                   <p className="text-xs text-gray-500 mt-1">
                                     {format(new Date(update.createdAt), "MMM dd, yyyy 'at' h:mm a")}
                                   </p>
                                   {update.location && (
                                     <p className="text-sm mt-2">
-                                      <span className="font-medium">Location:</span> {update.location}
+                                      <span className="font-medium">{t('shipment.location')}:</span> {update.location}
                                     </p>
                                   )}
                                   {update.notes && (
                                     <p className="text-sm mt-2">
-                                      <span className="font-medium">Notes:</span> {update.notes}
+                                      <span className="font-medium">{t('shipment.notes')}:</span> {update.notes}
                                     </p>
                                   )}
                                 </div>
@@ -653,7 +661,7 @@ export default function ShipmentDetails() {
                       </div>
                     ) : (
                       <div className="text-center py-8 text-gray-500">
-                        No status updates available
+                        {t('shipment.no_status_updates')}
                       </div>
                     )}
                   </div>
@@ -664,11 +672,11 @@ export default function ShipmentDetails() {
                     <div className="flex items-center mb-4">
                       <BrainCircuit className="h-8 w-8 text-indigo-600 mr-3" />
                       <h2 className="text-xl font-bold bg-gradient-to-r from-indigo-700 to-purple-700 bg-clip-text text-transparent">
-                        AI-Powered Shipment Analysis
+                        {t('shipment.ai_analysis_title')}
                       </h2>
                     </div>
                     <p className="text-gray-600 mb-6">
-                      Our advanced AI analyzes your shipment data to provide insights, recommendations, and optimization opportunities.
+                      {t('shipment.ai_analysis_description')}
                     </p>
                     <div className="bg-white rounded-lg shadow-lg p-4">
                       <AiShipmentAnalysis shipmentId={id ? parseInt(id) : 0} />
@@ -701,17 +709,17 @@ export default function ShipmentDetails() {
           {/* Customer Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Customer Information</CardTitle>
+              <CardTitle>{t('shipment.customer_information')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium">Created By</p>
-                  <p className="text-sm text-gray-500">{shipment.user?.fullName || "Unknown"}</p>
+                  <p className="text-sm font-medium">{t('shipment.created_by')}</p>
+                  <p className="text-sm text-gray-500">{shipment.user?.fullName || t('common.unknown')}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Customer Email</p>
-                  <p className="text-sm text-gray-500">{shipment.user?.email || "Unknown"}</p>
+                  <p className="text-sm font-medium">{t('shipment.customer_email')}</p>
+                  <p className="text-sm text-gray-500">{shipment.user?.email || t('common.unknown')}</p>
                 </div>
               </div>
             </CardContent>
@@ -720,15 +728,15 @@ export default function ShipmentDetails() {
           {/* Quick Actions */}
           <Card>
             <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
+              <CardTitle>{t('shipment.quick_actions')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 <Button className="w-full" onClick={() => setUpdateStatusDialogOpen(true)}>
-                  Update Status
+                  {t('shipment.update_status')}
                 </Button>
                 <Button variant="outline" className="w-full" onClick={() => setEditDialogOpen(true)}>
-                  Edit Shipment
+                  {t('shipment.edit_shipment')}
                 </Button>
                 {/* Add more actions as needed */}
               </div>
