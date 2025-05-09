@@ -70,25 +70,31 @@ export default function Header() {
           
           <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-2 md:space-x-reverse md:space-x-4' : 'space-x-2 md:space-x-4'}`}>
             
-            {/* Language selector dropdown */}
-            <DropdownMenu open={languageDropdownOpen} onOpenChange={setLanguageDropdownOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5"
-                  dir={isRtl ? 'rtl' : 'ltr'}
-                >
-                  <div className="flex items-center gap-1.5" dir={isRtl ? 'rtl' : 'ltr'}>
-                    <Globe className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
-                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
+            {/* Language selector dropdown - always visible with fixed positioning and higher z-index */}
+            <div className="relative z-50">
+              <DropdownMenu open={languageDropdownOpen} onOpenChange={setLanguageDropdownOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-md flex items-center gap-1.5"
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                    style={{ direction: isRtl ? 'rtl' : 'ltr' }}
+                  >
+                    <div className="flex items-center gap-1.5" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+                      <Globe className="h-4 w-4 text-primary" />
+                      <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
+                      <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                    </div>
+                  </Button>
+                </DropdownMenuTrigger>
               
-              <DropdownMenuContent align="end" className="w-40 rounded-xl p-2">
-                <DropdownMenuLabel className={`text-xs text-muted-foreground mb-1 ${isRtl ? 'text-right' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
+              <DropdownMenuContent align={isRtl ? "start" : "end"} sideOffset={5} className="w-40 rounded-xl p-2">
+                <DropdownMenuLabel 
+                  className={`text-xs text-muted-foreground mb-1 ${isRtl ? 'text-right' : 'text-left'}`} 
+                  dir={isRtl ? 'rtl' : 'ltr'}
+                  style={{ direction: isRtl ? 'rtl' : 'ltr' }}
+                >
                   {t('common.language')}
                 </DropdownMenuLabel>
                 
@@ -101,9 +107,10 @@ export default function Header() {
                       key={lang}
                       className={`rounded-lg cursor-pointer flex items-center gap-2 ${
                         currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
-                      } ${isRtlLang ? 'flex-row-reverse text-right' : ''}`}
+                      } ${isRtlLang ? 'flex-row-reverse text-right' : 'text-left'}`}
                       onClick={() => setLanguage(lang)}
                       dir={isRtlLang ? 'rtl' : 'ltr'}
+                      style={{ direction: isRtlLang ? 'rtl' : 'ltr' }}
                     >
                       <span className="text-base">{languageFlags[lang]}</span>
                       <span className="text-sm">{languageLabels[lang]}</span>
@@ -115,6 +122,7 @@ export default function Header() {
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
             
             {/* Search field with rounded design */}
             <div className="relative hidden lg:block">
@@ -248,16 +256,20 @@ export default function Header() {
       </div>
       
       {/* Breadcrumb and current page title */}
-      <div className="hidden md:flex items-center justify-between px-6 py-2 text-sm text-muted-foreground">
-        <div className="flex items-center gap-1">
+      <div className="hidden md:flex items-center justify-between px-6 py-2 text-sm text-muted-foreground"
+           dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className={`flex items-center ${isRtl ? 'flex-row-reverse' : ''} gap-1`}>
           <Link href="/dashboard" className="hover:text-foreground">{t('common.home')}</Link>
           <span>/</span>
           <span className="font-medium text-foreground">{pageTitle}</span>
         </div>
         
-        <div>
+        <div className={isRtl ? 'text-right' : 'text-left'}>
           <div className="text-xs text-muted-foreground">
-            {t('common.lastActivity')}: 2 {t('common.minutesAgo')}
+            {isRtl 
+              ? `${t('common.minutesAgo')} 2 :${t('common.lastActivity')}`
+              : `${t('common.lastActivity')}: 2 ${t('common.minutesAgo')}`
+            }
           </div>
         </div>
       </div>
