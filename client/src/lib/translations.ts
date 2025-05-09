@@ -702,7 +702,14 @@ const translations: Translations = {
       create_shipment: 'Crear Envío',
       no_shipments_found: 'No se encontraron envíos',
       create_shipment_prompt: 'Cree un nuevo envío para comenzar con el seguimiento',
-      recent_deliveries_description: 'Sus entregas de paquetes más recientes y su estado'
+      recent_deliveries_description: 'Sus entregas de paquetes más recientes y su estado',
+      origin: 'Origen',
+      destination: 'Destino',
+      map: 'Mapa',
+      shipment_map: 'Mapa de Envíos',
+      view_and_track: 'Ver y rastrear sus envíos',
+      delivering_to: 'Entregando a',
+      package_in_transit: 'Paquete en tránsito'
     }
   },
 
@@ -869,7 +876,14 @@ const translations: Translations = {
       create_shipment: 'Zending Aanmaken',
       no_shipments_found: 'Geen zendingen gevonden',
       create_shipment_prompt: 'Maak een nieuwe zending aan om te beginnen met tracking',
-      recent_deliveries_description: 'Uw meest recente pakketleveringen en hun status'
+      recent_deliveries_description: 'Uw meest recente pakketleveringen en hun status',
+      origin: 'Oorsprong',
+      destination: 'Bestemming',
+      map: 'Kaart',
+      shipment_map: 'Zendingkaart',
+      view_and_track: 'Bekijk en volg uw zendingen',
+      delivering_to: 'Afleveren naar',
+      package_in_transit: 'Pakket onderweg'
     }
   }
 };

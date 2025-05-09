@@ -35,10 +35,14 @@ interface SimpleShipmentMapProps {
 export default function SimpleShipmentMap({ 
   shipments = [], 
   className, 
-  title = "Shipment Map",
-  description = "View and track your shipments"
+  title,
+  description
 }: SimpleShipmentMapProps) {
   const { t } = useLanguage();
+  
+  // Use translations with fallback to props
+  const mapTitle = title || t('shipment.shipment_map');
+  const mapDescription = description || t('shipment.view_and_track');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -186,15 +190,15 @@ export default function SimpleShipmentMap({
       // Remove all markers from the map
       markers.forEach(marker => marker.setMap(null));
     };
-  }, [shipments]);
+  }, [shipments, t]);
   
   // Show loading state
   if (isLoading) {
     return (
       <Card className={cn("w-full overflow-hidden", className)}>
         <CardHeader className="px-6 py-4">
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle>{mapTitle}</CardTitle>
+          <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[350px] p-0">
           <div className="flex items-center justify-center w-full h-[350px]">
@@ -211,8 +215,8 @@ export default function SimpleShipmentMap({
     return (
       <Card className={cn("w-full overflow-hidden", className)}>
         <CardHeader className="px-6 py-4">
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle>{mapTitle}</CardTitle>
+          <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
         <CardContent className="min-h-[350px] p-6">
           <Alert variant="destructive">
@@ -228,8 +232,8 @@ export default function SimpleShipmentMap({
     return (
       <Card className={cn("w-full overflow-hidden", className)}>
         <CardHeader className="px-6 py-4">
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle>{mapTitle}</CardTitle>
+          <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center bg-muted/20 min-h-[350px] p-0">
           <div className="text-center">
@@ -245,8 +249,8 @@ export default function SimpleShipmentMap({
   return (
     <Card className={cn("w-full overflow-hidden", className)}>
       <CardHeader className="px-6 py-4">
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle>{mapTitle}</CardTitle>
+        <CardDescription>{mapDescription}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         <div 
