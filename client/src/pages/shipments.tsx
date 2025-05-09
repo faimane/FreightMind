@@ -193,12 +193,12 @@ export default function Shipments() {
                   <SelectValue placeholder={t('shipment.filter.status_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('shipment.status.all')}</SelectItem>
-                  <SelectItem value="pending">{t('shipment.status.pending')}</SelectItem>
-                  <SelectItem value="in_transit">{t('shipment.status.in_transit')}</SelectItem>
-                  <SelectItem value="delivered">{t('shipment.status.delivered')}</SelectItem>
-                  <SelectItem value="delayed">{t('shipment.status.delayed')}</SelectItem>
-                  <SelectItem value="cancelled">{t('shipment.status.cancelled')}</SelectItem>
+                  <SelectItem value="all">{t('shipment.status_filter.all')}</SelectItem>
+                  <SelectItem value="pending">{t('shipment.status_filter.pending')}</SelectItem>
+                  <SelectItem value="in_transit">{t('shipment.status_filter.in_transit')}</SelectItem>
+                  <SelectItem value="delivered">{t('shipment.status_filter.delivered')}</SelectItem>
+                  <SelectItem value="delayed">{t('shipment.status_filter.delayed')}</SelectItem>
+                  <SelectItem value="cancelled">{t('shipment.status_filter.cancelled')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

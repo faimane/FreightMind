@@ -364,6 +364,65 @@ const translations: Translations = {
       shipping_address: 'Adresse d\'expédition',
       recipient: 'Destinataire',
       sender: 'Expéditeur',
+      // Added for shipments page translations
+      error_loading: 'Erreur de chargement des expéditions',
+      load_failed: 'Échec du chargement des expéditions. Veuillez réessayer plus tard.',
+      created_title: 'Expédition créée',
+      created_description: 'Votre expédition a été créée avec succès.',
+      manage_track_description: 'Gérez et suivez toutes vos expéditions',
+      new_shipment: 'Nouvelle expédition',
+      create_new: 'Créer une nouvelle expédition',
+      form_description: 'Remplissez le formulaire ci-dessous pour créer une nouvelle expédition. Cliquez sur enregistrer lorsque vous avez terminé.',
+      view_details: 'Voir les détails',
+      empty: {
+        title: 'Aucune expédition trouvée',
+        description: 'Essayez d\'ajuster vos critères de recherche'
+      },
+      search: {
+        placeholder: 'Rechercher par numéro de suivi, origine ou destination'
+      },
+      filter: {
+        status_placeholder: 'Filtrer par statut'
+      },
+      status_filter: {
+        all: 'Tous les statuts',
+        pending: 'En attente',
+        in_transit: 'En transit',
+        delivered: 'Livré',
+        delayed: 'Retardé',
+        cancelled: 'Annulé'
+      },
+      view: {
+        grid: 'Vue en grille',
+        list: 'Vue en liste'
+      },
+      table: {
+        tracking: 'Suivi #',
+        origin: 'Origine',
+        destination: 'Destination',
+        status: 'Statut',
+        eta: 'ETA',
+        action: 'Action'
+      },
+      pagination: {
+        showing: 'Affichage de',
+        to: 'à',
+        of: 'sur',
+        results: 'résultats',
+        previous: 'Précédent',
+        next: 'Suivant'
+      },
+      map: {
+        title: 'Carte des expéditions',
+        description: 'Carte interactive montrant tous les itinéraires d\'expédition',
+        live_tracking: 'Suivi des expéditions en direct',
+        interactive_description: 'Carte interactive montrant tous les itinéraires d\'expédition avec mises à jour en temps réel',
+        no_shipments: 'Aucune expédition à afficher'
+      },
+      management: {
+        title: 'Gestion des expéditions',
+        description: 'Visualisez et gérez toutes vos expéditions en un seul endroit'
+      },
       quantity: 'Quantité',
       overview: 'Aperçu de l\'expédition',
       details: 'Détails de l\'expédition',
@@ -854,6 +913,65 @@ const translations: Translations = {
       shipping_address: 'Shipping Address',
       recipient: 'Recipient',
       sender: 'Sender',
+      // Added for shipments page translations
+      error_loading: 'Error Loading Shipments',
+      load_failed: 'Failed to load shipments. Please try again later.',
+      created_title: 'Shipment Created',
+      created_description: 'Your shipment has been created successfully.',
+      manage_track_description: 'Manage and track all your shipments',
+      new_shipment: 'New Shipment',
+      create_new: 'Create New Shipment',
+      form_description: 'Fill out the form below to create a new shipment. Click save when you\'re done.',
+      view_details: 'View Details',
+      empty: {
+        title: 'No shipments found',
+        description: 'Try adjusting your search criteria'
+      },
+      search: {
+        placeholder: 'Search by tracking number, origin, or destination'
+      },
+      filter: {
+        status_placeholder: 'Filter by status'
+      },
+      status_filter: {
+        all: 'All Statuses',
+        pending: 'Pending',
+        in_transit: 'In Transit',
+        delivered: 'Delivered',
+        delayed: 'Delayed',
+        cancelled: 'Cancelled'
+      },
+      view: {
+        grid: 'Grid View',
+        list: 'List View'
+      },
+      table: {
+        tracking: 'Tracking #',
+        origin: 'Origin',
+        destination: 'Destination',
+        status: 'Status',
+        eta: 'ETA',
+        action: 'Action'
+      },
+      pagination: {
+        showing: 'Showing',
+        to: 'to',
+        of: 'of',
+        results: 'results',
+        previous: 'Previous',
+        next: 'Next'
+      },
+      map: {
+        title: 'Shipment Map',
+        description: 'Interactive map showing all shipment routes',
+        live_tracking: 'Live Shipment Tracking',
+        interactive_description: 'Interactive map showing all shipment routes with real-time updates',
+        no_shipments: 'No shipments to display'
+      },
+      management: {
+        title: 'Shipment Management',
+        description: 'View and manage all your shipments in one place'
+      },
       quantity: 'Quantity',
       overview: 'Shipment Overview',
       details: 'Shipment Details',
