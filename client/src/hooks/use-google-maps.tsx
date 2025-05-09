@@ -55,3 +55,8 @@ export function useGoogleMapsApi(libraries: Library[] = []): UseGoogleMapsApiRes
 
   return { isLoaded, loadError };
 }
+
+/**
+ * Export useGoogleMaps as an alias for useGoogleMapsApi to maintain compatibility
+ */
+export const useGoogleMaps = useGoogleMapsApi;

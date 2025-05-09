@@ -1,7 +1,13 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { useQuery, useMutation, UseMutationResult } from "@tanstack/react-query";
 import { User as FirebaseUser } from "firebase/auth";
-import { auth, onAuthStateChanged, signInWithGoogle, signOut as firebaseSignOut } from "@/lib/firebase";
+import { 
+  auth, 
+  onAuthStateChanged, 
+  signInWithGoogle, 
+  signInWithApple,
+  signOut as firebaseSignOut 
+} from "@/lib/firebase";
 import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, useRoute } from "wouter";
