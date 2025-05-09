@@ -62,7 +62,7 @@ const WarehousePage = withAppLayout(Warehouse);
 const InventoryPage = withAppLayout(Inventory);
 const AnalyticsPage = withAppLayout(Analytics);
 const SettingsPage = withAppLayout(Settings);
-const DocumentScannerPage = withAppLayout(DocumentScanner);
+const QrBarcodeScannerPage = withAppLayout(QrBarcodeScanner);
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 const FreightMatchingPage = withAppLayout(FreightMatching);
@@ -141,7 +141,11 @@ function Router() {
       />
       <ProtectedRoute 
         path="/document-scanner" 
-        component={() => <SuspenseWrapper component={DocumentScannerPage} />} 
+        component={() => <SuspenseWrapper component={QrBarcodeScannerPage} />} 
+      />
+      <ProtectedRoute 
+        path="/qr-barcode-scanner" 
+        component={() => <SuspenseWrapper component={QrBarcodeScannerPage} />} 
       />
       <ProtectedRoute 
         path="/shipping-recommendations" 
