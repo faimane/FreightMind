@@ -217,8 +217,8 @@ export default function Shipments() {
                 </div>
               ) : shipments.length === 0 ? (
                 <div className="text-center py-12">
-                  <p className="text-lg font-medium">No shipments found</p>
-                  <p className="text-sm text-gray-500 mt-1">Try adjusting your search criteria</p>
+                  <p className="text-lg font-medium">{t('shipment.empty.title')}</p>
+                  <p className="text-sm text-gray-500 mt-1">{t('shipment.empty.description')}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -236,20 +236,20 @@ export default function Shipments() {
                 </div>
               ) : shipments.length === 0 ? (
                 <div className="text-center py-12">
-                  <p className="text-lg font-medium">No shipments found</p>
-                  <p className="text-sm text-gray-500 mt-1">Try adjusting your search criteria</p>
+                  <p className="text-lg font-medium">{t('shipment.empty.title')}</p>
+                  <p className="text-sm text-gray-500 mt-1">{t('shipment.empty.description')}</p>
                 </div>
               ) : (
                 <div className="border rounded-md">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tracking #</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Origin</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destination</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ETA</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.tracking')}</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.origin')}</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.destination')}</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.status')}</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.eta')}</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('shipment.table.action')}</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
@@ -281,7 +281,7 @@ export default function Shipments() {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
                             <Button asChild variant="ghost" size="sm">
-                              <a href={`/shipments/${shipment.id}`}>View Details</a>
+                              <a href={`/shipments/${shipment.id}`}>{t('shipment.view_details')}</a>
                             </Button>
                           </td>
                         </tr>
@@ -297,7 +297,7 @@ export default function Shipments() {
           {!isLoading && shipments.length > 0 && (
             <div className="flex items-center justify-between">
               <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0}</span> to <span className="font-medium">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> of <span className="font-medium">{pagination.total}</span> results
+                {t('shipment.pagination.showing')} <span className="font-medium">{pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0}</span> {t('shipment.pagination.to')} <span className="font-medium">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> {t('shipment.pagination.of')} <span className="font-medium">{pagination.total}</span> {t('shipment.pagination.results')}
               </div>
               <div className="flex space-x-2">
                 <Button
@@ -306,7 +306,7 @@ export default function Shipments() {
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
                 >
-                  Previous
+                  {t('shipment.pagination.previous')}
                 </Button>
                 <Button
                   variant="outline"
@@ -314,7 +314,7 @@ export default function Shipments() {
                   onClick={() => handlePageChange(page + 1)}
                   disabled={page >= pagination.totalPages}
                 >
-                  Next
+                  {t('shipment.pagination.next')}
                 </Button>
               </div>
             </div>
