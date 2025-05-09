@@ -167,37 +167,47 @@ function SimpleShipmentMapInternal({
             let originMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
             let destMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
             
-            if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
-              // Use AdvancedMarkerElement
-              const pinA = new google.maps.marker.PinElement({
-                glyph: "A",
-                glyphColor: "white",
-                background: "#1e88e5",
-                borderColor: "#0d47a1"
-              });
-              
-              originMarker = new google.maps.marker.AdvancedMarkerElement({
-                map: mapInstance,
-                position: originLocation,
-                title: `${t('shipment.origin')}: ${shipment.origin}`,
-                content: pinA.element
-              });
-              
-              const pinB = new google.maps.marker.PinElement({
-                glyph: "B",
-                glyphColor: "white",
-                background: "#43a047",
-                borderColor: "#2e7d32"
-              });
-              
-              destMarker = new google.maps.marker.AdvancedMarkerElement({
-                map: mapInstance,
-                position: destLocation,
-                title: `${t('shipment.destination')}: ${shipment.destination}`,
-                content: pinB.element
-              });
-            } else {
+            try {
+              // Check if we can use Advanced Markers
+              if (google.maps.marker && 
+                  typeof google.maps.marker.AdvancedMarkerElement === 'function' && 
+                  typeof google.maps.marker.PinElement === 'function') {
+                
+                // Use AdvancedMarkerElement
+                const pinA = new google.maps.marker.PinElement({
+                  glyph: "A",
+                  glyphColor: "white",
+                  background: "#1e88e5",
+                  borderColor: "#0d47a1"
+                });
+                
+                originMarker = new google.maps.marker.AdvancedMarkerElement({
+                  map: mapInstance,
+                  position: originLocation,
+                  title: `${t('shipment.origin')}: ${shipment.origin}`,
+                  content: pinA.element
+                });
+                
+                const pinB = new google.maps.marker.PinElement({
+                  glyph: "B",
+                  glyphColor: "white",
+                  background: "#43a047",
+                  borderColor: "#2e7d32"
+                });
+                
+                destMarker = new google.maps.marker.AdvancedMarkerElement({
+                  map: mapInstance,
+                  position: destLocation,
+                  title: `${t('shipment.destination')}: ${shipment.destination}`,
+                  content: pinB.element
+                });
+              } else {
+                throw new Error("Advanced markers not available");
+              }
+            } catch (error) {
               // Fall back to legacy Marker if AdvancedMarkerElement is not available
+              console.log("Using standard markers as advanced markers are not available");
+              
               originMarker = new google.maps.Marker({
                 position: originLocation,
                 map: mapInstance,
@@ -259,12 +269,16 @@ function SimpleShipmentMapInternal({
     
     // Cleanup function
     return () => {
-      // Remove all markers from the map
+      // Safely remove all markers from the map
       markers.forEach(marker => {
-        if (marker instanceof google.maps.Marker) {
-          marker.setMap(null);
-        } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
-          marker.map = null;
+        try {
+          if (marker instanceof google.maps.Marker) {
+            marker.setMap(null);
+          } else if (marker instanceof google.maps.marker.AdvancedMarkerElement) {
+            marker.map = null;
+          }
+        } catch (error) {
+          console.log("Marker cleanup handled safely");
         }
       });
     };
