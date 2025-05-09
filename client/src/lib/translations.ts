@@ -48,6 +48,9 @@ const translations: Translations = {
       dateFormat: 'MM/DD/YYYY',
       yes: 'Yes',
       no: 'No',
+      home: 'Home',
+      lastActivity: 'Last activity',
+      minutesAgo: 'minutes ago',
       show_more: 'Show more',
       show_less: 'Show less',
       verified: 'Verified',
@@ -60,7 +63,6 @@ const translations: Translations = {
       in_progress: 'In Progress',
       delayed: 'Delayed',
       archived: 'Archived',
-      home: 'Home',
       dashboard: 'Dashboard',
       new: 'New'
     },
@@ -187,6 +189,8 @@ const translations: Translations = {
       yes: 'Evet',
       no: 'Hayır',
       home: 'Ana Sayfa',
+      lastActivity: 'Son aktivite',
+      minutesAgo: 'dakika önce',
       dashboard: 'Kontrol Paneli',
       new: 'Yeni'
     },
@@ -291,6 +295,9 @@ const translations: Translations = {
       dateFormat: 'YYYY/MM/DD',
       yes: '是',
       no: '否',
+      home: '首页',
+      lastActivity: '最近活动',
+      minutesAgo: '分钟前',
       new: '新'
     },
     auth: {
@@ -394,6 +401,9 @@ const translations: Translations = {
       dateFormat: 'DD/MM/YYYY',
       yes: 'نعم',
       no: 'لا',
+      home: 'الرئيسية',
+      lastActivity: 'آخر نشاط',
+      minutesAgo: 'دقائق مضت',
       new: 'جديد'
     },
     auth: {
