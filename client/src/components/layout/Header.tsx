@@ -46,7 +46,7 @@ export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
-  const { t, currentLanguage, setLanguage } = useLanguage();
+  const { t, currentLanguage, setLanguage, isRtl } = useLanguage();
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   
   useEffect(() => {
@@ -76,36 +76,41 @@ export default function Header() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5"
+                  className={`h-9 rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm flex items-center gap-1.5 ${isRtl ? 'flex-row-reverse' : ''}`}
+                  dir={isRtl ? 'rtl' : 'ltr'}
                 >
-                  <Globe className="h-4 w-4 text-primary mr-0.5" />
+                  <Globe className={`h-4 w-4 text-primary ${isRtl ? 'ml-0.5' : 'mr-0.5'}`} />
                   <span className="text-xs font-medium">{languageFlags[currentLanguage]} {languageLabels[currentLanguage]}</span>
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               
               <DropdownMenuContent align="end" className="w-40 rounded-xl p-2">
-                <DropdownMenuLabel className="text-xs text-muted-foreground mb-1">
+                <DropdownMenuLabel className={`text-xs text-muted-foreground mb-1 ${isRtl ? 'text-right' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
                   {t('common.language')}
                 </DropdownMenuLabel>
                 
                 <DropdownMenuSeparator className="mb-1" />
                 
-                {(Object.keys(languageLabels) as Array<Language>).map((lang) => (
-                  <DropdownMenuItem 
-                    key={lang}
-                    className={`rounded-lg cursor-pointer flex items-center gap-2 ${
-                      currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
-                    }`}
-                    onClick={() => setLanguage(lang)}
-                  >
-                    <span className="text-base">{languageFlags[lang]}</span>
-                    <span className="text-sm">{languageLabels[lang]}</span>
-                    {currentLanguage === lang && (
-                      <Check className="h-3.5 w-3.5 ml-auto" />
-                    )}
-                  </DropdownMenuItem>
-                ))}
+                {(Object.keys(languageLabels) as Array<Language>).map((lang) => {
+                  const isRtlLang = ['ar'].includes(lang);
+                  return (
+                    <DropdownMenuItem 
+                      key={lang}
+                      className={`rounded-lg cursor-pointer flex items-center gap-2 ${
+                        currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
+                      } ${isRtlLang ? 'flex-row-reverse text-right' : ''}`}
+                      onClick={() => setLanguage(lang)}
+                      dir={isRtlLang ? 'rtl' : 'ltr'}
+                    >
+                      <span className="text-base">{languageFlags[lang]}</span>
+                      <span className="text-sm">{languageLabels[lang]}</span>
+                      {currentLanguage === lang && (
+                        <Check className={`h-3.5 w-3.5 ${isRtlLang ? 'mr-auto' : 'ml-auto'}`} />
+                      )}
+                    </DropdownMenuItem>
+                  );
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
             
