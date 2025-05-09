@@ -1,44 +1,22 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 // Define the list of supported languages
-export type Language = 'en' | 'fr' | 'es' | 'ar' | 'zh' | 'de' | 'it' | 'ja' | 'ko' | 'pt' | 'ru' | 'tr' | 'nl' | 'hi' | 'bn';
+export type Language = 'en' | 'tr' | 'zh' | 'ar';
 
 // Language labels for display
 export const languageLabels: Record<Language, string> = {
   'en': 'English',
-  'fr': 'Français',
-  'es': 'Español',
-  'ar': 'العربية',
-  'zh': '中文',
-  'de': 'Deutsch',
-  'it': 'Italiano',
-  'ja': '日本語',
-  'ko': '한국어',
-  'pt': 'Português',
-  'ru': 'Русский',
   'tr': 'Türkçe',
-  'nl': 'Nederlands',
-  'hi': 'हिन्दी',
-  'bn': 'বাংলা'
+  'zh': '中文',
+  'ar': 'العربية'
 };
 
 // Language flags (emoji)
 export const languageFlags: Record<Language, string> = {
   'en': '🇺🇸',
-  'fr': '🇫🇷',
-  'es': '🇪🇸',
-  'ar': '🇸🇦',
-  'zh': '🇨🇳',
-  'de': '🇩🇪',
-  'it': '🇮🇹',
-  'ja': '🇯🇵',
-  'ko': '🇰🇷',
-  'pt': '🇵🇹',
-  'ru': '🇷🇺',
   'tr': '🇹🇷',
-  'nl': '🇳🇱',
-  'hi': '🇮🇳',
-  'bn': '🇧🇩'
+  'zh': '🇨🇳',
+  'ar': '🇸🇦'
 };
 
 // Define the LanguageContext type
