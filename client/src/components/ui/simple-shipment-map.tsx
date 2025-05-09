@@ -4,42 +4,10 @@ import { cn } from "@/lib/utils";
 import { fetchGoogleMapsApiKey, loadGoogleMapsApi } from '@/lib/googleMapsUtils';
 import { useLanguage, LanguageProvider } from '@/lib/language-context';
 
-// Declare types for Google Maps API to ensure type safety
+// Declare global window.google
 declare global {
   interface Window {
     google: typeof google;
-  }
-  
-  namespace google.maps.marker {
-    class AdvancedMarkerElement {
-      constructor(options: google.maps.marker.AdvancedMarkerElementOptions);
-      map: google.maps.Map | null;
-      position: google.maps.LatLng | null;
-      title: string | null;
-      content: Element | null;
-      gmpDraggable: boolean;
-    }
-    
-    interface AdvancedMarkerElementOptions {
-      map?: google.maps.Map;
-      position?: google.maps.LatLng | google.maps.LatLngLiteral;
-      title?: string;
-      content?: Element;
-      zIndex?: number;
-    }
-    
-    class PinElement {
-      constructor(options?: PinElementOptions);
-      element: HTMLElement;
-    }
-    
-    interface PinElementOptions {
-      glyph?: string;
-      glyphColor?: string;
-      background?: string;
-      borderColor?: string;
-      scale?: number;
-    }
   }
 }
 
@@ -117,25 +85,28 @@ function SimpleShipmentMapInternal({
     let mapInstance: google.maps.Map | null = null;
     let markers: (google.maps.Marker | google.maps.marker.AdvancedMarkerElement)[] = [];
     let retryCount = 0;
-    const maxRetries = 3;
+    const maxRetries = 6; // Increased from 3 to 6 for better chances in non-English languages
     
     async function initMap() {
       try {
-        // Delay to ensure the DOM is ready
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Longer delay to ensure the DOM is fully ready in all languages
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
-        // Check if map container exists
+        // Enhanced check for map container with better error handling
         const mapContainer = mapRef.current || document.getElementById(mapId.current);
         if (!mapContainer) {
-          console.warn("Map container not found, will retry", retryCount + 1, "of", maxRetries);
+          const errorMsg = t('map.container_not_found') || 'Map container not found in DOM';
+          console.warn(errorMsg, "- retry attempt", retryCount + 1, "of", maxRetries);
           
           if (retryCount < maxRetries) {
             retryCount++;
-            setTimeout(initMap, 500); // Try again after a delay
+            // Exponential backoff for retries
+            setTimeout(initMap, 1000 * (retryCount)); 
             return;
           }
           
-          setError(t('map.container_not_found'));
+          // Fallback message in case translation isn't working
+          setError(errorMsg);
           setIsLoading(false);
           return;
         }
@@ -277,7 +248,9 @@ function SimpleShipmentMapInternal({
         setIsLoading(false);
       } catch (error) {
         console.error("Error initializing map:", error);
-        setError(t('common.error'));
+        // Provide fallback for translation in case it fails
+        const errorMsg = t('map.error_loading') || 'Error loading map';
+        setError(errorMsg);
         setIsLoading(false);
       }
     }
