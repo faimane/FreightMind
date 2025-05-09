@@ -22,7 +22,8 @@ import {
   User,
   ShieldCheck,
   Sparkle,
-  Share2
+  Share2,
+  Download
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
