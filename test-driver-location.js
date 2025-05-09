@@ -7,16 +7,16 @@
  * 3. Simulate location updates for testing
  */
 
-const { db } = require('./db');
-const {
+import { db } from './db/index.js';
+import {
   driver_location_configs,
   users,
   carrierVehicles,
   driverLocationUpdates,
   shipmentLocationUpdates
-} = require('./shared/schema');
-const { eq } = require('drizzle-orm');
-const { generateDriverConfig, verifyDriverConfig, updateDriverLocation } = require('./server/services/driver-location-tracker');
+} from './shared/schema.js';
+import { eq } from 'drizzle-orm';
+import { generateDriverConfig, verifyDriverConfig, updateDriverLocation } from './server/services/driver-location-tracker.js';
 
 async function main() {
   try {
@@ -128,5 +128,11 @@ async function main() {
 }
 
 main()
-  .catch(console.error)
-  .finally(() => process.exit());
+  .catch((err) => {
+    console.error('Test failed with error:', err);
+    process.exit(1);
+  })
+  .finally(() => {
+    console.log('Test script execution completed');
+    process.exit(0);
+  });
