@@ -225,9 +225,9 @@ export default function FreightMatchingPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl">Shipment #{shipment.trackingNumber}</CardTitle>
+                <CardTitle className="text-xl">{t('freight.shipment_title', { number: shipment.trackingNumber })}</CardTitle>
                 <CardDescription>
-                  Created on {new Date(shipment.createdAt).toLocaleDateString()}
+                  {t('freight.created_on', { date: new Date(shipment.createdAt).toLocaleDateString() })}
                 </CardDescription>
               </div>
               <Badge className={
@@ -249,7 +249,7 @@ export default function FreightMatchingPage() {
                   <div className="flex items-start gap-2">
                     <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Origin</div>
+                      <div className="font-medium">{t('shipment.origin')}</div>
                       <div className="text-sm text-muted-foreground">{shipment.origin}</div>
                     </div>
                   </div>
@@ -257,7 +257,7 @@ export default function FreightMatchingPage() {
                   <div className="flex items-start gap-2">
                     <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Destination</div>
+                      <div className="font-medium">{t('shipment.destination')}</div>
                       <div className="text-sm text-muted-foreground">{shipment.destination}</div>
                     </div>
                   </div>
@@ -269,17 +269,17 @@ export default function FreightMatchingPage() {
                   <div className="flex items-start gap-2">
                     <Package className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Shipment Type</div>
-                      <div className="text-sm text-muted-foreground">{shipment.shipmentType || 'Standard'}</div>
+                      <div className="font-medium">{t('shipment.type')}</div>
+                      <div className="text-sm text-muted-foreground">{shipment.shipmentType || t('shipment.standard')}</div>
                     </div>
                   </div>
                   
                   <div className="flex items-start gap-2">
                     <Calendar className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Estimated Delivery</div>
+                      <div className="font-medium">{t('shipment.estimated_delivery')}</div>
                       <div className="text-sm text-muted-foreground">
-                        {shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery).toLocaleDateString() : 'Not specified'}
+                        {shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery).toLocaleDateString() : t('common.not_specified')}
                       </div>
                     </div>
                   </div>
@@ -291,16 +291,16 @@ export default function FreightMatchingPage() {
                   <div className="flex items-start gap-2">
                     <Weight className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Weight</div>
-                      <div className="text-sm text-muted-foreground">{shipment.weight || 'Not specified'} kg</div>
+                      <div className="font-medium">{t('shipment.weight')}</div>
+                      <div className="text-sm text-muted-foreground">{shipment.weight || t('common.not_specified')} kg</div>
                     </div>
                   </div>
                   
                   <div className="flex items-start gap-2">
                     <Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
-                      <div className="font-medium">Dimensions</div>
-                      <div className="text-sm text-muted-foreground">{shipment.dimensions || 'Not specified'}</div>
+                      <div className="font-medium">{t('shipment.dimensions')}</div>
+                      <div className="text-sm text-muted-foreground">{shipment.dimensions || t('common.not_specified')}</div>
                     </div>
                   </div>
                 </div>
@@ -310,7 +310,7 @@ export default function FreightMatchingPage() {
                 {shipment.notes && (
                   <div className="flex items-start gap-2">
                     <div>
-                      <div className="font-medium">Notes</div>
+                      <div className="font-medium">{t('shipment.notes')}</div>
                       <div className="text-sm text-muted-foreground">{shipment.notes}</div>
                     </div>
                   </div>
