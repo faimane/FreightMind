@@ -346,7 +346,8 @@ const translations: Translations = {
       smart_tools: 'Outils intelligents',
       main_menu: 'Menu principal',
       route_planner: 'Planificateur d\'itinéraire',
-      demo: 'Démo'
+      demo: 'Démo',
+      integrations: 'Intégrations'
     },
     shipment: {
       tracking_number: 'Numéro de suivi',
@@ -401,13 +402,6 @@ const translations: Translations = {
       },
       status_filter: {
         all: 'Tous les statuts',
-        pending: 'En attente',
-        in_transit: 'En transit',
-        delivered: 'Livré',
-        delayed: 'Retardé',
-        cancelled: 'Annulé'
-      },
-      status_filter: {
         pending: 'En attente',
         in_transit: 'En transit',
         delivered: 'Livré',
@@ -919,7 +913,8 @@ const translations: Translations = {
       smart_tools: 'Smart Tools',
       main_menu: 'Main Menu',
       route_planner: 'Route Planner',
-      demo: 'Demo'
+      demo: 'Demo',
+      integrations: 'Integrations'
     },
     shipment: {
       tracking_number: 'Tracking Number',
