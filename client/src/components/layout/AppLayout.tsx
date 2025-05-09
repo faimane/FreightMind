@@ -134,7 +134,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className={`
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} 
         transform transition-transform duration-300 ease-in-out
-        fixed inset-y-0 left-0 z-50 w-72 md:relative md:translate-x-0
+        fixed inset-y-0 left-0 z-10 w-72 md:relative md:translate-x-0
         bg-white dark:bg-gray-900 text-sidebar-foreground 
         md:rounded-r-3xl shadow-xl border-r border-gray-100 dark:border-gray-800
       `}>
@@ -144,7 +144,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       {/* Backdrop for mobile sidebar */}
       {sidebarOpen && isMobile && (
         <div 
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-9 md:hidden"
           onClick={toggleSidebar}
           aria-hidden="true"
         />
@@ -156,7 +156,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           <Button 
             variant="outline" 
             size="icon" 
-            className="absolute top-4 left-4 z-30 md:hidden rounded-full bg-white/90 dark:bg-gray-800/90 shadow-md border border-gray-100 dark:border-gray-700"
+            className="absolute top-4 left-4 z-40 md:hidden rounded-full bg-white/90 dark:bg-gray-800/90 shadow-md border border-gray-100 dark:border-gray-700"
             onClick={toggleSidebar}
           >
             <Menu className="h-5 w-5" />
