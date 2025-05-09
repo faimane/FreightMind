@@ -151,18 +151,20 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - Fixed at bottom for better visibility and access */}
-        <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden py-3 px-4 flex justify-start bg-gradient-to-t from-primary to-primary/90 backdrop-blur-md shadow-lg">
-          <Button 
-            variant="outline" 
-            size="lg" 
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-white text-primary hover:bg-gray-100 font-bold shadow-lg border-2 border-primary"
-            onClick={toggleSidebar}
-          >
-            <Menu className="h-6 w-6" />
-            <span className="text-lg">Open Menu</span>
-          </Button>
-        </div>
+        {/* Mobile menu toggle - Floating action button with animation */}
+        <Button 
+          variant="default" 
+          size="icon" 
+          className="fixed bottom-8 right-8 z-50 md:hidden w-16 h-16 rounded-full bg-primary text-white hover:bg-primary/90 menu-button-float flex items-center justify-center border-2 border-white"
+          onClick={toggleSidebar}
+        >
+          <div className="relative">
+            <Menu className="h-8 w-8" />
+            <span className="absolute -top-3 -right-3 bg-white text-primary text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center animate-pulse">
+              ≡
+            </span>
+          </div>
+        </Button>
         
         <Header />
         
