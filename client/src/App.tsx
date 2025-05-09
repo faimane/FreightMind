@@ -35,6 +35,9 @@ const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
 const SocialSharing = lazy(() => import("@/pages/social-sharing"));
+const DriverLocationConfig = lazy(() => import("@/pages/driver-location-config"));
+const DriverTracking = lazy(() => import("@/pages/driver-tracking"));
+const AdminDriverTracking = lazy(() => import("@/pages/admin-driver-tracking"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -74,6 +77,9 @@ const VehicleExportPage = withAppLayout(VehicleExport);
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
 const SocialSharingPage = withAppLayout(SocialSharing);
+const DriverLocationConfigPage = withAppLayout(DriverLocationConfig);
+const DriverTrackingPage = withAppLayout(DriverTracking);
+const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
 const NotFoundPage = withAppLayout(NotFound);
 
 // Wrapper component to apply Suspense to lazy-loaded components
