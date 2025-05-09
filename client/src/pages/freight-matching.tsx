@@ -400,7 +400,7 @@ export default function FreightMatchingPage() {
                           match.status === 'rejected' ? 'bg-red-100 text-red-800' :
                           'bg-gray-100 text-gray-800'
                         }>
-                          {t(`freight.match_status.${match.status}`, match.status.charAt(0).toUpperCase() + match.status.slice(1))}
+                          {t(`freight.match_status.${match.status}`, { status: match.status.charAt(0).toUpperCase() + match.status.slice(1) })}
                         </Badge>
                       </div>
                       {match.matchScore && (
@@ -417,9 +417,9 @@ export default function FreightMatchingPage() {
                       )}
                       
                       <div className="text-xs text-muted-foreground">
-                        <div>Created: {new Date(match.createdAt).toLocaleString()}</div>
+                        <div>{t('freight.created')}: {new Date(match.createdAt).toLocaleString()}</div>
                         {match.respondedAt && (
-                          <div>Responded: {new Date(match.respondedAt).toLocaleString()}</div>
+                          <div>{t('freight.responded')}: {new Date(match.respondedAt).toLocaleString()}</div>
                         )}
                       </div>
                     </CardContent>
@@ -449,13 +449,13 @@ export default function FreightMatchingPage() {
                           className="ml-auto"
                           onClick={() => handleStatusUpdate(match.id, 'completed')}
                         >
-                          Complete
+                          {t('freight.complete')}
                         </Button>
                       )}
                       
                       {(match.status === 'completed' || match.status === 'rejected') && (
                         <span className="text-sm text-muted-foreground">
-                          No actions available
+                          {t('freight.no_actions_available')}
                         </span>
                       )}
                     </CardFooter>
@@ -471,18 +471,18 @@ export default function FreightMatchingPage() {
       <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirm Carrier Match</DialogTitle>
+            <DialogTitle>{t('freight.confirm_carrier_match')}</DialogTitle>
             <DialogDescription>
-              You're about to match a carrier with this shipment. This will create a freight match that the carrier can then accept or reject.
+              {t('freight.confirm_match_description')}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="notes">Additional Notes</Label>
+              <Label htmlFor="notes">{t('freight.additional_notes')}</Label>
               <Textarea
                 id="notes"
-                placeholder="Add any special instructions or notes for this match..."
+                placeholder={t('freight.notes_placeholder')}
                 value={matchNotes}
                 onChange={(e) => setMatchNotes(e.target.value)}
               />
@@ -494,7 +494,7 @@ export default function FreightMatchingPage() {
               variant="outline"
               onClick={() => setIsConfirmDialogOpen(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={handleConfirmMatch}
@@ -503,7 +503,7 @@ export default function FreightMatchingPage() {
               {createFreightMatchMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Confirm Match
+              {t('freight.confirm_match')}
             </Button>
           </DialogFooter>
         </DialogContent>
