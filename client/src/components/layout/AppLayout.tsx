@@ -166,10 +166,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
         
         <Header />
         
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 md:p-6 lg:p-8">
+        {/* Fixed Trustworthy banner */}
+        <div className="fixed top-16 left-0 right-0 z-30 px-4 md:px-6 lg:px-8 pt-4">
           <div className="max-w-7xl mx-auto">
-            {/* Trustworthy banner */}
-            <div className="bg-gradient-to-r from-white/90 to-white/80 dark:from-gray-900/90 dark:to-gray-900/80 backdrop-blur-sm rounded-3xl p-4 md:p-5 mb-6 border border-gray-100 dark:border-gray-800 shadow-lg relative overflow-hidden">
+            <div className="bg-gradient-to-r from-white/90 to-white/80 dark:from-gray-900/90 dark:to-gray-900/80 backdrop-blur-sm rounded-3xl p-4 md:p-5 border border-gray-100 dark:border-gray-800 shadow-lg relative overflow-hidden">
               <div className="absolute -right-20 -top-20 w-40 h-40 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
               <div className="absolute -left-20 -bottom-20 w-40 h-40 bg-gradient-to-tr from-secondary/5 to-primary/5 rounded-full blur-3xl"></div>
               
@@ -272,7 +272,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 </Button>
               </div>
             </div>
-            
+          </div>
+        </div>
+        
+        {/* Main content with adjusted top padding to account for fixed header and banner */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-[calc(4rem+9rem)] p-4 md:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (
               <Alert variant="destructive" className="mb-6 rounded-xl shadow-md">
