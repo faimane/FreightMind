@@ -1527,7 +1527,7 @@ const translations: Translations = {
       improvement_suggestions: 'Sugerencias de Mejora',
       potential_issues: 'Problemas Potenciales',
       recommended_actions: 'Acciones Recomendadas',
-      status: {
+      analysis_status: {
         on_track: 'En Camino',
         at_risk: 'En Riesgo',
         delayed: 'Retrasado',
@@ -2025,7 +2025,7 @@ const translations: Translations = {
       improvement_suggestions: 'Verbeteringsvoorstellen',
       potential_issues: 'Potentiële Problemen',
       recommended_actions: 'Aanbevolen Acties',
-      status: {
+      analysis_status: {
         on_track: 'Op Schema',
         at_risk: 'Risicovol',
         delayed: 'Vertraagd',

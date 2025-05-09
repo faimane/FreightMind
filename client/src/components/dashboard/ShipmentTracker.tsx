@@ -86,14 +86,14 @@ export default function ShipmentTracker() {
           bg: 'bg-blue-100 dark:bg-blue-900/20',
           text: 'text-blue-700 dark:text-blue-400',
           icon: <TruckIcon className="h-3 w-3 mr-1" />,
-          label: t('shipment.status.in_transit')
+          label: t('shipment.shipment_status.in_transit')
         };
       case 'delivered':
         return {
           bg: 'bg-green-100 dark:bg-green-900/20',
           text: 'text-green-700 dark:text-green-400',
           icon: <CheckCircle className="h-3 w-3 mr-1" />,
-          label: t('shipment.status.delivered')
+          label: t('shipment.shipment_status.delivered')
         };
       case 'pending':
         return {
