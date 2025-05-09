@@ -282,7 +282,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/demo/users") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <UsersIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">User Management</span>
+                  <span className="text-sm">{t('navigation.user_management')}</span>
                   <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                     New
                   </Badge>
@@ -300,9 +300,9 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/demo/vehicle-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <TruckIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Vehicle Management</span>
+                  <span className="text-sm">{t('navigation.vehicle_management')}</span>
                   <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
-                    New
+                    {t('common.new')}
                   </Badge>
                   {isActive("/demo/vehicle-management") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
@@ -328,7 +328,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/users") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <UsersIcon className="h-3.5 w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-sm">Users</span>
+                    <span className="text-sm">{t('navigation.users')}</span>
                     {isActive("/users") && (
                       <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
@@ -343,7 +343,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/vehicle-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <TruckIcon className="h-3.5 w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-sm">Vehicle Management</span>
+                    <span className="text-sm">{t('navigation.vehicle_management')}</span>
                     {isActive("/vehicle-management") && (
                       <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
@@ -368,7 +368,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/device-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <DeviceIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Device Management</span>
+                  <span className="text-sm">{t('navigation.device_management')}</span>
                   {isActive("/device-management") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -383,7 +383,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/settings") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <SettingsIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Settings</span>
+                  <span className="text-sm">{t('navigation.settings')}</span>
                   {isActive("/settings") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}

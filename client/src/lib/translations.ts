@@ -14,6 +14,11 @@ type Translations = {
 const translations: Translations = {
   // English translations
   en: {
+    security: {
+      status: 'Security Status',
+      fully_protected: 'Your account is fully protected',
+      active: 'Active'
+    },
     common: {
       app_name: 'LogiTrack',
       language: 'Language',
@@ -132,6 +137,14 @@ const translations: Translations = {
       vehicle_management: 'Vehicle Management',
       document_scanner: 'Document Scanner',
       shipping_recommendations: 'Shipping Recommendations',
+      ai_recommendations: 'AI Recommendations',
+      user_management: 'User Management',
+      device_management: 'Device Management',
+      account: 'Account',
+      admin_panel: 'Admin Panel',
+      enhanced_features: 'Enhanced Features',
+      smart_tools: 'Smart Tools',
+      main_menu: 'Main Menu',
       route_planner: 'Route Planner',
       demo: 'Demo'
     }
