@@ -204,7 +204,7 @@ export default function ShipmentTracker() {
                 <TableRow>
                   <TableHead className="font-medium">{t('shipment.tracking_number')}</TableHead>
                   <TableHead className="font-medium hidden md:table-cell">{t('shipment.route')}</TableHead>
-                  <TableHead className="font-medium">{t('common.status')}</TableHead>
+                  <TableHead className="font-medium">{t('shipment.status_label')}</TableHead>
                   <TableHead className="font-medium hidden md:table-cell">{t('shipment.eta')}</TableHead>
                   <TableHead className="font-medium text-right">{t('common.actions')}</TableHead>
                 </TableRow>
