@@ -545,6 +545,157 @@ export type InsertCarrierReview = z.infer<typeof insertCarrierReviewSchema>;
 export type CarrierReview = typeof carrierReviews.$inferSelect;
 
 // Define all relations after all tables are defined to avoid circular dependencies
+// Integration systems for LMS (Logistics Management Systems) and CRM
+export const integrationSystems = pgTable("integration_systems", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // LMS (Logistics Management System) or CRM
+  description: text("description"),
+  logoUrl: text("logo_url"),
+  apiBaseUrl: text("api_base_url"),
+  apiDocUrl: text("api_doc_url"),
+  requiresSubdomain: boolean("requires_subdomain").default(false),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+
+export const integrationCredentials = pgTable("integration_credentials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  systemId: integer("system_id").references(() => integrationSystems.id).notNull(),
+  apiKey: text("api_key").notNull(),
+  apiSecret: text("api_secret"),
+  subdomain: text("subdomain"),
+  customEndpoint: text("custom_endpoint"),
+  active: boolean("active").default(true),
+  lastSyncedAt: timestamp("last_synced_at"),
+  settings: json("settings"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+});
+
+// Data from external systems
+export const externalShipments = pgTable("external_shipments", {
+  id: serial("id").primaryKey(),
+  externalId: text("external_id").notNull(),
+  systemId: integer("system_id").references(() => integrationSystems.id).notNull(),
+  shipmentId: integer("shipment_id").references(() => shipments.id),
+  data: json("data").notNull(),
+  synced: boolean("synced").default(false),
+  lastSyncedAt: timestamp("last_synced_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+}, (table) => {
+  return {
+    uniqueExternalIdIdx: index("idx_external_shipments_external_id_system").on(table.externalId, table.systemId),
+    shipmentIdIdx: index("idx_external_shipments_shipment_id").on(table.shipmentId),
+  };
+});
+
+export const externalCustomers = pgTable("external_customers", {
+  id: serial("id").primaryKey(),
+  externalId: text("external_id").notNull(),
+  systemId: integer("system_id").references(() => integrationSystems.id).notNull(),
+  userId: integer("user_id").references(() => users.id),
+  data: json("data").notNull(),
+  synced: boolean("synced").default(false),
+  lastSyncedAt: timestamp("last_synced_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull()
+}, (table) => {
+  return {
+    uniqueExternalIdIdx: index("idx_external_customers_external_id_system").on(table.externalId, table.systemId),
+    userIdIdx: index("idx_external_customers_user_id").on(table.userId),
+  };
+});
+
+// Sync logs for troubleshooting
+export const syncLogs = pgTable("sync_logs", {
+  id: serial("id").primaryKey(),
+  credentialId: integer("credential_id").references(() => integrationCredentials.id).notNull(),
+  action: text("action").notNull(), // import_shipments, export_shipments, import_customers, etc.
+  status: text("status").notNull(), // success, failed
+  message: text("message"),
+  recordsProcessed: integer("records_processed"),
+  createdAt: timestamp("created_at").defaultNow().notNull()
+});
+
+// Create schemas for validation
+export const integrationSystemsInsertSchema = createInsertSchema(integrationSystems, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  type: (schema) => schema.refine(
+    val => ['LMS', 'CRM'].includes(val),
+    "Type must be one of: LMS, CRM"
+  ),
+});
+
+// Define relations for integration systems
+export const integrationSystemsRelations = relations(integrationSystems, ({ many }) => ({
+  credentials: many(integrationCredentials),
+  externalShipments: many(externalShipments),
+  externalCustomers: many(externalCustomers)
+}));
+
+export const integrationCredentialsRelations = relations(integrationCredentials, ({ one, many }) => ({
+  user: one(users, {
+    fields: [integrationCredentials.userId],
+    references: [users.id],
+  }),
+  system: one(integrationSystems, {
+    fields: [integrationCredentials.systemId],
+    references: [integrationSystems.id],
+  }),
+  syncLogs: many(syncLogs)
+}));
+
+export const externalShipmentsRelations = relations(externalShipments, ({ one }) => ({
+  system: one(integrationSystems, {
+    fields: [externalShipments.systemId],
+    references: [integrationSystems.id],
+  }),
+  shipment: one(shipments, {
+    fields: [externalShipments.shipmentId],
+    references: [shipments.id],
+  }),
+}));
+
+export const externalCustomersRelations = relations(externalCustomers, ({ one }) => ({
+  system: one(integrationSystems, {
+    fields: [externalCustomers.systemId],
+    references: [integrationSystems.id],
+  }),
+  user: one(users, {
+    fields: [externalCustomers.userId],
+    references: [users.id],
+  }),
+}));
+
+export const syncLogsRelations = relations(syncLogs, ({ one }) => ({
+  credential: one(integrationCredentials, {
+    fields: [syncLogs.credentialId],
+    references: [integrationCredentials.id],
+  }),
+}));
+
+export const integrationCredentialsInsertSchema = createInsertSchema(integrationCredentials, {
+  apiKey: (schema) => schema.min(5, "API Key must be at least 5 characters"),
+});
+
+export const syncLogsInsertSchema = createInsertSchema(syncLogs);
+
+// Export types
+export type IntegrationSystem = typeof integrationSystems.$inferSelect;
+export type InsertIntegrationSystem = z.infer<typeof integrationSystemsInsertSchema>;
+
+export type IntegrationCredential = typeof integrationCredentials.$inferSelect;
+export type InsertIntegrationCredential = z.infer<typeof integrationCredentialsInsertSchema>;
+
+export type ExternalShipment = typeof externalShipments.$inferSelect;
+export type ExternalCustomer = typeof externalCustomers.$inferSelect;
+export type SyncLog = typeof syncLogs.$inferSelect;
+export type InsertSyncLog = z.infer<typeof syncLogsInsertSchema>;
+
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
   devices: many(userDevices),
@@ -554,6 +705,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   carrierReviews: many(carrierReviews),
   managedVehicles: many(carrierVehicles, { relationName: "adminUser" }),
   vehicleAssignments: many(shipmentVehicleAssignments, { relationName: "assignedByUser" }),
+  integrationCredentials: many(integrationCredentials)
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
