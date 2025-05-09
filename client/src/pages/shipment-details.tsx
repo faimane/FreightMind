@@ -327,7 +327,7 @@ export default function ShipmentDetails() {
               </DialogHeader>
               <form onSubmit={handleStatusUpdate} className="space-y-4 pt-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t('shipment.status')}</label>
+                  <label className="text-sm font-medium">{t('shipment.status_field')}</label>
                   <select 
                     className="w-full p-2 border border-gray-300 rounded-md"
                     value={selectedStatus}
