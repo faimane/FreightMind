@@ -364,16 +364,16 @@ export default function AiShippingRecommendations() {
                     name="origin"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Origin Location</FormLabel>
+                        <FormLabel>{t('ai_shipping_recommendations.origin_label')}</FormLabel>
                         <FormControl>
                           <PlaceAutocomplete 
-                            placeholder="Enter origin address" 
+                            placeholder={t('ai_shipping_recommendations.origin_placeholder')} 
                             value={field.value} 
                             onChange={(value) => field.onChange(value)}
                           />
                         </FormControl>
                         <FormDescription>
-                          Enter the pickup location
+                          {t('ai_shipping_recommendations.origin_description')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -384,16 +384,16 @@ export default function AiShippingRecommendations() {
                     name="destination"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Destination</FormLabel>
+                        <FormLabel>{t('ai_shipping_recommendations.destination_label')}</FormLabel>
                         <FormControl>
                           <PlaceAutocomplete 
-                            placeholder="Enter destination address" 
+                            placeholder={t('ai_shipping_recommendations.destination_placeholder')} 
                             value={field.value} 
                             onChange={(value) => field.onChange(value)}
                           />
                         </FormControl>
                         <FormDescription>
-                          Enter the delivery location
+                          {t('ai_shipping_recommendations.destination_description')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -407,7 +407,7 @@ export default function AiShippingRecommendations() {
                     name="weight"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Weight (kg)</FormLabel>
+                        <FormLabel>{t('ai_shipping_recommendations.weight_label')}</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
@@ -421,7 +421,7 @@ export default function AiShippingRecommendations() {
                           />
                         </FormControl>
                         <FormDescription>
-                          Total weight in kilograms
+                          {t('ai_shipping_recommendations.weight_description')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -432,12 +432,12 @@ export default function AiShippingRecommendations() {
                     name="dimensions"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Dimensions (cm, optional)</FormLabel>
+                        <FormLabel>{t('ai_shipping_recommendations.dimensions_label')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="Length,Width,Height" {...field} />
+                          <Input placeholder={t('ai_shipping_recommendations.dimensions_placeholder')} {...field} />
                         </FormControl>
                         <FormDescription>
-                          Format: length,width,height
+                          {t('ai_shipping_recommendations.dimensions_description')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -450,24 +450,24 @@ export default function AiShippingRecommendations() {
                   name="shipmentType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Shipment Type</FormLabel>
+                      <FormLabel>{t('ai_shipping_recommendations.shipment_type_label')}</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a shipment type" />
+                            <SelectValue placeholder={t('ai_shipping_recommendations.shipment_type_placeholder')} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="standard">Standard</SelectItem>
-                          <SelectItem value="express">Express</SelectItem>
-                          <SelectItem value="priority">Priority</SelectItem>
-                          <SelectItem value="economy">Economy</SelectItem>
-                          <SelectItem value="maritime">Maritime</SelectItem>
-                          <SelectItem value="airfreight">Airfreight</SelectItem>
+                          <SelectItem value="standard">{t('shipment_types.standard')}</SelectItem>
+                          <SelectItem value="express">{t('shipment_types.express')}</SelectItem>
+                          <SelectItem value="priority">{t('shipment_types.priority')}</SelectItem>
+                          <SelectItem value="economy">{t('shipment_types.economy')}</SelectItem>
+                          <SelectItem value="maritime">{t('shipment_types.maritime')}</SelectItem>
+                          <SelectItem value="airfreight">{t('shipment_types.airfreight')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Select the type of shipping service you need
+                        {t('ai_shipping_recommendations.shipment_type_description')}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -483,12 +483,12 @@ export default function AiShippingRecommendations() {
                   >
                     {recommendationMutation.isPending ? (
                       <>
-                        <span className="animate-pulse">Analyzing shipment data...</span>
+                        <span className="animate-pulse">{t('ai_shipping_recommendations.analyzing_data')}</span>
                       </>
                     ) : (
                       <>
                         <BrainCircuit className="mr-2 h-4 w-4" />
-                        Get AI Recommendations
+                        {t('ai_shipping_recommendations.get_recommendations_button')}
                       </>
                     )}
                   </Button>
@@ -527,28 +527,28 @@ export default function AiShippingRecommendations() {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center">
                   <BrainCircuit className="h-5 w-5 mr-2 text-primary" />
-                  AI Shipping Insights
+                  {t('ai_shipping_recommendations.insights_title')}
                 </CardTitle>
                 <Badge
                   variant="outline"
                   className={`${getConfidenceColor(recommendation.confidenceScore)}`}
                 >
-                  AI Confidence: {Math.round(recommendation.confidenceScore * 100)}%
+                  {t('ai_shipping_recommendations.ai_confidence')}: {Math.round(recommendation.confidenceScore * 100)}%
                 </Badge>
               </div>
               <CardDescription>
-                Personalized recommendations for your shipment based on AI analysis
+                {t('ai_shipping_recommendations.insights_description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-2">
               <Tabs defaultValue="summary">
                 <TabsList className="grid w-full grid-cols-6">
-                  <TabsTrigger value="summary">Summary</TabsTrigger>
-                  <TabsTrigger value="packaging">Packaging</TabsTrigger>
-                  <TabsTrigger value="route">Route</TabsTrigger>
-                  <TabsTrigger value="risks">Risks</TabsTrigger>
-                  <TabsTrigger value="weather">Weather</TabsTrigger>
-                  <TabsTrigger value="history">History</TabsTrigger>
+                  <TabsTrigger value="summary">{t('ai_shipping_recommendations.tab_summary')}</TabsTrigger>
+                  <TabsTrigger value="packaging">{t('ai_shipping_recommendations.tab_packaging')}</TabsTrigger>
+                  <TabsTrigger value="route">{t('ai_shipping_recommendations.tab_route')}</TabsTrigger>
+                  <TabsTrigger value="risks">{t('ai_shipping_recommendations.tab_risks')}</TabsTrigger>
+                  <TabsTrigger value="weather">{t('ai_shipping_recommendations.tab_weather')}</TabsTrigger>
+                  <TabsTrigger value="history">{t('ai_shipping_recommendations.tab_history')}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="summary" className="pt-4 space-y-4">
@@ -556,7 +556,7 @@ export default function AiShippingRecommendations() {
                     <div className="bg-muted/40 p-3 rounded-md flex flex-col">
                       <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
                         <Truck className="h-4 w-4 mr-1 text-primary" />
-                        Recommended Type
+                        {t('ai_shipping_recommendations.recommended_type')}
                       </div>
                       <span className="text-lg font-semibold">
                         {recommendation.recommendedShipmentType.charAt(0).toUpperCase() + 
@@ -566,7 +566,7 @@ export default function AiShippingRecommendations() {
                     <div className="bg-muted/40 p-3 rounded-md flex flex-col">
                       <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
                         <DollarSign className="h-4 w-4 mr-1 text-green-600" />
-                        Estimated Cost
+                        {t('ai_shipping_recommendations.estimated_cost')}
                       </div>
                       <span className="text-lg font-semibold">
                         ${recommendation.estimatedCost.min.toFixed(2)} - ${recommendation.estimatedCost.max.toFixed(2)}
@@ -575,25 +575,27 @@ export default function AiShippingRecommendations() {
                     <div className="bg-muted/40 p-3 rounded-md flex flex-col">
                       <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
                         <Clock className="h-4 w-4 mr-1 text-blue-600" />
-                        Delivery Time
+                        {t('ai_shipping_recommendations.delivery_time')}
                       </div>
                       <span className="text-lg font-semibold">
-                        {recommendation.estimatedDeliveryDays.min} - {recommendation.estimatedDeliveryDays.max} days
+                        {recommendation.estimatedDeliveryDays.min} - {recommendation.estimatedDeliveryDays.max} {t('ai_shipping_recommendations.days')}
                       </span>
                     </div>
                     <div className="bg-muted/40 p-3 rounded-md flex flex-col">
                       <div className="flex items-center text-sm font-medium text-muted-foreground mb-1">
                         <BarChart4 className="h-4 w-4 mr-1 text-purple-600" />
-                        Cost Savings
+                        {t('ai_shipping_recommendations.cost_savings')}
                       </div>
                       <span className="text-lg font-semibold">
-                        {recommendation.costSavingTips.length} tip{recommendation.costSavingTips.length !== 1 ? 's' : ''}
+                        {recommendation.costSavingTips.length} {recommendation.costSavingTips.length !== 1 
+                          ? t('ai_shipping_recommendations.tips') 
+                          : t('ai_shipping_recommendations.tip')}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="text-md font-medium mb-2">Cost Saving Tips</h3>
+                    <h3 className="text-md font-medium mb-2">{t('ai_shipping_recommendations.cost_saving_tips')}</h3>
                     <ul className="space-y-1">
                       {recommendation.costSavingTips.map((tip, i) => (
                         <li key={i} className="text-sm flex items-start">
@@ -608,7 +610,7 @@ export default function AiShippingRecommendations() {
                 <TabsContent value="packaging" className="pt-4 space-y-4">
                   <h3 className="text-md font-medium flex items-center">
                     <PackageOpen className="h-4 w-4 mr-2 text-primary" />
-                    Packaging Recommendations
+                    {t('ai_shipping_recommendations.packaging_recommendations')}
                   </h3>
                   <Separator />
                   <ul className="space-y-3 pt-1">
@@ -626,7 +628,7 @@ export default function AiShippingRecommendations() {
                 <TabsContent value="route" className="pt-4 space-y-4">
                   <h3 className="text-md font-medium flex items-center">
                     <MapPin className="h-4 w-4 mr-2 text-blue-600" />
-                    Route Optimizations
+                    {t('ai_shipping_recommendations.route_optimizations')}
                   </h3>
                   <Separator />
                   <ul className="space-y-3 pt-1">
@@ -644,7 +646,7 @@ export default function AiShippingRecommendations() {
                 <TabsContent value="risks" className="pt-4 space-y-4">
                   <h3 className="text-md font-medium flex items-center">
                     <AlertCircle className="h-4 w-4 mr-2 text-amber-600" />
-                    Potential Risks & Mitigations
+                    {t('ai_shipping_recommendations.potential_risks')}
                   </h3>
                   <Separator />
                   <ul className="space-y-3 pt-1">
@@ -665,7 +667,7 @@ export default function AiShippingRecommendations() {
                     <>
                       <h3 className="text-md font-medium flex items-center">
                         <Cloud className="h-4 w-4 mr-2 text-blue-600" />
-                        Weather Conditions Impact
+                        {t('ai_shipping_recommendations.weather_conditions_impact')}
                       </h3>
                       <Separator />
                       
@@ -675,7 +677,7 @@ export default function AiShippingRecommendations() {
                           <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 p-4">
                             <CardTitle className="text-sm font-medium flex items-center">
                               <MapPin className="h-4 w-4 mr-1 text-blue-600" />
-                              Origin Weather
+                              {t('ai_shipping_recommendations.origin_weather')}
                             </CardTitle>
                           </CardHeader>
                           <CardContent className="p-4">
@@ -697,14 +699,14 @@ export default function AiShippingRecommendations() {
                             
                             <div className="mt-4 grid grid-cols-2 gap-2">
                               <div className="bg-gray-50 p-2 rounded-md">
-                                <p className="text-xs text-gray-500">Temperature</p>
+                                <p className="text-xs text-gray-500">{t('ai_shipping_recommendations.temperature')}</p>
                                 <div className="flex items-center">
                                   <Thermometer className="h-4 w-4 mr-1 text-red-500" />
                                   <p className="font-medium">{weatherInfo.origin.temperature}°C</p>
                                 </div>
                               </div>
                               <div className="bg-gray-50 p-2 rounded-md">
-                                <p className="text-xs text-gray-500">Precipitation</p>
+                                <p className="text-xs text-gray-500">{t('ai_shipping_recommendations.precipitation')}</p>
                                 <div className="flex items-center">
                                   <CloudRain className="h-4 w-4 mr-1 text-blue-500" />
                                   <p className="font-medium">{Math.round(weatherInfo.origin.precipitation * 100)}%</p>
@@ -719,7 +721,7 @@ export default function AiShippingRecommendations() {
                           <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 p-4">
                             <CardTitle className="text-sm font-medium flex items-center">
                               <MapPin className="h-4 w-4 mr-1 text-blue-600" />
-                              Destination Weather
+                              {t('ai_shipping_recommendations.destination_weather')}
                             </CardTitle>
                           </CardHeader>
                           <CardContent className="p-4">
@@ -741,14 +743,14 @@ export default function AiShippingRecommendations() {
                             
                             <div className="mt-4 grid grid-cols-2 gap-2">
                               <div className="bg-gray-50 p-2 rounded-md">
-                                <p className="text-xs text-gray-500">Temperature</p>
+                                <p className="text-xs text-gray-500">{t('ai_shipping_recommendations.temperature')}</p>
                                 <div className="flex items-center">
                                   <Thermometer className="h-4 w-4 mr-1 text-red-500" />
                                   <p className="font-medium">{weatherInfo.destination.temperature}°C</p>
                                 </div>
                               </div>
                               <div className="bg-gray-50 p-2 rounded-md">
-                                <p className="text-xs text-gray-500">Precipitation</p>
+                                <p className="text-xs text-gray-500">{t('ai_shipping_recommendations.precipitation')}</p>
                                 <div className="flex items-center">
                                   <CloudRain className="h-4 w-4 mr-1 text-blue-500" />
                                   <p className="font-medium">{Math.round(weatherInfo.destination.precipitation * 100)}%</p>
@@ -760,14 +762,14 @@ export default function AiShippingRecommendations() {
                       </div>
                       
                       <div className="mt-4">
-                        <h3 className="text-md font-medium mb-2">Route Weather Conditions</h3>
+                        <h3 className="text-md font-medium mb-2">{t('ai_shipping_recommendations.route_weather_conditions')}</h3>
                         <p className="text-sm mb-2">{weatherInfo.route.conditions}</p>
                         
                         {weatherInfo.route.alerts.length > 0 ? (
                           <div className="bg-amber-50 border border-amber-200 rounded-md p-3 mt-4">
                             <h4 className="text-sm font-medium text-amber-800 flex items-center mb-2">
                               <AlertCircle className="h-4 w-4 mr-2 text-amber-500" />
-                              Weather Alerts
+                              {t('ai_shipping_recommendations.weather_alerts')}
                             </h4>
                             <ul className="space-y-2">
                               {weatherInfo.route.alerts.map((alert, i) => (
@@ -782,7 +784,7 @@ export default function AiShippingRecommendations() {
                           <div className="bg-green-50 border border-green-200 rounded-md p-3 mt-4">
                             <p className="text-sm text-green-700 flex items-center">
                               <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
-                              No weather alerts for this route
+                              {t('ai_shipping_recommendations.no_weather_alerts')}
                             </p>
                           </div>
                         )}
@@ -791,7 +793,7 @@ export default function AiShippingRecommendations() {
                   ) : (
                     <div className="flex flex-col items-center justify-center py-8">
                       <Cloud className="h-16 w-16 text-muted-foreground/30 mb-4" />
-                      <p className="text-xl font-medium">Weather information unavailable</p>
+                      <p className="text-xl font-medium">{t('ai_shipping_recommendations.weather_unavailable')}</p>
                     </div>
                   )}
                 </TabsContent>
@@ -802,12 +804,12 @@ export default function AiShippingRecommendations() {
                     <>
                       <h3 className="text-md font-medium flex items-center">
                         <Clock className="h-4 w-4 mr-2 text-purple-600" />
-                        Previous Shipment History
+                        {t('ai_shipping_recommendations.previous_shipment_history')}
                       </h3>
                       <Separator />
                       
                       <p className="text-sm text-muted-foreground mb-4">
-                        These past shipments were analyzed to improve your recommendations
+                        {t('ai_shipping_recommendations.shipments_analyzed_description')}
                       </p>
                       
                       <div className="space-y-4">
@@ -816,26 +818,30 @@ export default function AiShippingRecommendations() {
                             <CardHeader className="bg-muted/30 p-4">
                               <CardTitle className="text-sm font-medium flex items-center">
                                 <Truck className="h-4 w-4 mr-2 text-primary" />
-                                Shipment on {shipment.date}
+                                {t('ai_shipping_recommendations.shipment_on')} {shipment.date}
                               </CardTitle>
                             </CardHeader>
                             <CardContent className="p-4">
                               <div className="grid grid-cols-2 gap-y-2 text-sm">
-                                <div className="text-muted-foreground">Origin:</div>
+                                <div className="text-muted-foreground">{t('ai_shipping_recommendations.origin')}:</div>
                                 <div className="font-medium">{shipment.origin}</div>
                                 
-                                <div className="text-muted-foreground">Destination:</div>
+                                <div className="text-muted-foreground">{t('ai_shipping_recommendations.destination')}:</div>
                                 <div className="font-medium">{shipment.destination}</div>
                                 
-                                <div className="text-muted-foreground">Cost:</div>
+                                <div className="text-muted-foreground">{t('ai_shipping_recommendations.cost')}:</div>
                                 <div className="font-medium">${shipment.cost.toFixed(2)}</div>
                                 
-                                <div className="text-muted-foreground">Delivery Time:</div>
-                                <div className="font-medium">{shipment.deliveryTime} day{shipment.deliveryTime !== 1 ? 's' : ''}</div>
+                                <div className="text-muted-foreground">{t('ai_shipping_recommendations.delivery_time')}:</div>
+                                <div className="font-medium">
+                                  {shipment.deliveryTime} {shipment.deliveryTime !== 1 
+                                    ? t('ai_shipping_recommendations.days') 
+                                    : t('ai_shipping_recommendations.day')}
+                                </div>
                                 
                                 {shipment.issues && shipment.issues.length > 0 && (
                                   <>
-                                    <div className="text-muted-foreground">Issues:</div>
+                                    <div className="text-muted-foreground">{t('ai_shipping_recommendations.issues')}:</div>
                                     <div className="font-medium text-amber-600">{shipment.issues.join(', ')}</div>
                                   </>
                                 )}
@@ -849,7 +855,7 @@ export default function AiShippingRecommendations() {
                     <div className="flex flex-col items-center justify-center py-8">
                       <Clock className="h-16 w-16 text-muted-foreground/30 mb-4" />
                       <p className="text-xl font-medium">
-                        No previous shipment data available
+                        {t('ai_shipping_recommendations.no_shipment_history')}
                       </p>
                     </div>
                   )}
@@ -861,10 +867,9 @@ export default function AiShippingRecommendations() {
           <Card className="h-full flex items-center justify-center p-8">
             <div className="text-center">
               <BrainCircuit className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-              <h3 className="text-xl font-medium mb-2">No Recommendations Yet</h3>
+              <h3 className="text-xl font-medium mb-2">{t('ai_shipping_recommendations.no_recommendations_yet')}</h3>
               <p className="text-muted-foreground mb-6">
-                Fill out the shipment details form and click "Get AI Recommendations" to receive 
-                personalized AI insights for your shipment.
+                {t('ai_shipping_recommendations.fill_form_instructions')}
               </p>
               <div className="flex justify-center">
                 <ArrowRight className="h-5 w-5 text-primary animate-pulse" />
