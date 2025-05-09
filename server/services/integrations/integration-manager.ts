@@ -31,7 +31,8 @@ export class IntegrationManager {
    * Get a specific integration credential
    */
   async getCredential(credentialId: number): Promise<IntegrationCredential | null> {
-    return await integrationService.getIntegrationCredential(credentialId, this.userId);
+    const credential = await integrationService.getIntegrationCredential(credentialId, this.userId);
+    return credential || null;
   }
 
   /**

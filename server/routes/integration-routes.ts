@@ -82,6 +82,10 @@ export function setupIntegrationRoutes(app: Express) {
   // Get a specific integration credential
   app.get('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -96,14 +100,17 @@ export function setupIntegrationRoutes(app: Express) {
       
       res.status(200).json(credential);
     } catch (error) {
-      console.error('Error fetching integration credential:', error);
-      res.status(500).json({ message: `Failed to fetch integration credential: ${error.message}` });
+      handleError(res, error, 'Failed to fetch integration credential');
     }
   });
 
   // Create a new integration credential
   app.post('/api/integrations/credentials', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       // Validate request body
       const validatedData = integrationCredentialsInsertSchema.parse(req.body);
       
@@ -116,14 +123,17 @@ export function setupIntegrationRoutes(app: Express) {
         return res.status(400).json({ errors: error.errors });
       }
       
-      console.error('Error creating integration credential:', error);
-      res.status(500).json({ message: `Failed to create integration credential: ${error.message}` });
+      handleError(res, error, 'Failed to create integration credential');
     }
   });
 
   // Update an integration credential
   app.put('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -142,14 +152,17 @@ export function setupIntegrationRoutes(app: Express) {
         return res.status(400).json({ errors: error.errors });
       }
       
-      console.error('Error updating integration credential:', error);
-      res.status(500).json({ message: `Failed to update integration credential: ${error.message}` });
+      handleError(res, error, 'Failed to update integration credential');
     }
   });
 
   // Delete an integration credential
   app.delete('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -160,14 +173,17 @@ export function setupIntegrationRoutes(app: Express) {
       
       res.status(204).end();
     } catch (error) {
-      console.error('Error deleting integration credential:', error);
-      res.status(500).json({ message: `Failed to delete integration credential: ${error.message}` });
+      handleError(res, error, 'Failed to delete integration credential');
     }
   });
 
   // Get sync logs for a credential
   app.get('/api/integrations/credentials/:id/logs', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -180,14 +196,17 @@ export function setupIntegrationRoutes(app: Express) {
       
       res.status(200).json(logs);
     } catch (error) {
-      console.error('Error fetching sync logs:', error);
-      res.status(500).json({ message: `Failed to fetch sync logs: ${error.message}` });
+      handleError(res, error, 'Failed to fetch sync logs');
     }
   });
 
   // Sync shipments from external LMS
   app.post('/api/integrations/credentials/:id/sync-shipments', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -201,14 +220,17 @@ export function setupIntegrationRoutes(app: Express) {
         shipments: result
       });
     } catch (error) {
-      console.error('Error syncing shipments:', error);
-      res.status(500).json({ message: `Failed to sync shipments: ${error.message}` });
+      handleError(res, error, 'Failed to sync shipments');
     }
   });
 
   // Sync a specific shipment from external LMS
   app.post('/api/integrations/credentials/:id/sync-shipment/:shipmentId', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const credentialId = parseInt(req.params.id);
       if (isNaN(credentialId)) {
         return res.status(400).json({ message: 'Invalid credential ID' });
@@ -224,8 +246,7 @@ export function setupIntegrationRoutes(app: Express) {
         shipment: result
       });
     } catch (error) {
-      console.error('Error syncing shipment:', error);
-      res.status(500).json({ message: `Failed to sync shipment: ${error.message}` });
+      handleError(res, error, 'Failed to sync shipment');
     }
   });
 
