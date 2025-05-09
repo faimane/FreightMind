@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
+import { useLanguage } from "@/lib/language-context";
 
 interface ShipmentDetail {
   id: number;
@@ -100,6 +101,7 @@ export default function ShipmentDetails() {
   const { id } = useParams();
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [updateStatusDialogOpen, setUpdateStatusDialogOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -408,16 +410,16 @@ export default function ShipmentDetails() {
           {/* Shipment Route Card (without map) */}
           <Card>
             <CardHeader>
-              <CardTitle>Shipment Route</CardTitle>
+              <CardTitle>{t('shipment.route')}</CardTitle>
               <CardDescription>
-                Route and tracking information
+                {t('shipment.overview')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="border rounded-md p-4 bg-muted/20">
-                    <p className="text-sm font-medium mb-1">Origin</p>
+                    <p className="text-sm font-medium mb-1">{t('shipment.origin')}</p>
                     <div className="flex items-center">
                       <MapPin className="h-4 w-4 mr-2 text-blue-500" />
                       <p className="text-sm">{shipment.origin}</p>
@@ -425,7 +427,7 @@ export default function ShipmentDetails() {
                   </div>
                   
                   <div className="border rounded-md p-4 bg-muted/20">
-                    <p className="text-sm font-medium mb-1">Destination</p>
+                    <p className="text-sm font-medium mb-1">{t('shipment.destination')}</p>
                     <div className="flex items-center">
                       <MapPin className="h-4 w-4 mr-2 text-green-500" />
                       <p className="text-sm">{shipment.destination}</p>
@@ -434,10 +436,12 @@ export default function ShipmentDetails() {
                 </div>
                   
                 <div className="border rounded-md p-4 bg-muted/20">
-                  <p className="text-sm font-medium mb-1">Shipping Method</p>
+                  <p className="text-sm font-medium mb-1">{t('shipment.shipment_type')}</p>
                   <p className="flex items-center">
                     <Truck className="h-4 w-4 mr-2 text-primary" />
-                    <span className="text-sm capitalize">{shipment.shipmentType.replace(/_/g, ' ')}</span>
+                    <span className="text-sm capitalize">
+                      {t(`shipment.type.${shipment.shipmentType}`) || shipment.shipmentType.replace(/_/g, ' ')}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -449,12 +453,12 @@ export default function ShipmentDetails() {
             <Tabs defaultValue="analysis">
               <CardHeader className="pb-0">
                 <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="details">Shipment Details</TabsTrigger>
-                  <TabsTrigger value="history">Status History</TabsTrigger>
+                  <TabsTrigger value="details">{t('shipment.details')}</TabsTrigger>
+                  <TabsTrigger value="history">{t('shipment.status_history')}</TabsTrigger>
                   <TabsTrigger value="analysis" className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:text-white hover:bg-gradient-to-r hover:from-indigo-600 hover:to-purple-700 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-700 data-[state=active]:text-white data-[state=active]:shadow-lg font-medium">
                     <div className="flex items-center">
                       <BrainCircuit className="mr-2 h-4 w-4" />
-                      <span>AI Analysis</span>
+                      <span>{t('shipment.ai_analysis')}</span>
                     </div>
                   </TabsTrigger>
                 </TabsList>
