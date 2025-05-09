@@ -26,7 +26,7 @@ const Warehouse = lazy(() => import("@/pages/warehouse"));
 const Inventory = lazy(() => import("@/pages/inventory"));
 const Analytics = lazy(() => import("@/pages/analytics"));
 const Settings = lazy(() => import("@/pages/settings"));
-const DocumentScanner = lazy(() => import("@/pages/document-scanner"));
+const QrBarcodeScanner = lazy(() => import("@/pages/qr-barcode-scanner"));
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
 const FreightMatching = lazy(() => import("@/pages/freight-matching"));
