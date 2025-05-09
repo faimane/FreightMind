@@ -74,6 +74,7 @@ import {
 import { wsService } from "./services/websocket";
 import recommendationsRouter from "./routes/recommendations";
 import demoRouter from "./routes/demo";
+import { setupIntegrationRoutes } from "./routes/integration-routes";
 
 const PgSession = pgSessionStore(session);
 
@@ -2878,6 +2879,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup demo routes
   app.use("/api/demo", demoRouter);
   logger.info("[demo] Demo routes registered");
+  
+  // Setup Integration API routes (for LMS and CRM)
+  setupIntegrationRoutes(app);
+  logger.info("[integrations] Integration routes registered");
   logger.info("[recommendations] AI recommendation routes registered with weather integration");
   
   // Apply Sentry error handler at the end

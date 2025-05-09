@@ -1,16 +1,45 @@
-import { Express, Request, Response } from 'express';
+import { Express, Request, Response, NextFunction } from 'express';
 import { IntegrationManager } from '../services/integrations/integration-manager';
 import { integrationCredentialsInsertSchema } from '@shared/schema';
 import { z } from 'zod';
 
+// Define User type for Express request
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      role: string;
+      email: string;
+      fullName: string;
+      [key: string]: any;
+    }
+  }
+}
+
 export function setupIntegrationRoutes(app: Express) {
+  // Helper function to safely handle errors
+  const handleError = (res: Response, error: unknown, message: string) => {
+    console.error(message, error);
+    
+    let errorMessage = 'Unknown error occurred';
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    } else if (typeof error === 'string') {
+      errorMessage = error;
+    } else if (error && typeof error === 'object' && 'message' in error) {
+      errorMessage = (error as { message: string }).message;
+    }
+    
+    res.status(500).json({ message: `${message}: ${errorMessage}` });
+  };
   // Middleware to verify admin role
-  const verifyAdmin = (req: Request, res: Response, next: Function) => {
+  const verifyAdmin = (req: Request, res: Response, next: NextFunction) => {
     if (!req.isAuthenticated()) {
       return res.status(401).json({ message: 'Not authenticated' });
     }
     
-    if (req.user.role !== 'admin') {
+    if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Access denied. Admin role required.' });
     }
     
@@ -20,26 +49,33 @@ export function setupIntegrationRoutes(app: Express) {
   // Get all integration systems
   app.get('/api/integrations/systems', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const manager = new IntegrationManager(req.user.id);
       const systems = await manager.getAvailableSystems();
       
       res.status(200).json(systems);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching integration systems:', error);
-      res.status(500).json({ message: `Failed to fetch integration systems: ${error.message}` });
+      res.status(500).json({ message: `Failed to fetch integration systems: ${error?.message || 'Unknown error'}` });
     }
   });
 
   // Get user's integration credentials
   app.get('/api/integrations/credentials', verifyAdmin, async (req: Request, res: Response) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
       const manager = new IntegrationManager(req.user.id);
       const credentials = await manager.getUserCredentials();
       
       res.status(200).json(credentials);
     } catch (error) {
-      console.error('Error fetching integration credentials:', error);
-      res.status(500).json({ message: `Failed to fetch integration credentials: ${error.message}` });
+      handleError(res, error, 'Failed to fetch integration credentials');
     }
   });
 
