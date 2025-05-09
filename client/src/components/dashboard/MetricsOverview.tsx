@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/lib/language-context";
 
 interface MetricsData {
   activeShipments: number;
@@ -23,6 +24,7 @@ export default function MetricsOverview() {
   const { data, isLoading } = useQuery<MetricsData>({ 
     queryKey: ['/api/dashboard'],
   });
+  const { t } = useLanguage();
 
   // For demonstration purposes, we'll hard-code the monthly revenue
   // In a real application, this would come from the API
@@ -33,12 +35,12 @@ export default function MetricsOverview() {
       {/* Section title */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold">Performance Metrics</h2>
-          <p className="text-muted-foreground">An overview of your logistics operation</p>
+          <h2 className="text-2xl font-semibold">{t('dashboard.performance_metrics')}</h2>
+          <p className="text-muted-foreground">{t('dashboard.metrics_overview')}</p>
         </div>
         <div className="flex items-center gap-2 bg-primary/5 rounded-full px-3 py-1.5 border border-primary/20">
           <Shield className="h-4 w-4 text-primary" />
-          <span className="text-xs font-medium text-primary">Verified metrics</span>
+          <span className="text-xs font-medium text-primary">{t('security.verified_metrics')}</span>
         </div>
       </div>
       
@@ -47,7 +49,7 @@ export default function MetricsOverview() {
         <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
           <CardHeader className="pb-2 pt-6">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium text-muted-foreground">Active Shipments</CardTitle>
+              <CardTitle className="text-base font-medium text-muted-foreground">{t('dashboard.active_shipments')}</CardTitle>
               <div className="p-2 rounded-lg bg-primary/10">
                 <TruckIcon className="h-5 w-5 text-primary" />
               </div>
@@ -64,10 +66,10 @@ export default function MetricsOverview() {
               </div>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Compared to last week</span>
+              <span className="text-muted-foreground">{t('common.compared_to_last_week')}</span>
               <div className="flex items-center">
                 <Check className="h-3 w-3 mr-1 text-green-500" />
-                <span className="text-green-600 font-medium">On track</span>
+                <span className="text-green-600 font-medium">{t('common.on_track')}</span>
               </div>
             </div>
           </CardContent>
@@ -77,7 +79,7 @@ export default function MetricsOverview() {
         <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
           <CardHeader className="pb-2 pt-6">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium text-muted-foreground">Pending Deliveries</CardTitle>
+              <CardTitle className="text-base font-medium text-muted-foreground">{t('dashboard.pending_deliveries')}</CardTitle>
               <div className="p-2 rounded-lg bg-warning/10">
                 <ClockIcon className="h-5 w-5 text-warning" />
               </div>
@@ -94,10 +96,10 @@ export default function MetricsOverview() {
               </div>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Compared to last week</span>
+              <span className="text-muted-foreground">{t('common.compared_to_last_week')}</span>
               <div className="flex items-center">
                 <Check className="h-3 w-3 mr-1 text-amber-500" />
-                <span className="text-amber-600 font-medium">Monitoring</span>
+                <span className="text-amber-600 font-medium">{t('common.monitoring')}</span>
               </div>
             </div>
           </CardContent>
@@ -107,7 +109,7 @@ export default function MetricsOverview() {
         <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
           <CardHeader className="pb-2 pt-6">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium text-muted-foreground">Warehouse Usage</CardTitle>
+              <CardTitle className="text-base font-medium text-muted-foreground">{t('dashboard.warehouse_usage')}</CardTitle>
               <div className="p-2 rounded-lg bg-secondary/10">
                 <WarehouseIcon className="h-5 w-5 text-secondary" />
               </div>
@@ -132,7 +134,7 @@ export default function MetricsOverview() {
                 }`} 
               />
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Available space</span>
+                <span className="text-muted-foreground">{t('common.available_space')}</span>
                 <span className="font-medium">
                   {isLoading ? "..." : `${100 - (data?.warehouseUsage || 0)}%`}
                 </span>
@@ -145,7 +147,7 @@ export default function MetricsOverview() {
         <Card className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-md">
           <CardHeader className="pb-2 pt-6">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium text-muted-foreground">Monthly Revenue</CardTitle>
+              <CardTitle className="text-base font-medium text-muted-foreground">{t('dashboard.monthly_revenue')}</CardTitle>
               <div className="p-2 rounded-lg bg-accent/10">
                 <BanknoteIcon className="h-5 w-5 text-accent" />
               </div>
@@ -162,10 +164,10 @@ export default function MetricsOverview() {
               </div>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Compared to last month</span>
+              <span className="text-muted-foreground">{t('common.compared_to_last_month')}</span>
               <div className="flex items-center">
                 <Check className="h-3 w-3 mr-1 text-green-500" />
-                <span className="text-green-600 font-medium">On target</span>
+                <span className="text-green-600 font-medium">{t('common.on_target')}</span>
               </div>
             </div>
           </CardContent>
