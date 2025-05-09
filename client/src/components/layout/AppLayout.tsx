@@ -45,10 +45,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { currentLanguage, t } = useLanguage();
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
-  // Always keep sidebar open regardless of device size
+  // Set initial sidebar state based on device size
   useEffect(() => {
-    setSidebarOpen(true);
-  }, []);
+    setSidebarOpen(!isMobile);
+  }, [isMobile]);
   
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !location.startsWith("/auth")) {
