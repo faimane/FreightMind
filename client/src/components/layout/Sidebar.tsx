@@ -131,7 +131,7 @@ export default function Sidebar() {
           <div>
             <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
               <HomeIcon className="h-3 w-3 mr-1.5 text-primary" />
-              MAIN MENU
+              {t('navigation.main_menu')}
             </p>
             
             <div className="space-y-1.5">
@@ -144,7 +144,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/dashboard") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <HomeIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Dashboard</span>
+                  <span className="text-sm">{t('navigation.dashboard')}</span>
                   {isActive("/dashboard") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -159,7 +159,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipments") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <PackageIcon className="h-3.5 w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">Shipments</span>
+                  <span className="text-sm">{t('navigation.shipments')}</span>
                   {isActive("/shipments") && (
                     <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -215,7 +215,7 @@ export default function Sidebar() {
           <div>
             <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
               <Sparkle className="h-3 w-3 mr-1.5 text-amber-500" />
-              SMART TOOLS
+              {t('navigation.smart_tools')}
             </p>
             
             <div className="space-y-1.5">
@@ -269,7 +269,7 @@ export default function Sidebar() {
           <div>
             <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
               <ShieldCheck className="h-3 w-3 mr-1.5 text-green-500" />
-              ENHANCED FEATURES
+              {t('navigation.enhanced_features')}
             </p>
             
             <div className="space-y-1.5">
@@ -315,7 +315,7 @@ export default function Sidebar() {
             <div>
               <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
                 <ShieldCheck className="h-3 w-3 mr-1.5 text-green-500" />
-                ADMIN PANEL
+                {t('navigation.admin_panel')}
               </p>
               
               <div className="space-y-1.5">
@@ -355,7 +355,7 @@ export default function Sidebar() {
           <div>
             <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
               <User className="h-3 w-3 mr-1.5 text-blue-500" />
-              ACCOUNT
+              {t('navigation.account')}
             </p>
             
             <div className="space-y-1.5">
@@ -407,12 +407,12 @@ export default function Sidebar() {
                 </div>
               </div>
               <div>
-                <span className="text-xs font-medium">Security Status</span>
-                <p className="text-[10px] text-muted-foreground">Fully protected</p>
+                <span className="text-xs font-medium">{t('security.status')}</span>
+                <p className="text-[10px] text-muted-foreground">{t('security.fully_protected')}</p>
               </div>
             </div>
             <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400 text-[10px] rounded-full py-0 px-2">
-              Active
+              {t('security.active')}
             </Badge>
           </div>
           
@@ -423,7 +423,7 @@ export default function Sidebar() {
           >
             <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5 opacity-0 hover:opacity-100 transition-opacity"></div>
             <LogOut className="h-4 w-4 text-red-500" />
-            <span>Sign Out Securely</span>
+            <span>{t('auth.sign_out_securely')}</span>
           </Button>
         </div>
       </div>
