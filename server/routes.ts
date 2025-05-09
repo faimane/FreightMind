@@ -2358,6 +2358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/shipments/:id/analysis", isAuthenticated, async (req, res) => {
     try {
       const shipmentId = parseInt(req.params.id);
+      const language = req.query.language as string || 'en';
       const shipment = await storage.getShipmentById(shipmentId);
       
       if (!shipment) {
@@ -2371,8 +2372,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      // Get AI analysis
-      const analysis = await getShipmentAnalysis(shipmentId, shipment);
+      // Get AI analysis with language parameter
+      const analysis = await getShipmentAnalysis(shipmentId, shipment, language);
       
       return res.json(analysis);
     } catch (error) {

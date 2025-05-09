@@ -326,10 +326,7 @@ export default function AiShippingRecommendations() {
       setShowHistoryInfo(true);
     }
     
-    // Get current language from context for AI localization
-    const { currentLanguage } = useLanguage();
-    
-    // Request AI recommendations with language parameter
+    // Request AI recommendations with current language parameter
     recommendationMutation.mutate({
       ...data,
       language: currentLanguage

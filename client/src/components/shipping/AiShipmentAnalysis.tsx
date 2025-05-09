@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLanguage } from '@/lib/language-context';
 import { 
   Card, 
   CardContent, 
@@ -54,6 +55,9 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
   const isMounted = useRef(true);
   const [analysis, setAnalysis] = useState<ShipmentAnalysis | null>(null);
   
+  // Get current language from context
+  const { currentLanguage, t } = useLanguage();
+  
   // Track component mount state
   useEffect(() => {
     isMounted.current = true;
@@ -63,7 +67,15 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
   }, []);
 
   const { data, isLoading, isError } = useQuery<ShipmentAnalysis>({
-    queryKey: [`/api/shipments/${shipmentId}/analysis`],
+    queryKey: [`/api/shipments/${shipmentId}/analysis`, currentLanguage],
+    queryFn: async ({ queryKey }) => {
+      const [url, language] = queryKey as [string, string];
+      const response = await fetch(`${url}?language=${language}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch shipment analysis');
+      }
+      return response.json();
+    },
     enabled: !!shipmentId
   });
   
@@ -81,28 +93,28 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
         return (
           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-            On Track
+            {t('shipment_status.on_track')}
           </Badge>
         );
       case 'at_risk':
         return (
           <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
             <AlertTriangle className="h-3.5 w-3.5 mr-1" />
-            At Risk
+            {t('shipment_status.at_risk')}
           </Badge>
         );
       case 'delayed':
         return (
           <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
             <AlertCircle className="h-3.5 w-3.5 mr-1" />
-            Delayed
+            {t('shipment_status.delayed')}
           </Badge>
         );
       case 'delivered':
         return (
           <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-            Delivered
+            {t('shipment_status.delivered')}
           </Badge>
         );
       default:
@@ -120,25 +132,25 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
       case 'excellent':
         return (
           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-            Excellent
+            {t('rating.excellent')}
           </Badge>
         );
       case 'good':
         return (
           <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-            Good
+            {t('rating.good')}
           </Badge>
         );
       case 'average':
         return (
           <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
-            Average
+            {t('rating.average')}
           </Badge>
         );
       case 'poor':
         return (
           <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
-            Poor
+            {t('rating.poor')}
           </Badge>
         );
       default:
@@ -178,7 +190,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
       <Alert>
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          Unable to load shipment analysis. Please try again later.
+          {t('ai_shipment_analysis.error_message')}
         </AlertDescription>
       </Alert>
     );
@@ -193,10 +205,10 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
         <CardHeader>
           <CardTitle className="flex items-center">
             <BrainCircuit className="h-5 w-5 mr-2 text-primary" />
-            AI Shipment Analysis
+            {t('ai_shipment_analysis.title')}
           </CardTitle>
           <CardDescription>
-            Loading analysis data...
+            {t('ai_shipment_analysis.loading')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -217,22 +229,22 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
       <CardHeader>
         <CardTitle className="flex items-center">
           <BrainCircuit className="h-5 w-5 mr-2 text-primary" />
-          AI Shipment Analysis
+          {t('ai_shipment_analysis.title')}
         </CardTitle>
         <CardDescription>
-          Intelligent insights and recommendations for this shipment
+          {t('ai_shipment_analysis.description')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
           {/* Performance Assessment */}
           <div>
-            <h3 className="text-lg font-medium mb-4">Performance Assessment</h3>
+            <h3 className="text-lg font-medium mb-4">{t('ai_shipment_analysis.performance_assessment')}</h3>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="p-4 border rounded-lg">
                 <div className="flex items-center mb-2">
                   <Clock className="h-4 w-4 mr-2 text-blue-600" />
-                  <h4 className="font-medium">Delivery Status</h4>
+                  <h4 className="font-medium">{t('ai_shipment_analysis.delivery_status')}</h4>
                 </div>
                 <div className="flex items-center">
                   {getStatusBadge(analysisData.performanceAssessment.onTimeDelivery.status)}
@@ -245,7 +257,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
               <div className="p-4 border rounded-lg">
                 <div className="flex items-center mb-2">
                   <DollarSign className="h-4 w-4 mr-2 text-green-600" />
-                  <h4 className="font-medium">Cost Efficiency</h4>
+                  <h4 className="font-medium">{t('ai_shipment_analysis.cost_efficiency')}</h4>
                 </div>
                 <div className="flex items-center">
                   {getRatingBadge(analysisData.performanceAssessment.costEfficiency.rating)}
@@ -258,7 +270,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
               <div className="p-4 border rounded-lg">
                 <div className="flex items-center mb-2">
                   <Route className="h-4 w-4 mr-2 text-purple-600" />
-                  <h4 className="font-medium">Route Efficiency</h4>
+                  <h4 className="font-medium">{t('ai_shipment_analysis.route_efficiency')}</h4>
                 </div>
                 <div className="flex items-center">
                   {getRatingBadge(analysisData.performanceAssessment.routeEfficiency.rating)}
@@ -277,7 +289,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
             <div>
               <h3 className="text-md font-medium flex items-center mb-3">
                 <BarChart className="h-4 w-4 mr-2 text-blue-600" />
-                Improvement Suggestions
+                {t('ai_shipment_analysis.improvement_suggestions')}
               </h3>
               <ul className="space-y-2">
                 {analysisData.improvementSuggestions.map((suggestion, index) => (
@@ -291,7 +303,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
             <div>
               <h3 className="text-md font-medium flex items-center mb-3">
                 <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" />
-                Potential Issues
+                {t('ai_shipment_analysis.potential_issues')}
               </h3>
               <ul className="space-y-2">
                 {analysisData.potentialIssues.map((issue, index) => (
@@ -307,7 +319,7 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
           <div>
             <h3 className="text-md font-medium flex items-center mb-3">
               <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" />
-              Recommended Actions
+              {t('ai_shipment_analysis.recommended_actions')}
             </h3>
             <div className="bg-muted/30 p-4 rounded-lg">
               <ul className="space-y-2">
