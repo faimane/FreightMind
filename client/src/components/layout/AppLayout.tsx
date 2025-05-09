@@ -86,10 +86,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
           
           <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl p-6 border border-gray-100 dark:border-gray-800 shadow-lg mb-6">
             <h3 className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-3">
-              Loading LogiTrack
+              {t('common.loading_app')}
             </h3>
             <p className="text-muted-foreground mb-4">
-              Preparing your secure logistics dashboard...
+              {t('common.preparing_dashboard')}
             </p>
             
             <div className="w-full bg-gray-100 dark:bg-gray-800 h-1.5 rounded-full overflow-hidden mb-4">
@@ -98,22 +98,22 @@ export default function AppLayout({ children }: AppLayoutProps) {
             
             <div className="flex items-center justify-center">
               <Timer className="h-4 w-4 text-muted-foreground mr-1.5" />
-              <span className="text-xs text-muted-foreground">Initializing security protocols</span>
+              <span className="text-xs text-muted-foreground">{t('common.initializing_security')}</span>
             </div>
           </div>
           
           <div className="flex justify-center flex-wrap gap-2 mt-4">
             <Badge variant="outline" className="rounded-full bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30 shadow-sm">
               <Lock className="h-3 w-3 mr-1" />
-              <span className="text-xs">End-to-End Encryption</span>
+              <span className="text-xs">{t('common.security.encryption')}</span>
             </Badge>
             <Badge variant="outline" className="rounded-full bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30 shadow-sm">
               <Globe className="h-3 w-3 mr-1" />
-              <span className="text-xs">Global Infrastructure</span>
+              <span className="text-xs">{t('common.security.global_infrastructure')}</span>
             </Badge>
             <Badge variant="outline" className="rounded-full bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30 shadow-sm">
               <BadgeCheck className="h-3 w-3 mr-1" />
-              <span className="text-xs">SOC 2 Compliant</span>
+              <span className="text-xs">{t('common.security.compliance')}</span>
             </Badge>
           </div>
         </div>
