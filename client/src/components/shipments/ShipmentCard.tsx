@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { Check, Truck, Clock, AlertTriangle, XCircle } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 interface ShipmentCardProps {
   shipment: {
@@ -20,13 +21,15 @@ interface ShipmentCardProps {
 }
 
 export default function ShipmentCard({ shipment }: ShipmentCardProps) {
+  const { t } = useLanguage();
+  
   // Format date for display
   const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return "N/A";
+    if (!dateString) return t('common.not_available');
     try {
       return format(new Date(dateString), "MMM dd, yyyy");
     } catch (e) {
-      return "Invalid Date";
+      return t('common.invalid_date');
     }
   };
   
@@ -68,15 +71,15 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
   const getStatusLabel = () => {
     switch (shipment.status) {
       case "in_transit":
-        return "In Transit";
+        return t('shipment.shipment_status.in_transit');
       case "pending":
-        return "Pending";
+        return t('shipment.shipment_status.pending');
       case "delivered":
-        return "Delivered";
+        return t('shipment.shipment_status.delivered');
       case "delayed":
-        return "Delayed";
+        return t('shipment.shipment_status.delayed');
       case "cancelled":
-        return "Cancelled";
+        return t('shipment.shipment_status.cancelled');
       default:
         return shipment.status.charAt(0).toUpperCase() + shipment.status.slice(1).replace(/_/g, ' ');
     }
@@ -85,15 +88,15 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
   const getShipmentTypeLabel = () => {
     switch (shipment.shipmentType) {
       case "standard":
-        return "Standard";
+        return t('shipment.shipment_type.standard');
       case "express":
-        return "Express";
+        return t('shipment.shipment_type.express');
       case "priority":
-        return "Priority";
+        return t('shipment.shipment_type.priority');
       case "maritime":
-        return "Maritime";
+        return t('shipment.shipment_type.maritime');
       case "airfreight":
-        return "Air Freight";
+        return t('shipment.shipment_type.airfreight');
       default:
         return shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1);
     }
@@ -109,7 +112,7 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
             </h3>
             <div className="mt-1 space-y-1">
               <p className="text-xs text-gray-500">
-                Created: {formatDate(shipment.createdAt)}
+                {t('common.created')}: {formatDate(shipment.createdAt)}
               </p>
               <div className="flex items-center space-x-2">
                 <Badge variant="outline" className="text-xs">
@@ -127,11 +130,11 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         <div className="mt-3 border-t border-gray-100 pt-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <p className="text-xs text-gray-500">Origin</p>
+              <p className="text-xs text-gray-500">{t('shipment.origin')}</p>
               <p className="font-medium">{shipment.origin}</p>
             </div>
             <div>
-              <p className="text-xs text-gray-500">Destination</p>
+              <p className="text-xs text-gray-500">{t('shipment.destination')}</p>
               <p className="font-medium">{shipment.destination}</p>
             </div>
           </div>
@@ -140,15 +143,15 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         <div className="mt-3 border-t border-gray-100 pt-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <p className="text-xs text-gray-500">Est. Delivery</p>
+              <p className="text-xs text-gray-500">{t('shipment.estimated_delivery')}</p>
               <p className="font-medium">{formatDate(shipment.estimatedDelivery)}</p>
             </div>
             <div>
-              <p className="text-xs text-gray-500">Actual Delivery</p>
+              <p className="text-xs text-gray-500">{t('shipment.actual_delivery')}</p>
               <p className="font-medium">
                 {shipment.status === "delivered" 
                   ? formatDate(shipment.actualDelivery) 
-                  : "Pending"}
+                  : t('shipment.shipment_status.pending')}
               </p>
             </div>
           </div>
@@ -156,7 +159,7 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         
         <div className="mt-4 flex justify-end">
           <Link href={`/shipments/${shipment.id}`}>
-            <Button size="sm" variant="outline">View Details</Button>
+            <Button size="sm" variant="outline">{t('common.view_details')}</Button>
           </Link>
         </div>
       </CardContent>
