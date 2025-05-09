@@ -215,7 +215,7 @@ export default function FreightMatchingPage() {
           onClick={() => setLocation('/shipments')}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Shipments
+          {t('freight.back_to_shipments')}
         </Button>
       </div>
       
@@ -323,7 +323,7 @@ export default function FreightMatchingPage() {
         {/* Shipment Map */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-md">Route Map</CardTitle>
+            <CardTitle className="text-md">{t('freight.route_map')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[200px] rounded-md overflow-hidden">
