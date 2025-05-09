@@ -11,6 +11,7 @@ import {
 import { Link } from "wouter";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/lib/language-context";
 
 interface Warehouse {
   id: number;
@@ -24,6 +25,7 @@ export default function WarehouseCapacity() {
   const { data, isLoading } = useQuery<{ warehousesData: Warehouse[] }>({
     queryKey: ['/api/dashboard']
   });
+  const { t } = useLanguage();
 
   const warehouses = data?.warehousesData || [];
 
@@ -34,21 +36,21 @@ export default function WarehouseCapacity() {
   const getWarehouseStatus = (percentage: number) => {
     if (percentage >= 90) {
       return {
-        status: "Critical",
+        status: t('warehouse.status.critical'),
         color: "text-red-600 dark:text-red-400",
         bgColor: "bg-red-100 dark:bg-red-900/20",
         icon: <AlertTriangle className="h-3 w-3 mr-1 text-red-600 dark:text-red-400" />
       };
     } else if (percentage >= 75) {
       return {
-        status: "Warning",
+        status: t('warehouse.status.warning'),
         color: "text-amber-600 dark:text-amber-400",
         bgColor: "bg-amber-100 dark:bg-amber-900/20",
         icon: <AlertTriangle className="h-3 w-3 mr-1 text-amber-600 dark:text-amber-400" />
       };
     } else {
       return {
-        status: "Good",
+        status: t('warehouse.status.good'),
         color: "text-green-600 dark:text-green-400",
         bgColor: "bg-green-100 dark:bg-green-900/20",
         icon: <CheckCircle2 className="h-3 w-3 mr-1 text-green-600 dark:text-green-400" />
@@ -61,12 +63,12 @@ export default function WarehouseCapacity() {
       <CardHeader className="pb-2 pt-6">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-xl font-bold">Warehouse Capacity</CardTitle>
-            <CardDescription>Storage utilization across all locations</CardDescription>
+            <CardTitle className="text-xl font-bold">{t('dashboard.warehouse_capacity')}</CardTitle>
+            <CardDescription>{t('dashboard.storage_utilization_description')}</CardDescription>
           </div>
           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20">
             <Shield className="h-3 w-3 mr-1 text-primary" />
-            <span className="text-xs font-medium">Monitored</span>
+            <span className="text-xs font-medium">{t('common.monitored')}</span>
           </Badge>
         </div>
       </CardHeader>
@@ -95,10 +97,10 @@ export default function WarehouseCapacity() {
                 <WarehouseIcon className="w-8 h-8 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-semibold text-lg">No warehouses available</h3>
-                <p className="text-muted-foreground text-sm mt-1">Add warehouses to view capacity metrics</p>
+                <h3 className="font-semibold text-lg">{t('warehouse.no_warehouses')}</h3>
+                <p className="text-muted-foreground text-sm mt-1">{t('warehouse.add_warehouses_prompt')}</p>
               </div>
-              <Button variant="default" className="mt-2 rounded-lg">Add Warehouse</Button>
+              <Button variant="default" className="mt-2 rounded-lg">{t('warehouse.add_warehouse')}</Button>
             </div>
           ) : (
             warehouses.map((warehouse) => {
