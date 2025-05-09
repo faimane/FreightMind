@@ -67,6 +67,7 @@ const recommendationFormSchema = z.object({
   weight: z.coerce.number().min(0.1, { message: 'Weight must be greater than 0' }),
   dimensions: z.string().optional(),
   shipmentType: z.string().min(1, { message: 'Please select a shipment type' }),
+  language: z.string().optional(),
 });
 
 type RecommendationFormValues = z.infer<typeof recommendationFormSchema>;
@@ -120,7 +121,7 @@ interface ShipmentHistory {
 
 export default function AiShippingRecommendations() {
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const [recommendation, setRecommendation] = useState<ShippingRecommendation | null>(null);
   const [weatherInfo, setWeatherInfo] = useState<WeatherInfo | null>(null);
   const [shipmentHistory, setShipmentHistory] = useState<ShipmentHistory[]>([]);
@@ -325,8 +326,14 @@ export default function AiShippingRecommendations() {
       setShowHistoryInfo(true);
     }
     
-    // Request AI recommendations
-    recommendationMutation.mutate(data);
+    // Get current language from context for AI localization
+    const { currentLanguage } = useLanguage();
+    
+    // Request AI recommendations with language parameter
+    recommendationMutation.mutate({
+      ...data,
+      language: currentLanguage
+    });
   };
 
   const getConfidenceColor = (score: number) => {
