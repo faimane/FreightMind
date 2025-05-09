@@ -418,12 +418,16 @@ export default function Sidebar() {
           
           <Button 
             variant="outline" 
-            className="w-full justify-start gap-2 text-sm bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden" 
+            className="w-full justify-start gap-2 text-sm bg-white dark:bg-gray-900 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden group" 
             onClick={handleLogout}
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-red-600/5 opacity-0 hover:opacity-100 transition-opacity">lougout</div>
-            <LogOut className="h-4 w-4 text-red-500" />
-            <span>{t('auth.sign_out_securely')}</span>
+            <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 to-red-600/10 opacity-0 group-hover:opacity-100 transition-all duration-300">
+              <div className="absolute inset-0 flex items-center justify-center text-red-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-sm">
+                lougout
+              </div>
+            </div>
+            <LogOut className="h-4 w-4 text-red-500 group-hover:scale-110 transition-transform duration-300" />
+            <span className="group-hover:translate-x-1 transition-transform duration-300">{t('auth.sign_out_securely')}</span>
           </Button>
         </div>
       </div>
