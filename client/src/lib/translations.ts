@@ -683,6 +683,14 @@ const translations: Translations = {
       logistics_operations: 'Here\'s what\'s happening with your logistics operations today',
       or: 'or',
       all_rights_reserved: 'All rights reserved',
+      maps_error: {
+        title: 'Google Maps API Error',
+        description: 'There was an issue loading the Google Maps API. Some location features may not work properly.'
+      },
+      footer: {
+        copyright: 'LogiTrack. All rights reserved.',
+        tagline: 'Trusted by logistics professionals worldwide.'
+      },
       loading: 'Loading...',
       loading_shipments: 'Loading shipments...',
       error: 'Error',
@@ -1096,6 +1104,14 @@ const translations: Translations = {
       language: 'Dil',
       welcome: 'Hoşgeldiniz',
       all_rights_reserved: 'Tüm hakları saklıdır',
+      maps_error: {
+        title: 'Google Haritalar API Hatası',
+        description: 'Google Haritalar API\'sini yüklerken bir sorun oluştu. Bazı konum özellikleri düzgün çalışmayabilir.'
+      },
+      footer: {
+        copyright: 'LogiTrack. Tüm hakları saklıdır.',
+        tagline: 'Dünya çapında lojistik profesyonelleri tarafından güvenilir.'
+      },
       loading: 'Yükleniyor...',
       error: 'Hata',
       success: 'Başarılı',
@@ -1211,6 +1227,14 @@ const translations: Translations = {
       language: '语言',
       welcome: '欢迎',
       all_rights_reserved: '版权所有',
+      maps_error: {
+        title: 'Google地图API错误',
+        description: '加载Google地图API时出现问题。某些位置功能可能无法正常工作。'
+      },
+      footer: {
+        copyright: 'LogiTrack。版权所有。',
+        tagline: '全球物流专业人士信赖的选择。'
+      },
       loading: '加载中...',
       error: '错误',
       success: '成功',
@@ -1325,6 +1349,14 @@ const translations: Translations = {
       language: 'اللغة',
       welcome: 'مرحبًا',
       all_rights_reserved: 'جميع الحقوق محفوظة',
+      maps_error: {
+        title: 'خطأ في واجهة برمجة تطبيقات خرائط Google',
+        description: 'حدثت مشكلة أثناء تحميل واجهة برمجة تطبيقات خرائط Google. قد لا تعمل بعض ميزات الموقع بشكل صحيح.'
+      },
+      footer: {
+        copyright: 'لوجي تراك. جميع الحقوق محفوظة.',
+        tagline: 'موثوق به من قبل محترفي الخدمات اللوجستية في جميع أنحاء العالم.'
+      },
       loading: 'جاري التحميل...',
       error: 'خطأ',
       success: 'نجاح',
