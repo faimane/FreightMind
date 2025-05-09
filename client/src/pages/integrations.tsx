@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import AppLayout from "@/components/layout/AppLayout";
 import { useLanguage } from "@/lib/language-context";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -156,7 +155,6 @@ export default function IntegrationsPage() {
   };
 
   return (
-    <AppLayout>
       <div className="container py-6 mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
           <div>
@@ -618,6 +616,5 @@ export default function IntegrationsPage() {
           </div>
         </Tabs>
       </div>
-    </AppLayout>
   );
 }
