@@ -542,18 +542,6 @@ export default function AuthPage() {
                     <FcGoogle className="h-4 w-4" /> 
                     <span className="font-medium">{t('auth.sign_in_with_google')}</span>
                   </Button>
-                  
-                  <div className="p-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200/50 dark:border-gray-700/50 rounded-xl text-xs shadow-sm">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <div className="p-1 bg-green-100 dark:bg-green-900/30 rounded-md">
-                        <ShieldCheck className="h-3 w-3 text-green-600 dark:text-green-400" />
-                      </div>
-                      <p className="font-medium">{t('auth.firebase_domain')}: <span className="text-green-600 dark:text-green-400">{window.location.hostname}</span></p>
-                    </div>
-                    <p className="text-muted-foreground text-[10px] leading-relaxed">
-                      {t('auth.firebase_domain_info')}
-                    </p>
-                  </div>
                 </div>
               </CardContent>
               
