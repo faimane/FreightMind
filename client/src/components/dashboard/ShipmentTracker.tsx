@@ -275,7 +275,7 @@ export default function ShipmentTracker() {
                         <TableCell className="text-right">
                           <Link href={`/shipments/${shipment.id}`}>
                             <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/5">
-                              View Details
+                              {t('common.view_details')}
                             </Button>
                           </Link>
                         </TableCell>
@@ -290,7 +290,12 @@ export default function ShipmentTracker() {
           {shipments.length > 0 && (
             <div className="mt-6 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
               <div className="text-sm text-muted-foreground order-2 md:order-1">
-                Showing {pagination.total > 0 ? ((pagination.page - 1) * pagination.limit) + 1 : 0} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} shipments
+                {t('common.showing_items', {
+                  start: pagination.total > 0 ? ((pagination.page - 1) * pagination.limit) + 1 : 0,
+                  end: Math.min(pagination.page * pagination.limit, pagination.total),
+                  total: pagination.total,
+                  items: t('shipment.shipments').toLowerCase()
+                })}
               </div>
               <div className="flex justify-end space-x-2 order-1 md:order-2">
                 <Button
@@ -301,7 +306,7 @@ export default function ShipmentTracker() {
                   className="rounded-lg border-gray-200 dark:border-gray-700"
                 >
                   <ChevronLeftIcon className="h-4 w-4 mr-1" />
-                  Previous
+                  {t('common.previous')}
                 </Button>
                 <Button
                   variant="outline"
@@ -310,7 +315,7 @@ export default function ShipmentTracker() {
                   disabled={page >= pagination.totalPages || isLoading}
                   className="rounded-lg border-gray-200 dark:border-gray-700"
                 >
-                  Next
+                  {t('common.next')}
                   <ChevronRightIcon className="h-4 w-4 ml-1" />
                 </Button>
               </div>
