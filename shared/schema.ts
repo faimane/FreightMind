@@ -672,6 +672,73 @@ export const externalCustomersRelations = relations(externalCustomers, ({ one })
   }),
 }));
 
+// Social sharing tables
+export const socialShareTemplates = pgTable("social_share_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  platform: text("platform").notNull(), // twitter, facebook, linkedin, etc.
+  templateText: text("template_text").notNull(),
+  milestoneType: text("milestone_type").notNull(), // shipment_created, shipment_in_transit, shipment_delivered, etc.
+  isDefault: boolean("is_default").notNull().default(false),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const socialShareHistory = pgTable("social_share_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  shipmentId: integer("shipment_id").notNull().references(() => shipments.id),
+  templateId: integer("template_id").references(() => socialShareTemplates.id),
+  platform: text("platform").notNull(),
+  milestoneType: text("milestone_type").notNull(),
+  shareMessage: text("share_message").notNull(),
+  shareUrl: text("share_url"),
+  shareStatus: text("share_status").notNull().default("success"),
+  errorMessage: text("error_message"),
+  sharedAt: timestamp("shared_at").defaultNow().notNull(),
+});
+
+// Create schemas for validation
+export const socialShareTemplateInsertSchema = createInsertSchema(socialShareTemplates, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  templateText: (schema) => schema.min(10, "Template text must be at least 10 characters"),
+});
+
+export const socialShareHistoryInsertSchema = createInsertSchema(socialShareHistory, {
+  shareMessage: (schema) => schema.min(5, "Share message must be at least 5 characters"),
+});
+
+// Define types
+export type SocialShareTemplate = typeof socialShareTemplates.$inferSelect;
+export type InsertSocialShareTemplate = z.infer<typeof socialShareTemplateInsertSchema>;
+
+export type SocialShareHistory = typeof socialShareHistory.$inferSelect;
+export type InsertSocialShareHistory = z.infer<typeof socialShareHistoryInsertSchema>;
+
+// Define relations
+export const socialShareTemplatesRelations = relations(socialShareTemplates, ({ one }) => ({
+  creator: one(users, {
+    fields: [socialShareTemplates.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const socialShareHistoryRelations = relations(socialShareHistory, ({ one }) => ({
+  user: one(users, {
+    fields: [socialShareHistory.userId],
+    references: [users.id],
+  }),
+  shipment: one(shipments, {
+    fields: [socialShareHistory.shipmentId],
+    references: [shipments.id],
+  }),
+  template: one(socialShareTemplates, {
+    fields: [socialShareHistory.templateId],
+    references: [socialShareTemplates.id],
+  }),
+}));
+
 export const syncLogsRelations = relations(syncLogs, ({ one }) => ({
   credential: one(integrationCredentials, {
     fields: [syncLogs.credentialId],
