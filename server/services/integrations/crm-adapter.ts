@@ -2,6 +2,13 @@ import axios from 'axios';
 import { IntegrationCredential, IntegrationSystem } from '@shared/schema';
 import { createSyncLog } from './index';
 
+// Interface for system configuration
+interface SystemConfig {
+  customersEndpoint?: string;
+  shipmentsEndpoint?: string;
+  [key: string]: any; // Allow for other configuration properties
+}
+
 // Define a generic CRM adapter interface
 interface CRMAdapter {
   fetchCustomers(): Promise<any[]>;
@@ -77,8 +84,9 @@ class GenericCRMAdapter extends BaseCRMAdapter {
   async fetchCustomers(): Promise<any[]> {
     try {
       // Make a GET request to the customers endpoint
-      // Determine the endpoint based on system configuration or a default
-      const endpoint = this.system.config?.customersEndpoint || '/customers';
+      // Use a safe fallback approach to access system configuration
+      const systemConfig: SystemConfig = (this.system as any).config || {};
+      const endpoint = systemConfig.customersEndpoint || '/customers';
       const response = await this.apiClient.get(endpoint);
       
       // Log successful sync
