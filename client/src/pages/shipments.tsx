@@ -36,6 +36,7 @@ import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
 import MultiShipmentMapGoogle from "@/components/ui/multi-shipment-map-google";
+import { useLanguage } from "@/lib/language-context";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
@@ -43,6 +44,7 @@ export default function Shipments() {
   const [page, setPage] = useState(1);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { t } = useLanguage();
   
   // Define the expected response type
   interface ShipmentsResponse {
@@ -80,8 +82,8 @@ export default function Shipments() {
   
   if (isError) {
     toast({
-      title: "Error loading shipments",
-      description: "Failed to load shipments. Please try again later.",
+      title: t('shipment.error_loading'),
+      description: t('shipment.load_failed'),
       variant: "destructive",
     });
   }
@@ -94,8 +96,8 @@ export default function Shipments() {
   const handleCreateSuccess = () => {
     setCreateDialogOpen(false);
     toast({
-      title: "Shipment Created",
-      description: "Your shipment has been created successfully.",
+      title: t('shipment.created_title'),
+      description: t('shipment.created_description'),
     });
   };
   
@@ -103,9 +105,9 @@ export default function Shipments() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Shipments</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('navigation.shipments')}</h1>
           <p className="text-muted-foreground">
-            Manage and track all your shipments
+            {t('shipment.manage_track_description')}
           </p>
         </div>
         
@@ -113,14 +115,14 @@ export default function Shipments() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              New Shipment
+              {t('shipment.new_shipment')}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
-              <DialogTitle>Create New Shipment</DialogTitle>
+              <DialogTitle>{t('shipment.create_new')}</DialogTitle>
               <DialogDescription>
-                Fill out the form below to create a new shipment. Click save when you're done.
+                {t('shipment.form_description')}
               </DialogDescription>
             </DialogHeader>
             <ShipmentForm onSuccess={handleCreateSuccess} />
@@ -138,15 +140,15 @@ export default function Shipments() {
               destination: s.destination,
               status: s.status
             }))}
-            title="Live Shipment Tracking"
-            description="Interactive map showing all shipment routes with real-time updates"
+            title={t('shipment.map.live_tracking')}
+            description={t('shipment.map.interactive_description')}
           />
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle>Shipment Map</CardTitle>
+              <CardTitle>{t('shipment.map.title')}</CardTitle>
               <CardDescription>
-                Interactive map showing all shipment routes
+                {t('shipment.map.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center items-center h-[300px]">
@@ -155,7 +157,7 @@ export default function Shipments() {
               ) : (
                 <div className="text-center">
                   <MapIcon className="h-12 w-12 text-muted-foreground mb-2 mx-auto" />
-                  <p className="text-muted-foreground">No shipments to display</p>
+                  <p className="text-muted-foreground">{t('shipment.map.no_shipments')}</p>
                 </div>
               )}
             </CardContent>
@@ -165,9 +167,9 @@ export default function Shipments() {
       
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>Shipment Management</CardTitle>
+          <CardTitle>{t('shipment.management.title')}</CardTitle>
           <CardDescription>
-            View and manage all your shipments in one place
+            {t('shipment.management.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -175,7 +177,7 @@ export default function Shipments() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
               <Input 
-                placeholder="Search by tracking number, origin, or destination" 
+                placeholder={t('shipment.search.placeholder')} 
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -188,15 +190,15 @@ export default function Shipments() {
                 onValueChange={setStatus}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Filter by status" />
+                  <SelectValue placeholder={t('shipment.filter.status_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="in_transit">In Transit</SelectItem>
-                  <SelectItem value="delivered">Delivered</SelectItem>
-                  <SelectItem value="delayed">Delayed</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="all">{t('shipment.status.all')}</SelectItem>
+                  <SelectItem value="pending">{t('shipment.status.pending')}</SelectItem>
+                  <SelectItem value="in_transit">{t('shipment.status.in_transit')}</SelectItem>
+                  <SelectItem value="delivered">{t('shipment.status.delivered')}</SelectItem>
+                  <SelectItem value="delayed">{t('shipment.status.delayed')}</SelectItem>
+                  <SelectItem value="cancelled">{t('shipment.status.cancelled')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -204,8 +206,8 @@ export default function Shipments() {
           
           <Tabs defaultValue="grid" className="mb-6">
             <TabsList>
-              <TabsTrigger value="grid">Grid View</TabsTrigger>
-              <TabsTrigger value="list">List View</TabsTrigger>
+              <TabsTrigger value="grid">{t('shipment.view.grid')}</TabsTrigger>
+              <TabsTrigger value="list">{t('shipment.view.list')}</TabsTrigger>
             </TabsList>
             
             <TabsContent value="grid" className="mt-4">
