@@ -22,6 +22,7 @@ import { Link } from "wouter";
 import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/lib/language-context";
 
 interface Shipment {
   id: number;
@@ -35,6 +36,7 @@ interface Shipment {
 export default function ShipmentTracker() {
   const [page, setPage] = useState(1);
   const { toast } = useToast();
+  const { t } = useLanguage();
   
   // Get shipments without filtering by user ID first, fix later if authenticated
   const { data, isLoading, isError } = useQuery<{ 
@@ -64,12 +66,12 @@ export default function ShipmentTracker() {
   useEffect(() => {
     if (isError) {
       toast({
-        title: "Error",
-        description: "Failed to load shipment data",
+        title: t('common.error'),
+        description: t('dashboard.loading_shipments'),
         variant: "destructive",
       });
     }
-  }, [isError, toast]);
+  }, [isError, toast, t]);
 
   // Get status details
   const getStatusDetails = (status: string): { 
@@ -84,35 +86,35 @@ export default function ShipmentTracker() {
           bg: 'bg-blue-100 dark:bg-blue-900/20',
           text: 'text-blue-700 dark:text-blue-400',
           icon: <TruckIcon className="h-3 w-3 mr-1" />,
-          label: "In Transit"
+          label: t('shipment.status.in_transit')
         };
       case 'delivered':
         return {
           bg: 'bg-green-100 dark:bg-green-900/20',
           text: 'text-green-700 dark:text-green-400',
           icon: <CheckCircle className="h-3 w-3 mr-1" />,
-          label: "Delivered"
+          label: t('shipment.status.delivered')
         };
       case 'pending':
         return {
           bg: 'bg-amber-100 dark:bg-amber-900/20',
           text: 'text-amber-700 dark:text-amber-400',
           icon: <ClockIcon className="h-3 w-3 mr-1" />,
-          label: "Pending"
+          label: t('shipment.status.pending')
         };
       case 'delayed':
         return {
           bg: 'bg-red-100 dark:bg-red-900/20',
           text: 'text-red-700 dark:text-red-400',
           icon: <AlertCircle className="h-3 w-3 mr-1" />,
-          label: "Delayed"
+          label: t('shipment.status.delayed')
         };
       case 'cancelled':
         return {
           bg: 'bg-gray-100 dark:bg-gray-800',
           text: 'text-gray-700 dark:text-gray-400',
           icon: <XCircle className="h-3 w-3 mr-1" />,
-          label: "Cancelled"
+          label: t('shipment.status.cancelled')
         };
       default:
         return {
@@ -125,11 +127,11 @@ export default function ShipmentTracker() {
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return "N/A";
+    if (!dateString) return t('common.not_available');
     try {
       return format(new Date(dateString), "MMM dd, yyyy");
     } catch (e) {
-      return "Invalid Date";
+      return t('common.invalid_date');
     }
   };
 
@@ -137,12 +139,12 @@ export default function ShipmentTracker() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold">Shipment Tracking</h2>
-          <p className="text-muted-foreground">Monitor all your active shipments in real time</p>
+          <h2 className="text-2xl font-semibold">{t('dashboard.shipment_tracking')}</h2>
+          <p className="text-muted-foreground">{t('dashboard.monitor_shipments_description')}</p>
         </div>
         <Link href="/shipments">
           <Button variant="outline" className="rounded-full gap-1 border-primary/20 text-primary hover:bg-primary/5 hover:text-primary">
-            <span>View All Shipments</span>
+            <span>{t('dashboard.view_all_shipments')}</span>
             <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
@@ -153,12 +155,12 @@ export default function ShipmentTracker() {
         <CardHeader className="pb-3 pt-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-xl font-bold">Live Tracking Map</CardTitle>
-              <CardDescription>Real-time location of all your active shipments</CardDescription>
+              <CardTitle className="text-xl font-bold">{t('dashboard.live_tracking_map')}</CardTitle>
+              <CardDescription>{t('dashboard.realtime_location_description')}</CardDescription>
             </div>
             <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 self-start">
               <Shield className="h-3 w-3 mr-1 text-primary" />
-              <span className="text-xs font-medium">Secure Tracking</span>
+              <span className="text-xs font-medium">{t('security.secure_tracking')}</span>
             </Badge>
           </div>
         </CardHeader>
@@ -170,8 +172,8 @@ export default function ShipmentTracker() {
                   <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
                   <AlertDescription className="text-sm">
                     {userData?.role === 'admin' 
-                      ? "As an admin, you can view all shipments. For a filtered view, visit the Shipments page."
-                      : "Showing only shipments created by your account."}
+                      ? t('dashboard.admin_shipment_view_note')
+                      : t('dashboard.user_shipment_view_note')}
                   </AlertDescription>
                 </div>
               </Alert>
@@ -190,8 +192,8 @@ export default function ShipmentTracker() {
         <CardHeader className="pb-2 pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-xl font-bold">Active Shipments</CardTitle>
-              <CardDescription>Your most recent package deliveries and their status</CardDescription>
+              <CardTitle className="text-xl font-bold">{t('dashboard.active_shipments')}</CardTitle>
+              <CardDescription>{t('dashboard.recent_deliveries_description')}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -200,11 +202,11 @@ export default function ShipmentTracker() {
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
-                  <TableHead className="font-medium">Tracking #</TableHead>
-                  <TableHead className="font-medium hidden md:table-cell">Route</TableHead>
-                  <TableHead className="font-medium">Status</TableHead>
-                  <TableHead className="font-medium hidden md:table-cell">ETA</TableHead>
-                  <TableHead className="font-medium text-right">Actions</TableHead>
+                  <TableHead className="font-medium">{t('shipment.tracking_number')}</TableHead>
+                  <TableHead className="font-medium hidden md:table-cell">{t('shipment.route')}</TableHead>
+                  <TableHead className="font-medium">{t('common.status')}</TableHead>
+                  <TableHead className="font-medium hidden md:table-cell">{t('shipment.eta')}</TableHead>
+                  <TableHead className="font-medium text-right">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -216,7 +218,7 @@ export default function ShipmentTracker() {
                           <div className="absolute top-0 left-0 w-full h-full rounded-full border-2 border-t-primary border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
                           <Package className="w-6 h-6 text-primary absolute inset-0 m-auto" />
                         </div>
-                        <p className="text-sm text-muted-foreground">Loading your shipments...</p>
+                        <p className="text-sm text-muted-foreground">{t('common.loading_shipments')}</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -228,10 +230,10 @@ export default function ShipmentTracker() {
                           <Package className="w-8 h-8 text-muted-foreground" />
                         </div>
                         <div className="text-center space-y-1">
-                          <p className="font-medium">No shipments found</p>
-                          <p className="text-sm text-muted-foreground">Create a new shipment to get started with tracking</p>
+                          <p className="font-medium">{t('shipment.no_shipments_found')}</p>
+                          <p className="text-sm text-muted-foreground">{t('shipment.create_shipment_prompt')}</p>
                         </div>
-                        <Button variant="default" className="rounded-lg mt-2">Create Shipment</Button>
+                        <Button variant="default" className="rounded-lg mt-2">{t('shipment.create_shipment')}</Button>
                       </div>
                     </TableCell>
                   </TableRow>
