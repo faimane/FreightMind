@@ -1,0 +1,304 @@
+import { Express, Request, Response } from 'express';
+import { IntegrationManager } from '../services/integrations/integration-manager';
+import { integrationCredentialsInsertSchema } from '@shared/schema';
+import { z } from 'zod';
+
+export function setupIntegrationRoutes(app: Express) {
+  // Middleware to verify admin role
+  const verifyAdmin = (req: Request, res: Response, next: Function) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: 'Not authenticated' });
+    }
+    
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin role required.' });
+    }
+    
+    next();
+  };
+
+  // Get all integration systems
+  app.get('/api/integrations/systems', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const manager = new IntegrationManager(req.user.id);
+      const systems = await manager.getAvailableSystems();
+      
+      res.status(200).json(systems);
+    } catch (error) {
+      console.error('Error fetching integration systems:', error);
+      res.status(500).json({ message: `Failed to fetch integration systems: ${error.message}` });
+    }
+  });
+
+  // Get user's integration credentials
+  app.get('/api/integrations/credentials', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const manager = new IntegrationManager(req.user.id);
+      const credentials = await manager.getUserCredentials();
+      
+      res.status(200).json(credentials);
+    } catch (error) {
+      console.error('Error fetching integration credentials:', error);
+      res.status(500).json({ message: `Failed to fetch integration credentials: ${error.message}` });
+    }
+  });
+
+  // Get a specific integration credential
+  app.get('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const credential = await manager.getCredential(credentialId);
+      
+      if (!credential) {
+        return res.status(404).json({ message: 'Integration credential not found' });
+      }
+      
+      res.status(200).json(credential);
+    } catch (error) {
+      console.error('Error fetching integration credential:', error);
+      res.status(500).json({ message: `Failed to fetch integration credential: ${error.message}` });
+    }
+  });
+
+  // Create a new integration credential
+  app.post('/api/integrations/credentials', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      // Validate request body
+      const validatedData = integrationCredentialsInsertSchema.parse(req.body);
+      
+      const manager = new IntegrationManager(req.user.id);
+      const credential = await manager.createCredential(validatedData);
+      
+      res.status(201).json(credential);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      
+      console.error('Error creating integration credential:', error);
+      res.status(500).json({ message: `Failed to create integration credential: ${error.message}` });
+    }
+  });
+
+  // Update an integration credential
+  app.put('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      // Validate request body (partial update allowed)
+      const updateSchema = integrationCredentialsInsertSchema.partial();
+      const validatedData = updateSchema.parse(req.body);
+      
+      const manager = new IntegrationManager(req.user.id);
+      const credential = await manager.updateCredential(credentialId, validatedData);
+      
+      res.status(200).json(credential);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      
+      console.error('Error updating integration credential:', error);
+      res.status(500).json({ message: `Failed to update integration credential: ${error.message}` });
+    }
+  });
+
+  // Delete an integration credential
+  app.delete('/api/integrations/credentials/:id', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      await manager.deleteCredential(credentialId);
+      
+      res.status(204).end();
+    } catch (error) {
+      console.error('Error deleting integration credential:', error);
+      res.status(500).json({ message: `Failed to delete integration credential: ${error.message}` });
+    }
+  });
+
+  // Get sync logs for a credential
+  app.get('/api/integrations/credentials/:id/logs', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      
+      const manager = new IntegrationManager(req.user.id);
+      const logs = await manager.getSyncLogs(credentialId, limit);
+      
+      res.status(200).json(logs);
+    } catch (error) {
+      console.error('Error fetching sync logs:', error);
+      res.status(500).json({ message: `Failed to fetch sync logs: ${error.message}` });
+    }
+  });
+
+  // Sync shipments from external LMS
+  app.post('/api/integrations/credentials/:id/sync-shipments', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const result = await manager.syncLMSShipments(credentialId);
+      
+      res.status(200).json({
+        message: `Successfully synced ${result.length} shipments`,
+        shipments: result
+      });
+    } catch (error) {
+      console.error('Error syncing shipments:', error);
+      res.status(500).json({ message: `Failed to sync shipments: ${error.message}` });
+    }
+  });
+
+  // Sync a specific shipment from external LMS
+  app.post('/api/integrations/credentials/:id/sync-shipment/:shipmentId', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const externalShipmentId = req.params.shipmentId;
+      
+      const manager = new IntegrationManager(req.user.id);
+      const result = await manager.syncLMSShipment(credentialId, externalShipmentId);
+      
+      res.status(200).json({
+        message: 'Successfully synced shipment',
+        shipment: result
+      });
+    } catch (error) {
+      console.error('Error syncing shipment:', error);
+      res.status(500).json({ message: `Failed to sync shipment: ${error.message}` });
+    }
+  });
+
+  // Get external shipments from a specific integration system
+  app.get('/api/integrations/systems/:id/shipments', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const systemId = parseInt(req.params.id);
+      if (isNaN(systemId)) {
+        return res.status(400).json({ message: 'Invalid system ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const shipments = await manager.getExternalShipments(systemId);
+      
+      res.status(200).json(shipments);
+    } catch (error) {
+      console.error('Error fetching external shipments:', error);
+      res.status(500).json({ message: `Failed to fetch external shipments: ${error.message}` });
+    }
+  });
+
+  // Create a shipment in external LMS
+  app.post('/api/integrations/credentials/:id/shipments', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const result = await manager.createLMSShipment(credentialId, req.body);
+      
+      res.status(201).json({
+        message: 'Successfully created shipment in external system',
+        shipment: result
+      });
+    } catch (error) {
+      console.error('Error creating shipment in external system:', error);
+      res.status(500).json({ message: `Failed to create shipment in external system: ${error.message}` });
+    }
+  });
+
+  // Update a shipment in external LMS
+  app.put('/api/integrations/credentials/:id/shipments/:shipmentId', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const externalShipmentId = req.params.shipmentId;
+      
+      const manager = new IntegrationManager(req.user.id);
+      const result = await manager.updateLMSShipment(credentialId, externalShipmentId, req.body);
+      
+      res.status(200).json({
+        message: 'Successfully updated shipment in external system',
+        shipment: result
+      });
+    } catch (error) {
+      console.error('Error updating shipment in external system:', error);
+      res.status(500).json({ message: `Failed to update shipment in external system: ${error.message}` });
+    }
+  });
+
+  // Sync customers from external CRM
+  app.post('/api/integrations/credentials/:id/sync-customers', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const result = await manager.syncCRMCustomers(credentialId);
+      
+      res.status(200).json({
+        message: `Successfully synced ${result.length} customers`,
+        customers: result
+      });
+    } catch (error) {
+      console.error('Error syncing customers:', error);
+      res.status(500).json({ message: `Failed to sync customers: ${error.message}` });
+    }
+  });
+
+  // Link a shipment to a customer in external CRM
+  app.post('/api/integrations/credentials/:id/link-shipment', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      const { shipmentId, externalCustomerId } = req.body;
+      
+      if (!shipmentId || !externalCustomerId) {
+        return res.status(400).json({ message: 'Missing required fields: shipmentId and externalCustomerId' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      await manager.linkShipmentToCustomer(credentialId, shipmentId, externalCustomerId);
+      
+      res.status(200).json({
+        message: 'Successfully linked shipment to customer in external system'
+      });
+    } catch (error) {
+      console.error('Error linking shipment to customer:', error);
+      res.status(500).json({ message: `Failed to link shipment to customer: ${error.message}` });
+    }
+  });
+}
