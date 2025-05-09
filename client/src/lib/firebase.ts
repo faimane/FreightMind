@@ -3,6 +3,7 @@ import {
   getAuth, 
   signInWithPopup, 
   GoogleAuthProvider, 
+  OAuthProvider,
   signInWithRedirect,
   getRedirectResult,
   onAuthStateChanged,
@@ -21,12 +22,15 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const googleProvider = new GoogleAuthProvider();
 
 // Configure Google Auth provider
+const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account' // Force account selection every time
 });
+
+// Configure Apple Auth provider
+const appleProvider = new OAuthProvider('apple.com');
 
 /**
  * Sign in with Google using popup
@@ -78,8 +82,38 @@ export const getGoogleRedirectResult = async () => {
 };
 
 /**
- * Sign out the current user
+ * Sign in with Apple using popup
  */
+export const signInWithApple = async () => {
+  try {
+    const result = await signInWithPopup(auth, appleProvider);
+    return result.user;
+  } catch (error: any) {
+    console.error("Error signing in with Apple:", error);
+    // Provide more helpful error message for unauthorized domain
+    if (error.code === 'auth/unauthorized-domain') {
+      console.error("Apple login error:", error);
+      console.error("Current domain not authorized in Firebase. Add this domain to Firebase Console -> Authentication -> Settings -> Authorized domains");
+      // Get the current domain to help with troubleshooting
+      console.info("Current domain:", window.location.hostname);
+      
+      const enhancedError = new Error(
+        "This domain is not authorized for Apple Sign-In. Please contact the administrator to add this domain to Firebase authorized domains list."
+      ) as any;
+      enhancedError.originalError = error;
+      throw enhancedError;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Sign in with Apple using redirect (better for mobile)
+ */
+export const signInWithAppleRedirect = () => {
+  signInWithRedirect(auth, appleProvider);
+};
+
 export const signOut = async () => {
   try {
     await firebaseSignOut(auth);
