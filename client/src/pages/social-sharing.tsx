@@ -365,7 +365,7 @@ function SocialSharingPageContent() {
       return;
     }
     
-    if (templateId) {
+    if (templateId && templateId !== "custom" && typeof templateId === "number") {
       previewTemplateMutation.mutate({ templateId, shipmentId });
     } else {
       setPreviewMessage(shareForm.getValues("customMessage") || "");
@@ -505,7 +505,15 @@ function SocialSharingPageContent() {
                           <FormItem>
                             <FormLabel>Template (Optional)</FormLabel>
                             <Select
-                              onValueChange={(value) => field.onChange(value ? parseInt(value, 10) : undefined)}
+                              onValueChange={(value) => {
+                                if (value === "custom") {
+                                  field.onChange("custom");
+                                } else if (value) {
+                                  field.onChange(parseInt(value, 10));
+                                } else {
+                                  field.onChange(undefined);
+                                }
+                              }}
                               value={field.value?.toString()}
                             >
                               <FormControl>
@@ -514,7 +522,7 @@ function SocialSharingPageContent() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value="">Use custom message (no template)</SelectItem>
+                                <SelectItem value="custom">Use custom message (no template)</SelectItem>
                                 {templates?.filter(
                                   (t: any) => 
                                     (!shareForm.getValues("platform") || t.platform === shareForm.getValues("platform")) &&
@@ -537,22 +545,27 @@ function SocialSharingPageContent() {
                       <FormField
                         control={shareForm.control}
                         name="customMessage"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Custom Message</FormLabel>
-                            <FormControl>
-                              <Textarea
-                                placeholder="Enter a custom message or leave blank to use template..."
-                                {...field}
-                                disabled={!!shareForm.getValues("templateId")}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Only used if no template is selected. Available placeholders: &#123;&#123;trackingNumber&#125;&#125;, &#123;&#123;origin&#125;&#125;, &#123;&#123;destination&#125;&#125;, &#123;&#123;status&#125;&#125;, &#123;&#123;estimatedDelivery&#125;&#125;, &#123;&#123;currentLocation&#125;&#125;
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
+                        render={({ field }) => {
+                          const templateId = shareForm.getValues("templateId");
+                          const isCustomMessage = templateId === "custom" || !templateId;
+                          
+                          return (
+                            <FormItem>
+                              <FormLabel>Custom Message</FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="Enter a custom message or leave blank to use template..."
+                                  {...field}
+                                  disabled={!isCustomMessage}
+                                />
+                              </FormControl>
+                              <FormDescription>
+                                Only used if no template is selected. Available placeholders: &#123;&#123;trackingNumber&#125;&#125;, &#123;&#123;origin&#125;&#125;, &#123;&#123;destination&#125;&#125;, &#123;&#123;status&#125;&#125;, &#123;&#123;estimatedDelivery&#125;&#125;, &#123;&#123;currentLocation&#125;&#125;
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
                       />
 
                       <div className="flex gap-2">
