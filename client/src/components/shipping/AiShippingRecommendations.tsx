@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/lib/language-context';
 import { apiRequest } from '@/lib/queryClient';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -119,6 +120,7 @@ interface ShipmentHistory {
 
 export default function AiShippingRecommendations() {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [recommendation, setRecommendation] = useState<ShippingRecommendation | null>(null);
   const [weatherInfo, setWeatherInfo] = useState<WeatherInfo | null>(null);
   const [shipmentHistory, setShipmentHistory] = useState<ShipmentHistory[]>([]);
@@ -338,20 +340,19 @@ export default function AiShippingRecommendations() {
     <div className="space-y-8">
       <div className="flex items-center space-x-2">
         <BrainCircuit className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold tracking-tight">AI Shipping Recommendations</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('ai_shipping_recommendations.title')}</h1>
       </div>
       <p className="text-muted-foreground">
-        Get personalized shipping recommendations powered by AI. Enter your shipment details to receive
-        optimized routes, packaging suggestions, cost estimates, and risk assessments.
+        {t('ai_shipping_recommendations.description')}
       </p>
 
       <div className="grid md:grid-cols-2 gap-8">
         {/* Form Card */}
         <Card>
           <CardHeader>
-            <CardTitle>Shipment Details</CardTitle>
+            <CardTitle>{t('ai_shipping_recommendations.shipment_details')}</CardTitle>
             <CardDescription>
-              Enter information about your shipment to get personalized recommendations
+              {t('ai_shipping_recommendations.details_description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
