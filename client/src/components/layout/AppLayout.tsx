@@ -56,7 +56,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
     }
   }, [isAuthenticated, isLoading, location, navigate]);
   
-  // Removed the effect that closes sidebar on mobile navigation to keep it always open
+  useEffect(() => {
+    // Close sidebar on mobile when navigating
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  }, [location, isMobile]);
   
   useEffect(() => {
     // Log Google Maps loading status for debugging
@@ -127,7 +132,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950 text-foreground">
       {/* Sidebar - conditionally shown based on state */}
       <div className={`
-        translate-x-0
+        ${isMobile ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'}
         transform transition-transform duration-300 ease-in-out
         fixed inset-y-0 left-0 z-10 w-72 md:relative md:translate-x-0
         bg-white dark:bg-gray-900 text-sidebar-foreground 
