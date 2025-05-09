@@ -2119,6 +2119,14 @@ const translations: Translations = {
       language: 'Taal',
       welcome: 'Welkom',
       all_rights_reserved: 'Alle rechten voorbehouden',
+      maps_error: {
+        title: 'Google Maps API-fout',
+        description: 'Er is een probleem opgetreden bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
+      },
+      footer: {
+        copyright: 'LogiTrack. Alle rechten voorbehouden.',
+        tagline: 'Vertrouwd door logistieke professionals wereldwijd.'
+      },
       loading: 'Laden...',
       error: 'Fout',
       success: 'Succes',
