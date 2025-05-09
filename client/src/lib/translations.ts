@@ -477,7 +477,7 @@ const translations: Translations = {
       height: 'Hauteur',
       cm: 'cm',
       no_notes: 'Aucune note supplémentaire pour cette expédition',
-      status: {
+      shipment_status: {
         in_transit: 'En transit',
         delivered: 'Livré',
         pending: 'En attente',
@@ -515,7 +515,7 @@ const translations: Translations = {
       view_all_warehouses: 'Voir tous les entrepôts',
       units: 'unités',
       utilized: 'utilisé',
-      status: {
+      warehouse_status: {
         critical: 'Critique',
         warning: 'Avertissement',
         good: 'Bon'
@@ -634,7 +634,7 @@ const translations: Translations = {
       improvement_suggestions: 'Improvement Suggestions',
       potential_issues: 'Potential Issues',
       recommended_actions: 'Recommended Actions',
-      status: {
+      analysis_status: {
         on_track: 'On Track',
         at_risk: 'At Risk',
         delayed: 'Delayed',
@@ -1026,7 +1026,7 @@ const translations: Translations = {
       height: 'Height',
       cm: 'cm',
       no_notes: 'No additional notes for this shipment',
-      status: {
+      shipment_status: {
         in_transit: 'In Transit',
         delivered: 'Delivered',
         pending: 'Pending',
@@ -1064,7 +1064,7 @@ const translations: Translations = {
       view_all_warehouses: 'View All Warehouses',
       units: 'units',
       utilized: 'utilized',
-      status: {
+      warehouse_status: {
         critical: 'Critical',
         warning: 'Warning',
         good: 'Good'
