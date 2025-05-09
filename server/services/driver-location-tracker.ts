@@ -159,7 +159,8 @@ export async function updateDriverLocation(
           longitude,
           timestamp,
           userId: userId,
-          vehicleId: vehicleId
+          vehicleId: vehicleId,
+          locationSource: 'device_gps'
         });
       }
     }

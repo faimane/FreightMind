@@ -348,6 +348,7 @@ export const shipmentLocationUpdates = pgTable("shipment_location_updates", {
   id: serial("id").primaryKey(),
   shipmentId: integer("shipment_id").notNull().references(() => shipments.id),
   userId: integer("user_id").references(() => users.id),
+  vehicleId: integer("vehicle_id").references(() => carrierVehicles.id), // The vehicle providing the update
   latitude: real("latitude").notNull(),
   longitude: real("longitude").notNull(),
   accuracy: real("accuracy"),
@@ -357,10 +358,12 @@ export const shipmentLocationUpdates = pgTable("shipment_location_updates", {
   locationSource: text("location_source").default("manual"), // manual, device_gps, tracking_device
   deviceId: text("device_id"), // For tracking specific devices
   notes: text("notes"),
+  metadata: json("metadata"), // Additional location data in JSON format
   timestamp: timestamp("timestamp").defaultNow().notNull(),
 }, table => ({
   shipmentIdIdx: index("idx_shipment_location_updates_shipment_id").on(table.shipmentId),
   userIdIdx: index("idx_shipment_location_updates_user_id").on(table.userId),
+  vehicleIdIdx: index("idx_shipment_location_updates_vehicle_id").on(table.vehicleId),
   timestampIdx: index("idx_shipment_location_updates_timestamp").on(table.timestamp),
 }));
 
@@ -900,6 +903,10 @@ export const shipmentLocationUpdatesRelations = relations(shipmentLocationUpdate
   user: one(users, {
     fields: [shipmentLocationUpdates.userId],
     references: [users.id],
+  }),
+  vehicle: one(carrierVehicles, {
+    fields: [shipmentLocationUpdates.vehicleId],
+    references: [carrierVehicles.id],
   }),
 }));
 
