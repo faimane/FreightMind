@@ -1656,6 +1656,14 @@ const translations: Translations = {
         tagline: 'De confianza para profesionales logísticos en todo el mundo.'
       },
       loading: 'Cargando...',
+      loading_app: 'Cargando LogiTrack',
+      preparing_dashboard: 'Preparando su panel de logística seguro...',
+      initializing_security: 'Inicializando protocolos de seguridad',
+      security: {
+        encryption: 'Cifrado de Extremo a Extremo',
+        global_infrastructure: 'Infraestructura Global',
+        compliance: 'Cumplimiento SOC 2'
+      },
       error: 'Error',
       success: 'Éxito',
       cancel: 'Cancelar',
@@ -1875,6 +1883,14 @@ const translations: Translations = {
         tagline: 'Vertrauenswürdig für Logistikprofis weltweit.'
       },
       loading: 'Wird geladen...',
+      loading_app: 'LogiTrack wird geladen',
+      preparing_dashboard: 'Ihr sicheres Logistik-Dashboard wird vorbereitet...',
+      initializing_security: 'Sicherheitsprotokolle werden initialisiert',
+      security: {
+        encryption: 'End-zu-End-Verschlüsselung',
+        global_infrastructure: 'Globale Infrastruktur',
+        compliance: 'SOC 2-konform'
+      },
       error: 'Fehler',
       success: 'Erfolg',
       cancel: 'Abbrechen',
