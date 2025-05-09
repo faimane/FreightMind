@@ -344,11 +344,11 @@ export default function FreightMatchingPage() {
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="carriers" className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
-            Find Carriers
+            {t('freight.find_carriers')}
           </TabsTrigger>
           <TabsTrigger value="matches" className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
-            Matches {freightMatches && freightMatches.length > 0 ? `(${freightMatches.length})` : ''}
+            {t('freight.matches')} {freightMatches && freightMatches.length > 0 ? `(${freightMatches.length})` : ''}
           </TabsTrigger>
         </TabsList>
         
@@ -367,24 +367,24 @@ export default function FreightMatchingPage() {
           ) : isErrorMatches ? (
             <div className="text-center py-12">
               <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-              <h3 className="text-xl font-medium mb-2">Error Loading Matches</h3>
-              <p className="text-muted-foreground">We couldn't load the freight matches. Please try again.</p>
+              <h3 className="text-xl font-medium mb-2">{t('freight.error_loading_matches')}</h3>
+              <p className="text-muted-foreground">{t('freight.couldnt_load_matches')}</p>
             </div>
           ) : freightMatches?.length === 0 ? (
             <div className="text-center py-12">
-              <h3 className="text-xl font-medium mb-2">No Matches Found</h3>
+              <h3 className="text-xl font-medium mb-2">{t('freight.no_matches_found')}</h3>
               <p className="text-muted-foreground mb-6">
-                This shipment hasn't been matched with any carriers yet. Go to the "Find Carriers" tab to create matches.
+                {t('freight.no_matches_description')}
               </p>
               <Button onClick={() => setActiveTab('carriers')}>
-                Find Carriers
+                {t('freight.find_carriers')}
               </Button>
             </div>
           ) : (
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold tracking-tight">Freight Matches</h2>
+              <h2 className="text-2xl font-bold tracking-tight">{t('freight.freight_matches')}</h2>
               <p className="text-muted-foreground">
-                Manage carrier matches for this shipment
+                {t('freight.manage_carrier_matches')}
               </p>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
@@ -405,7 +405,7 @@ export default function FreightMatchingPage() {
                       </div>
                       {match.matchScore && (
                         <CardDescription>
-                          Match Score: {Math.round(match.matchScore)}%
+                          {t('freight.match_score')}: {Math.round(match.matchScore)}%
                         </CardDescription>
                       )}
                     </CardHeader>
@@ -431,14 +431,14 @@ export default function FreightMatchingPage() {
                             variant="outline"
                             onClick={() => handleStatusUpdate(match.id, 'accepted')}
                           >
-                            Accept
+                            {t('freight.accept')}
                           </Button>
                           <Button
                             size="sm"
                             variant="destructive"
                             onClick={() => handleStatusUpdate(match.id, 'rejected')}
                           >
-                            Reject
+                            {t('freight.reject')}
                           </Button>
                         </>
                       )}
