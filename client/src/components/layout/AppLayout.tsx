@@ -151,21 +151,23 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - Always visible on mobile */}
-        <Button 
-          variant="outline" 
-          size="default" 
-          className="fixed top-4 left-4 z-50 md:hidden flex items-center gap-2 rounded-full bg-primary text-white hover:bg-primary/90 shadow-lg border-0 animate-pulse"
-          onClick={toggleSidebar}
-        >
-          <Menu className="h-5 w-5" />
-          <span className="mr-1">Menu</span>
-        </Button>
+        {/* Mobile menu toggle - Fixed at bottom for better visibility and access */}
+        <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden py-3 px-4 flex justify-start bg-gradient-to-t from-primary to-primary/90 backdrop-blur-md shadow-lg">
+          <Button 
+            variant="outline" 
+            size="lg" 
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-white text-primary hover:bg-gray-100 font-bold shadow-lg border-2 border-primary"
+            onClick={toggleSidebar}
+          >
+            <Menu className="h-6 w-6" />
+            <span className="text-lg">Open Menu</span>
+          </Button>
+        </div>
         
         <Header />
         
-        {/* Main content with adjusted top padding to account for fixed header */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 md:p-6 lg:p-8">
+        {/* Main content with adjusted padding for fixed header and mobile menu */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 pb-24 md:pb-4 md:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (
