@@ -20,11 +20,26 @@ export interface VehicleLocation {
   speed?: number;
   heading?: number;
   carrierName?: string;
+  driverId?: number; 
+  driverName?: string;
+  shipments?: ShipmentInfo[];
+}
+
+// Associated shipment information
+export interface ShipmentInfo {
+  shipmentId: number;
+  trackingNumber: string;
+  status: string;
+  origin: string;
+  destination: string;
+  estimatedDelivery?: Date;
+  priority?: string;
 }
 
 // Function to get the location data for a specific vehicle
 export async function getVehicleLocationData(vehicleId: number): Promise<VehicleLocation | null> {
   try {
+    // Get the vehicle details with driver info
     const vehicle = await db.execute(sql`
       SELECT 
         cv.id as vehicle_id, 
@@ -33,17 +48,22 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
         cv.model, 
         cv.current_location_id,
         cv.last_location_update_time,
+        cv.driver_id,
         c.name as carrier_name,
         l.name as location_name,
         l.lat as latitude,
         l.lng as longitude,
-        l.formatted_address
+        l.formatted_address,
+        u.id as driver_user_id,
+        u.full_name as driver_name
       FROM 
         carrier_vehicles cv
       LEFT JOIN 
         carriers c ON cv.carrier_id = c.id
       LEFT JOIN 
         locations l ON cv.current_location_id = l.id
+      LEFT JOIN
+        users u ON cv.driver_id = u.id
       WHERE 
         cv.id = ${vehicleId}
     `);
@@ -53,6 +73,36 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
     }
 
     const data = vehicle.rows[0] as any;
+    
+    // Get shipments assigned to this vehicle that are active
+    const shipments = await db.execute(sql`
+      SELECT 
+        s.id as shipment_id,
+        s.tracking_number,
+        s.status,
+        s.origin,
+        s.destination,
+        s.estimated_delivery,
+        s.priority
+      FROM 
+        shipments s
+      JOIN 
+        shipment_vehicle_assignments sva ON s.id = sva.shipment_id
+      WHERE 
+        sva.vehicle_id = ${vehicleId}
+        AND sva.status = 'active'
+    `);
+
+    const shipmentData = shipments.rows.map((s: any) => ({
+      shipmentId: s.shipment_id as number,
+      trackingNumber: s.tracking_number as string,
+      status: s.status as string,
+      origin: s.origin as string,
+      destination: s.destination as string,
+      estimatedDelivery: s.estimated_delivery as Date | undefined,
+      priority: s.priority as string | undefined
+    }));
+
     return {
       vehicleId: data.vehicle_id as number,
       vehicleLicensePlate: data.license_plate as string,
@@ -64,7 +114,10 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
       longitude: data.longitude as number | undefined,
       formattedAddress: data.formatted_address as string | undefined,
       lastUpdated: data.last_location_update_time as Date | undefined,
-      carrierName: data.carrier_name as string | undefined
+      carrierName: data.carrier_name as string | undefined,
+      driverId: data.driver_user_id as number | undefined,
+      driverName: data.driver_name as string | undefined,
+      shipments: shipmentData
     };
   } catch (error) {
     console.error('Error fetching vehicle location data:', error);
@@ -75,6 +128,7 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
 // Function to get all vehicle locations for a carrier
 export async function getAllVehicleLocations(carrierId?: number): Promise<VehicleLocation[]> {
   try {
+    // First query to get all vehicles with their driver info
     const query = carrierId 
       ? sql`
         SELECT 
@@ -84,17 +138,22 @@ export async function getAllVehicleLocations(carrierId?: number): Promise<Vehicl
           cv.model, 
           cv.current_location_id,
           cv.last_location_update_time,
+          cv.driver_id,
           c.name as carrier_name,
           l.name as location_name,
           l.lat as latitude,
           l.lng as longitude,
-          l.formatted_address
+          l.formatted_address,
+          u.id as driver_user_id,
+          u.full_name as driver_name
         FROM 
           carrier_vehicles cv
         LEFT JOIN 
           carriers c ON cv.carrier_id = c.id
         LEFT JOIN 
           locations l ON cv.current_location_id = l.id
+        LEFT JOIN
+          users u ON cv.driver_id = u.id
         WHERE 
           cv.carrier_id = ${carrierId}
       `
@@ -106,22 +165,28 @@ export async function getAllVehicleLocations(carrierId?: number): Promise<Vehicl
           cv.model, 
           cv.current_location_id,
           cv.last_location_update_time,
+          cv.driver_id,
           c.name as carrier_name,
           l.name as location_name,
           l.lat as latitude,
           l.lng as longitude,
-          l.formatted_address
+          l.formatted_address,
+          u.id as driver_user_id,
+          u.full_name as driver_name
         FROM 
           carrier_vehicles cv
         LEFT JOIN 
           carriers c ON cv.carrier_id = c.id
         LEFT JOIN 
           locations l ON cv.current_location_id = l.id
+        LEFT JOIN
+          users u ON cv.driver_id = u.id
       `;
 
     const vehicles = await db.execute(query);
-
-    return vehicles.rows.map((v: any) => ({
+    
+    // Create basic vehicle info objects
+    const vehicleLocations = vehicles.rows.map((v: any) => ({
       vehicleId: v.vehicle_id as number,
       vehicleLicensePlate: v.license_plate as string,
       vehicleType: v.type as string,
@@ -132,8 +197,67 @@ export async function getAllVehicleLocations(carrierId?: number): Promise<Vehicl
       longitude: v.longitude as number | undefined,
       formattedAddress: v.formatted_address as string | undefined,
       lastUpdated: v.last_location_update_time as Date | undefined,
-      carrierName: v.carrier_name as string | undefined
+      carrierName: v.carrier_name as string | undefined,
+      driverId: v.driver_user_id as number | undefined,
+      driverName: v.driver_name as string | undefined,
+      shipments: [] as ShipmentInfo[]
     }));
+    
+    // If we have vehicles, get the shipments for each one
+    if (vehicleLocations.length > 0) {
+      // Construct the vehicle IDs list for our query
+      const vehicleIds = vehicleLocations.map(v => v.vehicleId);
+      
+      // Get all active shipments for these vehicles in a single query
+      const shipments = await db.execute(sql`
+        SELECT 
+          s.id as shipment_id,
+          s.tracking_number,
+          s.status,
+          s.origin,
+          s.destination,
+          s.estimated_delivery,
+          s.priority,
+          sva.vehicle_id
+        FROM 
+          shipments s
+        JOIN 
+          shipment_vehicle_assignments sva ON s.id = sva.shipment_id
+        WHERE 
+          sva.vehicle_id IN (${vehicleIds.join(',')})
+          AND sva.status = 'active'
+      `);
+      
+      // Create a map of vehicle ID to shipments
+      const shipmentsByVehicle: Record<number, ShipmentInfo[]> = {};
+      
+      // Process shipment data and organize by vehicle
+      for (const s of shipments.rows) {
+        const vehicleId = s.vehicle_id as number;
+        if (!shipmentsByVehicle[vehicleId]) {
+          shipmentsByVehicle[vehicleId] = [];
+        }
+        
+        shipmentsByVehicle[vehicleId].push({
+          shipmentId: s.shipment_id as number,
+          trackingNumber: s.tracking_number as string,
+          status: s.status as string,
+          origin: s.origin as string,
+          destination: s.destination as string,
+          estimatedDelivery: s.estimated_delivery as Date | undefined,
+          priority: s.priority as string | undefined
+        });
+      }
+      
+      // Assign shipments to each vehicle
+      vehicleLocations.forEach(vehicle => {
+        if (shipmentsByVehicle[vehicle.vehicleId]) {
+          vehicle.shipments = shipmentsByVehicle[vehicle.vehicleId];
+        }
+      });
+    }
+
+    return vehicleLocations;
   } catch (error) {
     console.error('Error fetching all vehicle locations:', error);
     throw new Error('Failed to get vehicle locations');
@@ -147,26 +271,37 @@ export function generateCSVExport(locations: VehicleLocation[]): string {
     'License Plate', 
     'Type', 
     'Model', 
-    'Carrier', 
+    'Carrier',
+    'Driver ID',
+    'Driver Name', 
     'Location', 
     'Latitude', 
     'Longitude', 
     'Address', 
-    'Last Updated'
+    'Last Updated',
+    'Active Shipments'
   ].join(',');
 
   const rows = locations.map(loc => {
+    // Format shipments info for CSV
+    const shipmentsInfo = loc.shipments && loc.shipments.length 
+      ? `"${loc.shipments.map(s => `${s.trackingNumber} (${s.status})`).join('; ')}"`
+      : 'None';
+    
     return [
       loc.vehicleId,
       loc.vehicleLicensePlate,
       loc.vehicleType,
       loc.vehicleModel,
       loc.carrierName || 'N/A',
+      loc.driverId || 'N/A',
+      loc.driverName || 'N/A',
       loc.locationName || 'N/A',
       loc.latitude || 'N/A',
       loc.longitude || 'N/A',
       loc.formattedAddress ? `"${loc.formattedAddress.replace(/"/g, '""')}"` : 'N/A',
-      loc.lastUpdated ? new Date(loc.lastUpdated).toISOString() : 'N/A'
+      loc.lastUpdated ? new Date(loc.lastUpdated).toISOString() : 'N/A',
+      shipmentsInfo
     ].join(',');
   });
 
