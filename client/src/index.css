@@ -180,4 +180,19 @@
     transform-origin: center center;
     backface-visibility: hidden;
   }
+  
+  /* Animation for mobile menu button */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  
+  .menu-button-float {
+    animation: float 3s ease-in-out infinite;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  }
 }
