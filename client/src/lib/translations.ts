@@ -127,7 +127,7 @@ const translations: Translations = {
       delayed_template: 'Pour info : Mon expédition #{{trackingNumber}} à {{destination}} connaît un retard.'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Langue',
       welcome: 'Bienvenue',
       welcome_back: 'Bon retour',
@@ -135,7 +135,7 @@ const translations: Translations = {
       or: 'ou',
       all_rights_reserved: 'Tous droits réservés',
       loading: 'Chargement...',
-      loading_app: 'Chargement de LogiTrack',
+      loading_app: 'Chargement de FreightMind',
       preparing_dashboard: 'Préparation de votre tableau de bord sécurisé...',
       initializing_security: 'Initialisation des protocoles de sécurité',
       security: {
@@ -684,7 +684,7 @@ const translations: Translations = {
       privacy_note: 'Sharing information may contain private shipment details',
       shared_title: 'Shared Successfully',
       shared_on: 'Shared on {{platform}}',
-      email_subject: 'Shipment Update from LogiTrack',
+      email_subject: 'Shipment Update from FreightMind',
       
       // Share templates
       status_update_template: 'Shipment #{{trackingNumber}} status has been updated to: {{status}}',
@@ -694,7 +694,7 @@ const translations: Translations = {
       delayed_template: 'FYI: My shipment #{{trackingNumber}} to {{destination}} is experiencing a delay.'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Language',
       welcome: 'Welcome',
       welcome_back: 'Welcome back',
@@ -706,11 +706,11 @@ const translations: Translations = {
         description: 'There was an issue loading the Google Maps API. Some location features may not work properly.'
       },
       footer: {
-        copyright: 'LogiTrack. All rights reserved.',
+        copyright: 'FreightMind. All rights reserved.',
         tagline: 'Trusted by logistics professionals worldwide.'
       },
       loading: 'Loading...',
-      loading_app: 'Loading LogiTrack',
+      loading_app: 'Loading FreightMind',
       preparing_dashboard: 'Preparing your secure logistics dashboard...',
       initializing_security: 'Initializing security protocols',
       security: {
@@ -1130,7 +1130,7 @@ const translations: Translations = {
       normal: 'Normal'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Dil',
       welcome: 'Hoşgeldiniz',
       welcome_back: 'Tekrar hoşgeldiniz',
@@ -1140,11 +1140,11 @@ const translations: Translations = {
         description: 'Google Haritalar API\'sini yüklerken bir sorun oluştu. Bazı konum özellikleri düzgün çalışmayabilir.'
       },
       footer: {
-        copyright: 'LogiTrack. Tüm hakları saklıdır.',
+        copyright: 'FreightMind. Tüm hakları saklıdır.',
         tagline: 'Dünya çapında lojistik profesyonelleri tarafından güvenilir.'
       },
       loading: 'Yükleniyor...',
-      loading_app: 'LogiTrack Yükleniyor',
+      loading_app: 'FreightMind Yükleniyor',
       preparing_dashboard: 'Güvenli lojistik paneliniz hazırlanıyor...',
       initializing_security: 'Güvenlik protokolleri başlatılıyor',
       security: {
@@ -1264,7 +1264,7 @@ const translations: Translations = {
       normal: '正常'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: '语言',
       welcome: '欢迎',
       welcome_back: '欢迎回来',
@@ -1274,11 +1274,11 @@ const translations: Translations = {
         description: '加载Google地图API时出现问题。某些位置功能可能无法正常工作。'
       },
       footer: {
-        copyright: 'LogiTrack。版权所有。',
+        copyright: 'FreightMind。版权所有。',
         tagline: '全球物流专业人士信赖的选择。'
       },
       loading: '加载中...',
-      loading_app: '正在加载 LogiTrack',
+      loading_app: '正在加载 FreightMind',
       preparing_dashboard: '正在准备您的安全物流仪表板...',
       initializing_security: '初始化安全协议',
       security: {
@@ -1652,7 +1652,7 @@ const translations: Translations = {
       privacy_note: 'La información compartida puede contener detalles privados del envío',
       shared_title: 'Compartido Exitosamente',
       shared_on: 'Compartido en {{platform}}',
-      email_subject: 'Actualización de Envío de LogiTrack',
+      email_subject: 'Actualización de Envío de FreightMind',
       
       // Share templates
       status_update_template: 'Envío #{{trackingNumber}} estado actualizado a: {{status}}',
@@ -1662,7 +1662,7 @@ const translations: Translations = {
       delayed_template: 'Aviso: Mi envío #{{trackingNumber}} hacia {{destination}} está experimentando un retraso.'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Idioma',
       welcome: 'Bienvenido',
       welcome_back: 'Bienvenido de nuevo',
@@ -1673,11 +1673,11 @@ const translations: Translations = {
         description: 'Hubo un problema al cargar la API de Google Maps. Algunas funciones de ubicación pueden no funcionar correctamente.'
       },
       footer: {
-        copyright: 'LogiTrack. Todos los derechos reservados.',
+        copyright: 'FreightMind. Todos los derechos reservados.',
         tagline: 'De confianza para profesionales logísticos en todo el mundo.'
       },
       loading: 'Cargando...',
-      loading_app: 'Cargando LogiTrack',
+      loading_app: 'Cargando FreightMind',
       preparing_dashboard: 'Preparando su panel de logística seguro...',
       initializing_security: 'Inicializando protocolos de seguridad',
       security: {
@@ -1891,7 +1891,7 @@ const translations: Translations = {
       verified_metrics: 'Verifizierte Metriken'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Sprache',
       welcome: 'Willkommen',
       welcome_back: 'Willkommen zurück',
@@ -1901,11 +1901,11 @@ const translations: Translations = {
         description: 'Beim Laden der Google Maps API ist ein Problem aufgetreten. Einige Standortfunktionen funktionieren möglicherweise nicht richtig.'
       },
       footer: {
-        copyright: 'LogiTrack. Alle Rechte vorbehalten.',
+        copyright: 'FreightMind. Alle Rechte vorbehalten.',
         tagline: 'Vertrauenswürdig für Logistikprofis weltweit.'
       },
       loading: 'Wird geladen...',
-      loading_app: 'LogiTrack wird geladen',
+      loading_app: 'FreightMind wird geladen',
       preparing_dashboard: 'Ihr sicheres Logistik-Dashboard wird vorbereitet...',
       initializing_security: 'Sicherheitsprotokolle werden initialisiert',
       security: {
@@ -2183,7 +2183,7 @@ const translations: Translations = {
       privacy_note: 'Gedeelde informatie kan privé zendingsdetails bevatten',
       shared_title: 'Succesvol Gedeeld',
       shared_on: 'Gedeeld op {{platform}}',
-      email_subject: 'Zendingsupdate van LogiTrack',
+      email_subject: 'Zendingsupdate van FreightMind',
       
       // Share templates
       status_update_template: 'Zending #{{trackingNumber}} status is bijgewerkt naar: {{status}}',
@@ -2193,7 +2193,7 @@ const translations: Translations = {
       delayed_template: 'Let op: Mijn zending #{{trackingNumber}} naar {{destination}} ondervindt vertraging.'
     },
     common: {
-      app_name: 'LogiTrack',
+      app_name: 'FreightMind',
       language: 'Taal',
       welcome: 'Welkom',
       welcome_back: 'Welkom terug',
@@ -2203,11 +2203,11 @@ const translations: Translations = {
         description: 'Er is een probleem opgetreden bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
       },
       footer: {
-        copyright: 'LogiTrack. Alle rechten voorbehouden.',
+        copyright: 'FreightMind. Alle rechten voorbehouden.',
         tagline: 'Vertrouwd door logistieke professionals wereldwijd.'
       },
       loading: 'Laden...',
-      loading_app: 'LogiTrack laden',
+      loading_app: 'FreightMind laden',
       preparing_dashboard: 'Uw beveiligde logistiek dashboard wordt voorbereid...',
       initializing_security: 'Beveiligingsprotocollen initialiseren',
       security: {
