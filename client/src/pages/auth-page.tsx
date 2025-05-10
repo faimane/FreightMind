@@ -233,7 +233,7 @@ export default function AuthPage() {
               </div>
               <div className="ml-4">
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                  LogiTrack
+                  FreightMind
                 </h1>
                 <p className="text-lg text-muted-foreground flex items-center gap-1.5">
                   <Globe className="h-4 w-4 text-muted-foreground" />
@@ -322,7 +322,7 @@ export default function AuthPage() {
                 </div>
                 <CardTitle className="text-2xl font-bold text-center">
                   <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                    {t('auth.welcome_to_app', { app: 'LogiTrack' })}
+                    {t('auth.welcome_to_app', { app: 'FreightMind' })}
                   </span>
                 </CardTitle>
                 <CardDescription className="text-center">
