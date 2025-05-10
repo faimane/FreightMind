@@ -6,7 +6,7 @@ import { logger } from '../middleware/logger';
 import { db } from '../../db';
 import { devices } from '@shared/schema';
 import { eq } from 'drizzle-orm';
-import { markDeviceVerified } from '../services/device';
+import { markDeviceVerified, registerDevice } from '../services/device';
 
 const router = Router();
 

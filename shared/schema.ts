@@ -774,7 +774,7 @@ export type InsertSyncLog = z.infer<typeof syncLogsInsertSchema>;
 
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
-  devices: many(userDevices),
+  devices: many(devices),
   verificationTokens: many(verificationTokens),
   locationUpdates: many(shipmentLocationUpdates),
   carrierProfiles: many(carriers),
