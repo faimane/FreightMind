@@ -92,6 +92,95 @@ const lmsSystems = [
   }
 ];
 
+// Define data types available from external systems
+interface ExternalDataType {
+  id: string;
+  name: string;
+  description: string;
+  source: string;
+  fields: Array<{
+    name: string;
+    type: string;
+    description: string;
+    sample?: string;
+  }>;
+}
+
+// Sample external data types
+const externalDataTypes: Record<string, ExternalDataType[]> = {
+  customers: [
+    {
+      id: "crm-customers",
+      name: "Customer Records",
+      description: "Customer contact and account information from CRM",
+      source: "CRM",
+      fields: [
+        { name: "id", type: "string", description: "Unique customer identifier" },
+        { name: "name", type: "string", description: "Customer's full name", sample: "John Smith" },
+        { name: "email", type: "string", description: "Primary email address", sample: "john@example.com" },
+        { name: "phone", type: "string", description: "Primary phone number", sample: "+1 (555) 123-4567" },
+        { name: "company", type: "string", description: "Company name", sample: "Acme Inc." },
+        { name: "address", type: "object", description: "Physical address" },
+        { name: "tags", type: "array", description: "Customer categorization tags" },
+        { name: "accountValue", type: "number", description: "Total account value", sample: "$12,450" }
+      ]
+    }
+  ],
+  shipments: [
+    {
+      id: "lms-shipments",
+      name: "External Shipments",
+      description: "Shipment records from logistics management system",
+      source: "LMS",
+      fields: [
+        { name: "id", type: "string", description: "Unique shipment identifier" },
+        { name: "trackingNumber", type: "string", description: "External tracking number", sample: "LMS-12345" },
+        { name: "origin", type: "string", description: "Shipment origin", sample: "Los Angeles, CA" },
+        { name: "destination", type: "string", description: "Shipment destination", sample: "New York, NY" },
+        { name: "status", type: "string", description: "Current shipment status", sample: "In Transit" },
+        { name: "carrier", type: "string", description: "Carrier name", sample: "FastExpress" },
+        { name: "weight", type: "number", description: "Weight in kg", sample: "12.5 kg" },
+        { name: "dimensions", type: "string", description: "Package dimensions", sample: "30x40x50 cm" }
+      ]
+    }
+  ],
+  vehicles: [
+    {
+      id: "lms-vehicles",
+      name: "External Fleet",
+      description: "Vehicle and fleet information from logistics system",
+      source: "LMS",
+      fields: [
+        { name: "id", type: "string", description: "Unique vehicle identifier" },
+        { name: "type", type: "string", description: "Vehicle type", sample: "Truck" },
+        { name: "model", type: "string", description: "Vehicle model", sample: "Volvo FH16" },
+        { name: "licensePlate", type: "string", description: "License plate number", sample: "XYZ-1234" },
+        { name: "capacity", type: "number", description: "Load capacity in tons", sample: "28 tons" },
+        { name: "status", type: "string", description: "Current status", sample: "Available" },
+        { name: "currentLocation", type: "object", description: "Current location coordinates" },
+        { name: "maintenanceStatus", type: "string", description: "Maintenance status", sample: "Good condition" }
+      ]
+    }
+  ],
+  routes: [
+    {
+      id: "lms-routes",
+      name: "Delivery Routes",
+      description: "Optimized delivery routes from logistics system",
+      source: "LMS",
+      fields: [
+        { name: "id", type: "string", description: "Unique route identifier" },
+        { name: "name", type: "string", description: "Route name", sample: "LA to Seattle" },
+        { name: "stops", type: "array", description: "List of delivery stops" },
+        { name: "distance", type: "number", description: "Total distance", sample: "1243 miles" },
+        { name: "estimatedTime", type: "string", description: "Estimated travel time", sample: "14 hours" },
+        { name: "vehicleType", type: "string", description: "Recommended vehicle type", sample: "Semi-truck" },
+        { name: "optimizationFactor", type: "string", description: "Route optimization method", sample: "Fuel efficiency" }
+      ]
+    }
+  ]
+};
+
 // Define CRM systems
 const crmSystems = [
   {
@@ -130,6 +219,22 @@ export default function IntegrationsPage() {
   const [activeSystemsTab, setActiveSystemsTab] = useState("lms");
   const [selectedSystem, setSelectedSystem] = useState<any>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  
+  // External data management states
+  const [externalDataSource, setExternalDataSource] = useState<string>(""); 
+  const [externalDataFilters, setExternalDataFilters] = useState<string[]>([]);
+  const [selectedDataItems, setSelectedDataItems] = useState<string[]>([]);
+  const [externalDataTab, setExternalDataTab] = useState<string>("customers");
+  const [isSyncingData, setIsSyncingData] = useState<boolean>(false);
+  const [externalData, setExternalData] = useState<any[]>([]);
+  
+  // Effect to load initial data when tab changes
+  useEffect(() => {
+    if (activeTab === 'external-data' && externalData.length === 0) {
+      fetchExternalData(externalDataTab, '')
+        .then(data => setExternalData(data));
+    }
+  }, [activeTab, externalDataTab]);
 
   // Fetch integration systems
   const { 
@@ -148,6 +253,229 @@ export default function IntegrationsPage() {
     queryKey: ['/api/integrations/credentials'],
     retry: 1
   });
+
+  // Sample external data that would be fetched from the API
+  const externalDataSamples: Record<string, any[]> = {
+    customers: [
+      { 
+        id: "cust-001", 
+        name: "Acme Logistics", 
+        email: "contact@acmelogistics.com", 
+        phone: "+1 (555) 123-4567",
+        company: "Acme Logistics Inc.",
+        address: {
+          street: "123 Main St",
+          city: "Los Angeles",
+          state: "CA",
+          zip: "90001",
+          country: "USA"
+        },
+        tags: ["Enterprise", "Frequent", "High Value"],
+        accountValue: 154750
+      },
+      { 
+        id: "cust-002", 
+        name: "GlobalTrans Shipping", 
+        email: "info@globaltrans.com", 
+        phone: "+1 (555) 987-6543",
+        company: "GlobalTrans International",
+        address: {
+          street: "456 Port Ave",
+          city: "Miami",
+          state: "FL",
+          zip: "33101",
+          country: "USA"
+        },
+        tags: ["International", "Bulk Shipping"],
+        accountValue: 298350
+      },
+      { 
+        id: "cust-003", 
+        name: "RapidShip Express", 
+        email: "support@rapidship.com", 
+        phone: "+1 (555) 456-7890",
+        company: "RapidShip Express Co.",
+        address: {
+          street: "789 Fast Lane",
+          city: "Chicago",
+          state: "IL",
+          zip: "60601",
+          country: "USA"
+        },
+        tags: ["Express", "Same-Day", "Priority"],
+        accountValue: 87620
+      }
+    ],
+    shipments: [
+      {
+        id: "ship-001",
+        trackingNumber: "LMS-12345",
+        origin: "Los Angeles, CA",
+        destination: "New York, NY",
+        status: "In Transit",
+        carrier: "FastExpress",
+        weight: 235.5,
+        dimensions: "120x90x85 cm"
+      },
+      {
+        id: "ship-002",
+        trackingNumber: "LMS-67890",
+        origin: "Seattle, WA",
+        destination: "Miami, FL",
+        status: "Delivered",
+        carrier: "GlobalFreight",
+        weight: 1250,
+        dimensions: "240x180x200 cm"
+      },
+      {
+        id: "ship-003",
+        trackingNumber: "LMS-ABCDE",
+        origin: "Houston, TX",
+        destination: "Chicago, IL",
+        status: "Processing",
+        carrier: "MidwestCarriers",
+        weight: 455.3,
+        dimensions: "150x120x110 cm"
+      }
+    ],
+    vehicles: [
+      {
+        id: "veh-001",
+        type: "Semi-Truck",
+        model: "Volvo FH16",
+        licensePlate: "TX-4567",
+        capacity: 28,
+        status: "Available",
+        currentLocation: {
+          lat: 32.7767,
+          lng: -96.7970,
+          address: "Dallas, TX"
+        },
+        maintenanceStatus: "Good condition"
+      },
+      {
+        id: "veh-002",
+        type: "Van",
+        model: "Mercedes Sprinter",
+        licensePlate: "CA-7890",
+        capacity: 1.5,
+        status: "In Transit",
+        currentLocation: {
+          lat: 37.7749,
+          lng: -122.4194,
+          address: "San Francisco, CA"
+        },
+        maintenanceStatus: "Needs service in 500 miles"
+      },
+      {
+        id: "veh-003",
+        type: "Box Truck",
+        model: "Ford F-650",
+        licensePlate: "NY-1234",
+        capacity: 7.5,
+        status: "Maintenance",
+        currentLocation: {
+          lat: 40.7128,
+          lng: -74.0060,
+          address: "New York, NY"
+        },
+        maintenanceStatus: "In service - brake system"
+      }
+    ],
+    routes: [
+      {
+        id: "route-001",
+        name: "LA to Seattle Main Route",
+        stops: [
+          "Los Angeles, CA",
+          "Sacramento, CA",
+          "Portland, OR",
+          "Seattle, WA"
+        ],
+        distance: 1135,
+        estimatedTime: "18 hours",
+        vehicleType: "Semi-truck",
+        optimizationFactor: "Fuel efficiency"
+      },
+      {
+        id: "route-002",
+        name: "Chicago Distribution",
+        stops: [
+          "Chicago, IL",
+          "Indianapolis, IN",
+          "Columbus, OH",
+          "Cincinnati, OH",
+          "Louisville, KY"
+        ],
+        distance: 648,
+        estimatedTime: "10 hours",
+        vehicleType: "Box Truck",
+        optimizationFactor: "Time optimization"
+      }
+    ]
+  };
+
+  // Function to simulate retrieving data from an external system
+  const fetchExternalData = async (type: string, source: string) => {
+    setIsSyncingData(true);
+    
+    // In a real implementation, this would be an API call to your backend
+    // which would then fetch the data from the external system
+    return new Promise<any[]>((resolve) => {
+      setTimeout(() => {
+        setIsSyncingData(false);
+        resolve(externalDataSamples[type] || []);
+      }, 1500);
+    });
+  };
+
+  // Function to handle importing selected data
+  const handleImportSelectedData = () => {
+    // In a real implementation, this would send the selected items to your backend
+    // to be imported into your database
+    console.log(`Importing ${selectedDataItems.length} items`);
+    
+    // Show success message
+    // Here you would process the actual import
+  };
+
+  // Function to handle changing the external data type
+  const handleExternalDataTypeChange = (dataType: string) => {
+    setExternalDataTab(dataType);
+    setSelectedDataItems([]); // Reset selected items
+    fetchExternalData(dataType, '')
+      .then(data => setExternalData(data));
+  };
+  
+  // Function to handle selecting/deselecting items for import
+  const handleSelectDataItem = (id: string) => {
+    setSelectedDataItems(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(itemId => itemId !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  };
+
+  // Function to sync data from a specific credential
+  const handleSyncData = (credentialId: number, systemType: string) => {
+    setIsSyncingData(true);
+    // In a real implementation, this would be an API call to your backend
+    // which would then sync from the external system
+    
+    setTimeout(() => {
+      setIsSyncingData(false);
+      // Choose the appropriate data type based on system type
+      const dataType = systemType === 'CRM' ? 'customers' : 'shipments';
+      fetchExternalData(dataType, '')
+        .then(data => {
+          setExternalData(data);
+          setExternalDataTab(dataType);
+          setActiveTab('external-data');
+        });
+    }, 2000);
+  };
 
   const handleOpenAddDialog = (system: any) => {
     setSelectedSystem(system);
@@ -214,9 +542,13 @@ export default function IntegrationsPage() {
         </div>
 
         <Tabs defaultValue="systems" value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full md:w-auto grid-cols-3">
+          <TabsList className="grid w-full md:w-auto grid-cols-4">
             <TabsTrigger value="systems">Available Systems</TabsTrigger>
             <TabsTrigger value="credentials">My Connections</TabsTrigger>
+            <TabsTrigger value="external-data">
+              <Boxes className="h-4 w-4 mr-2" />
+              External Data
+            </TabsTrigger>
             <TabsTrigger value="logs">Sync Logs</TabsTrigger>
           </TabsList>
           
