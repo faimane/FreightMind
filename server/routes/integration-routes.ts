@@ -1,8 +1,10 @@
 import { Express, Request, Response, NextFunction } from 'express';
 import { IntegrationManager } from '../services/integrations/integration-manager';
-import { integrationCredentialsInsertSchema } from '@shared/schema';
+import { integrationCredentialsInsertSchema, users, externalCustomers } from '@shared/schema';
 import { z } from 'zod';
 import * as integrationService from '../services/integrations/index';
+import { db } from '../../db';
+import { eq, sql } from 'drizzle-orm';
 
 // Define User type for Express request
 declare global {
