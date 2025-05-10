@@ -209,7 +209,7 @@ export default function Sidebar() {
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/customers") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
+                    <UsersIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
                   <span className="text-xs sm:text-sm">{t('navigation.customers')}</span>
                   {isActive("/customers") && (
