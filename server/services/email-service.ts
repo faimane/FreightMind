@@ -44,7 +44,7 @@ export async function sendEmail(
   
   try {
     const data = {
-      from: from || `LogiTrack <no-reply@${domain}>`,
+      from: from || `FreightMind <no-reply@${domain}>`,
       to,
       subject,
       text,
@@ -78,11 +78,11 @@ export async function sendEmail(
  * @returns Success status
  */
 export async function sendWelcomeEmail(to: string, name: string): Promise<boolean> {
-  const subject = 'Welcome to LogiTrack!';
+  const subject = 'Welcome to FreightMind!';
   const text = `
 Hello ${name},
 
-Welcome to LogiTrack! Your account has been created successfully.
+Welcome to FreightMind! Your account has been created successfully.
 
 Getting started is easy:
 1. Log in to your account
@@ -91,10 +91,10 @@ Getting started is easy:
 
 If you have any questions, please don't hesitate to contact our support team.
 
-Thank you for choosing LogiTrack!
+Thank you for choosing FreightMind!
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -113,11 +113,11 @@ The LogiTrack Team
 <body>
   <div class="container">
     <div class="header">
-      <h1>Welcome to LogiTrack!</h1>
+      <h1>Welcome to FreightMind!</h1>
     </div>
     <div class="content">
       <p>Hello ${name},</p>
-      <p>Welcome to LogiTrack! Your account has been created successfully.</p>
+      <p>Welcome to FreightMind! Your account has been created successfully.</p>
       <p>Getting started is easy:</p>
       <ol>
         <li>Log in to your account</li>
@@ -125,11 +125,11 @@ The LogiTrack Team
         <li>Start tracking your shipments</li>
       </ol>
       <p>If you have any questions, please don't hesitate to contact our support team.</p>
-      <p>Thank you for choosing LogiTrack!</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Thank you for choosing FreightMind!</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -152,7 +152,7 @@ export async function sendVerificationEmail(to: string, name: string, verificati
   const text = `
 Hello ${name},
 
-Thank you for registering with LogiTrack. To complete your registration, please verify your email address by clicking the link below:
+Thank you for registering with FreightMind. To complete your registration, please verify your email address by clicking the link below:
 
 ${verificationLink}
 
@@ -161,7 +161,7 @@ This link will expire in 24 hours.
 If you did not register for an account, please ignore this email.
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -184,7 +184,7 @@ The LogiTrack Team
     </div>
     <div class="content">
       <p>Hello ${name},</p>
-      <p>Thank you for registering with LogiTrack. To complete your registration, please verify your email address by clicking the button below:</p>
+      <p>Thank you for registering with FreightMind. To complete your registration, please verify your email address by clicking the button below:</p>
       <p style="text-align: center;">
         <a href="${verificationLink}" class="button">Verify Email Address</a>
       </p>
@@ -192,10 +192,10 @@ The LogiTrack Team
       <p>${verificationLink}</p>
       <p>This link will expire in 24 hours.</p>
       <p>If you did not register for an account, please ignore this email.</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -227,7 +227,7 @@ This link will expire in 1 hour.
 If you did not request a password reset, please ignore this email.
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -258,10 +258,10 @@ The LogiTrack Team
       <p>${resetLink}</p>
       <p>This link will expire in 1 hour.</p>
       <p>If you did not request a password reset, please ignore this email.</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>

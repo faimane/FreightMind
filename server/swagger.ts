@@ -6,12 +6,12 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'LogiTrack API',
+      title: 'FreightMind API',
       version: '1.0.0',
-      description: 'API documentation for the LogiTrack logistics management platform',
+      description: 'API documentation for the FreightMind logistics management platform',
       contact: {
         name: 'Support',
-        email: 'support@logitrack.com',
+        email: 'support@freightmind.com',
       },
     },
     servers: [
@@ -133,7 +133,7 @@ export function setupSwagger(app: Express) {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
     explorer: true,
     customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'LogiTrack API Documentation',
+    customSiteTitle: 'FreightMind API Documentation',
   }));
   
   // Serve Swagger JSON
