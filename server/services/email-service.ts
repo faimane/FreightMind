@@ -1,406 +1,531 @@
-import formData from 'form-data';
 import Mailgun from 'mailgun.js';
+import FormData from 'form-data';
 import { logger } from '../middleware/logger';
 
+// Check for required environment variables
+const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
+const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN;
+
 // Initialize Mailgun client
-const mailgun = new Mailgun(formData);
-const mg = mailgun.client({
-  username: 'api',
-  key: process.env.MAILGUN_API_KEY || '',
-});
+let mailgun: any = null;
+let mg: any = null;
 
-const domain = process.env.MAILGUN_DOMAIN || '';
-const fromEmail = `LogiTrack <noreply@${domain}>`;
-
-interface EmailOptions {
-  to: string;
-  subject: string;
-  text?: string;
-  html?: string;
-  template?: string;
-  templateVars?: Record<string, any>;
+// Function to initialize Mailgun client
+function initializeMailgun() {
+  if (!MAILGUN_API_KEY || !MAILGUN_DOMAIN) {
+    logger.warn('Mailgun configuration is missing. Email functionality will be disabled.');
+    return false;
+  }
+  
+  try {
+    mailgun = new Mailgun(FormData);
+    mg = mailgun.client({ username: 'api', key: MAILGUN_API_KEY });
+    logger.info('Mailgun client initialized successfully');
+    return true;
+  } catch (error: any) {
+    logger.error(`Failed to initialize Mailgun client: ${error.message}`);
+    return false;
+  }
 }
 
+// Initialize the client when this module is loaded
+const isMailgunInitialized = initializeMailgun();
+
 /**
- * Sends an email using Mailgun
+ * Send an email using Mailgun
+ * 
+ * @param to Recipient email address
+ * @param subject Email subject
+ * @param text Plain text email content
+ * @param html HTML email content (optional)
+ * @param from Sender email address (uses default if not provided)
+ * @returns Boolean indicating success or failure
  */
-export async function sendEmail(options: EmailOptions): Promise<boolean> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  text: string,
+  html?: string,
+  from: string = `LogiTrack <noreply@${MAILGUN_DOMAIN}>`
+): Promise<boolean> {
+  if (!isMailgunInitialized) {
+    logger.warn('Cannot send email: Mailgun client not initialized', {
+      to,
+      subject
+    });
+    return false;
+  }
+  
   try {
-    if (!process.env.MAILGUN_API_KEY || !process.env.MAILGUN_DOMAIN) {
-      throw new Error('Mailgun API key or domain not configured');
-    }
-
-    const { to, subject, text, html, template, templateVars } = options;
-
-    const data: any = {
-      from: fromEmail,
+    const data = {
+      from,
       to,
       subject,
+      text,
+      html: html || text
     };
-
-    // If using a template
-    if (template) {
-      data.template = template;
-      if (templateVars) {
-        Object.keys(templateVars).forEach(key => {
-          data[`v:${key}`] = templateVars[key];
-        });
-      }
-    } else {
-      // Using direct content
-      if (html) {
-        data.html = html;
-      }
-      if (text) {
-        data.text = text;
-      }
-    }
-
-    const result = await mg.messages.create(domain, data);
     
-    logger.info(`Email sent to ${to}`, {
-      service: 'email-service',
-      action: 'send-email',
-      status: 'success',
-      details: { recipient: to, subject, template: template || 'none' }
+    const response = await mg.messages.create(MAILGUN_DOMAIN, data);
+    
+    logger.info('Email sent successfully', {
+      to,
+      subject,
+      messageId: response.id
     });
     
     return true;
   } catch (error: any) {
-    logger.error(`Failed to send email: ${error.message}`, {
-      service: 'email-service',
-      action: 'send-email',
-      status: 'error',
+    logger.error(`Error sending email: ${error.message}`, {
+      to,
+      subject,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
 
 /**
  * Send a welcome email to a new user
+ * 
+ * @param email Recipient email address
+ * @param username Username of the new user
+ * @param fullName Full name of the user (optional)
+ * @returns Boolean indicating success or failure
  */
 export async function sendWelcomeEmail(
-  toEmail: string,
+  email: string, 
   username: string,
   fullName?: string
 ): Promise<boolean> {
-  const subject = 'Welcome to LogiTrack - Your Logistics Management Platform';
+  const subject = 'Welcome to LogiTrack!';
+  
+  const greeting = fullName ? `Hi ${fullName},` : `Hi ${username},`;
+  
+  const text = `
+${greeting}
+
+Welcome to LogiTrack, your comprehensive logistics management platform!
+
+Your account has been successfully created with the username: ${username}
+
+With LogiTrack, you can:
+- Track shipments in real-time
+- Manage warehouses and inventory
+- Monitor driver locations
+- Generate optimized shipping recommendations
+- Access advanced analytics and reporting
+
+To get started, simply log in to your account and explore the dashboard.
+
+If you have any questions or need assistance, please don't hesitate to contact our support team.
+
+Best regards,
+The LogiTrack Team
+`;
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
+    .container { padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+    .header { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+    .content { padding: 20px; }
+    .footer { font-size: 12px; color: #666; margin-top: 30px; text-align: center; }
+    h1 { margin: 0; }
+    ul { padding-left: 20px; }
+    .button { display: inline-block; background: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Welcome to LogiTrack!</h1>
+    </div>
+    <div class="content">
+      <p>${greeting}</p>
       
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">Welcome to LogiTrack!</h1>
+      <p>Welcome to LogiTrack, your comprehensive logistics management platform!</p>
       
-      <p>Hello ${fullName || username},</p>
+      <p>Your account has been successfully created with the username: <strong>${username}</strong></p>
       
-      <p>We're excited to welcome you to LogiTrack - your comprehensive logistics management platform. Your account has been successfully created, and you're now ready to start managing your shipments, tracking deliveries, and optimizing your logistics operations.</p>
-      
-      <h2 style="color: #4F46E5; margin-top: 30px;">Getting Started</h2>
-      
-      <ul style="margin-bottom: 20px;">
-        <li>Log in to your account using your credentials</li>
-        <li>Complete your profile information</li>
-        <li>Connect your warehouses and inventory</li>
-        <li>Create your first shipment</li>
+      <p>With LogiTrack, you can:</p>
+      <ul>
+        <li>Track shipments in real-time</li>
+        <li>Manage warehouses and inventory</li>
+        <li>Monitor driver locations</li>
+        <li>Generate optimized shipping recommendations</li>
+        <li>Access advanced analytics and reporting</li>
       </ul>
       
-      <div style="background-color: #F3F4F6; padding: 15px; border-radius: 5px; margin: 20px 0;">
-        <p style="margin: 0; font-weight: bold;">Login Information:</p>
-        <p style="margin: 10px 0 0;">Username: ${username}</p>
-      </div>
+      <p>To get started, simply log in to your account and explore the dashboard.</p>
       
-      <p>If you have any questions or need assistance, please don't hesitate to contact our support team at support@${domain}.</p>
+      <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
       
-      <p>We're looking forward to helping you streamline your logistics operations!</p>
-      
-      <p>Best regards,<br>The LogiTrack Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>This email was sent to ${toEmail}. If you believe this was sent in error, please ignore this email.</p>
-      </div>
+      <p>Best regards,<br>
+      The LogiTrack Team</p>
     </div>
-  `;
+    <div class="footer">
+      <p>This is an automated message, please do not reply directly to this email.</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
 
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
+  return await sendEmail(email, subject, text, html);
 }
 
 /**
- * Send an invitation email to join the platform
+ * Send an invitation email to a new user
+ * 
+ * @param email Recipient email address
+ * @param invitationToken Invitation token for the new user
+ * @param role Role assigned to the new user
+ * @param inviterName Name of the person who sent the invitation (optional)
+ * @returns Boolean indicating success or failure
  */
 export async function sendInvitationEmail(
-  toEmail: string,
+  email: string,
+  invitationToken: string,
   role: string,
-  invitationCode: string,
-  senderName?: string
+  inviterName?: string
 ): Promise<boolean> {
-  const invitationLink = `${process.env.APP_URL || ''}/auth?invitation=${invitationCode}`;
+  const subject = 'You\'ve been invited to join LogiTrack';
   
-  const subject = 'You\'ve Been Invited to Join LogiTrack';
+  // Construct the invitation URL
+  const invitationUrl = `${process.env.APP_URL || ''}/register?token=${invitationToken}`;
+  
+  const invitedBy = inviterName 
+    ? `You've been invited by ${inviterName} to join LogiTrack` 
+    : `You've been invited to join LogiTrack`;
+  
+  const roleName = role.replace('_', ' ');
+  
+  const text = `
+Hello,
+
+${invitedBy} as a ${roleName}.
+
+LogiTrack is a comprehensive logistics management platform that helps you track shipments, manage inventory, and optimize your logistics operations.
+
+To accept this invitation and create your account, please click on the link below:
+${invitationUrl}
+
+This invitation link will expire in 7 days.
+
+If you have any questions, please contact the person who invited you.
+
+Best regards,
+The LogiTrack Team
+`;
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
-      
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">You've Been Invited to LogiTrack!</h1>
-      
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
+    .container { padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+    .header { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+    .content { padding: 20px; }
+    .button-container { text-align: center; margin: 30px 0; }
+    .button { display: inline-block; background: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
+    .footer { font-size: 12px; color: #666; margin-top: 30px; text-align: center; }
+    h1 { margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>You're Invited!</h1>
+    </div>
+    <div class="content">
       <p>Hello,</p>
       
-      <p>${senderName ? `${senderName} has` : 'You have been'} invited you to join LogiTrack as a <strong>${role}</strong>. LogiTrack is a comprehensive logistics management platform that helps you track shipments, manage inventory, and optimize your logistics operations.</p>
+      <p>${invitedBy} as a <strong>${roleName}</strong>.</p>
       
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${invitationLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+      <p>LogiTrack is a comprehensive logistics management platform that helps you track shipments, manage inventory, and optimize your logistics operations.</p>
+      
+      <div class="button-container">
+        <a href="${invitationUrl}" class="button">Accept Invitation</a>
       </div>
       
-      <p>This invitation link will expire in 48 hours. If you don't create an account within this timeframe, you'll need to request a new invitation.</p>
+      <p>This invitation link will expire in 7 days.</p>
       
-      <p>If you have any questions or didn't expect this invitation, please contact support at support@${domain}.</p>
+      <p>If you have any questions, please contact the person who invited you.</p>
       
-      <p>We look forward to having you on board!</p>
-      
-      <p>Best regards,<br>The LogiTrack Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>If you believe this was sent in error, please ignore this email.</p>
-      </div>
+      <p>Best regards,<br>
+      The LogiTrack Team</p>
     </div>
-  `;
+    <div class="footer">
+      <p>If you're having trouble with the button above, copy and paste the URL below into your web browser:</p>
+      <p>${invitationUrl}</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
 
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
+  return await sendEmail(email, subject, text, html);
 }
 
 /**
- * Send a verification email with a code or link
+ * Send an email verification email
+ * 
+ * @param email Recipient email address
+ * @param verificationToken Verification token
+ * @param username Username of the user
+ * @returns Boolean indicating success or failure
  */
 export async function sendVerificationEmail(
-  toEmail: string,
-  username: string,
-  verificationCode: string
+  email: string,
+  verificationToken: string,
+  username: string
 ): Promise<boolean> {
-  const verificationLink = `${process.env.APP_URL || ''}/verify-email?code=${verificationCode}`;
+  const subject = 'Verify your email address';
   
-  const subject = 'Verify Your Email Address - LogiTrack';
+  // Construct the verification URL
+  const verificationUrl = `${process.env.APP_URL || ''}/verify-email?token=${verificationToken}`;
+  
+  const text = `
+Hello ${username},
+
+Please verify your email address to complete your registration and secure your LogiTrack account.
+
+Click on the link below to verify your email:
+${verificationUrl}
+
+This verification link will expire in 24 hours.
+
+If you did not sign up for LogiTrack, please ignore this email.
+
+Best regards,
+The LogiTrack Team
+`;
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
-      
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">Verify Your Email Address</h1>
-      
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
+    .container { padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+    .header { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+    .content { padding: 20px; }
+    .button-container { text-align: center; margin: 30px 0; }
+    .button { display: inline-block; background: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
+    .footer { font-size: 12px; color: #666; margin-top: 30px; text-align: center; }
+    .warning { color: #bf0000; font-style: italic; }
+    h1 { margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Verify Your Email</h1>
+    </div>
+    <div class="content">
       <p>Hello ${username},</p>
       
-      <p>Thank you for creating an account with LogiTrack. To complete your registration and activate your account, please verify your email address by clicking the button below:</p>
+      <p>Please verify your email address to complete your registration and secure your LogiTrack account.</p>
       
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${verificationLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Verify Email Address</a>
+      <div class="button-container">
+        <a href="${verificationUrl}" class="button">Verify Email Address</a>
       </div>
       
-      <p>Alternatively, you can use the following verification code:</p>
+      <p>This verification link will expire in 24 hours.</p>
       
-      <div style="background-color: #F3F4F6; padding: 15px; text-align: center; font-size: 24px; letter-spacing: 5px; font-weight: bold; border-radius: 5px; margin: 20px 0;">
-        ${verificationCode}
-      </div>
+      <p class="warning">If you did not sign up for LogiTrack, please ignore this email.</p>
       
-      <p>This code will expire in 24 hours. If you did not create an account on LogiTrack, please disregard this email.</p>
-      
-      <p>If you have any questions or need assistance, please contact our support team at support@${domain}.</p>
-      
-      <p>Best regards,<br>The LogiTrack Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>This email was sent to ${toEmail}. If you believe this was sent in error, please ignore this email.</p>
-      </div>
+      <p>Best regards,<br>
+      The LogiTrack Team</p>
     </div>
-  `;
+    <div class="footer">
+      <p>If you're having trouble with the button above, copy and paste the URL below into your web browser:</p>
+      <p>${verificationUrl}</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
 
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
+  return await sendEmail(email, subject, text, html);
 }
 
 /**
  * Send a password reset email
+ * 
+ * @param email Recipient email address
+ * @param resetToken Password reset token
+ * @param username Username of the user
+ * @returns Boolean indicating success or failure
  */
 export async function sendPasswordResetEmail(
-  toEmail: string,
-  username: string,
-  resetCode: string
+  email: string,
+  resetToken: string,
+  username: string
 ): Promise<boolean> {
-  const resetLink = `${process.env.APP_URL || ''}/reset-password?code=${resetCode}`;
+  const subject = 'Reset your LogiTrack password';
   
-  const subject = 'Reset Your Password - LogiTrack';
+  // Construct the reset URL
+  const resetUrl = `${process.env.APP_URL || ''}/reset-password?token=${resetToken}`;
+  
+  const text = `
+Hello ${username},
+
+We received a request to reset the password for your LogiTrack account.
+
+Click on the link below to reset your password:
+${resetUrl}
+
+This password reset link will expire in 1 hour.
+
+If you did not request a password reset, please ignore this email or contact support if you have concerns.
+
+Best regards,
+The LogiTrack Team
+`;
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
-      
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">Reset Your Password</h1>
-      
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
+    .container { padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+    .header { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+    .content { padding: 20px; }
+    .button-container { text-align: center; margin: 30px 0; }
+    .button { display: inline-block; background: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
+    .footer { font-size: 12px; color: #666; margin-top: 30px; text-align: center; }
+    .warning { color: #bf0000; font-style: italic; }
+    h1 { margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Password Reset</h1>
+    </div>
+    <div class="content">
       <p>Hello ${username},</p>
       
-      <p>We received a request to reset the password for your LogiTrack account. To proceed with resetting your password, please click the button below:</p>
+      <p>We received a request to reset the password for your LogiTrack account.</p>
       
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${resetLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Reset Password</a>
+      <div class="button-container">
+        <a href="${resetUrl}" class="button">Reset Password</a>
       </div>
       
-      <p>This link will expire in 1 hour. If you did not request a password reset, please ignore this email or contact support if you believe this is suspicious activity.</p>
+      <p>This password reset link will expire in 1 hour.</p>
       
-      <p>If you have any questions or need assistance, please contact our support team at support@${domain}.</p>
+      <p class="warning">If you did not request a password reset, please ignore this email or contact support if you have concerns.</p>
       
-      <p>Best regards,<br>The LogiTrack Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>This email was sent to ${toEmail}. If you believe this was sent in error, please ignore this email.</p>
-      </div>
+      <p>Best regards,<br>
+      The LogiTrack Team</p>
     </div>
-  `;
+    <div class="footer">
+      <p>If you're having trouble with the button above, copy and paste the URL below into your web browser:</p>
+      <p>${resetUrl}</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
 
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
+  return await sendEmail(email, subject, text, html);
 }
 
 /**
- * Send a device verification email
+ * Send an email for device verification
+ * 
+ * @param email Recipient email address
+ * @param verificationToken Device verification token
+ * @param username Username of the user
+ * @param deviceInfo Information about the device being verified
+ * @returns Boolean indicating success or failure
  */
 export async function sendDeviceVerificationEmail(
-  toEmail: string,
+  email: string,
+  verificationToken: string,
   username: string,
-  deviceInfo: string,
-  verificationCode: string
+  deviceInfo: string
 ): Promise<boolean> {
-  const verificationLink = `${process.env.APP_URL || ''}/verify-device?code=${verificationCode}`;
+  const subject = 'Verify your device on LogiTrack';
   
-  const subject = 'Verify New Device - LogiTrack Security Alert';
+  // Construct the verification URL
+  const verificationUrl = `${process.env.APP_URL || ''}/verify-device?token=${verificationToken}`;
+  
+  const text = `
+Hello ${username},
+
+We detected a login from a new device or location. For your security, please verify this device to continue using all LogiTrack features.
+
+Device details:
+${deviceInfo}
+
+Click on the link below to verify this device:
+${verificationUrl}
+
+This verification link will expire in 24 hours.
+
+If you did not attempt to log in from a new device, please change your password immediately and contact support.
+
+Best regards,
+The LogiTrack Team
+`;
+
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
-      
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">New Device Login Detected</h1>
-      
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }
+    .container { padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+    .header { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+    .content { padding: 20px; }
+    .button-container { text-align: center; margin: 30px 0; }
+    .button { display: inline-block; background: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
+    .footer { font-size: 12px; color: #666; margin-top: 30px; text-align: center; }
+    .warning { color: #bf0000; font-style: italic; }
+    .device-info { background: #f7f7f7; padding: 15px; border-left: 4px solid #4f46e5; margin: 20px 0; white-space: pre-line; }
+    h1 { margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Verify New Device</h1>
+    </div>
+    <div class="content">
       <p>Hello ${username},</p>
       
-      <p>We detected a login to your LogiTrack account from a new device. To ensure the security of your account, please verify this device by clicking the button below:</p>
+      <p>We detected a login from a new device or location. For your security, please verify this device to continue using all LogiTrack features.</p>
       
-      <div style="background-color: #FEF2F2; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #DC2626;">
-        <p style="margin: 0; font-weight: bold;">Device Information:</p>
-        <p style="margin: 10px 0 0;">${deviceInfo}</p>
+      <div class="device-info">${deviceInfo}</div>
+      
+      <div class="button-container">
+        <a href="${verificationUrl}" class="button">Verify This Device</a>
       </div>
       
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${verificationLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Yes, It Was Me</a>
-      </div>
+      <p>This verification link will expire in 24 hours.</p>
       
-      <p>If you did not attempt to log in from this device, please secure your account immediately by:</p>
+      <p class="warning">If you did not attempt to log in from a new device, please change your password immediately and contact support.</p>
       
-      <ol style="margin-bottom: 20px;">
-        <li>Changing your password</li>
-        <li>Enabling two-factor authentication if not already activated</li>
-        <li>Contacting our support team at support@${domain}</li>
-      </ol>
-      
-      <p>Verification code: <strong>${verificationCode}</strong></p>
-      
-      <p>This verification request will expire in 1 hour.</p>
-      
-      <p>Best regards,<br>The LogiTrack Security Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>This email was sent to ${toEmail}. If you believe this was sent in error, please ignore this email.</p>
-      </div>
+      <p>Best regards,<br>
+      The LogiTrack Team</p>
     </div>
-  `;
-
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
-}
-
-/**
- * Send shipment notification email
- */
-export async function sendShipmentNotificationEmail(
-  toEmail: string,
-  username: string,
-  shipmentDetails: {
-    trackingNumber: string;
-    status: string;
-    origin: string;
-    destination: string;
-    estimatedDelivery?: string;
-  }
-): Promise<boolean> {
-  const trackingLink = `${process.env.APP_URL || ''}/shipments/${shipmentDetails.trackingNumber}`;
-  
-  const subject = `Shipment Update: ${shipmentDetails.trackingNumber} - ${shipmentDetails.status}`;
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <img src="https://i.imgur.com/YourLogoHere.png" alt="LogiTrack Logo" style="max-width: 150px;">
-      </div>
-      
-      <h1 style="color: #4F46E5; text-align: center; margin-bottom: 20px;">Shipment Update</h1>
-      
-      <p>Hello ${username},</p>
-      
-      <p>There has been an update to your shipment. Here are the details:</p>
-      
-      <div style="background-color: #F3F4F6; padding: 20px; border-radius: 5px; margin: 20px 0;">
-        <p><strong>Tracking Number:</strong> ${shipmentDetails.trackingNumber}</p>
-        <p><strong>Status:</strong> ${shipmentDetails.status}</p>
-        <p><strong>From:</strong> ${shipmentDetails.origin}</p>
-        <p><strong>To:</strong> ${shipmentDetails.destination}</p>
-        ${shipmentDetails.estimatedDelivery ? `<p><strong>Estimated Delivery:</strong> ${shipmentDetails.estimatedDelivery}</p>` : ''}
-      </div>
-      
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${trackingLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Track Your Shipment</a>
-      </div>
-      
-      <p>If you have any questions about your shipment, please contact our customer service team at support@${domain}.</p>
-      
-      <p>Thank you for choosing LogiTrack for your logistics needs!</p>
-      
-      <p>Best regards,<br>The LogiTrack Team</p>
-      
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 12px; color: #6B7280;">
-        <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
-        <p>This email was sent to ${toEmail}. If you believe this was sent in error, please ignore this email.</p>
-      </div>
+    <div class="footer">
+      <p>If you're having trouble with the button above, copy and paste the URL below into your web browser:</p>
+      <p>${verificationUrl}</p>
     </div>
-  `;
+  </div>
+</body>
+</html>
+`;
 
-  return sendEmail({
-    to: toEmail,
-    subject,
-    html
-  });
+  return await sendEmail(email, subject, text, html);
 }

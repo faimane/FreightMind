@@ -1,227 +1,250 @@
-import { db } from "../../db";
-import { users, invitations } from "../../shared/schema";
-import { eq, and, gt } from "drizzle-orm";
-import { v4 as uuidv4 } from 'uuid';
+import { db } from '../../db';
+import { invitations, users } from '../../shared/schema';
+import { randomBytes } from 'crypto';
+import { eq, and, lt, count } from 'drizzle-orm';
 import { logger } from '../middleware/logger';
 import { sendInvitationEmail } from './email-service';
 import { generateUsername } from '../utils/username-generator';
 
 /**
  * Generate a unique invitation token
+ * 
+ * @returns Generated token string
  */
-function generateInvitationToken(): string {
-  return uuidv4();
+function generateToken(): string {
+  return randomBytes(32).toString('hex');
 }
 
 /**
- * Create and send an invitation to join the platform
+ * Create a new invitation and send the invitation email
  * 
- * @param email Email of the invitee
- * @param role Role to assign upon accepting invitation
- * @param inviterId ID of the user sending the invitation
- * @returns Created invitation or null if it failed
+ * @param email Email address of the invited user
+ * @param role Role to assign to the invited user
+ * @param inviterId ID of the user who created the invitation
+ * @returns The created invitation record or null if failed
  */
-export async function createInvitation(email: string, role: string, inviterId: number) {
+export async function createInvitation(
+  email: string,
+  role: string,
+  inviterId: number
+): Promise<any> {
   try {
-    // Check if there's an existing active invitation for this email
-    const existingInvitation = await db.query.invitations.findFirst({
-      where: and(
-        eq(invitations.email, email),
-        eq(invitations.used, false),
-        gt(invitations.expires, new Date())
-      )
-    });
-
-    if (existingInvitation) {
-      logger.info(`Using existing invitation for ${email}`, {
-        service: 'invitation-service',
-        action: 'create-invitation',
-        status: 'using-existing',
-        details: { email, role }
+    // Check if this email already has a valid invitation
+    const existingInvitations = await db.select()
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.email, email.toLowerCase()),
+          eq(invitations.used, false),
+          lt(invitations.expires, new Date(Date.now() + (7 * 24 * 60 * 60 * 1000))) // Not expired
+        )
+      );
+    
+    // If there's an existing valid invitation, use that instead of creating a new one
+    if (existingInvitations.length > 0) {
+      const existingInvitation = existingInvitations[0];
+      
+      logger.info('Using existing invitation', {
+        email: email.toLowerCase(),
+        role,
+        inviterId,
+        invitationId: existingInvitation.id
       });
+      
+      // Get inviter's name if available
+      const inviter = await db.select({ username: users.username })
+        .from(users)
+        .where(eq(users.id, inviterId))
+        .limit(1);
+      
+      const inviterName = inviter.length > 0 ? inviter[0].username : undefined;
+      
+      // Send the invitation email with the existing token
+      await sendInvitationEmail(
+        email.toLowerCase(),
+        existingInvitation.invitationToken,
+        role,
+        inviterName
+      );
+      
       return existingInvitation;
     }
-
-    // Create expiration date (48 hours from now)
-    const expiresDate = new Date();
-    expiresDate.setHours(expiresDate.getHours() + 48);
-
-    // Generate invitation token
-    const invitationToken = generateInvitationToken();
-
-    // Create invitation record
+    
+    // Create a new invitation token
+    const token = generateToken();
+    const expirationDate = new Date();
+    expirationDate.setDate(expirationDate.getDate() + 7); // 7 days from now
+    
+    // Insert the invitation into the database
     const [invitation] = await db.insert(invitations)
       .values({
-        email,
-        invitationToken,
-        invitedBy: inviterId,
+        email: email.toLowerCase(),
         role,
-        expires: expiresDate,
-        used: false
+        inviterId,
+        invitationToken: token,
+        expires: expirationDate,
+        used: false,
+        createdAt: new Date()
       })
       .returning();
-
-    if (!invitation) {
-      throw new Error('Failed to create invitation record');
-    }
-
-    // Get inviter name if available
-    let inviterName: string | undefined;
-    if (inviterId) {
-      const inviter = await db.query.users.findFirst({
-        where: eq(users.id, inviterId)
-      });
-      inviterName = inviter?.fullName;
-    }
-
-    // Send invitation email
-    const emailSent = await sendInvitationEmail(
-      email,
+    
+    // Get inviter's name if available
+    const inviter = await db.select({ username: users.username })
+      .from(users)
+      .where(eq(users.id, inviterId))
+      .limit(1);
+    
+    const inviterName = inviter.length > 0 ? inviter[0].username : undefined;
+    
+    // Send the invitation email
+    await sendInvitationEmail(
+      email.toLowerCase(),
+      token,
       role,
-      invitationToken,
       inviterName
     );
-
-    if (!emailSent) {
-      logger.warn(`Failed to send invitation email to ${email}`, {
-        service: 'invitation-service',
-        action: 'send-invitation-email',
-        status: 'error',
-        details: { email, role }
-      });
-    }
-
-    logger.info(`Created invitation for ${email} with role ${role}`, {
-      service: 'invitation-service',
-      action: 'create-invitation',
-      status: 'success',
-      details: { email, role }
+    
+    logger.info('Created new invitation', {
+      email: email.toLowerCase(),
+      role,
+      inviterId,
+      invitationId: invitation.id
     });
-
+    
     return invitation;
   } catch (error: any) {
     logger.error(`Error creating invitation: ${error.message}`, {
-      service: 'invitation-service',
-      action: 'create-invitation',
-      status: 'error',
+      email,
+      role,
+      inviterId,
       error: error.message,
       stack: error.stack
     });
+    
     return null;
   }
 }
 
 /**
- * Verify an invitation token and mark it as used
+ * Verify an invitation token
  * 
  * @param token Invitation token to verify
- * @returns The invitation if valid, null otherwise
+ * @returns The invitation record if valid, null otherwise
  */
-export async function verifyInvitationToken(token: string) {
+export async function verifyInvitationToken(token: string): Promise<any> {
   try {
-    // Find invitation record with matching token that is not used and not expired
-    const invitation = await db.query.invitations.findFirst({
-      where: and(
-        eq(invitations.invitationToken, token),
-        eq(invitations.used, false),
-        gt(invitations.expires, new Date())
+    // Find the invitation
+    const [invitation] = await db.select()
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.invitationToken, token),
+          eq(invitations.used, false)
+        )
       )
-    });
-
-    if (!invitation) {
-      logger.warn(`Invalid or expired invitation token: ${token}`, {
-        service: 'invitation-service',
-        action: 'verify-invitation',
-        status: 'invalid-token'
-      });
+      .limit(1);
+    
+    // If no invitation found or it's expired, return null
+    if (!invitation || new Date() > invitation.expires) {
       return null;
     }
-
-    logger.info(`Valid invitation token for ${invitation.email}`, {
-      service: 'invitation-service',
-      action: 'verify-invitation',
-      status: 'success'
-    });
-
+    
     return invitation;
   } catch (error: any) {
     logger.error(`Error verifying invitation token: ${error.message}`, {
-      service: 'invitation-service',
-      action: 'verify-invitation',
-      status: 'error',
+      token,
       error: error.message,
       stack: error.stack
     });
+    
     return null;
   }
 }
 
 /**
- * Mark an invitation as used after successful registration
+ * Mark an invitation as used
  * 
  * @param token Invitation token to mark as used
- * @returns True if successful, false otherwise
+ * @returns Boolean indicating success or failure
  */
-export async function markInvitationAsUsed(token: string) {
+export async function markInvitationAsUsed(token: string): Promise<boolean> {
   try {
-    const [updatedInvitation] = await db.update(invitations)
-      .set({ used: true })
+    // Update the invitation
+    const result = await db.update(invitations)
+      .set({
+        used: true,
+        usedAt: new Date()
+      })
       .where(eq(invitations.invitationToken, token))
-      .returning();
-
-    logger.info(`Marked invitation as used for ${updatedInvitation.email}`, {
-      service: 'invitation-service',
-      action: 'mark-used',
-      status: 'success'
-    });
-
-    return !!updatedInvitation;
+      .returning({ id: invitations.id });
+    
+    // Return success if any rows were updated
+    return result.length > 0;
   } catch (error: any) {
     logger.error(`Error marking invitation as used: ${error.message}`, {
-      service: 'invitation-service',
-      action: 'mark-used',
-      status: 'error',
+      token,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
 
 /**
- * Create a suggested username based on email
+ * Suggest a username based on an email address
  * 
- * @param email Email address
- * @returns A suggested username
+ * @param email Email address to generate username from
+ * @returns Suggested username
  */
 export async function suggestUsername(email: string): Promise<string> {
   try {
-    const localPart = email.split('@')[0];
+    // Generate base username from email
+    const baseUsername = generateUsername(email);
     
-    // Try to generate a username based on the email's local part
-    let suggestedUsername = localPart
-      .replace(/[^a-zA-Z0-9]/g, '') // Remove non-alphanumeric chars
-      .toLowerCase();
+    // Check if the username already exists
+    const [result] = await db.select({ count: count() })
+      .from(users)
+      .where(eq(users.username, baseUsername));
     
-    // Ensure username is at least 3 chars long
-    if (suggestedUsername.length < 3) {
-      suggestedUsername = generateUsername();
+    // If the username already exists, add a number suffix
+    if (result.count > 0) {
+      // Find the next available number
+      const existingUsernames = await db.select({ username: users.username })
+        .from(users)
+        .where(eq(users.username, baseUsername))
+        .union(
+          db.select({ username: users.username })
+            .from(users)
+            .where(eq(users.username.like(`${baseUsername}%`)))
+        );
+      
+      // Find the highest suffix number
+      let highestSuffix = 0;
+      for (const user of existingUsernames) {
+        const match = user.username.match(new RegExp(`^${baseUsername}(\\d+)$`));
+        if (match) {
+          const suffix = parseInt(match[1], 10);
+          if (suffix > highestSuffix) {
+            highestSuffix = suffix;
+          }
+        }
+      }
+      
+      // Return username with the next number
+      return `${baseUsername}${highestSuffix + 1}`;
     }
     
-    // Check if username already exists
-    const existingUser = await db.query.users.findFirst({
-      where: eq(users.username, suggestedUsername)
+    // Return the base username if it doesn't exist
+    return baseUsername;
+  } catch (error: any) {
+    logger.error(`Error suggesting username: ${error.message}`, {
+      email,
+      error: error.message,
+      stack: error.stack
     });
     
-    // If username exists, append a random number
-    if (existingUser) {
-      const randomSuffix = Math.floor(Math.random() * 1000);
-      suggestedUsername = `${suggestedUsername}${randomSuffix}`;
-    }
-    
-    return suggestedUsername;
-  } catch (error) {
-    // Fallback to a randomly generated username
-    return generateUsername();
+    // Return a fallback username if there's an error
+    return email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '') + Date.now().toString().slice(-4);
   }
 }
