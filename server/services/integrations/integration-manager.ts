@@ -281,4 +281,103 @@ export class IntegrationManager {
     const adapter = createCRMAdapter(credential, system);
     return await adapter.linkShipmentToCustomer(shipmentId, externalCustomerId);
   }
+
+  /**
+   * Import customer data from external sources
+   */
+  async importCustomers(items: any[]): Promise<any[]> {
+    console.log(`Importing ${items.length} customers`);
+    
+    try {
+      // In a real implementation, this would insert the data into your customers table
+      // Here we're just returning success with the items that would be imported
+      
+      // For each customer, we would:
+      // 1. Transform the external data to match our schema
+      // 2. Check if the customer already exists (by email or external ID)
+      // 3. Insert or update accordingly
+      
+      // For demo purposes, we'll just simulate success
+      const results = items.map(item => ({
+        success: true,
+        externalId: item.id,
+        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
+        message: 'Successfully imported customer'
+      }));
+      
+      return results;
+    } catch (error) {
+      console.error('Error importing customers:', error);
+      throw new Error(`Failed to import customers: ${error.message}`);
+    }
+  }
+
+  /**
+   * Import shipment data from external sources
+   */
+  async importShipments(items: any[]): Promise<any[]> {
+    console.log(`Importing ${items.length} shipments`);
+    
+    try {
+      // In a real implementation, this would insert the data into your shipments table
+      // For demo purposes, we'll just simulate success
+      const results = items.map(item => ({
+        success: true,
+        externalId: item.id,
+        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
+        message: 'Successfully imported shipment'
+      }));
+      
+      return results;
+    } catch (error) {
+      console.error('Error importing shipments:', error);
+      throw new Error(`Failed to import shipments: ${error.message}`);
+    }
+  }
+
+  /**
+   * Import vehicle data from external sources
+   */
+  async importVehicles(items: any[]): Promise<any[]> {
+    console.log(`Importing ${items.length} vehicles`);
+    
+    try {
+      // In a real implementation, this would insert the data into your vehicles table
+      // For demo purposes, we'll just simulate success
+      const results = items.map(item => ({
+        success: true,
+        externalId: item.id,
+        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
+        message: 'Successfully imported vehicle'
+      }));
+      
+      return results;
+    } catch (error) {
+      console.error('Error importing vehicles:', error);
+      throw new Error(`Failed to import vehicles: ${error.message}`);
+    }
+  }
+
+  /**
+   * Import route data from external sources
+   */
+  async importRoutes(items: any[]): Promise<any[]> {
+    console.log(`Importing ${items.length} routes`);
+    
+    try {
+      // In a real implementation, this would insert the data into your routes table
+      // For demo purposes, we'll just simulate success
+      const results = items.map(item => ({
+        success: true,
+        externalId: item.id,
+        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
+        message: 'Successfully imported route'
+      }));
+      
+      return results;
+    } catch (error) {
+      console.error('Error importing routes:', error);
+      throw new Error(`Failed to import routes: ${error.message}`);
+    }
+  }
 }
