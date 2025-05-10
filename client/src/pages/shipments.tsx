@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { useLanguage } from "@/lib/language-context";
 import { Button } from "@/components/ui/button";
 import { 
   Card, 
@@ -16,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -24,20 +28,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Plus, 
   Search, 
   Filter,
   Loader2,
   Map as MapIcon,
-  Package
+  Package,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  X,
+  ArrowUpDown,
+  Truck,
+  Clock
 } from "lucide-react";
 import ShipmentCard from "@/components/shipments/ShipmentCard";
 import ShipmentForm from "@/components/shipments/ShipmentForm";
 import { useToast } from "@/hooks/use-toast";
 import MultiShipmentMapGoogle from "@/components/ui/multi-shipment-map-google";
-import { useLanguage } from "@/lib/language-context";
 
 export default function Shipments() {
   const [search, setSearch] = useState("");
