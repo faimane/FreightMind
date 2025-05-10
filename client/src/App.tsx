@@ -32,7 +32,7 @@ const DeviceManagement = lazy(() => import("@/pages/device-management"));
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
-const VehicleSelector = lazy(() => import("@/pages/vehicle-selector"));
+// Removed VehicleSelector as it's now integrated into vehicle management
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
 const SocialSharing = lazy(() => import("@/pages/social-sharing"));
@@ -75,7 +75,7 @@ const DeviceManagementPage = withAppLayout(DeviceManagement);
 
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const VehicleExportPage = withAppLayout(VehicleExport);
-const VehicleSelectorPage = withAppLayout(VehicleSelector);
+// Removed VehicleSelectorPage as it's now integrated into vehicle management
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
 const SocialSharingPage = withAppLayout(SocialSharing);
