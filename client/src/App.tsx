@@ -178,10 +178,7 @@ function Router() {
         path="/vehicle-export" 
         component={() => <SuspenseWrapper component={VehicleExportPage} />}
       />
-      <ProtectedRoute 
-        path="/vehicle-selector" 
-        component={() => <SuspenseWrapper component={VehicleSelectorPage} />}
-      />
+      {/* Vehicle selector route removed - now integrated into vehicle management */}
       <ProtectedRoute 
         path="/users" 
         component={() => <SuspenseWrapper component={UsersPage} />}
