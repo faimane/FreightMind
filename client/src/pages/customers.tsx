@@ -40,14 +40,28 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
+// Customer type definition
+interface Customer {
+  id: number;
+  customerId: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  country: string;
+  status: 'active' | 'inactive' | 'new';
+  shipmentCount: number;
+}
+
 export default function CustomersPage() {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
 
   // Fetch customers data (replace with proper API endpoint when available)
-  const { data: customers, isLoading } = useQuery({
+  const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
     retry: false,
+    initialData: []
   });
 
   return (
@@ -150,9 +164,9 @@ export default function CustomersPage() {
                           </TableCell>
                           <TableCell>
                             <Badge 
-                              variant={customer.status === 'active' ? 'success' : 
-                                     customer.status === 'inactive' ? 'secondary' : 'default'}
-                              className="capitalize"
+                              variant={customer.status === 'active' ? 'default' : 
+                                     customer.status === 'inactive' ? 'secondary' : 'outline'}
+                              className={`capitalize ${customer.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : ''}`}
                             >
                               {customer.status}
                             </Badge>

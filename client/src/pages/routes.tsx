@@ -45,16 +45,37 @@ import { format } from "date-fns";
 import { GoogleMap, useLoadScript, Marker, DirectionsRenderer } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/hooks/use-google-maps";
 
+// RouteData type definition
+interface RouteData {
+  id: number;
+  routeId: string;
+  name: string;
+  origin: string;
+  destination: string;
+  status: 'active' | 'planned' | 'completed' | 'cancelled';
+  distanceKm: number;
+  estimatedTime: string;
+  scheduledDate: string;
+  vehicleType: string;
+  vehicleId: string;
+  driverName: string;
+  originCoordinates: { lat: number; lng: number };
+  destinationCoordinates: { lat: number; lng: number };
+  centerCoordinates: { lat: number; lng: number };
+  directions?: google.maps.DirectionsResult;
+}
+
 export default function RoutesPage() {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedRoute, setSelectedRoute] = useState(null);
-  const { apiKey, isLoaded: mapsLoaded } = useGoogleMaps();
+  const [selectedRoute, setSelectedRoute] = useState<RouteData | null>(null);
+  const { isLoaded: mapsLoaded } = useGoogleMaps();
 
   // Fetch routes data (replace with proper API endpoint when available)
-  const { data: routes, isLoading } = useQuery({
+  const { data: routes = [], isLoading } = useQuery<RouteData[]>({
     queryKey: ["/api/routes"],
     retry: false,
+    initialData: []
   });
 
   return (
@@ -121,11 +142,14 @@ export default function RoutesPage() {
                             </div>
                             <Badge 
                               variant={
-                                route.status === 'active' ? 'success' : 
+                                route.status === 'active' ? 'default' : 
                                 route.status === 'planned' ? 'secondary' : 
                                 route.status === 'completed' ? 'default' : 'outline'
                               }
-                              className="capitalize"
+                              className={`capitalize ${
+                                route.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 
+                                route.status === 'completed' ? 'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100' : ''
+                              }`}
                             >
                               {route.status}
                             </Badge>
