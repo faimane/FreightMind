@@ -1,188 +1,190 @@
 import { db } from '../../db';
-import { invitations, users } from '../../shared/schema';
-import { randomBytes } from 'crypto';
-import { eq, and, lt, count } from 'drizzle-orm';
+import { invitations, users } from '@shared/schema';
+import { eq, and, desc, sql } from 'drizzle-orm';
+import { createToken, markInvitationAsUsed, verifyInvitation } from './token';
 import { logger } from '../middleware/logger';
 import { sendInvitationEmail } from './email-service';
-import { generateUsername } from '../utils/username-generator';
+import { generateUsername, generateDisplayName } from '../utils/username-generator';
+import { hashPassword } from './password-service';
+import { z } from 'zod';
 
 /**
- * Generate a unique invitation token
+ * Get all pending invitations
  * 
- * @returns Generated token string
+ * @returns List of pending invitations
  */
-function generateToken(): string {
-  return randomBytes(32).toString('hex');
-}
-
-/**
- * Create a new invitation and send the invitation email
- * 
- * @param email Email address of the invited user
- * @param role Role to assign to the invited user
- * @param inviterId ID of the user who created the invitation
- * @returns The created invitation record or null if failed
- */
-export async function createInvitation(
-  email: string,
-  role: string,
-  inviterId: number
-): Promise<any> {
+export async function getPendingInvitations() {
   try {
-    // Check if this email already has a valid invitation
-    const existingInvitations = await db.select()
+    const now = new Date();
+    const results = await db.select({
+      id: invitations.id,
+      email: invitations.email,
+      role: invitations.role,
+      expires: invitations.expires,
+      invitedBy: invitations.invitedBy,
+      createdAt: invitations.createdAt
+    })
       .from(invitations)
       .where(
         and(
-          eq(invitations.email, email.toLowerCase()),
           eq(invitations.used, false),
-          lt(invitations.expires, new Date(Date.now() + (7 * 24 * 60 * 60 * 1000))) // Not expired
+          sql`${invitations.expires} > ${now}`
         )
-      );
-    
-    // If there's an existing valid invitation, use that instead of creating a new one
-    if (existingInvitations.length > 0) {
-      const existingInvitation = existingInvitations[0];
+      )
+      .orderBy(desc(invitations.createdAt))
+      .execute();
       
-      logger.info('Using existing invitation', {
-        email: email.toLowerCase(),
-        role,
-        inviterId,
-        invitationId: existingInvitation.id
-      });
-      
-      // Get inviter's name if available
-      const inviter = await db.select({ username: users.username })
-        .from(users)
-        .where(eq(users.id, inviterId))
-        .limit(1);
-      
-      const inviterName = inviter.length > 0 ? inviter[0].username : undefined;
-      
-      // Send the invitation email with the existing token
-      await sendInvitationEmail(
-        email.toLowerCase(),
-        existingInvitation.invitationToken,
-        role,
-        inviterName
-      );
-      
-      return existingInvitation;
-    }
-    
-    // Create a new invitation token
-    const token = generateToken();
-    const expirationDate = new Date();
-    expirationDate.setDate(expirationDate.getDate() + 7); // 7 days from now
-    
-    // Insert the invitation into the database
-    const [invitation] = await db.insert(invitations)
-      .values({
-        email: email.toLowerCase(),
-        role,
-        inviterId,
-        invitationToken: token,
-        expires: expirationDate,
-        used: false,
-        createdAt: new Date()
+    // Get inviter details
+    const invitationsWithInviter = await Promise.all(
+      results.map(async invitation => {
+        let inviterName = 'Unknown';
+        if (invitation.invitedBy) {
+          const [inviter] = await db.select({
+            username: users.username,
+            displayName: users.displayName
+          })
+            .from(users)
+            .where(eq(users.id, invitation.invitedBy))
+            .execute();
+            
+          if (inviter) {
+            inviterName = inviter.displayName || inviter.username;
+          }
+        }
+        
+        return {
+          ...invitation,
+          inviterName
+        };
       })
-      .returning();
-    
-    // Get inviter's name if available
-    const inviter = await db.select({ username: users.username })
-      .from(users)
-      .where(eq(users.id, inviterId))
-      .limit(1);
-    
-    const inviterName = inviter.length > 0 ? inviter[0].username : undefined;
-    
-    // Send the invitation email
-    await sendInvitationEmail(
-      email.toLowerCase(),
-      token,
-      role,
-      inviterName
     );
     
-    logger.info('Created new invitation', {
-      email: email.toLowerCase(),
-      role,
-      inviterId,
-      invitationId: invitation.id
+    return invitationsWithInviter;
+  } catch (error: any) {
+    logger.error(`Error getting pending invitations: ${error.message}`, {
+      error: error.message,
+      stack: error.stack
     });
     
-    return invitation;
+    throw new Error('Failed to get pending invitations');
+  }
+}
+
+/**
+ * Create a new invitation
+ * 
+ * @param email Email address to invite
+ * @param role Role to assign
+ * @param invitedBy User ID of the admin who created the invitation
+ * @returns Created invitation token
+ */
+export async function createInvitation(
+  email: string,
+  role: 'user' | 'admin' | 'warehouse_staff' | 'driver',
+  invitedBy: number
+): Promise<string> {
+  try {
+    const token = await createToken(invitedBy, 'invitation', 24 * 7); // 7 days
+    
+    const expires = new Date();
+    expires.setDate(expires.getDate() + 7); // 7 days
+    
+    await db.insert(invitations).values({
+      email,
+      invitationToken: token,
+      role,
+      invitedBy,
+      expires,
+      used: false,
+      createdAt: new Date()
+    }).execute();
+    
+    // Get inviter name for the email
+    const [inviter] = await db.select({
+      username: users.username,
+      displayName: users.displayName
+    })
+      .from(users)
+      .where(eq(users.id, invitedBy))
+      .execute();
+      
+    const inviterName = inviter ? (inviter.displayName || inviter.username) : 'An administrator';
+    
+    // Generate the invitation link
+    // In a real application, this would be a frontend URL
+    const invitationLink = `${process.env.BASE_URL || ''}/api/invitations/accept?token=${token}`;
+    
+    // Send invitation email
+    await sendInvitationEmail(
+      email,
+      inviterName,
+      role,
+      invitationLink
+    );
+    
+    return token;
   } catch (error: any) {
     logger.error(`Error creating invitation: ${error.message}`, {
       email,
       role,
-      inviterId,
+      invitedBy,
       error: error.message,
       stack: error.stack
     });
     
-    return null;
+    throw new Error('Failed to create invitation');
   }
 }
 
 /**
- * Verify an invitation token
+ * Cancel an invitation
  * 
- * @param token Invitation token to verify
- * @returns The invitation record if valid, null otherwise
+ * @param id Invitation ID
+ * @param canceledBy User ID of the admin who canceled the invitation
+ * @returns Success status
  */
-export async function verifyInvitationToken(token: string): Promise<any> {
+export async function cancelInvitation(id: number, canceledBy: number): Promise<boolean> {
   try {
-    // Find the invitation
+    // Check if the invitation exists and is not used
     const [invitation] = await db.select()
       .from(invitations)
       .where(
         and(
-          eq(invitations.invitationToken, token),
+          eq(invitations.id, id),
           eq(invitations.used, false)
         )
       )
-      .limit(1);
-    
-    // If no invitation found or it's expired, return null
-    if (!invitation || new Date() > invitation.expires) {
-      return null;
+      .execute();
+      
+    if (!invitation) {
+      logger.warn(`Invitation not found or already used: ${id}`, {
+        id,
+        canceledBy
+      });
+      
+      return false;
     }
     
-    return invitation;
-  } catch (error: any) {
-    logger.error(`Error verifying invitation token: ${error.message}`, {
-      token,
-      error: error.message,
-      stack: error.stack
+    // Mark invitation as used with a special flag
+    await db.update(invitations)
+      .set({ 
+        used: true, 
+        notes: `Canceled by user ${canceledBy} on ${new Date().toISOString()}`
+      })
+      .where(eq(invitations.id, id))
+      .execute();
+      
+    logger.info(`Invitation canceled: ${id}`, {
+      id,
+      canceledBy,
+      email: invitation.email
     });
     
-    return null;
-  }
-}
-
-/**
- * Mark an invitation as used
- * 
- * @param token Invitation token to mark as used
- * @returns Boolean indicating success or failure
- */
-export async function markInvitationAsUsed(token: string): Promise<boolean> {
-  try {
-    // Update the invitation
-    const result = await db.update(invitations)
-      .set({
-        used: true,
-        usedAt: new Date()
-      })
-      .where(eq(invitations.invitationToken, token))
-      .returning({ id: invitations.id });
-    
-    // Return success if any rows were updated
-    return result.length > 0;
+    return true;
   } catch (error: any) {
-    logger.error(`Error marking invitation as used: ${error.message}`, {
-      token,
+    logger.error(`Error canceling invitation: ${error.message}`, {
+      id,
+      canceledBy,
       error: error.message,
       stack: error.stack
     });
@@ -192,59 +194,134 @@ export async function markInvitationAsUsed(token: string): Promise<boolean> {
 }
 
 /**
- * Suggest a username based on an email address
+ * Accept an invitation and create a user account
  * 
- * @param email Email address to generate username from
- * @returns Suggested username
+ * @param token Invitation token
+ * @param userData User data for account creation
+ * @returns Created user ID
  */
-export async function suggestUsername(email: string): Promise<string> {
+export async function acceptInvitation(
+  token: string,
+  userData: {
+    username?: string;
+    password: string;
+    displayName?: string;
+  }
+): Promise<number | null> {
   try {
-    // Generate base username from email
-    const baseUsername = generateUsername(email);
+    // Verify the invitation
+    const invitation = await verifyInvitation(token);
     
-    // Check if the username already exists
-    const [result] = await db.select({ count: count() })
-      .from(users)
-      .where(eq(users.username, baseUsername));
-    
-    // If the username already exists, add a number suffix
-    if (result.count > 0) {
-      // Find the next available number
-      const existingUsernames = await db.select({ username: users.username })
-        .from(users)
-        .where(eq(users.username, baseUsername))
-        .union(
-          db.select({ username: users.username })
-            .from(users)
-            .where(eq(users.username.like(`${baseUsername}%`)))
-        );
-      
-      // Find the highest suffix number
-      let highestSuffix = 0;
-      for (const user of existingUsernames) {
-        const match = user.username.match(new RegExp(`^${baseUsername}(\\d+)$`));
-        if (match) {
-          const suffix = parseInt(match[1], 10);
-          if (suffix > highestSuffix) {
-            highestSuffix = suffix;
-          }
-        }
-      }
-      
-      // Return username with the next number
-      return `${baseUsername}${highestSuffix + 1}`;
+    if (!invitation) {
+      logger.warn(`Invalid or expired invitation token: ${token}`);
+      return null;
     }
     
-    // Return the base username if it doesn't exist
-    return baseUsername;
+    // Generate username if not provided
+    const username = userData.username || await generateUsername(invitation.email);
+    
+    // Generate display name if not provided
+    const displayName = userData.displayName || generateDisplayName(invitation.email);
+    
+    // Hash the password
+    const hashedPassword = await hashPassword(userData.password);
+    
+    // Create the user account
+    const [user] = await db.insert(users)
+      .values({
+        username,
+        email: invitation.email,
+        password: hashedPassword,
+        displayName,
+        role: invitation.role as any, // Type cast
+        emailVerified: true, // Auto-verify email for invited users
+        createdBy: invitation.invitedBy || null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      })
+      .returning({ id: users.id })
+      .execute();
+      
+    if (!user) {
+      throw new Error('Failed to create user account');
+    }
+    
+    // Mark the invitation as used
+    await markInvitationAsUsed(token);
+    
+    logger.info(`Invitation accepted and user created: ${user.id}`, {
+      email: invitation.email,
+      role: invitation.role,
+      username
+    });
+    
+    return user.id;
   } catch (error: any) {
-    logger.error(`Error suggesting username: ${error.message}`, {
+    logger.error(`Error accepting invitation: ${error.message}`, {
+      token,
+      error: error.message,
+      stack: error.stack
+    });
+    
+    return null;
+  }
+}
+
+/**
+ * Check if an email address has a pending invitation
+ * 
+ * @param email Email address to check
+ * @returns Boolean indicating if a pending invitation exists
+ */
+export async function hasPendingInvitation(email: string): Promise<boolean> {
+  try {
+    const now = new Date();
+    const [result] = await db.select({ count: sql<number>`count(*)` })
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.email, email),
+          eq(invitations.used, false),
+          sql`${invitations.expires} > ${now}`
+        )
+      )
+      .execute();
+      
+    return result.count > 0;
+  } catch (error: any) {
+    logger.error(`Error checking pending invitation: ${error.message}`, {
       email,
       error: error.message,
       stack: error.stack
     });
     
-    // Return a fallback username if there's an error
-    return email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '') + Date.now().toString().slice(-4);
+    return false;
+  }
+}
+
+/**
+ * Find a user with a username similar to a given name
+ * 
+ * This is used when generating usernames for invited users
+ * 
+ * @param username Username to search for
+ * @returns List of similar usernames
+ */
+export async function findSimilarUsernames(username: string): Promise<string[]> {
+  try {
+    const results = await db.select({ username: users.username })
+      .from(users)
+      .where(sql`${users.username} LIKE ${`${username}%`}`)
+      .execute();
+      
+    return results.map(user => user.username);
+  } catch (error: any) {
+    logger.error(`Error finding similar usernames: ${error.message}`, {
+      username,
+      error: error.message,
+      stack: error.stack
+    });
+    
+    return [];
   }
 }

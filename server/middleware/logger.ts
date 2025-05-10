@@ -1,14 +1,12 @@
 import winston from 'winston';
+import { Request, Response, NextFunction } from 'express';
+import { randomUUID } from 'crypto';
 
-// Create a Winston logger
-export const logger = winston.createLogger({
+// Configure Winston logger
+const winstonLogger = winston.createLogger({
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
   format: winston.format.combine(
-    winston.format.timestamp({
-      format: 'YYYY-MM-DD HH:mm:ss'
-    }),
-    winston.format.errors({ stack: true }),
-    winston.format.splat(),
+    winston.format.timestamp(),
     winston.format.json()
   ),
   defaultMeta: { service: 'logitrack-api' },
@@ -16,54 +14,115 @@ export const logger = winston.createLogger({
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize(),
-        winston.format.printf(({ timestamp, level, message, service, ...meta }) => {
-          return `${timestamp} [${level}] ${message} ${Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''}`;
-        })
+        winston.format.simple()
       )
     }),
-    // You can add more transports here (file, HTTP, etc.)
+    // Add file transports in production
+    ...(process.env.NODE_ENV === 'production' 
+      ? [
+          new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+          new winston.transports.File({ filename: 'logs/combined.log' })
+        ] 
+      : [])
   ]
 });
 
-// Express middleware for logging HTTP requests
-export const requestLogger = (req: any, res: any, next: any) => {
-  const startTime = new Date().getTime();
+// Create a namespaced logger
+export function createContextLogger(ctx: { context: string, [key: string]: any } = { context: 'app' }) {
+  return {
+    error: (message: string, meta: Record<string, any> = {}) => {
+      winstonLogger.error(message, { ...ctx, ...meta });
+    },
+    warn: (message: string, meta: Record<string, any> = {}) => {
+      winstonLogger.warn(message, { ...ctx, ...meta });
+    },
+    info: (message: string, meta: Record<string, any> = {}) => {
+      winstonLogger.info(message, { ...ctx, ...meta });
+    },
+    debug: (message: string, meta: Record<string, any> = {}) => {
+      winstonLogger.debug(message, { ...ctx, ...meta });
+    }
+  };
+}
+
+// Default logger instance
+export const logger = createContextLogger();
+
+// Create request ID middleware
+export function requestIdMiddleware(req: Request, res: Response, next: NextFunction) {
+  req.id = req.headers['x-request-id'] as string || randomUUID();
+  res.setHeader('X-Request-ID', req.id);
+  next();
+}
+
+// Create logger middleware
+export function loggerMiddleware(req: Request, res: Response, next: NextFunction) {
+  const startTime = Date.now();
   
   // Log request
   logger.info(`${req.method} ${req.url}`, {
-    service: 'logitrack-api',
     method: req.method,
     url: req.url,
     ip: req.ip,
-    userAgent: req.headers['user-agent']
+    userAgent: req.get('user-agent'),
+    requestId: req.id
   });
   
-  // Intercept response to add timing info
-  const oldEnd = res.end;
-  res.end = function(chunk: any, encoding: any) {
-    const responseTime = new Date().getTime() - startTime;
+  // Capture response
+  const originalEnd = res.end;
+  
+  // Override end method to log response
+  res.end = function(chunk?: any, encoding?: any, cb?: any): any {
+    const duration = Date.now() - startTime;
+    const statusCode = res.statusCode;
     
-    // Call the original end method
-    res.end = oldEnd;
-    res.end(chunk, encoding);
+    if (statusCode >= 400) {
+      logger.warn(`${req.method} ${req.url} ${statusCode} in ${duration}ms`, {
+        method: req.method,
+        url: req.url,
+        statusCode,
+        duration,
+        ip: req.ip,
+        requestId: req.id
+      });
+    } else {
+      logger.info(`${req.method} ${req.url} ${statusCode} in ${duration}ms`, {
+        method: req.method,
+        url: req.url,
+        statusCode,
+        duration,
+        ip: req.ip,
+        requestId: req.id
+      });
+    }
     
-    // Log response
-    const logLevel = res.statusCode >= 400 ? 'warn' : 'info';
-    
-    logger[logLevel](`${req.method} ${req.url} ${res.statusCode} in ${responseTime}ms`, {
-      service: 'logitrack-api',
-      method: req.method,
-      url: req.url,
-      statusCode: res.statusCode,
-      duration: responseTime,
-      ip: req.ip
-    });
+    // Call original end method
+    return originalEnd.call(this, chunk, encoding, cb);
   };
   
   next();
-};
+}
 
-// Export a simple function to create a child logger with additional context
-export const createContextLogger = (context: Record<string, any>) => {
-  return logger.child(context);
-};
+// Error logger middleware
+export function errorLoggerMiddleware(err: Error, req: Request, res: Response, next: NextFunction) {
+  logger.error(`Error processing request: ${err.message}`, {
+    method: req.method,
+    url: req.url,
+    ip: req.ip,
+    error: err.message,
+    stack: err.stack,
+    requestId: req.id
+  });
+  
+  next(err);
+}
+
+// Extend Express Request interface
+declare global {
+  namespace Express {
+    interface Request {
+      id?: string;
+      startTime?: number;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { db } from '../../db/index';
-import { userDevices, insertUserDeviceSchema } from '@shared/schema';
+import { devices, insertDeviceSchema } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { Request } from 'express';
 import crypto from 'crypto';
@@ -72,15 +72,15 @@ export function getDeviceName(req: Request): string {
   return `${os} - ${browser} (${deviceType})`;
 }
 
-// Check if a device is already registered and verified for this user
-export async function isDeviceVerified(userId: number, deviceId: string): Promise<boolean> {
+// Check if a device is already verified for this user
+export async function isDeviceVerified(userId: number, deviceIdentifier: string): Promise<boolean> {
   const result = await db.select()
-    .from(userDevices)
+    .from(devices)
     .where(
       and(
-        eq(userDevices.userId, userId),
-        eq(userDevices.deviceId, deviceId),
-        eq(userDevices.isVerified, true)
+        eq(devices.userId, userId),
+        eq(devices.id, parseInt(deviceIdentifier)),
+        eq(devices.verified, true)
       )
     )
     .execute();
@@ -91,52 +91,27 @@ export async function isDeviceVerified(userId: number, deviceId: string): Promis
 // Register a new device for a user (initially unverified)
 export async function registerDevice(
   userId: number, 
-  deviceId: string, 
   deviceName: string, 
   deviceType: string,
-  browser?: string,
-  os?: string,
+  osName: string,
+  osVersion: string,
+  browserName?: string,
+  browserVersion?: string,
   ipAddress?: string
 ): Promise<number> {
-  // Check if device already exists
-  const existingDevice = await db.select()
-    .from(userDevices)
-    .where(
-      and(
-        eq(userDevices.userId, userId),
-        eq(userDevices.deviceId, deviceId)
-      )
-    )
-    .execute();
-  
-  if (existingDevice.length > 0) {
-    // Update login time and other fields
-    await db.update(userDevices)
-      .set({
-        lastLogin: new Date(),
-        browser: browser || existingDevice[0].browser,
-        os: os || existingDevice[0].os,
-        ipAddress: ipAddress || existingDevice[0].ipAddress,
-        updatedAt: new Date()
-      })
-      .where(eq(userDevices.id, existingDevice[0].id))
-      .execute();
-    
-    return existingDevice[0].id;
-  }
-  
   // Insert new device
-  const [newDevice] = await db.insert(userDevices)
+  const [newDevice] = await db.insert(devices)
     .values({
       userId,
-      deviceId,
-      deviceName,
-      deviceType,
-      browser,
-      os,
-      ipAddress,
-      isVerified: false,
-      lastLogin: new Date()
+      name: deviceName,
+      type: deviceType,
+      osName,
+      osVersion,
+      browserName,
+      browserVersion,
+      ipAddress: ipAddress || '127.0.0.1',
+      verified: false,
+      lastUsedAt: new Date()
     })
     .returning()
     .execute();
@@ -144,19 +119,50 @@ export async function registerDevice(
   return newDevice.id;
 }
 
-// Verify a device for a user
-export async function verifyDevice(userId: number, deviceId: string): Promise<boolean> {
-  const result = await db.update(userDevices)
-    .set({
-      isVerified: true,
-      updatedAt: new Date()
-    })
+// Find device by IP and browser fingerprint
+export async function findSimilarDevice(
+  userId: number,
+  osName: string,
+  browserName?: string,
+  ipAddress?: string
+) {
+  const result = await db.select()
+    .from(devices)
     .where(
       and(
-        eq(userDevices.userId, userId),
-        eq(userDevices.deviceId, deviceId)
+        eq(devices.userId, userId),
+        eq(devices.osName, osName),
+        browserName ? eq(devices.browserName || '', browserName) : undefined,
+        ipAddress ? eq(devices.ipAddress, ipAddress) : undefined
       )
     )
+    .execute();
+  
+  return result[0] || null;
+}
+
+// Update device last used timestamp
+export async function updateDeviceUsage(deviceId: number): Promise<boolean> {
+  const result = await db.update(devices)
+    .set({
+      lastUsedAt: new Date(),
+      updatedAt: new Date()
+    })
+    .where(eq(devices.id, deviceId))
+    .execute();
+  
+  return !!result.rowCount;
+}
+
+// Mark a device as verified
+export async function markDeviceVerified(deviceId: number): Promise<boolean> {
+  const result = await db.update(devices)
+    .set({
+      verified: true,
+      verifiedAt: new Date(),
+      updatedAt: new Date()
+    })
+    .where(eq(devices.id, deviceId))
     .execute();
   
   return !!result.rowCount;
@@ -165,19 +171,19 @@ export async function verifyDevice(userId: number, deviceId: string): Promise<bo
 // Get all devices for a user
 export async function getUserDevices(userId: number) {
   return db.select()
-    .from(userDevices)
-    .where(eq(userDevices.userId, userId))
-    .orderBy(userDevices.lastLogin)
+    .from(devices)
+    .where(eq(devices.userId, userId))
+    .orderBy(devices.lastUsedAt)
     .execute();
 }
 
 // Remove a device
-export async function removeDevice(userId: number, deviceId: string): Promise<boolean> {
-  const result = await db.delete(userDevices)
+export async function removeDevice(userId: number, deviceId: number): Promise<boolean> {
+  const result = await db.delete(devices)
     .where(
       and(
-        eq(userDevices.userId, userId),
-        eq(userDevices.deviceId, deviceId)
+        eq(devices.userId, userId),
+        eq(devices.id, deviceId)
       )
     )
     .execute();
