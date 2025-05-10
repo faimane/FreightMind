@@ -15,7 +15,8 @@ import {
   vehicleDatabase, 
   VehicleType, 
   VehicleManufacturer, 
-  VehicleModel 
+  VehicleModel,
+  getAllVehicleModels
 } from "@shared/vehicle-data";
 import { cn } from "@/lib/utils";
 
@@ -38,58 +39,77 @@ export function VehicleSelector({
   defaultModelId,
   className
 }: VehicleSelectorProps) {
-  const [selectedTypeId, setSelectedTypeId] = useState<string | undefined>(defaultTypeId);
+  // Get all available manufacturers across all vehicle types
+  const allManufacturers = Array.from(
+    new Set(
+      vehicleDatabase.flatMap(type => 
+        type.manufacturers.map(mfr => JSON.stringify({ id: mfr.id, name: mfr.name, typeId: type.id }))
+      )
+    )
+  ).map(str => JSON.parse(str));
+
   const [selectedManufacturerId, setSelectedManufacturerId] = useState<string | undefined>(defaultManufacturerId);
   const [selectedModelId, setSelectedModelId] = useState<string | undefined>(defaultModelId);
 
   const [vehicleType, setVehicleType] = useState<VehicleType | null>(null);
   const [manufacturer, setManufacturer] = useState<VehicleManufacturer | null>(null);
   const [model, setModel] = useState<VehicleModel | null>(null);
+  const [availableModels, setAvailableModels] = useState<any[]>([]);
 
-  // Update selected vehicle type when type ID changes
+  // Find manufacturer when selected
   useEffect(() => {
-    if (!selectedTypeId) {
+    if (!selectedManufacturerId) {
+      setManufacturer(null);
       setVehicleType(null);
       return;
     }
 
-    const foundType = vehicleDatabase.find(type => type.id === selectedTypeId);
-    setVehicleType(foundType || null);
-    
-    // Reset manufacturer and model when type changes
-    if (selectedManufacturerId && (!foundType || !foundType.manufacturers.some(m => m.id === selectedManufacturerId))) {
-      setSelectedManufacturerId(undefined);
+    // Find manufacturer info
+    const selectedMfr = allManufacturers.find(m => m.id === selectedManufacturerId);
+    if (!selectedMfr) {
       setManufacturer(null);
-    }
-  }, [selectedTypeId, selectedManufacturerId]);
-
-  // Update selected manufacturer when manufacturer ID changes
-  useEffect(() => {
-    if (!selectedManufacturerId || !vehicleType) {
-      setManufacturer(null);
+      setVehicleType(null);
       return;
     }
 
-    const foundManufacturer = vehicleType.manufacturers.find(m => m.id === selectedManufacturerId);
+    // Find vehicle type
+    const foundType = vehicleDatabase.find(type => type.id === selectedMfr.typeId);
+    if (!foundType) {
+      setVehicleType(null);
+      setManufacturer(null);
+      return;
+    }
+    
+    setVehicleType(foundType);
+    
+    // Find manufacturer in the vehicle type
+    const foundManufacturer = foundType.manufacturers.find(m => m.id === selectedManufacturerId);
     setManufacturer(foundManufacturer || null);
     
-    // Reset model when manufacturer changes
-    if (selectedModelId && (!foundManufacturer || !foundManufacturer.models.some(m => m.id === selectedModelId))) {
+    // Update available models
+    if (foundManufacturer) {
+      setAvailableModels(foundManufacturer.models);
+    } else {
+      setAvailableModels([]);
+    }
+    
+    // Reset model if previously selected model doesn't belong to this manufacturer
+    if (selectedModelId && foundManufacturer && !foundManufacturer.models.some(m => m.id === selectedModelId)) {
       setSelectedModelId(undefined);
       setModel(null);
     }
-  }, [selectedManufacturerId, vehicleType, selectedModelId]);
+  }, [selectedManufacturerId, allManufacturers]);
 
   // Update selected model when model ID changes
   useEffect(() => {
-    if (!selectedModelId || !manufacturer) {
+    if (!selectedModelId || !manufacturer || !availableModels.length) {
       setModel(null);
       return;
     }
 
-    const foundModel = manufacturer.models.find(m => m.id === selectedModelId);
+    const foundModel = availableModels.find(m => m.id === selectedModelId);
     setModel(foundModel || null);
-  }, [selectedModelId, manufacturer]);
+  }, [selectedModelId, manufacturer, availableModels]);
 
   // Notify parent component of changes
   useEffect(() => {
@@ -104,46 +124,22 @@ export function VehicleSelector({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Vehicle Type Selector */}
-        <div className="space-y-2">
-          <Label htmlFor="vehicle-type">Vehicle Type</Label>
-          <Select 
-            value={selectedTypeId}
-            onValueChange={(value) => setSelectedTypeId(value)}
-          >
-            <SelectTrigger id="vehicle-type">
-              <SelectValue placeholder="Select vehicle type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Available Vehicle Types</SelectLabel>
-                {vehicleDatabase.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Manufacturer Selector - Only enabled if vehicle type is selected */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Manufacturer Selector */}
         <div className="space-y-2">
           <Label htmlFor="manufacturer">Manufacturer</Label>
           <Select 
             value={selectedManufacturerId}
             onValueChange={(value) => setSelectedManufacturerId(value)}
-            disabled={!vehicleType}
           >
             <SelectTrigger id="manufacturer">
-              <SelectValue placeholder={vehicleType ? "Select manufacturer" : "Select vehicle type first"} />
+              <SelectValue placeholder="Select manufacturer" />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Available Manufacturers</SelectLabel>
-                {vehicleType?.manufacturers.map((mfr) => (
-                  <SelectItem key={mfr.id} value={mfr.id}>
+                <SelectLabel>All Manufacturers</SelectLabel>
+                {allManufacturers.map((mfr) => (
+                  <SelectItem key={`${mfr.typeId}-${mfr.id}`} value={mfr.id}>
                     {mfr.name}
                   </SelectItem>
                 ))}
@@ -166,7 +162,7 @@ export function VehicleSelector({
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Available Models</SelectLabel>
-                {manufacturer?.models.map((model) => (
+                {availableModels.map((model) => (
                   <SelectItem key={model.id} value={model.id}>
                     {model.name}
                   </SelectItem>
