@@ -183,7 +183,7 @@ async function updateShipment(shipmentId, updateData) {
       config.headers.Cookie = authCookie;
     }
     
-    const response = await axios.patch(
+    const response = await axios.put(
       `${API_URL}/api/shipments/${shipmentId}`,
       updateData,
       config
