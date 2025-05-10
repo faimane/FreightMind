@@ -290,11 +290,11 @@ export async function sendInvitationEmail(
     word.charAt(0).toUpperCase() + word.slice(1)
   ).join(' ');
   
-  const subject = `Invitation to join LogiTrack as ${formattedRole}`;
+  const subject = `Invitation to join FreightMind as ${formattedRole}`;
   const text = `
 Hello,
 
-${invitedBy} has invited you to join LogiTrack as a ${formattedRole}.
+${invitedBy} has invited you to join FreightMind as a ${formattedRole}.
 
 To accept this invitation, please click the link below:
 
@@ -305,7 +305,7 @@ This invitation will expire in 7 days.
 If you have any questions, please contact the person who invited you.
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -324,11 +324,11 @@ The LogiTrack Team
 <body>
   <div class="container">
     <div class="header">
-      <h1>You're Invited to LogiTrack</h1>
+      <h1>You're Invited to FreightMind</h1>
     </div>
     <div class="content">
       <p>Hello,</p>
-      <p><strong>${invitedBy}</strong> has invited you to join LogiTrack as a <strong>${formattedRole}</strong>.</p>
+      <p><strong>${invitedBy}</strong> has invited you to join FreightMind as a <strong>${formattedRole}</strong>.</p>
       <p>To accept this invitation, please click the button below:</p>
       <p style="text-align: center;">
         <a href="${invitationLink}" class="button">Accept Invitation</a>
@@ -337,10 +337,10 @@ The LogiTrack Team
       <p>${invitationLink}</p>
       <p>This invitation will expire in 7 days.</p>
       <p>If you have any questions, please contact the person who invited you.</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -369,7 +369,7 @@ export async function sendDeviceLinkingEmail(
   const text = `
 Hello ${name},
 
-We received a request to link a new device to your LogiTrack account: ${deviceName}
+We received a request to link a new device to your FreightMind account: ${deviceName}
 
 To confirm this request, please click the link below:
 
@@ -380,7 +380,7 @@ This link will expire in 24 hours.
 If you did not request to link this device, please ignore this email and consider changing your password.
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -403,7 +403,7 @@ The LogiTrack Team
     </div>
     <div class="content">
       <p>Hello ${name},</p>
-      <p>We received a request to link a new device to your LogiTrack account: <strong>${deviceName}</strong></p>
+      <p>We received a request to link a new device to your FreightMind account: <strong>${deviceName}</strong></p>
       <p>To confirm this request, please click the button below:</p>
       <p style="text-align: center;">
         <a href="${verificationLink}" class="button">Verify Device Link</a>
@@ -412,10 +412,10 @@ The LogiTrack Team
       <p>${verificationLink}</p>
       <p>This link will expire in 24 hours.</p>
       <p>If you did not request to link this device, please ignore this email and consider changing your password.</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -460,10 +460,10 @@ ${details}
 Track your shipment here:
 ${trackingLink}
 
-Thank you for using LogiTrack!
+Thank you for using FreightMind!
 
 Best regards,
-The LogiTrack Team
+The FreightMind Team
 `;
   
   const html = `
@@ -493,11 +493,11 @@ The LogiTrack Team
       <p style="text-align: center;">
         <a href="${trackingLink}" class="button">Track Your Shipment</a>
       </p>
-      <p>Thank you for using LogiTrack!</p>
-      <p>Best regards,<br>The LogiTrack Team</p>
+      <p>Thank you for using FreightMind!</p>
+      <p>Best regards,<br>The FreightMind Team</p>
     </div>
     <div class="footer">
-      <p>&copy; ${new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+      <p>&copy; ${new Date().getFullYear()} FreightMind. All rights reserved.</p>
     </div>
   </div>
 </body>
