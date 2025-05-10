@@ -104,22 +104,22 @@ export default function Shipments() {
   
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-br from-primary to-blue-600 bg-clip-text text-transparent mb-1">{t('navigation.shipments')}</h1>
-          <p className="text-muted-foreground max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-br from-primary to-blue-600 bg-clip-text text-transparent mb-1">{t('navigation.shipments')}</h1>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
             {t('shipment.manage_track_description')}
           </p>
         </div>
         
         <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 text-white shadow-md transition-all hover:shadow-lg">
+            <Button className="w-full sm:w-auto bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 text-white shadow-md transition-all hover:shadow-lg">
               <Plus className="mr-2 h-4 w-4" />
               {t('shipment.new_shipment')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="w-[95vw] max-w-[600px] sm:w-full">
             <DialogHeader>
               <DialogTitle>{t('shipment.create_new')}</DialogTitle>
               <DialogDescription>
@@ -208,20 +208,20 @@ export default function Shipments() {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6">
             <div className="relative flex-1">
               <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
                 <Search className="h-4 w-4" />
               </div>
               <Input 
                 placeholder={t('shipment.search.placeholder')} 
-                className="pl-9 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-1 focus:ring-primary dark:focus:border-primary"
+                className="pl-9 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-1 focus:ring-primary dark:focus:border-primary h-10"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <div className="w-full md:w-56">
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 flex items-center gap-2">
+            <div className="w-full sm:w-48 md:w-56">
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-md p-2 flex items-center gap-2 h-10">
                 <div className="bg-white dark:bg-gray-700 rounded-full p-1 shadow-sm">
                   <Filter size={16} className="text-primary" />
                 </div>
@@ -229,10 +229,10 @@ export default function Shipments() {
                   value={status} 
                   onValueChange={setStatus}
                 >
-                  <SelectTrigger className="border-0 bg-transparent focus:ring-0 focus:ring-offset-0 h-8 p-0 font-medium">
-                    <SelectValue placeholder={t('shipment.filter.status_placeholder')} />
+                  <SelectTrigger className="border-0 bg-transparent focus:ring-0 focus:ring-offset-0 h-8 p-0 font-medium min-w-0 flex-1">
+                    <SelectValue placeholder={t('shipment.filter.status_placeholder')} className="truncate" />
                   </SelectTrigger>
-                  <SelectContent className="border-gray-200 dark:border-gray-700">
+                  <SelectContent className="border-gray-200 dark:border-gray-700 w-full min-w-[180px]">
                     <SelectItem value="all" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       {t('shipment.status_filter.all')}
                     </SelectItem>
@@ -273,32 +273,32 @@ export default function Shipments() {
           </div>
           
           <Tabs defaultValue="grid" className="mb-6">
-            <TabsList className="bg-gray-100 dark:bg-gray-800 p-1">
+            <TabsList className="bg-gray-100 dark:bg-gray-800 p-1 w-full sm:w-auto">
               <TabsTrigger 
                 value="grid" 
-                className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-4"
+                className="flex-1 sm:flex-initial data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-2 sm:px-4"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
                   <div className="grid grid-cols-2 gap-0.5">
-                    <div className="w-2 h-2 bg-current rounded-sm"></div>
-                    <div className="w-2 h-2 bg-current rounded-sm"></div>
-                    <div className="w-2 h-2 bg-current rounded-sm"></div>
-                    <div className="w-2 h-2 bg-current rounded-sm"></div>
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-current rounded-sm"></div>
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-current rounded-sm"></div>
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-current rounded-sm"></div>
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-current rounded-sm"></div>
                   </div>
-                  <span>{t('shipment.view.grid')}</span>
+                  <span className="text-xs sm:text-sm">{t('shipment.view.grid')}</span>
                 </div>
               </TabsTrigger>
               <TabsTrigger 
                 value="list" 
-                className="data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-4"
+                className="flex-1 sm:flex-initial data-[state=active]:bg-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-gray-700 rounded-md px-2 sm:px-4"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
                   <div className="flex flex-col gap-0.5">
-                    <div className="w-4 h-1 bg-current rounded-sm"></div>
-                    <div className="w-4 h-1 bg-current rounded-sm"></div>
-                    <div className="w-4 h-1 bg-current rounded-sm"></div>
+                    <div className="w-3 sm:w-4 h-0.5 sm:h-1 bg-current rounded-sm"></div>
+                    <div className="w-3 sm:w-4 h-0.5 sm:h-1 bg-current rounded-sm"></div>
+                    <div className="w-3 sm:w-4 h-0.5 sm:h-1 bg-current rounded-sm"></div>
                   </div>
-                  <span>{t('shipment.view.list')}</span>
+                  <span className="text-xs sm:text-sm">{t('shipment.view.list')}</span>
                 </div>
               </TabsTrigger>
             </TabsList>
@@ -312,17 +312,17 @@ export default function Shipments() {
                   </div>
                 </div>
               ) : shipments.length === 0 ? (
-                <div className="text-center py-16 bg-gray-50/50 dark:bg-gray-900/20 rounded-lg border border-dashed border-gray-200 dark:border-gray-800">
-                  <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4 mx-auto">
-                    <Package className="h-8 w-8 text-gray-400" />
+                <div className="text-center py-12 sm:py-16 bg-gray-50/50 dark:bg-gray-900/20 rounded-lg border border-dashed border-gray-200 dark:border-gray-800">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-3 sm:mb-4 mx-auto">
+                    <Package className="h-6 w-6 sm:h-8 sm:w-8 text-gray-400" />
                   </div>
-                  <p className="text-xl font-medium text-gray-900 dark:text-gray-100 mb-2">{t('shipment.empty.title')}</p>
-                  <p className="text-muted-foreground max-w-md mx-auto">
+                  <p className="text-lg sm:text-xl font-medium text-gray-900 dark:text-gray-100 mb-1 sm:mb-2">{t('shipment.empty.title')}</p>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto px-4">
                     {t('shipment.empty.description')}
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                   {shipments.map((shipment: any) => (
                     <ShipmentCard key={shipment.id} shipment={shipment} />
                   ))}
@@ -339,72 +339,136 @@ export default function Shipments() {
                   </div>
                 </div>
               ) : shipments.length === 0 ? (
-                <div className="text-center py-16 bg-gray-50/50 dark:bg-gray-900/20 rounded-lg border border-dashed border-gray-200 dark:border-gray-800">
-                  <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4 mx-auto">
-                    <Package className="h-8 w-8 text-gray-400" />
+                <div className="text-center py-12 sm:py-16 bg-gray-50/50 dark:bg-gray-900/20 rounded-lg border border-dashed border-gray-200 dark:border-gray-800">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-3 sm:mb-4 mx-auto">
+                    <Package className="h-6 w-6 sm:h-8 sm:w-8 text-gray-400" />
                   </div>
-                  <p className="text-xl font-medium text-gray-900 dark:text-gray-100 mb-2">{t('shipment.empty.title')}</p>
-                  <p className="text-muted-foreground max-w-md mx-auto">
+                  <p className="text-lg sm:text-xl font-medium text-gray-900 dark:text-gray-100 mb-1 sm:mb-2">{t('shipment.empty.title')}</p>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto px-4">
                     {t('shipment.empty.description')}
                   </p>
                 </div>
               ) : (
-                <div className="border rounded-lg overflow-hidden shadow-sm">
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                      <thead className="bg-gray-50 dark:bg-gray-800">
-                        <tr>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.tracking')}</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.origin')}</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.destination')}</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.status')}</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.eta')}</th>
-                          <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.action')}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
-                        {shipments.map((shipment: any) => (
-                          <tr key={shipment.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-medium text-primary">#{shipment.trackingNumber}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900 dark:text-gray-300">{shipment.origin}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900 dark:text-gray-300">{shipment.destination}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`px-2.5 py-1.5 inline-flex text-xs leading-4 font-medium rounded-full 
-                                ${shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
-                                  shipment.status === 'delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                                  shipment.status === 'delayed' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
-                                  shipment.status === 'cancelled' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
-                                  'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'}`}>
-                                {shipment.status.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900 dark:text-gray-300">
+                <>
+                  {/* Mobile List View (Cards) */}
+                  <div className="block sm:hidden space-y-3">
+                    {shipments.map((shipment: any) => (
+                      <Card key={shipment.id} className="border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+                        <div className={`h-1 ${
+                          shipment.status === "delivered" ? "bg-green-500" :
+                          shipment.status === "in_transit" ? "bg-blue-500" :
+                          shipment.status === "delayed" ? "bg-yellow-500" :
+                          shipment.status === "cancelled" ? "bg-red-500" :
+                          "bg-gray-300"
+                        }`} />
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-center mb-3">
+                            <div className="font-medium text-sm bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
+                              #{shipment.trackingNumber}
+                            </div>
+                            <span className={`px-2 py-1 text-[10px] leading-none font-medium rounded-full 
+                              ${shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                shipment.status === 'delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                shipment.status === 'delayed' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                                shipment.status === 'cancelled' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
+                                'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'}`}>
+                              {shipment.status.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                            </span>
+                          </div>
+                          
+                          <div className="grid grid-cols-3 gap-2 text-xs mb-3">
+                            <div>
+                              <p className="text-muted-foreground mb-1">{t('shipment.table.origin')}</p>
+                              <p className="font-medium text-xs text-gray-900 dark:text-gray-300 truncate">{shipment.origin}</p>
+                            </div>
+                            <div className="flex items-center justify-center">
+                              <ArrowRight className="h-3 w-3 text-gray-400" />
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground mb-1">{t('shipment.table.destination')}</p>
+                              <p className="font-medium text-xs text-gray-900 dark:text-gray-300 truncate">{shipment.destination}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex justify-between items-center mb-3">
+                            <div className="text-xs">
+                              <p className="text-muted-foreground mb-0.5">{t('shipment.table.eta')}</p>
+                              <p className="font-medium text-xs text-gray-900 dark:text-gray-300">
                                 {new Date(shipment.estimatedDelivery).toLocaleDateString()}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm">
-                              <Button 
-                                asChild 
-                                variant="ghost" 
-                                size="sm" 
-                                className="bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700"
-                              >
-                                <a href={`/shipments/${shipment.id}`}>{t('shipment.view_details')}</a>
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                              </p>
+                            </div>
+                            <Button 
+                              asChild 
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-8 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs"
+                            >
+                              <Link href={`/shipments/${shipment.id}`}>{t('shipment.view_details')}</Link>
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
                   </div>
-                </div>
+                  
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block border rounded-lg overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                        <thead className="bg-gray-50 dark:bg-gray-800">
+                          <tr>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.tracking')}</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.origin')}</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.destination')}</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.status')}</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.eta')}</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('shipment.table.action')}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
+                          {shipments.map((shipment: any) => (
+                            <tr key={shipment.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="text-sm font-medium text-primary">#{shipment.trackingNumber}</div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-900 dark:text-gray-300">{shipment.origin}</div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-900 dark:text-gray-300">{shipment.destination}</div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <span className={`px-2.5 py-1.5 inline-flex text-xs leading-4 font-medium rounded-full 
+                                  ${shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                    shipment.status === 'delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                    shipment.status === 'delayed' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                                    shipment.status === 'cancelled' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
+                                    'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'}`}>
+                                  {shipment.status.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-900 dark:text-gray-300">
+                                  {new Date(shipment.estimatedDelivery).toLocaleDateString()}
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                <Button 
+                                  asChild 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                  <Link href={`/shipments/${shipment.id}`}>{t('shipment.view_details')}</Link>
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
               )}
             </TabsContent>
           </Tabs>
@@ -412,11 +476,42 @@ export default function Shipments() {
           {/* Pagination */}
           {!isLoading && shipments.length > 0 && (
             <div className="mt-6 border-t border-gray-200 dark:border-gray-800 pt-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded-md">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded-md w-full sm:w-auto text-center sm:text-left">
                   {t('shipment.pagination.showing')} <span className="font-medium text-gray-900 dark:text-gray-100">{pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0}</span> {t('shipment.pagination.to')} <span className="font-medium text-gray-900 dark:text-gray-100">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> {t('shipment.pagination.of')} <span className="font-medium text-gray-900 dark:text-gray-100">{pagination.total}</span> {t('shipment.pagination.results')}
                 </div>
-                <div className="flex items-center space-x-1">
+                
+                {/* Mobile pagination */}
+                <div className="flex sm:hidden items-center justify-center gap-2 w-full">
+                  <Button
+                    variant="outline" 
+                    size="sm"
+                    className="h-8 px-3 border-gray-200 dark:border-gray-700 flex-1"
+                    onClick={() => handlePageChange(page - 1)}
+                    disabled={page <= 1}
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    <span className="text-xs">{t('shipment.pagination.previous')}</span>
+                  </Button>
+                  
+                  <div className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-xs font-medium rounded">
+                    {page} / {pagination.totalPages}
+                  </div>
+                  
+                  <Button
+                    variant="outline" 
+                    size="sm"
+                    className="h-8 px-3 border-gray-200 dark:border-gray-700 flex-1"
+                    onClick={() => handlePageChange(page + 1)}
+                    disabled={page >= pagination.totalPages}
+                  >
+                    <span className="text-xs">{t('shipment.pagination.next')}</span>
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+                
+                {/* Desktop pagination controls */}
+                <div className="hidden sm:flex items-center space-x-1">
                   <Button
                     variant="outline"
                     size="icon"
