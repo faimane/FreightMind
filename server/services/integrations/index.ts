@@ -8,7 +8,8 @@ import {
   users,
   shipments,
   carriers,
-  carrierVehicles
+  carrierVehicles,
+  locations
 } from "@shared/schema";
 import { eq, and, desc, or, isNull } from "drizzle-orm";
 
@@ -420,13 +421,59 @@ export async function createShipment(data: any) {
     // Generate a tracking number if not provided
     const trackingNumber = data.trackingNumber || `FM-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     
+    // Process origin/destination locations if provided
+    let originLocationId = data.originLocationId || null;
+    let destinationLocationId = data.destinationLocationId || null;
+
+    // Create origin location if we have location data but no ID
+    if (!originLocationId && (data.originLatitude || data.originLat || data.fromLatitude || data.fromLat)) {
+      try {
+        const originLocation = await createLocation({
+          name: `Origin: ${data.origin || data.from || ''}`,
+          street: data.originStreet || data.fromStreet,
+          city: data.originCity || data.fromCity,
+          state: data.originState || data.fromState,
+          country: data.originCountry || data.fromCountry,
+          postalCode: data.originPostalCode || data.fromPostalCode || data.originZipCode || data.fromZipCode,
+          latitude: data.originLatitude || data.originLat || data.fromLatitude || data.fromLat,
+          longitude: data.originLongitude || data.originLng || data.fromLongitude || data.fromLng,
+          locationType: 'shipment_origin'
+        });
+        originLocationId = originLocation.id;
+      } catch (error) {
+        console.error("Error creating origin location:", error);
+        // Continue without location ID if creation fails
+      }
+    }
+    
+    // Create destination location if we have location data but no ID
+    if (!destinationLocationId && (data.destinationLatitude || data.destinationLat || data.toLatitude || data.toLat)) {
+      try {
+        const destinationLocation = await createLocation({
+          name: `Destination: ${data.destination || data.to || ''}`,
+          street: data.destinationStreet || data.toStreet,
+          city: data.destinationCity || data.toCity,
+          state: data.destinationState || data.toState,
+          country: data.destinationCountry || data.toCountry,
+          postalCode: data.destinationPostalCode || data.toPostalCode || data.destinationZipCode || data.toZipCode,
+          latitude: data.destinationLatitude || data.destinationLat || data.toLatitude || data.toLat,
+          longitude: data.destinationLongitude || data.destinationLng || data.toLongitude || data.toLng,
+          locationType: 'shipment_destination'
+        });
+        destinationLocationId = destinationLocation.id;
+      } catch (error) {
+        console.error("Error creating destination location:", error);
+        // Continue without location ID if creation fails
+      }
+    }
+    
     // Filter the fields to match the shipments table schema and prepare values for insert
     const insertValues = {
       trackingNumber: trackingNumber,
       origin: data.origin || data.from || data.pickup || "",
       destination: data.destination || data.to || data.delivery || "",
-      originLocationId: data.originLocationId || null,
-      destinationLocationId: data.destinationLocationId || null,
+      originLocationId: originLocationId,
+      destinationLocationId: destinationLocationId,
       status: data.status || "pending",
       estimatedDelivery: data.estimatedDeliveryDate ? new Date(data.estimatedDeliveryDate) : null,
       actualDelivery: data.actualDeliveryDate ? new Date(data.actualDeliveryDate) : null,
@@ -438,6 +485,8 @@ export async function createShipment(data: any) {
       originWarehouseId: data.originWarehouseId || null,
       destinationWarehouseId: data.destinationWarehouseId || null,
       mapRouteId: data.mapRouteId || null,
+      externalId: data.externalId || null,
+      externalData: data.externalData || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -510,19 +559,27 @@ export async function findShipmentByExternalId(externalId: string) {
  */
 export async function createLocation(data: any) {
   try {
+    // Create location data that matches the schema
     const locationData = {
-      name: data.name,
-      street: data.street,
-      city: data.city,
-      state: data.state,
-      country: data.country,
-      postalCode: data.postalCode,
-      latitude: data.latitude,
-      longitude: data.longitude,
+      name: data.name || `${data.street || ''} ${data.city || ''}`.trim() || 'New Location',
+      street: data.street || null,
+      address: data.address || null,
+      city: data.city || null,
+      state: data.state || null,
+      country: data.country || null,
+      postalCode: data.postalCode || data.zipCode || null,
+      formattedAddress: data.formattedAddress || null,
+      latitude: data.latitude || data.lat || null,
+      longitude: data.longitude || data.lng || null,
+      placeId: data.placeId || null,
+      locationType: data.locationType || 'geocoded',
+      isActive: true,
+      metadata: data.metadata ? JSON.stringify(data.metadata) : null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
     
+    // Insert location into database
     const [location] = await db.insert(locations).values(locationData).returning();
     return location;
   } catch (error) {
@@ -583,25 +640,22 @@ export async function createVehicle(data: any) {
 export async function updateVehicle(id: number, data: any) {
   try {
     // Transform data to match the carrierVehicles table schema
-    const vehicleData = {
-      type: data.type || data.vehicleType,
-      model: data.model,
-      capacity: data.capacity ? parseFloat(data.capacity) : undefined,
-      maxWeight: data.maxWeight ? parseFloat(data.maxWeight) : undefined,
-      licensePlate: data.licensePlate || data.plate,
-      manufacturingYear: data.year ? parseInt(data.year) : undefined,
-      features: data.features,
-      status: data.status,
-      currentLocationId: data.currentLocationId,
-      lastLocationUpdateTime: data.lastUpdateTime ? new Date(data.lastUpdateTime) : undefined,
-      trackingEnabled: data.trackingEnabled,
+    const vehicleData: Record<string, any> = {
       updatedAt: new Date()
     };
     
-    // Remove undefined values
-    Object.keys(vehicleData).forEach(key => 
-      (vehicleData[key] === undefined) && delete vehicleData[key]
-    );
+    // Only add properties that exist in the data
+    if (data.type || data.vehicleType) vehicleData.type = data.type || data.vehicleType;
+    if (data.model) vehicleData.model = data.model;
+    if (data.capacity) vehicleData.capacity = parseFloat(data.capacity);
+    if (data.maxWeight) vehicleData.maxWeight = parseFloat(data.maxWeight);
+    if (data.licensePlate || data.plate) vehicleData.licensePlate = data.licensePlate || data.plate;
+    if (data.year) vehicleData.manufacturingYear = parseInt(data.year);
+    if (data.features) vehicleData.features = data.features;
+    if (data.status) vehicleData.status = data.status;
+    if (data.currentLocationId) vehicleData.currentLocationId = data.currentLocationId;
+    if (data.lastUpdateTime) vehicleData.lastLocationUpdateTime = new Date(data.lastUpdateTime);
+    if (data.trackingEnabled !== undefined) vehicleData.trackingEnabled = data.trackingEnabled;
     
     const [vehicle] = await db.update(carrierVehicles)
       .set(vehicleData)
