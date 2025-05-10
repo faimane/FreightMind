@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 
 // Define interfaces
@@ -237,8 +238,13 @@ export default function VehicleForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="p-4 border rounded-lg mb-6 bg-gray-50 dark:bg-gray-900">
-          <h3 className="text-lg font-medium mb-4">Select Vehicle Type and Model</h3>
+        <div className="p-4 border-2 border-primary/10 rounded-lg mb-6 bg-gradient-to-br from-background to-secondary/5 shadow-md">
+          <h3 className="text-lg font-medium mb-4 flex items-center">
+            <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Select Vehicle Type and Model</span>
+            <Badge variant="outline" className="ml-2 text-xs py-0 h-5 bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30">
+              Enhanced Selector
+            </Badge>
+          </h3>
           <VehicleSelector 
             onVehicleSelected={setSelectedVehicle}
             defaultTypeId={selectedVehicle.vehicleType?.id}

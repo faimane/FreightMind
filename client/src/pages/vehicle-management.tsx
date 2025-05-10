@@ -210,11 +210,13 @@ export default function VehicleManagement() {
                     Add Vehicle
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[600px]">
+                <DialogContent className="sm:max-w-[700px] lg:max-w-[800px]">
                   <DialogHeader>
-                    <DialogTitle>Add New Vehicle</DialogTitle>
+                    <DialogTitle className="text-xl">
+                      <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Add New Vehicle</span>
+                    </DialogTitle>
                     <DialogDescription>
-                      Fill out the form below to add a new vehicle to your fleet
+                      Use our enhanced vehicle selector to choose from our comprehensive database of vehicles
                     </DialogDescription>
                   </DialogHeader>
                   <Separator />
@@ -292,11 +294,13 @@ export default function VehicleManagement() {
                                     Edit
                                   </Button>
                                 </DialogTrigger>
-                                <DialogContent className="sm:max-w-[600px]">
+                                <DialogContent className="sm:max-w-[700px] lg:max-w-[800px]">
                                   <DialogHeader>
-                                    <DialogTitle>Edit Vehicle</DialogTitle>
+                                    <DialogTitle className="text-xl">
+                                      <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Edit Vehicle</span>
+                                    </DialogTitle>
                                     <DialogDescription>
-                                      Update the details of this vehicle
+                                      Update vehicle details or select a different vehicle type from our comprehensive database
                                     </DialogDescription>
                                   </DialogHeader>
                                   <Separator />
