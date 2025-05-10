@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RatingBadge } from '@/components/ui/rating-badge';
 import { 
   CheckCircle2, 
   AlertTriangle, 
@@ -127,39 +128,9 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
     }
   };
 
+  // Use our new RatingBadge component for consistent rating display
   const getRatingBadge = (rating: string) => {
-    switch (rating.toLowerCase()) {
-      case 'excellent':
-        return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-            {t('rating.excellent')}
-          </Badge>
-        );
-      case 'good':
-        return (
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-            {t('rating.good')}
-          </Badge>
-        );
-      case 'average':
-        return (
-          <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
-            {t('rating.average')}
-          </Badge>
-        );
-      case 'poor':
-        return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
-            {t('rating.poor')}
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
-            {rating}
-          </Badge>
-        );
-    }
+    return <RatingBadge rating={rating} />;
   };
 
   if (isLoading) {
