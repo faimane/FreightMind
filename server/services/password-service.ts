@@ -1,167 +1,194 @@
-import { db } from "../../db";
-import { tokens, users } from "../../shared/schema";
-import { eq, and, gt } from "drizzle-orm";
-import { v4 as uuidv4 } from 'uuid';
+import { db } from '../../db';
+import { users, verificationTokens } from '../../shared/schema';
+import { randomBytes, scrypt, timingSafeEqual } from 'crypto';
+import { promisify } from 'util';
 import { logger } from '../middleware/logger';
 import { sendPasswordResetEmail } from './email-service';
-import { hash, compare } from 'bcryptjs';
+import { eq, and } from 'drizzle-orm';
+
+// Promisify scrypt
+const scryptAsync = promisify(scrypt);
 
 /**
- * Generate a reset token
+ * Hash a password using scrypt
+ * 
+ * @param password Plain text password to hash
+ * @returns Hashed password
  */
-function generateToken(): string {
-  return uuidv4();
+export async function hashPassword(password: string): Promise<string> {
+  // Generate a salt
+  const salt = randomBytes(16).toString('hex');
+  
+  // Hash the password with the salt
+  const derivedKey = await scryptAsync(password, salt, 64) as Buffer;
+  
+  // Return the hashed password with the salt
+  return `${derivedKey.toString('hex')}.${salt}`;
 }
 
 /**
- * Creates a password reset token and sends a reset email
+ * Compare a plain text password with a hashed password
  * 
- * @param email Email address of the user
- * @returns True if successful, false otherwise
+ * @param plainPassword Plain text password to check
+ * @param hashedPassword Hashed password to compare against
+ * @returns Boolean indicating if passwords match
  */
-export async function createPasswordReset(email: string): Promise<boolean> {
+export async function comparePasswords(plainPassword: string, hashedPassword: string): Promise<boolean> {
   try {
-    // Find user with matching email
-    const user = await db.query.users.findFirst({
-      where: eq(users.email, email)
-    });
+    const [hashedPart, salt] = hashedPassword.split('.');
     
-    if (!user) {
-      // For security reasons, we don't want to reveal that the email doesn't exist
-      // So we'll log this but still return true
-      logger.info(`Password reset requested for non-existent email: ${email}`, {
-        service: 'password-service',
-        action: 'create-reset',
-        status: 'email-not-found'
-      });
-      return true;
-    }
-    
-    // Create expiration date (1 hour from now)
-    const expiresDate = new Date();
-    expiresDate.setHours(expiresDate.getHours() + 1);
-    
-    // Generate reset token
-    const token = generateToken();
-    
-    // Create token record
-    const [tokenRecord] = await db.insert(tokens)
-      .values({
-        userId: user.id,
-        token,
-        type: 'password_reset',
-        expires: expiresDate,
-        used: false
-      })
-      .returning();
-    
-    if (!tokenRecord) {
-      throw new Error('Failed to create password reset token record');
-    }
-    
-    // Send password reset email
-    const emailSent = await sendPasswordResetEmail(
-      email,
-      user.username,
-      token
-    );
-    
-    if (!emailSent) {
-      logger.warn(`Failed to send password reset email to ${email}`, {
-        service: 'password-service',
-        action: 'send-reset-email',
-        status: 'error',
-        details: { email }
-      });
+    // If the password hash is not in the correct format, return false
+    if (!hashedPart || !salt) {
       return false;
     }
     
-    logger.info(`Created password reset for ${email}`, {
-      service: 'password-service',
-      action: 'create-reset',
-      status: 'success',
-      details: { email }
-    });
+    // Hash the plain password with the same salt
+    const derivedKey = await scryptAsync(plainPassword, salt, 64) as Buffer;
     
-    return true;
+    // Compare the hashed password with the stored hash
+    const keyBuffer = Buffer.from(hashedPart, 'hex');
+    return timingSafeEqual(derivedKey, keyBuffer);
   } catch (error: any) {
-    logger.error(`Error creating password reset: ${error.message}`, {
-      service: 'password-service',
-      action: 'create-reset',
-      status: 'error',
+    logger.error(`Error comparing passwords: ${error.message}`, {
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
 
 /**
- * Verify a password reset token and reset the password
+ * Generate a unique token
  * 
- * @param token Password reset token to verify
+ * @returns Generated token string
+ */
+function generateToken(): string {
+  return randomBytes(32).toString('hex');
+}
+
+/**
+ * Create a password reset token and send a reset email
+ * 
+ * @param email Email address of the user
+ * @returns Boolean indicating success or failure
+ */
+export async function createPasswordReset(email: string): Promise<boolean> {
+  try {
+    // Find the user by email
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.email, email.toLowerCase()))
+      .limit(1);
+    
+    // If no user found, return false
+    if (!user) {
+      // For security reasons, we don't want to reveal that the email doesn't exist
+      // So we'll log it but still return true
+      logger.info('Password reset requested for non-existent email', {
+        email: email.toLowerCase()
+      });
+      
+      return true;
+    }
+    
+    // Generate token and set expiration (1 hour)
+    const token = generateToken();
+    const expirationDate = new Date();
+    expirationDate.setHours(expirationDate.getHours() + 1);
+    
+    // Save the token to the database
+    await db.insert(verificationTokens)
+      .values({
+        userId: user.id,
+        token,
+        type: 'password_reset',
+        expires: expirationDate,
+        createdAt: new Date()
+      });
+    
+    // Send the password reset email
+    const success = await sendPasswordResetEmail(
+      email.toLowerCase(),
+      token,
+      user.username
+    );
+    
+    if (success) {
+      logger.info('Password reset email sent', {
+        userId: user.id,
+        email: email.toLowerCase()
+      });
+    } else {
+      logger.error('Failed to send password reset email', {
+        userId: user.id,
+        email: email.toLowerCase()
+      });
+    }
+    
+    return success;
+  } catch (error: any) {
+    logger.error(`Error creating password reset: ${error.message}`, {
+      email: email.toLowerCase(),
+      error: error.message,
+      stack: error.stack
+    });
+    
+    return false;
+  }
+}
+
+/**
+ * Reset a user's password using a token
+ * 
+ * @param token Password reset token
  * @param newPassword New password to set
- * @returns True if successful, false otherwise
+ * @returns Boolean indicating success or failure
  */
 export async function resetPassword(token: string, newPassword: string): Promise<boolean> {
   try {
-    // Find token record with matching token that is not used and not expired
-    const tokenRecord = await db.query.tokens.findFirst({
-      where: and(
-        eq(tokens.token, token),
-        eq(tokens.type, 'password_reset'),
-        eq(tokens.used, false),
-        gt(tokens.expires, new Date())
+    // Find the token
+    const [verificationToken] = await db.select()
+      .from(verificationTokens)
+      .where(
+        and(
+          eq(verificationTokens.token, token),
+          eq(verificationTokens.type, 'password_reset'),
+          eq(verificationTokens.used, false)
+        )
       )
-    });
+      .limit(1);
     
-    if (!tokenRecord) {
-      logger.warn(`Invalid or expired password reset token: ${token}`, {
-        service: 'password-service',
-        action: 'reset-password',
-        status: 'invalid-token'
-      });
+    // If token not found or expired, return false
+    if (!verificationToken || new Date() > verificationToken.expires) {
       return false;
     }
-    
-    // Mark token as used
-    await db.update(tokens)
-      .set({ used: true })
-      .where(eq(tokens.id, tokenRecord.id));
     
     // Hash the new password
-    const hashedPassword = await hash(newPassword, 10);
+    const hashedPassword = await hashPassword(newPassword);
     
-    // Update user's password
-    const [updatedUser] = await db.update(users)
+    // Update the user's password
+    await db.update(users)
       .set({ password: hashedPassword })
-      .where(eq(users.id, tokenRecord.userId))
-      .returning();
+      .where(eq(users.id, verificationToken.userId));
     
-    if (!updatedUser) {
-      logger.warn(`User not found for password reset token: ${token}`, {
-        service: 'password-service',
-        action: 'reset-password',
-        status: 'user-not-found'
-      });
-      return false;
-    }
+    // Mark the token as used
+    await db.update(verificationTokens)
+      .set({ used: true, usedAt: new Date() })
+      .where(eq(verificationTokens.token, token));
     
-    logger.info(`Reset password for user ${updatedUser.username}`, {
-      service: 'password-service',
-      action: 'reset-password',
-      status: 'success'
+    logger.info('Password reset successfully', {
+      userId: verificationToken.userId
     });
     
     return true;
   } catch (error: any) {
     logger.error(`Error resetting password: ${error.message}`, {
-      service: 'password-service',
-      action: 'reset-password',
-      status: 'error',
+      token,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
@@ -172,7 +199,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
  * @param userId ID of the user
  * @param currentPassword Current password for verification
  * @param newPassword New password to set
- * @returns True if successful, false otherwise
+ * @returns Boolean indicating success or failure
  */
 export async function changePassword(
   userId: number,
@@ -180,55 +207,44 @@ export async function changePassword(
   newPassword: string
 ): Promise<boolean> {
   try {
-    // Find user
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, userId)
-    });
+    // Find the user
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
     
+    // If no user found, return false
     if (!user) {
-      logger.warn(`User not found for password change: ${userId}`, {
-        service: 'password-service',
-        action: 'change-password',
-        status: 'user-not-found'
-      });
       return false;
     }
     
-    // Verify current password
-    const isPasswordValid = await compare(currentPassword, user.password);
+    // Verify the current password
+    const isPasswordValid = await comparePasswords(currentPassword, user.password);
     
     if (!isPasswordValid) {
-      logger.warn(`Invalid current password for user ${user.username}`, {
-        service: 'password-service',
-        action: 'change-password',
-        status: 'invalid-password'
-      });
       return false;
     }
     
     // Hash the new password
-    const hashedPassword = await hash(newPassword, 10);
+    const hashedPassword = await hashPassword(newPassword);
     
-    // Update user's password
+    // Update the user's password
     await db.update(users)
       .set({ password: hashedPassword })
       .where(eq(users.id, userId));
     
-    logger.info(`Changed password for user ${user.username}`, {
-      service: 'password-service',
-      action: 'change-password',
-      status: 'success'
+    logger.info('Password changed successfully', {
+      userId
     });
     
     return true;
   } catch (error: any) {
     logger.error(`Error changing password: ${error.message}`, {
-      service: 'password-service',
-      action: 'change-password',
-      status: 'error',
+      userId,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }

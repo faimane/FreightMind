@@ -1,25 +1,26 @@
-import { db } from "../../db";
-import { tokens, users } from "../../shared/schema";
-import { eq, and, gt } from "drizzle-orm";
-import { v4 as uuidv4 } from 'uuid';
+import { db } from '../../db';
+import { verificationTokens, users } from '../../shared/schema';
+import { randomBytes } from 'crypto';
+import { eq, and } from 'drizzle-orm';
 import { logger } from '../middleware/logger';
 import { sendVerificationEmail, sendDeviceVerificationEmail } from './email-service';
-import { generateVerificationCode } from '../utils/username-generator';
 
 /**
- * Generate a verification token
+ * Generate a unique verification token
+ * 
+ * @returns Generated token string
  */
 function generateToken(): string {
-  return uuidv4();
+  return randomBytes(32).toString('hex');
 }
 
 /**
- * Creates an email verification token and sends a verification email
+ * Create an email verification token and send verification email
  * 
  * @param userId ID of the user to verify
- * @param email Email address to verify
+ * @param email Email address to send verification to
  * @param username Username of the user
- * @returns True if successful, false otherwise
+ * @returns Boolean indicating success or failure
  */
 export async function createEmailVerification(
   userId: number,
@@ -27,142 +28,58 @@ export async function createEmailVerification(
   username: string
 ): Promise<boolean> {
   try {
-    // Create expiration date (24 hours from now)
-    const expiresDate = new Date();
-    expiresDate.setHours(expiresDate.getHours() + 24);
-    
-    // Generate verification token
+    // Generate token and set expiration (24 hours)
     const token = generateToken();
+    const expirationDate = new Date();
+    expirationDate.setHours(expirationDate.getHours() + 24);
     
-    // Generate a 6-digit code for additional verification
-    const verificationCode = generateVerificationCode(6);
-    
-    // Create token record
-    const [tokenRecord] = await db.insert(tokens)
+    // Save the token to the database
+    await db.insert(verificationTokens)
       .values({
         userId,
         token,
-        type: 'verification',
-        expires: expiresDate,
-        used: false
-      })
-      .returning();
-    
-    if (!tokenRecord) {
-      throw new Error('Failed to create verification token record');
-    }
-    
-    // Send verification email
-    const emailSent = await sendVerificationEmail(
-      email,
-      username,
-      verificationCode
-    );
-    
-    if (!emailSent) {
-      logger.warn(`Failed to send verification email to ${email}`, {
-        service: 'verification-service',
-        action: 'send-verification-email',
-        status: 'error',
-        details: { email }
+        type: 'email_verification',
+        expires: expirationDate,
+        createdAt: new Date()
       });
-      return false;
+    
+    // Send the verification email
+    const success = await sendVerificationEmail(email, token, username);
+    
+    if (success) {
+      logger.info('Email verification created and sent', {
+        userId,
+        email
+      });
+    } else {
+      logger.error('Failed to send verification email', {
+        userId,
+        email
+      });
     }
     
-    logger.info(`Created email verification for ${email}`, {
-      service: 'verification-service',
-      action: 'create-verification',
-      status: 'success',
-      details: { email }
-    });
-    
-    return true;
+    return success;
   } catch (error: any) {
     logger.error(`Error creating email verification: ${error.message}`, {
-      service: 'verification-service',
-      action: 'create-verification',
-      status: 'error',
+      userId,
+      email,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
 
 /**
- * Verify a verification token and mark it as used
- * 
- * @param token Verification token to verify
- * @returns The user ID if valid, null otherwise
- */
-export async function verifyToken(token: string): Promise<number | null> {
-  try {
-    // Find token record with matching token that is not used and not expired
-    const tokenRecord = await db.query.tokens.findFirst({
-      where: and(
-        eq(tokens.token, token),
-        eq(tokens.type, 'verification'),
-        eq(tokens.used, false),
-        gt(tokens.expires, new Date())
-      )
-    });
-    
-    if (!tokenRecord) {
-      logger.warn(`Invalid or expired verification token: ${token}`, {
-        service: 'verification-service',
-        action: 'verify-token',
-        status: 'invalid-token'
-      });
-      return null;
-    }
-    
-    // Mark token as used
-    await db.update(tokens)
-      .set({ used: true })
-      .where(eq(tokens.id, tokenRecord.id));
-    
-    // Get user record
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, tokenRecord.userId)
-    });
-    
-    if (!user) {
-      logger.warn(`User not found for verification token: ${token}`, {
-        service: 'verification-service',
-        action: 'verify-token',
-        status: 'user-not-found'
-      });
-      return null;
-    }
-    
-    logger.info(`Verified email for user ${user.username}`, {
-      service: 'verification-service',
-      action: 'verify-token',
-      status: 'success'
-    });
-    
-    return tokenRecord.userId;
-  } catch (error: any) {
-    logger.error(`Error verifying token: ${error.message}`, {
-      service: 'verification-service',
-      action: 'verify-token',
-      status: 'error',
-      error: error.message,
-      stack: error.stack
-    });
-    return null;
-  }
-}
-
-/**
- * Creates a device verification token and sends a verification email
+ * Create a device verification token and send verification email
  * 
  * @param userId ID of the user
- * @param email Email address of the user
+ * @param email Email address to send verification to
  * @param username Username of the user
- * @param deviceId ID of the device to verify
+ * @param deviceId ID of the device being verified
  * @param deviceInfo Information about the device
- * @returns True if successful, false otherwise
+ * @returns Boolean indicating success or failure
  */
 export async function createDeviceVerification(
   userId: number,
@@ -172,126 +89,159 @@ export async function createDeviceVerification(
   deviceInfo: string
 ): Promise<boolean> {
   try {
-    // Create expiration date (1 hour from now)
-    const expiresDate = new Date();
-    expiresDate.setHours(expiresDate.getHours() + 1);
-    
-    // Generate verification token
+    // Generate token and set expiration (24 hours)
     const token = generateToken();
+    const expirationDate = new Date();
+    expirationDate.setHours(expirationDate.getHours() + 24);
     
-    // Generate a 6-digit code for display in the email
-    const verificationCode = generateVerificationCode(6);
-    
-    // Create token record
-    const [tokenRecord] = await db.insert(tokens)
+    // Save the token to the database with the device ID in the metadata
+    await db.insert(verificationTokens)
       .values({
         userId,
         token,
-        type: 'device_linking',
-        expires: expiresDate,
-        deviceId,
-        used: false
-      })
-      .returning();
-    
-    if (!tokenRecord) {
-      throw new Error('Failed to create device verification token record');
-    }
-    
-    // Send device verification email
-    const emailSent = await sendDeviceVerificationEmail(
-      email,
-      username,
-      deviceInfo,
-      verificationCode
-    );
-    
-    if (!emailSent) {
-      logger.warn(`Failed to send device verification email to ${email}`, {
-        service: 'verification-service',
-        action: 'send-device-verification-email',
-        status: 'error',
-        details: { email, deviceId }
+        type: 'device_verification',
+        metadata: { deviceId },
+        expires: expirationDate,
+        createdAt: new Date()
       });
-      return false;
+    
+    // Send the device verification email
+    const success = await sendDeviceVerificationEmail(email, token, username, deviceInfo);
+    
+    if (success) {
+      logger.info('Device verification created and sent', {
+        userId,
+        email,
+        deviceId
+      });
+    } else {
+      logger.error('Failed to send device verification email', {
+        userId,
+        email,
+        deviceId
+      });
     }
     
-    logger.info(`Created device verification for ${email}, device ${deviceId}`, {
-      service: 'verification-service',
-      action: 'create-device-verification',
-      status: 'success',
-      details: { email, deviceId }
-    });
-    
-    return true;
+    return success;
   } catch (error: any) {
     logger.error(`Error creating device verification: ${error.message}`, {
-      service: 'verification-service',
-      action: 'create-device-verification',
-      status: 'error',
+      userId,
+      email,
+      deviceId,
       error: error.message,
       stack: error.stack
     });
+    
     return false;
   }
 }
 
 /**
- * Verify a device verification token and mark it as used
+ * Verify a token and mark it as used
  * 
- * @param token Device verification token to verify
- * @returns The device ID if valid, null otherwise
+ * @param token Token to verify
+ * @returns User ID if token is valid, null otherwise
  */
-export async function verifyDeviceToken(token: string): Promise<string | null> {
+export async function verifyToken(token: string): Promise<number | null> {
   try {
-    // Find token record with matching token that is not used and not expired
-    const tokenRecord = await db.query.tokens.findFirst({
-      where: and(
-        eq(tokens.token, token),
-        eq(tokens.type, 'device_linking'),
-        eq(tokens.used, false),
-        gt(tokens.expires, new Date())
+    // Find the token
+    const [verificationToken] = await db.select()
+      .from(verificationTokens)
+      .where(
+        and(
+          eq(verificationTokens.token, token),
+          eq(verificationTokens.type, 'email_verification'),
+          eq(verificationTokens.used, false)
+        )
       )
-    });
+      .limit(1);
     
-    if (!tokenRecord) {
-      logger.warn(`Invalid or expired device verification token: ${token}`, {
-        service: 'verification-service',
-        action: 'verify-device-token',
-        status: 'invalid-token'
-      });
+    // If token not found or expired, return null
+    if (!verificationToken || new Date() > verificationToken.expires) {
       return null;
     }
     
-    if (!tokenRecord.deviceId) {
-      logger.warn(`Device ID missing from token record: ${token}`, {
-        service: 'verification-service',
-        action: 'verify-device-token',
-        status: 'missing-device-id'
-      });
-      return null;
-    }
+    // Mark the token as used
+    await db.update(verificationTokens)
+      .set({ used: true, usedAt: new Date() })
+      .where(eq(verificationTokens.token, token));
     
-    // Mark token as used
-    await db.update(tokens)
-      .set({ used: true })
-      .where(eq(tokens.id, tokenRecord.id));
+    // Update the user's emailVerified status
+    await db.update(users)
+      .set({ emailVerified: true })
+      .where(eq(users.id, verificationToken.userId));
     
-    logger.info(`Verified device ${tokenRecord.deviceId} for user ${tokenRecord.userId}`, {
-      service: 'verification-service',
-      action: 'verify-device-token',
-      status: 'success'
+    logger.info('Email verified successfully', {
+      userId: verificationToken.userId,
+      token
     });
     
-    return tokenRecord.deviceId;
+    return verificationToken.userId;
   } catch (error: any) {
-    logger.error(`Error verifying device token: ${error.message}`, {
-      service: 'verification-service',
-      action: 'verify-device-token',
-      status: 'error',
+    logger.error(`Error verifying token: ${error.message}`, {
+      token,
       error: error.message,
       stack: error.stack
     });
+    
+    return null;
+  }
+}
+
+/**
+ * Verify a device verification token and return the device ID
+ * 
+ * @param token Token to verify
+ * @returns Device ID if token is valid, null otherwise
+ */
+export async function verifyDeviceToken(token: string): Promise<string | null> {
+  try {
+    // Find the token
+    const [verificationToken] = await db.select()
+      .from(verificationTokens)
+      .where(
+        and(
+          eq(verificationTokens.token, token),
+          eq(verificationTokens.type, 'device_verification'),
+          eq(verificationTokens.used, false)
+        )
+      )
+      .limit(1);
+    
+    // If token not found or expired, return null
+    if (!verificationToken || new Date() > verificationToken.expires) {
+      return null;
+    }
+    
+    // Extract the device ID from metadata
+    const deviceId = verificationToken.metadata?.deviceId;
+    
+    if (!deviceId) {
+      logger.error('Device verification token has no device ID in metadata', {
+        tokenId: verificationToken.id,
+        userId: verificationToken.userId
+      });
+      return null;
+    }
+    
+    // Mark the token as used
+    await db.update(verificationTokens)
+      .set({ used: true, usedAt: new Date() })
+      .where(eq(verificationTokens.token, token));
+    
+    logger.info('Device verified successfully', {
+      userId: verificationToken.userId,
+      deviceId
+    });
+    
+    return deviceId;
+  } catch (error: any) {
+    logger.error(`Error verifying device token: ${error.message}`, {
+      token,
+      error: error.message,
+      stack: error.stack
+    });
+    
     return null;
   }
 }
