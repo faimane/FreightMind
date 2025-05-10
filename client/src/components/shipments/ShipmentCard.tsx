@@ -88,15 +88,15 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
   const getShipmentTypeLabel = () => {
     switch (shipment.shipmentType) {
       case "standard":
-        return t('shipment.shipment_type.standard');
+        return "Standard";
       case "express":
-        return t('shipment.shipment_type.express');
+        return "Express";
       case "priority":
-        return t('shipment.shipment_type.priority');
+        return "Priority";
       case "maritime":
-        return t('shipment.shipment_type.maritime');
+        return "Maritime";
       case "airfreight":
-        return t('shipment.shipment_type.airfreight');
+        return "Airfreight";
       default:
         return shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1);
     }

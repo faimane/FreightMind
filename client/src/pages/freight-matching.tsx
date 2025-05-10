@@ -270,7 +270,9 @@ export default function FreightMatchingPage() {
                     <Package className="h-4 w-4 mt-0.5 text-muted-foreground" />
                     <div>
                       <div className="font-medium">{t('shipment.type')}</div>
-                      <div className="text-sm text-muted-foreground">{shipment.shipmentType || t('shipment.standard')}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {shipment.shipmentType ? shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1) : "Standard"}
+                      </div>
                     </div>
                   </div>
                   

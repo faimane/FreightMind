@@ -475,7 +475,7 @@ export default function ShipmentDetails() {
                         <div>
                           <p className="text-sm font-medium">{t('shipment.shipment_type')}</p>
                           <p className="text-sm text-gray-500">
-                            {t(`shipment.type.${shipment.shipmentType}`) || shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1)}
+                            {shipment.shipmentType.charAt(0).toUpperCase() + shipment.shipmentType.slice(1)}
                           </p>
                         </div>
                       </div>
