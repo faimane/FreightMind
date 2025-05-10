@@ -240,10 +240,10 @@ export default function VehicleForm({
         <div className="p-4 border rounded-lg mb-6 bg-gray-50 dark:bg-gray-900">
           <h3 className="text-lg font-medium mb-4">Select Vehicle Type and Model</h3>
           <VehicleSelector 
-            onSelectionChange={setSelectedVehicle}
-            selectedVehicleType={selectedVehicle.vehicleType}
-            selectedManufacturer={selectedVehicle.manufacturer}
-            selectedModel={selectedVehicle.model}
+            onVehicleSelected={setSelectedVehicle}
+            defaultTypeId={selectedVehicle.vehicleType?.id}
+            defaultManufacturerId={selectedVehicle.manufacturer?.id}
+            defaultModelId={selectedVehicle.model?.id}
           />
         </div>
         
