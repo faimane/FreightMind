@@ -492,24 +492,31 @@ export function setupIntegrationRoutes(app: Express) {
       
       // Query the database for the customer (users with associated external customer data)
       // First find the external customer record
-      const [externalCustomer] = await db
+      const externalCustomerResult = await db
         .select()
         .from(externalCustomers)
         .where(eq(externalCustomers.externalId, externalId));
+      
+      const externalCustomer = externalCustomerResult[0]; 
       
       if (!externalCustomer) {
         return res.status(404).json({ message: 'Customer not found' });
       }
       
       // Then get the user record
-      const [user] = await db
+      const userResult = await db
         .select()
         .from(users)
-        .where(eq(users.id, externalCustomer.userId));
+        .where(eq(users.id, externalCustomer.userId || 0));
+        
+      const user = userResult[0];
       
       if (!user) {
         return res.status(404).json({ message: 'User associated with customer not found' });
       }
+      
+      // Extract contact info from external data if available
+      const externalData = externalCustomer.data as any;
       
       // Combine the data
       const customer = {
@@ -518,12 +525,13 @@ export function setupIntegrationRoutes(app: Express) {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
-        phone: user.phone,
-        city: user.city,
-        country: user.country,
+        // Use data from external system if available, or default values
+        phone: externalData?.phone || null,
+        city: externalData?.city || null,
+        country: externalData?.country || null,
         isDeleted: user.isDeleted,
         externalId: externalCustomer.externalId,
-        externalSystem: externalCustomer.externalSystem,
+        systemId: externalCustomer.systemId,
         externalData: externalCustomer.data,
         lastSynced: externalCustomer.lastSyncedAt,
         createdAt: user.createdAt,
