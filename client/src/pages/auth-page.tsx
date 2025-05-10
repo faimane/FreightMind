@@ -132,7 +132,7 @@ export default function AuthPage() {
       
       toast({
         title: "Invitation Detected",
-        description: `You've been invited to join LogiTrack${invitedRole ? ` as ${invitedRole}` : ''}. Please complete your registration.`,
+        description: `You've been invited to join FreightMind${invitedRole ? ` as ${invitedRole}` : ''}. Please complete your registration.`,
       });
     }
   }, [invitedEmail, invitedRole, registerForm, invitationToken]);
@@ -191,7 +191,7 @@ export default function AuthPage() {
   return (
     <>
       <Helmet>
-        <title>Login | LogiTrack</title>
+        <title>Login | FreightMind</title>
       </Helmet>
       <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
         {/* Language selector */}

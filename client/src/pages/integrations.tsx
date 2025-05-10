@@ -160,7 +160,7 @@ export default function IntegrationsPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
             <p className="text-muted-foreground mt-1">
-              Connect your LogiTrack platform with external systems
+              Connect your FreightMind platform with external systems
             </p>
           </div>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -407,7 +407,7 @@ export default function IntegrationsPage() {
                         <AlertCircle className="h-10 w-10" />
                       </div>
                       <p className="text-center mb-6">
-                        Connect your LogiTrack platform with external LMS and CRM systems to streamline your logistics operations.
+                        Connect your FreightMind platform with external LMS and CRM systems to streamline your logistics operations.
                       </p>
                       <Button onClick={() => setActiveTab("systems")}>
                         <Plus className="h-4 w-4 mr-2" />
