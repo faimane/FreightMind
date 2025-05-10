@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useLanguage } from "@/lib/language-context";
+import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -429,9 +430,19 @@ export default function IntegrationsPage() {
     });
   };
 
+  // Import toast notification
+  const { toast } = useToast();
+
   // Function to handle importing selected data
   const handleImportSelectedData = async () => {
-    if (selectedDataItems.length === 0) return;
+    if (selectedDataItems.length === 0) {
+      toast({
+        title: "No items selected",
+        description: "Please select at least one item to import",
+        variant: "destructive",
+      });
+      return;
+    }
     
     // Set loading state
     setIsSyncingData(true);
@@ -460,14 +471,23 @@ export default function IntegrationsPage() {
       
       const result = await response.json();
       
-      // Show success toast or message
-      alert(`Successfully imported ${selectedDataItems.length} ${externalDataTab} to your database!`);
+      // Show success toast
+      toast({
+        title: "Import successful",
+        description: `Successfully imported ${selectedDataItems.length} ${externalDataTab} to your database!`,
+        variant: "default",
+      });
       
       // Clear selections after successful import
       setSelectedDataItems([]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error importing data:', error);
-      alert(`Error importing data: ${error.message}`);
+      
+      toast({
+        title: "Import failed",
+        description: error.message || 'Unknown error occurred',
+        variant: "destructive",
+      });
     } finally {
       setIsSyncingData(false);
     }
