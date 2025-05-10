@@ -93,11 +93,11 @@ interface RouteResponse {
 
 export default function RoutesPage() {
   const { t } = useLanguage();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [sort, setSort] = useState<string>("name");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<'active' | 'planned' | 'completed' | 'cancelled' | 'all'>("all");
+  const [sort, setSort] = useState<"name" | "origin" | "destination" | "scheduledDate" | "status">("name");
   const [order, setOrder] = useState<"asc" | "desc">("asc");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number>(1);
   const limit = 20;
   const [selectedRoute, setSelectedRoute] = useState<RouteData | null>(null);
   const { isLoaded: mapsLoaded } = useGoogleMaps(['places']);
@@ -191,11 +191,11 @@ export default function RoutesPage() {
                   {sort === "origin" && (order === "asc" ? 
                     <ArrowUp className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("desc");
                     }} /> : 
                     <ArrowDown className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("asc");
                     }} />
                   )}
                 </DropdownMenuItem>
@@ -210,11 +210,11 @@ export default function RoutesPage() {
                   {sort === "destination" && (order === "asc" ? 
                     <ArrowUp className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("desc");
                     }} /> : 
                     <ArrowDown className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("asc");
                     }} />
                   )}
                 </DropdownMenuItem>
@@ -229,11 +229,11 @@ export default function RoutesPage() {
                   {sort === "scheduledDate" && (order === "asc" ? 
                     <ArrowUp className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("desc");
                     }} /> : 
                     <ArrowDown className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("asc");
                     }} />
                   )}
                 </DropdownMenuItem>
@@ -248,11 +248,11 @@ export default function RoutesPage() {
                   {sort === "status" && (order === "asc" ? 
                     <ArrowUp className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("desc");
                     }} /> : 
                     <ArrowDown className="h-4 w-4" onClick={(e) => {
                       e.stopPropagation();
-                      setOrder(order === "asc" ? "desc" : "asc");
+                      setOrder("asc");
                     }} />
                   )}
                 </DropdownMenuItem>
@@ -270,7 +270,7 @@ export default function RoutesPage() {
         defaultValue="all" 
         className="mt-6"
         onValueChange={(value) => {
-          setStatusFilter(value);
+          setStatusFilter(value as 'active' | 'planned' | 'completed' | 'cancelled' | 'all');
           setPage(1); // Reset to first page when filter changes
         }}
       >
