@@ -331,11 +331,11 @@ export class SocialSharingService {
       case 'twitter':
         return `https://twitter.com/intent/tweet?text=${encodedMessage}`;
       case 'linkedin':
-        return `https://www.linkedin.com/sharing/share-offsite/?url=https://logitrack.com&summary=${encodedMessage}`;
+        return `https://www.linkedin.com/sharing/share-offsite/?url=https://freightmind.com&summary=${encodedMessage}`;
       case 'facebook':
-        return `https://www.facebook.com/sharer/sharer.php?u=https://logitrack.com&quote=${encodedMessage}`;
+        return `https://www.facebook.com/sharer/sharer.php?u=https://freightmind.com&quote=${encodedMessage}`;
       default:
-        return `https://logitrack.com/share?platform=${platform}&message=${encodedMessage}`;
+        return `https://freightmind.com/share?platform=${platform}&message=${encodedMessage}`;
     }
   }
 }
