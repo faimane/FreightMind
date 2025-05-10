@@ -34,12 +34,25 @@ import {
   Clock,
   Truck,
   ArrowRight,
-  Route as RouteIcon
+  Route as RouteIcon,
+  ChevronDown,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 // Map component import - assuming we're using Google Maps
 import { GoogleMap, useLoadScript, Marker, DirectionsRenderer } from "@react-google-maps/api";
@@ -65,18 +78,47 @@ interface RouteData {
   directions?: google.maps.DirectionsResult;
 }
 
+// API response types
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+interface RouteResponse {
+  data: RouteData[];
+  pagination: PaginationInfo;
+}
+
 export default function RoutesPage() {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sort, setSort] = useState<string>("name");
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const limit = 20;
   const [selectedRoute, setSelectedRoute] = useState<RouteData | null>(null);
   const { isLoaded: mapsLoaded } = useGoogleMaps(['places']);
 
-  // Fetch routes data (replace with proper API endpoint when available)
-  const { data: routes = [], isLoading } = useQuery<RouteData[]>({
-    queryKey: ["/api/routes"],
-    retry: false,
-    initialData: []
+  // Fetch routes data with filtering
+  const {
+    data: routesResponse,
+    isLoading,
+    isError
+  } = useQuery<RouteResponse>({
+    queryKey: [
+      "/api/routes",
+      { search: searchQuery, status: statusFilter, sort, order, page, limit }
+    ],
+    retry: 1,
+    refetchOnWindowFocus: false
   });
+  
+  // Extract data and pagination info from the response
+  const routes = routesResponse?.data || [];
+  const pagination = routesResponse?.pagination;
 
   return (
     <div className="container mx-auto p-4 sm:p-6">
@@ -94,7 +136,18 @@ export default function RoutesPage() {
               placeholder={t('common.search_routes')}
               className="w-full pl-9 bg-background border-border"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                // Only reset page if we're clearing the search
+                if (!e.target.value) {
+                  setPage(1);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setPage(1); // Reset to first page on new search
+                }
+              }}
             />
           </div>
           <Button variant="outline" size="icon" className="shrink-0">
@@ -107,7 +160,23 @@ export default function RoutesPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      <Tabs 
+        defaultValue="all" 
+        className="mt-6"
+        onValueChange={(value) => {
+          setStatusFilter(value);
+          setPage(1); // Reset to first page when filter changes
+        }}
+      >
+        <TabsList>
+          <TabsTrigger value="all">{t('common.all_routes')}</TabsTrigger>
+          <TabsTrigger value="active">{t('common.active')}</TabsTrigger>
+          <TabsTrigger value="planned">{t('common.planned')}</TabsTrigger>
+          <TabsTrigger value="completed">{t('common.completed')}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         {/* Routes list */}
         <div className="lg:col-span-1">
           <Card>
@@ -197,6 +266,35 @@ export default function RoutesPage() {
                     </div>
                   )}
                 </div>
+                
+                {/* Pagination controls */}
+                {pagination && pagination.total > 0 && (
+                  <div className="flex items-center justify-between p-4 border-t">
+                    <div className="text-sm text-muted-foreground">
+                      {t('common.showing')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {t('common.of')} {pagination.total} {t('common.routes')}
+                    </div>
+                    
+                    <div className="flex items-center gap-1">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setPage(Math.max(1, page - 1))}
+                        disabled={page <= 1}
+                      >
+                        {t('common.previous')}
+                      </Button>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPage(Math.min(pagination.pages, page + 1))}
+                        disabled={page >= pagination.pages}
+                      >
+                        {t('common.next')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </ScrollArea>
             </CardContent>
           </Card>
