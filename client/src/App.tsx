@@ -24,6 +24,8 @@ import VehicleManagementPreview from "@/pages/demo/vehicle-management-preview";
 const ShipmentDetails = lazy(() => import("@/pages/shipment-details"));
 const Warehouse = lazy(() => import("@/pages/warehouse"));
 const Inventory = lazy(() => import("@/pages/inventory"));
+const Customers = lazy(() => import("@/pages/customers"));
+const Routes = lazy(() => import("@/pages/routes"));
 const Analytics = lazy(() => import("@/pages/analytics"));
 const Settings = lazy(() => import("@/pages/settings"));
 const QrBarcodeScanner = lazy(() => import("@/pages/qr-barcode-scanner"));
@@ -67,6 +69,8 @@ const ShipmentsPage = withAppLayout(Shipments);
 const ShipmentDetailsPage = withAppLayout(ShipmentDetails);
 const WarehousePage = withAppLayout(Warehouse);
 const InventoryPage = withAppLayout(Inventory);
+const CustomersPage = withAppLayout(Customers);
+const RoutesPage = withAppLayout(Routes);
 const AnalyticsPage = withAppLayout(Analytics);
 const SettingsPage = withAppLayout(Settings);
 const QrBarcodeScannerPage = withAppLayout(QrBarcodeScanner);
@@ -144,6 +148,14 @@ function Router() {
       <ProtectedRoute 
         path="/inventory" 
         component={() => <SuspenseWrapper component={InventoryPage} />} 
+      />
+      <ProtectedRoute 
+        path="/customers" 
+        component={() => <SuspenseWrapper component={CustomersPage} />} 
+      />
+      <ProtectedRoute 
+        path="/routes" 
+        component={() => <SuspenseWrapper component={RoutesPage} />} 
       />
       <ProtectedRoute 
         path="/analytics" 
