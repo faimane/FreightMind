@@ -1,6 +1,16 @@
 import { db } from "@db";
-import { integrationSystems, syncLogs, integrationCredentials, externalShipments, externalCustomers } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { 
+  integrationSystems, 
+  syncLogs, 
+  integrationCredentials, 
+  externalShipments, 
+  externalCustomers,
+  users,
+  shipments,
+  carriers,
+  carrierVehicles
+} from "@shared/schema";
+import { eq, and, desc, or, isNull } from "drizzle-orm";
 
 /**
  * Get all available integration systems
@@ -236,3 +246,238 @@ export async function upsertExternalShipment(data: any) {
     throw new Error("Failed to upsert external shipment");
   }
 }
+
+/**
+ * USER/CUSTOMER OPERATIONS
+ */
+
+// Find user/customer by email
+export async function findCustomerByEmailOrExternalId(email: string, externalId: string) {
+  try {
+    // We're using the users table for customers, we don't have externalId in users table
+    // but we can check by email
+    return await db.query.users.findFirst({
+      where: eq(users.email, email)
+    });
+  } catch (error) {
+    console.error("Error finding user/customer:", error);
+    throw new Error("Failed to find user/customer");
+  }
+}
+
+// Create a new user/customer
+export async function createCustomer(data: any) {
+  try {
+    // Convert external customer data to user format
+    const userData = {
+      username: data.email || `user_${Date.now()}`,
+      password: data.password || `password_${Math.floor(Math.random() * 10000)}`, // Generate random password
+      email: data.email,
+      fullName: data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
+      role: "user", // Default role
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    const [user] = await db.insert(users).values(userData).returning();
+    return user;
+  } catch (error) {
+    console.error("Error creating user/customer:", error);
+    throw new Error("Failed to create user/customer");
+  }
+}
+
+// Update an existing user/customer
+export async function updateCustomer(id: number, data: any) {
+  try {
+    // Convert external customer data to user format
+    const userData = {
+      fullName: data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
+      updatedAt: new Date()
+    };
+    
+    // Only update certain fields
+    const [user] = await db.update(users)
+      .set(userData)
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  } catch (error) {
+    console.error(`Error updating user/customer with ID ${id}:`, error);
+    throw new Error("Failed to update user/customer");
+  }
+}
+
+/**
+ * SHIPMENT OPERATIONS
+ */
+
+// Find shipment by tracking number
+export async function findShipmentByTrackingOrExternalId(trackingNumber: string, externalId: string) {
+  try {
+    // We don't have externalId in shipments table, so we'll just check by tracking number
+    return await db.query.shipments.findFirst({
+      where: eq(shipments.trackingNumber, trackingNumber)
+    });
+  } catch (error) {
+    console.error("Error finding shipment:", error);
+    throw new Error("Failed to find shipment");
+  }
+}
+
+// Create a new shipment
+export async function createShipment(data: any) {
+  try {
+    // Filter the fields to match the shipments table schema
+    const shipmentData = {
+      trackingNumber: data.trackingNumber || `FM-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      origin: data.origin || data.from || data.pickup || "",
+      destination: data.destination || data.to || data.delivery || "",
+      originLocationId: data.originLocationId,
+      destinationLocationId: data.destinationLocationId,
+      status: data.status || "pending",
+      estimatedDelivery: data.estimatedDeliveryDate ? new Date(data.estimatedDeliveryDate) : null,
+      actualDelivery: data.actualDeliveryDate ? new Date(data.actualDeliveryDate) : null,
+      shipmentType: data.shipmentType || data.type || "standard",
+      weight: data.weight ? parseFloat(data.weight) : null,
+      dimensions: data.dimensions,
+      notes: data.notes || data.description,
+      userId: data.userId,
+      originWarehouseId: data.originWarehouseId,
+      destinationWarehouseId: data.destinationWarehouseId,
+      mapRouteId: data.mapRouteId,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    const [shipment] = await db.insert(shipments).values(shipmentData).returning();
+    return shipment;
+  } catch (error) {
+    console.error("Error creating shipment:", error);
+    throw new Error("Failed to create shipment");
+  }
+}
+
+// Update an existing shipment
+export async function updateShipment(id: number, data: any) {
+  try {
+    // Filter the fields to match the shipments table schema
+    const shipmentData = {
+      origin: data.origin || data.from || data.pickup,
+      destination: data.destination || data.to || data.delivery,
+      originLocationId: data.originLocationId,
+      destinationLocationId: data.destinationLocationId,
+      status: data.status,
+      estimatedDelivery: data.estimatedDeliveryDate ? new Date(data.estimatedDeliveryDate) : undefined,
+      actualDelivery: data.actualDeliveryDate ? new Date(data.actualDeliveryDate) : undefined,
+      shipmentType: data.shipmentType || data.type,
+      weight: data.weight ? parseFloat(data.weight) : undefined,
+      dimensions: data.dimensions,
+      notes: data.notes || data.description,
+      originWarehouseId: data.originWarehouseId,
+      destinationWarehouseId: data.destinationWarehouseId,
+      mapRouteId: data.mapRouteId,
+      updatedAt: new Date()
+    };
+    
+    // Remove undefined values
+    Object.keys(shipmentData).forEach(key => 
+      (shipmentData[key] === undefined) && delete shipmentData[key]
+    );
+    
+    const [shipment] = await db.update(shipments)
+      .set(shipmentData)
+      .where(eq(shipments.id, id))
+      .returning();
+    return shipment;
+  } catch (error) {
+    console.error(`Error updating shipment with ID ${id}:`, error);
+    throw new Error("Failed to update shipment");
+  }
+}
+
+/**
+ * VEHICLE OPERATIONS
+ */
+
+// Find vehicle by license plate
+export async function findVehicleByLicensePlateOrExternalId(licensePlate: string, externalId: string) {
+  try {
+    // The carrierVehicles table doesn't have externalId, so we'll just use license plate
+    return await db.query.carrierVehicles.findFirst({
+      where: eq(carrierVehicles.licensePlate, licensePlate)
+    });
+  } catch (error) {
+    console.error("Error finding vehicle:", error);
+    throw new Error("Failed to find vehicle");
+  }
+}
+
+// Create a new vehicle
+export async function createVehicle(data: any) {
+  try {
+    // Transform data to match the carrierVehicles table schema
+    const vehicleData = {
+      carrierId: data.carrierId || 1, // Default to first carrier if not specified
+      adminUserId: data.adminUserId || data.userId,
+      categoryId: data.categoryId,
+      type: data.type || data.vehicleType || "car",
+      model: data.model,
+      capacity: data.capacity ? parseFloat(data.capacity) : null,
+      maxWeight: data.maxWeight ? parseFloat(data.maxWeight) : null,
+      licensePlate: data.licensePlate || data.plate,
+      manufacturingYear: data.year ? parseInt(data.year) : null,
+      features: data.features,
+      status: data.status || "active",
+      currentLocationId: data.currentLocationId,
+      lastLocationUpdateTime: data.lastUpdateTime ? new Date(data.lastUpdateTime) : null,
+      trackingEnabled: data.trackingEnabled !== undefined ? data.trackingEnabled : true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    const [vehicle] = await db.insert(carrierVehicles).values(vehicleData).returning();
+    return vehicle;
+  } catch (error) {
+    console.error("Error creating vehicle:", error);
+    throw new Error("Failed to create vehicle");
+  }
+}
+
+// Update an existing vehicle
+export async function updateVehicle(id: number, data: any) {
+  try {
+    // Transform data to match the carrierVehicles table schema
+    const vehicleData = {
+      type: data.type || data.vehicleType,
+      model: data.model,
+      capacity: data.capacity ? parseFloat(data.capacity) : undefined,
+      maxWeight: data.maxWeight ? parseFloat(data.maxWeight) : undefined,
+      licensePlate: data.licensePlate || data.plate,
+      manufacturingYear: data.year ? parseInt(data.year) : undefined,
+      features: data.features,
+      status: data.status,
+      currentLocationId: data.currentLocationId,
+      lastLocationUpdateTime: data.lastUpdateTime ? new Date(data.lastUpdateTime) : undefined,
+      trackingEnabled: data.trackingEnabled,
+      updatedAt: new Date()
+    };
+    
+    // Remove undefined values
+    Object.keys(vehicleData).forEach(key => 
+      (vehicleData[key] === undefined) && delete vehicleData[key]
+    );
+    
+    const [vehicle] = await db.update(carrierVehicles)
+      .set(vehicleData)
+      .where(eq(carrierVehicles.id, id))
+      .returning();
+    return vehicle;
+  } catch (error) {
+    console.error(`Error updating vehicle with ID ${id}:`, error);
+    throw new Error("Failed to update vehicle");
+  }
+}
+
+// We'll implement route and driver operations in a future update
+// For now, we're focusing on user/customer, shipment, and vehicle operations

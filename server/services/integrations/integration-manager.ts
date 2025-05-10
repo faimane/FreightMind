@@ -283,27 +283,68 @@ export class IntegrationManager {
   }
 
   /**
-   * Import customer data from external sources
+   * Import customer data from external sources (using users table)
    */
   async importCustomers(items: any[]): Promise<any[]> {
     console.log(`Importing ${items.length} customers`);
     
     try {
-      // In a real implementation, this would insert the data into your customers table
-      // Here we're just returning success with the items that would be imported
+      // Array to store the results
+      const results = [];
       
-      // For each customer, we would:
-      // 1. Transform the external data to match our schema
-      // 2. Check if the customer already exists (by email or external ID)
-      // 3. Insert or update accordingly
-      
-      // For demo purposes, we'll just simulate success
-      const results = items.map(item => ({
-        success: true,
-        externalId: item.id,
-        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
-        message: 'Successfully imported customer'
-      }));
+      // Import each customer
+      for (const item of items) {
+        // Transform the external data
+        const customerData = {
+          name: item.name || `${item.firstName || ''} ${item.lastName || ''}`.trim(),
+          email: item.email,
+          phone: item.phone || item.phoneNumber,
+          company: item.company || item.organization,
+          address: item.address,
+          externalId: item.id || item.externalId,
+          notes: item.notes || item.description
+        };
+        
+        // Check if user already exists by email
+        const existingCustomer = await integrationService.findCustomerByEmailOrExternalId(
+          customerData.email, 
+          customerData.externalId
+        );
+        
+        let customerId;
+        
+        if (existingCustomer) {
+          // Update existing customer
+          const updatedCustomer = await integrationService.updateCustomer(
+            existingCustomer.id,
+            { ...customerData }
+          );
+          customerId = updatedCustomer.id;
+          
+          results.push({
+            success: true,
+            action: 'updated',
+            externalId: customerData.externalId,
+            localId: customerId,
+            message: 'Successfully updated existing user'
+          });
+        } else {
+          // Insert new customer
+          const newCustomer = await integrationService.createCustomer({
+            ...customerData,
+            userId: this.userId
+          });
+          customerId = newCustomer.id;
+          
+          results.push({
+            success: true,
+            action: 'created',
+            externalId: customerData.externalId,
+            localId: customerId,
+            message: 'Successfully created new user'
+          });
+        }
+      }
       
       return results;
     } catch (error: any) {
@@ -319,14 +360,57 @@ export class IntegrationManager {
     console.log(`Importing ${items.length} shipments`);
     
     try {
-      // In a real implementation, this would insert the data into your shipments table
-      // For demo purposes, we'll just simulate success
-      const results = items.map(item => ({
-        success: true,
-        externalId: item.id,
-        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
-        message: 'Successfully imported shipment'
-      }));
+      // Array to store the results
+      const results = [];
+      
+      // Import each shipment
+      for (const item of items) {
+        // Use updated service method that properly transforms the data
+        const trackingNumber = item.trackingNumber || `FM-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const externalId = item.id || item.externalId;
+        
+        // Check if shipment already exists
+        const existingShipment = await integrationService.findShipmentByTrackingOrExternalId(
+          trackingNumber, 
+          externalId
+        );
+        
+        let shipmentId;
+        
+        if (existingShipment) {
+          // Update existing shipment
+          // Add userId for attribution
+          item.userId = this.userId;
+          const updatedShipment = await integrationService.updateShipment(
+            existingShipment.id,
+            item
+          );
+          shipmentId = updatedShipment.id;
+          
+          results.push({
+            success: true,
+            action: 'updated',
+            externalId: externalId,
+            localId: shipmentId,
+            message: 'Successfully updated existing shipment'
+          });
+        } else {
+          // Insert new shipment
+          // Make sure to add trackingNumber and userId
+          item.trackingNumber = trackingNumber;
+          item.userId = this.userId;
+          const newShipment = await integrationService.createShipment(item);
+          shipmentId = newShipment.id;
+          
+          results.push({
+            success: true,
+            action: 'created',
+            externalId: externalId,
+            localId: shipmentId,
+            message: 'Successfully created new shipment'
+          });
+        }
+      }
       
       return results;
     } catch (error: any) {
@@ -336,20 +420,62 @@ export class IntegrationManager {
   }
 
   /**
-   * Import vehicle data from external sources
+   * Import vehicle data from external sources (using carrierVehicles)
    */
   async importVehicles(items: any[]): Promise<any[]> {
     console.log(`Importing ${items.length} vehicles`);
     
     try {
-      // In a real implementation, this would insert the data into your vehicles table
-      // For demo purposes, we'll just simulate success
-      const results = items.map(item => ({
-        success: true,
-        externalId: item.id,
-        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
-        message: 'Successfully imported vehicle'
-      }));
+      // Array to store the results
+      const results = [];
+      
+      // Import each vehicle
+      for (const item of items) {
+        const licensePlate = item.licensePlate || item.plate;
+        const externalId = item.id || item.externalId;
+        
+        // Check if vehicle already exists
+        const existingVehicle = await integrationService.findVehicleByLicensePlateOrExternalId(
+          licensePlate, 
+          externalId
+        );
+        
+        let vehicleId;
+        
+        if (existingVehicle) {
+          // Update existing vehicle
+          // Add adminUserId for attribution
+          item.adminUserId = this.userId;
+          const updatedVehicle = await integrationService.updateVehicle(
+            existingVehicle.id,
+            item
+          );
+          vehicleId = updatedVehicle.id;
+          
+          results.push({
+            success: true,
+            action: 'updated',
+            externalId: externalId,
+            localId: vehicleId,
+            message: 'Successfully updated existing vehicle'
+          });
+        } else {
+          // Insert new vehicle
+          // Make sure to add licensePlate and adminUserId
+          item.licensePlate = licensePlate;
+          item.adminUserId = this.userId;
+          const newVehicle = await integrationService.createVehicle(item);
+          vehicleId = newVehicle.id;
+          
+          results.push({
+            success: true,
+            action: 'created',
+            externalId: externalId,
+            localId: vehicleId,
+            message: 'Successfully created new vehicle'
+          });
+        }
+      }
       
       return results;
     } catch (error: any) {
@@ -360,24 +486,15 @@ export class IntegrationManager {
 
   /**
    * Import route data from external sources
+   * Note: This is a stub for now, will be implemented in a future update
    */
   async importRoutes(items: any[]): Promise<any[]> {
-    console.log(`Importing ${items.length} routes`);
-    
-    try {
-      // In a real implementation, this would insert the data into your routes table
-      // For demo purposes, we'll just simulate success
-      const results = items.map(item => ({
-        success: true,
-        externalId: item.id,
-        localId: Math.floor(Math.random() * 10000) + 1000, // Simulate a new DB ID
-        message: 'Successfully imported route'
-      }));
-      
-      return results;
-    } catch (error: any) {
-      console.error('Error importing routes:', error);
-      throw new Error(`Failed to import routes: ${error?.message || 'Unknown error'}`);
-    }
+    console.log(`Importing routes is not yet implemented. Received ${items.length} items.`);
+    return items.map(item => ({
+      success: false,
+      action: 'skipped',
+      externalId: item.id || item.externalId,
+      message: 'Route import not yet implemented'
+    }));
   }
 }
