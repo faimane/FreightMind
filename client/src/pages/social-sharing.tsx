@@ -573,9 +573,7 @@ function SocialSharingPageContent() {
                                   disabled={shouldDisable ? true : false}
                                 />
                               </FormControl>
-                              <FormDescription>
-                                Only used if no template is selected. Available placeholders: &#123;&#123;trackingNumber&#125;&#125;, &#123;&#123;origin&#125;&#125;, &#123;&#123;destination&#125;&#125;, &#123;&#123;status&#125;&#125;, &#123;&#123;estimatedDelivery&#125;&#125;, &#123;&#123;currentLocation&#125;&#125;
-                              </FormDescription>
+
                               <FormMessage />
                             </FormItem>
                           );
@@ -745,9 +743,7 @@ function SocialSharingPageContent() {
                               <FormControl>
                                 <Textarea placeholder="Enter the template text..." {...field} />
                               </FormControl>
-                              <FormDescription>
-                                Use placeholders: &#123;&#123;trackingNumber&#125;&#125;, &#123;&#123;origin&#125;&#125;, &#123;&#123;destination&#125;&#125;, &#123;&#123;status&#125;&#125;, &#123;&#123;estimatedDelivery&#125;&#125;, &#123;&#123;currentLocation&#125;&#125;
-                              </FormDescription>
+
                               <FormMessage />
                             </FormItem>
                           )}
@@ -768,9 +764,7 @@ function SocialSharingPageContent() {
                                 <FormLabel>
                                   Set as default for this platform and milestone type
                                 </FormLabel>
-                                <FormDescription>
-                                  This template will be selected by default when sharing on this platform for this milestone type.
-                                </FormDescription>
+
                               </div>
                             </FormItem>
                           )}

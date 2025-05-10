@@ -186,9 +186,7 @@ export function DriverLocationConfig() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormDescription>
-                      {t('The driver who will use this configuration file.')}
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
