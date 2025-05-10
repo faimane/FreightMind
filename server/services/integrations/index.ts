@@ -417,29 +417,33 @@ export async function findShipmentByTrackingOrExternalId(trackingNumber: string,
 // Create a new shipment
 export async function createShipment(data: any) {
   try {
-    // Filter the fields to match the shipments table schema
-    const shipmentData = {
-      trackingNumber: data.trackingNumber || `FM-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    // Generate a tracking number if not provided
+    const trackingNumber = data.trackingNumber || `FM-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    
+    // Filter the fields to match the shipments table schema and prepare values for insert
+    const insertValues = {
+      trackingNumber: trackingNumber,
       origin: data.origin || data.from || data.pickup || "",
       destination: data.destination || data.to || data.delivery || "",
-      originLocationId: data.originLocationId,
-      destinationLocationId: data.destinationLocationId,
+      originLocationId: data.originLocationId || null,
+      destinationLocationId: data.destinationLocationId || null,
       status: data.status || "pending",
       estimatedDelivery: data.estimatedDeliveryDate ? new Date(data.estimatedDeliveryDate) : null,
       actualDelivery: data.actualDeliveryDate ? new Date(data.actualDeliveryDate) : null,
       shipmentType: data.shipmentType || data.type || "standard",
       weight: data.weight ? parseFloat(data.weight) : null,
-      dimensions: data.dimensions,
-      notes: data.notes || data.description,
-      userId: data.userId,
-      originWarehouseId: data.originWarehouseId,
-      destinationWarehouseId: data.destinationWarehouseId,
-      mapRouteId: data.mapRouteId,
+      dimensions: data.dimensions || null,
+      notes: data.notes || data.description || null,
+      userId: data.userId || null,
+      originWarehouseId: data.originWarehouseId || null,
+      destinationWarehouseId: data.destinationWarehouseId || null,
+      mapRouteId: data.mapRouteId || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
     
-    const [shipment] = await db.insert(shipments).values(shipmentData).returning();
+    // Insert the shipment
+    const [shipment] = await db.insert(shipments).values(insertValues).returning();
     return shipment;
   } catch (error) {
     console.error("Error creating shipment:", error);
@@ -451,7 +455,7 @@ export async function createShipment(data: any) {
 export async function updateShipment(id: number, data: any) {
   try {
     // Filter the fields to match the shipments table schema
-    const shipmentData = {
+    const shipmentData: Record<string, any> = {
       origin: data.origin || data.from || data.pickup,
       destination: data.destination || data.to || data.delivery,
       originLocationId: data.originLocationId,
