@@ -163,13 +163,15 @@ export default function CustomersPage() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge 
-                              variant={customer.status === 'active' ? 'default' : 
-                                     customer.status === 'inactive' ? 'secondary' : 'outline'}
-                              className={`capitalize ${customer.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : ''}`}
+                            <div
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                                customer.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 
+                                customer.status === 'inactive' ? 'bg-secondary text-secondary-foreground' : 
+                                'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100'
+                              }`}
                             >
                               {customer.status}
-                            </Badge>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1.5">

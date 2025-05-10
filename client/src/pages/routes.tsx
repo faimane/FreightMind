@@ -69,7 +69,7 @@ export default function RoutesPage() {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRoute, setSelectedRoute] = useState<RouteData | null>(null);
-  const { isLoaded: mapsLoaded } = useGoogleMaps();
+  const { isLoaded: mapsLoaded } = useGoogleMaps(['places']);
 
   // Fetch routes data (replace with proper API endpoint when available)
   const { data: routes = [], isLoading } = useQuery<RouteData[]>({
@@ -140,19 +140,16 @@ export default function RoutesPage() {
                               <div className="font-medium">{route.name}</div>
                               <div className="text-xs text-muted-foreground mt-0.5">ID: {route.routeId}</div>
                             </div>
-                            <Badge 
-                              variant={
-                                route.status === 'active' ? 'default' : 
-                                route.status === 'planned' ? 'secondary' : 
-                                route.status === 'completed' ? 'default' : 'outline'
-                              }
-                              className={`capitalize ${
+                            <div 
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                                 route.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 
-                                route.status === 'completed' ? 'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100' : ''
+                                route.status === 'planned' ? 'bg-secondary text-secondary-foreground' : 
+                                route.status === 'completed' ? 'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100' :
+                                'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'
                               }`}
                             >
                               {route.status}
-                            </Badge>
+                            </div>
                           </div>
                           
                           <div className="mt-3 flex flex-col gap-2">
