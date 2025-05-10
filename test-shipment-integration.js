@@ -9,7 +9,7 @@
  * 5. Verify all operations work correctly
  */
 
-const axios = require('axios');
+import axios from 'axios';
 
 // Base URL for API requests
 const API_URL = 'http://localhost:5000';
@@ -26,6 +26,8 @@ const TEST_SHIPMENT = {
   trackingNumber: 'SHIP-TEST-' + Date.now(),
   origin: 'New York, NY',
   destination: 'Los Angeles, CA',
+  // User ID is required - admin user has ID 1
+  userId: 1,
   // Location data for origin
   originLatitude: 40.7128,
   originLongitude: -74.0060,
@@ -64,19 +66,32 @@ const UPDATE_DATA = {
   notes: 'Shipment picked up and in transit'
 };
 
-// Auth token
-let token = null;
+// Session cookie storage
+let authCookie = null;
 
 /**
- * Login and get authentication token
+ * Login and get session cookie
  */
 async function login() {
   try {
     console.log('Logging in...');
-    const response = await axios.post(`${API_URL}/api/auth/login`, ADMIN_CREDENTIALS);
-    token = response.data.token;
+    
+    // Create an instance of axios that handles cookies
+    const instance = axios.create({
+      withCredentials: true,
+      baseURL: API_URL
+    });
+    
+    const response = await instance.post(`/api/auth/login`, ADMIN_CREDENTIALS);
+    
+    // Store the cookie if available
+    if (response.headers['set-cookie']) {
+      authCookie = response.headers['set-cookie'][0];
+      console.log('Received auth cookie');
+    }
+    
     console.log('Login successful');
-    return token;
+    return response.data;
   } catch (error) {
     console.error('Login failed:', error.response?.data || error.message);
     throw new Error('Authentication failed');
@@ -89,11 +104,26 @@ async function login() {
 async function createShipment(shipmentData) {
   try {
     console.log('Creating shipment...', shipmentData.trackingNumber);
+    
+    // Create a config object with the auth cookie
+    const config = {
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      withCredentials: true
+    };
+    
+    // Add the auth cookie if available
+    if (authCookie) {
+      config.headers.Cookie = authCookie;
+    }
+    
     const response = await axios.post(
       `${API_URL}/api/integrations/shipments`,
       shipmentData,
-      { headers: { Authorization: `Bearer ${token}` } }
+      config
     );
+    
     console.log('Shipment created:', response.data.id);
     return response.data;
   } catch (error) {
@@ -108,10 +138,23 @@ async function createShipment(shipmentData) {
 async function findShipmentByExternalId(externalId) {
   try {
     console.log('Finding shipment by external ID:', externalId);
+    
+    // Create a config object with the auth cookie
+    const config = {
+      headers: {},
+      withCredentials: true
+    };
+    
+    // Add the auth cookie if available
+    if (authCookie) {
+      config.headers.Cookie = authCookie;
+    }
+    
     const response = await axios.get(
       `${API_URL}/api/integrations/shipments/external/${externalId}`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      config
     );
+    
     console.log('Shipment found:', response.data);
     return response.data;
   } catch (error) {
@@ -126,11 +169,26 @@ async function findShipmentByExternalId(externalId) {
 async function updateShipment(shipmentId, updateData) {
   try {
     console.log('Updating shipment:', shipmentId);
+    
+    // Create a config object with the auth cookie
+    const config = {
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      withCredentials: true
+    };
+    
+    // Add the auth cookie if available
+    if (authCookie) {
+      config.headers.Cookie = authCookie;
+    }
+    
     const response = await axios.patch(
       `${API_URL}/api/shipments/${shipmentId}`,
       updateData,
-      { headers: { Authorization: `Bearer ${token}` } }
+      config
     );
+    
     console.log('Shipment updated:', response.data);
     return response.data;
   } catch (error) {
@@ -217,4 +275,8 @@ async function testShipmentIntegration() {
 }
 
 // Run the test
-testShipmentIntegration();
+testShipmentIntegration()
+  .catch(error => {
+    console.error('Error running test:', error);
+    process.exit(1);
+  });
