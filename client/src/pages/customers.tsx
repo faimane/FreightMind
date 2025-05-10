@@ -175,7 +175,7 @@ export default function CustomersPage() {
                         </TableCell>
                       </TableRow>
                     ) : customers && customers.length > 0 ? (
-                      customers.map((customer) => (
+                      customers.map((customer: Customer) => (
                         <TableRow key={customer.id}>
                           <TableCell className="font-medium">
                             <div className="flex items-center gap-3">
