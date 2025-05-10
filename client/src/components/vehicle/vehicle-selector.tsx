@@ -145,8 +145,8 @@ export function VehicleSelector({
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>All Manufacturers</SelectLabel>
-                {manufacturers.map((mfr) => (
-                  <SelectItem key={`${mfr.typeId}-${mfr.id}`} value={mfr.id}>
+                {manufacturers.map((mfr, index) => (
+                  <SelectItem key={`${mfr.typeId}-${mfr.id}-${index}`} value={mfr.id}>
                     {mfr.name}
                   </SelectItem>
                 ))}
