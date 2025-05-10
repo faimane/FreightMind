@@ -16,11 +16,16 @@ const routesQuerySchema = z.object({
   order: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
-// Sample route data generator function
+// Enhanced route data generator function that properly utilizes external data
 const generateRouteData = (shipment: any, origin: any, destination: any) => {
-  // Generate coordinates roughly based on locations
-  const originCoordinates = { lat: 40.7128 + (Math.random() * 0.5 - 0.25), lng: -74.006 + (Math.random() * 0.5 - 0.25) };
-  const destinationCoordinates = { lat: 40.7580 + (Math.random() * 0.5 - 0.25), lng: -73.9855 + (Math.random() * 0.5 - 0.25) };
+  // Use actual coordinates from location data if available, otherwise estimate
+  const originCoordinates = origin && origin.latitude && origin.longitude ? 
+    { lat: origin.latitude, lng: origin.longitude } : 
+    { lat: 40.7128 + (Math.random() * 0.5 - 0.25), lng: -74.006 + (Math.random() * 0.5 - 0.25) };
+  
+  const destinationCoordinates = destination && destination.latitude && destination.longitude ? 
+    { lat: destination.latitude, lng: destination.longitude } : 
+    { lat: 40.7580 + (Math.random() * 0.5 - 0.25), lng: -73.9855 + (Math.random() * 0.5 - 0.25) };
   
   // Calculate a center point between origin and destination
   const centerCoordinates = {
@@ -28,23 +33,47 @@ const generateRouteData = (shipment: any, origin: any, destination: any) => {
     lng: (originCoordinates.lng + destinationCoordinates.lng) / 2
   };
   
-  // Calculate a rough distance
-  const distanceKm = Math.round(
-    Math.sqrt(
-      Math.pow(destinationCoordinates.lat - originCoordinates.lat, 2) +
-      Math.pow(destinationCoordinates.lng - originCoordinates.lng, 2)
-    ) * 111 // Rough conversion to kilometers
-  );
+  // Use distance from external data if available, otherwise calculate
+  let distanceKm;
+  let estimatedTime;
   
-  // Generate estimated time based on distance
-  const hours = Math.max(1, Math.round(distanceKm / 60));
-  const estimatedTime = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  if (shipment.externalData && shipment.externalData.distanceKm) {
+    distanceKm = shipment.externalData.distanceKm;
+  } else {
+    // Calculate a rough distance
+    distanceKm = Math.round(
+      Math.sqrt(
+        Math.pow(destinationCoordinates.lat - originCoordinates.lat, 2) +
+        Math.pow(destinationCoordinates.lng - originCoordinates.lng, 2)
+      ) * 111 // Rough conversion to kilometers
+    );
+  }
+  
+  // Use estimated time from external data if available, otherwise calculate
+  if (shipment.externalData && shipment.externalData.estimatedTime) {
+    estimatedTime = shipment.externalData.estimatedTime;
+  } else {
+    // Generate estimated time based on distance
+    const hours = Math.max(1, Math.round(distanceKm / 60));
+    estimatedTime = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  
+  // Use externalId for routeId if available
+  const routeId = shipment.externalId ? 
+    shipment.externalId : 
+    `RT-${shipment.id.toString().padStart(4, '0')}`;
+  
+  // Use route name from external data if available
+  const routeName = shipment.externalData && shipment.externalData.name ? 
+    shipment.externalData.name : 
+    `Route ${shipment.id} - ${origin?.city || 'Unknown'} to ${destination?.city || 'Unknown'}`;
   
   // Map shipment to route object
   return {
     id: shipment.id,
-    routeId: `RT-${shipment.id.toString().padStart(4, '0')}`,
-    name: `Route ${shipment.id} - ${origin?.city || 'Unknown'} to ${destination?.city || 'Unknown'}`,
+    externalId: shipment.externalId,
+    routeId: routeId,
+    name: routeName,
     origin: `${origin?.street || ''}, ${origin?.city || 'Unknown'}, ${origin?.country || ''}`,
     destination: `${destination?.street || ''}, ${destination?.city || 'Unknown'}, ${destination?.country || ''}`,
     status: shipment.status || 'planned',
@@ -52,11 +81,15 @@ const generateRouteData = (shipment: any, origin: any, destination: any) => {
     estimatedTime,
     scheduledDate: shipment.scheduledDate || new Date().toISOString(),
     vehicleType: shipment.vehicleType || 'Truck',
-    vehicleId: shipment.vehicleId || `VEH-${Math.floor(Math.random() * 1000).toString().padStart(4, '0')}`,
-    driverName: shipment.driverName || 'John Doe',
+    vehicleId: shipment.vehicleId || null,
+    driverName: shipment.driverName || null,
     originCoordinates,
     destinationCoordinates,
-    centerCoordinates
+    centerCoordinates,
+    // Include external data reference
+    externalSystemId: shipment.externalData?.systemId,
+    externalSystemName: shipment.externalData?.systemName,
+    lastSynced: shipment.externalData?.lastSynced
   };
 };
 
@@ -123,10 +156,37 @@ export function registerRoutesRoutes(app: Express, isAuthenticated: any, isAdmin
       // Execute the query
       const shipmentsData = await query;
       
+      // Log retrieved data for debugging
+      console.log(`Retrieved ${shipmentsData.length} shipments from database for routes view`);
+      
       // Map shipments to route objects
-      const routes = shipmentsData.map(data => 
-        generateRouteData(data.shipment, data.originLocation, data.destinationLocation)
-      );
+      const routes = shipmentsData.map(data => {
+        try {
+          // Parse externalData if it's a string
+          if (data.shipment && data.shipment.externalData && typeof data.shipment.externalData === 'string') {
+            try {
+              data.shipment.externalData = JSON.parse(data.shipment.externalData);
+            } catch (e) {
+              console.log('Error parsing external data:', e);
+              // Keep as is if parsing fails
+            }
+          }
+          
+          // Generate route data with all available information
+          return generateRouteData(data.shipment, data.originLocation, data.destinationLocation);
+        } catch (err) {
+          console.error('Error generating route data:', err);
+          // Return basic data if there's an error
+          return {
+            id: data.shipment?.id || 0,
+            routeId: `RT-${(data.shipment?.id || 0).toString().padStart(4, '0')}`,
+            name: `Route ${data.shipment?.id || 0}`,
+            status: data.shipment?.status || 'unknown',
+            origin: 'Unknown origin',
+            destination: 'Unknown destination',
+          };
+        }
+      });
       
       // Get total count for pagination
       const [{ count }] = await db.select({ count: db.fn.count() }).from(shipments);
@@ -176,8 +236,21 @@ export function registerRoutesRoutes(app: Express, isAuthenticated: any, isAdmin
         return res.status(404).json({ message: 'Route not found' });
       }
       
+      // Parse externalData if it's a string
+      if (data.shipment && data.shipment.externalData && typeof data.shipment.externalData === 'string') {
+        try {
+          data.shipment.externalData = JSON.parse(data.shipment.externalData);
+        } catch (e) {
+          console.log('Error parsing external data for single route:', e);
+          // Keep as is if parsing fails
+        }
+      }
+      
       // Map to route object
       const route = generateRouteData(data.shipment, data.originLocation, data.destinationLocation);
+      
+      // Log successful route retrieval
+      console.log(`Successfully retrieved route ${route.routeId}`);
       
       return res.json(route);
     } catch (error) {
