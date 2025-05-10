@@ -78,7 +78,7 @@ export default function VehicleSelectorPage() {
                         <div>
                           <dt className="text-sm font-medium text-muted-foreground">Fuel Type</dt>
                           <dd className="mt-1">
-                            <Badge variant={selectedVehicle.model.fuelType === "Electric" ? "success" : "default"}>
+                            <Badge className={selectedVehicle.model.fuelType === "Electric" ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300" : ""}>
                               {selectedVehicle.model.fuelType}
                             </Badge>
                           </dd>

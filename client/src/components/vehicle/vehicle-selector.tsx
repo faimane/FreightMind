@@ -205,7 +205,7 @@ export function VehicleSelector({
               
               {model.fuelType && (
                 <div className="mt-2">
-                  <Badge variant={model.fuelType === "Electric" ? "success" : "default"}>
+                  <Badge className={model.fuelType === "Electric" ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300" : ""}>
                     {model.fuelType} Powered
                   </Badge>
                 </div>
