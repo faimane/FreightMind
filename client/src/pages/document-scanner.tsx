@@ -22,7 +22,7 @@ export default function DocumentScanner() {
   return (
     <>
       <Helmet>
-        <title>QR & Barcode Scanner - LogiTrack</title>
+        <title>QR & Barcode Scanner - FreightMind</title>
       </Helmet>
       
       <div className="container mx-auto px-4 py-6">

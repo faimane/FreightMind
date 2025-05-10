@@ -165,7 +165,7 @@ export default function QrCodeGenerator({
 
         <Alert className="mb-4 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-800/50 text-blue-800 dark:text-blue-300">
           <AlertDescription>
-            Scan this code with the LogiTrack QR scanner to add items to shipment <strong>{trackingNumber}</strong>
+            Scan this code with the FreightMind QR scanner to add items to shipment <strong>{trackingNumber}</strong>
           </AlertDescription>
         </Alert>
       </CardContent>
