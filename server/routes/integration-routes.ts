@@ -725,6 +725,7 @@ export function setupIntegrationRoutes(app: Express) {
               };
             } else {
               // Create new customer as a user with customer role
+              console.log('Creating new customer with external ID:', customer.externalId);
               const created = await integrationService.createCustomer({
                 fullName: customer.contactName || customer.name,
                 username: customer.email.split('@')[0] + Date.now().toString().slice(-4),
@@ -736,7 +737,7 @@ export function setupIntegrationRoutes(app: Express) {
                 city: customer.city,
                 country: customer.country,
                 externalId: customer.externalId,
-                externalSystem: credential.systemId,
+                systemId: credential.systemId, // Using systemId, not externalSystem
                 externalData: {
                   company: customer.name,
                   address: customer.address,
@@ -745,6 +746,7 @@ export function setupIntegrationRoutes(app: Express) {
                   source: customer.integrationSystem || credential.systemId.toString()
                 }
               });
+              console.log('Customer created:', created.id, 'with external ID:', customer.externalId);
               
               return {
                 externalId: customer.externalId,
