@@ -8,8 +8,14 @@ import logger from "../services/logger";
 
 // Define validation schemas
 const customerQuerySchema = z.object({
-  page: z.string().optional().transform(val => (val ? parseInt(val) : 1)),
-  limit: z.string().optional().transform(val => (val ? parseInt(val) : 10)),
+  page: z.union([
+    z.string().transform(val => (val ? parseInt(val) : 1)),
+    z.number()
+  ]).optional().default(1),
+  limit: z.union([
+    z.string().transform(val => (val ? parseInt(val) : 10)),
+    z.number()
+  ]).optional().default(10),
   search: z.string().optional(),
   status: z.enum(['active', 'inactive', 'all']).optional().default('all'),
   sort: z.enum(['name', 'email', 'city', 'country', 'status']).optional().default('name'),
