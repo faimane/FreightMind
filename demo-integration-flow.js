@@ -5,9 +5,9 @@
  * 3. Show how data is transformed and stored
  */
 
-const axios = require('axios');
-const { wrapper } = require('axios-cookiejar-support');
-const { CookieJar } = require('tough-cookie');
+import axios from 'axios';
+import { wrapper } from 'axios-cookiejar-support';
+import { CookieJar } from 'tough-cookie';
 
 // Setup cookie jar and axios instance with cookie jar for maintaining session
 const jar = new CookieJar();
@@ -60,7 +60,8 @@ async function createIntegrationCredential(systemId, apiKey, apiSecret, subdomai
       systemId,
       apiKey,
       apiSecret,
-      subdomain
+      subdomain,
+      userId: 1 // Admin user ID
     });
     console.log(`✅ Successfully created credential for system ID ${systemId}`);
     return response.data;
