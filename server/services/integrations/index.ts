@@ -631,14 +631,26 @@ export async function createLocation(data: any) {
     }
 
     // Define specific location data fields
+    // Required fields (NOT NULL in database)
     const name = data.name || `${data.street || ''} ${data.city || ''}`.trim() || 'New Location';
+    
+    // Create address from street if not provided directly
+    const address = data.address || data.street || formattedAddress || name;
+    
+    // Ensure we have a city value - required
+    const city = data.city || (data.address ? data.address.split(',')[0] : 'Unknown City');
+    
+    // Ensure we have a country value - required
+    const country = data.country || 'Unknown Country';
+    
+    // Optional fields
     const street = data.street || null;
-    const address = data.address || null;
-    const city = data.city || null;
     const state = data.state || null;
-    const country = data.country || null;
     const postalCode = data.postalCode || data.zipCode || null;
-    const formattedAddressValue = formattedAddress || null;
+    
+    // Ensure we have a formatted address - required
+    const formattedAddressValue = formattedAddress || address;
+    
     const placeId = data.placeId || null;
     const locationType = data.locationType || 'geocoded';
     let metadata = null;

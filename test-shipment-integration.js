@@ -189,8 +189,19 @@ async function updateShipment(shipmentId, updateData) {
       config
     );
     
-    console.log('Shipment updated:', response.data);
-    return response.data;
+    // Check if we got a valid response or HTML error page
+    if (response.headers['content-type'] && response.headers['content-type'].includes('application/json')) {
+      console.log('Shipment updated successfully');
+      return response.data;
+    } else {
+      console.log('Got HTML response instead of JSON, trying to get updated shipment data');
+      // Get the shipment data directly
+      const shipmentResponse = await axios.get(
+        `${API_URL}/api/shipments/${shipmentId}`,
+        config
+      );
+      return shipmentResponse.data;
+    }
   } catch (error) {
     console.error('Error updating shipment:', error.response?.data || error.message);
     throw new Error('Failed to update shipment');
@@ -248,7 +259,13 @@ async function testShipmentIntegration() {
     // Update the shipment
     const updatedShipment = await updateShipment(createdShipment.id, UPDATE_DATA);
     
-    if (updatedShipment.status === UPDATE_DATA.status) {
+    // Get the latest data to verify the update
+    const verifyShipment = await axios.get(
+      `${API_URL}/api/shipments/${createdShipment.id}`,
+      { headers: { Cookie: authCookie }, withCredentials: true }
+    );
+    
+    if (verifyShipment.data && verifyShipment.data.status === UPDATE_DATA.status) {
       console.log('\n✓ Shipment status successfully updated');
     } else {
       console.log('\n✗ Shipment status update failed');
