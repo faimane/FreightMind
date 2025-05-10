@@ -251,14 +251,36 @@ export async function upsertExternalShipment(data: any) {
  * USER/CUSTOMER OPERATIONS
  */
 
-// Find user/customer by email
+// Find user/customer by email or externalId
 export async function findCustomerByEmailOrExternalId(email: string, externalId: string) {
   try {
-    // We're using the users table for customers, we don't have externalId in users table
-    // but we can check by email
-    return await db.query.users.findFirst({
+    // First check if a user with the given email already exists
+    const userByEmail = await db.query.users.findFirst({
       where: eq(users.email, email)
     });
+    
+    if (userByEmail) {
+      return userByEmail;
+    }
+    
+    // If user wasn't found by email and we have an externalId,
+    // check if this externalId is in the externalCustomers table
+    if (externalId) {
+      // Look for the externalId in the externalCustomers table
+      const externalCustomer = await db.query.externalCustomers.findFirst({
+        where: eq(externalCustomers.externalId, externalId)
+      });
+      
+      // If we found an external customer with a linked user, return that user
+      if (externalCustomer && externalCustomer.userId) {
+        return await db.query.users.findFirst({
+          where: eq(users.id, externalCustomer.userId)
+        });
+      }
+    }
+    
+    // No matching user found
+    return null;
   } catch (error) {
     console.error("Error finding user/customer:", error);
     throw new Error("Failed to find user/customer");
@@ -279,7 +301,30 @@ export async function createCustomer(data: any) {
       updatedAt: new Date()
     };
     
+    // Create the user first
     const [user] = await db.insert(users).values(userData).returning();
+    
+    // If we have an externalId, store it in the externalCustomers table
+    if (data.externalId && data.systemId) {
+      try {
+        // Store the mapping between the external customer and the user
+        await db.insert(externalCustomers).values({
+          externalId: data.externalId,
+          systemId: data.systemId || 1, // Default to system ID 1 if not provided
+          userId: user.id,
+          data: data, // Store all the original data
+          synced: true,
+          lastSyncedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+        console.log(`Successfully linked user ${user.id} to external customer ${data.externalId}`);
+      } catch (err) {
+        console.error(`Warning: Failed to create external customer mapping for ${data.externalId}:`, err);
+        // Continue even if the external mapping fails, we still have the user
+      }
+    }
+    
     return user;
   } catch (error) {
     console.error("Error creating user/customer:", error);
@@ -301,6 +346,50 @@ export async function updateCustomer(id: number, data: any) {
       .set(userData)
       .where(eq(users.id, id))
       .returning();
+    
+    // If we have an externalId, update or create the mapping in externalCustomers table
+    if (data.externalId && data.systemId) {
+      try {
+        // First check if a mapping already exists
+        const existingMapping = await db.query.externalCustomers.findFirst({
+          where: and(
+            eq(externalCustomers.userId, id),
+            eq(externalCustomers.externalId, data.externalId),
+            eq(externalCustomers.systemId, data.systemId)
+          )
+        });
+        
+        if (existingMapping) {
+          // Update the existing mapping
+          await db.update(externalCustomers)
+            .set({
+              data: data,
+              synced: true,
+              lastSyncedAt: new Date(),
+              updatedAt: new Date()
+            })
+            .where(eq(externalCustomers.id, existingMapping.id));
+          console.log(`Updated existing external customer mapping for user ${id}`);
+        } else {
+          // Create a new mapping
+          await db.insert(externalCustomers).values({
+            externalId: data.externalId,
+            systemId: data.systemId,
+            userId: id,
+            data: data,
+            synced: true,
+            lastSyncedAt: new Date(),
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+          console.log(`Created new external customer mapping for user ${id}`);
+        }
+      } catch (err) {
+        console.error(`Warning: Failed to update external customer mapping for user ${id}:`, err);
+        // Continue even if the mapping update fails
+      }
+    }
+    
     return user;
   } catch (error) {
     console.error(`Error updating user/customer with ID ${id}:`, error);
