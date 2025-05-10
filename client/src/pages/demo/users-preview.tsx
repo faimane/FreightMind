@@ -42,7 +42,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -353,9 +352,7 @@ export default function UsersPreviewPage() {
                           <FormControl>
                             <Input placeholder="••••••••" type="password" {...field} />
                           </FormControl>
-                          <FormDescription>
-                            Password must contain at least 6 characters, including one uppercase letter and one number.
-                          </FormDescription>
+
                           <FormMessage />
                         </FormItem>
                       )}
@@ -379,9 +376,7 @@ export default function UsersPreviewPage() {
                               <SelectItem value="user">Regular User</SelectItem>
                             </SelectContent>
                           </Select>
-                          <FormDescription>
-                            This defines what permissions and access the user will have.
-                          </FormDescription>
+
                           <FormMessage />
                         </FormItem>
                       )}
