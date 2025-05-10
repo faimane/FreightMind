@@ -301,7 +301,7 @@ export default function AuthPage() {
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white text-[11px] font-medium border-2 border-white dark:border-gray-800">KL</div>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    <span className="font-medium">3,000+</span> clients use LogiTrack worldwide
+                    <span className="font-medium">3,000+</span> clients use FreightMind worldwide
                   </span>
                 </div>
               </div>
