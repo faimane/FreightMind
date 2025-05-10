@@ -2,6 +2,7 @@ import { Express, Request, Response, NextFunction } from 'express';
 import { IntegrationManager } from '../services/integrations/integration-manager';
 import { integrationCredentialsInsertSchema } from '@shared/schema';
 import { z } from 'zod';
+import * as integrationService from '../services/integrations/index';
 
 // Define User type for Express request
 declare global {
@@ -432,6 +433,52 @@ export function setupIntegrationRoutes(app: Express) {
     }
   });
   
+  // Create a shipment directly from an external system
+  app.post('/api/integrations/shipments', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      // Add the user ID to the data
+      const shipmentData = {
+        ...req.body,
+        userId: req.user.id
+      };
+      
+      // Create the shipment
+      const shipment = await integrationService.createShipment(shipmentData);
+      
+      res.status(201).json(shipment);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Error creating shipment:', error);
+      res.status(500).json({ message: `Failed to create shipment: ${errorMessage}` });
+    }
+  });
+  
+  // Find a shipment by its external ID
+  app.get('/api/integrations/shipments/external/:externalId', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      const externalId = req.params.externalId;
+      const shipment = await integrationService.findShipmentByExternalId(externalId);
+      
+      if (!shipment) {
+        return res.status(404).json({ message: 'Shipment not found' });
+      }
+      
+      res.status(200).json(shipment);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Error finding shipment:', error);
+      res.status(500).json({ message: `Failed to find shipment: ${errorMessage}` });
+    }
+  });
+
   // Get external data that was synced (demo for flow demonstration)
   app.get('/api/integrations/external-data/:systemId', verifyAdmin, async (req: Request, res: Response) => {
     try {
