@@ -67,7 +67,7 @@ export default function NotFound() {
       
       <div className="mt-8 text-center text-xs text-muted-foreground">
         <p>If you believe this is an error, please contact support.</p>
-        <p className="mt-1">&copy; {new Date().getFullYear()} LogiTrack. All rights reserved.</p>
+        <p className="mt-1">&copy; {new Date().getFullYear()} FreightMind. All rights reserved.</p>
       </div>
     </div>
   );

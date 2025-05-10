@@ -7,7 +7,7 @@ export default function ShippingRecommendationsPage() {
   return (
     <>
       <Helmet>
-        <title>AI Shipping Recommendations | LogiTrack</title>
+        <title>AI Shipping Recommendations | FreightMind</title>
         <meta name="description" content="Get intelligent shipping recommendations based on your package details, route, and current weather conditions" />
       </Helmet>
       

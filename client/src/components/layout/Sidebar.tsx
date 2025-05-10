@@ -69,7 +69,7 @@ export default function Sidebar() {
             </div>
             <div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight">
-                LogiTrack
+                FreightMind
               </h1>
               <div className="flex items-center gap-1.5">
                 <p className="text-xs text-muted-foreground">

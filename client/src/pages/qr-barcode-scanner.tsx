@@ -38,7 +38,7 @@ export default function QrBarcodeScanner() {
   return (
     <>
       <Helmet>
-        <title>QR & Barcode Scanner - LogiTrack</title>
+        <title>QR & Barcode Scanner - FreightMind</title>
       </Helmet>
       
       <div className="container mx-auto px-4 py-6">
@@ -235,7 +235,7 @@ export default function QrBarcodeScanner() {
                               <div className="bg-primary/10 w-5 h-5 rounded-full flex items-center justify-center mr-2">
                                 <span className="text-xs text-primary font-bold">3</span>
                               </div>
-                              Scan with LogiTrack app
+                              Scan with FreightMind app
                             </h4>
                             <p className="text-sm text-muted-foreground pl-7">
                               Use the scanner tab to scan this QR code. Items will be automatically
