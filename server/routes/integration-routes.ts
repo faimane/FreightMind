@@ -549,4 +549,51 @@ export function setupIntegrationRoutes(app: Express) {
       handleError(res, error, 'Failed to fetch external data');
     }
   });
+  
+  // Import selected external data into the database
+  app.post('/api/integrations/import/:dataType', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      const { dataType } = req.params;
+      const { items } = req.body;
+      
+      if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ message: 'No items to import' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      let result;
+      
+      // Process different data types
+      switch(dataType) {
+        case 'customers':
+          result = await manager.importCustomers(items);
+          break;
+        case 'shipments':
+          result = await manager.importShipments(items);
+          break;
+        case 'vehicles':
+          result = await manager.importVehicles(items);
+          break;
+        case 'routes':
+          result = await manager.importRoutes(items);
+          break;
+        default:
+          return res.status(400).json({ message: `Unsupported data type: ${dataType}` });
+      }
+      
+      // Log the import action
+      console.log(`User ${req.user.id} imported ${items.length} ${dataType} from external data`);
+      
+      res.status(200).json({
+        message: `Successfully imported ${items.length} ${dataType}`,
+        result
+      });
+    } catch (error) {
+      handleError(res, error, 'Failed to import external data');
+    }
+  });
 }

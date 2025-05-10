@@ -430,13 +430,47 @@ export default function IntegrationsPage() {
   };
 
   // Function to handle importing selected data
-  const handleImportSelectedData = () => {
-    // In a real implementation, this would send the selected items to your backend
-    // to be imported into your database
-    console.log(`Importing ${selectedDataItems.length} items`);
+  const handleImportSelectedData = async () => {
+    if (selectedDataItems.length === 0) return;
     
-    // Show success message
-    // Here you would process the actual import
+    // Set loading state
+    setIsSyncingData(true);
+    
+    try {
+      // Filter only the selected items from our externalData array
+      const itemsToImport = externalData.filter(item => 
+        selectedDataItems.includes(item.id)
+      );
+      
+      // Make API call to save the data
+      const response = await fetch(`/api/integrations/import/${externalDataTab}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          items: itemsToImport,
+          dataType: externalDataTab,
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to import data: ${response.statusText}`);
+      }
+      
+      const result = await response.json();
+      
+      // Show success toast or message
+      alert(`Successfully imported ${selectedDataItems.length} ${externalDataTab} to your database!`);
+      
+      // Clear selections after successful import
+      setSelectedDataItems([]);
+    } catch (error) {
+      console.error('Error importing data:', error);
+      alert(`Error importing data: ${error.message}`);
+    } finally {
+      setIsSyncingData(false);
+    }
   };
 
   // Function to handle changing the external data type
@@ -535,10 +569,6 @@ export default function IntegrationsPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <Button className="mt-4 md:mt-0">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Integration
-          </Button>
         </div>
 
         <Tabs defaultValue="systems" value={activeTab} onValueChange={setActiveTab} className="w-full">
