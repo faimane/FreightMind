@@ -373,4 +373,180 @@ export function setupIntegrationRoutes(app: Express) {
       handleError(res, error, 'Failed to link shipment to customer');
     }
   });
+  
+  // Trigger data sync for a credential (demo for flow demonstration)
+  app.post('/api/integrations/sync/:id', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      const credentialId = parseInt(req.params.id);
+      if (isNaN(credentialId)) {
+        return res.status(400).json({ message: 'Invalid credential ID' });
+      }
+      
+      // For demo purposes, we'll create a mock sync log
+      const manager = new IntegrationManager(req.user.id);
+      const credential = await manager.getCredential(credentialId);
+      
+      if (!credential) {
+        return res.status(404).json({ message: 'Integration credential not found' });
+      }
+      
+      // Get the system information
+      const system = await manager.getSystemById(credential.systemId);
+      
+      if (!system) {
+        return res.status(404).json({ message: 'Integration system not found' });
+      }
+      
+      // Simulate a data sync
+      const syncStartTime = new Date();
+      const syncResults = {
+        status: 'completed',
+        recordsProcessed: Math.floor(Math.random() * 50) + 10,
+        recordsCreated: Math.floor(Math.random() * 20),
+        recordsUpdated: Math.floor(Math.random() * 20),
+        recordsFailed: Math.floor(Math.random() * 5),
+        startedAt: syncStartTime,
+        completedAt: new Date(syncStartTime.getTime() + 5000),
+        duration: 5000,
+        credentialId
+      };
+      
+      // Determine system type
+      let dataType = 'unknown';
+      if (system.type === 'CRM') {
+        dataType = 'customers';
+      } else if (system.type === 'LMS') {
+        dataType = 'shipments';
+      }
+      
+      res.status(200).json({
+        message: `Successfully synced ${syncResults.recordsProcessed} ${dataType} from ${system.name}`,
+        syncResults
+      });
+    } catch (error) {
+      handleError(res, error, 'Failed to sync data');
+    }
+  });
+  
+  // Get external data that was synced (demo for flow demonstration)
+  app.get('/api/integrations/external-data/:systemId', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      const systemId = parseInt(req.params.systemId);
+      if (isNaN(systemId)) {
+        return res.status(400).json({ message: 'Invalid system ID' });
+      }
+      
+      const manager = new IntegrationManager(req.user.id);
+      const system = await manager.getSystemById(systemId);
+      
+      if (!system) {
+        return res.status(404).json({ message: 'Integration system not found' });
+      }
+      
+      // Generate mock external data based on the system type
+      let externalData: any[] = [];
+      
+      if (system.type === 'CRM') {
+        // Generate sample CRM customer data
+        externalData = Array.from({ length: 10 }, (_, i) => ({
+          externalId: `crm-${system.name.toLowerCase()}-customer-${i + 1}`,
+          systemId,
+          data: {
+            name: `Sample Customer ${i + 1}`,
+            email: `customer${i + 1}@example.com`,
+            phone: `+1-555-${100 + i}-${1000 + i}`,
+            company: `Company ${String.fromCharCode(65 + i)}`,
+            type: i % 3 === 0 ? 'lead' : i % 3 === 1 ? 'prospect' : 'customer',
+            status: i % 4 === 0 ? 'active' : i % 4 === 1 ? 'inactive' : i % 4 === 2 ? 'pending' : 'archived',
+            address: {
+              street: `${1000 + i} Main St`,
+              city: i % 3 === 0 ? 'New York' : i % 3 === 1 ? 'Los Angeles' : 'Chicago',
+              state: i % 3 === 0 ? 'NY' : i % 3 === 1 ? 'CA' : 'IL',
+              zip: `${10000 + i}`,
+              country: 'USA'
+            },
+            lastActivity: new Date(Date.now() - i * 86400000).toISOString(),
+            salesRep: `rep-${i % 5 + 1}`,
+            totalPurchases: (i + 1) * 1000,
+            notes: `Sample notes for customer ${i + 1}`
+          }
+        }));
+      } else if (system.type === 'LMS') {
+        // Generate sample LMS shipment data
+        externalData = Array.from({ length: 10 }, (_, i) => ({
+          externalId: `lms-${system.name.toLowerCase()}-shipment-${i + 1}`,
+          systemId,
+          data: {
+            reference: `REF-${1000 + i}`,
+            status: i % 5 === 0 ? 'pending' : i % 5 === 1 ? 'in_transit' : i % 5 === 2 ? 'delivered' : i % 5 === 3 ? 'cancelled' : 'delayed',
+            origin: {
+              name: `Origin Warehouse ${i % 3 + 1}`,
+              address: `${1000 + i} Industrial Blvd`,
+              city: i % 3 === 0 ? 'Dallas' : i % 3 === 1 ? 'Atlanta' : 'Denver',
+              state: i % 3 === 0 ? 'TX' : i % 3 === 1 ? 'GA' : 'CO',
+              country: 'USA',
+              coordinates: {
+                lat: 32 + (i % 10) * 0.1,
+                lng: -96 - (i % 10) * 0.1
+              }
+            },
+            destination: {
+              name: `Customer Location ${i + 1}`,
+              address: `${2000 + i} Commerce St`,
+              city: i % 4 === 0 ? 'Miami' : i % 4 === 1 ? 'Seattle' : i % 4 === 2 ? 'Boston' : 'Phoenix',
+              state: i % 4 === 0 ? 'FL' : i % 4 === 1 ? 'WA' : i % 4 === 2 ? 'MA' : 'AZ',
+              country: 'USA',
+              coordinates: {
+                lat: 34 + (i % 10) * 0.1,
+                lng: -118 - (i % 10) * 0.1
+              }
+            },
+            carrier: {
+              name: i % 3 === 0 ? 'FastShip' : i % 3 === 1 ? 'GlobalExpress' : 'SecureFreight',
+              trackingNumber: `TRK${10000 + i}`,
+              service: i % 4 === 0 ? 'standard' : i % 4 === 1 ? 'express' : i % 4 === 2 ? 'priority' : 'economy'
+            },
+            dates: {
+              created: new Date(Date.now() - i * 86400000 * 3).toISOString(),
+              estimated: new Date(Date.now() + (10 - i) * 86400000).toISOString(),
+              actual: i % 3 === 0 ? new Date(Date.now() - i * 43200000).toISOString() : null
+            },
+            dimensions: {
+              weight: 10.5 + i,
+              length: 20 + i,
+              width: 15 + i,
+              height: 10 + i,
+              unit: 'cm'
+            },
+            items: Array.from({ length: i % 3 + 1 }, (_, j) => ({
+              sku: `SKU-${1000 + i}-${j}`,
+              description: `Product ${i}-${j}`,
+              quantity: j + 1,
+              value: (j + 1) * 25.99
+            })),
+            customer: {
+              id: `customer-${i % 5 + 1}`,
+              name: `Customer ${i % 5 + 1}`,
+              reference: `CUS-${1000 + i % 5}`
+            },
+            totalValue: ((i % 3 + 1) * (i % 3 + 2) / 2) * 25.99,
+            currency: 'USD',
+            notes: i % 2 === 0 ? `Handle with care, fragile items` : ''
+          }
+        }));
+      }
+      
+      res.status(200).json(externalData);
+    } catch (error) {
+      handleError(res, error, 'Failed to fetch external data');
+    }
+  });
 }

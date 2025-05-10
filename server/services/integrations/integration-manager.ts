@@ -19,6 +19,14 @@ export class IntegrationManager {
   async getAvailableSystems(): Promise<IntegrationSystem[]> {
     return await integrationService.getIntegrationSystems();
   }
+  
+  /**
+   * Get a specific integration system by ID
+   */
+  async getSystemById(systemId: number): Promise<IntegrationSystem | null> {
+    const system = await integrationService.getIntegrationSystem(systemId);
+    return system || null;
+  }
 
   /**
    * Get user's integration credentials
