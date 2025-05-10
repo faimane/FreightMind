@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { registerMapOptimizationRoutes } from "./routes/maps-api";
-import { registerFreightRoutes } from "./routes/freight-routes";
+
 import { registerVehicleRoutes } from "./routes/vehicle-routes";
 import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { setupAuthRoutes } from "./routes/auth";
@@ -2864,8 +2864,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerMapOptimizationRoutes(app);
   console.log("[maps] Map optimization routes registered with caching support");
   
-  // Register freight matching routes
-  registerFreightRoutes(app);
+
   
   // Register vehicle management routes
   registerVehicleRoutes(app);

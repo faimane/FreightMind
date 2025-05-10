@@ -498,36 +498,7 @@ export const insertShipmentVehicleAssignmentSchema = createInsertSchema(shipment
 export type InsertShipmentVehicleAssignment = z.infer<typeof insertShipmentVehicleAssignmentSchema>;
 export type ShipmentVehicleAssignment = typeof shipmentVehicleAssignments.$inferSelect;
 
-// Freight Matching
-export const freightMatches = pgTable("freight_matches", {
-  id: serial("id").primaryKey(),
-  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
-  carrierId: integer("carrier_id").references(() => carriers.id).notNull(),
-  status: text("status").notNull().default("pending"), // pending, accepted, rejected, completed
-  matchScore: real("match_score"), // Algorithm-generated score (0-100)
-  matchReason: text("match_reason"), // Explanation of why this match was made
-  proposeAt: timestamp("propose_at").defaultNow().notNull(), // When the match was proposed
-  respondedAt: timestamp("responded_at"), // When the carrier responded
-  completedAt: timestamp("completed_at"), // When the match was completed
-  price: decimal("price", { precision: 10, scale: 2 }), // Agreed price
-  currency: text("currency").default("USD"),
-  notes: text("notes"),
-  metadata: json("metadata"), // Additional matching data
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, table => ({
-  shipmentIdIdx: index("idx_freight_matches_shipment_id").on(table.shipmentId),
-  carrierIdIdx: index("idx_freight_matches_carrier_id").on(table.carrierId),
-  statusIdx: index("idx_freight_matches_status").on(table.status),
-  matchScoreIdx: index("idx_freight_matches_match_score").on(table.matchScore),
-}));
 
-export const insertFreightMatchSchema = createInsertSchema(freightMatches, {
-  status: (schema) => schema.default("pending"),
-});
-
-export type InsertFreightMatch = z.infer<typeof insertFreightMatchSchema>;
-export type FreightMatch = typeof freightMatches.$inferSelect;
 
 // Carrier Reviews
 export const carrierReviews = pgTable("carrier_reviews", {
@@ -828,7 +799,6 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
   locationUpdates: many(shipmentLocationUpdates),
-  freightMatches: many(freightMatches),
   carrierReviews: many(carrierReviews),
   vehicleAssignments: many(shipmentVehicleAssignments),
 }));
@@ -926,7 +896,6 @@ export const carriersRelations = relations(carriers, ({ one, many }) => ({
     references: [locations.id],
   }),
   vehicles: many(carrierVehicles),
-  freightMatches: many(freightMatches),
   reviews: many(carrierReviews),
 }));
 
@@ -972,17 +941,7 @@ export const shipmentVehicleAssignmentsRelations = relations(shipmentVehicleAssi
   }),
 }));
 
-// Freight Match relations
-export const freightMatchesRelations = relations(freightMatches, ({ one }) => ({
-  shipment: one(shipments, {
-    fields: [freightMatches.shipmentId],
-    references: [shipments.id],
-  }),
-  carrier: one(carriers, {
-    fields: [freightMatches.carrierId],
-    references: [carriers.id],
-  }),
-}));
+
 
 // Carrier Review relations
 export const carrierReviewsRelations = relations(carrierReviews, ({ one }) => ({
