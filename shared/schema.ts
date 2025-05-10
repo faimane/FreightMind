@@ -272,40 +272,44 @@ export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Activity = typeof activities.$inferSelect;
 
 // User devices for device linking
-export const userDevices = pgTable("user_devices", {
+export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
-  deviceId: text("device_id").notNull(),
-  deviceName: text("device_name").notNull(),
-  deviceType: text("device_type").notNull(), // mobile, desktop, tablet, etc.
-  browser: text("browser"),
-  os: text("os"),
-  ipAddress: text("ip_address"),
-  lastLogin: timestamp("last_login").defaultNow().notNull(),
-  isVerified: boolean("is_verified").default(false).notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // mobile, desktop, tablet, etc.
+  osName: text("os_name").notNull(),
+  osVersion: text("os_version").notNull(),
+  browserName: text("browser_name"),
+  browserVersion: text("browser_version"),
+  ipAddress: text("ip_address").notNull(),
+  verified: boolean("verified").default(false).notNull(),
+  verifiedAt: timestamp("verified_at"),
+  lastUsedAt: timestamp("last_used_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const insertUserDeviceSchema = createInsertSchema(userDevices, {
-  deviceId: (schema) => schema.min(1, "Device ID is required"),
-  deviceName: (schema) => schema.min(1, "Device name is required"),
-  deviceType: (schema) => schema.min(1, "Device type is required"),
+export const insertDeviceSchema = createInsertSchema(devices, {
+  name: (schema) => schema.min(1, "Device name is required"),
+  type: (schema) => schema.min(1, "Device type is required"),
+  osName: (schema) => schema.min(1, "OS name is required"),
+  osVersion: (schema) => schema.min(1, "OS version is required"),
 });
 
-export type InsertUserDevice = z.infer<typeof insertUserDeviceSchema>;
-export type UserDevice = typeof userDevices.$inferSelect;
+export type InsertDevice = z.infer<typeof insertDeviceSchema>;
+export type Device = typeof devices.$inferSelect;
 
 // Verification tokens for email verification, password reset, and device linking
 export const verificationTokens = pgTable("verification_tokens", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   token: text("token").notNull().unique(),
-  type: text("type").notNull(), // email_verification, password_reset, device_verification
+  type: text("type").notNull(), // verification, password_reset, device_linking
   expires: timestamp("expires").notNull(),
   used: boolean("used").default(false).notNull(),
   usedAt: timestamp("used_at"),
-  metadata: json("metadata"), // Additional data like deviceId for device verification
+  deviceId: integer("device_id"), // For device linking tokens
+  metadata: json("metadata"), // Additional data as needed
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -858,9 +862,9 @@ export const activitiesRelations = relations(activities, ({ one }) => ({
   }),
 }));
 
-export const userDevicesRelations = relations(userDevices, ({ one }) => ({
+export const devicesRelations = relations(devices, ({ one }) => ({
   user: one(users, {
-    fields: [userDevices.userId],
+    fields: [devices.userId],
     references: [users.id],
   }),
 }));

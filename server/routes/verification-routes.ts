@@ -1,11 +1,12 @@
 import { Router, Request, Response } from 'express';
-import { createEmailVerification, verifyToken, createDeviceVerification, verifyDeviceToken } from '../services/verification-service';
+import { sendEmailVerificationLink, verifyEmail, requestDeviceVerification, verifyDevice } from '../services/verification-service';
 import { isAuthenticated } from '../middleware/auth';
 import { z } from 'zod';
 import { logger } from '../middleware/logger';
 import { db } from '../../db';
-import { userDevices } from '../../shared/schema';
+import { devices } from '@shared/schema';
 import { eq } from 'drizzle-orm';
+import { markDeviceVerified } from '../services/device';
 
 const router = Router();
 
@@ -32,7 +33,7 @@ router.post('/email', isAuthenticated, async (req: Request, res: Response) => {
     const email = req.user!.email;
     const username = req.user!.username;
     
-    const success = await createEmailVerification(userId, email, username);
+    const success = await sendEmailVerificationLink(userId, email, username);
     
     if (!success) {
       return res.status(500).json({ 
@@ -95,9 +96,9 @@ router.post('/verify-email', async (req: Request, res: Response) => {
       });
     }
     
-    const userId = await verifyToken(token);
+    const success = await verifyEmail(token);
     
-    if (!userId) {
+    if (!success) {
       return res.status(404).json({ 
         message: "Invalid or expired verification token" 
       });
@@ -122,11 +123,12 @@ router.post('/verify-email', async (req: Request, res: Response) => {
 
 // Schema for device verification request
 const deviceVerificationSchema = z.object({
-  deviceId: z.string().min(1, "Device ID is required"),
   deviceName: z.string().min(1, "Device name is required"),
   deviceType: z.string().min(1, "Device type is required"),
-  browser: z.string().optional(),
-  os: z.string().optional(),
+  osName: z.string().min(1, "OS name is required"),
+  osVersion: z.string().min(1, "OS version is required"),
+  browserName: z.string().optional(),
+  browserVersion: z.string().optional(),
   ipAddress: z.string().optional()
 });
 
@@ -181,21 +183,32 @@ router.post('/device', isAuthenticated, async (req: Request, res: Response) => {
     const email = req.user!.email;
     const username = req.user!.username;
     
+    // Register the device first
+    const deviceId = await registerDevice(
+      userId,
+      validatedData.deviceName,
+      validatedData.deviceType,
+      validatedData.osName,
+      validatedData.osVersion,
+      validatedData.browserName,
+      validatedData.browserVersion,
+      validatedData.ipAddress
+    );
+    
     // Format device info for email
     const deviceInfo = `
       Device: ${validatedData.deviceName}
       Type: ${validatedData.deviceType}
-      Browser: ${validatedData.browser || 'Unknown'}
-      OS: ${validatedData.os || 'Unknown'}
+      Browser: ${validatedData.browserName || 'Unknown'} ${validatedData.browserVersion || ''}
+      OS: ${validatedData.osName || 'Unknown'} ${validatedData.osVersion || ''}
       IP Address: ${validatedData.ipAddress || 'Unknown'}
     `;
     
-    const success = await createDeviceVerification(
+    const success = await requestDeviceVerification(
       userId,
       email,
       username,
-      validatedData.deviceId,
-      deviceInfo
+      { deviceId, deviceInfo }
     );
     
     if (!success) {
@@ -205,7 +218,8 @@ router.post('/device', isAuthenticated, async (req: Request, res: Response) => {
     }
     
     return res.status(200).json({
-      message: "Device verification email sent successfully"
+      message: "Device verification email sent successfully",
+      deviceId
     });
   } catch (error: any) {
     if (error instanceof z.ZodError) {
@@ -266,21 +280,19 @@ router.post('/verify-device', async (req: Request, res: Response) => {
       });
     }
     
-    const deviceId = await verifyDeviceToken(token);
+    const result = await verifyDevice(token);
     
-    if (!deviceId) {
+    if (!result.success) {
       return res.status(404).json({ 
         message: "Invalid or expired device verification token" 
       });
     }
     
-    // Update device to mark it as verified
-    await db.update(userDevices)
-      .set({ isVerified: true })
-      .where(eq(userDevices.deviceId, deviceId));
-    
+    // Device is already marked as verified in the verifyDevice function
+    // Just return the success response
     return res.status(200).json({
-      message: "Device verified successfully"
+      message: "Device verified successfully",
+      deviceName: result.deviceName
     });
   } catch (error: any) {
     logger.error(`Error verifying device token: ${error.message}`, {
