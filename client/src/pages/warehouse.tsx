@@ -514,13 +514,7 @@ export default function Warehouse() {
                             
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button 
-                                  variant="outline" 
-                                  className="w-full text-warning border-warning hover:bg-warning hover:text-white"
-                                >
-                                  <Trash className="h-4 w-4 mr-1" />
-                                  Delete
-                                </Button>
+
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -550,6 +544,46 @@ export default function Warehouse() {
                           </div>
                         )}
                       </div>
+                      
+                      {isAdmin && (
+                        <div className="mt-4 pt-4 border-t border-gray-100">
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                variant="outline" 
+                                className="w-full text-warning border-warning hover:bg-warning hover:text-white"
+                              >
+                                <Trash className="h-4 w-4 mr-1" />
+                                Delete
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action cannot be undone. This will permanently delete the
+                                  warehouse "{warehouse.name}" and remove all associated data.
+                                  <br /><br />
+                                  Note: Warehouses containing inventory items or used in
+                                  shipments cannot be deleted.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => deleteWarehouse.mutate(warehouse.id)}
+                                  className="bg-warning hover:bg-warning-600"
+                                >
+                                  {deleteWarehouse.isPending && deleteWarehouse.variables === warehouse.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  ) : null}
+                                  Delete Warehouse
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 );
