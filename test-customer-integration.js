@@ -8,16 +8,20 @@
  * 4. Verify all operations work correctly
  */
 
-const { Pool } = require('pg');
-const util = require('util');
+import pg from 'pg';
+import { promisify } from 'util';
+
+const { Pool } = pg;
 
 // Connect to the database
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL
 });
 
-// Promisify the query method
-const query = util.promisify(pool.query).bind(pool);
+// Use the query method directly (it returns promises in new Node.js versions)
+const query = async (text, params) => {
+  return await pool.query(text, params);
+};
 
 async function testCustomerIntegration() {
   try {
