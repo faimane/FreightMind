@@ -332,7 +332,7 @@ const translations: Translations = {
       logout: 'Déconnexion',
       search: 'Rechercher...',
       more: 'Plus',
-      freight_matching: 'Correspondance de fret',
+
       vehicle_management: 'Gestion des véhicules',
       document_scanner: 'Scanner de documents',
       qr_barcode_scanner: 'Scanner QR & Code-barres',
@@ -900,7 +900,7 @@ const translations: Translations = {
       logout: 'Logout',
       search: 'Search...',
       more: 'More',
-      freight_matching: 'Freight Matching',
+
       vehicle_management: 'Vehicle Management',
       document_scanner: 'Document Scanner',
       qr_barcode_scanner: 'QR & Barcode Scanner',
@@ -1229,7 +1229,7 @@ const translations: Translations = {
       logout: 'Çıkış Yap',
       search: 'Ara...',
       more: 'Daha Fazla',
-      freight_matching: 'Yük Eşleştirme',
+
       vehicle_management: 'Araç Yönetimi',
       document_scanner: 'Belge Tarayıcı',
       qr_barcode_scanner: 'QR & Barkod Tarayıcı',
@@ -1362,7 +1362,7 @@ const translations: Translations = {
       logout: '退出登录',
       search: '搜索...',
       more: '更多',
-      freight_matching: '货物匹配',
+
       vehicle_management: '车辆管理',
       document_scanner: '文档扫描器',
       qr_barcode_scanner: '二维码和条形码扫描器',
