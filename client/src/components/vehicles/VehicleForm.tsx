@@ -5,6 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { VehicleSelector } from "@/components/vehicle/vehicle-selector";
+import { VehicleType, VehicleManufacturer, VehicleModel } from "@shared/vehicle-data";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +64,10 @@ const vehicleSchema = z.object({
   categoryId: z.coerce.number().optional().nullable(),
   adminUserId: z.coerce.number().optional().nullable(),
   trackingEnabled: z.boolean().default(true),
+  // Additional fields for the vehicle selector
+  vehicleTypeId: z.string().optional(),
+  vehicleManufacturerId: z.string().optional(),
+  vehicleModelId: z.string().optional(),
 });
 
 type VehicleFormValues = z.infer<typeof vehicleSchema>;
@@ -80,6 +86,15 @@ export default function VehicleForm({
   vehicleId,
 }: VehicleFormProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<{
+    vehicleType: VehicleType | null;
+    manufacturer: VehicleManufacturer | null;
+    model: VehicleModel | null;
+  }>({
+    vehicleType: null,
+    manufacturer: null,
+    model: null
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -171,13 +186,49 @@ export default function VehicleForm({
     },
   });
 
+  // Update form values when vehicle selector changes
+  useEffect(() => {
+    if (selectedVehicle.vehicleType) {
+      form.setValue('vehicleTypeId', selectedVehicle.vehicleType.id);
+      form.setValue('type', selectedVehicle.vehicleType.name);
+    }
+    
+    if (selectedVehicle.manufacturer) {
+      form.setValue('vehicleManufacturerId', selectedVehicle.manufacturer.id);
+    }
+    
+    if (selectedVehicle.model) {
+      form.setValue('vehicleModelId', selectedVehicle.model.id);
+      form.setValue('model', selectedVehicle.model.name);
+      
+      // If model has capacityTons, update the capacity field
+      if (selectedVehicle.model.capacityTons) {
+        // Convert tons to cubic meters (approximate conversion for display)
+        const cubicMeters = selectedVehicle.model.capacityTons * 2.83; // Approximate conversion factor
+        form.setValue('capacity', cubicMeters);
+        
+        // Set maxWeight in kg (1 ton = 1000 kg)
+        form.setValue('maxWeight', selectedVehicle.model.capacityTons * 1000);
+      }
+    }
+  }, [selectedVehicle, form]);
+
   const onSubmit = (data: VehicleFormValues) => {
     setIsLoading(true);
     
+    // Prepare the data with selected vehicle information
+    const submissionData = {
+      ...data,
+      // Include vehicle selector data
+      vehicleTypeId: selectedVehicle.vehicleType?.id || data.vehicleTypeId,
+      vehicleManufacturerId: selectedVehicle.manufacturer?.id || data.vehicleManufacturerId,
+      vehicleModelId: selectedVehicle.model?.id || data.vehicleModelId,
+    };
+    
     if (isEdit && vehicleId) {
-      updateMutation.mutate(data);
+      updateMutation.mutate(submissionData);
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(submissionData);
     }
     
     setIsLoading(false);
@@ -186,6 +237,16 @@ export default function VehicleForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="p-4 border rounded-lg mb-6 bg-gray-50 dark:bg-gray-900">
+          <h3 className="text-lg font-medium mb-4">Select Vehicle Type and Model</h3>
+          <VehicleSelector 
+            onSelectionChange={setSelectedVehicle}
+            selectedVehicleType={selectedVehicle.vehicleType}
+            selectedManufacturer={selectedVehicle.manufacturer}
+            selectedModel={selectedVehicle.model}
+          />
+        </div>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
