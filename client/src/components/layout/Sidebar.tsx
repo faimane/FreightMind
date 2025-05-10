@@ -56,23 +56,23 @@ export default function Sidebar() {
   
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-900 text-foreground">
-      {/* Logo and Application Name with enhanced trustworthy style */}
-      <div className="p-6 border-b border-gray-100 dark:border-gray-800 relative overflow-hidden">
+      {/* Logo and Application Name with enhanced trustworthy style and mobile optimization */}
+      <div className="p-4 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-800 relative overflow-hidden">
         <div className="absolute -right-10 top-0 w-20 h-20 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
         <div className="relative">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="relative">
               <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-secondary/30 rounded-xl blur-sm opacity-70"></div>
-              <div className="relative bg-gradient-to-r from-primary to-secondary rounded-xl p-2.5 shadow-lg">
-                <Boxes className="h-6 w-6 text-white" />
+              <div className="relative bg-gradient-to-r from-primary to-secondary rounded-xl p-2 sm:p-2.5 shadow-lg">
+                <Boxes className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight">
                 FreightMind
               </h1>
-              <div className="flex items-center gap-1.5">
-                <p className="text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   {t('app.tagline')}
                 </p>
                 <Badge variant="outline" className="h-4 px-1 py-0 text-[9px] rounded-full bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400">
@@ -85,25 +85,25 @@ export default function Sidebar() {
         </div>
       </div>
       
-      {/* Enhanced User Profile with trustworthy elements */}
-      <div className="mx-4 my-5">
-        <div className="p-4 rounded-xl bg-gradient-to-r from-white to-gray-50/90 dark:from-gray-900/90 dark:to-gray-800/80 border border-gray-100 dark:border-gray-800 shadow-md backdrop-blur-sm relative overflow-hidden">
+      {/* Enhanced User Profile with improved mobile responsiveness */}
+      <div className="mx-3 sm:mx-4 my-4 sm:my-5">
+        <div className="p-3 sm:p-4 rounded-xl bg-gradient-to-r from-white to-gray-50/90 dark:from-gray-900/90 dark:to-gray-800/80 border border-gray-100 dark:border-gray-800 shadow-md backdrop-blur-sm relative overflow-hidden">
           <div className="absolute -left-12 -bottom-8 w-24 h-24 bg-gradient-to-tr from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
           
-          <div className="flex items-center gap-3 relative">
-            <div className="relative">
+          <div className="flex items-center gap-2 sm:gap-3 relative">
+            <div className="relative flex-shrink-0">
               <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/30 to-secondary/30 rounded-full blur-sm"></div>
-              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white relative shadow-md">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white relative shadow-md">
                 <User className="h-5 w-5" />
               </div>
               <div className="absolute -bottom-0.5 -right-0.5 bg-white dark:bg-gray-800 rounded-full p-0.5 shadow-sm border border-gray-100 dark:border-gray-700">
-                <BadgeCheck className="h-3.5 w-3.5 text-primary" />
+                <BadgeCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary" />
               </div>
             </div>
             
-            <div className="flex-1">
-              <p className="font-semibold text-sm">{user?.fullName || 'User'}</p>
-              <div className="flex items-center gap-1.5 mt-0.5">
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-sm truncate">{user?.fullName || 'User'}</p>
+              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-0.5">
                 <Badge variant="outline" className="px-1.5 py-0 h-4 text-[10px] font-medium rounded-full bg-primary/10 border-primary/20 text-primary shadow-sm">
                   {user?.role === "admin" ? "Admin" :
                   user?.role === "warehouse_staff" ? "Staff" :
@@ -117,14 +117,14 @@ export default function Sidebar() {
             </div>
           </div>
           
-          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800/50">
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100 dark:border-gray-800/50">
+            <div className="flex flex-wrap items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground">
               <div className="flex items-center gap-1">
-                <Clock className="h-3 w-3 text-blue-500" />
+                <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-blue-500" />
                 <span>Last active: Just now</span>
               </div>
               <div className="flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-green-500" />
+                <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-green-500" />
                 <span>{t('user.verified_identity')}</span>
               </div>
             </div>
@@ -132,126 +132,126 @@ export default function Sidebar() {
         </div>
       </div>
       
-      {/* Enhanced Navigation with improved visual indicators */}
-      <ScrollArea className="flex-1 px-3 py-2">
-        <div className="space-y-6">
+      {/* Enhanced Navigation with improved mobile responsiveness */}
+      <ScrollArea className="flex-1 px-2 sm:px-3 py-2">
+        <div className="space-y-4 sm:space-y-6">
           <div>
-            <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
-              <HomeIcon className="h-3 w-3 mr-1.5 text-primary" />
+            <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
+              <HomeIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-primary" />
               {t('navigation.main_menu')}
             </p>
             
-            <div className="space-y-1.5">
+            <div className="space-y-1 sm:space-y-1.5">
               <Link href="/dashboard" 
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/dashboard") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/dashboard") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <HomeIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <HomeIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.dashboard')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.dashboard')}</span>
                   {isActive("/dashboard") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
               
               <Link href="/shipments"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/shipments") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/shipments") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <PackageIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <PackageIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.shipments')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.shipments')}</span>
                   {isActive("/shipments") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
               
               <Link href="/warehouse"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/warehouse") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/warehouse") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <WarehouseIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <WarehouseIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.warehouse')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.warehouse')}</span>
                   {isActive("/warehouse") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
               
               <Link href="/inventory"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/inventory") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/inventory") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <InventoryIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <InventoryIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.inventory')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.inventory')}</span>
                   {isActive("/inventory") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
               
               <Link href="/analytics"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/analytics") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/analytics") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <AnalyticsIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <AnalyticsIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.analytics')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.analytics')}</span>
                   {isActive("/analytics") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
             </div>
           </div>
 
           <div>
-            <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
-              <Sparkle className="h-3 w-3 mr-1.5 text-amber-500" />
+            <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
+              <Sparkle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-amber-500" />
               {t('navigation.smart_tools')}
             </p>
             
-            <div className="space-y-1.5">
+            <div className="space-y-1 sm:space-y-1.5">
               <Link href="/qr-barcode-scanner"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/qr-barcode-scanner") || isActive("/document-scanner")
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/qr-barcode-scanner") || isActive("/document-scanner") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <CameraIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <CameraIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.qr_barcode_scanner')}</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.qr_barcode_scanner')}</span>
                   {(isActive("/qr-barcode-scanner") || isActive("/document-scanner")) && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
               
               <Link href="/shipping-recommendations"
-                className={`group flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`group flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/shipping-recommendations") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/shipping-recommendations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <Sparkle className="h-3.5 w-3.5 flex-shrink-0" />
+                    <Sparkle className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.ai_recommendations')}</span>
-                  <Badge className="ml-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white px-1.5 py-0 text-[9px] rounded-full h-4 font-medium shadow-sm">
+                  <span className="text-xs sm:text-sm">{t('navigation.ai_recommendations')}</span>
+                  <Badge className="ml-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white px-1 sm:px-1.5 py-0 text-[8px] sm:text-[9px] rounded-full h-3.5 sm:h-4 font-medium shadow-sm">
                     AI
                   </Badge>
               </Link>
@@ -261,27 +261,27 @@ export default function Sidebar() {
           </div>
           
           <div>
-            <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
-              <ShieldCheck className="h-3 w-3 mr-1.5 text-green-500" />
+            <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
+              <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-green-500" />
               {t('navigation.enhanced_features')}
             </p>
             
-            <div className="space-y-1.5">
+            <div className="space-y-1 sm:space-y-1.5">
               <Link href="/demo/users"
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/demo/users") 
                     ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                     : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                 }`}>
                   <div className={`p-1 rounded-lg ${isActive("/demo/users") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <UsersIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <UsersIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-sm">{t('navigation.user_management')}</span>
-                  <Badge variant="outline" className="ml-auto text-xs py-0 h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
+                  <span className="text-xs sm:text-sm">{t('navigation.user_management')}</span>
+                  <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                     New
                   </Badge>
                   {isActive("/demo/users") && (
-                    <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
               </Link>
 
@@ -291,24 +291,24 @@ export default function Sidebar() {
           
           {user?.role === "admin" && (
             <div>
-              <p className="px-4 text-xs font-medium text-muted-foreground mb-2 flex items-center">
-                <ShieldCheck className="h-3 w-3 mr-1.5 text-green-500" />
+              <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
+                <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-green-500" />
                 {t('navigation.admin_panel')}
               </p>
               
-              <div className="space-y-1.5">
+              <div className="space-y-1 sm:space-y-1.5">
                 <Link href="/vehicle-management"
-                  className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
+                  className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                     isActive("/vehicle-management") 
                       ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
                       : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
                   }`}>
                     <div className={`p-1 rounded-lg ${isActive("/vehicle-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                      <TruckIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                      <TruckIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-sm">{t('navigation.vehicle_management')}</span>
+                    <span className="text-xs sm:text-sm">{t('navigation.vehicle_management')}</span>
                     {isActive("/vehicle-management") && (
-                      <div className="ml-auto w-1.5 h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                      <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
                 </Link>
 
