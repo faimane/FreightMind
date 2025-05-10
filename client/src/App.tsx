@@ -32,6 +32,7 @@ const DeviceManagement = lazy(() => import("@/pages/device-management"));
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
+const VehicleSelector = lazy(() => import("@/pages/vehicle-selector"));
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
 const SocialSharing = lazy(() => import("@/pages/social-sharing"));
@@ -74,6 +75,7 @@ const DeviceManagementPage = withAppLayout(DeviceManagement);
 
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const VehicleExportPage = withAppLayout(VehicleExport);
+const VehicleSelectorPage = withAppLayout(VehicleSelector);
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
 const SocialSharingPage = withAppLayout(SocialSharing);
@@ -175,6 +177,10 @@ function Router() {
       <ProtectedRoute 
         path="/vehicle-export" 
         component={() => <SuspenseWrapper component={VehicleExportPage} />}
+      />
+      <ProtectedRoute 
+        path="/vehicle-selector" 
+        component={() => <SuspenseWrapper component={VehicleSelectorPage} />}
       />
       <ProtectedRoute 
         path="/users" 
