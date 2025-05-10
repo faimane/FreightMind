@@ -1495,7 +1495,7 @@ const translations: Translations = {
       logout: 'تسجيل الخروج',
       search: 'بحث...',
       more: 'المزيد',
-      freight_matching: 'مطابقة الشحنات',
+
       vehicle_management: 'إدارة المركبات',
       document_scanner: 'ماسح المستندات',
       qr_barcode_scanner: 'ماسح رمز QR والباركود',
@@ -1806,7 +1806,7 @@ const translations: Translations = {
       logout: 'Cerrar Sesión',
       search: 'Buscar...',
       more: 'Más',
-      freight_matching: 'Emparejamiento de Carga',
+
       vehicle_management: 'Gestión de Vehículos',
       document_scanner: 'Escáner de Documentos',
       qr_barcode_scanner: 'Escáner de QR y Códigos de Barras',
@@ -1997,7 +1997,7 @@ const translations: Translations = {
       logout: 'Abmelden',
       search: 'Suchen...',
       more: 'Mehr',
-      freight_matching: 'Frachtabgleich',
+
       vehicle_management: 'Fahrzeugverwaltung',
       document_scanner: 'Dokumentenscanner',
       qr_barcode_scanner: 'QR & Barcode Scanner',
@@ -2339,7 +2339,7 @@ const translations: Translations = {
       logout: 'Uitloggen',
       search: 'Zoeken...',
       more: 'Meer',
-      freight_matching: 'Vrachtmatching',
+
       vehicle_management: 'Voertuigbeheer',
       document_scanner: 'Documentscanner',
       qr_barcode_scanner: 'QR & Barcode Scanner',
