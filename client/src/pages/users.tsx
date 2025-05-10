@@ -404,9 +404,7 @@ export default function UsersPage() {
                           <FormControl>
                             <Input type="email" placeholder="someone@example.com" {...field} />
                           </FormControl>
-                          <FormDescription>
-                            The invitation will be sent to this email address
-                          </FormDescription>
+
                           <FormMessage />
                         </FormItem>
                       )}
@@ -430,9 +428,7 @@ export default function UsersPage() {
                               <SelectItem value="admin">Administrator</SelectItem>
                             </SelectContent>
                           </Select>
-                          <FormDescription>
-                            Sets the permission level for the invited user
-                          </FormDescription>
+
                           <FormMessage />
                         </FormItem>
                       )}
@@ -541,9 +537,7 @@ export default function UsersPage() {
                               <SelectItem value="admin">Administrator</SelectItem>
                             </SelectContent>
                           </Select>
-                          <FormDescription>
-                            This determines what actions the user can perform.
-                          </FormDescription>
+
                           <FormMessage />
                         </FormItem>
                       )}
@@ -776,9 +770,7 @@ export default function UsersPage() {
                           {...field} 
                         />
                       </FormControl>
-                      <FormDescription>
-                        Only fill this in if you want to change the password.
-                      </FormDescription>
+
                       <FormMessage />
                     </FormItem>
                   )}
@@ -802,9 +794,7 @@ export default function UsersPage() {
                           <SelectItem value="admin">Administrator</SelectItem>
                         </SelectContent>
                       </Select>
-                      <FormDescription>
-                        This determines what actions the user can perform.
-                      </FormDescription>
+
                       <FormMessage />
                     </FormItem>
                   )}

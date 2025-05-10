@@ -215,9 +215,7 @@ export function DriverLocationConfig() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormDescription>
-                      {t('The vehicle that the driver will be tracking.')}
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
