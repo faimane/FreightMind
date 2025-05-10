@@ -69,7 +69,7 @@ const shipmentTypes = [
   { value: 'express', label: 'Express' },
   { value: 'priority', label: 'Priority' },
   { value: 'maritime', label: 'Maritime' },
-  { value: 'airfreight', label: 'Air Freight' }
+  { value: 'airfreight', label: 'Airfreight' }
 ];
 
 export default function ShippingRecommendations() {

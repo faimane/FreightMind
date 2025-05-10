@@ -462,12 +462,12 @@ export default function AiShippingRecommendations() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="standard">{t('shipment_types.standard')}</SelectItem>
-                          <SelectItem value="express">{t('shipment_types.express')}</SelectItem>
-                          <SelectItem value="priority">{t('shipment_types.priority')}</SelectItem>
-                          <SelectItem value="economy">{t('shipment_types.economy')}</SelectItem>
-                          <SelectItem value="maritime">{t('shipment_types.maritime')}</SelectItem>
-                          <SelectItem value="airfreight">{t('shipment_types.airfreight')}</SelectItem>
+                          <SelectItem value="standard">Standard</SelectItem>
+                          <SelectItem value="express">Express</SelectItem>
+                          <SelectItem value="priority">Priority</SelectItem>
+                          <SelectItem value="economy">Economy</SelectItem>
+                          <SelectItem value="maritime">Maritime</SelectItem>
+                          <SelectItem value="airfreight">Airfreight</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
