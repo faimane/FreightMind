@@ -1,122 +1,272 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from './logger';
+import { db } from '../../db';
+import { users } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
+
+// Interface for custom Express request with user data
+declare global {
+  namespace Express {
+    interface Request {
+      user?: any;
+    }
+  }
+}
 
 /**
- * Middleware to check if user is authenticated
+ * Middleware to check if a user is authenticated
  */
-export function isAuthenticated(req: Request, res: Response, next: NextFunction) {
-  if (!req.isAuthenticated || !req.isAuthenticated()) {
-    logger.warn('Unauthorized access attempt', {
-      service: 'auth-middleware',
-      action: 'check-auth',
-      status: 'unauthorized',
-      ip: req.ip,
-      path: req.path
+export const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
+  if (req.session && req.session.userId) {
+    return next();
+  }
+
+  logger.warn('Unauthorized access attempt', {
+    url: req.url,
+    method: req.method,
+    ip: req.ip
+  });
+  
+  return res.status(401).json({ message: "Not authenticated" });
+};
+
+/**
+ * Middleware to check if a user has admin role
+ */
+export const isAdmin = async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.session || !req.session.userId) {
+    logger.warn('Unauthorized access attempt to admin route', {
+      url: req.url,
+      method: req.method,
+      ip: req.ip
     });
+    
     return res.status(401).json({ message: "Not authenticated" });
   }
-  next();
-}
 
-/**
- * Middleware to check if user is an admin
- */
-export function checkAdmin(req: Request, res: Response, next: NextFunction) {
-  if (!req.user || req.user.role !== 'admin') {
-    logger.warn('Non-admin access attempt to admin-only resource', {
-      service: 'auth-middleware',
-      action: 'check-admin',
-      status: 'forbidden',
-      ip: req.ip,
-      path: req.path,
-      userId: req.user?.id,
-      userRole: req.user?.role
+  try {
+    // Get the user from the database
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, req.session.userId))
+      .limit(1);
+
+    if (!user || user.role !== 'admin') {
+      logger.warn('Forbidden access attempt to admin route', {
+        userId: req.session.userId,
+        url: req.url,
+        method: req.method,
+        ip: req.ip
+      });
+      
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    // Add the user object to the request for use in route handlers
+    req.user = user;
+    return next();
+  } catch (error: any) {
+    logger.error(`Error checking admin status: ${error.message}`, {
+      userId: req.session.userId,
+      error: error.message,
+      stack: error.stack
     });
-    return res.status(403).json({ message: "Admin access required" });
+    
+    return res.status(500).json({ message: "Internal server error" });
   }
-  next();
-}
+};
 
 /**
- * Middleware to check if user is a warehouse staff
+ * Middleware to check if a user has warehouse_staff role
  */
-export function checkWarehouseStaff(req: Request, res: Response, next: NextFunction) {
-  if (!req.user || (req.user.role !== 'admin' && req.user.role !== 'warehouse_staff')) {
-    logger.warn('Unauthorized warehouse staff access attempt', {
-      service: 'auth-middleware',
-      action: 'check-warehouse-staff',
-      status: 'forbidden',
-      ip: req.ip,
-      path: req.path,
-      userId: req.user?.id,
-      userRole: req.user?.role
+export const isWarehouseStaff = async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.session || !req.session.userId) {
+    logger.warn('Unauthorized access attempt to warehouse staff route', {
+      url: req.url,
+      method: req.method,
+      ip: req.ip
     });
-    return res.status(403).json({ message: "Warehouse staff access required" });
+    
+    return res.status(401).json({ message: "Not authenticated" });
   }
-  next();
-}
 
-/**
- * Middleware to check if user is a driver
- */
-export function checkDriver(req: Request, res: Response, next: NextFunction) {
-  if (!req.user || (req.user.role !== 'admin' && req.user.role !== 'driver')) {
-    logger.warn('Unauthorized driver access attempt', {
-      service: 'auth-middleware',
-      action: 'check-driver',
-      status: 'forbidden',
-      ip: req.ip,
-      path: req.path,
-      userId: req.user?.id,
-      userRole: req.user?.role
+  try {
+    // Get the user from the database
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, req.session.userId))
+      .limit(1);
+
+    if (!user || (user.role !== 'warehouse_staff' && user.role !== 'admin')) {
+      logger.warn('Forbidden access attempt to warehouse staff route', {
+        userId: req.session.userId,
+        url: req.url,
+        method: req.method,
+        ip: req.ip
+      });
+      
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    // Add the user object to the request for use in route handlers
+    req.user = user;
+    return next();
+  } catch (error: any) {
+    logger.error(`Error checking warehouse staff status: ${error.message}`, {
+      userId: req.session.userId,
+      error: error.message,
+      stack: error.stack
     });
-    return res.status(403).json({ message: "Driver access required" });
+    
+    return res.status(500).json({ message: "Internal server error" });
   }
-  next();
-}
+};
 
 /**
- * Middleware to check if user owns the requested resource or is an admin
- * @param getResourceUserId Function to extract the owner user ID from the request
+ * Middleware to check if a user has driver role
  */
-export function checkResourceOwner(getResourceUserId: (req: Request) => Promise<number | null>) {
+export const isDriver = async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.session || !req.session.userId) {
+    logger.warn('Unauthorized access attempt to driver route', {
+      url: req.url,
+      method: req.method,
+      ip: req.ip
+    });
+    
+    return res.status(401).json({ message: "Not authenticated" });
+  }
+
+  try {
+    // Get the user from the database
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, req.session.userId))
+      .limit(1);
+
+    if (!user || (user.role !== 'driver' && user.role !== 'admin')) {
+      logger.warn('Forbidden access attempt to driver route', {
+        userId: req.session.userId,
+        url: req.url,
+        method: req.method,
+        ip: req.ip
+      });
+      
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    // Add the user object to the request for use in route handlers
+    req.user = user;
+    return next();
+  } catch (error: any) {
+    logger.error(`Error checking driver status: ${error.message}`, {
+      userId: req.session.userId,
+      error: error.message,
+      stack: error.stack
+    });
+    
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+/**
+ * Middleware to load the authenticated user
+ */
+export const loadUser = async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.session || !req.session.userId) {
+    return next();
+  }
+
+  try {
+    // Get the user from the database
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, req.session.userId))
+      .limit(1);
+
+    if (user) {
+      // Remove sensitive data
+      const { password, ...userWithoutPassword } = user;
+      req.user = userWithoutPassword;
+    }
+
+    return next();
+  } catch (error: any) {
+    logger.error(`Error loading user: ${error.message}`, {
+      userId: req.session.userId,
+      error: error.message,
+      stack: error.stack
+    });
+    
+    return next();
+  }
+};
+
+/**
+ * Middleware to check if the user is the owner of a resource or an admin
+ * 
+ * @param getUserId Function to extract the user ID from the request
+ */
+export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
   return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.session || !req.session.userId) {
+      logger.warn('Unauthorized access attempt to protected resource', {
+        url: req.url,
+        method: req.method,
+        ip: req.ip
+      });
+      
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
     try {
-      // Always allow admins
-      if (req.user && req.user.role === 'admin') {
+      // Get the user from the database
+      const [user] = await db.select()
+        .from(users)
+        .where(eq(users.id, req.session.userId))
+        .limit(1);
+
+      if (!user) {
+        logger.warn('User not found for owner/admin check', {
+          userId: req.session.userId,
+          url: req.url,
+          method: req.method,
+          ip: req.ip
+        });
+        
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Admin always has access
+      if (user.role === 'admin') {
+        req.user = user;
         return next();
       }
+
+      // Check if the user is the owner
+      const resourceUserId = getUserId(req);
       
-      const resourceUserId = await getResourceUserId(req);
-      
-      if (!resourceUserId) {
-        return res.status(404).json({ message: "Resource not found" });
-      }
-      
-      if (req.user && req.user.id === resourceUserId) {
+      if (resourceUserId === user.id) {
+        req.user = user;
         return next();
       }
-      
-      logger.warn('Unauthorized resource access attempt', {
-        service: 'auth-middleware',
-        action: 'check-resource-owner',
-        status: 'forbidden',
-        ip: req.ip,
-        path: req.path,
-        userId: req.user?.id,
-        resourceUserId
+
+      logger.warn('Forbidden access attempt - not owner or admin', {
+        userId: req.session.userId,
+        resourceUserId,
+        url: req.url,
+        method: req.method,
+        ip: req.ip
       });
       
       return res.status(403).json({ message: "Access denied" });
     } catch (error: any) {
-      logger.error(`Error in checkResourceOwner middleware: ${error.message}`, {
-        service: 'auth-middleware',
-        action: 'check-resource-owner',
-        status: 'error',
+      logger.error(`Error checking owner/admin status: ${error.message}`, {
+        userId: req.session.userId,
         error: error.message,
         stack: error.stack
       });
-      return res.status(500).json({ message: "Server error" });
+      
+      return res.status(500).json({ message: "Internal server error" });
     }
   };
-}
+};

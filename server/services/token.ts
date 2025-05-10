@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { db } from '../../db';
-import { tokens, insertTokenSchema, invitations, insertInvitationSchema } from '@shared/schema';
+import { verificationTokens, insertVerificationTokenSchema, invitations, insertInvitationSchema } from '@shared/schema';
 import { eq, and, lt } from 'drizzle-orm';
 
 /**
@@ -27,13 +27,13 @@ export async function createToken(
   deviceId?: string
 ): Promise<string> {
   // Invalid existing tokens of the same type for this user
-  await db.update(tokens)
+  await db.update(verificationTokens)
     .set({ used: true })
     .where(
       and(
-        eq(tokens.userId, userId),
-        eq(tokens.type, type),
-        eq(tokens.used, false)
+        eq(verificationTokens.userId, userId),
+        eq(verificationTokens.type, type),
+        eq(verificationTokens.used, false)
       )
     )
     .execute();
@@ -44,14 +44,15 @@ export async function createToken(
   expires.setHours(expires.getHours() + expiresInHours);
 
   // Create token in database
-  await db.insert(tokens)
+  await db.insert(verificationTokens)
     .values({
       userId,
       token,
       type,
       expires,
-      deviceId: type === 'device_linking' ? deviceId : undefined,
-      used: false
+      metadata: type === 'device_linking' ? { deviceId } : undefined,
+      used: false,
+      createdAt: new Date()
     })
     .execute();
 
@@ -72,12 +73,12 @@ export async function verifyToken(
 
   // Find token
   const result = await db.select()
-    .from(tokens)
+    .from(verificationTokens)
     .where(
       and(
-        eq(tokens.token, token),
-        eq(tokens.type, type),
-        eq(tokens.used, false)
+        eq(verificationTokens.token, token),
+        eq(verificationTokens.type, type),
+        eq(verificationTokens.used, false)
       )
     )
     .execute();
@@ -95,14 +96,17 @@ export async function verifyToken(
   }
 
   // Mark token as used
-  await db.update(tokens)
+  await db.update(verificationTokens)
     .set({ used: true })
-    .where(eq(tokens.id, result[0].id))
+    .where(eq(verificationTokens.id, result[0].id))
     .execute();
 
+  // Extract deviceId from metadata if it exists
+  const metadata = result[0].metadata as { deviceId?: string } || {};
+  
   return {
     userId: result[0].userId,
-    deviceId: result[0].deviceId || undefined
+    deviceId: metadata.deviceId
   };
 }
 
@@ -158,7 +162,7 @@ export async function createInvitation(
  */
 export async function verifyInvitation(
   token: string
-): Promise<{ email: string; role: string; invitedBy: number } | null> {
+): Promise<{ email: string; role: string; invitedBy: number | null } | null> {
   const now = new Date();
 
   // Find invitation
@@ -195,10 +199,15 @@ export async function verifyInvitation(
  * @param token Invitation token to mark as used
  */
 export async function markInvitationAsUsed(token: string): Promise<boolean> {
-  const result = await db.update(invitations)
-    .set({ used: true })
-    .where(eq(invitations.invitationToken, token))
-    .execute();
-  
-  return result.count > 0;
+  try {
+    await db.update(invitations)
+      .set({ used: true })
+      .where(eq(invitations.invitationToken, token))
+      .execute();
+    
+    return true;
+  } catch (error) {
+    console.error('Error marking invitation as used:', error);
+    return false;
+  }
 }

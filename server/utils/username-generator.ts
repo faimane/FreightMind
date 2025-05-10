@@ -1,49 +1,132 @@
+import { db } from '../../db';
+import { users } from '../../shared/schema';
+import { eq, like } from 'drizzle-orm';
+import { createContextLogger } from '../middleware/logger';
+
+const logger = createContextLogger({ context: 'username-generator' });
+
 /**
- * Generates a username based on an email address
+ * Generate a username from an email address
  * 
- * @param email The email address to derive username from
- * @returns A username based on the email address
+ * @param email User's email address
+ * @returns Generated username
  */
-export function generateUsername(email: string): string {
-  if (!email || typeof email !== 'string') {
-    return `user${Date.now().toString().slice(-6)}`;
-  }
-  
-  // Get the part before the @ symbol
-  const localPart = email.split('@')[0];
-  
-  // Remove special characters and dots
-  const sanitized = localPart
-    .replace(/[^a-zA-Z0-9]/g, '')
+export async function generateUsername(email: string): Promise<string> {
+  // Start with the email's local part (before the @)
+  let baseUsername = email.split('@')[0];
+
+  // Remove special characters, replace with underscores
+  baseUsername = baseUsername
+    .replace(/[^a-zA-Z0-9]/g, '_')
+    .replace(/_+/g, '_')
     .toLowerCase();
-  
-  // If sanitized result is too short, add a fallback
-  if (sanitized.length < 3) {
-    return `user${sanitized}${Date.now().toString().slice(-4)}`;
+
+  // Remove leading/trailing underscores
+  baseUsername = baseUsername.replace(/^_+|_+$/g, '');
+
+  // If username is too short, add "user" prefix
+  if (baseUsername.length < 3) {
+    baseUsername = `user_${baseUsername}`;
   }
-  
-  return sanitized;
+
+  // Check if username already exists
+  const userExists = await db.select({ id: users.id })
+    .from(users)
+    .where(eq(users.username, baseUsername))
+    .limit(1);
+
+  // If username is available, return it
+  if (userExists.length === 0) {
+    return baseUsername;
+  }
+
+  // Username exists, so we need to add a number
+  let usernameTaken = true;
+  let suffix = 1;
+  let newUsername = '';
+
+  // Find existing similar usernames to determine the next available number
+  const similarUsernames = await db.select({ username: users.username })
+    .from(users)
+    .where(like(users.username, `${baseUsername}%`))
+    .execute();
+
+  // Extract existing numeric suffixes to avoid collisions
+  const existingSuffixes = similarUsernames
+    .map(user => {
+      const match = user.username.match(new RegExp(`^${baseUsername}(\\d+)$`));
+      return match ? parseInt(match[1], 10) : 0;
+    })
+    .filter(num => num > 0)
+    .sort((a, b) => a - b);
+
+  // Determine the next available suffix
+  if (existingSuffixes.length > 0) {
+    // Find first gap in sequence or use next number after the highest
+    let prevSuffix = 0;
+    for (const currentSuffix of existingSuffixes) {
+      if (currentSuffix > prevSuffix + 1) {
+        suffix = prevSuffix + 1;
+        break;
+      }
+      prevSuffix = currentSuffix;
+    }
+    
+    // If no gaps found, use the next number after the highest
+    if (suffix === 1) {
+      suffix = existingSuffixes[existingSuffixes.length - 1] + 1;
+    }
+  }
+
+  // Try up to 100 different suffixes (shouldn't reach this limit in practice)
+  while (usernameTaken && suffix <= 100) {
+    newUsername = `${baseUsername}${suffix}`;
+    
+    const existingUser = await db.select({ id: users.id })
+      .from(users)
+      .where(eq(users.username, newUsername))
+      .limit(1);
+      
+    if (existingUser.length === 0) {
+      usernameTaken = false;
+    } else {
+      suffix++;
+    }
+  }
+
+  // If we somehow couldn't find an unused username with numeric suffix,
+  // add a timestamp to ensure uniqueness
+  if (usernameTaken) {
+    const timestamp = Date.now().toString().slice(-6);
+    newUsername = `${baseUsername}_${timestamp}`;
+    
+    logger.warn(`Had to use timestamp-based username: ${newUsername}`, {
+      baseUsername,
+      email: email.split('@')[1]  // Log only domain part of email for privacy
+    });
+  }
+
+  return newUsername;
 }
 
 /**
- * Generates a random username
+ * Generate a display name from an email or invitation
  * 
- * @returns A random username
+ * @param email User's email address
+ * @returns Generated display name
  */
-export function generateRandomUsername(): string {
-  const adjectives = [
-    'happy', 'clever', 'bright', 'swift', 'calm', 'eager',
-    'brave', 'gentle', 'kind', 'vivid', 'proud', 'bold'
-  ];
+export function generateDisplayName(email: string): string {
+  // Start with the email's local part (before the @)
+  const localPart = email.split('@')[0];
   
-  const nouns = [
-    'tiger', 'eagle', 'lion', 'wolf', 'bear', 'fox', 
-    'dolphin', 'panda', 'koala', 'hawk', 'falcon', 'deer'
-  ];
+  // Replace underscores and dots with spaces
+  let displayName = localPart.replace(/[_\.]/g, ' ');
   
-  const adjective = adjectives[Math.floor(Math.random() * adjectives.length)];
-  const noun = nouns[Math.floor(Math.random() * nouns.length)];
-  const numbers = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-  
-  return `${adjective}${noun}${numbers}`;
+  // Capitalize each word
+  displayName = displayName
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+    
+  return displayName;
 }
