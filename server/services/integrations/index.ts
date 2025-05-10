@@ -147,7 +147,27 @@ export async function deleteIntegrationCredential(id: number, userId: number) {
  */
 export async function createSyncLog(data: any) {
   try {
-    const [log] = await db.insert(syncLogs).values(data).returning();
+    // First check if the action column exists in the table
+    let hasActionColumn = true;
+    try {
+      // Try a simple query to see if the column exists
+      await db.execute(sql`SELECT action FROM sync_logs LIMIT 1`);
+    } catch (e) {
+      console.log("Action column doesn't exist in sync_logs table, removing it from insert");
+      hasActionColumn = false;
+    }
+    
+    // If action column doesn't exist, remove it from data
+    const insertData = hasActionColumn 
+      ? data 
+      : { 
+          credentialId: data.credentialId,
+          status: data.status, 
+          message: data.message,
+          recordsProcessed: data.recordsProcessed
+        };
+    
+    const [log] = await db.insert(syncLogs).values(insertData).returning();
     return log;
   } catch (error) {
     console.error("Error creating sync log:", error);
