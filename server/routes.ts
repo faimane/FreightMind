@@ -16,7 +16,7 @@ import {
   getOSInfo,
   isDeviceVerified,
   registerDevice,
-  verifyDevice,
+  markDeviceVerified,
   getUserDevices,
   removeDevice
 } from "./services/device";
@@ -2794,7 +2794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Verify the device
-      await verifyDevice(result.userId, result.deviceId);
+      await markDeviceVerified(parseInt(result.deviceId));
       
       // If user is logged in and this is their device, return success
       // If not, show a success page that they can close
@@ -2818,7 +2818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentDeviceId = getDeviceId(req);
       const enhancedDevices = devices.map(device => ({
         ...device,
-        isCurrent: device.deviceId === currentDeviceId
+        isCurrent: device.id.toString() === currentDeviceId
       }));
       
       return res.json(enhancedDevices);
@@ -2842,7 +2842,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const result = await removeDevice(userId, deviceId);
+      const result = await removeDevice(userId, parseInt(deviceId));
       
       if (result) {
         return res.json({ 
