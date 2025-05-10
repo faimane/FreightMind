@@ -397,6 +397,48 @@ export async function updateShipment(id: number, data: any) {
 }
 
 /**
+ * Find a shipment by its external ID
+ */
+export async function findShipmentByExternalId(externalId: string) {
+  try {
+    if (!externalId) return null;
+    
+    return await db.query.shipments.findFirst({
+      where: eq(shipments.externalId, externalId)
+    });
+  } catch (error) {
+    console.error("Error finding shipment by external ID:", error);
+    throw new Error("Failed to find shipment by external ID");
+  }
+}
+
+/**
+ * Create a new location for a shipment
+ */
+export async function createLocation(data: any) {
+  try {
+    const locationData = {
+      name: data.name,
+      street: data.street,
+      city: data.city,
+      state: data.state,
+      country: data.country,
+      postalCode: data.postalCode,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    const [location] = await db.insert(locations).values(locationData).returning();
+    return location;
+  } catch (error) {
+    console.error("Error creating location:", error);
+    throw new Error("Failed to create location");
+  }
+}
+
+/**
  * VEHICLE OPERATIONS
  */
 
