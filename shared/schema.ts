@@ -59,14 +59,15 @@ export type Warehouse = typeof warehouses.$inferSelect;
 export const locations = pgTable("locations", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  address: text("address").notNull(),
-  city: text("city").notNull(),
+  street: text("street"),
+  address: text("address"),
+  city: text("city"),
   state: text("state"),
-  country: text("country").notNull(),
+  country: text("country"),
   postalCode: text("postal_code"),
-  formattedAddress: text("formatted_address").notNull(),
-  lat: real("lat").notNull(),
-  lng: real("lng").notNull(),
+  formattedAddress: text("formatted_address"),
+  latitude: real("lat"),
+  longitude: real("lng"),
   placeId: text("place_id"),
   locationType: text("location_type").notNull().default("geocoded"), // geocoded, warehouse, office, etc.
   isActive: boolean("is_active").notNull().default(true),
@@ -156,6 +157,18 @@ export const shipments = pgTable("shipments", {
   destinationWarehouseId: integer("destination_warehouse_id").references(() => warehouses.id),
   // Map route reference
   mapRouteId: integer("map_route_id").references(() => mapRoutes.id),
+  // Integration fields
+  externalId: text("external_id"), // ID in the external system
+  externalData: json("external_data"), // All other data from the external system
+  // Vehicle & driver info
+  vehicleType: text("vehicle_type"), // car, truck, motorcycle
+  vehicleId: integer("vehicle_id"), // Specific vehicle ID if known
+  driverName: text("driver_name"), // Driver responsible for the shipment
+  deliveryInstructions: text("delivery_instructions"), // Special instructions for the driver
+  estimatedValue: real("estimated_value"), // Value of the shipment for insurance
+  // Schedule info for routes
+  scheduledDate: timestamp("scheduled_date"),  // When the route is scheduled to begin
+  // Tracking fields
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the shipment was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
