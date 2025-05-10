@@ -1,7 +1,7 @@
 import { Express, Request, Response } from 'express';
 import { db } from "../../db";
-import { users } from "@shared/schema";
-import { eq, and, not, desc, asc, like } from "drizzle-orm";
+import { users, externalCustomers } from "@shared/schema";
+import { eq, and, not, desc, asc, like, count } from "drizzle-orm";
 import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
 import logger from "../services/logger";
@@ -16,8 +16,29 @@ const customerQuerySchema = z.object({
   order: z.enum(['asc', 'desc']).optional().default('asc'),
 });
 
+// Interface for customer object with external data
+interface CustomerWithExternalData {
+  id: number;
+  customerId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  city?: string;
+  country?: string;
+  status: string;
+  shipmentCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  // External data fields
+  externalId?: string;
+  externalSystem?: number;
+  lastSynced?: Date;
+  company?: string;
+  address?: string;
+}
+
 // Function to map users to customer objects
-const mapUserToCustomer = (user: any) => {
+const mapUserToCustomer = (user: any): CustomerWithExternalData => {
   return {
     id: user.id,
     customerId: `CUST-${user.id.toString().padStart(4, '0')}`,
@@ -41,23 +62,29 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
    */
   app.get("/api/customers", isAuthenticated, validateQuery(customerQuerySchema), async (req: Request, res: Response) => {
     try {
-      const { page = 1, limit = 10, search, status, sort, order } = req.query as z.infer<typeof customerQuerySchema>;
+      // Safely parse and extract the query parameters
+      const validatedParams = customerQuerySchema.safeParse(req.query);
+      if (!validatedParams.success) {
+        return res.status(400).json({ message: 'Invalid query parameters', errors: validatedParams.error.errors });
+      }
+      
+      const { page = 1, limit = 10, search, status, sort, order } = validatedParams.data;
       
       // Start building the query
-      let query = db.select().from(users);
+      let userQuery = db.select().from(users);
       
       // Restrict to users with customer-like roles (exclude administrators)
-      query = query.where(not(eq(users.role, 'admin')));
+      userQuery = userQuery.where(not(eq(users.role, 'admin')));
       
       // Apply status filter
       if (status && status !== 'all') {
-        query = query.where(eq(users.isDeleted, status === 'inactive'));
+        userQuery = userQuery.where(eq(users.isDeleted, status === 'inactive'));
       }
       
       // Apply search filter
       if (search) {
         const searchLike = `%${search}%`;
-        query = query.where(
+        userQuery = userQuery.where(
           like(users.fullName, searchLike) ||
           like(users.username, searchLike) ||
           like(users.email, searchLike)
@@ -69,46 +96,64 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Apply sorting
       if (sort === 'name') {
-        query = order === 'asc' 
-          ? query.orderBy(asc(users.fullName))
-          : query.orderBy(desc(users.fullName));
+        userQuery = order === 'asc' 
+          ? userQuery.orderBy(asc(users.fullName))
+          : userQuery.orderBy(desc(users.fullName));
       } else if (sort === 'email') {
-        query = order === 'asc'
-          ? query.orderBy(asc(users.email))
-          : query.orderBy(desc(users.email));
+        userQuery = order === 'asc'
+          ? userQuery.orderBy(asc(users.email))
+          : userQuery.orderBy(desc(users.email));
       } else {
         // Default sorting by created date
-        query = query.orderBy(desc(users.createdAt));
+        userQuery = userQuery.orderBy(desc(users.createdAt));
       }
       
       // Apply pagination
-      query = query.limit(limit).offset(offset);
+      userQuery = userQuery.limit(limit).offset(offset);
       
       // Execute the query
-      const customersData = await query;
+      let customersData;
+      try {
+        customersData = await userQuery;
+        console.log(`Successfully fetched ${customersData.length} customers from users table`);
+      } catch (queryError) {
+        console.error('Error executing customer query:', queryError);
+        throw new Error('Database query error');
+      }
       
-      // Map users to customer objects
-      const customers = customersData.map(mapUserToCustomer);
+      // Map users to customer objects with proper error handling
+      const customers = customersData.map(userData => {
+        try {
+          return mapUserToCustomer(userData);
+        } catch (mapError) {
+          console.error('Error mapping user to customer:', mapError);
+          // Return a basic customer object if mapping fails
+          return {
+            id: userData.id,
+            customerId: `CUST-${userData.id.toString().padStart(4, '0')}`,
+            name: userData.username || 'Unknown',
+            email: userData.email || 'No email',
+            status: userData.isDeleted ? 'inactive' : 'active',
+            createdAt: userData.createdAt
+          };
+        }
+      });
       
       // Get total count for pagination
-      const countQuery = db.select({ count: db.fn.count() }).from(users)
-        .where(not(eq(users.role, 'admin')));
-      
-      // Apply the same filters as the main query
-      if (status && status !== 'all') {
-        countQuery.where(eq(users.isDeleted, status === 'inactive'));
+      let total = 0;
+      try {
+        const countResult = await db.select({ 
+          count: count()
+        }).from(users).where(not(eq(users.role, 'admin')));
+        
+        if (countResult && countResult.length > 0) {
+          total = Number(countResult[0].count);
+        }
+      } catch (countError) {
+        console.error('Error getting customer count:', countError);
+        // If count fails, use the length of fetched results
+        total = customers.length;
       }
-      
-      if (search) {
-        const searchLike = `%${search}%`;
-        countQuery.where(
-          like(users.fullName, searchLike) ||
-          like(users.username, searchLike) ||
-          like(users.email, searchLike)
-        );
-      }
-      
-      const [{ count }] = await countQuery;
       
       // Return the data with pagination info
       return res.json({
@@ -134,18 +179,65 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
   app.get("/api/customers/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      const parsedId = parseInt(id);
+      
+      if (isNaN(parsedId)) {
+        return res.status(400).json({ message: 'Invalid customer ID' });
+      }
       
       // Get user by ID
-      const [userData] = await db.select().from(users).where(eq(users.id, parseInt(id)));
+      let userData;
+      try {
+        [userData] = await db.select().from(users).where(eq(users.id, parsedId));
+      } catch (queryError) {
+        console.error('Error querying customer by ID:', queryError);
+        throw new Error('Database query error');
+      }
       
       if (!userData) {
         return res.status(404).json({ message: 'Customer not found' });
       }
       
-      // Map to customer object
-      const customer = mapUserToCustomer(userData);
-      
-      return res.json(customer);
+      try {
+        // Get any external data linked to this customer
+        const externalData = await db.query.externalCustomers.findFirst({
+          where: eq(externalCustomers.userId, parsedId)
+        });
+        
+        // Map to customer object
+        const customer = mapUserToCustomer(userData);
+        
+        // Add external data info if available
+        if (externalData) {
+          customer.externalId = externalData.externalId;
+          customer.externalSystem = externalData.systemId;
+          customer.lastSynced = externalData.lastSyncedAt;
+          
+          // Add any additional external data that might be useful
+          if (externalData.data) {
+            // If data is a string, try to parse it
+            let parsedData = externalData.data;
+            if (typeof parsedData === 'string') {
+              try {
+                parsedData = JSON.parse(parsedData);
+              } catch (e) {
+                console.log('Error parsing external customer data:', e);
+              }
+            }
+            
+            // Add relevant external data fields
+            if (parsedData.company) customer.company = parsedData.company;
+            if (parsedData.phone) customer.phone = parsedData.phone;
+            if (parsedData.address) customer.address = parsedData.address;
+          }
+        }
+        
+        return res.json(customer);
+      } catch (processError) {
+        console.error('Error processing customer data:', processError);
+        // If we can't process the external data, still return the basic customer info
+        return res.json(mapUserToCustomer(userData));
+      }
     } catch (error) {
       logger.error('Error fetching customer:', { error });
       return res.status(500).json({ message: 'Failed to fetch customer' });

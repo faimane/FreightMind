@@ -292,6 +292,18 @@ export class IntegrationManager {
       // Array to store the results
       const results = [];
       
+      // Get one of the user's integration credentials to use its systemId
+      let systemId = 1; // Default system ID if none is found
+      try {
+        const credentials = await integrationService.getUserIntegrationCredentials(this.userId);
+        if (credentials && credentials.length > 0) {
+          systemId = credentials[0].systemId;
+          console.log(`Using system ID ${systemId} from user's credentials`);
+        }
+      } catch (error) {
+        console.warn('Could not get user credentials for systemId, using default:', error);
+      }
+      
       // Import each customer
       for (const item of items) {
         // Transform the external data
@@ -302,6 +314,7 @@ export class IntegrationManager {
           company: item.company || item.organization,
           address: item.address,
           externalId: item.id || item.externalId,
+          systemId: systemId,  // Add the systemId for external mapping
           notes: item.notes || item.description
         };
         
