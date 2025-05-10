@@ -29,7 +29,7 @@ const Settings = lazy(() => import("@/pages/settings"));
 const QrBarcodeScanner = lazy(() => import("@/pages/qr-barcode-scanner"));
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
-const FreightMatching = lazy(() => import("@/pages/freight-matching"));
+
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
 const Users = lazy(() => import("@/pages/users"));
@@ -71,7 +71,7 @@ const SettingsPage = withAppLayout(Settings);
 const QrBarcodeScannerPage = withAppLayout(QrBarcodeScanner);
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
-const FreightMatchingPage = withAppLayout(FreightMatching);
+
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const VehicleExportPage = withAppLayout(VehicleExport);
 const UsersPage = withAppLayout(Users);
@@ -167,10 +167,7 @@ function Router() {
         path="/device-management" 
         component={() => <SuspenseWrapper component={DeviceManagementPage} />} 
       />
-      <ProtectedRoute 
-        path="/freight-matching/:id?" 
-        component={() => <SuspenseWrapper component={FreightMatchingPage} />} 
-      />
+
       <ProtectedRoute 
         path="/vehicle-management" 
         component={() => <SuspenseWrapper component={VehicleManagementPage} />}
