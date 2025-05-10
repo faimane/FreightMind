@@ -1,7 +1,7 @@
 import { Express, Request, Response } from 'express';
 import { db } from "../../db";
-import { users, externalCustomers } from "@shared/schema";
-import { eq, and, not, desc, asc, like, count } from "drizzle-orm";
+import { users, externalCustomers, shipments } from "@shared/schema";
+import { eq, and, not, desc, asc, like, count, sql } from "drizzle-orm";
 import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
 import logger from "../services/logger";
@@ -44,8 +44,8 @@ interface CustomerWithExternalData {
 }
 
 // Function to map users to customer objects
-const mapUserToCustomer = (user: any): CustomerWithExternalData => {
-  return {
+const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExternalData => {
+  const baseCustomer = {
     id: user.id,
     customerId: `CUST-${user.id.toString().padStart(4, '0')}`,
     name: user.fullName || user.username,
@@ -54,10 +54,24 @@ const mapUserToCustomer = (user: any): CustomerWithExternalData => {
     city: user.city || "(Not set)",
     country: user.country || "(Not set)",
     status: user.isDeleted ? 'inactive' : 'active',
-    shipmentCount: Math.floor(Math.random() * 20), // Temporary until we add the proper relationship
+    shipmentCount: 0, // Will be populated with real data
     createdAt: user.createdAt,
     updatedAt: user.updatedAt
   };
+  
+  // Add external data if available
+  if (externalData) {
+    return {
+      ...baseCustomer,
+      externalId: externalData.externalId,
+      externalSystem: externalData.externalSystem,
+      lastSynced: externalData.lastSyncedAt,
+      company: externalData.data?.company || "",
+      address: externalData.data?.address || ""
+    };
+  }
+  
+  return baseCustomer;
 };
 
 export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
@@ -100,6 +114,10 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       // Calculate pagination
       const offset = (page - 1) * limit;
       
+      // Also get external customer data for each user
+      // We'll do a separate query to get this data since it's a left join
+      // (not all users have external customer data)
+      
       // Apply sorting
       if (sort === 'name') {
         userQuery = order === 'asc' 
@@ -127,10 +145,66 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
         throw new Error('Database query error');
       }
       
+      // Get external customer data for all users
+      const userIds = customersData.map(user => user.id);
+      
+      // Only get external data if we have users
+      const externalCustomerMap = new Map();
+      
+      if (userIds.length > 0) {
+        try {
+          const externalData = await db.select()
+            .from(externalCustomers)
+            .where(sql`${externalCustomers.userId} IN (${sql.join(userIds)})`)
+            .execute();
+            
+          // Create a map for quick lookup
+          externalData.forEach(ext => {
+            externalCustomerMap.set(ext.userId, ext);
+          });
+          
+          console.log(`Found ${externalData.length} external customer records`);
+        } catch (extError) {
+          console.error('Error fetching external customer data:', extError);
+        }
+      }
+      
+      // Get shipment counts for each customer
+      const shipmentCountMap = new Map();
+      if (userIds.length > 0) {
+        try {
+          const shipmentCounts = await db.select({
+            userId: shipments.userId,
+            count: count()
+          })
+          .from(shipments)
+          .where(sql`${shipments.userId} IN (${sql.join(userIds)})`)
+          .groupBy(shipments.userId)
+          .execute();
+          
+          shipmentCounts.forEach(item => {
+            shipmentCountMap.set(item.userId, Number(item.count || 0));
+          });
+          
+          console.log(`Found shipment counts for ${shipmentCounts.length} customers`);
+        } catch (countError) {
+          console.error('Error fetching shipment counts:', countError);
+        }
+      }
+      
       // Map users to customer objects with proper error handling
       const customers = customersData.map(userData => {
         try {
-          return mapUserToCustomer(userData);
+          const externalData = externalCustomerMap.get(userData.id);
+          const shipmentCount = shipmentCountMap.get(userData.id) || 0;
+          
+          // Create the customer with external data if available
+          const customer = mapUserToCustomer(userData, externalData);
+          
+          // Set the real shipment count
+          customer.shipmentCount = shipmentCount;
+          
+          return customer;
         } catch (mapError) {
           console.error('Error mapping user to customer:', mapError);
           // Return a basic customer object if mapping fails
@@ -140,7 +214,8 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
             name: userData.username || 'Unknown',
             email: userData.email || 'No email',
             status: userData.isDeleted ? 'inactive' : 'active',
-            createdAt: userData.createdAt
+            createdAt: userData.createdAt,
+            shipmentCount: shipmentCountMap.get(userData.id) || 0
           };
         }
       });

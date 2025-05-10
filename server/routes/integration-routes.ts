@@ -478,6 +478,63 @@ export function setupIntegrationRoutes(app: Express) {
       res.status(500).json({ message: `Failed to find shipment: ${errorMessage}` });
     }
   });
+  
+  // Find a customer by its external ID
+  app.get('/api/integrations/customers/external/:externalId', verifyAdmin, async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      
+      const externalId = req.params.externalId;
+      
+      // Query the database for the customer (users with associated external customer data)
+      // First find the external customer record
+      const [externalCustomer] = await db
+        .select()
+        .from(externalCustomers)
+        .where(eq(externalCustomers.externalId, externalId));
+      
+      if (!externalCustomer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      // Then get the user record
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, externalCustomer.userId));
+      
+      if (!user) {
+        return res.status(404).json({ message: 'User associated with customer not found' });
+      }
+      
+      // Combine the data
+      const customer = {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        phone: user.phone,
+        city: user.city,
+        country: user.country,
+        isDeleted: user.isDeleted,
+        externalId: externalCustomer.externalId,
+        externalSystem: externalCustomer.externalSystem,
+        externalData: externalCustomer.data,
+        lastSynced: externalCustomer.lastSyncedAt,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt
+      };
+      
+      res.status(200).json(customer);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Error finding customer:', error);
+      res.status(500).json({ message: `Failed to find customer: ${errorMessage}` });
+    }
+  });
 
   // Get external data that was synced (demo for flow demonstration)
   app.get('/api/integrations/external-data/:systemId', verifyAdmin, async (req: Request, res: Response) => {
@@ -605,8 +662,122 @@ export function setupIntegrationRoutes(app: Express) {
       }
       
       const { dataType } = req.params;
-      const { items } = req.body;
+      const { items, customers, credentialId } = req.body;
       
+      // We support two input formats:
+      // 1. Legacy format: { items: [] } - Used by existing code
+      // 2. New format for customer import: { customers: [], credentialId: 123 }
+      
+      // Handle new format for customer imports
+      if (dataType === 'customers' && customers && Array.isArray(customers)) {
+        if (!credentialId) {
+          return res.status(400).json({ message: 'Missing credentialId parameter' });
+        }
+        
+        // Get credential to verify it belongs to the user
+        const credential = await integrationService.getIntegrationCredential(credentialId, req.user.id);
+        
+        if (!credential) {
+          return res.status(404).json({ message: 'Integration credential not found' });
+        }
+        
+        // Import customers
+        const importResult = await Promise.all(customers.map(async (customer) => {
+          try {
+            // First check if customer already exists by email
+            const existingCustomer = await integrationService.findCustomerByEmailOrExternalId(
+              customer.email, 
+              customer.externalId
+            );
+            
+            if (existingCustomer) {
+              // Update existing customer
+              const updated = await integrationService.updateCustomer(existingCustomer.id, {
+                fullName: customer.contactName || customer.name,
+                email: customer.email,
+                phone: customer.phone,
+                city: customer.city,
+                country: customer.country,
+                externalData: {
+                  company: customer.name,
+                  address: customer.address,
+                  status: customer.status,
+                  lastUpdated: customer.lastUpdated || new Date().toISOString(),
+                  source: customer.integrationSystem || credential.systemId.toString()
+                }
+              });
+              
+              return {
+                externalId: customer.externalId,
+                status: 'updated',
+                id: existingCustomer.id,
+                email: customer.email
+              };
+            } else {
+              // Create new customer as a user with customer role
+              const created = await integrationService.createCustomer({
+                fullName: customer.contactName || customer.name,
+                username: customer.email.split('@')[0] + Date.now().toString().slice(-4),
+                email: customer.email,
+                password: Math.random().toString(36).slice(-8) + Math.random().toString(36).toUpperCase().slice(-4),
+                role: 'customer',
+                isDeleted: customer.status === 'inactive',
+                phone: customer.phone,
+                city: customer.city,
+                country: customer.country,
+                externalId: customer.externalId,
+                externalSystem: credential.systemId,
+                externalData: {
+                  company: customer.name,
+                  address: customer.address,
+                  status: customer.status,
+                  lastUpdated: customer.lastUpdated || new Date().toISOString(),
+                  source: customer.integrationSystem || credential.systemId.toString()
+                }
+              });
+              
+              return {
+                externalId: customer.externalId,
+                status: 'created',
+                id: created.id,
+                email: customer.email
+              };
+            }
+          } catch (error) {
+            console.error('Error importing customer:', error);
+            return {
+              externalId: customer.externalId,
+              status: 'error',
+              error: error instanceof Error ? error.message : 'Unknown error',
+              email: customer.email
+            };
+          }
+        }));
+        
+        // Create a sync log entry
+        await integrationService.createSyncLog({
+          credentialId,
+          userId: req.user.id,
+          type: `import_${dataType}`,
+          status: 'completed',
+          recordsProcessed: importResult.length,
+          recordsCreated: importResult.filter(r => r.status === 'created').length,
+          recordsUpdated: importResult.filter(r => r.status === 'updated').length,
+          recordsFailed: importResult.filter(r => r.status === 'error').length,
+          details: { results: importResult }
+        });
+        
+        return res.status(200).json({
+          message: `${dataType} imported successfully`,
+          imported: importResult.length,
+          created: importResult.filter(r => r.status === 'created').length,
+          updated: importResult.filter(r => r.status === 'updated').length,
+          failed: importResult.filter(r => r.status === 'error').length,
+          results: importResult
+        });
+      }
+      
+      // Handle legacy format
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ message: 'No items to import' });
       }
