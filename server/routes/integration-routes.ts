@@ -489,55 +489,17 @@ export function setupIntegrationRoutes(app: Express) {
       }
       
       const externalId = req.params.externalId;
+      console.log('Looking up customer with external ID:', externalId);
       
-      // Query the database for the customer (users with associated external customer data)
-      // First find the external customer record
-      const externalCustomerResult = await db
-        .select()
-        .from(externalCustomers)
-        .where(eq(externalCustomers.externalId, externalId));
+      // Use the dedicated function to get customer by external ID
+      const customer = await integrationService.getCustomerByExternalId(externalId);
       
-      const externalCustomer = externalCustomerResult[0]; 
-      
-      if (!externalCustomer) {
+      if (!customer) {
+        console.log('Customer not found with external ID:', externalId);
         return res.status(404).json({ message: 'Customer not found' });
       }
       
-      // Then get the user record
-      const userResult = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, externalCustomer.userId || 0));
-        
-      const user = userResult[0];
-      
-      if (!user) {
-        return res.status(404).json({ message: 'User associated with customer not found' });
-      }
-      
-      // Extract contact info from external data if available
-      const externalData = externalCustomer.data as any;
-      
-      // Combine the data
-      const customer = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        // Use data from external system if available, or default values
-        phone: externalData?.phone || null,
-        city: externalData?.city || null,
-        country: externalData?.country || null,
-        isDeleted: user.isDeleted,
-        externalId: externalCustomer.externalId,
-        systemId: externalCustomer.systemId,
-        externalData: externalCustomer.data,
-        lastSynced: externalCustomer.lastSyncedAt,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt
-      };
-      
+      console.log('Found customer:', customer.id, 'for external ID:', externalId);
       res.status(200).json(customer);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
