@@ -4,12 +4,10 @@ import {
   getAllVehicleLocations, 
   getVehicleLocationData,
   generateCSVExport, 
-  generateJSONExport
-} from '../services/vehicle-location-export-new';
-import {
-  generateEnhancedKMLExport as generateKMLExport,
-  generateEnhancedHTMLMapExport as generateHTMLMapExport
-} from '../services/vehicle-location-export-enhanced-new';
+  generateJSONExport,
+  generateKMLExport,
+  generateHTMLMapExport
+} from '../services/vehicle-location-export-fixed';
 
 const router = Router();
 

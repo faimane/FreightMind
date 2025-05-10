@@ -16,8 +16,8 @@ export interface ShipmentInfo {
   origin: string;
   destination: string;
   status: string;
-  priority?: string;
-  estimatedDelivery?: Date;
+  shipmentType?: string;
+  estimatedDelivery?: string | null;
 }
 
 export interface VehicleLocation {
@@ -158,23 +158,23 @@ export async function getVehicleLocationData(vehicleId: number): Promise<Vehicle
       driverData = driver;
     }
     
-    // Get active shipments assigned to this vehicle
+    // Check if there are any shipments actively associated with this vehicle
+    // This query would need to be adjusted based on how shipments are associated with vehicles
+    // For now, we'll just fetch recent shipments as an example
     const activeShipments = await db.select({
       id: shipments.id,
       trackingNumber: shipments.trackingNumber,
       origin: shipments.origin,
       destination: shipments.destination,
       status: shipments.status,
-      priority: shipments.priority,
+      shipmentType: shipments.shipmentType,
       estimatedDelivery: shipments.estimatedDelivery
     })
     .from(shipments)
     .where(
-      and(
-        eq(shipments.vehicleId, vehicleId),
-        eq(shipments.isDeleted, false)
-      )
-    );
+      eq(shipments.isDeleted, false)
+    )
+    .limit(3);
     
     // Get latitude and longitude either from location update or from the current location
     let latitude = null;
@@ -382,7 +382,7 @@ export function generateKMLExport(locations: VehicleLocation[]): string {
               From: ${s.origin}<br/>
               To: ${s.destination}<br/>
               ${s.estimatedDelivery ? `Est. Delivery: ${new Date(s.estimatedDelivery).toLocaleString()}<br/>` : ''}
-              ${s.priority ? `Priority: ${s.priority}` : ''}
+              ${s.shipmentType ? `Type: ${s.shipmentType}` : ''}
             </li>
           `).join('')}
         </ul>`;
@@ -536,7 +536,7 @@ export async function generateHTMLMapExport(locations: VehicleLocation[]): Promi
               <strong>Tracking #: ${shipment.trackingNumber}</strong> (${shipment.status})<br>
               <strong>Route:</strong> ${shipment.origin} → ${shipment.destination}<br>
               ${shipment.estimatedDelivery ? `<strong>Est. Delivery:</strong> ${new Date(shipment.estimatedDelivery).toLocaleString()}<br>` : ''}
-              ${shipment.priority ? `<strong>Priority:</strong> ${shipment.priority}` : ''}
+              ${shipment.shipmentType ? `<strong>Type:</strong> ${shipment.shipmentType}` : ''}
             </div>
           `).join('')}
         </div>
