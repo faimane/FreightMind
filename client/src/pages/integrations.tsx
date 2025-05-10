@@ -708,8 +708,13 @@ export default function IntegrationsPage() {
                         </div>
                       </CardContent>
                       <CardFooter className="flex justify-between">
-                        <Button variant="outline" size="sm">
-                          <RefreshCw className="h-4 w-4 mr-2" />
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          disabled={isSyncingData}
+                          onClick={() => handleSyncData(credential.id, credential.system.type)}
+                        >
+                          <RefreshCw className={`h-4 w-4 mr-2 ${isSyncingData ? 'animate-spin' : ''}`} />
                           Sync Now
                         </Button>
                         <div className="flex gap-2">
@@ -749,6 +754,178 @@ export default function IntegrationsPage() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
+
+            <TabsContent value="external-data">
+              <Card>
+                <CardHeader>
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                      <CardTitle>External Data</CardTitle>
+                      <CardDescription>
+                        Data retrieved from your connected external systems. Select data to import into FreightMind.
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Select value={externalDataTab} onValueChange={handleExternalDataTypeChange}>
+                        <SelectTrigger className="w-[180px]">
+                          <SelectValue placeholder="Select data type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="customers">Customers</SelectItem>
+                          <SelectItem value="shipments">Shipments</SelectItem>
+                          <SelectItem value="vehicles">Vehicles</SelectItem>
+                          <SelectItem value="routes">Routes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button 
+                        variant="outline" 
+                        className="whitespace-nowrap"
+                        disabled={isSyncingData}
+                        onClick={() => fetchExternalData(externalDataTab, '').then(data => setExternalData(data))}
+                      >
+                        <RefreshCw className={`h-4 w-4 mr-2 ${isSyncingData ? 'animate-spin' : ''}`} />
+                        Refresh Data
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {isSyncingData ? (
+                    <div className="flex justify-center p-8">
+                      <div className="flex flex-col items-center">
+                        <RefreshCw className="h-10 w-10 text-primary animate-spin mb-4" />
+                        <p>Syncing data from external systems...</p>
+                      </div>
+                    </div>
+                  ) : externalData.length === 0 ? (
+                    <div className="border rounded-md p-8 flex flex-col items-center justify-center text-center">
+                      <Boxes className="h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-medium">No external data available</h3>
+                      <p className="text-muted-foreground max-w-md mt-2">
+                        Connect to an external system and sync data, or refresh to retrieve the latest data from your connected systems.
+                      </p>
+                      <Button 
+                        className="mt-4" 
+                        variant="default"
+                        onClick={() => setActiveTab('credentials')}
+                      >
+                        View My Connections
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-medium">
+                          {externalDataTypes[externalDataTab]?.[0]?.name || 'External Data'}
+                        </h3>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">
+                            {externalData.length} items available
+                          </Badge>
+                          <Badge variant={selectedDataItems.length > 0 ? "default" : "outline"}>
+                            {selectedDataItems.length} selected
+                          </Badge>
+                          <Button 
+                            size="sm"
+                            disabled={selectedDataItems.length === 0}
+                            onClick={handleImportSelectedData}
+                          >
+                            <Check className="h-4 w-4 mr-2" />
+                            Import Selected
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      <div className="border rounded-md">
+                        <div className="grid grid-cols-12 gap-4 p-4 border-b font-medium text-sm">
+                          <div className="col-span-1">Select</div>
+                          <div className="col-span-2">ID</div>
+                          <div className="col-span-9">Data</div>
+                        </div>
+                        <div className="max-h-[500px] overflow-y-auto">
+                          {externalData.map((item) => (
+                            <div 
+                              key={item.id} 
+                              className="grid grid-cols-12 gap-4 p-4 border-b hover:bg-slate-50 text-sm"
+                            >
+                              <div className="col-span-1">
+                                <input 
+                                  type="checkbox" 
+                                  checked={selectedDataItems.includes(item.id)}
+                                  onChange={() => handleSelectDataItem(item.id)}
+                                  className="w-4 h-4 rounded border-gray-300 focus:ring-blue-500"
+                                />
+                              </div>
+                              <div className="col-span-2 text-muted-foreground font-mono">{item.id}</div>
+                              <div className="col-span-9 space-y-2">
+                                {externalDataTab === 'customers' && (
+                                  <>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{item.name}</span>
+                                      <Badge variant="outline" className="ml-2">{item.company}</Badge>
+                                    </div>
+                                    <div className="text-sm text-muted-foreground flex flex-wrap gap-x-4">
+                                      <span>{item.email}</span>
+                                      <span>{item.phone}</span>
+                                      {item.tags && item.tags.map((tag: string) => (
+                                        <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                                      ))}
+                                    </div>
+                                  </>
+                                )}
+                                
+                                {externalDataTab === 'shipments' && (
+                                  <>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{item.trackingNumber}</span>
+                                      <Badge variant="outline" className="ml-2">{item.status}</Badge>
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                      <span>From: {item.origin}</span>
+                                      <span className="mx-2">→</span>
+                                      <span>To: {item.destination}</span>
+                                      <span className="mx-2 font-medium">({item.weight} kg)</span>
+                                    </div>
+                                  </>
+                                )}
+                                
+                                {externalDataTab === 'vehicles' && (
+                                  <>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{item.model}</span>
+                                      <Badge variant="outline" className="ml-2">{item.type}</Badge>
+                                    </div>
+                                    <div className="text-sm text-muted-foreground flex flex-wrap gap-x-4">
+                                      <span>License: {item.licensePlate}</span>
+                                      <span>Capacity: {item.capacity} tons</span>
+                                      <span>Status: {item.status}</span>
+                                    </div>
+                                  </>
+                                )}
+                                
+                                {externalDataTab === 'routes' && (
+                                  <>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{item.name}</span>
+                                      <Badge variant="outline" className="ml-2">
+                                        {item.distance} miles
+                                      </Badge>
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                      <span>Stops: {item.stops ? item.stops.join(' → ') : 'None'}</span>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="logs">
