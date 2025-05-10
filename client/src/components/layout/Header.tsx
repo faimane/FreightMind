@@ -65,10 +65,10 @@ export default function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="border-b border-gray-100 dark:border-gray-800">
-        <div className="flex h-16 items-center justify-between px-4 md:px-6">
+        <div className="flex h-16 items-center justify-between px-3 sm:px-4 md:px-6">
           <div className="md:hidden w-8"></div>
           
-          <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-2 md:space-x-reverse md:space-x-4' : 'space-x-2 md:space-x-4'}`}>
+          <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-1 sm:space-x-reverse sm:space-x-2 md:space-x-reverse md:space-x-4' : 'space-x-1 sm:space-x-2 md:space-x-4'}`}>
             
             {/* Language selector dropdown - always visible with fixed positioning and higher z-index */}
             <div className="relative z-50">

@@ -151,63 +151,44 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - Futuristic floating action button */}
+        {/* Mobile menu toggle - More accessible position and responsive sizing */}
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-8 right-8 z-50 md:hidden w-16 h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-[3px] border-white/80 backdrop-blur-sm"
+          className="fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-2 sm:border-[3px] border-white/80 dark:border-gray-900/80 backdrop-blur-sm shadow-lg"
           onClick={toggleSidebar}
+          aria-label={t('navigation.toggle_sidebar')}
           style={{
             background: "linear-gradient(145deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9))"
           }}
         >
           <div className="relative">
-            {/* Outer futuristic rotating rings */}
+            {/* Simplified outer rings for better performance on mobile */}
             <div className="absolute inset-0 rounded-full border border-white/30 menu-icon-rotate" 
-                 style={{ width: '130%', height: '130%', top: '-15%', left: '-15%', animationDirection: 'reverse', animationDuration: '15s' }}>
-            </div>
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-white/50 menu-icon-rotate" 
-                 style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}>
+                 style={{ width: '125%', height: '125%', top: '-12.5%', left: '-12.5%', animationDirection: 'reverse', animationDuration: '15s' }}>
             </div>
             
-            {/* Central spinning icon - modern futuristic design */}
-            <div className="menu-icon-rotate" style={{ animationDuration: "20s" }}>
-              <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Outer circle */}
-                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="1.5" />
-                
-                {/* Hexagon shape */}
-                <path d="M12 4L18.5 8V16L12 20L5.5 16V8L12 4Z" stroke="white" strokeWidth="1.2" />
-                
-                {/* Center dot */}
-                <circle cx="12" cy="12" r="2" fill="white" />
-                
-                {/* Tech circuit lines */}
-                <path d="M12 4V6" stroke="white" strokeWidth="1" />
-                <path d="M12 18V20" stroke="white" strokeWidth="1" />
-                <path d="M18.5 8L16.5 9" stroke="white" strokeWidth="1" />
-                <path d="M18.5 16L16.5 15" stroke="white" strokeWidth="1" />
-                <path d="M5.5 8L7.5 9" stroke="white" strokeWidth="1" />
-                <path d="M5.5 16L7.5 15" stroke="white" strokeWidth="1" />
-              </svg>
+            {/* Central icon - simplified for better mobile performance */}
+            <div className="relative">
+              <Menu className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
             
-            {/* Glowing dot indicator */}
-            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-4 h-4 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
+            {/* Small notification indicator */}
+            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-3 h-3 sm:w-4 sm:h-4 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
           </div>
         </Button>
         
         <Header />
         
-        {/* Main content with adjusted padding for fixed header and mobile menu */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 p-4 pb-24 md:pb-4 md:p-6 lg:p-8">
+        {/* Main content with improved responsive padding for fixed header and mobile menu */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 px-3 py-4 pb-24 sm:px-4 md:pb-4 md:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (
-              <Alert variant="destructive" className="mb-6 rounded-xl shadow-md">
+              <Alert variant="destructive" className="mb-4 sm:mb-6 rounded-xl shadow-md">
                 <ShieldAlert className="h-4 w-4 mr-2" />
                 <AlertTitle>{t('common.maps_error.title')}</AlertTitle>
-                <AlertDescription>
+                <AlertDescription className="text-sm">
                   {t('common.maps_error.description')}
                 </AlertDescription>
               </Alert>
@@ -215,8 +196,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             
             {children}
             
-            {/* Footer copyright info */}
-            <div className="mt-8 pb-4 text-center text-xs text-muted-foreground">
+            {/* Footer copyright info with better spacing on mobile */}
+            <div className="mt-6 sm:mt-8 pb-4 text-center text-xs text-muted-foreground">
               <p>&copy; {new Date().getFullYear()} {t('common.footer.copyright')}</p>
               <p className="mt-1">{t('common.footer.tagline')}</p>
             </div>
