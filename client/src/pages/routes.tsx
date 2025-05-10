@@ -150,9 +150,115 @@ export default function RoutesPage() {
               }}
             />
           </div>
-          <Button variant="outline" size="icon" className="shrink-0">
-            <Filter className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="shrink-0">
+                <Filter className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuLabel>{t('common.sort_and_filter')}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('common.sort_by')}</DropdownMenuLabel>
+                <DropdownMenuItem 
+                  onClick={() => {
+                    setSort("name");
+                    setPage(1);
+                  }}
+                  className={sort === "name" ? "bg-accent" : ""}
+                >
+                  <span className="flex-1">{t('common.route_name')}</span>
+                  {sort === "name" && (order === "asc" ? 
+                    <ArrowUp className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder("desc");
+                    }} /> : 
+                    <ArrowDown className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder("asc");
+                    }} />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => {
+                    setSort("origin");
+                    setPage(1);
+                  }}
+                  className={sort === "origin" ? "bg-accent" : ""}
+                >
+                  <span className="flex-1">{t('common.origin')}</span>
+                  {sort === "origin" && (order === "asc" ? 
+                    <ArrowUp className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} /> : 
+                    <ArrowDown className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => {
+                    setSort("destination");
+                    setPage(1);
+                  }}
+                  className={sort === "destination" ? "bg-accent" : ""}
+                >
+                  <span className="flex-1">{t('common.destination')}</span>
+                  {sort === "destination" && (order === "asc" ? 
+                    <ArrowUp className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} /> : 
+                    <ArrowDown className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => {
+                    setSort("scheduledDate");
+                    setPage(1);
+                  }}
+                  className={sort === "scheduledDate" ? "bg-accent" : ""}
+                >
+                  <span className="flex-1">{t('common.scheduled_date')}</span>
+                  {sort === "scheduledDate" && (order === "asc" ? 
+                    <ArrowUp className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} /> : 
+                    <ArrowDown className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => {
+                    setSort("status");
+                    setPage(1);
+                  }}
+                  className={sort === "status" ? "bg-accent" : ""}
+                >
+                  <span className="flex-1">{t('common.status')}</span>
+                  {sort === "status" && (order === "asc" ? 
+                    <ArrowUp className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} /> : 
+                    <ArrowDown className="h-4 w-4" onClick={(e) => {
+                      e.stopPropagation();
+                      setOrder(order === "asc" ? "desc" : "asc");
+                    }} />
+                  )}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button className="shrink-0 gap-1 sm:gap-2">
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">{t('actions.create_route')}</span>
@@ -191,6 +297,24 @@ export default function RoutesPage() {
                     <div className="py-8 text-center">
                       <RotateCw className="animate-spin h-6 w-6 mx-auto text-muted-foreground mb-2" />
                       <p>{t('common.loading')}</p>
+                    </div>
+                  ) : isError ? (
+                    <div className="py-8 text-center">
+                      <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg border border-red-200 dark:border-red-800">
+                        <p className="text-red-600 dark:text-red-400">{t('errors.failed_to_load_routes')}</p>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="mt-2"
+                          onClick={() => {
+                            setPage(1);
+                            setStatusFilter("all");
+                            setSearchQuery("");
+                          }}
+                        >
+                          {t('actions.reset_filters')}
+                        </Button>
+                      </div>
                     </div>
                   ) : routes && routes.length > 0 ? (
                     <div className="space-y-3 mt-3">
