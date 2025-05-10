@@ -1,5 +1,5 @@
 import { db } from '../../db';
-import { verificationTokens, users } from '../../shared/schema';
+import { users, verificationTokens } from '../../shared/schema';
 import { randomBytes } from 'crypto';
 import { eq, and } from 'drizzle-orm';
 import { logger } from '../middleware/logger';

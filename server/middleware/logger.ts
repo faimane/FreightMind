@@ -1,58 +1,69 @@
-import { createLogger, format, transports } from 'winston';
-const { combine, timestamp, printf, colorize, json } = format;
+import winston from 'winston';
 
-// Custom log format
-const logFormat = printf(({ level, message, timestamp, ...meta }) => {
-  return `${timestamp} [${level}] ${message} ${Object.keys(meta).length ? JSON.stringify(meta) : ''}`;
-});
-
-// Create logger
-export const logger = createLogger({
+// Create a Winston logger
+export const logger = winston.createLogger({
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
-  format: combine(
-    timestamp(),
-    process.env.NODE_ENV === 'production' 
-      ? json() 
-      : combine(colorize(), logFormat)
+  format: winston.format.combine(
+    winston.format.timestamp({
+      format: 'YYYY-MM-DD HH:mm:ss'
+    }),
+    winston.format.errors({ stack: true }),
+    winston.format.splat(),
+    winston.format.json()
   ),
+  defaultMeta: { service: 'logitrack-api' },
   transports: [
-    new transports.Console(),
-  ],
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.printf(({ timestamp, level, message, service, ...meta }) => {
+          return `${timestamp} [${level}] ${message} ${Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''}`;
+        })
+      )
+    }),
+    // You can add more transports here (file, HTTP, etc.)
+  ]
 });
-
-// Add file transport in production
-if (process.env.NODE_ENV === 'production') {
-  logger.add(new transports.File({ 
-    filename: 'logs/error.log', 
-    level: 'error',
-    maxsize: 5242880, // 5MB
-    maxFiles: 5,
-  }));
-  
-  logger.add(new transports.File({ 
-    filename: 'logs/combined.log',
-    maxsize: 5242880, // 5MB
-    maxFiles: 5,
-  }));
-}
 
 // Express middleware for logging HTTP requests
-export function loggerMiddleware(req: any, res: any, next: any) {
-  const start = Date.now();
+export const requestLogger = (req: any, res: any, next: any) => {
+  const startTime = new Date().getTime();
   
-  res.on('finish', () => {
-    const duration = Date.now() - start;
-    const logLevel = res.statusCode >= 400 ? 'warn' : 'info';
-    
-    logger[logLevel](`${req.method} ${req.originalUrl} ${res.statusCode} in ${duration}ms`, {
-      service: 'logitrack-api',
-      method: req.method,
-      url: req.originalUrl,
-      statusCode: res.statusCode,
-      duration,
-      ip: req.ip
-    });
+  // Log request
+  logger.info(`${req.method} ${req.url}`, {
+    service: 'logitrack-api',
+    method: req.method,
+    url: req.url,
+    ip: req.ip,
+    userAgent: req.headers['user-agent']
   });
   
+  // Intercept response to add timing info
+  const oldEnd = res.end;
+  res.end = function(chunk: any, encoding: any) {
+    const responseTime = new Date().getTime() - startTime;
+    
+    // Call the original end method
+    res.end = oldEnd;
+    res.end(chunk, encoding);
+    
+    // Log response
+    const logLevel = res.statusCode >= 400 ? 'warn' : 'info';
+    
+    logger[logLevel](`${req.method} ${req.url} ${res.statusCode} in ${responseTime}ms`, {
+      service: 'logitrack-api',
+      method: req.method,
+      url: req.url,
+      statusCode: res.statusCode,
+      duration: responseTime,
+      ip: req.ip
+    });
+  };
+  
   next();
-}
+};
+
+// Export a simple function to create a child logger with additional context
+export const createContextLogger = (context: Record<string, any>) => {
+  return logger.child(context);
+};

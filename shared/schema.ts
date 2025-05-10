@@ -296,28 +296,29 @@ export const insertUserDeviceSchema = createInsertSchema(userDevices, {
 export type InsertUserDevice = z.infer<typeof insertUserDeviceSchema>;
 export type UserDevice = typeof userDevices.$inferSelect;
 
-// Tokens for email verification, password reset, and device linking
-export const tokens = pgTable("tokens", {
+// Verification tokens for email verification, password reset, and device linking
+export const verificationTokens = pgTable("verification_tokens", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   token: text("token").notNull().unique(),
-  type: text("type").notNull(), // verification, password_reset, device_linking
+  type: text("type").notNull(), // email_verification, password_reset, device_verification
   expires: timestamp("expires").notNull(),
-  deviceId: text("device_id"), // Only for device linking tokens
   used: boolean("used").default(false).notNull(),
+  usedAt: timestamp("used_at"),
+  metadata: json("metadata"), // Additional data like deviceId for device verification
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertTokenSchema = createInsertSchema(tokens, {
+export const insertVerificationTokenSchema = createInsertSchema(verificationTokens, {
   token: (schema) => schema.min(10, "Token must be at least 10 characters"),
   type: (schema) => schema.refine(
-    val => ['verification', 'password_reset', 'device_linking'].includes(val),
-    "Type must be one of: verification, password_reset, device_linking"
+    val => ['email_verification', 'password_reset', 'device_verification'].includes(val),
+    "Type must be one of: email_verification, password_reset, device_verification"
   ),
 });
 
-export type InsertToken = z.infer<typeof insertTokenSchema>;
-export type Token = typeof tokens.$inferSelect;
+export type InsertVerificationToken = z.infer<typeof insertVerificationTokenSchema>;
+export type VerificationToken = typeof verificationTokens.$inferSelect;
 
 // User invitations for admin-controlled onboarding
 export const invitations = pgTable("invitations", {
@@ -770,7 +771,7 @@ export type InsertSyncLog = z.infer<typeof syncLogsInsertSchema>;
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
   devices: many(userDevices),
-  tokens: many(tokens),
+  verificationTokens: many(verificationTokens),
   locationUpdates: many(shipmentLocationUpdates),
   carrierProfiles: many(carriers),
   carrierReviews: many(carrierReviews),
@@ -864,9 +865,9 @@ export const userDevicesRelations = relations(userDevices, ({ one }) => ({
   }),
 }));
 
-export const tokensRelations = relations(tokens, ({ one }) => ({
+export const verificationTokensRelations = relations(verificationTokens, ({ one }) => ({
   user: one(users, {
-    fields: [tokens.userId],
+    fields: [verificationTokens.userId],
     references: [users.id],
   }),
 }));
