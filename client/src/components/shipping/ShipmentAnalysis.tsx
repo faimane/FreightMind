@@ -138,6 +138,20 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
     return null;
   }
 
+  // Ensure all required data exists to prevent rendering errors
+  const { 
+    performanceAssessment = {},
+    improvementSuggestions = [],
+    potentialIssues = [],
+    recommendedActions = []
+  } = data;
+
+  const {
+    onTimeDelivery = { status: 'unknown', description: '' },
+    costEfficiency = { rating: 'unknown', description: '' },
+    routeEfficiency = { rating: 'unknown', description: '' }
+  } = performanceAssessment;
+
   return (
     <Card className="mb-6">
       <CardHeader>
@@ -161,10 +175,10 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
                   <h4 className="font-medium">Delivery Status</h4>
                 </div>
                 <div className="flex items-center">
-                  {getStatusBadge(data.performanceAssessment.onTimeDelivery.status)}
+                  {getStatusBadge(onTimeDelivery.status)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {data.performanceAssessment.onTimeDelivery.description}
+                  {onTimeDelivery.description}
                 </p>
               </div>
 
@@ -174,10 +188,10 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
                   <h4 className="font-medium">Cost Efficiency</h4>
                 </div>
                 <div className="flex items-center">
-                  {getRatingBadge(data.performanceAssessment.costEfficiency.rating)}
+                  {getRatingBadge(costEfficiency.rating)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {data.performanceAssessment.costEfficiency.description}
+                  {costEfficiency.description}
                 </p>
               </div>
 
@@ -187,10 +201,10 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
                   <h4 className="font-medium">Route Efficiency</h4>
                 </div>
                 <div className="flex items-center">
-                  {getRatingBadge(data.performanceAssessment.routeEfficiency.rating)}
+                  {getRatingBadge(routeEfficiency.rating)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {data.performanceAssessment.routeEfficiency.description}
+                  {routeEfficiency.description}
                 </p>
               </div>
             </div>
@@ -205,13 +219,17 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
                 <BarChart className="h-4 w-4 mr-2 text-blue-600" />
                 Improvement Suggestions
               </h3>
-              <ul className="space-y-2">
-                {data.improvementSuggestions.map((suggestion, index) => (
-                  <li key={index} className="text-sm">
-                    • {suggestion}
-                  </li>
-                ))}
-              </ul>
+              {improvementSuggestions.length > 0 ? (
+                <ul className="space-y-2">
+                  {improvementSuggestions.map((suggestion, index) => (
+                    <li key={index} className="text-sm">
+                      • {suggestion}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No improvement suggestions available.</p>
+              )}
             </div>
 
             <div>
@@ -219,13 +237,17 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
                 <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" />
                 Potential Issues
               </h3>
-              <ul className="space-y-2">
-                {data.potentialIssues.map((issue, index) => (
-                  <li key={index} className="text-sm">
-                    • {issue}
-                  </li>
-                ))}
-              </ul>
+              {potentialIssues.length > 0 ? (
+                <ul className="space-y-2">
+                  {potentialIssues.map((issue, index) => (
+                    <li key={index} className="text-sm">
+                      • {issue}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No potential issues identified.</p>
+              )}
             </div>
           </div>
 
@@ -236,13 +258,17 @@ export default function ShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps) 
               Recommended Actions
             </h3>
             <div className="bg-muted/30 p-4 rounded-lg">
-              <ul className="space-y-2">
-                {data.recommendedActions.map((action, index) => (
-                  <li key={index} className="text-sm">
-                    {index + 1}. {action}
-                  </li>
-                ))}
-              </ul>
+              {recommendedActions.length > 0 ? (
+                <ul className="space-y-2">
+                  {recommendedActions.map((action, index) => (
+                    <li key={index} className="text-sm">
+                      {index + 1}. {action}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No recommended actions available.</p>
+              )}
             </div>
           </div>
         </div>

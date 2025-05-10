@@ -45,6 +45,12 @@ interface ShipmentAnalysis {
       rating: string; // "excellent", "good", "average", "poor"
       description: string;
     };
+    // Optional weather impact field
+    weatherImpact?: {
+      riskLevel?: string;
+      description?: string;
+      recommendations?: string[];
+    };
   };
   improvementSuggestions: string[];
   potentialIssues: string[];
@@ -195,6 +201,21 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
     );
   }
 
+  // Ensure all required data exists to prevent rendering errors
+  const { 
+    performanceAssessment = {},
+    improvementSuggestions = [],
+    potentialIssues = [],
+    recommendedActions = []
+  } = analysisData;
+
+  const {
+    onTimeDelivery = { status: 'unknown', description: '' },
+    costEfficiency = { rating: 'unknown', description: '' },
+    routeEfficiency = { rating: 'unknown', description: '' },
+    weatherImpact
+  } = performanceAssessment;
+
   return (
     <Card className="mb-6">
       <CardHeader>
@@ -218,10 +239,10 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
                   <h4 className="font-medium">{t('ai_shipment_analysis.delivery_status')}</h4>
                 </div>
                 <div className="flex items-center">
-                  {getStatusBadge(analysisData.performanceAssessment.onTimeDelivery.status)}
+                  {getStatusBadge(onTimeDelivery.status)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {analysisData.performanceAssessment.onTimeDelivery.description}
+                  {onTimeDelivery.description}
                 </p>
               </div>
 
@@ -231,10 +252,10 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
                   <h4 className="font-medium">{t('ai_shipment_analysis.cost_efficiency')}</h4>
                 </div>
                 <div className="flex items-center">
-                  {getRatingBadge(analysisData.performanceAssessment.costEfficiency.rating)}
+                  {getRatingBadge(costEfficiency.rating)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {analysisData.performanceAssessment.costEfficiency.description}
+                  {costEfficiency.description}
                 </p>
               </div>
 
@@ -244,10 +265,10 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
                   <h4 className="font-medium">{t('ai_shipment_analysis.route_efficiency')}</h4>
                 </div>
                 <div className="flex items-center">
-                  {getRatingBadge(analysisData.performanceAssessment.routeEfficiency.rating)}
+                  {getRatingBadge(routeEfficiency.rating)}
                 </div>
                 <p className="text-sm mt-2 text-muted-foreground">
-                  {analysisData.performanceAssessment.routeEfficiency.description}
+                  {routeEfficiency.description}
                 </p>
               </div>
             </div>
@@ -262,13 +283,17 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
                 <BarChart className="h-4 w-4 mr-2 text-blue-600" />
                 {t('ai_shipment_analysis.improvement_suggestions')}
               </h3>
-              <ul className="space-y-2">
-                {analysisData.improvementSuggestions.map((suggestion, index) => (
-                  <li key={index} className="text-sm">
-                    • {suggestion}
-                  </li>
-                ))}
-              </ul>
+              {improvementSuggestions.length > 0 ? (
+                <ul className="space-y-2">
+                  {improvementSuggestions.map((suggestion, index) => (
+                    <li key={index} className="text-sm">
+                      • {suggestion}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No improvement suggestions available.</p>
+              )}
             </div>
 
             <div>
@@ -276,13 +301,17 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
                 <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" />
                 {t('ai_shipment_analysis.potential_issues')}
               </h3>
-              <ul className="space-y-2">
-                {analysisData.potentialIssues.map((issue, index) => (
-                  <li key={index} className="text-sm">
-                    • {issue}
-                  </li>
-                ))}
-              </ul>
+              {potentialIssues.length > 0 ? (
+                <ul className="space-y-2">
+                  {potentialIssues.map((issue, index) => (
+                    <li key={index} className="text-sm">
+                      • {issue}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No potential issues identified.</p>
+              )}
             </div>
           </div>
 
@@ -293,13 +322,17 @@ export default function AiShipmentAnalysis({ shipmentId }: ShipmentAnalysisProps
               {t('ai_shipment_analysis.recommended_actions')}
             </h3>
             <div className="bg-muted/30 p-4 rounded-lg">
-              <ul className="space-y-2">
-                {analysisData.recommendedActions.map((action, index) => (
-                  <li key={index} className="text-sm">
-                    {index + 1}. {action}
-                  </li>
-                ))}
-              </ul>
+              {recommendedActions.length > 0 ? (
+                <ul className="space-y-2">
+                  {recommendedActions.map((action, index) => (
+                    <li key={index} className="text-sm">
+                      {index + 1}. {action}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No recommended actions available.</p>
+              )}
             </div>
           </div>
         </div>
