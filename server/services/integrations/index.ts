@@ -467,32 +467,73 @@ export async function createShipment(data: any) {
       }
     }
     
-    // Filter the fields to match the shipments table schema and prepare values for insert
-    const insertValues = {
+    // Make sure userId is provided (required field)
+    if (!data.userId) {
+      throw new Error("userId is required to create a shipment");
+    }
+    
+    // Parse and process numeric fields
+    const weight = data.weight ? parseFloat(data.weight) : null;
+    const estimatedValue = data.estimatedValue ? parseFloat(data.estimatedValue) : null;
+    
+    // Process dates
+    let estimatedDelivery = null;
+    if (data.estimatedDeliveryDate) {
+      estimatedDelivery = new Date(data.estimatedDeliveryDate);
+    }
+    
+    let actualDelivery = null;
+    if (data.actualDeliveryDate) {
+      actualDelivery = new Date(data.actualDeliveryDate);
+    }
+    
+    let scheduledDate = null;
+    if (data.scheduledDate) {
+      scheduledDate = new Date(data.scheduledDate);
+    }
+    
+    // Process JSON fields
+    let externalData = data.externalData;
+    if (externalData && typeof externalData === 'object') {
+      externalData = externalData; // Already an object, keep as is
+    } else if (externalData && typeof externalData === 'string') {
+      try {
+        externalData = JSON.parse(externalData);
+      } catch (e) {
+        // If it's not valid JSON, store as string
+        externalData = { data: externalData };
+      }
+    }
+    
+    // Create the shipment with correct types matching the schema
+    const [shipment] = await db.insert(shipments).values({
       trackingNumber: trackingNumber,
       origin: data.origin || data.from || data.pickup || "",
       destination: data.destination || data.to || data.delivery || "",
       originLocationId: originLocationId,
       destinationLocationId: destinationLocationId,
       status: data.status || "pending",
-      estimatedDelivery: data.estimatedDeliveryDate ? new Date(data.estimatedDeliveryDate) : null,
-      actualDelivery: data.actualDeliveryDate ? new Date(data.actualDeliveryDate) : null,
+      estimatedDelivery: estimatedDelivery,
+      actualDelivery: actualDelivery,
       shipmentType: data.shipmentType || data.type || "standard",
-      weight: data.weight ? parseFloat(data.weight) : null,
+      weight: weight,
       dimensions: data.dimensions || null,
       notes: data.notes || data.description || null,
-      userId: data.userId || null,
+      userId: data.userId,
       originWarehouseId: data.originWarehouseId || null,
       destinationWarehouseId: data.destinationWarehouseId || null,
       mapRouteId: data.mapRouteId || null,
+      vehicleType: data.vehicleType || null,
+      vehicleId: data.vehicleId || null,
+      driverName: data.driverName || null,
+      deliveryInstructions: data.deliveryInstructions || null,
+      estimatedValue: estimatedValue,
+      scheduledDate: scheduledDate,
       externalId: data.externalId || null,
-      externalData: data.externalData || null,
+      externalData: externalData,
       createdAt: new Date(),
       updatedAt: new Date()
-    };
-    
-    // Insert the shipment
-    const [shipment] = await db.insert(shipments).values(insertValues).returning();
+    }).returning();
     return shipment;
   } catch (error) {
     console.error("Error creating shipment:", error);
@@ -559,28 +600,81 @@ export async function findShipmentByExternalId(externalId: string) {
  */
 export async function createLocation(data: any) {
   try {
-    // Create location data that matches the schema
+    // Create a formatted address if not provided
+    let formattedAddress = data.formattedAddress;
+    if (!formattedAddress) {
+      const addressParts = [];
+      if (data.street) addressParts.push(data.street);
+      if (data.city) addressParts.push(data.city);
+      if (data.state) addressParts.push(data.state);
+      if (data.postalCode || data.zipCode) addressParts.push(data.postalCode || data.zipCode);
+      if (data.country) addressParts.push(data.country);
+      
+      if (addressParts.length > 0) {
+        formattedAddress = addressParts.join(', ');
+      }
+    }
+
+    // Parse latitude and longitude to ensure they're numbers
+    let parsedLatitude = null;
+    if (data.latitude || data.lat) {
+      const latValue = data.latitude || data.lat;
+      parsedLatitude = typeof latValue === 'number' ? latValue : parseFloat(latValue);
+      if (isNaN(parsedLatitude)) parsedLatitude = null;
+    }
+    
+    let parsedLongitude = null;
+    if (data.longitude || data.lng) {
+      const lngValue = data.longitude || data.lng;
+      parsedLongitude = typeof lngValue === 'number' ? lngValue : parseFloat(lngValue);
+      if (isNaN(parsedLongitude)) parsedLongitude = null;
+    }
+
+    // Define specific location data fields
+    const name = data.name || `${data.street || ''} ${data.city || ''}`.trim() || 'New Location';
+    const street = data.street || null;
+    const address = data.address || null;
+    const city = data.city || null;
+    const state = data.state || null;
+    const country = data.country || null;
+    const postalCode = data.postalCode || data.zipCode || null;
+    const formattedAddressValue = formattedAddress || null;
+    const placeId = data.placeId || null;
+    const locationType = data.locationType || 'geocoded';
+    let metadata = null;
+    
+    // Process metadata field
+    if (data.metadata) {
+      if (typeof data.metadata === 'string') {
+        metadata = data.metadata;
+      } else {
+        metadata = JSON.stringify(data.metadata);
+      }
+    }
+    
+    // Create location data with specific types
     const locationData = {
-      name: data.name || `${data.street || ''} ${data.city || ''}`.trim() || 'New Location',
-      street: data.street || null,
-      address: data.address || null,
-      city: data.city || null,
-      state: data.state || null,
-      country: data.country || null,
-      postalCode: data.postalCode || data.zipCode || null,
-      formattedAddress: data.formattedAddress || null,
-      latitude: data.latitude || data.lat || null,
-      longitude: data.longitude || data.lng || null,
-      placeId: data.placeId || null,
-      locationType: data.locationType || 'geocoded',
+      name,
+      street,
+      address,
+      city,
+      state,
+      country,
+      postalCode,
+      formattedAddress: formattedAddressValue,
+      latitude: parsedLatitude,
+      longitude: parsedLongitude,
+      placeId,
+      locationType,
       isActive: true,
-      metadata: data.metadata ? JSON.stringify(data.metadata) : null,
+      metadata,
       createdAt: new Date(),
       updatedAt: new Date()
     };
     
     // Insert location into database
     const [location] = await db.insert(locations).values(locationData).returning();
+    console.log(`Created location with ID ${location.id} - ${locationData.name}`);
     return location;
   } catch (error) {
     console.error("Error creating location:", error);
