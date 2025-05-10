@@ -306,9 +306,9 @@ export class IntegrationManager {
       }));
       
       return results;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error importing customers:', error);
-      throw new Error(`Failed to import customers: ${error.message}`);
+      throw new Error(`Failed to import customers: ${error?.message || 'Unknown error'}`);
     }
   }
 
@@ -329,9 +329,9 @@ export class IntegrationManager {
       }));
       
       return results;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error importing shipments:', error);
-      throw new Error(`Failed to import shipments: ${error.message}`);
+      throw new Error(`Failed to import shipments: ${error?.message || 'Unknown error'}`);
     }
   }
 
@@ -352,9 +352,9 @@ export class IntegrationManager {
       }));
       
       return results;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error importing vehicles:', error);
-      throw new Error(`Failed to import vehicles: ${error.message}`);
+      throw new Error(`Failed to import vehicles: ${error?.message || 'Unknown error'}`);
     }
   }
 
@@ -375,9 +375,9 @@ export class IntegrationManager {
       }));
       
       return results;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error importing routes:', error);
-      throw new Error(`Failed to import routes: ${error.message}`);
+      throw new Error(`Failed to import routes: ${error?.message || 'Unknown error'}`);
     }
   }
 }
