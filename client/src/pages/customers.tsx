@@ -53,16 +53,45 @@ interface Customer {
   shipmentCount: number;
 }
 
+// API response types
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+interface CustomerResponse {
+  data: Customer[];
+  pagination: PaginationInfo;
+}
+
 export default function CustomersPage() {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sort, setSort] = useState<string>("name");
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const limit = 20;
 
-  // Fetch customers data (replace with proper API endpoint when available)
-  const { data: customers = [], isLoading } = useQuery<Customer[]>({
-    queryKey: ["/api/customers"],
-    retry: false,
-    initialData: []
+  // Fetch customers data with filtering
+  const {
+    data: customersResponse,
+    isLoading,
+    isError
+  } = useQuery<CustomerResponse>({
+    queryKey: [
+      "/api/customers",
+      { search: searchQuery, status: statusFilter, sort, order, page, limit }
+    ],
+    retry: 1,
+    refetchOnWindowFocus: false
   });
+  
+  // Extract data and pagination info from the response
+  const customers = customersResponse?.data || [];
+  const pagination = customersResponse?.pagination;
 
   return (
     <div className="container mx-auto p-4 sm:p-6">
@@ -80,7 +109,18 @@ export default function CustomersPage() {
               placeholder={t('common.search_customers')}
               className="w-full pl-9 bg-background border-border"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                // Only reset page if we're clearing the search
+                if (!e.target.value) {
+                  setPage(1);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setPage(1); // Reset to first page on new search
+                }
+              }}
             />
           </div>
           <Button variant="outline" size="icon" className="shrink-0">
@@ -93,11 +133,17 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="all" className="mt-6">
+      <Tabs 
+        defaultValue="all" 
+        className="mt-6"
+        onValueChange={(value) => {
+          setStatusFilter(value);
+          setPage(1); // Reset to first page when filter changes
+        }}
+      >
         <TabsList>
           <TabsTrigger value="all">{t('common.all_customers')}</TabsTrigger>
           <TabsTrigger value="active">{t('common.active')}</TabsTrigger>
-          <TabsTrigger value="new">{t('common.new')}</TabsTrigger>
           <TabsTrigger value="inactive">{t('common.inactive')}</TabsTrigger>
         </TabsList>
 
@@ -196,6 +242,35 @@ export default function CustomersPage() {
                   </TableBody>
                 </Table>
               </ScrollArea>
+              
+              {/* Pagination controls */}
+              {pagination && pagination.total > 0 && (
+                <div className="flex items-center justify-between p-4 border-t">
+                  <div className="text-sm text-muted-foreground">
+                    {t('common.showing')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {t('common.of')} {pagination.total} {t('common.customers')}
+                  </div>
+                  
+                  <div className="flex items-center gap-1">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setPage(Math.max(1, page - 1))}
+                      disabled={page <= 1}
+                    >
+                      {t('common.previous')}
+                    </Button>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(Math.min(pagination.pages, page + 1))}
+                      disabled={page >= pagination.pages}
+                    >
+                      {t('common.next')}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
