@@ -486,15 +486,169 @@ export class IntegrationManager {
 
   /**
    * Import route data from external sources
-   * Note: This is a stub for now, will be implemented in a future update
    */
   async importRoutes(items: any[]): Promise<any[]> {
-    console.log(`Importing routes is not yet implemented. Received ${items.length} items.`);
-    return items.map(item => ({
-      success: false,
-      action: 'skipped',
-      externalId: item.id || item.externalId,
-      message: 'Route import not yet implemented'
-    }));
+    console.log(`Importing ${items.length} routes`);
+    
+    try {
+      // Array to store the results
+      const results = [];
+      
+      // For each route item, create shipment and origin/destination locations
+      for (const item of items) {
+        // First, ensure we have origin and destination information
+        if (!item.origin || !item.destination) {
+          results.push({
+            success: false,
+            action: 'skipped',
+            externalId: item.id || item.externalId,
+            message: 'Origin and destination are required'
+          });
+          continue;
+        }
+        
+        // Create or get origin location
+        let originLocationId: number | null = null;
+        try {
+          // Prepare origin location data
+          const originLocationData = {
+            name: typeof item.origin === 'string' ? item.origin : item.origin.name || 'Origin Location',
+            street: typeof item.origin === 'string' ? item.origin : item.origin.street || '',
+            city: typeof item.origin === 'object' ? item.origin.city || '' : '',
+            state: typeof item.origin === 'object' ? item.origin.state || '' : '',
+            country: typeof item.origin === 'object' ? item.origin.country || '' : '',
+            postalCode: typeof item.origin === 'object' ? item.origin.postalCode || '' : '',
+            latitude: typeof item.origin === 'object' && item.origin.coordinates ? 
+              item.origin.coordinates.lat || null : null,
+            longitude: typeof item.origin === 'object' && item.origin.coordinates ? 
+              item.origin.coordinates.lng || null : null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+          
+          // Insert origin location
+          const originLocation = await integrationService.createLocation(originLocationData);
+          originLocationId = originLocation.id;
+        } catch (error) {
+          console.error('Error creating origin location:', error);
+          results.push({
+            success: false,
+            action: 'failed',
+            externalId: item.id || item.externalId,
+            message: 'Failed to create origin location'
+          });
+          continue;
+        }
+        
+        // Create or get destination location
+        let destinationLocationId: number | null = null;
+        try {
+          // Prepare destination location data
+          const destinationLocationData = {
+            name: typeof item.destination === 'string' ? item.destination : item.destination.name || 'Destination Location',
+            street: typeof item.destination === 'string' ? item.destination : item.destination.street || '',
+            city: typeof item.destination === 'object' ? item.destination.city || '' : '',
+            state: typeof item.destination === 'object' ? item.destination.state || '' : '',
+            country: typeof item.destination === 'object' ? item.destination.country || '' : '',
+            postalCode: typeof item.destination === 'object' ? item.destination.postalCode || '' : '',
+            latitude: typeof item.destination === 'object' && item.destination.coordinates ? 
+              item.destination.coordinates.lat || null : null,
+            longitude: typeof item.destination === 'object' && item.destination.coordinates ? 
+              item.destination.coordinates.lng || null : null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+          
+          // Insert destination location
+          const destinationLocation = await integrationService.createLocation(destinationLocationData);
+          destinationLocationId = destinationLocation.id;
+        } catch (error) {
+          console.error('Error creating destination location:', error);
+          results.push({
+            success: false,
+            action: 'failed',
+            externalId: item.id || item.externalId,
+            message: 'Failed to create destination location'
+          });
+          continue;
+        }
+        
+        // Now create the shipment/route
+        try {
+          // Transform route data to shipment format
+          const shipmentData = {
+            userId: this.userId,
+            trackingNumber: item.trackingNumber || item.routeId || `RT-${Math.floor(Math.random() * 10000)}`,
+            status: item.status || 'planned',
+            scheduledDate: item.scheduledDate ? new Date(item.scheduledDate) : new Date(),
+            description: `Route: ${item.name || ''} - Distance: ${item.distanceKm || 0}km`,
+            originLocationId,
+            destinationLocationId,
+            vehicleType: item.vehicleType || 'Truck',
+            vehicleId: item.vehicleId || null,
+            driverName: item.driverName || null,
+            deliveryInstructions: item.instructions || '',
+            estimatedValue: item.estimatedValue || 0,
+            weight: item.weight || 0,
+            dimensions: item.dimensions || null,
+            externalId: item.id || item.externalId || null,
+            externalData: item,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+          
+          // Check if this route/shipment already exists by external ID
+          let existingShipment = null;
+          if (item.id || item.externalId) {
+            existingShipment = await integrationService.findShipmentByExternalId(
+              item.id || item.externalId
+            );
+          }
+          
+          let shipmentId;
+          if (existingShipment) {
+            // Update existing shipment
+            const updatedShipment = await integrationService.updateShipment(
+              existingShipment.id,
+              shipmentData
+            );
+            shipmentId = updatedShipment.id;
+            
+            results.push({
+              success: true,
+              action: 'updated',
+              externalId: item.id || item.externalId,
+              localId: shipmentId,
+              message: 'Successfully updated existing route/shipment'
+            });
+          } else {
+            // Create new shipment
+            const newShipment = await integrationService.createShipment(shipmentData);
+            shipmentId = newShipment.id;
+            
+            results.push({
+              success: true,
+              action: 'created',
+              externalId: item.id || item.externalId,
+              localId: shipmentId,
+              message: 'Successfully created new route/shipment'
+            });
+          }
+        } catch (error) {
+          console.error('Error creating/updating shipment for route:', error);
+          results.push({
+            success: false,
+            action: 'failed',
+            externalId: item.id || item.externalId,
+            message: 'Failed to create/update shipment for route'
+          });
+        }
+      }
+      
+      return results;
+    } catch (error: any) {
+      console.error('Error importing routes:', error);
+      throw new Error(`Failed to import routes: ${error?.message || 'Unknown error'}`);
+    }
   }
 }
