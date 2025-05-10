@@ -299,38 +299,112 @@ export async function findCustomerByEmailOrExternalId(email: string, externalId:
   }
 }
 
+/**
+ * Get a customer by external ID with combined data
+ */
+export async function getCustomerByExternalId(externalId: string) {
+  try {
+    // Find the external customer record
+    const externalCustomer = await db.query.externalCustomers.findFirst({
+      where: eq(externalCustomers.externalId, externalId)
+    });
+    
+    if (!externalCustomer || !externalCustomer.userId) {
+      return null;
+    }
+    
+    // Get the user record
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, externalCustomer.userId)
+    });
+    
+    if (!user) {
+      return null;
+    }
+    
+    // Extract contact info from external data
+    const externalData = externalCustomer.data as any;
+    
+    // Combine the data
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      // Use data from external system if available, or default values
+      phone: externalData?.phone || null,
+      city: externalData?.city || null,
+      country: externalData?.country || null,
+      company: externalData?.company || null,
+      address: externalData?.address || null,
+      isDeleted: user.isDeleted,
+      externalId: externalCustomer.externalId,
+      systemId: externalCustomer.systemId,
+      externalData: externalCustomer.data,
+      lastSynced: externalCustomer.lastSyncedAt,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    };
+  } catch (error) {
+    console.error("Error getting customer by external ID:", error);
+    throw new Error("Failed to get customer by external ID");
+  }
+}
+
 // Create a new user/customer
 export async function createCustomer(data: any) {
   try {
+    console.log("Creating customer with data:", {
+      username: data.username,
+      email: data.email,
+      externalId: data.externalId,
+      systemId: data.systemId
+    });
+    
     // Convert external customer data to user format
     const userData = {
-      username: data.email || `user_${Date.now()}`,
+      username: data.username || data.email?.split('@')[0] || `user_${Date.now()}`,
       password: data.password || `password_${Math.floor(Math.random() * 10000)}`, // Generate random password
       email: data.email,
-      fullName: data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
-      role: "user", // Default role
+      fullName: data.fullName || data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim(),
+      role: data.role || "user", // Use provided role or default to user
+      isDeleted: data.isDeleted || false,
       createdAt: new Date(),
       updatedAt: new Date()
     };
     
+    console.log("Creating user with data:", userData);
+    
     // Create the user first
     const [user] = await db.insert(users).values(userData).returning();
+    console.log("User created with ID:", user.id);
     
     // If we have an externalId, store it in the externalCustomers table
     if (data.externalId && data.systemId) {
       try {
+        // Extract just the external data or use the entire data object
+        const externalData = data.externalData || {
+          company: data.company,
+          phone: data.phone,
+          address: data.address,
+          city: data.city,
+          country: data.country
+        };
+        
         // Store the mapping between the external customer and the user
-        await db.insert(externalCustomers).values({
+        const [externalCustomer] = await db.insert(externalCustomers).values({
           externalId: data.externalId,
-          systemId: data.systemId || 1, // Default to system ID 1 if not provided
+          systemId: data.systemId,
           userId: user.id,
-          data: data, // Store all the original data
+          data: externalData,
           synced: true,
           lastSyncedAt: new Date(),
           createdAt: new Date(),
           updatedAt: new Date()
-        });
-        console.log(`Successfully linked user ${user.id} to external customer ${data.externalId}`);
+        }).returning();
+        
+        console.log(`Successfully linked user ${user.id} to external customer ${data.externalId}, created record ${externalCustomer.id}`);
       } catch (err) {
         console.error(`Warning: Failed to create external customer mapping for ${data.externalId}:`, err);
         // Continue even if the external mapping fails, we still have the user
