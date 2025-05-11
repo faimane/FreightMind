@@ -1,7 +1,8 @@
-import mailgun from 'mailgun.js';
+import Mailgun from 'mailgun.js';
 import FormData from 'form-data';
 import { logger } from '../middleware/logger';
 
+const mailgun = new Mailgun(FormData);
 const mg = mailgun.client({
   username: 'api',
   key: process.env.MAILGUN_API_KEY || '',

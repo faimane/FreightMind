@@ -5,6 +5,7 @@ import { eq, and, not, desc, asc, like, count, sql } from "drizzle-orm";
 import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
 import logger from "../services/logger";
+import { sendWelcomeEmail } from "../services/email-service";
 
 // Define validation schemas
 const customerQuerySchema = z.object({
@@ -388,6 +389,15 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Map user to customer format for response
       const customer = mapUserToCustomer(newUser);
+      
+      // Send welcome email to the new customer
+      try {
+        await sendWelcomeEmail(customerData.email, customerData.name);
+        logger.info(`Welcome email sent to new customer: ${customerData.email}`);
+      } catch (emailError) {
+        // Log the error but don't fail the request if email sending fails
+        logger.error('Failed to send welcome email', { error: emailError, email: customerData.email });
+      }
       
       // Return the newly created customer 
       return res.status(201).json(customer);
