@@ -217,9 +217,7 @@ const translations: Translations = {
       to: 'à',
       updating: 'Mise à jour...',
       please_try_again: 'Veuillez réessayer',
-      warning: 'Avertissement',
-      deleting: 'Suppression en cours...',
-      delete_warning: 'Cette action ne peut pas être annulée et toutes les données client seront perdues.'
+      deleting: 'Suppression en cours...'
     },
     customers: {
       title: 'Gestion des clients',
@@ -902,9 +900,7 @@ const translations: Translations = {
       to: 'to',
       updating: 'Updating...',
       please_try_again: 'Please try again',
-      warning: 'Warning',
-      deleting: 'Deleting...',
-      delete_warning: 'This action cannot be undone and all customer data will be lost.'
+      deleting: 'Deleting...'
     },
     dashboard: {
       performance_metrics: 'Performance Metrics',
