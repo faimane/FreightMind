@@ -256,20 +256,7 @@ export default function Sidebar() {
             </p>
             
             <div className="space-y-1 sm:space-y-1.5">
-              <Link href="/qr-barcode-scanner"
-                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
-                  isActive("/qr-barcode-scanner") || isActive("/document-scanner")
-                    ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
-                    : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
-                }`}>
-                  <div className={`p-1 rounded-lg ${isActive("/qr-barcode-scanner") || isActive("/document-scanner") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                    <CameraIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
-                  </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.qr_barcode_scanner')}</span>
-                  {(isActive("/qr-barcode-scanner") || isActive("/document-scanner")) && (
-                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
-                  )}
-              </Link>
+
               
               <Link href="/shipping-recommendations"
                 className={`group flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
