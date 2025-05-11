@@ -2764,6 +2764,7 @@ const translations: Translations = {
       delivered_template: 'Goed nieuws! Mijn zending #{{trackingNumber}} is afgeleverd in {{destination}}.',
       delayed_template: 'Let op: Mijn zending #{{trackingNumber}} naar {{destination}} ondervindt vertraging.'
     },
+    common_additional: {
       success: 'Succes',
       cancel: 'Annuleren',
       save: 'Opslaan',
