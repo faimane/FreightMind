@@ -180,6 +180,27 @@ export default function DeviceManager() {
           </div>
         ) : (
           <>
+            {/* Link New Device Button (Always shown at the top) */}
+            <div className="mb-6">
+              <Button
+                className="w-full flex items-center justify-center gap-2 py-6 text-base"
+                onClick={handleRequestVerification}
+                disabled={verificationMutation.isPending}
+              >
+                {verificationMutation.isPending ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Laptop className="h-5 w-5" />
+                )}
+                <span>Link New Device</span>
+              </Button>
+              <p className="text-sm text-muted-foreground mt-2">
+                Link a new device to your account by requesting a verification email. Follow the link in the email to verify the device.
+              </p>
+            </div>
+            
+            <Separator className="my-6" />
+            
             {/* Current Device Section */}
             <div className="mb-6">
               <h3 className="text-lg font-medium mb-2">Current Device</h3>
