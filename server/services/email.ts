@@ -43,15 +43,7 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
   console.log(`[DEBUG] Subject: ${subject}`);
   console.log(`[DEBUG] Using domain: ${MAILGUN_DOMAIN}`);
   
-  // TEST MODE: Always log email content to console and return success
-  // This allows testing without valid Mailgun credentials
-  console.log("\n========== TEST MODE: EMAIL CONTENT ==========");
-  console.log(`To: ${to}`);
-  console.log(`Subject: ${subject}`);
-  console.log(`Text content: ${text.slice(0, 200)}...`);
-  console.log("==============================================\n");
-  
-  // Extract any verification links from the text
+  // Always extract and log verification links for debugging purposes
   const linkMatch = text.match(/(https?:\/\/[^\s]+)/g);
   if (linkMatch) {
     console.log("\n========== VERIFICATION LINKS ==========");
@@ -59,12 +51,15 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
     console.log("=======================================\n");
   }
   
-  // Return true in test mode so the application works without email sending
-  return true;
-  
-  /* The following code is temporarily disabled for testing
+  // Check if Mailgun is properly configured
   if (!MAILGUN_API_KEY || !mg) {
-    console.error("Cannot send email: MAILGUN_API_KEY is not set");
+    console.error("Cannot send email: MAILGUN_API_KEY is not set or invalid");
+    console.log("\n========== TEST MODE: EMAIL CONTENT ==========");
+    console.log(`To: ${to}`);
+    console.log(`Subject: ${subject}`);
+    console.log(`Text content: ${text.slice(0, 200)}...`);
+    console.log("==============================================\n");
+    
     return false;
   }
 
@@ -97,7 +92,6 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
     }
     return false;
   }
-  */
 }
 
 /**
