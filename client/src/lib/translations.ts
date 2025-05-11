@@ -638,6 +638,8 @@ const translations: Translations = {
       email_placeholder: 'customer@example.com',
       phone_placeholder: 'Phone number',
       status_placeholder: 'Select a status',
+      city_placeholder: 'Enter city',
+      country_placeholder: 'Enter country',
       external_id: 'External ID',
       metadata: 'Metadata',
       integrations: 'Integrations',
