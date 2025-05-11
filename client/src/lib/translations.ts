@@ -2771,8 +2771,8 @@ const translations: Translations = {
       welcome_back: 'Welkom terug',
       all_rights_reserved: 'Alle rechten voorbehouden',
       maps_error: {
-        title: 'Google Maps API-fout',
-        description: 'Er is een probleem opgetreden bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
+        title: 'Google Maps API Fout',
+        description: 'Er is een probleem bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
       },
       footer: {
         copyright: 'FreightMind. Alle rechten voorbehouden.',
