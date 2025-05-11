@@ -213,7 +213,10 @@ const translations: Translations = {
       invalid_date: 'Date invalide',
       to: 'à',
       updating: 'Mise à jour...',
-      please_try_again: 'Veuillez réessayer'
+      please_try_again: 'Veuillez réessayer',
+      warning: 'Avertissement',
+      deleting: 'Suppression en cours...',
+      delete_warning: 'Cette action ne peut pas être annulée et toutes les données client seront perdues.'
     },
     customers: {
       title: 'Gestion des clients',
@@ -877,7 +880,10 @@ const translations: Translations = {
       invalid_date: 'Invalid date',
       to: 'to',
       updating: 'Updating...',
-      please_try_again: 'Please try again'
+      please_try_again: 'Please try again',
+      warning: 'Warning',
+      deleting: 'Deleting...',
+      delete_warning: 'This action cannot be undone and all customer data will be lost.'
     },
     dashboard: {
       performance_metrics: 'Performance Metrics',
