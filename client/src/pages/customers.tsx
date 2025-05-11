@@ -277,9 +277,9 @@ export default function CustomersPage() {
       <Dialog open={showViewCustomerDialog} onOpenChange={setShowViewCustomerDialog}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle className="text-xl">Customer Details</DialogTitle>
+            <DialogTitle className="text-xl">{t('customers.customer_details')}</DialogTitle>
             <DialogDescription>
-              View detailed information about this customer.
+              {t('customers.customer_info')}
             </DialogDescription>
           </DialogHeader>
           
@@ -294,7 +294,10 @@ export default function CustomersPage() {
                 <div>
                   <h3 className="text-xl font-semibold">{selectedCustomer.name}</h3>
                   <p className="text-muted-foreground">
-                    Customer ID: {selectedCustomer.customerId}
+                    {t('customers.customer_id')}: {selectedCustomer.customerId}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {new Date(selectedCustomer.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </div>
@@ -303,82 +306,106 @@ export default function CustomersPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Contact Information</h4>
+                  <div className="bg-muted/30 p-3 rounded-lg">
+                    <h4 className="text-sm font-medium mb-2">{t('customers.contact_info')}</h4>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground" />
-                        <span>{selectedCustomer.email}</span>
+                        <div className="bg-primary/10 p-1.5 rounded-md">
+                          <Mail className="h-4 w-4 text-primary" />
+                        </div>
+                        <span className="text-sm">{selectedCustomer.email}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{selectedCustomer.phone || "No phone provided"}</span>
+                        <div className="bg-primary/10 p-1.5 rounded-md">
+                          <Phone className="h-4 w-4 text-primary" />
+                        </div>
+                        <span className="text-sm">{selectedCustomer.phone || t('customers.no_phone')}</span>
                       </div>
                     </div>
                   </div>
                   
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Location</h4>
+                  <div className="bg-muted/30 p-3 rounded-lg">
+                    <h4 className="text-sm font-medium mb-2">{t('customers.location_info')}</h4>
                     <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>
+                      <div className="bg-primary/10 p-1.5 rounded-md">
+                        <MapPin className="h-4 w-4 text-primary" />
+                      </div>
+                      <span className="text-sm">
                         {selectedCustomer.city && selectedCustomer.country
                           ? `${selectedCustomer.city}, ${selectedCustomer.country}`
-                          : selectedCustomer.city || selectedCustomer.country || "No location provided"}
+                          : selectedCustomer.city || selectedCustomer.country || t('customers.no_location')}
                       </span>
                     </div>
                   </div>
                 </div>
                 
                 <div className="space-y-4">
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Status</h4>
-                    <Badge
-                      className={
-                        selectedCustomer.status === "active"
-                          ? "bg-green-500 hover:bg-green-600"
-                          : selectedCustomer.status === "inactive"
-                          ? "bg-destructive hover:bg-destructive/90"
-                          : "bg-secondary hover:bg-secondary/80"
-                      }
-                    >
-                      {t(`common.${selectedCustomer.status}`)}
-                    </Badge>
-                  </div>
-                  
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Shipments</h4>
+                  <div className="bg-muted/30 p-3 rounded-lg">
+                    <h4 className="text-sm font-medium mb-2">{t('customers.status')}</h4>
                     <div className="flex items-center gap-2">
-                      <Package className="h-4 w-4 text-muted-foreground" />
-                      <span>{selectedCustomer.shipmentCount} shipments</span>
+                      <Badge
+                        className={
+                          selectedCustomer.status === "active"
+                            ? "bg-green-500 hover:bg-green-600"
+                            : selectedCustomer.status === "inactive"
+                            ? "bg-destructive hover:bg-destructive/90"
+                            : "bg-secondary hover:bg-secondary/80"
+                        }
+                      >
+                        {t(`common.${selectedCustomer.status}`)}
+                      </Badge>
                     </div>
                   </div>
+                  
+                  <div className="bg-muted/30 p-3 rounded-lg">
+                    <h4 className="text-sm font-medium mb-2">{t('customers.shipping_info')}</h4>
+                    <div className="flex items-center gap-2">
+                      <div className="bg-primary/10 p-1.5 rounded-md">
+                        <Package className="h-4 w-4 text-primary" />
+                      </div>
+                      <span className="text-sm">{selectedCustomer.shipmentCount} {t('navigation.shipments').toLowerCase()}</span>
+                    </div>
+                  </div>
+
+                  {selectedCustomer.externalId && (
+                    <div className="bg-muted/30 p-3 rounded-lg">
+                      <h4 className="text-sm font-medium mb-2">{t('customers.integrations')}</h4>
+                      <div className="flex items-center gap-2">
+                        <div className="bg-primary/10 p-1.5 rounded-md">
+                          <Link className="h-4 w-4 text-primary" />
+                        </div>
+                        <span className="text-sm">
+                          {t('customers.external_id')}: {selectedCustomer.externalId}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
               
               <Separator />
               
               <div className="pt-2 space-y-2">
-                <h4 className="text-sm font-medium text-muted-foreground">Actions</h4>
+                <h4 className="text-sm font-medium mb-2">{t('common.actions')}</h4>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 bg-primary/5 hover:bg-primary/10"
                     onClick={() => {
                       // Add logic to navigate to shipments
                     }}
                   >
                     <Package className="h-4 w-4" />
-                    <span>View Shipments</span>
+                    <span>{t('customers.view_shipments')}</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 bg-primary/5 hover:bg-primary/10"
                   >
                     <Edit className="h-4 w-4" />
-                    <span>Edit Customer</span>
+                    <span>{t('customers.edit_customer')}</span>
                   </Button>
                   <Button
                     variant="destructive"
@@ -390,7 +417,7 @@ export default function CustomersPage() {
                     }}
                   >
                     <Trash2 className="h-4 w-4" />
-                    <span>Delete Customer</span>
+                    <span>{t('customers.delete_customer')}</span>
                   </Button>
                 </div>
               </div>
@@ -400,8 +427,10 @@ export default function CustomersPage() {
           <DialogFooter className="mt-6">
             <Button 
               onClick={() => setShowViewCustomerDialog(false)}
+              className="bg-primary/10 hover:bg-primary/20 text-primary hover:text-primary"
+              variant="outline"
             >
-              Close
+              {t('customers.close')}
             </Button>
           </DialogFooter>
         </DialogContent>
