@@ -563,9 +563,8 @@ export default function CustomersPage() {
                                 {t('actions.view')}
                               </Button>
                               <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive px-2 py-1 h-8"
+                                variant="destructive" 
+                                size="sm"
                                 onClick={() => handleDeleteClick(customer)}
                               >
                                 <Trash2 className="mr-2 h-4 w-4" />
