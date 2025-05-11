@@ -158,17 +158,20 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       if (userIds.length > 0) {
         try {
-          const externalData = await db.select()
-            .from(externalCustomers)
-            .where(sql`${externalCustomers.userId} IN (${sql.join(userIds)})`)
-            .execute();
+          const placeholders = userIds.map((_, i) => `$${i + 1}`).join(', ');
+          const query = `
+            SELECT * FROM external_customers 
+            WHERE user_id IN (${placeholders})
+          `;
+          const externalData = await db.execute(query, userIds);
             
           // Create a map for quick lookup
-          externalData.forEach(ext => {
-            externalCustomerMap.set(ext.userId, ext);
+          const rows = externalData.rows || [];
+          rows.forEach(ext => {
+            externalCustomerMap.set(ext.user_id, ext);
           });
           
-          console.log(`Found ${externalData.length} external customer records`);
+          console.log(`Found ${rows.length} external customer records`);
         } catch (extError) {
           console.error('Error fetching external customer data:', extError);
         }
@@ -178,20 +181,21 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       const shipmentCountMap = new Map();
       if (userIds.length > 0) {
         try {
-          const shipmentCounts = await db.select({
-            userId: shipments.userId,
-            count: count()
-          })
-          .from(shipments)
-          .where(sql`${shipments.userId} IN (${sql.join(userIds)})`)
-          .groupBy(shipments.userId)
-          .execute();
+          const placeholders = userIds.map((_, i) => `$${i + 1}`).join(', ');
+          const query = `
+            SELECT user_id as "userId", COUNT(*) as count
+            FROM shipments 
+            WHERE user_id IN (${placeholders})
+            GROUP BY user_id
+          `;
+          const shipmentCounts = await db.execute(query, userIds);
           
-          shipmentCounts.forEach(item => {
+          const rows = shipmentCounts.rows || [];
+          rows.forEach(item => {
             shipmentCountMap.set(item.userId, Number(item.count || 0));
           });
           
-          console.log(`Found shipment counts for ${shipmentCounts.length} customers`);
+          console.log(`Found shipment counts for ${rows.length} customers`);
         } catch (countError) {
           console.error('Error fetching shipment counts:', countError);
         }
