@@ -5,7 +5,7 @@ const mailgun = new Mailgun(formData);
 
 // Initialize Mailgun with API key and domain
 const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY;
-const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN || 'sandbox.mailgun.org';
+const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN || 'freightmind.co';
 
 // Add debugging logs for Mailgun configuration
 console.log(`[DEBUG] Mailgun Domain: ${MAILGUN_DOMAIN}`);
@@ -23,7 +23,7 @@ if (MAILGUN_API_KEY) {
   console.warn("MAILGUN_API_KEY is not set. Email functionality will not work.");
 }
 
-const FROM_EMAIL = process.env.EMAIL_FROM || `noreply@${MAILGUN_DOMAIN}`;
+const FROM_EMAIL = process.env.EMAIL_FROM || `verification@${MAILGUN_DOMAIN}`;
 const APP_NAME = 'FreightMind';
 
 interface EmailOptions {
@@ -227,7 +227,9 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
  * Send a device linking email
  */
 export async function sendDeviceLinkingEmail(email: string, token: string, deviceInfo: string): Promise<boolean> {
-  const linkUrl = `${process.env.APP_URL || 'http://localhost:5000'}/api/devices/link?token=${token}`;
+  // Get the base URL from environment or build it from Replit domain
+  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_SLUG || 'freightmind'}.${process.env.REPLIT_DOMAIN || 'replit.dev'}`;
+  const linkUrl = `${baseUrl}/api/devices/link?token=${token}`;
   
   const subject = `Link a new device to your ${APP_NAME} account`;
   const text = `A new device is trying to access your ${APP_NAME} account.\n\nDevice info: ${deviceInfo}\n\nClick the link below to approve this device:\n\n${linkUrl}\n\nThis link will expire in 1 hour.\n\nIf you did not attempt to log in on a new device, please ignore this email and consider changing your password.`;
