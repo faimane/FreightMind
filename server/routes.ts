@@ -2923,6 +2923,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Ensure deviceId is a valid number before parsing
+      if (!deviceId || isNaN(Number(deviceId))) {
+        return res.status(400).json({ 
+          message: "Invalid device ID format" 
+        });
+      }
+      
       const result = await removeDevice(userId, parseInt(deviceId));
       
       if (result) {
