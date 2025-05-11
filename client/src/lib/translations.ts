@@ -158,6 +158,7 @@ const translations: Translations = {
       edit: 'Modifier',
       delete: 'Supprimer',
       search: 'Recherche',
+      search_customers: 'Rechercher des clients...',
       filter: 'Filtrer',
       sort: 'Trier',
       createNew: 'Créer nouveau',
