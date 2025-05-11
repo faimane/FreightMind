@@ -1578,7 +1578,7 @@ const translations: Translations = {
 
       vehicle_management: '车辆管理',
       document_scanner: '文档扫描器',
-      qr_barcode_scanner: '二维码和条形码扫描器',
+      // qr_barcode_scanner removed as requested
       shipping_recommendations: '运输建议',
       ai_recommendations: 'AI建议',
       user_management: '用户管理',
@@ -1615,7 +1615,7 @@ const translations: Translations = {
       routes: 'المسارات',
       analytics: 'التحليلات',
       smart_tools: 'الأدوات الذكية',
-      qr_barcode_scanner: 'ماسح رمز الاستجابة السريعة والباركود',
+      // qr_barcode_scanner removed as requested
       ai_recommendations: 'توصيات الذكاء الاصطناعي',
       enhanced_features: 'ميزات متقدمة',
       user_management: 'إدارة المستخدمين',
@@ -2132,7 +2132,7 @@ const translations: Translations = {
 
       vehicle_management: 'Gestión de Vehículos',
       document_scanner: 'Escáner de Documentos',
-      qr_barcode_scanner: 'Escáner de QR y Códigos de Barras',
+      // qr_barcode_scanner removed as requested
       shipping_recommendations: 'Recomendaciones de Envío',
       ai_recommendations: 'Recomendaciones de IA',
       user_management: 'Gestión de Usuarios',
