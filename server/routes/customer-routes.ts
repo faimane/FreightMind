@@ -158,12 +158,12 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       if (userIds.length > 0) {
         try {
-          const placeholders = userIds.map((_, i) => `$${i + 1}`).join(', ');
+          // Using a safer query approach
           const query = `
             SELECT * FROM external_customers 
-            WHERE user_id IN (${placeholders})
+            WHERE user_id = ANY($1)
           `;
-          const externalData = await db.execute(query, userIds);
+          const externalData = await db.execute(query, [userIds]);
             
           // Create a map for quick lookup
           const rows = externalData.rows || [];
@@ -181,14 +181,13 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       const shipmentCountMap = new Map();
       if (userIds.length > 0) {
         try {
-          const placeholders = userIds.map((_, i) => `$${i + 1}`).join(', ');
           const query = `
             SELECT user_id as "userId", COUNT(*) as count
             FROM shipments 
-            WHERE user_id IN (${placeholders})
+            WHERE user_id = ANY($1)
             GROUP BY user_id
           `;
-          const shipmentCounts = await db.execute(query, userIds);
+          const shipmentCounts = await db.execute(query, [userIds]);
           
           const rows = shipmentCounts.rows || [];
           rows.forEach(item => {
