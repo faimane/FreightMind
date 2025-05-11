@@ -332,7 +332,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
   
   /**
    * @route DELETE /api/customers/:id
-   * @desc Soft delete a customer by ID (marks as deleted)
+   * @desc Hard delete a customer by ID (removes from database)
    * @access Admin only
    */
   app.delete("/api/customers/:id", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
@@ -355,20 +355,19 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
         return res.status(403).json({ message: 'Cannot delete admin users' });
       }
       
-      // Perform soft delete - update isDeleted flag
-      await db.update(users)
-        .set({ 
-          isDeleted: true,
-          deletedAt: new Date(),
-          updatedAt: new Date()
-        })
+      // First delete any external customer associations
+      await db.delete(externalCustomers)
+        .where(eq(externalCustomers.userId, id));
+        
+      // Delete the customer from the users table
+      await db.delete(users)
         .where(eq(users.id, id));
       
-      logger.info('Customer soft deleted:', { userId: id });
+      logger.info('Customer permanently deleted:', { userId: id });
       
       // Return success response
       return res.status(200).json({ 
-        message: 'Customer deleted successfully',
+        message: 'Customer permanently deleted from database',
         id: id
       });
     } catch (error) {
