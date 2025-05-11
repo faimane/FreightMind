@@ -519,9 +519,9 @@ export default function CustomersPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>{t('customers.email')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="customer@example.com" {...field} />
+                          <Input placeholder={t('customers.email_placeholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -534,9 +534,9 @@ export default function CustomersPage() {
                       name="phone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Phone</FormLabel>
+                          <FormLabel>{t('customers.phone')}</FormLabel>
                           <FormControl>
-                            <Input placeholder="Phone number" {...field} />
+                            <Input placeholder={t('customers.phone_placeholder') || "Phone number"} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -548,20 +548,20 @@ export default function CustomersPage() {
                       name="status"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Status</FormLabel>
+                          <FormLabel>{t('customers.status')}</FormLabel>
                           <Select 
                             onValueChange={field.onChange} 
                             defaultValue={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select a status" />
+                                <SelectValue placeholder={t('customers.status_placeholder') || "Select a status"} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="active">Active</SelectItem>
-                              <SelectItem value="inactive">Inactive</SelectItem>
-                              <SelectItem value="new">New</SelectItem>
+                              <SelectItem value="active">{t('common.active')}</SelectItem>
+                              <SelectItem value="inactive">{t('common.inactive')}</SelectItem>
+                              <SelectItem value="new">{t('common.new')}</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -576,9 +576,9 @@ export default function CustomersPage() {
                       name="city"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>City</FormLabel>
+                          <FormLabel>{t('customers.city')}</FormLabel>
                           <FormControl>
-                            <Input placeholder="City" {...field} />
+                            <Input placeholder={t('customers.city')} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -590,9 +590,9 @@ export default function CustomersPage() {
                       name="country"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Country</FormLabel>
+                          <FormLabel>{t('customers.country')}</FormLabel>
                           <FormControl>
-                            <Input placeholder="Country" {...field} />
+                            <Input placeholder={t('customers.country')} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -606,7 +606,7 @@ export default function CustomersPage() {
                       variant="outline" 
                       onClick={() => setShowAddCustomerDialog(false)}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </Button>
                     <Button 
                       type="submit"
@@ -615,7 +615,7 @@ export default function CustomersPage() {
                       {createCustomerMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
-                      Create Customer
+                      {t('customers.create_customer')}
                     </Button>
                   </DialogFooter>
                 </form>
