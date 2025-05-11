@@ -1286,6 +1286,11 @@ const translations: Translations = {
         copyright: 'FreightMind. Tüm hakları saklıdır.',
         tagline: 'Dünya çapında lojistik profesyonelleri tarafından güvenilir.'
       },
+      main_content: {
+        title: 'Ana İçerik Alanı',
+        description: 'Bu bölüm uygulamanın ana içeriğini içerir',
+        accessibility: 'Tüm cihazlar ve ekran okuyucular için optimize edilmiştir'
+      },
       loading: 'Yükleniyor...',
       loading_app: 'FreightMind Yükleniyor',
       preparing_dashboard: 'Güvenli lojistik paneliniz hazırlanıyor...',
@@ -1302,6 +1307,10 @@ const translations: Translations = {
       edit: 'Düzenle',
       delete: 'Sil',
       search: 'Ara',
+      from_last_week: 'geçen haftaya göre',
+      new_carriers_added: 'yeni taşıyıcı eklendi',
+      from_last_month: 'geçen aya göre',
+      new_suggestions: 'yeni öneriler',
       filter: 'Filtrele',
       sort: 'Sırala',
       createNew: 'Yeni Oluştur',
@@ -2235,6 +2244,56 @@ const translations: Translations = {
   
   // Dutch translations
   nl: {
+    common: {
+      app_name: 'FreightMind',
+      language: 'Taal',
+      welcome: 'Welkom',
+      welcome_back: 'Welkom terug',
+      all_rights_reserved: 'Alle rechten voorbehouden',
+      maps_error: {
+        title: 'Google Maps API Fout',
+        description: 'Er is een probleem bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
+      },
+      footer: {
+        copyright: 'FreightMind. Alle rechten voorbehouden.',
+        tagline: 'Vertrouwd door logistieke professionals wereldwijd.'
+      },
+      main_content: {
+        title: 'Hoofdinhoudsgebied',
+        description: 'Dit gedeelte bevat de hoofdinhoud van de applicatie',
+        accessibility: 'Geoptimaliseerd voor alle apparaten en schermlezerss'
+      },
+      loading: 'Laden...',
+      loading_app: 'FreightMind laden',
+      preparing_dashboard: 'Uw beveiligde logistiek dashboard wordt voorbereid...',
+      initializing_security: 'Beveiligingsprotocollen initialiseren',
+      security: {
+        encryption: 'End-to-end encryptie',
+        global_infrastructure: 'Wereldwijde infrastructuur',
+        compliance: 'SOC 2-conform'
+      },
+      error: 'Fout',
+      success: 'Succes',
+      cancel: 'Annuleren',
+      save: 'Opslaan',
+      edit: 'Bewerken',
+      delete: 'Verwijderen',
+      search: 'Zoeken',
+      from_last_week: 'vergeleken met vorige week',
+      new_carriers_added: 'nieuwe vervoerders toegevoegd',
+      from_last_month: 'vergeleken met vorige maand',
+      new_suggestions: 'nieuwe suggesties',
+      search_customers: 'Klanten zoeken...',
+      filter: 'Filteren',
+      sort: 'Sorteren',
+      createNew: 'Nieuw aanmaken',
+      view: 'Bekijken',
+      actions: 'Acties',
+      status: 'Status',
+      no_data: 'Geen gegevens beschikbaar',
+      warning: 'Waarschuwing',
+      delete_warning: 'Deze actie kan niet ongedaan worden gemaakt en zal dit record permanent verwijderen.',
+    },
     scanner: {
       title: 'QR-code & Barcodescanner',
       description: 'Scan QR-codes of barcodes op verzendingsartikelen om ze snel toe te voegen aan de inventaris en pakketten te volgen',
