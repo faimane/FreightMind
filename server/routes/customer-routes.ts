@@ -45,17 +45,21 @@ interface CustomerWithExternalData {
 }
 
 // Function to map users to customer objects and handle metadata
-const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExternalData => {
-  // Create a customer object from the user record
-  // Note that we set default values for fields that don't exist in the users table
+const mapUserToCustomer = async (user: any, externalData: any = null): Promise<CustomerWithExternalData> => {
+  // Fetch customer metadata if available
+  const metadata = await db.query.customerMetadata.findFirst({
+    where: eq(customerMetadata.userId, user.id)
+  });
+
+  // Create a customer object from the user record and metadata
   const baseCustomer = {
     id: user.id,
     customerId: `CUST-${user.id.toString().padStart(4, '0')}`,
     name: user.fullName || user.username,
     email: user.email,
-    phone: "(Not provided)",  // Default value since users table doesn't have phone
-    city: "(Not set)",        // Default value since users table doesn't have city
-    country: "(Not set)",     // Default value since users table doesn't have country
+    phone: metadata?.phone || "(Not provided)",  // Use metadata if available
+    city: metadata?.city || "(Not set)",         // Use metadata if available
+    country: metadata?.country || "(Not set)",   // Use metadata if available
     status: user.isDeleted ? 'inactive' : 'active',
     shipmentCount: 0, // Will be populated with real data
     createdAt: user.createdAt,
@@ -69,8 +73,8 @@ const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExt
       externalId: externalData.externalId,
       externalSystem: externalData.externalSystem,
       lastSynced: externalData.lastSyncedAt,
-      company: externalData.data?.company || "",
-      address: externalData.data?.address || ""
+      company: externalData.data?.company || metadata?.companyName || "",
+      address: externalData.data?.address || metadata?.address || ""
     };
   }
   
@@ -452,16 +456,9 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       }
       
       // Map user to customer format for response
-      const customer = mapUserToCustomer(newUser);
+      const customer = await mapUserToCustomer(newUser);
       
-      // Send welcome email to the new customer
-      try {
-        await sendWelcomeEmail(customerData.email, customerData.name);
-        logger.info(`Welcome email sent to new customer: ${customerData.email}`);
-      } catch (emailError) {
-        // Log the error but don't fail the request if email sending fails
-        logger.error('Failed to send welcome email', { error: emailError, email: customerData.email });
-      }
+      // We no longer need to send a welcome email here as it's handled in the user creation section
       
       // Return the newly created customer 
       return res.status(201).json(customer);
