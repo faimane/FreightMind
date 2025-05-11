@@ -824,6 +824,11 @@ const translations: Translations = {
         copyright: 'FreightMind. All rights reserved.',
         tagline: 'Trusted by logistics professionals worldwide.'
       },
+      main_content: {
+        title: 'Main Content Area',
+        description: 'This section contains the primary content of the application',
+        accessibility: 'Optimized for all devices and screen readers'
+      },
       loading: 'Loading...',
       loading_app: 'Loading FreightMind',
       preparing_dashboard: 'Preparing your secure logistics dashboard...',
