@@ -456,7 +456,10 @@ export default function DeviceManager() {
               <div className="p-4 bg-red-50 border border-red-100 rounded-lg text-sm">
                 <p className="flex items-center text-red-700">
                   <AlertCircle className="h-4 w-4 mr-2" />
-                  Unable to send verification email
+                  Error processing verification request
+                </p>
+                <p className="mt-1 text-red-600 text-xs">
+                  Please try again or contact support for assistance.
                 </p>
               </div>
             )}
