@@ -44,16 +44,18 @@ interface CustomerWithExternalData {
   address?: string;
 }
 
-// Function to map users to customer objects
+// Function to map users to customer objects and handle metadata
 const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExternalData => {
+  // Create a customer object from the user record
+  // Note that we set default values for fields that don't exist in the users table
   const baseCustomer = {
     id: user.id,
     customerId: `CUST-${user.id.toString().padStart(4, '0')}`,
     name: user.fullName || user.username,
     email: user.email,
-    phone: user.phone || "(Not provided)",
-    city: user.city || "(Not set)",
-    country: user.country || "(Not set)",
+    phone: "(Not provided)",  // Default value since users table doesn't have phone
+    city: "(Not set)",        // Default value since users table doesn't have city
+    country: "(Not set)",     // Default value since users table doesn't have country
     status: user.isDeleted ? 'inactive' : 'active',
     shipmentCount: 0, // Will be populated with real data
     createdAt: user.createdAt,
@@ -76,6 +78,7 @@ const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExt
 };
 
 // Define validation schema for customer creation
+// Create a schema specific to the customer form which may have fields that don't exist in users table
 const customerCreateSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
@@ -353,39 +356,50 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
     try {
       const customerData = req.body;
       
-      // Check if email is already in use
+      // Check if email is already in use by a non-admin user
       const existingUser = await db.query.users.findFirst({
         where: eq(users.email, customerData.email)
       });
       
-      if (existingUser) {
-        return res.status(400).json({ message: 'Email address is already in use' });
+      // If the user exists but is not an admin, don't allow creating a customer with the same email
+      if (existingUser && existingUser.role !== 'admin') {
+        return res.status(400).json({ message: 'Email address is already in use by another user' });
       }
       
-      // Generate a random password for the customer
-      const randomPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).toUpperCase().slice(-4);
+      // Initialize the user variable
+      let newUser: any;
       
-      // Create a username from the email
-      const username = customerData.email.split('@')[0] + Date.now().toString().slice(-4);
-      
-      // Convert customer data to user record format
-      const userData = {
-        username,
-        password: randomPassword, // In a real app, this should be hashed
-        email: customerData.email,
-        fullName: customerData.name,
-        phone: customerData.phone || null,
-        city: customerData.city || null,
-        country: customerData.country || null,
-        role: "customer", // Set role to customer
-        isDeleted: customerData.status === 'inactive',
-        lastLogin: null,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-      
-      // Insert the new user
-      const [newUser] = await db.insert(users).values(userData).returning();
+      if (!existingUser) {
+        // Generate a random password for the customer
+        const randomPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).toUpperCase().slice(-4);
+        
+        // Create a username from the email
+        const username = customerData.email.split('@')[0] + Date.now().toString().slice(-4);
+        
+        // Convert customer data to user record format based on the schema
+        const userData = {
+          username,
+          password: randomPassword, // In a real app, this should be hashed
+          email: customerData.email,
+          fullName: customerData.name,
+          role: "customer", // Set role to customer
+          isDeleted: customerData.status === 'inactive',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        
+        // Insert the new user
+        [newUser] = await db.insert(users).values(userData).returning();
+      } else {
+        // If the user already exists (admin), update their role to include customer role
+        [newUser] = await db.update(users)
+          .set({
+            role: "admin_customer", // Create a dual role
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, existingUser.id))
+          .returning();
+      }
       
       // Map user to customer format for response
       const customer = mapUserToCustomer(newUser);
