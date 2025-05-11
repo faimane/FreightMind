@@ -373,7 +373,7 @@ const translations: Translations = {
 
       vehicle_management: 'Gestion des véhicules',
       document_scanner: 'Scanner de documents',
-      qr_barcode_scanner: 'Scanner QR & Code-barres',
+      // qr_barcode_scanner removed as requested
       shipping_recommendations: 'Recommandations d\'expédition',
       ai_recommendations: 'Recommandations IA',
       user_management: 'Gestion des utilisateurs',
@@ -987,7 +987,7 @@ const translations: Translations = {
 
       vehicle_management: 'Vehicle Management',
       document_scanner: 'Document Scanner',
-      qr_barcode_scanner: 'QR & Barcode Scanner',
+      // qr_barcode_scanner removed as requested
       shipping_recommendations: 'Shipping Recommendations',
       ai_recommendations: 'AI Recommendations',
       user_management: 'User Management',
@@ -1379,7 +1379,7 @@ const translations: Translations = {
 
       vehicle_management: 'Araç Yönetimi',
       document_scanner: 'Belge Tarayıcı',
-      qr_barcode_scanner: 'QR & Barkod Tarayıcı',
+      // qr_barcode_scanner removed as requested
       shipping_recommendations: 'Gönderim Önerileri',
       ai_recommendations: 'Yapay Zeka Önerileri',
       user_management: 'Kullanıcı Yönetimi',
