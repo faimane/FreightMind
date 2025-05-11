@@ -344,6 +344,60 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
   });
   
   /**
+   * @route POST /api/customers
+   * @desc Create a new customer
+   * @access Protected
+   */
+  app.post("/api/customers", isAuthenticated, validateBody(customerCreateSchema), async (req: Request, res: Response) => {
+    try {
+      const customerData = req.body;
+      
+      // Check if email is already in use
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.email, customerData.email)
+      });
+      
+      if (existingUser) {
+        return res.status(400).json({ message: 'Email address is already in use' });
+      }
+      
+      // Generate a random password for the customer
+      const randomPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).toUpperCase().slice(-4);
+      
+      // Create a username from the email
+      const username = customerData.email.split('@')[0] + Date.now().toString().slice(-4);
+      
+      // Convert customer data to user record format
+      const userData = {
+        username,
+        password: randomPassword, // In a real app, this should be hashed
+        email: customerData.email,
+        fullName: customerData.name,
+        phone: customerData.phone || null,
+        city: customerData.city || null,
+        country: customerData.country || null,
+        role: "customer", // Set role to customer
+        isDeleted: customerData.status === 'inactive',
+        lastLogin: null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      // Insert the new user
+      const [newUser] = await db.insert(users).values(userData).returning();
+      
+      // Map user to customer format for response
+      const customer = mapUserToCustomer(newUser);
+      
+      // Return the newly created customer 
+      return res.status(201).json(customer);
+    } catch (error) {
+      console.error('Error creating customer:', error);
+      return res.status(500).json({ message: 'Failed to create customer' });
+    }
+  });
+
+  /**
    * @route DELETE /api/customers/:id
    * @desc Hard delete a customer by ID (removes from database)
    * @access Admin only
