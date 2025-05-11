@@ -2882,9 +2882,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register vehicle management routes
   registerVehicleRoutes(app);
   
-  // Register shipment item routes for QR/barcode scanning
+  // Register shipment item routes (QR/barcode scanning has been removed)
   setupShipmentItemRoutes(app);
-  console.log("[scanner] Shipment item routes registered for QR/barcode scanning");
+  console.log("Shipment item routes registered");
   
   // Register AI recommendation routes
   // Setup Firebase Google Authentication routes

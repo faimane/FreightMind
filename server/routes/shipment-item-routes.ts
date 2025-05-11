@@ -43,7 +43,9 @@ export function setupShipmentItemRoutes(app: Express) {
     }
   });
 
-  // Add a shipment item by QR code or barcode
+  // QR code and barcode scanner functionality removed as requested
+  // This endpoint is preserved in comments for reference in AI recommendations
+  /*
   app.post("/api/shipment-items/scan", async (req: Request, res: Response) => {
     try {
       // Validate request data
@@ -238,6 +240,7 @@ export function setupShipmentItemRoutes(app: Express) {
       res.status(500).json({ error: "Failed to process scan" });
     }
   });
+  */
 
   // Delete a shipment item
   app.delete("/api/shipment-items/:itemId", async (req: Request, res: Response) => {

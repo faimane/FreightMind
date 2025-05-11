@@ -309,7 +309,7 @@ export async function sendItemScannedEmail(
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <h2 style="color: #3b82f6;">Item Added to Shipment</h2>
       <p>Hello ${recipientName},</p>
-      <p>A new item has been added to your shipment <strong>${trackingNumber}</strong> using our QR/barcode scanning system.</p>
+      <p>A new item has been added to your shipment <strong>${trackingNumber}</strong>.</p>
       
       <div style="background-color: #f3f4f6; padding: 15px; border-radius: 4px; margin: 20px 0;">
         <p style="margin: 5px 0;"><strong>Item Code:</strong> ${itemCode}</p>
