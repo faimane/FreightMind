@@ -2764,30 +2764,6 @@ const translations: Translations = {
       delivered_template: 'Goed nieuws! Mijn zending #{{trackingNumber}} is afgeleverd in {{destination}}.',
       delayed_template: 'Let op: Mijn zending #{{trackingNumber}} naar {{destination}} ondervindt vertraging.'
     },
-    common: {
-      app_name: 'FreightMind',
-      language: 'Taal',
-      welcome: 'Welkom',
-      welcome_back: 'Welkom terug',
-      all_rights_reserved: 'Alle rechten voorbehouden',
-      maps_error: {
-        title: 'Google Maps API Fout',
-        description: 'Er is een probleem bij het laden van de Google Maps API. Sommige locatiefuncties werken mogelijk niet correct.'
-      },
-      footer: {
-        copyright: 'FreightMind. Alle rechten voorbehouden.',
-        tagline: 'Vertrouwd door logistieke professionals wereldwijd.'
-      },
-      loading: 'Laden...',
-      loading_app: 'FreightMind laden',
-      preparing_dashboard: 'Uw beveiligde logistiek dashboard wordt voorbereid...',
-      initializing_security: 'Beveiligingsprotocollen initialiseren',
-      security: {
-        encryption: 'End-to-end encryptie',
-        global_infrastructure: 'Wereldwijde infrastructuur',
-        compliance: 'SOC 2-compliant'
-      },
-      error: 'Fout',
       success: 'Succes',
       cancel: 'Annuleren',
       save: 'Opslaan',
