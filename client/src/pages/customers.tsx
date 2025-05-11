@@ -146,6 +146,8 @@ export default function CustomersPage() {
   const [page, setPage] = useState(1);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
   const [showAddCustomerDialog, setShowAddCustomerDialog] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [showViewCustomerDialog, setShowViewCustomerDialog] = useState(false);
   const limit = 20;
   
   // Form
@@ -251,6 +253,12 @@ export default function CustomersPage() {
     createCustomerMutation.mutate(data);
   };
   
+  // Function to handle viewing customer details
+  const handleViewClick = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setShowViewCustomerDialog(true);
+  };
+
   // Function to handle delete customer button click
   const handleDeleteClick = (customer: Customer) => {
     setCustomerToDelete(customer);
@@ -265,6 +273,140 @@ export default function CustomersPage() {
   
   return (
     <div className="container mx-auto p-4 sm:p-6">
+      {/* Customer details dialog */}
+      <Dialog open={showViewCustomerDialog} onOpenChange={setShowViewCustomerDialog}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Customer Details</DialogTitle>
+            <DialogDescription>
+              View detailed information about this customer.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedCustomer && (
+            <div className="mt-4 space-y-6">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16">
+                  <AvatarFallback className="text-lg bg-primary/10 text-primary">
+                    {selectedCustomer.name.substring(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="text-xl font-semibold">{selectedCustomer.name}</h3>
+                  <p className="text-muted-foreground">
+                    Customer ID: {selectedCustomer.customerId}
+                  </p>
+                </div>
+              </div>
+              
+              <Separator />
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Contact Information</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-muted-foreground" />
+                        <span>{selectedCustomer.email}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 text-muted-foreground" />
+                        <span>{selectedCustomer.phone || "No phone provided"}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Location</h4>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-muted-foreground" />
+                      <span>
+                        {selectedCustomer.city && selectedCustomer.country
+                          ? `${selectedCustomer.city}, ${selectedCustomer.country}`
+                          : selectedCustomer.city || selectedCustomer.country || "No location provided"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Status</h4>
+                    <Badge
+                      className={
+                        selectedCustomer.status === "active"
+                          ? "bg-green-500 hover:bg-green-600"
+                          : selectedCustomer.status === "inactive"
+                          ? "bg-destructive hover:bg-destructive/90"
+                          : "bg-secondary hover:bg-secondary/80"
+                      }
+                    >
+                      {t(`common.${selectedCustomer.status}`)}
+                    </Badge>
+                  </div>
+                  
+                  <div>
+                    <h4 className="text-sm font-medium text-muted-foreground mb-1">Shipments</h4>
+                    <div className="flex items-center gap-2">
+                      <Package className="h-4 w-4 text-muted-foreground" />
+                      <span>{selectedCustomer.shipmentCount} shipments</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <Separator />
+              
+              <div className="pt-2 space-y-2">
+                <h4 className="text-sm font-medium text-muted-foreground">Actions</h4>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1"
+                    onClick={() => {
+                      // Add logic to navigate to shipments
+                    }}
+                  >
+                    <Package className="h-4 w-4" />
+                    <span>View Shipments</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-1"
+                  >
+                    <Edit className="h-4 w-4" />
+                    <span>Edit Customer</span>
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex items-center gap-1"
+                    onClick={() => {
+                      setShowViewCustomerDialog(false);
+                      handleDeleteClick(selectedCustomer);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete Customer</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter className="mt-6">
+            <Button 
+              onClick={() => setShowViewCustomerDialog(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
       {/* Delete confirmation dialog */}
       <AlertDialog 
         open={!!customerToDelete} 
@@ -621,7 +763,9 @@ export default function CustomersPage() {
                               <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleViewClick(customer)}
+                                >
                                   <Edit className="mr-2 h-4 w-4" />
                                   View
                                 </DropdownMenuItem>
