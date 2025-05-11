@@ -14,37 +14,8 @@ type Translations = {
 const translations: Translations = {
   // French translations
   fr: {
-    scanner: {
-      title: 'Scanner QR Code & Code-barres',
-      description: 'Scannez des codes QR ou des codes-barres sur les articles d\'expédition pour les ajouter rapidement à l\'inventaire et suivre les colis',
-      start_scanning: 'Commencer à scanner',
-      reset_scanner: 'Réinitialiser le scanner',
-      processing_scan: 'Traitement en cours',
-      error_processing: 'Erreur de traitement du scan',
-      success_processed: 'Scan traité avec succès',
-      last_scanned_code: 'Dernier code scanné',
-      success_status: 'Succès',
-      processed_successfully: 'Traité avec succès',
-      no_codes_scanned: 'Aucun code n\'a encore été scanné',
-      scan_to_see_history: 'Scannez un code QR ou un code-barres pour voir l\'historique ici',
-      scan_history: 'Historique des scans',
-      no_scan_history: 'Aucun historique de scan disponible',
-      scan_history_appear: 'Quand vous scannez des codes QR ou codes-barres, ils apparaîtront ici avec horodatages et statut de traitement',
-      scanner_tab: 'Scanner',
-      history_tab: 'Historique',
-      quick_start: 'Démarrage rapide',
-      quick_start_description: 'Scannez des codes QR et codes-barres pour ajouter rapidement des articles aux expéditions et à l\'inventaire. Les articles scannés seront automatiquement ajoutés et des notifications envoyées par email.',
-      enterprise_feature: 'Fonctionnalité Entreprise',
-      multi_format_support: 'Support Multi-Format',
-      multi_format_description: 'Analyse les QR, Code39, Code128 et autres formats de codes-barres pour une compatibilité maximale',
-      instant_notifications: 'Notifications Instantanées',
-      notifications_description: 'Alertes email automatiques lorsque des articles sont scannés et ajoutés à l\'inventaire',
-      real_time_updates: 'Mises à jour en temps réel',
-      updates_description: 'Met à jour instantanément les enregistrements d\'inventaire et d\'expédition après un scan réussi',
-      multi_camera_support: 'Support Multi-Caméras',
-      camera_description: 'Fonctionne avec les caméras avant et arrière sur les appareils mobiles pour un scan flexible',
-      scanner_tip: 'Pointez votre caméra vers un code QR ou un code-barres pour scanner. Le système traitera automatiquement le code et ajoutera l\'article à l\'expédition appropriée, avec notifications par email.'
-    },
+    // Scanner section removed as requested
+    
     map: {
       container_not_found: 'Conteneur de carte non trouvé dans le DOM',
       error_loading: 'Erreur lors du chargement de la carte',
@@ -670,37 +641,8 @@ const translations: Translations = {
       verify_account: 'Verify Account',
       close: 'Close'
     },
-    scanner: {
-      title: 'QR Code & Barcode Scanner',
-      description: 'Scan QR codes or barcodes on shipment items to quickly add them to inventory and track packages',
-      start_scanning: 'Start Scanning',
-      reset_scanner: 'Reset Scanner',
-      processing_scan: 'Processing scan',
-      error_processing: 'Error Processing Scan',
-      success_processed: 'Scan Processed Successfully',
-      last_scanned_code: 'Last Scanned Code',
-      success_status: 'Success',
-      processed_successfully: 'Processed Successfully',
-      no_codes_scanned: 'No codes have been scanned yet',
-      scan_to_see_history: 'Scan a QR code or barcode to see the history here',
-      scan_history: 'Scan History',
-      no_scan_history: 'No scan history available',
-      scan_history_appear: 'When you scan QR codes or barcodes, they will appear here with timestamps and processing status',
-      scanner_tab: 'Scanner',
-      history_tab: 'History',
-      quick_start: 'Quick Start',
-      quick_start_description: 'Scan QR codes and barcodes to quickly add items to shipments and inventory. Scanned items will be automatically added and notifications sent via email.',
-      enterprise_feature: 'Enterprise Feature',
-      multi_format_support: 'Multi-Format Support',
-      multi_format_description: 'Scans QR, Code39, Code128, and other barcode formats for maximum compatibility',
-      instant_notifications: 'Instant Notifications',
-      notifications_description: 'Automatic email alerts when items are scanned and added to inventory',
-      real_time_updates: 'Real-Time Updates',
-      updates_description: 'Instantly updates inventory and shipment records upon successful scanning',
-      multi_camera_support: 'Multi-Camera Support',
-      camera_description: 'Works with both front and rear cameras on mobile devices for flexible scanning',
-      scanner_tip: 'Point your camera at a QR code or barcode to scan. The system will automatically process the code and add the item to the appropriate shipment, with email notifications.'
-    },
+    // Scanner section removed as requested
+    
     map: {
       container_not_found: 'Map container not found in DOM',
       error_loading: 'Error loading map',
