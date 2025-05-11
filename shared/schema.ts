@@ -284,6 +284,36 @@ export const insertActivitySchema = createInsertSchema(activities, {
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Activity = typeof activities.$inferSelect;
 
+// Customer Metadata to store additional customer information
+export const customerMetadata = pgTable("customer_metadata", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  phone: text("phone"),
+  city: text("city"),
+  country: text("country"),
+  companyName: text("company_name"),
+  address: text("address"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_customer_metadata_user_id").on(table.userId),
+  };
+});
+
+export const insertCustomerMetadataSchema = createInsertSchema(customerMetadata, {
+  phone: (schema) => schema.nullable(),
+  city: (schema) => schema.nullable(),
+  country: (schema) => schema.nullable(),
+  companyName: (schema) => schema.nullable(),
+  address: (schema) => schema.nullable(),
+  notes: (schema) => schema.nullable(),
+});
+
+export type InsertCustomerMetadata = z.infer<typeof insertCustomerMetadataSchema>;
+export type CustomerMetadata = typeof customerMetadata.$inferSelect;
+
 // User devices for device linking
 export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
