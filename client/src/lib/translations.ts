@@ -1659,7 +1659,36 @@ const translations: Translations = {
       error_loading: 'خطأ في تحميل الخريطة',
       no_data: 'لا توجد بيانات خريطة متاحة',
       shipment_map: 'خريطة الشحنات',
-      view_and_track: 'عرض وتتبع شحناتك'
+      view_and_track: 'عرض وتتبع شحناتك',
+      live_tracking: 'تتبع الشحنات المباشر',
+      interactive_description: 'خريطة تفاعلية تعرض جميع مسارات الشحن مع تحديثات في الوقت الحقيقي',
+      no_shipments: 'لا توجد شحنات للعرض'
+    },
+    navigation: {
+      main_menu: 'القائمة الرئيسية',
+      dashboard: 'لوحة المعلومات',
+      shipments: 'الشحنات',
+      warehouse: 'المستودع',
+      inventory: 'المخزون',
+      customers: 'العملاء',
+      routes: 'المسارات',
+      analytics: 'التحليلات',
+      smart_tools: 'الأدوات الذكية',
+      qr_barcode_scanner: 'ماسح رمز الاستجابة السريعة والباركود',
+      ai_recommendations: 'توصيات الذكاء الاصطناعي',
+      enhanced_features: 'ميزات متقدمة',
+      user_management: 'إدارة المستخدمين',
+      admin_panel: 'لوحة المسؤول',
+      vehicle_management: 'إدارة المركبات',
+      vehicle_export: 'تصدير المركبات',
+      integrations: 'التكاملات',
+      social_sharing: 'المشاركة الاجتماعية',
+      account: 'الحساب',
+      device_management: 'إدارة الأجهزة',
+      settings: 'الإعدادات'
+    },
+    auth: {
+      logout: 'تسجيل الخروج'
     },
     security: {
       status: 'حالة الأمان',
