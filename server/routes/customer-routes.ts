@@ -219,13 +219,13 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       }
       
       // Map users to customer objects with proper error handling
-      const customers = customersData.map(userData => {
+      const customerPromises = customersData.map(async (userData) => {
         try {
           const externalData = externalCustomerMap.get(userData.id);
           const shipmentCount = shipmentCountMap.get(userData.id) || 0;
           
           // Create the customer with external data if available
-          const customer = mapUserToCustomer(userData, externalData);
+          const customer = await mapUserToCustomer(userData, externalData);
           
           // Set the real shipment count
           customer.shipmentCount = shipmentCount;
@@ -239,12 +239,19 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
             customerId: `CUST-${userData.id.toString().padStart(4, '0')}`,
             name: userData.username || 'Unknown',
             email: userData.email || 'No email',
+            phone: "(Not provided)",
+            city: "(Not set)",
+            country: "(Not set)",
             status: userData.isDeleted ? 'inactive' : 'active',
             createdAt: userData.createdAt,
+            updatedAt: userData.updatedAt || userData.createdAt,
             shipmentCount: shipmentCountMap.get(userData.id) || 0
           };
         }
       });
+      
+      // Resolve all promises
+      const customers = await Promise.all(customerPromises);
       
       // Get total count for pagination
       let total = 0;
@@ -312,32 +319,16 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
         });
         
         // Map to customer object
-        const customer = mapUserToCustomer(userData);
+        const customer = await mapUserToCustomer(userData, externalData);
         
-        // Add external data info if available
-        if (externalData) {
-          customer.externalId = externalData.externalId;
-          customer.externalSystem = externalData.systemId;
-          customer.lastSynced = externalData.lastSyncedAt;
-          
-          // Add any additional external data that might be useful
-          if (externalData.data) {
-            // If data is a string, try to parse it
-            let parsedData = externalData.data;
-            if (typeof parsedData === 'string') {
-              try {
-                parsedData = JSON.parse(parsedData);
-              } catch (e) {
-                console.log('Error parsing external customer data:', e);
-              }
-            }
-            
-            // Add relevant external data fields
-            if (parsedData.company) customer.company = parsedData.company;
-            if (parsedData.phone) customer.phone = parsedData.phone;
-            if (parsedData.address) customer.address = parsedData.address;
-          }
-        }
+        // Get shipment count
+        const [shipmentResult] = await db.select({
+          count: sql`count(*)`.mapWith(Number)
+        })
+        .from(shipments)
+        .where(eq(shipments.userId, parsedId));
+        
+        customer.shipmentCount = shipmentResult.count || 0;
         
         return res.json(customer);
       } catch (processError) {
