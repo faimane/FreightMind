@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { queryClient } from "@/lib/queryClient";
 import { useLanguage } from "@/lib/language-context";
 import {
@@ -8,7 +11,33 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +67,9 @@ import {
   Trash2,
   MoreHorizontal,
   Edit,
-  AlertTriangle
+  AlertTriangle,
+  X,
+  Loader2
 } from "lucide-react";
 import {
   AlertDialog,
@@ -112,7 +143,57 @@ export default function CustomersPage() {
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
+  const [showAddCustomerDialog, setShowAddCustomerDialog] = useState(false);
   const limit = 20;
+  
+  // Form
+  const form = useForm<CustomerFormValues>({
+    resolver: zodResolver(customerFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      city: "",
+      country: "",
+      status: "new",
+    },
+  });
+  
+  // Create customer mutation
+  const createCustomerMutation = useMutation({
+    mutationFn: async (data: CustomerFormValues) => {
+      const response = await fetch('/api/customers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create customer');
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
+      setShowAddCustomerDialog(false);
+      form.reset();
+      toast({
+        title: 'Customer created',
+        description: 'New customer has been successfully added',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error creating customer',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
   
   // Delete customer mutation
   const deleteCustomerMutation = useMutation({
@@ -163,6 +244,11 @@ export default function CustomersPage() {
   const customers = customersResponse?.data || [];
   const pagination = customersResponse?.pagination;
 
+  // Function to handle form submission
+  const onSubmit = (data: CustomerFormValues) => {
+    createCustomerMutation.mutate(data);
+  };
+  
   // Function to handle delete customer button click
   const handleDeleteClick = (customer: Customer) => {
     setCustomerToDelete(customer);
@@ -237,10 +323,145 @@ export default function CustomersPage() {
           <Button variant="outline" size="icon" className="shrink-0">
             <Filter className="h-4 w-4" />
           </Button>
-          <Button className="shrink-0 gap-1 sm:gap-2">
-            <UserPlus className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('actions.add_customer')}</span>
-          </Button>
+          <Dialog open={showAddCustomerDialog} onOpenChange={setShowAddCustomerDialog}>
+            <DialogTrigger asChild>
+              <Button className="shrink-0 gap-1 sm:gap-2">
+                <UserPlus className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('actions.add_customer')}</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Add New Customer</DialogTitle>
+                <DialogDescription>
+                  Fill out the form below to add a new customer to your system.
+                </DialogDescription>
+              </DialogHeader>
+              
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Customer name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input placeholder="customer@example.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Phone number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="status"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Status</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a status" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="active">Active</SelectItem>
+                              <SelectItem value="inactive">Inactive</SelectItem>
+                              <SelectItem value="new">New</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>City</FormLabel>
+                          <FormControl>
+                            <Input placeholder="City" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="country"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Country</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Country" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <DialogFooter className="mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setShowAddCustomerDialog(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      type="submit"
+                      disabled={createCustomerMutation.isPending}
+                    >
+                      {createCustomerMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Create Customer
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
