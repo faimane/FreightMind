@@ -93,12 +93,45 @@ interface CustomerResponse {
 
 export default function CustomersPage() {
   const { t } = useLanguage();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sort, setSort] = useState<string>("name");
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
+  const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
   const limit = 20;
+  
+  // Delete customer mutation
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: number) => {
+      const response = await fetch(`/api/customers/${customerId}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete customer');
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
+      toast({
+        title: 'Customer deleted',
+        description: 'Customer has been permanently deleted from the database',
+      });
+      setCustomerToDelete(null);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error deleting customer',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
 
   // Fetch customers data with filtering
   const {
@@ -118,8 +151,49 @@ export default function CustomersPage() {
   const customers = customersResponse?.data || [];
   const pagination = customersResponse?.pagination;
 
+  // Function to handle delete customer button click
+  const handleDeleteClick = (customer: Customer) => {
+    setCustomerToDelete(customer);
+  };
+  
+  // Function to confirm and perform customer deletion
+  const confirmDelete = () => {
+    if (customerToDelete) {
+      deleteCustomerMutation.mutate(customerToDelete.id);
+    }
+  };
+  
   return (
     <div className="container mx-auto p-4 sm:p-6">
+      {/* Delete confirmation dialog */}
+      <AlertDialog 
+        open={!!customerToDelete} 
+        onOpenChange={(open) => !open && setCustomerToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Permanently Delete Customer</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete {customerToDelete?.name}?
+              <div className="mt-2 p-2 bg-destructive/10 border border-destructive/30 rounded-md flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
+                <span className="text-destructive font-medium">Warning: This action cannot be undone and all customer data will be lost.</span>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteCustomerMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              disabled={deleteCustomerMutation.isPending}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {deleteCustomerMutation.isPending ? "Deleting..." : "Delete Customer"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
       <div className="flex flex-col lg:flex-row justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('pages.customers.title')}</h1>
