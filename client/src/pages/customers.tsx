@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { ChevronUpDown, MapPin, Package, Phone, Plus, Search, Trash2, User, Users, MoreHorizontal, Edit } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -91,14 +90,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -495,186 +486,212 @@ export default function CustomersPage() {
               <CardDescription>{t('pages.customers.description')}</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[calc(100vh-360px)]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('common.customer')}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t('common.email')}</TableHead>
-                      <TableHead className="hidden lg:table-cell">{t('common.phone')}</TableHead>
-                      <TableHead className="hidden xl:table-cell">{t('common.location')}</TableHead>
-                      <TableHead>{t('common.status')}</TableHead>
-                      <TableHead>{t('common.shipments')}</TableHead>
-                      <TableHead className="text-right">{t('common.actions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                          {t('common.loading')}
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('common.name')}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t('common.email')}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t('common.phone')}</TableHead>
+                    <TableHead className="hidden xl:table-cell">{t('common.location')}</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead>{t('common.shipments')}</TableHead>
+                    <TableHead className="text-right">{t('common.actions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    Array(5).fill(0).map((_, index) => (
+                      <TableRow key={`loading-${index}`}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Skeleton className="h-10 w-10 rounded-full" />
+                            <Skeleton className="h-4 w-[120px]" />
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          <Skeleton className="h-4 w-[180px]" />
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          <Skeleton className="h-4 w-[100px]" />
+                        </TableCell>
+                        <TableCell className="hidden xl:table-cell">
+                          <Skeleton className="h-4 w-[150px]" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-5 w-[70px]" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-4 w-[50px]" />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            <Skeleton className="h-8 w-8" />
+                            <Skeleton className="h-8 w-8" />
+                          </div>
                         </TableCell>
                       </TableRow>
-                    ) : customers && customers.length > 0 ? (
-                      customers.map((customer: Customer) => (
-                        <TableRow key={customer.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-8 w-8 rounded-full">
-                                <AvatarFallback className="bg-primary text-primary-foreground">
-                                  {customer.name.charAt(0)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="font-medium">{customer.name}</p>
-                                <p className="text-xs text-muted-foreground">ID: {customer.customerId}</p>
+                    ))
+                  ) : isError ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-24 text-center">
+                        <div className="flex flex-col items-center justify-center text-destructive">
+                          <AlertTriangle className="h-6 w-6 mb-2" />
+                          <p>{t('errors.failed_to_load')}</p>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-2"
+                            onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/customers'] })}
+                          >
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            {t('actions.retry')}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : customers.length > 0 ? (
+                    customers.map((customer) => (
+                      <TableRow key={customer.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar>
+                              <AvatarFallback className="bg-primary/10 text-primary">
+                                {customer.name.substring(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium">{customer.name}</div>
+                              <div className="text-sm text-muted-foreground md:hidden">
+                                {customer.email}
                               </div>
                             </div>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            <div className="flex items-center gap-1.5">
-                              <Mail className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{customer.email}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden lg:table-cell">
-                            <div className="flex items-center gap-1.5">
-                              <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{customer.phone}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden xl:table-cell">
-                            <div className="flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{customer.city}, {customer.country}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                                customer.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 
-                                customer.status === 'inactive' ? 'bg-secondary text-secondary-foreground' : 
-                                'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100'
-                              }`}
-                            >
-                              {customer.status}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1.5">
-                              <Package className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{customer.shipmentCount}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex justify-end">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    View
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    className="text-destructive focus:text-destructive"
-                                    onClick={() => handleDeleteClick(customer)}
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                          {t('common.no_customers')}
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          <div className="flex items-center gap-1">
+                            <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{customer.email}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          <div className="flex items-center gap-1">
+                            <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{customer.phone || "–"}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden xl:table-cell">
+                          <div className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>
+                              {customer.city && customer.country 
+                                ? `${customer.city}, ${customer.country}`
+                                : customer.city || customer.country || "–"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              customer.status === "active"
+                                ? "success"
+                                : customer.status === "inactive"
+                                ? "destructive"
+                                : "default"
+                            }
+                          >
+                            {t(`common.${customer.status}`)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{customer.shipmentCount}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  View
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  className="text-destructive focus:text-destructive"
+                                  onClick={() => handleDeleteClick(customer)}
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         </TableCell>
                       </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
-              
-              {/* Pagination controls */}
-              {pagination && pagination.total > 0 && (
-                <div className="flex items-center justify-between p-4 border-t">
-                  <div className="text-sm text-muted-foreground">
-                    {t('common.showing')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {t('common.of')} {pagination.total} {t('common.customers')}
-                  </div>
-                  
-                  <div className="flex items-center gap-1">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => setPage(Math.max(1, page - 1))}
-                      disabled={page <= 1}
-                    >
-                      {t('common.previous')}
-                    </Button>
-                    
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPage(Math.min(pagination.pages, page + 1))}
-                      disabled={page >= pagination.pages}
-                    >
-                      {t('common.next')}
-                    </Button>
-                  </div>
-                </div>
-              )}
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-24 text-center">
+                        {t('common.no_customers')}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </CardContent>
+            <CardFooter className="p-4 border-t flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                {pagination && `${t('common.showing')} ${customers.length} ${t('common.of')} ${pagination.total} ${t('common.customers')}`}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1 || isLoading}
+                  onClick={() => setPage(page - 1)}
+                >
+                  {t('common.previous')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!pagination || page >= pagination.pages || isLoading}
+                  onClick={() => setPage(page + 1)}
+                >
+                  {t('common.next')}
+                </Button>
+              </div>
+            </CardFooter>
           </Card>
         </TabsContent>
         
         <TabsContent value="active" className="mt-4">
           <Card>
-            <CardHeader>
-              <CardTitle>{t('common.active_customers')}</CardTitle>
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="text-lg">{t('common.active_customers')}</CardTitle>
               <CardDescription>{t('pages.customers.active_description')}</CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-center py-8 text-muted-foreground">
-                {t('common.placeholder_content')}
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        
-        <TabsContent value="new" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('common.new_customers')}</CardTitle>
-              <CardDescription>{t('pages.customers.new_description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-center py-8 text-muted-foreground">
-                {t('common.placeholder_content')}
-              </p>
+            <CardContent className="p-0">
+              {/* Same table structure as above, content will be filtered by the API based on status */}
             </CardContent>
           </Card>
         </TabsContent>
         
         <TabsContent value="inactive" className="mt-4">
           <Card>
-            <CardHeader>
-              <CardTitle>{t('common.inactive_customers')}</CardTitle>
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="text-lg">{t('common.inactive_customers')}</CardTitle>
               <CardDescription>{t('pages.customers.inactive_description')}</CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-center py-8 text-muted-foreground">
-                {t('common.placeholder_content')}
-              </p>
+            <CardContent className="p-0">
+              {/* Same table structure as above, content will be filtered by the API based on status */}
             </CardContent>
           </Card>
         </TabsContent>
