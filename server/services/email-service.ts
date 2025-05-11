@@ -75,15 +75,24 @@ export async function sendEmail(
  * Send a welcome email to a new user
  * 
  * @param to User's email address
- * @param name User's name or username
+ * @param userData User data including name, username, and password
  * @returns Success status
  */
-export async function sendWelcomeEmail(to: string, name: string): Promise<boolean> {
+export async function sendWelcomeEmail(to: string, userData: { name: string, username: string, password?: string }): Promise<boolean> {
   const subject = 'Welcome to FreightMind!';
-  const text = `
-Hello ${name},
+  
+  // Create credential info section if password is included
+  const credentialInfo = userData.password ? 
+    `\nYour login credentials:
+Username: ${userData.username}
+Password: ${userData.password}
 
-Welcome to FreightMind! Your account has been created successfully.
+Please change your password after your first login.` : '';
+  
+  const text = `
+Hello ${userData.name},
+
+Welcome to FreightMind! Your account has been created successfully.${credentialInfo}
 
 Getting started is easy:
 1. Log in to your account
@@ -98,6 +107,13 @@ Best regards,
 The FreightMind Team
 `;
   
+  // Create credential HTML if password is included
+  const credentialHTML = userData.password ? 
+    `<p><strong>Your login credentials:</strong></p>
+    <p>Username: ${userData.username}<br>
+    Password: ${userData.password}</p>
+    <p><em>Please change your password after your first login.</em></p>` : '';
+  
   const html = `
 <!DOCTYPE html>
 <html>
@@ -109,6 +125,7 @@ The FreightMind Team
     .content { padding: 20px; }
     .footer { text-align: center; padding: 20px; font-size: 12px; color: #666; }
     .button { display: inline-block; background-color: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; }
+    .credentials { background-color: #f0f0f0; padding: 15px; border-radius: 5px; margin: 15px 0; }
   </style>
 </head>
 <body>
@@ -117,8 +134,9 @@ The FreightMind Team
       <h1>Welcome to FreightMind!</h1>
     </div>
     <div class="content">
-      <p>Hello ${name},</p>
+      <p>Hello ${userData.name},</p>
       <p>Welcome to FreightMind! Your account has been created successfully.</p>
+      ${userData.password ? `<div class="credentials">${credentialHTML}</div>` : ''}
       <p>Getting started is easy:</p>
       <ol>
         <li>Log in to your account</li>
