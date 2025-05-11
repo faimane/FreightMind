@@ -444,10 +444,10 @@ export default function DeviceManager() {
                   Verification request processed successfully!
                 </p>
                 <p className="mt-2 text-green-600">
-                  <span className="font-medium">Test mode active:</span> The verification link has been logged to the server console.
+                  Check your email for the verification link. If the email doesn't arrive:
                 </p>
                 <p className="mt-1 text-green-600 text-xs">
-                  Ask an administrator to check the console logs for the verification link. Once clicked, the device will be verified.
+                  The verification link has also been logged to the server console. Ask an administrator to check the logs and provide the link.
                 </p>
               </div>
             )}
