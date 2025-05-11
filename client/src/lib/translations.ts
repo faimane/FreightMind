@@ -215,7 +215,7 @@ const translations: Translations = {
       real_time: 'Temps réel',
       on_target: 'Objectif atteint',
       available_space: 'Espace disponible',
-      dashboard_new_carriers_added: 'nouveaux transporteurs ajoutés',
+      // dashboard_new_carriers_added already defined in line 167
       showing_items: 'Affichage de {{start}} à {{end}} sur {{total}} {{items}}',
       refresh: 'Actualiser',
       today_at: 'Aujourd\'hui à {{time}}',
@@ -907,7 +907,7 @@ const translations: Translations = {
       real_time: 'Real-time',
       on_target: 'On target',
       available_space: 'Available space',
-      dashboard_new_carriers_added: 'new carriers added',
+      // dashboard_new_carriers_added already defined in line 855
       showing_items: 'Showing {{start}} to {{end}} of {{total}} {{items}}',
       refresh: 'Refresh',
       today_at: 'Today at {{time}}',
@@ -1684,7 +1684,19 @@ const translations: Translations = {
       social_sharing: 'المشاركة الاجتماعية',
       account: 'الحساب',
       device_management: 'إدارة الأجهزة',
-      settings: 'الإعدادات'
+      settings: 'الإعدادات',
+      home: 'الرئيسية',
+      help: 'المساعدة',
+      profile: 'الملف الشخصي',
+      search: 'بحث...',
+      more: 'المزيد',
+      users: 'المستخدمون',
+      faq: 'الأسئلة الشائعة',
+      contact: 'اتصل بنا',
+      about: 'حول',
+      privacy: 'الخصوصية',
+      terms: 'الشروط',
+      notifications: 'الإشعارات'
     },
     // Auth is defined completely below
     security: {
@@ -1842,36 +1854,6 @@ const translations: Translations = {
       enter_email: 'أدخل بريدك الإلكتروني',
       fullname: 'الاسم الكامل',
       sign_in_with_google: 'تسجيل الدخول باستخدام Google'
-    },
-    navigation: {
-      home: 'الرئيسية',
-      dashboard: 'لوحة التحكم',
-      shipments: 'الشحنات',
-      analytics: 'التحليلات',
-      inventory: 'المخزون',
-      warehouse: 'المستودع',
-      settings: 'الإعدادات',
-      users: 'المستخدمون',
-      help: 'المساعدة',
-      profile: 'الملف الشخصي',
-      logout: 'تسجيل الخروج',
-      search: 'بحث...',
-      more: 'المزيد',
-
-      vehicle_management: 'إدارة المركبات',
-      document_scanner: 'ماسح المستندات',
-      qr_barcode_scanner: 'ماسح رمز QR والباركود',
-      shipping_recommendations: 'توصيات الشحن',
-      ai_recommendations: 'توصيات الذكاء الاصطناعي',
-      user_management: 'إدارة المستخدمين',
-      device_management: 'إدارة الأجهزة',
-      account: 'الحساب',
-      admin_panel: 'لوحة الإدارة',
-      enhanced_features: 'ميزات محسنة',
-      smart_tools: 'أدوات ذكية',
-      main_menu: 'القائمة الرئيسية',
-      route_planner: 'مخطط المسار',
-      demo: 'تجريبي'
     }
   },
 
