@@ -91,6 +91,18 @@ interface CustomerResponse {
   pagination: PaginationInfo;
 }
 
+// Form schema for adding a new customer
+const customerFormSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  phone: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  status: z.enum(["active", "inactive", "new"]).default("new"),
+});
+
+type CustomerFormValues = z.infer<typeof customerFormSchema>;
+
 export default function CustomersPage() {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -324,29 +336,20 @@ export default function CustomersPage() {
                               <span>{customer.shipmentCount}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end space-x-2">
-                              <Button variant="ghost" size="sm">
+                          <TableCell>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="ghost" size="sm" className="px-2 py-1 h-8">
                                 {t('actions.view')}
                               </Button>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem
-                                    className="cursor-pointer flex items-center text-destructive" 
-                                    onClick={() => handleDeleteClick(customer)}
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive px-2 py-1 h-8"
+                                onClick={() => handleDeleteClick(customer)}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
