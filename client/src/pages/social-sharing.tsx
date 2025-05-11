@@ -342,9 +342,34 @@ function SocialSharingPageContent() {
     }
   };
 
+  // Function to open social media sharing window
+  const openShareWindow = (url: string, platform: string) => {
+    // Set window dimensions based on platform
+    let width = 550;
+    let height = 450;
+    
+    // Center the popup window
+    const left = (window.innerWidth - width) / 2;
+    const top = (window.innerHeight - height) / 2;
+    
+    // Open popup window with proper dimensions
+    window.open(
+      url,
+      `share_on_${platform}`,
+      `width=${width},height=${height},left=${left},top=${top},toolbar=0,menubar=0,location=0,status=0`
+    );
+  };
+
   // Share form submission handler
   const onShareSubmit = (data: ShareFormValues) => {
-    shareMutation.mutate(data);
+    shareMutation.mutate(data, {
+      onSuccess: (response) => {
+        // Open the social media popup window after successful submission
+        if (response.shareUrl) {
+          openShareWindow(response.shareUrl, data.platform);
+        }
+      }
+    });
   };
 
   // Get templates for the selected platform and milestone
@@ -641,10 +666,12 @@ function SocialSharingPageContent() {
                             Copy
                           </Button>
                         </div>
-                        <Button className="w-full" variant="outline" asChild>
-                          <a href={currentShareUrl} target="_blank" rel="noopener noreferrer">
-                            Open in New Tab <ExternalLink className="ml-2 h-4 w-4" />
-                          </a>
+                        <Button 
+                          className="w-full" 
+                          variant="outline" 
+                          onClick={() => openShareWindow(currentShareUrl, shareForm.getValues("platform") || "twitter")}
+                        >
+                          Open Sharing Window <ExternalLink className="ml-2 h-4 w-4" />
                         </Button>
                       </div>
                     </CardContent>
@@ -974,11 +1001,9 @@ function SocialSharingPageContent() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                asChild
+                                onClick={() => openShareWindow(history.shareUrl, history.platform)}
                               >
-                                <a href={history.shareUrl} target="_blank" rel="noopener noreferrer">
-                                  Open <ExternalLink className="ml-2 h-3 w-3" />
-                                </a>
+                                Open <ExternalLink className="ml-2 h-3 w-3" />
                               </Button>
                             </TableCell>
                           </TableRow>
