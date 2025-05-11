@@ -74,18 +74,31 @@ export function getDeviceName(req: Request): string {
 
 // Check if a device is already verified for this user
 export async function isDeviceVerified(userId: number, deviceIdentifier: string): Promise<boolean> {
-  const result = await db.select()
-    .from(devices)
-    .where(
-      and(
-        eq(devices.userId, userId),
-        eq(devices.id, parseInt(deviceIdentifier)),
-        eq(devices.verified, true)
+  try {
+    const deviceId = Number(deviceIdentifier);
+    
+    // If deviceId is not a valid number, return false
+    if (isNaN(deviceId)) {
+      console.log(`Invalid device ID format: ${deviceIdentifier}`);
+      return false;
+    }
+    
+    const result = await db.select()
+      .from(devices)
+      .where(
+        and(
+          eq(devices.userId, userId),
+          eq(devices.id, deviceId),
+          eq(devices.verified, true)
+        )
       )
-    )
-    .execute();
-  
-  return result.length > 0;
+      .execute();
+    
+    return result.length > 0;
+  } catch (error) {
+    console.error("Error checking device verification:", error);
+    return false;
+  }
 }
 
 // Register a new device for a user (initially unverified)
