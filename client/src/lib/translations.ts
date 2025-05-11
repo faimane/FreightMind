@@ -1406,6 +1406,11 @@ const translations: Translations = {
         copyright: 'FreightMind。版权所有。',
         tagline: '全球物流专业人士信赖的选择。'
       },
+      main_content: {
+        title: '主要内容区域',
+        description: '本部分包含应用程序的主要内容',
+        accessibility: '针对所有设备和屏幕阅读器进行了优化'
+      },
       loading: '加载中...',
       loading_app: '正在加载 FreightMind',
       preparing_dashboard: '正在准备您的安全物流仪表板...',
@@ -1529,7 +1534,7 @@ const translations: Translations = {
       normal: 'طبيعي'
     },
     common: {
-      app_name: 'لوجي تراك',
+      app_name: 'FreightMind',
       language: 'اللغة',
       welcome: 'مرحبًا',
       welcome_back: 'مرحبًا بعودتك',
@@ -1539,12 +1544,17 @@ const translations: Translations = {
         description: 'حدثت مشكلة أثناء تحميل واجهة برمجة تطبيقات خرائط Google. قد لا تعمل بعض ميزات الموقع بشكل صحيح.'
       },
       footer: {
-        copyright: 'لوجي تراك. جميع الحقوق محفوظة.',
+        copyright: 'FreightMind. جميع الحقوق محفوظة.',
         tagline: 'موثوق به من قبل محترفي الخدمات اللوجستية في جميع أنحاء العالم.'
       },
+      main_content: {
+        title: 'منطقة المحتوى الرئيسي',
+        description: 'يحتوي هذا القسم على المحتوى الرئيسي للتطبيق',
+        accessibility: 'مُحسّن لجميع الأجهزة وقارئات الشاشة'
+      },
       loading: 'جاري التحميل...',
-      loading_app: 'جاري تحميل لوجي تراك',
-      preparing_dashboard: 'جاري إعداد لوحة معلومات الخدمات اللوجستية الآمنة...',
+      loading_app: 'جاري تحميل FreightMind',
+      preparing_dashboard: 'جاري إعداد لوحة معلومات FreightMind الآمنة...',
       initializing_security: 'جاري تهيئة بروتوكولات الأمان',
       security: {
         encryption: 'تشفير من طرف إلى طرف',
