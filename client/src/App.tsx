@@ -28,7 +28,7 @@ const Customers = lazy(() => import("@/pages/customers"));
 const Routes = lazy(() => import("@/pages/routes"));
 const Analytics = lazy(() => import("@/pages/analytics"));
 const Settings = lazy(() => import("@/pages/settings"));
-const QrBarcodeScanner = lazy(() => import("@/pages/qr-barcode-scanner"));
+// QR/barcode scanner removed as requested
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
 
@@ -73,7 +73,7 @@ const CustomersPage = withAppLayout(Customers);
 const RoutesPage = withAppLayout(Routes);
 const AnalyticsPage = withAppLayout(Analytics);
 const SettingsPage = withAppLayout(Settings);
-const QrBarcodeScannerPage = withAppLayout(QrBarcodeScanner);
+// QrBarcodeScannerPage removed as requested
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 
@@ -165,14 +165,7 @@ function Router() {
         path="/settings" 
         component={() => <SuspenseWrapper component={SettingsPage} />} 
       />
-      <ProtectedRoute 
-        path="/document-scanner" 
-        component={() => <SuspenseWrapper component={QrBarcodeScannerPage} />} 
-      />
-      <ProtectedRoute 
-        path="/qr-barcode-scanner" 
-        component={() => <SuspenseWrapper component={QrBarcodeScannerPage} />} 
-      />
+      {/* QR/barcode scanner routes removed as requested */}
       <ProtectedRoute 
         path="/shipping-recommendations" 
         component={() => <SuspenseWrapper component={ShippingRecommendationsPageWithLayout} />} 
