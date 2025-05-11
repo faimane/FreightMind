@@ -150,6 +150,11 @@ const translations: Translations = {
         verified_metrics: 'Métriques vérifiées',
         secure_tracking: 'Suivi sécurisé'
       },
+      main_content: {
+        title: 'Zone de Contenu Principal',
+        description: 'Cette section contient le contenu principal de l\'application',
+        accessibility: 'Optimisé pour tous les appareils et les lecteurs d\'écran'
+      },
       loading_shipments: 'Chargement des expéditions...',
       error: 'Erreur',
       success: 'Succès',
@@ -1813,6 +1818,11 @@ const translations: Translations = {
         global_infrastructure: 'Infraestructura Global',
         compliance: 'Cumplimiento SOC 2'
       },
+      main_content: {
+        title: 'Área de Contenido Principal',
+        description: 'Esta sección contiene el contenido principal de la aplicación',
+        accessibility: 'Optimizado para todos los dispositivos y lectores de pantalla'
+      },
       error: 'Error',
       success: 'Éxito',
       cancel: 'Cancelar',
@@ -2034,6 +2044,11 @@ const translations: Translations = {
       footer: {
         copyright: 'FreightMind. Alle Rechte vorbehalten.',
         tagline: 'Vertrauenswürdig für Logistikprofis weltweit.'
+      },
+      main_content: {
+        title: 'Hauptinhaltsbereich',
+        description: 'Dieser Abschnitt enthält den Hauptinhalt der Anwendung',
+        accessibility: 'Optimiert für alle Geräte und Screenreader'
       },
       loading: 'Wird geladen...',
       loading_app: 'FreightMind wird geladen',
