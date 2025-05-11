@@ -151,10 +151,10 @@ export default function Shipments() {
                 <div className="bg-primary/10 rounded-full p-1.5">
                   <MapIcon className="h-4 w-4 text-primary" />
                 </div>
-                <span>{t('shipment.map.live_tracking')}</span>
+                <span>{t('map.live_tracking')}</span>
               </CardTitle>
               <CardDescription>
-                {t('shipment.map.interactive_description')}
+                {t('map.interactive_description')}
               </CardDescription>
             </CardHeader>
             <MultiShipmentMapGoogle 
@@ -176,10 +176,10 @@ export default function Shipments() {
                 <div className="bg-gray-200 dark:bg-gray-700 rounded-full p-1.5">
                   <MapIcon className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                 </div>
-                <span>{t('shipment.map.title')}</span>
+                <span>{t('map.title')}</span>
               </CardTitle>
               <CardDescription>
-                {t('shipment.map.description')}
+                {t('map.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center items-center h-[300px] bg-gray-50/50 dark:bg-gray-900/50">
@@ -195,7 +195,7 @@ export default function Shipments() {
                   </div>
                   <p className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No active shipments</p>
                   <p className="text-muted-foreground max-w-md">
-                    {t('shipment.map.no_shipments')}
+                    {t('map.no_shipments')}
                   </p>
                 </div>
               )}
