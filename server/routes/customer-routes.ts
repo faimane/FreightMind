@@ -74,6 +74,11 @@ const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExt
   return baseCustomer;
 };
 
+// Define validation schema for delete
+const customerDeleteSchema = z.object({
+  id: z.number({ required_error: "Customer ID is required" })
+});
+
 export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
   /**
    * @route GET /api/customers
@@ -322,6 +327,53 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
     } catch (error) {
       logger.error('Error fetching customer:', { error });
       return res.status(500).json({ message: 'Failed to fetch customer' });
+    }
+  });
+  
+  /**
+   * @route DELETE /api/customers/:id
+   * @desc Soft delete a customer by ID (marks as deleted)
+   * @access Admin only
+   */
+  app.delete("/api/customers/:id", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ message: 'Invalid customer ID' });
+      }
+      
+      // Check if customer exists
+      const [existingUser] = await db.select().from(users).where(eq(users.id, id));
+      
+      if (!existingUser) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      // Skip if user is an admin
+      if (existingUser.role === 'admin') {
+        return res.status(403).json({ message: 'Cannot delete admin users' });
+      }
+      
+      // Perform soft delete - update isDeleted flag
+      await db.update(users)
+        .set({ 
+          isDeleted: true,
+          deletedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, id));
+      
+      logger.info('Customer soft deleted:', { userId: id });
+      
+      // Return success response
+      return res.status(200).json({ 
+        message: 'Customer deleted successfully',
+        id: id
+      });
+    } catch (error) {
+      logger.error('Error deleting customer:', { error });
+      return res.status(500).json({ message: 'Failed to delete customer' });
     }
   });
 }
