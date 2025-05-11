@@ -430,23 +430,23 @@ export default function CustomersPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Permanently Delete Customer</AlertDialogTitle>
+            <AlertDialogTitle>{t('customers.delete_confirmation')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to permanently delete {customerToDelete?.name}?
+              {t('customers.delete_confirmation').replace('?', '')} {customerToDelete?.name}?
               <div className="mt-2 p-2 bg-destructive/10 border border-destructive/30 rounded-md flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-destructive" />
-                <span className="text-destructive font-medium">Warning: This action cannot be undone and all customer data will be lost.</span>
+                <span className="text-destructive font-medium">{t('common.warning')}: {t('common.delete_warning')}</span>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteCustomerMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteCustomerMutation.isPending}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmDelete}
               disabled={deleteCustomerMutation.isPending}
               className="bg-destructive hover:bg-destructive/90"
             >
-              {deleteCustomerMutation.isPending ? "Deleting..." : "Delete Customer"}
+              {deleteCustomerMutation.isPending ? t('common.deleting') : t('customers.delete_customer')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
