@@ -1,7 +1,7 @@
 import { Express, Request, Response } from 'express';
 import { db } from "../../db";
 import { users, externalCustomers, shipments, customerMetadata } from "@shared/schema";
-import { eq, and, not, desc, asc, like, count, sql } from "drizzle-orm";
+import { eq, and, not, desc, asc, like, count, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
 import logger from "../services/logger";
@@ -176,20 +176,17 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       if (userIds.length > 0) {
         try {
-          // Using a safer query approach
-          const query = `
-            SELECT * FROM external_customers 
-            WHERE user_id = ANY($1)
-          `;
-          const externalData = await db.execute(query, [userIds]);
+          // Use proper Drizzle ORM query instead of raw SQL
+          const externalData = await db.select()
+            .from(externalCustomers)
+            .where(inArray(externalCustomers.userId, userIds));
             
           // Create a map for quick lookup
-          const rows = externalData.rows || [];
-          rows.forEach(ext => {
-            externalCustomerMap.set(ext.user_id, ext);
+          externalData.forEach(ext => {
+            externalCustomerMap.set(ext.userId, ext);
           });
           
-          console.log(`Found ${rows.length} external customer records`);
+          console.log(`Found ${externalData.length} external customer records`);
         } catch (extError) {
           console.error('Error fetching external customer data:', extError);
         }
@@ -199,20 +196,20 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       const shipmentCountMap = new Map();
       if (userIds.length > 0) {
         try {
-          const query = `
-            SELECT user_id as "userId", COUNT(*) as count
-            FROM shipments 
-            WHERE user_id = ANY($1)
-            GROUP BY user_id
-          `;
-          const shipmentCounts = await db.execute(query, [userIds]);
-          
-          const rows = shipmentCounts.rows || [];
-          rows.forEach(item => {
-            shipmentCountMap.set(item.userId, Number(item.count || 0));
+          // Use Drizzle ORM query with SQL count function
+          const shipmentCounts = await db
+            .select({
+              userId: shipments.userId,
+              count: count()
+            })
+            .from(shipments)
+            .where(inArray(shipments.userId, userIds))
+            .groupBy(shipments.userId);
+            
+          shipmentCounts.forEach(row => {
+            shipmentCountMap.set(row.userId, row.count || 0);
           });
-          
-          console.log(`Found shipment counts for ${rows.length} customers`);
+          console.log(`Found shipment counts for ${shipmentCounts.length} customers`);
         } catch (countError) {
           console.error('Error fetching shipment counts:', countError);
         }
