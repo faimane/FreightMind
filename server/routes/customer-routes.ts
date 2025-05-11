@@ -1,6 +1,6 @@
 import { Express, Request, Response } from 'express';
 import { db } from "../../db";
-import { users, externalCustomers, shipments } from "@shared/schema";
+import { users, externalCustomers, shipments, customerMetadata } from "@shared/schema";
 import { eq, and, not, desc, asc, like, count, sql } from "drizzle-orm";
 import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
@@ -390,6 +390,29 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
         
         // Insert the new user
         [newUser] = await db.insert(users).values(userData).returning();
+        
+        // Store additional customer metadata
+        await db.insert(customerMetadata).values({
+          userId: newUser.id,
+          phone: customerData.phone || null,
+          city: customerData.city || null,
+          country: customerData.country || null,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+        
+        // Send welcome email
+        try {
+          await sendWelcomeEmail(newUser.email, {
+            name: newUser.fullName,
+            username: newUser.username,
+            password: randomPassword
+          });
+          logger.info(`Welcome email sent to ${newUser.email}`);
+        } catch (emailError) {
+          logger.error(`Failed to send welcome email to ${newUser.email}:`, emailError);
+          // Continue execution, don't block customer creation due to email failure
+        }
       } else {
         // If the user already exists (admin), update their role to include customer role
         [newUser] = await db.update(users)
@@ -399,6 +422,33 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
           })
           .where(eq(users.id, existingUser.id))
           .returning();
+          
+        // Check if customer metadata exists, if not create it
+        const existingMetadata = await db.query.customerMetadata.findFirst({
+          where: eq(customerMetadata.userId, existingUser.id)
+        });
+        
+        if (!existingMetadata) {
+          // Store additional customer metadata
+          await db.insert(customerMetadata).values({
+            userId: existingUser.id,
+            phone: customerData.phone || null,
+            city: customerData.city || null,
+            country: customerData.country || null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+        } else {
+          // Update existing metadata
+          await db.update(customerMetadata)
+            .set({
+              phone: customerData.phone || existingMetadata.phone,
+              city: customerData.city || existingMetadata.city,
+              country: customerData.country || existingMetadata.country,
+              updatedAt: new Date()
+            })
+            .where(eq(customerMetadata.userId, existingUser.id));
+        }
       }
       
       // Map user to customer format for response
