@@ -74,6 +74,16 @@ const mapUserToCustomer = (user: any, externalData: any = null): CustomerWithExt
   return baseCustomer;
 };
 
+// Define validation schema for customer creation
+const customerCreateSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  phone: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  status: z.enum(["active", "inactive", "new"]).default("new"),
+});
+
 // Define validation schema for delete
 const customerDeleteSchema = z.object({
   id: z.number({ required_error: "Customer ID is required" })
