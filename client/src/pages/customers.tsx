@@ -492,9 +492,9 @@ export default function CustomersPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>Add New Customer</DialogTitle>
+                <DialogTitle>{t('customers.add_customer')}</DialogTitle>
                 <DialogDescription>
-                  Fill out the form below to add a new customer to your system.
+                  {t('customers.add_customer_description')}
                 </DialogDescription>
               </DialogHeader>
               
@@ -505,9 +505,9 @@ export default function CustomersPage() {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Name</FormLabel>
+                        <FormLabel>{t('customers.name')}</FormLabel>
                         <FormControl>
-                          <Input placeholder="Customer name" {...field} />
+                          <Input placeholder={t('customers.name_placeholder') || "Customer name"} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
