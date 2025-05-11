@@ -2704,18 +2704,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const deviceId = getDeviceId(req);
       
       // If user is already authenticated, return verified status
-      if (req.isAuthenticated()) {
-        const isVerified = await isDeviceVerified((req.user as any).id, deviceId);
-        return res.json({ 
-          isVerified,
-          deviceId,
-          deviceName: getDeviceName(req),
-          deviceInfo: {
-            type: getDeviceType(req.headers['user-agent'] || ''),
-            browser: getBrowserInfo(req.headers['user-agent'] || ''),
-            os: getOSInfo(req.headers['user-agent'] || '')
-          }
-        });
+      if (req.isAuthenticated() && req.user) {
+        // Make sure we have a valid user ID
+        const userId = (req.user as any)?.id;
+        if (!userId || isNaN(Number(userId))) {
+          console.error("Invalid user ID encountered:", userId);
+          return res.status(400).json({ 
+            success: false,
+            message: "Invalid user information" 
+          });
+        }
+        
+        try {
+          const isVerified = await isDeviceVerified(Number(userId), deviceId);
+          return res.json({ 
+            isVerified,
+            deviceId,
+            deviceName: getDeviceName(req),
+            deviceInfo: {
+              type: getDeviceType(req.headers['user-agent'] || ''),
+              browser: getBrowserInfo(req.headers['user-agent'] || ''),
+              os: getOSInfo(req.headers['user-agent'] || '')
+            }
+          });
+        } catch (error) {
+          console.error("Error checking device verification:", error);
+          return res.status(500).json({ 
+            success: false,
+            message: "Error checking device status" 
+          });
+        }
       }
       
       return res.json({ isVerified: false, deviceId });
@@ -2728,8 +2746,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Endpoint to request device verification after successful login
   app.post("/api/devices/request-verification", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any).id;
-      const userEmail = (req.user as any).email;
+      // Validate user information
+      if (!req.user) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "User information not available" 
+        });
+      }
+      
+      const userObj = req.user as any;
+      const userId = userObj.id;
+      const userEmail = userObj.email;
+      
+      // Validate user ID
+      if (!userId || isNaN(Number(userId))) {
+        console.error("Invalid user ID in verification request:", userId);
+        return res.status(400).json({ 
+          success: false, 
+          message: "Invalid user information" 
+        });
+      }
+      
+      // Validate email
+      if (!userEmail) {
+        console.error("Missing email for user:", userId);
+        return res.status(400).json({ 
+          success: false, 
+          message: "User email not available, cannot send verification" 
+        });
+      }
       
       // Get device information
       const deviceId = getDeviceId(req);
@@ -2739,48 +2784,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const os = getOSInfo(req.headers['user-agent'] || '');
       const ipAddress = req.ip || '';
       
-      // Check if device is already verified
-      const isVerified = await isDeviceVerified(userId, deviceId);
+      console.log(`Processing device verification request for user ${userId}, device ID: ${deviceId}`);
       
-      if (isVerified) {
+      try {
+        // Check if device is already verified
+        const isVerified = await isDeviceVerified(Number(userId), deviceId);
+        
+        if (isVerified) {
+          return res.json({ 
+            success: true, 
+            message: "Device already verified", 
+            isVerified: true 
+          });
+        }
+        
+        // Register device (will be unverified at first)
+        const deviceDbId = await registerDevice(
+          Number(userId), 
+          deviceId, 
+          deviceName, 
+          deviceType, 
+          browser, 
+          os, 
+          ipAddress
+        );
+      
+        // Create device linking token
+        const token = await createToken(
+          Number(userId), 
+          'device_linking', 
+          1, // Token expires in 1 hour
+          deviceId
+        );
+        
+        // Send device linking email
+        const deviceInfo = `${os} - ${browser} (${deviceType})`;
+        const emailResult = await sendDeviceLinkingEmail(userEmail, token, deviceInfo);
+        
         return res.json({ 
-          success: true, 
-          message: "Device already verified", 
-          isVerified: true 
+          success: emailResult, 
+          message: emailResult 
+            ? "Verification email sent" 
+            : "Failed to send verification email. Please try again.",
+          deviceId,
+          deviceName
+        });
+      } catch (innerError) {
+        console.error("Error during device registration or verification:", innerError);
+        return res.status(500).json({ 
+          success: false, 
+          message: "Error processing device verification request" 
         });
       }
-      
-      // Register device (will be unverified at first)
-      const deviceDbId = await registerDevice(
-        userId, 
-        deviceId, 
-        deviceName, 
-        deviceType, 
-        browser, 
-        os, 
-        ipAddress
-      );
-      
-      // Create device linking token
-      const token = await createToken(
-        userId, 
-        'device_linking', 
-        1, // Token expires in 1 hour
-        deviceId
-      );
-      
-      // Send device linking email
-      const deviceInfo = `${os} - ${browser} (${deviceType})`;
-      const emailResult = await sendDeviceLinkingEmail(userEmail, token, deviceInfo);
-      
-      return res.json({ 
-        success: emailResult, 
-        message: emailResult 
-          ? "Verification email sent" 
-          : "Failed to send verification email. Please try again.",
-        deviceId,
-        deviceName
-      });
     } catch (error) {
       console.error("Error requesting device verification:", error);
       return res.status(500).json({ 
