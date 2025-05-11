@@ -1801,37 +1801,8 @@ const translations: Translations = {
 
   // Spanish translations
   es: {
-    scanner: {
-      title: 'Escáner de Código QR y Código de Barras',
-      description: 'Escanee códigos QR o códigos de barras en artículos de envío para agregarlos rápidamente al inventario y rastrear paquetes',
-      start_scanning: 'Comenzar a Escanear',
-      reset_scanner: 'Reiniciar Escáner',
-      processing_scan: 'Procesando escaneo',
-      error_processing: 'Error al Procesar Escaneo',
-      success_processed: 'Escaneo Procesado con Éxito',
-      last_scanned_code: 'Último Código Escaneado',
-      success_status: 'Éxito',
-      processed_successfully: 'Procesado con Éxito',
-      no_codes_scanned: 'Aún no se han escaneado códigos',
-      scan_to_see_history: 'Escanee un código QR o código de barras para ver el historial aquí',
-      scan_history: 'Historial de Escaneos',
-      no_scan_history: 'No hay historial de escaneo disponible',
-      scan_history_appear: 'Cuando escanee códigos QR o códigos de barras, aparecerán aquí con marcas de tiempo y estado de procesamiento',
-      scanner_tab: 'Escáner',
-      history_tab: 'Historial',
-      quick_start: 'Inicio Rápido',
-      quick_start_description: 'Escanee códigos QR y códigos de barras para agregar rápidamente artículos a envíos e inventario. Los artículos escaneados se agregarán automáticamente y se enviarán notificaciones por correo electrónico.',
-      enterprise_feature: 'Función Empresarial',
-      multi_format_support: 'Soporte Multi-Formato',
-      multi_format_description: 'Escanea formatos QR, Code39, Code128 y otros formatos de códigos de barras para máxima compatibilidad',
-      instant_notifications: 'Notificaciones Instantáneas',
-      notifications_description: 'Alertas automáticas por correo electrónico cuando se escanean artículos y se agregan al inventario',
-      real_time_updates: 'Actualizaciones en Tiempo Real',
-      updates_description: 'Actualiza instantáneamente los registros de inventario y envío tras un escaneo exitoso',
-      multi_camera_support: 'Soporte Multi-Cámara',
-      camera_description: 'Funciona con cámaras frontales y traseras en dispositivos móviles para un escaneo flexible',
-      scanner_tip: 'Apunte su cámara a un código QR o código de barras para escanear. El sistema procesará automáticamente el código y agregará el artículo al envío apropiado, con notificaciones por correo electrónico.'
-    },
+    // Scanner section removed as requested
+    
     map: {
       container_not_found: 'Contenedor de mapa no encontrado en el DOM',
       error_loading: 'Error al cargar el mapa',
@@ -2196,37 +2167,8 @@ const translations: Translations = {
 
   // German translations
   de: {
-    scanner: {
-      title: 'QR-Code & Barcode Scanner',
-      description: 'Scannen Sie QR-Codes oder Barcodes auf Versandartikeln, um sie schnell zum Inventar hinzuzufügen und Pakete zu verfolgen',
-      start_scanning: 'Scannen starten',
-      reset_scanner: 'Scanner zurücksetzen',
-      processing_scan: 'Scan wird verarbeitet',
-      error_processing: 'Fehler bei der Verarbeitung des Scans',
-      success_processed: 'Scan erfolgreich verarbeitet',
-      last_scanned_code: 'Letzter gescannter Code',
-      success_status: 'Erfolg',
-      processed_successfully: 'Erfolgreich verarbeitet',
-      no_codes_scanned: 'Es wurden noch keine Codes gescannt',
-      scan_to_see_history: 'Scannen Sie einen QR-Code oder Barcode, um den Verlauf hier zu sehen',
-      scan_history: 'Scan-Verlauf',
-      no_scan_history: 'Kein Scan-Verlauf verfügbar',
-      scan_history_appear: 'Wenn Sie QR-Codes oder Barcodes scannen, werden sie hier mit Zeitstempeln und Verarbeitungsstatus angezeigt',
-      scanner_tab: 'Scanner',
-      history_tab: 'Verlauf',
-      quick_start: 'Schnellstart',
-      quick_start_description: 'Scannen Sie QR-Codes und Barcodes, um Artikel schnell zu Sendungen und Inventar hinzuzufügen. Gescannte Artikel werden automatisch hinzugefügt und Benachrichtigungen per E-Mail gesendet.',
-      enterprise_feature: 'Enterprise-Funktion',
-      multi_format_support: 'Multi-Format Unterstützung',
-      multi_format_description: 'Scannt QR, Code39, Code128 und andere Barcode-Formate für maximale Kompatibilität',
-      instant_notifications: 'Sofortige Benachrichtigungen',
-      notifications_description: 'Automatische E-Mail-Benachrichtigungen, wenn Artikel gescannt und zum Inventar hinzugefügt werden',
-      real_time_updates: 'Echtzeit-Updates',
-      updates_description: 'Aktualisiert sofort Inventar- und Versanddatensätze nach erfolgreichem Scannen',
-      multi_camera_support: 'Multi-Kamera Unterstützung',
-      camera_description: 'Funktioniert mit Front- und Rückkameras auf mobilen Geräten für flexibles Scannen',
-      scanner_tip: 'Richten Sie Ihre Kamera auf einen QR-Code oder Barcode zum Scannen. Das System verarbeitet den Code automatisch und fügt den Artikel der entsprechenden Sendung hinzu, mit E-Mail-Benachrichtigungen.'
-    },
+    // Scanner section removed as requested
+    
     map: {
       container_not_found: 'Map-Container nicht im DOM gefunden',
       error_loading: 'Fehler beim Laden der Karte',
@@ -2560,37 +2502,8 @@ const translations: Translations = {
       warning: 'Waarschuwing',
       delete_warning: 'Deze actie kan niet ongedaan worden gemaakt en zal dit record permanent verwijderen.',
     },
-    scanner: {
-      title: 'QR-code & Barcodescanner',
-      description: 'Scan QR-codes of barcodes op verzendingsartikelen om ze snel toe te voegen aan de inventaris en pakketten te volgen',
-      start_scanning: 'Begin met scannen',
-      reset_scanner: 'Scanner resetten',
-      processing_scan: 'Scan verwerken',
-      error_processing: 'Fout bij verwerken scan',
-      success_processed: 'Scan succesvol verwerkt',
-      last_scanned_code: 'Laatst gescande code',
-      success_status: 'Succes',
-      processed_successfully: 'Succesvol verwerkt',
-      no_codes_scanned: 'Er zijn nog geen codes gescand',
-      scan_to_see_history: 'Scan een QR-code of barcode om de geschiedenis hier te zien',
-      scan_history: 'Scangeschiedenis',
-      no_scan_history: 'Geen scangeschiedenis beschikbaar',
-      scan_history_appear: 'Wanneer u QR-codes of barcodes scant, worden ze hier weergegeven met tijdstempels en verwerkingsstatus',
-      scanner_tab: 'Scanner',
-      history_tab: 'Geschiedenis',
-      quick_start: 'Snelstart',
-      quick_start_description: 'Scan QR-codes en barcodes om snel items toe te voegen aan zendingen en inventaris. Gescande items worden automatisch toegevoegd en meldingen worden per e-mail verzonden.',
-      enterprise_feature: 'Enterprise-functie',
-      multi_format_support: 'Ondersteuning voor meerdere formaten',
-      multi_format_description: 'Scant QR, Code39, Code128 en andere barcodeformaten voor maximale compatibiliteit',
-      instant_notifications: 'Directe meldingen',
-      notifications_description: 'Automatische e-mailwaarschuwingen wanneer items worden gescand en aan de inventaris worden toegevoegd',
-      real_time_updates: 'Real-time updates',
-      updates_description: 'Werkt inventaris- en verzendingsregistraties direct bij na succesvolle scanning',
-      multi_camera_support: 'Ondersteuning voor meerdere camera\'s',
-      camera_description: 'Werkt met zowel voor- als achtercamera\'s op mobiele apparaten voor flexibel scannen',
-      scanner_tip: 'Richt uw camera op een QR-code of barcode om te scannen. Het systeem zal de code automatisch verwerken en het item toevoegen aan de juiste zending, met e-mailmeldingen.'
-    },
+    // Scanner section removed as requested
+    
     map: {
       container_not_found: 'Kaartcontainer niet gevonden in de DOM',
       error_loading: 'Fout bij het laden van de kaart',
