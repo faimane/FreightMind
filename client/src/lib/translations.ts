@@ -896,11 +896,11 @@ const translations: Translations = {
       archived: 'Archived',
       dashboard: 'Dashboard',
       new: 'New',
-      dashboard_from_last_week: 'from last week',
-      dashboard_from_last_month: 'from last month',
+      dashboard_change_from_last_week: 'from last week',
+      dashboard_change_from_last_month: 'from last month',
       dashboard_compared_to_last_week: 'Compared to last week',
       dashboard_compared_to_last_month: 'Compared to last month',
-      dashboard_new_suggestions: 'New suggestions available',
+      dashboard_available_suggestions: 'New suggestions available',
       on_track: 'On track',
       monitoring: 'Monitoring',
       monitored: 'Monitored',
@@ -1686,9 +1686,7 @@ const translations: Translations = {
       device_management: 'إدارة الأجهزة',
       settings: 'الإعدادات'
     },
-    auth: {
-      logout: 'تسجيل الخروج'
-    },
+    // Auth is defined completely below
     security: {
       status: 'حالة الأمان',
       fully_protected: 'حسابك محمي بالكامل',
