@@ -578,7 +578,7 @@ export default function CustomersPage() {
                         <FormItem>
                           <FormLabel>{t('customers.city')}</FormLabel>
                           <FormControl>
-                            <Input placeholder={t('customers.city')} {...field} />
+                            <Input placeholder={t('customers.city_placeholder')} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -592,7 +592,7 @@ export default function CustomersPage() {
                         <FormItem>
                           <FormLabel>{t('customers.country')}</FormLabel>
                           <FormControl>
-                            <Input placeholder={t('customers.country')} {...field} />
+                            <Input placeholder={t('customers.country_placeholder')} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
