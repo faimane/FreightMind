@@ -342,6 +342,25 @@ export const insertDeviceSchema = createInsertSchema(devices, {
 export type InsertDevice = z.infer<typeof insertDeviceSchema>;
 export type Device = typeof devices.$inferSelect;
 
+// Device verification tokens for email verification
+export const deviceVerificationTokens = pgTable("device_verification_tokens", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  token: text("token").notNull().unique(),
+  deviceInfo: text("device_info").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  used: boolean("used").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertDeviceTokenSchema = createInsertSchema(deviceVerificationTokens, {
+  token: (schema) => schema.min(10, "Token must be at least 10 characters"),
+  deviceInfo: (schema) => schema.min(1, "Device info is required"),
+});
+
+export type InsertDeviceToken = z.infer<typeof insertDeviceTokenSchema>;
+export type DeviceToken = typeof deviceVerificationTokens.$inferSelect;
+
 // Verification tokens for email verification, password reset, and device linking
 export const verificationTokens = pgTable("verification_tokens", {
   id: serial("id").primaryKey(),
