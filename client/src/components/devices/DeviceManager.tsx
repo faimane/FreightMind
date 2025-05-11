@@ -441,7 +441,13 @@ export default function DeviceManager() {
               <div className="p-4 bg-green-50 border border-green-100 rounded-lg text-sm">
                 <p className="flex items-center text-green-700">
                   <Mail className="h-4 w-4 mr-2" />
-                  Check your email inbox for the verification link
+                  Verification request processed successfully!
+                </p>
+                <p className="mt-2 text-green-600">
+                  <span className="font-medium">Test mode active:</span> The verification link has been logged to the server console.
+                </p>
+                <p className="mt-1 text-green-600 text-xs">
+                  Ask an administrator to check the console logs for the verification link. Once clicked, the device will be verified.
                 </p>
               </div>
             )}
