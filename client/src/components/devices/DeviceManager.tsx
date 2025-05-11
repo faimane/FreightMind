@@ -55,6 +55,7 @@ export default function DeviceManager() {
   const [isVerificationRequested, setIsVerificationRequested] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStatus, setDialogStatus] = useState<'info' | 'success' | 'error' | 'loading'>('info');
+  const [email, setEmail] = useState('');
   
   interface DeviceStatus {
     isVerified: boolean;
@@ -83,9 +84,9 @@ export default function DeviceManager() {
   
   // Request device verification
   const verificationMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (emailAddress: string) => {
       setDialogStatus('loading');
-      const res = await apiRequest('POST', '/api/devices/request-verification');
+      const res = await apiRequest('POST', '/api/devices/request-verification', { email: emailAddress });
       return await res.json();
     },
     onSuccess: (data) => {
@@ -174,7 +175,16 @@ export default function DeviceManager() {
   
   // Handle dialog confirmation
   const handleConfirmVerification = () => {
-    verificationMutation.mutate();
+    if (!email || !email.includes('@')) {
+      toast({
+        title: 'Invalid Email',
+        description: 'Please enter a valid email address',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    verificationMutation.mutate(email);
   };
   
   // Remove a device
@@ -391,18 +401,40 @@ export default function DeviceManager() {
           
           <div className="my-4">
             {dialogStatus === 'info' && (
-              <div className="p-4 bg-muted rounded-lg text-sm">
-                <div className="flex items-center mb-2 font-medium">
-                  <Mail className="h-4 w-4 mr-2 text-primary" />
-                  What happens next:
+              <>
+                <div className="mb-4">
+                  <label htmlFor="email" className="block text-sm font-medium mb-1">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="email"
+                      id="email"
+                      className="w-full pl-10 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      placeholder="Enter your email address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    We'll send a verification link to this email
+                  </p>
                 </div>
-                <ul className="space-y-2 ml-6 list-disc">
-                  <li>We'll send a verification email to your account's email address</li>
-                  <li>Click the link in the email to verify this device</li>
-                  <li>Once verified, this device will be linked to your account</li>
-                  <li>You'll have secure access from this device without additional verification</li>
-                </ul>
-              </div>
+                
+                <div className="p-4 bg-muted rounded-lg text-sm">
+                  <div className="flex items-center mb-2 font-medium">
+                    <Mail className="h-4 w-4 mr-2 text-primary" />
+                    What happens next:
+                  </div>
+                  <ul className="space-y-2 ml-6 list-disc">
+                    <li>We'll send a verification email to the address you provided</li>
+                    <li>Click the link in the email to verify this device</li>
+                    <li>Once verified, this device will be linked to your account</li>
+                    <li>You'll have secure access from this device without additional verification</li>
+                  </ul>
+                </div>
+              </>
             )}
             
             {dialogStatus === 'success' && (
