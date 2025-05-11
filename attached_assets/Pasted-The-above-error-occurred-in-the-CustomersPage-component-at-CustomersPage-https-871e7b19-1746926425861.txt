@@ -1,0 +1,26 @@
+The above error occurred in the <CustomersPage> component:
+
+    at CustomersPage (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/pages/customers.tsx:118:17)
+    at div
+    at main
+    at div
+    at div
+    at AppLayout (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/layout/AppLayout.tsx:38:37)
+    at WithAppLayoutComponent
+    at Suspense
+    at SuspenseWrapper (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/App.tsx?v=kMB58hhxrX8SA4Xffqi_0:147:39)
+    at component
+    at Route (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=6b8ff0c5:280:16)
+    at ProtectedRoute (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at Switch (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=6b8ff0c5:336:17)
+    at Router (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/App.tsx?v=kMB58hhxrX8SA4Xffqi_0:165:31)
+    at AuthProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/hooks/use-auth.tsx:30:32)
+    at LanguageProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/language-context.tsx:41:36)
+    at ThemeProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/ui/theme-provider.tsx:33:3)
+    at QueryClientProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=6b8ff0c5:2879:3)
+    at App
+    at LanguageProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/language-context.tsx?v=kMB58hhxrX8SA4Xffqi_0:41:36)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+Skeleton is not defined
