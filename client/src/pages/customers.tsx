@@ -78,7 +78,8 @@ import {
   AlertTriangle,
   X,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Link
 } from "lucide-react";
 import {
   AlertDialog,
@@ -296,9 +297,7 @@ export default function CustomersPage() {
                   <p className="text-muted-foreground">
                     {t('customers.customer_id')}: {selectedCustomer.customerId}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(selectedCustomer.createdAt).toLocaleDateString()}
-                  </p>
+                  {/* Date created information would go here if available */}
                 </div>
               </div>
               
@@ -367,19 +366,7 @@ export default function CustomersPage() {
                     </div>
                   </div>
 
-                  {selectedCustomer.externalId && (
-                    <div className="bg-muted/30 p-3 rounded-lg">
-                      <h4 className="text-sm font-medium mb-2">{t('customers.integrations')}</h4>
-                      <div className="flex items-center gap-2">
-                        <div className="bg-primary/10 p-1.5 rounded-md">
-                          <Link className="h-4 w-4 text-primary" />
-                        </div>
-                        <span className="text-sm">
-                          {t('customers.external_id')}: {selectedCustomer.externalId}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  {/* External integration info would go here if available */}
                 </div>
               </div>
               
@@ -467,8 +454,8 @@ export default function CustomersPage() {
       
       <div className="flex flex-col lg:flex-row justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('pages.customers.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('pages.customers.subtitle')}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('customers.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('customers.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
