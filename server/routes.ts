@@ -121,21 +121,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use(globalRateLimiter);
   
   // Enhanced session setup with better security and persistence
+  // Try to use PostgreSQL session store, but fall back to memory store if there are persistent issues
+  let sessionStore;
+  try {
+    sessionStore = new PgSession({
+      pool: pool,
+      tableName: "user_sessions",
+      createTableIfMissing: true,
+      // More robust error handling
+      errorLog: (error) => {
+        console.error("PostgreSQL session store error:", error.message || error);
+      },
+      // Disable frequent pruning to reduce errors
+      pruneSessionInterval: 1440 // Prune expired sessions once per day instead of hourly
+    });
+  } catch (error) {
+    console.warn("Failed to initialize PostgreSQL session store, using memory store as fallback");
+    // Memory store fallback (NOT recommended for production, but better than crashing)
+    const MemoryStore = session.MemoryStore;
+    sessionStore = new MemoryStore();
+  }
+
   app.use(
     session({
-      store: new PgSession({
-        pool: pool,
-        tableName: "user_sessions",
-        createTableIfMissing: true,
-        // Add more robust error handling for session store
-        errorLog: (error) => {
-          console.error("PostgreSQL session store error:", error);
-        },
-        // Add cleanup for expired sessions
-        pruneSessionInterval: 60 // Prune expired sessions every 60 minutes
-      }),
-      secret: process.env.SESSION_SECRET || "logitrack-secret",
-      name: "logitrack.sid", // Custom session name
+      store: sessionStore,
+      secret: process.env.SESSION_SECRET || "freightmind-secret", // Updated app name
+      name: "freightmind.sid", // Updated custom session name
       resave: false,
       saveUninitialized: false,
       rolling: true, // Reset expiration counter on every response
