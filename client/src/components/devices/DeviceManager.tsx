@@ -13,6 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog';
 import { 
   Laptop,
   Smartphone,
@@ -21,7 +29,10 @@ import {
   Calendar,
   Check,
   XCircle,
-  Loader2
+  Loader2,
+  Mail,
+  AlertCircle,
+  InfoIcon
 } from 'lucide-react';
 
 type Device = {
@@ -42,6 +53,8 @@ type Device = {
 export default function DeviceManager() {
   const queryClient = useQueryClient();
   const [isVerificationRequested, setIsVerificationRequested] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogStatus, setDialogStatus] = useState<'info' | 'success' | 'error' | 'loading'>('info');
   
   interface DeviceStatus {
     isVerified: boolean;
@@ -71,11 +84,13 @@ export default function DeviceManager() {
   // Request device verification
   const verificationMutation = useMutation({
     mutationFn: async () => {
+      setDialogStatus('loading');
       const res = await apiRequest('POST', '/api/devices/request-verification');
       return await res.json();
     },
     onSuccess: (data) => {
       if (data.success) {
+        setDialogStatus('success');
         toast({
           title: 'Verification email sent',
           description: 'Please check your email and click the link to verify this device.',
@@ -83,6 +98,7 @@ export default function DeviceManager() {
         });
         setIsVerificationRequested(true);
       } else {
+        setDialogStatus('error');
         toast({
           title: 'Failed to send verification email',
           description: data.message || 'Please try again later.',
@@ -91,6 +107,7 @@ export default function DeviceManager() {
       }
     },
     onError: (error) => {
+      setDialogStatus('error');
       toast({
         title: 'Error',
         description: 'Failed to request device verification. Please try again.',
@@ -151,6 +168,12 @@ export default function DeviceManager() {
   
   // Request verification for current device
   const handleRequestVerification = () => {
+    setDialogStatus('info');
+    setIsDialogOpen(true);
+  };
+  
+  // Handle dialog confirmation
+  const handleConfirmVerification = () => {
     verificationMutation.mutate();
   };
   
@@ -324,6 +347,121 @@ export default function DeviceManager() {
           Unrecognized devices will require verification via email.
         </p>
       </CardFooter>
+      
+      {/* Device Linking Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {dialogStatus === 'info' && <InfoIcon className="h-5 w-5 text-primary" />}
+              {dialogStatus === 'loading' && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+              {dialogStatus === 'success' && <Check className="h-5 w-5 text-green-500" />}
+              {dialogStatus === 'error' && <AlertCircle className="h-5 w-5 text-destructive" />}
+              
+              {dialogStatus === 'info' && "Link New Device"}
+              {dialogStatus === 'loading' && "Sending Verification..."}
+              {dialogStatus === 'success' && "Verification Email Sent"}
+              {dialogStatus === 'error' && "Verification Failed"}
+            </DialogTitle>
+            
+            <DialogDescription>
+              {dialogStatus === 'info' && (
+                <span>
+                  We'll send a verification link to your email address. 
+                  Click the link to verify and link this device to your account.
+                </span>
+              )}
+              {dialogStatus === 'loading' && (
+                <span>Please wait while we send a verification email...</span>
+              )}
+              {dialogStatus === 'success' && (
+                <span>
+                  The verification email has been sent to your registered email address.
+                  Please check your inbox (and spam folder) and click the link to verify this device.
+                </span>
+              )}
+              {dialogStatus === 'error' && (
+                <span>
+                  There was a problem sending the verification email.
+                  Please try again or contact support if the issue persists.
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="my-4">
+            {dialogStatus === 'info' && (
+              <div className="p-4 bg-muted rounded-lg text-sm">
+                <div className="flex items-center mb-2 font-medium">
+                  <Mail className="h-4 w-4 mr-2 text-primary" />
+                  What happens next:
+                </div>
+                <ul className="space-y-2 ml-6 list-disc">
+                  <li>We'll send a verification email to your account's email address</li>
+                  <li>Click the link in the email to verify this device</li>
+                  <li>Once verified, this device will be linked to your account</li>
+                  <li>You'll have secure access from this device without additional verification</li>
+                </ul>
+              </div>
+            )}
+            
+            {dialogStatus === 'success' && (
+              <div className="p-4 bg-green-50 border border-green-100 rounded-lg text-sm">
+                <p className="flex items-center text-green-700">
+                  <Mail className="h-4 w-4 mr-2" />
+                  Check your email inbox for the verification link
+                </p>
+              </div>
+            )}
+            
+            {dialogStatus === 'error' && (
+              <div className="p-4 bg-red-50 border border-red-100 rounded-lg text-sm">
+                <p className="flex items-center text-red-700">
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Unable to send verification email
+                </p>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            {dialogStatus === 'info' && (
+              <>
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleConfirmVerification}>
+                  Send Verification Email
+                </Button>
+              </>
+            )}
+            
+            {dialogStatus === 'loading' && (
+              <Button disabled>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Sending...
+              </Button>
+            )}
+            
+            {dialogStatus === 'success' && (
+              <Button onClick={() => setIsDialogOpen(false)}>
+                Close
+              </Button>
+            )}
+            
+            {dialogStatus === 'error' && (
+              <>
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Close
+                </Button>
+                <Button onClick={handleConfirmVerification}>
+                  Try Again
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
