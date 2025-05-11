@@ -77,7 +77,8 @@ import {
   Edit,
   AlertTriangle,
   X,
-  Loader2
+  Loader2,
+  RefreshCw
 } from "lucide-react";
 import {
   AlertDialog,
@@ -94,6 +95,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 
 // Customer type definition
@@ -591,12 +593,12 @@ export default function CustomersPage() {
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant={
+                            className={
                               customer.status === "active"
-                                ? "success"
+                                ? "bg-green-500 hover:bg-green-600"
                                 : customer.status === "inactive"
-                                ? "destructive"
-                                : "default"
+                                ? "bg-destructive hover:bg-destructive/90"
+                                : "bg-secondary hover:bg-secondary/80"
                             }
                           >
                             {t(`common.${customer.status}`)}
