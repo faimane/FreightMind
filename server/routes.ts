@@ -2756,7 +2756,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const userObj = req.user as any;
       const userId = userObj.id;
-      const userEmail = userObj.email;
+      // Use the email from the request if provided, otherwise fallback to user's email
+      const userEmail = req.body.email || userObj.email;
       
       // Validate user ID
       if (!userId || isNaN(Number(userId))) {
@@ -2773,6 +2774,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ 
           success: false, 
           message: "User email not available, cannot send verification" 
+        });
+      }
+      
+      // Validate email format if provided in request
+      if (req.body.email && !req.body.email.includes('@')) {
+        console.error("Invalid email format:", req.body.email);
+        return res.status(400).json({ 
+          success: false, 
+          message: "Invalid email format" 
         });
       }
       
