@@ -44,10 +44,10 @@ const AdminDriverTracking = lazy(() => import("@/pages/admin-driver-tracking"));
 
 // Loading fallback component
 const LoadingFallback = () => (
-  <div className="flex items-center justify-center min-h-screen p-4">
+  <div className="flex items-center justify-center min-h-screen p-2 sm:p-4">
     <div className="text-center">
-      <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-      <p className="text-muted-foreground text-lg">Loading component...</p>
+      <Loader2 className="h-9 w-9 sm:h-12 sm:w-12 animate-spin text-primary mx-auto mb-2 sm:mb-4" />
+      <p className="text-muted-foreground text-sm sm:text-base md:text-lg">Loading component...</p>
     </div>
   </div>
 );
@@ -106,8 +106,8 @@ function Router() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading application...</p>
+          <Loader2 className="h-7 w-7 sm:h-8 sm:w-8 animate-spin text-primary mx-auto mb-2 sm:mb-4" />
+          <p className="text-muted-foreground text-xs sm:text-sm">Loading application...</p>
         </div>
       </div>
     );
