@@ -4,6 +4,7 @@ import { Loader, MapPin, Route as RouteIcon } from 'lucide-react';
 interface GoogleMapComponentProps {
   origin: { lat: number; lng: number; name: string } | null;
   destination: { lat: number; lng: number; name: string } | null;
+  waypoints?: { lat: number; lng: number; name: string }[];
   className?: string;
   height?: string;
   mapType?: 'roadmap' | 'satellite' | 'hybrid' | 'terrain';
@@ -12,6 +13,7 @@ interface GoogleMapComponentProps {
 export function GoogleMapComponent({ 
   origin, 
   destination, 
+  waypoints = [],
   className, 
   height = '400px',
   mapType = 'roadmap'
@@ -336,9 +338,17 @@ export function GoogleMapComponent({
           });
           directionsRendererRef.current = directionsRenderer;
           
+          // Prepare waypoints for Google Maps API if available
+          const waypointsForDirections = waypoints.map(wp => ({
+            location: new google.maps.LatLng(wp.lat, wp.lng),
+            stopover: false // Set to false to create a smooth route without stopping
+          }));
+
           directionsService.route({
             origin: { lat: origin.lat, lng: origin.lng },
             destination: { lat: destination.lat, lng: destination.lng },
+            waypoints: waypointsForDirections,
+            optimizeWaypoints: false, // Don't optimize to maintain the order
             travelMode: google.maps.TravelMode.DRIVING
           }, (result, status) => {
             if (status === google.maps.DirectionsStatus.OK && result) {
@@ -402,7 +412,7 @@ export function GoogleMapComponent({
         directionsRendererRef.current.setMap(null);
       }
     };
-  }, [apiKey, origin, destination, mapType]);
+  }, [apiKey, origin, destination, waypoints, mapType]);
 
   // If we don't have origin or destination, show placeholder
   if (!origin && !destination) {
