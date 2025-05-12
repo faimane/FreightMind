@@ -1,5 +1,13 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
+// Type for missing translations tracking
+declare global {
+  interface Window {
+    __missingTranslations?: Record<string, string[]>;
+    __translationCoverage?: Record<string, { total: number, missing: number }>;
+  }
+}
+
 // Define the list of supported languages
 export type Language = 'en' | 'tr' | 'zh' | 'ar' | 'es' | 'nl' | 'fr' | 'de';
 
@@ -30,9 +38,12 @@ export const languageFlags: Record<Language, string> = {
 // Define the LanguageContext type
 interface LanguageContextType {
   currentLanguage: Language;
-  setLanguage: (lang: Language) => void;
+  setLanguage: (lang: Language) => Promise<void>;
   t: (key: string, params?: Record<string, string | number>) => string;
   isRtl: boolean;
+  isLanguageChanging: boolean;
+  getMissingTranslations: () => Record<string, string[]>;
+  getTranslationCoverage: () => Record<string, { total: number, missing: number }>;
 }
 
 // Create the context with a default value
@@ -51,13 +62,20 @@ import translations from './translations';
 export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageProviderProps) {
   // State to store the current language - always default to English
   const [currentLanguage, setCurrentLanguage] = useState<Language>('en');
+  // Add loading state for language transitions
+  const [isLanguageChanging, setIsLanguageChanging] = useState(false);
   
   // Function to change the language
-  const setLanguage = (lang: Language) => {
+  const setLanguage = async (lang: Language) => {
+    setIsLanguageChanging(true);
     setCurrentLanguage(lang);
     localStorage.setItem('preferred_language', lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtlLanguage(lang) ? 'rtl' : 'ltr';
+    
+    // Allow UI to update before completing transition
+    await new Promise(resolve => setTimeout(resolve, 300));
+    setIsLanguageChanging(false);
     
     // Log the language change (for debugging)
     console.log(`Language changed to ${languageLabels[lang]}`);
@@ -86,6 +104,34 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
     // If translation is not found, fall back to English or the key itself
     if (!translation) {
       translation = getNestedValue(translations.en, keys) || key;
+      
+      // Track missing translations in development mode
+      if (import.meta.env.DEV) {
+        // Log warning for missing translations
+        console.warn(`Missing translation for key "${key}" in language "${currentLanguage}"`);
+        
+        // Track missing keys for later reporting
+        if (typeof window !== 'undefined') {
+          window.__missingTranslations = window.__missingTranslations || {};
+          window.__missingTranslations[currentLanguage] = window.__missingTranslations[currentLanguage] || [];
+          if (!window.__missingTranslations[currentLanguage].includes(key)) {
+            window.__missingTranslations[currentLanguage].push(key);
+          }
+          
+          // Update translation coverage statistics
+          window.__translationCoverage = window.__translationCoverage || {};
+          window.__translationCoverage[currentLanguage] = window.__translationCoverage[currentLanguage] || { total: 0, missing: 0 };
+          window.__translationCoverage[currentLanguage].total++;
+          window.__translationCoverage[currentLanguage].missing++;
+        }
+      }
+    } else {
+      // Update translation coverage statistics for found translations
+      if (import.meta.env.DEV && typeof window !== 'undefined') {
+        window.__translationCoverage = window.__translationCoverage || {};
+        window.__translationCoverage[currentLanguage] = window.__translationCoverage[currentLanguage] || { total: 0, missing: 0 };
+        window.__translationCoverage[currentLanguage].total++;
+      }
     }
     
     // Replace params if provided
@@ -101,6 +147,22 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
   // Helper function to get a nested value by array of keys
   const getNestedValue = (obj: any, keys: string[]): string | undefined => {
     return keys.reduce((acc, key) => acc && acc[key], obj);
+  };
+  
+  // Function to get missing translations
+  const getMissingTranslations = (): Record<string, string[]> => {
+    if (typeof window !== 'undefined') {
+      return window.__missingTranslations || {};
+    }
+    return {};
+  };
+  
+  // Function to get translation coverage statistics
+  const getTranslationCoverage = (): Record<string, { total: number, missing: number }> => {
+    if (typeof window !== 'undefined') {
+      return window.__translationCoverage || {};
+    }
+    return {};
   };
   
   // Initialize from localStorage on component mount
@@ -119,7 +181,15 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
   
   // Provide the context value
   return (
-    <LanguageContext.Provider value={{ currentLanguage, setLanguage, t, isRtl }}>
+    <LanguageContext.Provider value={{ 
+      currentLanguage, 
+      setLanguage, 
+      t, 
+      isRtl,
+      isLanguageChanging,
+      getMissingTranslations,
+      getTranslationCoverage
+    }}>
       {children}
     </LanguageContext.Provider>
   );
