@@ -16,6 +16,83 @@ const translations: Translations = {
   fr: {
     // Scanner section removed as requested
     
+    common: {
+      loading: 'Chargement...',
+      submit: 'Soumettre',
+      cancel: 'Annuler',
+      save: 'Enregistrer',
+      delete: 'Supprimer',
+      edit: 'Modifier',
+      add: 'Ajouter',
+      search: 'Rechercher',
+      filter: 'Filtrer',
+      actions: 'Actions',
+      close: 'Fermer',
+      confirm: 'Confirmer',
+      back: 'Retour',
+      next: 'Suivant',
+      view: 'Voir',
+      create: 'Créer',
+      update: 'Mettre à jour',
+      title: 'Titre',
+      description: 'Description',
+      date: 'Date',
+      status: 'Statut',
+      type: 'Type',
+      error: 'Erreur',
+      success: 'Succès',
+      warning: 'Avertissement',
+      info: 'Information',
+      dashboard: 'Tableau de bord',
+      settings: 'Paramètres',
+      profile: 'Profil',
+      logout: 'Déconnexion',
+      login: 'Connexion',
+      register: 'S\'inscrire',
+      categories: 'Catégories',
+      quantity: 'Quantité',
+      price: 'Prix',
+      total: 'Total',
+      language: 'Langue',
+      welcome: 'Bienvenue',
+      notifications: 'Notifications',
+      messages: 'Messages',
+      footer: {
+        copyright: 'Droits d\'auteur © 2025 FreightMind. Tous droits réservés.',
+        tagline: 'Des solutions intelligentes pour le fret et la logistique'
+      },
+      internationalization: 'Internationalisation',
+      from_last_week: 'Par rapport à la semaine dernière',
+      from_last_month: 'Par rapport au mois dernier',
+      new_carriers_added: 'Nouveaux transporteurs ajoutés',
+      new_suggestions: 'Nouvelles suggestions',
+      compared_to_last_week: 'Par rapport à la semaine dernière',
+      compared_to_last_month: 'Par rapport au mois dernier'
+    },
+    
+    navigation: {
+      toggle_sidebar: 'Basculer la barre latérale'
+    },
+    
+    user: {
+      active_now: 'Actif maintenant',
+      verified_identity: 'Identité vérifiée'
+    },
+    
+    app: {
+      tagline: 'Solutions logistiques intelligentes'
+    },
+    
+    warehouse: {
+      status: {
+        good: 'Bon'
+      }
+    },
+    
+    dashboard: {
+      recent_deliveries_description: 'Aperçu des expéditions récentes et de leur statut'
+    },
+    
     map: {
       container_not_found: 'Conteneur de carte non trouvé dans le DOM',
       error_loading: 'Erreur lors du chargement de la carte',
@@ -28,6 +105,7 @@ const translations: Translations = {
       fully_protected: 'Votre compte est entièrement protégé',
       active: 'Actif',
       system_status: 'État du système',
+      secure_tracking: 'Suivi sécurisé',
       normal: 'Normal',
       verified_metrics: 'Métriques vérifiées'
     },
@@ -97,10 +175,9 @@ const translations: Translations = {
       delivered_template: 'Bonne nouvelle ! Mon expédition #{{trackingNumber}} a été livrée à {{destination}}.',
       delayed_template: 'Pour info : Mon expédition #{{trackingNumber}} à {{destination}} connaît un retard.'
     },
-    common: {
+    /* Merging common properties into the main common object to avoid duplicates */
+    _temp_common: {
       app_name: 'FreightMind',
-      language: 'Langue',
-      welcome: 'Bienvenue',
       welcome_back: 'Bon retour',
       logistics_operations: 'Voici ce qui se passe avec vos opérations logistiques aujourd\'hui',
       or: 'ou',
@@ -253,7 +330,7 @@ const translations: Translations = {
       verify_account: 'Vérifier le compte',
       close: 'Fermer'
     },
-    dashboard: {
+    _temp_dashboard: {
       performance_metrics: 'Métriques de performance',
       metrics_overview: 'Un aperçu de vos opérations logistiques',
       active_shipments: 'Expéditions actives',
