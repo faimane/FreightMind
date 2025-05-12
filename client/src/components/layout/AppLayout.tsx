@@ -132,7 +132,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950 text-foreground">
       {/* Language transition overlay - shown when changing languages */}
-      <LanguageTransition fullScreen />
+      <LanguageTransition />
       
       {/* Sidebar - conditionally shown based on state */}
       <div className={`
