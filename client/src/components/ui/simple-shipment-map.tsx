@@ -347,8 +347,14 @@ function SimpleShipmentMapInternal({
       <CardContent className="p-0">
         <div 
           id={mapId.current}
-          ref={mapRef} 
-          className="h-[350px] w-full" 
+          ref={(el) => {
+            if (el) {
+              console.log("Simple shipment map container found");
+              mapRef.current = el;
+            }
+          }}
+          className="h-[350px] w-full"
+          data-testid="shipment-map-container"
         />
       </CardContent>
     </Card>
