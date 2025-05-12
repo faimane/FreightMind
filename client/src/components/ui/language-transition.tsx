@@ -1,50 +1,67 @@
-import { cn } from "@/lib/utils";
-import { useLanguage } from "@/lib/language-context";
-import { Loader2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useEffect, useState } from 'react';
+import { useLanguage } from '@/lib/language-context';
+import { cn } from '@/lib/utils';
+import { Languages } from 'lucide-react';
 
 interface LanguageTransitionProps {
   className?: string;
-  fullScreen?: boolean;
+  showIndicator?: boolean;
 }
 
-export function LanguageTransition({ 
+/**
+ * Component to display a transition overlay during language changes
+ */
+export function LanguageTransition({
   className,
-  fullScreen = false
+  showIndicator = true
 }: LanguageTransitionProps) {
   const { isLanguageChanging, currentLanguage } = useLanguage();
+  const [isVisible, setIsVisible] = useState(false);
   
-  // If not changing language, don't render anything
-  if (!isLanguageChanging) return null;
+  // Control the appearance and disappearance of the overlay
+  useEffect(() => {
+    if (isLanguageChanging) {
+      setIsVisible(true);
+    } else {
+      // Add a slight delay before hiding to ensure a smooth transition
+      const timer = setTimeout(() => {
+        setIsVisible(false);
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isLanguageChanging]);
   
-  if (fullScreen) {
-    return (
-      <AnimatePresence>
-        {isLanguageChanging && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center"
-          >
-            <div className="bg-card rounded-lg shadow-lg p-6 max-w-md mx-auto text-center">
-              <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-              <h3 className="text-xl font-semibold mb-2">Changing Language</h3>
-              <p className="text-muted-foreground">Please wait while we update the content...</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    );
-  }
+  if (!isVisible && !isLanguageChanging) return null;
   
   return (
-    <div className={cn(
-      "inline-flex items-center gap-2 py-1 px-2 bg-background/80 rounded-md",
-      className
-    )}>
-      <Loader2 className="h-4 w-4 animate-spin" />
-      <span className="text-sm">Changing language...</span>
+    <div 
+      className={cn(
+        "fixed inset-0 bg-background/80 backdrop-blur-sm z-50 transition-opacity duration-300",
+        isLanguageChanging ? "opacity-100" : "opacity-0",
+        className
+      )}
+    >
+      {showIndicator && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="relative">
+              <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-full opacity-70 blur-md animate-pulse"></div>
+              <div className="relative p-3 bg-white dark:bg-gray-900 rounded-full border border-muted">
+                <Languages className="h-8 w-8 text-primary animate-pulse" />
+              </div>
+            </div>
+            <div className="flex flex-col items-center">
+              <p className="font-medium text-sm text-foreground animate-pulse">
+                {isLanguageChanging ? 'Switching language...' : 'Language switched'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {currentLanguage.toUpperCase()}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
