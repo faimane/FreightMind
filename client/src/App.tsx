@@ -210,6 +210,10 @@ function Router() {
         path="/admin-driver-tracking" 
         component={() => <SuspenseWrapper component={AdminDriverTrackingPage} />}
       />
+      <ProtectedRoute 
+        path="/internationalization" 
+        component={() => <SuspenseWrapper component={InternationalizationPage} />}
+      />
       <Route component={NotFoundPage} />
     </Switch>
   );
