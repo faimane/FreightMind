@@ -141,12 +141,100 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
   
+  h1 {
+    @apply text-xl sm:text-2xl md:text-3xl font-bold tracking-tight; 
+  }
+  
+  h2 {
+    @apply text-lg sm:text-xl md:text-2xl font-semibold tracking-tight;
+  }
+  
+  h3 {
+    @apply text-base sm:text-lg md:text-xl font-semibold tracking-tight;
+  }
+  
+  p {
+    @apply text-sm sm:text-base;
+  }
+  
+  .text-responsive-xs {
+    @apply text-[10px] xs:text-xs sm:text-sm;
+  }
+  
+  .text-responsive-sm {
+    @apply text-xs sm:text-sm md:text-base;
+  }
+  
+  .text-responsive-base {
+    @apply text-sm sm:text-base md:text-lg;
+  }
+  
+  .text-responsive-lg {
+    @apply text-base sm:text-lg md:text-xl;
+  }
+  
+  .text-responsive-xl {
+    @apply text-lg sm:text-xl md:text-2xl;
+  }
+  
+  .text-responsive-2xl {
+    @apply text-xl sm:text-2xl md:text-3xl;
+  }
+  
+  .padding-responsive-sm {
+    @apply p-2 sm:p-3 md:p-4;
+  }
+  
+  .padding-responsive-md {
+    @apply p-3 sm:p-4 md:p-6;
+  }
+  
+  .padding-responsive-lg {
+    @apply p-4 sm:p-6 md:p-8;
+  }
+  
+  .margin-responsive-sm {
+    @apply m-2 sm:m-3 md:m-4;
+  }
+  
+  .margin-responsive-md {
+    @apply m-3 sm:m-4 md:m-6;
+  }
+  
+  .margin-responsive-lg {
+    @apply m-4 sm:m-6 md:m-8;
+  }
+  
+  .gap-responsive-sm {
+    @apply gap-1 sm:gap-2 md:gap-3;
+  }
+  
+  .gap-responsive-md {
+    @apply gap-2 sm:gap-3 md:gap-4;
+  }
+  
+  .gap-responsive-lg {
+    @apply gap-3 sm:gap-4 md:gap-6;
+  }
+  
+  .rounded-responsive-sm {
+    @apply rounded-md sm:rounded-lg md:rounded-xl;
+  }
+  
+  .rounded-responsive-md {
+    @apply rounded-lg sm:rounded-xl md:rounded-2xl;
+  }
+  
+  .rounded-responsive-lg {
+    @apply rounded-xl sm:rounded-2xl md:rounded-3xl;
+  }
+  
   .sidebar-item.active {
     @apply border-l-4 border-primary bg-primary/5 text-primary;
   }
   
   .map-container {
-    @apply rounded-lg h-96 relative;
+    @apply rounded-lg h-64 sm:h-80 md:h-96 relative;
     background-size: cover;
     background-position: center;
   }
