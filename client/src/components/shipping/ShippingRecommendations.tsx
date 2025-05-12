@@ -329,20 +329,20 @@ export default function ShippingRecommendations() {
                       name="shipmentDate"
                       render={({ field }) => (
                         <FormItem className="flex flex-col">
-                          <FormLabel>Shipment Date</FormLabel>
+                          <FormLabel className="text-sm">Shipment Date</FormLabel>
                           <Popover>
                             <PopoverTrigger asChild>
                               <FormControl>
                                 <Button
                                   variant="outline"
-                                  className={`w-full pl-3 text-left font-normal ${!field.value ? "text-muted-foreground" : ""}`}
+                                  className={`w-full pl-3 text-left text-xs md:text-sm font-normal h-8 md:h-10 ${!field.value ? "text-muted-foreground" : ""}`}
                                 >
                                   {field.value ? (
                                     format(field.value, "PPP")
                                   ) : (
                                     <span>Pick a date</span>
                                   )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                  <CalendarIcon className="ml-auto h-3 w-3 md:h-4 md:w-4 opacity-50" />
                                 </Button>
                               </FormControl>
                             </PopoverTrigger>
@@ -356,7 +356,7 @@ export default function ShippingRecommendations() {
                               />
                             </PopoverContent>
                           </Popover>
-                          <FormMessage />
+                          <FormMessage className="text-xs" />
                         </FormItem>
                       )}
                     />
@@ -366,25 +366,25 @@ export default function ShippingRecommendations() {
                       name="shipmentType"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Shipment Type</FormLabel>
+                          <FormLabel className="text-sm">Shipment Type</FormLabel>
                           <Select 
                             onValueChange={field.onChange} 
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="h-8 md:h-10 text-xs md:text-sm">
                                 <SelectValue placeholder="Select shipment type" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
                               {shipmentTypes.map((type) => (
-                                <SelectItem key={type.value} value={type.value}>
+                                <SelectItem key={type.value} value={type.value} className="text-xs md:text-sm">
                                   {type.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
-                          <FormMessage />
+                          <FormMessage className="text-xs" />
                         </FormItem>
                       )}
                     />
