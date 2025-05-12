@@ -209,11 +209,15 @@ export default function ShippingRecommendations() {
 
   // Handle form submission
   const onSubmit = (values: RecommendationFormValues) => {
-    // Ensure current language is included in submission
+    // Prepare data for submission with proper date format
     const dataWithLanguage = {
       ...values,
+      // Convert date to ISO string to ensure proper date format for API
+      shipmentDate: values.shipmentDate ? values.shipmentDate.toISOString() : undefined,
       language: currentLanguage
     };
+    
+    console.log('Submitting with data:', dataWithLanguage);
     recommendationMutation.mutate(dataWithLanguage);
   };
 
@@ -510,21 +514,21 @@ export default function ShippingRecommendations() {
                       </Card>
 
                       <Card className="bg-sky-50 border-sky-200">
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-lg">Destination: {form.watch('destination')}</CardTitle>
+                        <CardHeader className="pb-2 p-3 md:p-4">
+                          <CardTitle className="text-base md:text-lg truncate">Destination: {form.watch('destination')}</CardTitle>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="p-3 md:p-4">
                           {weatherInfo.destinationWeather && (
                             <>
                               <div className="flex items-center space-x-2 mb-2">
-                                <span className="text-2xl font-semibold">
+                                <span className="text-xl md:text-2xl font-semibold">
                                   {Math.round(weatherInfo.destinationWeather.main?.temp)}°C
                                 </span>
-                                <span className="capitalize">
+                                <span className="capitalize text-sm md:text-base">
                                   {weatherInfo.destinationWeather.weather?.[0]?.description || 'Unknown'}
                                 </span>
                               </div>
-                              <div className="text-sm text-gray-600 space-y-1">
+                              <div className="text-xs md:text-sm text-gray-600 space-y-1">
                                 <div>Humidity: {weatherInfo.destinationWeather.main?.humidity}%</div>
                                 <div>Wind: {weatherInfo.destinationWeather.wind?.speed} m/s</div>
                               </div>
@@ -535,26 +539,26 @@ export default function ShippingRecommendations() {
                     </div>
 
                     <Card>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle>Route Assessment</CardTitle>
+                      <CardHeader className="pb-2 p-3 md:p-4">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <CardTitle className="text-base md:text-lg">Route Assessment</CardTitle>
                           <Badge 
-                            className={
+                            className={`text-xs md:text-sm py-1 ${
                               weatherInfo.routeRiskLevel === 'high' 
                                 ? 'bg-red-500' 
                                 : weatherInfo.routeRiskLevel === 'medium' 
                                   ? 'bg-amber-500' 
                                   : 'bg-green-500'
-                            }
+                            }`}
                           >
                             {weatherInfo.routeRiskLevel?.toUpperCase() || 'UNKNOWN'} RISK
                           </Badge>
                         </div>
                       </CardHeader>
-                      <CardContent>
+                      <CardContent className="p-3 md:p-4">
                         <div className="space-y-2">
-                          <h4 className="font-medium">Weather Recommendations:</h4>
-                          <ul className="list-disc list-inside space-y-1">
+                          <h4 className="font-medium text-sm md:text-base">Weather Recommendations:</h4>
+                          <ul className="list-disc list-inside space-y-1 text-xs md:text-sm">
                             {weatherInfo.recommendations?.map((rec: string, index: number) => (
                               <li key={index}>{rec}</li>
                             ))}
