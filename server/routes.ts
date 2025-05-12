@@ -82,6 +82,7 @@ import { registerDriverLocationRoutes } from "./routes/driver-location-routes";
 import { setupDriverLocationWebSocket, startConnectionCleanup } from "./services/driver-location-tracker";
 import { registerCustomerRoutes } from "./routes/customer-routes";
 import { registerRoutesRoutes } from "./routes/routes-routes";
+import shipmentBookingRoutes from "./routes/shipment-bookings";
 
 const PgSession = pgSessionStore(session);
 
@@ -2986,6 +2987,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register vehicle location export routes
   app.use(vehicleExportRoutes);
   logger.info("[vehicle-export] Vehicle location export routes registered");
+  
+  // Register shipment booking and proposal routes
+  app.use("/api", shipmentBookingRoutes);
+  logger.info("[booking-system] Shipment booking system routes registered");
   
   logger.info("[hubspot] HubSpot integration routes registered");
   
