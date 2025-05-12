@@ -602,8 +602,8 @@ export default function ShippingRecommendations() {
                   
                   <div className="space-y-4">
                     <div>
-                      <h4 className="font-medium text-gray-700">Recommended Service</h4>
-                      <p className="text-2xl font-bold capitalize">{result.recommendedShipmentType}</p>
+                      <h4 className="text-sm md:text-base font-medium text-gray-700">Recommended Service</h4>
+                      <p className="text-xl md:text-2xl font-bold capitalize">{result.recommendedShipmentType}</p>
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4">
@@ -623,15 +623,15 @@ export default function ShippingRecommendations() {
                     </div>
                     
                     <div>
-                      <h4 className="font-medium text-gray-700">Confidence Score</h4>
+                      <h4 className="text-sm md:text-base font-medium text-gray-700">Confidence Score</h4>
                       <div className="flex items-center mt-1">
-                        <div className="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                        <div className="h-1.5 md:h-2 w-full bg-gray-200 rounded-full overflow-hidden">
                           <div 
                             className="h-full bg-blue-600 rounded-full" 
                             style={{ width: `${result.confidenceScore * 100}%` }}
                           ></div>
                         </div>
-                        <span className="ml-2 text-sm font-medium">
+                        <span className="ml-2 text-xs md:text-sm font-medium">
                           {Math.round(result.confidenceScore * 100)}%
                         </span>
                       </div>
@@ -641,8 +641,8 @@ export default function ShippingRecommendations() {
                 
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">Cost-Saving Tips</h4>
-                    <ul className="list-disc list-inside space-y-1">
+                    <h4 className="text-sm md:text-base font-medium text-gray-700 mb-1 md:mb-2">Cost-Saving Tips</h4>
+                    <ul className="list-disc list-inside space-y-0.5 md:space-y-1 text-xs md:text-sm">
                       {result.costSavingTips.map((tip, i) => (
                         <li key={i}>{tip}</li>
                       ))}
@@ -650,8 +650,8 @@ export default function ShippingRecommendations() {
                   </div>
                   
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">Risks to Mitigate</h4>
-                    <ul className="list-disc list-inside space-y-1">
+                    <h4 className="text-sm md:text-base font-medium text-gray-700 mb-1 md:mb-2">Risks to Mitigate</h4>
+                    <ul className="list-disc list-inside space-y-0.5 md:space-y-1 text-xs md:text-sm">
                       {result.risksToMitigate.map((risk, i) => (
                         <li key={i}>{risk}</li>
                       ))}
@@ -662,8 +662,8 @@ export default function ShippingRecommendations() {
               
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <h4 className="font-medium text-gray-700 mb-2">Packaging Tips</h4>
-                  <ul className="list-disc list-inside space-y-1">
+                  <h4 className="text-sm md:text-base font-medium text-gray-700 mb-1 md:mb-2">Packaging Tips</h4>
+                  <ul className="list-disc list-inside space-y-0.5 md:space-y-1 text-xs md:text-sm">
                     {result.packagingTips.map((tip, i) => (
                       <li key={i}>{tip}</li>
                     ))}
@@ -671,8 +671,8 @@ export default function ShippingRecommendations() {
                 </div>
                 
                 <div>
-                  <h4 className="font-medium text-gray-700 mb-2">Route Optimizations</h4>
-                  <ul className="list-disc list-inside space-y-1">
+                  <h4 className="text-sm md:text-base font-medium text-gray-700 mb-1 md:mb-2">Route Optimizations</h4>
+                  <ul className="list-disc list-inside space-y-0.5 md:space-y-1 text-xs md:text-sm">
                     {result.routeOptimizations.map((opt, i) => (
                       <li key={i}>{opt}</li>
                     ))}
@@ -680,15 +680,19 @@ export default function ShippingRecommendations() {
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="bg-gray-50 border-t border-gray-100 flex justify-between">
-              <Button variant="outline" onClick={() => setResult(null)}>
+            <CardFooter className="bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row justify-between gap-2 p-3 md:p-6">
+              <Button 
+                variant="outline" 
+                onClick={() => setResult(null)} 
+                className="text-xs md:text-sm h-8 md:h-10"
+              >
                 Start Over
               </Button>
               <Button 
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-xs md:text-sm h-8 md:h-10"
                 onClick={generateShippingLabel}
               >
-                <Printer className="mr-2 h-4 w-4" />
+                <Printer className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
                 Generate Shipping Label
               </Button>
             </CardFooter>
