@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useLanguage } from '@/lib/language-context';
+import { useMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -78,6 +79,7 @@ export default function ShippingRecommendations() {
   const [activeTab, setActiveTab] = useState('basic');
   const labelRef = useRef<HTMLDivElement>(null);
   const { currentLanguage } = useLanguage();
+  const { isMobile, isTablet, lessThan } = useMobile();
   
   // Function to generate and download PDF shipping label
   const generateShippingLabel = async () => {
@@ -248,9 +250,13 @@ export default function ShippingRecommendations() {
         </CardHeader>
         <CardContent className="p-4 md:p-6">
           <Tabs defaultValue="basic" onValueChange={handleTabChange}>
-            <TabsList className="mb-4 w-full grid grid-cols-2 md:w-auto md:flex">
-              <TabsTrigger value="basic">Package Details</TabsTrigger>
-              <TabsTrigger value="weather">Weather Info</TabsTrigger>
+            <TabsList className="mb-3 sm:mb-4 w-full grid grid-cols-2 md:w-auto md:flex">
+              <TabsTrigger value="basic" className="text-xs sm:text-sm py-1.5 sm:py-2">
+                {isMobile ? "Package" : "Package Details"}
+              </TabsTrigger>
+              <TabsTrigger value="weather" className="text-xs sm:text-sm py-1.5 sm:py-2">
+                {isMobile ? "Weather" : "Weather Info"}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="basic">
               <Form {...form}>
@@ -449,18 +455,18 @@ export default function ShippingRecommendations() {
                     />
                   </div>
 
-                  <div className="flex justify-end mt-4">
+                  <div className="flex justify-end mt-4 md:mt-6">
                     <Button 
                       type="submit" 
                       disabled={recommendationMutation.isPending}
-                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs md:text-sm h-8 md:h-10"
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-4 w-full sm:w-auto"
                     >
                       {recommendationMutation.isPending ? (
                         <>
-                          <Loader2 className="mr-2 h-3 w-3 md:h-4 md:w-4 animate-spin" />
-                          Analyzing...
+                          <Loader2 className="mr-1.5 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
+                          {isMobile ? "Processing..." : "Analyzing..."}
                         </>
-                      ) : 'Get Recommendations'}
+                      ) : isMobile ? "Get Recommendations" : "Get Shipping Recommendations"}
                     </Button>
                   </div>
                 </form>
