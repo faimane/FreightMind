@@ -138,7 +138,7 @@ export default function Sidebar() {
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <HomeIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-primary" />
-              {t('navigation.main_menu')}
+              Main Menu
             </p>
             
             <div className="space-y-1 sm:space-y-1.5">
@@ -151,7 +151,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/dashboard") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <HomeIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.dashboard')}</span>
+                  <span className="text-xs sm:text-sm">Dashboard</span>
                   {isActive("/dashboard") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -166,7 +166,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipments") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <PackageIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.shipments')}</span>
+                  <span className="text-xs sm:text-sm">Shipments</span>
                   {isActive("/shipments") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -181,7 +181,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/warehouse") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <WarehouseIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.warehouse')}</span>
+                  <span className="text-xs sm:text-sm">Warehouse</span>
                   {isActive("/warehouse") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -196,7 +196,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/inventory") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <InventoryIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.inventory')}</span>
+                  <span className="text-xs sm:text-sm">Inventory</span>
                   {isActive("/inventory") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -211,7 +211,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/customers") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <UsersIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.customers')}</span>
+                  <span className="text-xs sm:text-sm">Customers</span>
                   {isActive("/customers") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -226,7 +226,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/routes") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.routes')}</span>
+                  <span className="text-xs sm:text-sm">Routes</span>
                   {isActive("/routes") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
