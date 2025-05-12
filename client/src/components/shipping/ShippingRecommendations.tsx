@@ -210,10 +210,9 @@ export default function ShippingRecommendations() {
   // Handle form submission
   const onSubmit = (values: RecommendationFormValues) => {
     // Prepare data for submission with proper date format
+    // For the API, we keep the Date object as is since the server expects a Date type
     const dataWithLanguage = {
       ...values,
-      // Convert date to ISO string to ensure proper date format for API
-      shipmentDate: values.shipmentDate ? values.shipmentDate.toISOString() : undefined,
       language: currentLanguage
     };
     
@@ -587,19 +586,19 @@ export default function ShippingRecommendations() {
       {result && (
         <>
           <Card className="border-2 border-green-200">
-            <CardHeader className="bg-green-50">
+            <CardHeader className="bg-green-50 p-3 md:p-6">
               <div className="flex items-center space-x-2">
-                <CheckCircle className="h-5 w-5 text-green-600" />
-                <CardTitle>Your Personalized Shipping Recommendation</CardTitle>
+                <CheckCircle className="h-4 w-4 md:h-5 md:w-5 text-green-600" />
+                <CardTitle className="text-base md:text-lg">Your Personalized Shipping Recommendation</CardTitle>
               </div>
-              <CardDescription>
+              <CardDescription className="text-xs md:text-sm">
                 Based on your package details, route, and current conditions
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <CardContent className="pt-4 md:pt-6 p-3 md:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
                 <div>
-                  <h3 className="text-xl font-semibold mb-4">Recommended Shipping Plan</h3>
+                  <h3 className="text-lg md:text-xl font-semibold mb-2 md:mb-4">Recommended Shipping Plan</h3>
                   
                   <div className="space-y-4">
                     <div>
