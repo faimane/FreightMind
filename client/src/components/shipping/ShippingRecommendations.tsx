@@ -17,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertCircle, CheckCircle, Download, Printer, CalendarIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle, Download, Printer, CalendarIcon, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
@@ -396,24 +396,24 @@ export default function ShippingRecommendations() {
                       name="routePreference"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Route Preference</FormLabel>
+                          <FormLabel className="text-sm">Route Preference</FormLabel>
                           <Select 
                             onValueChange={field.onChange} 
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="h-8 md:h-10 text-xs md:text-sm">
                                 <SelectValue placeholder="Select route preference" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="any">Any Route Type</SelectItem>
-                              <SelectItem value="highway">Highway (Faster)</SelectItem>
-                              <SelectItem value="normal">Normal Roads</SelectItem>
-                              <SelectItem value="scenic">Scenic Route</SelectItem>
+                              <SelectItem value="any" className="text-xs md:text-sm">Any Route Type</SelectItem>
+                              <SelectItem value="highway" className="text-xs md:text-sm">Highway (Faster)</SelectItem>
+                              <SelectItem value="normal" className="text-xs md:text-sm">Normal Roads</SelectItem>
+                              <SelectItem value="scenic" className="text-xs md:text-sm">Scenic Route</SelectItem>
                             </SelectContent>
                           </Select>
-                          <FormMessage />
+                          <FormMessage className="text-xs" />
                         </FormItem>
                       )}
                     />
@@ -423,13 +423,13 @@ export default function ShippingRecommendations() {
                       name="excludedShipmentTypes"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Excluded Shipment Types</FormLabel>
+                          <FormLabel className="text-sm">Excluded Shipment Types</FormLabel>
                           <div className="flex flex-wrap gap-2 mt-2">
                             {shipmentTypes.map((type) => (
                               <Badge 
                                 key={type.value}
                                 variant={field.value.includes(type.value) ? "destructive" : "outline"}
-                                className="cursor-pointer"
+                                className="cursor-pointer text-xs md:text-sm px-1.5 md:px-2.5 py-0.5 md:py-1"
                                 onClick={() => {
                                   const newValue = field.value.includes(type.value)
                                     ? field.value.filter(t => t !== type.value)
@@ -442,8 +442,8 @@ export default function ShippingRecommendations() {
                               </Badge>
                             ))}
                           </div>
-                          <p className="text-xs text-gray-500 mt-1">Click to toggle exclusion of shipment types</p>
-                          <FormMessage />
+                          <p className="text-[10px] md:text-xs text-gray-500 mt-1">Click to toggle exclusion of shipment types</p>
+                          <FormMessage className="text-xs" />
                         </FormItem>
                       )}
                     />
@@ -453,9 +453,14 @@ export default function ShippingRecommendations() {
                     <Button 
                       type="submit" 
                       disabled={recommendationMutation.isPending}
-                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs md:text-sm h-8 md:h-10"
                     >
-                      {recommendationMutation.isPending ? 'Analyzing...' : 'Get Recommendations'}
+                      {recommendationMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-3 w-3 md:h-4 md:w-4 animate-spin" />
+                          Analyzing...
+                        </>
+                      ) : 'Get Recommendations'}
                     </Button>
                   </div>
                 </form>
@@ -474,8 +479,8 @@ export default function ShippingRecommendations() {
                   </Alert>
                 ) : checkWeatherMutation.isPending ? (
                   <div className="text-center py-6 md:py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 md:h-10 md:w-10 border-b-2 border-primary mx-auto mb-2"></div>
-                    <p className="text-sm md:text-base">Loading weather data...</p>
+                    <Loader2 className="animate-spin h-8 w-8 md:h-10 md:w-10 text-primary mx-auto mb-2" />
+                    <p className="text-xs md:text-sm">Loading weather data...</p>
                   </div>
                 ) : checkWeatherMutation.isError ? (
                   <Alert variant="destructive">
