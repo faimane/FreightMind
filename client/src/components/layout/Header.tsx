@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage, Language, languageLabels, languageFlags } from "@/lib/language-context";
+import LanguageSwitcher from "./LanguageSwitcher";
 import { 
   Search as SearchIcon, 
   Bell as BellIcon, 
@@ -47,8 +48,7 @@ export default function Header() {
   const { user, logoutMutation } = useAuth();
   const [pageTitle, setPageTitle] = useState("Dashboard");
   const { isMobile, isTablet } = useMobile();
-  const { t, currentLanguage, setLanguage, isRtl } = useLanguage();
-  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
+  const { t, currentLanguage, isRtl } = useLanguage();
   
   useEffect(() => {
     // Set page title based on current location
@@ -71,58 +71,12 @@ export default function Header() {
           
           <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-0.5 xs:space-x-reverse xs:space-x-0.5 sm:space-x-reverse sm:space-x-1 md:space-x-reverse md:space-x-3' : 'space-x-0.5 xs:space-x-0.5 sm:space-x-1 md:space-x-3'}`}>
             
-            {/* Language selector dropdown - always visible with fixed positioning and higher z-index */}
+            {/* Enhanced Language selector with loading indicator */}
             <div className="relative z-50">
-              <DropdownMenu open={languageDropdownOpen} onOpenChange={setLanguageDropdownOpen}>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-6 xs:h-7 sm:h-9 px-1.5 xs:px-2 sm:px-3 rounded-md sm:rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm sm:shadow-md flex items-center gap-0.5 xs:gap-1 sm:gap-1.5"
-                    dir={isRtl ? 'rtl' : 'ltr'}
-                    style={{ direction: isRtl ? 'rtl' : 'ltr' }}
-                  >
-                    <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-1.5" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
-                      <Globe className="h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4 text-primary" />
-                      <span className="text-[9px] xs:text-[10px] sm:text-xs font-medium">{languageFlags[currentLanguage]} <span className="hidden xs:inline-block">{languageLabels[currentLanguage]}</span></span>
-                      <ChevronDown className="h-2 xs:h-2.5 sm:h-3 w-2 xs:w-2.5 sm:w-3 text-muted-foreground" />
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-              
-              <DropdownMenuContent align={isRtl ? "start" : "end"} sideOffset={5} className="w-36 sm:w-40 rounded-lg sm:rounded-xl p-1.5 sm:p-2">
-                <DropdownMenuLabel 
-                  className={`text-[10px] sm:text-xs text-muted-foreground mb-1 ${isRtl ? 'text-right' : 'text-left'}`} 
-                  dir={isRtl ? 'rtl' : 'ltr'}
-                  style={{ direction: isRtl ? 'rtl' : 'ltr' }}
-                >
-                  {t('common.language')}
-                </DropdownMenuLabel>
-                
-                <DropdownMenuSeparator className="mb-1" />
-                
-                {(Object.keys(languageLabels) as Array<Language>).map((lang) => {
-                  const isRtlLang = ['ar'].includes(lang);
-                  return (
-                    <DropdownMenuItem 
-                      key={lang}
-                      className={`rounded-md sm:rounded-lg cursor-pointer flex items-center gap-1.5 sm:gap-2 py-1 ${
-                        currentLanguage === lang ? 'bg-primary/10 text-primary font-medium' : ''
-                      } ${isRtlLang ? 'flex-row-reverse text-right' : 'text-left'}`}
-                      onClick={() => setLanguage(lang)}
-                      dir={isRtlLang ? 'rtl' : 'ltr'}
-                      style={{ direction: isRtlLang ? 'rtl' : 'ltr' }}
-                    >
-                      <span className="text-sm sm:text-base">{languageFlags[lang]}</span>
-                      <span className="text-xs sm:text-sm">{languageLabels[lang]}</span>
-                      {currentLanguage === lang && (
-                        <Check className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${isRtlLang ? 'mr-auto' : 'ml-auto'}`} />
-                      )}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <LanguageSwitcher 
+                variant="minimal" 
+                className="h-6 xs:h-7 sm:h-9 px-1.5 xs:px-2 sm:px-3 rounded-md sm:rounded-lg" 
+              />
             </div>
             
             {/* Search field with rounded design */}
