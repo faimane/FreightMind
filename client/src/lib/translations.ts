@@ -645,7 +645,7 @@ const translations: Translations = {
         urgent: 'Urgent'
       }
     },
-    warehouse: {
+    _temp_warehouse_section: {
       no_warehouses: 'Aucun entrepôt disponible',
       add_warehouses_prompt: 'Ajoutez des entrepôts pour voir les métriques de capacité',
       add_warehouse: 'Ajouter un entrepôt',
