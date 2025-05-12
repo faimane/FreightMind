@@ -280,11 +280,11 @@ export default function MultiShipmentMapGoogle({
           offset: '0',
           repeat: '80px'
         }],
-        map: mapRef.current
+        map: mapInstanceRef.current
       });
       
       // Animate the polyline symbols
-      if (mapRef.current && polylineRef.current) {
+      if (mapInstanceRef.current && polylineRef.current) {
         let count = 0;
         animationIntervalRef.current = window.setInterval(() => {
           if (polylineRef.current) {
@@ -303,7 +303,7 @@ export default function MultiShipmentMapGoogle({
         bounds.extend(new google.maps.LatLng(destination));
         
         // Add some padding to the bounds
-        mapRef.current.fitBounds(bounds, {
+        mapInstanceRef.current.fitBounds(bounds, {
           top: 50,
           right: 50,
           bottom: 50,
@@ -495,7 +495,7 @@ export default function MultiShipmentMapGoogle({
     destination: {lat: number, lng: number},
     shipment?: any // Optional shipment object containing route data
   ) => {
-    if (!origin || !destination || !mapRef.current) {
+    if (!origin || !destination || !mapInstanceRef.current) {
       console.warn("Cannot request directions: missing required data");
       setDirectionsError("Cannot calculate route: missing required data.");
       return;
@@ -784,7 +784,7 @@ export default function MultiShipmentMapGoogle({
   
   // Update map when selected shipment, directions, or center changes
   useEffect(() => {
-    const map = mapRef.current;
+    const map = mapInstanceRef.current;
     if (!map || !shipmentCoords.length) return;
     
     // Clear existing markers
