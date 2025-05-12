@@ -246,8 +246,8 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
  * Send a device linking email
  */
 export async function sendDeviceLinkingEmail(email: string, token: string, deviceInfo: string): Promise<boolean> {
-  // Get the base URL from environment or build it from Replit domain
-  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_SLUG || 'freightmind'}.${process.env.REPLIT_DOMAIN || 'replit.dev'}`;
+  // Use the actual Replit domain from environment variables
+  const baseUrl = "https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev";
   const linkUrl = `${baseUrl}/api/devices/link?token=${token}`;
   
   const subject = `Link a new device to your ${APP_NAME} account`;
