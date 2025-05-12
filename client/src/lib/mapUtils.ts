@@ -54,14 +54,23 @@ export function getCoordinates(city: string): Coordinate {
 export function getShipmentRoute(
   origin: string,
   destination: string
-): { origin: Coordinate | null; destination: Coordinate | null } {
+): { 
+  origin: Coordinate | null; 
+  destination: Coordinate | null;
+  waypoints?: Coordinate[];
+} {
   try {
     const originCoords = getCoordinates(origin);
     const destinationCoords = getCoordinates(destination);
     
+    // Generate intermediate waypoints for a more realistic route display
+    // This creates waypoints that form a curved path between origin and destination
+    const waypoints = generateRouteWaypoints(originCoords, destinationCoords);
+    
     return {
       origin: originCoords,
-      destination: destinationCoords
+      destination: destinationCoords,
+      waypoints: waypoints
     };
   } catch (error) {
     console.error("Error getting shipment route:", error);
@@ -70,4 +79,61 @@ export function getShipmentRoute(
       destination: null
     };
   }
+}
+
+// Generate intermediate waypoints to simulate a route path
+function generateRouteWaypoints(origin: Coordinate, destination: Coordinate): Coordinate[] {
+  // Calculate midpoint between origin and destination
+  const midLat = (origin.lat + destination.lat) / 2;
+  const midLng = (origin.lng + destination.lng) / 2;
+  
+  // Calculate distance between points (rough approximation)
+  const distance = Math.sqrt(
+    Math.pow(destination.lat - origin.lat, 2) + 
+    Math.pow(destination.lng - origin.lng, 2)
+  );
+  
+  // If points are very close, don't add waypoints
+  if (distance < 0.1) return [];
+  
+  // For longer routes, add more waypoints
+  const numWaypoints = Math.min(Math.ceil(distance * 10), 5);
+  const waypoints: Coordinate[] = [];
+  
+  // Create a slight curve to simulate a realistic route
+  // We'll create a perpendicular offset from the direct line
+  const perpFactor = distance * 0.2; // 20% of the distance
+  
+  // Get perpendicular vector
+  const dx = destination.lng - origin.lng;
+  const dy = destination.lat - origin.lat;
+  const perpX = -dy;
+  const perpY = dx;
+  const perpLength = Math.sqrt(perpX * perpX + perpY * perpY);
+  const normalizedPerpX = perpX / perpLength;
+  const normalizedPerpY = perpY / perpLength;
+  
+  for (let i = 1; i <= numWaypoints; i++) {
+    // Position along the line (0 to 1)
+    const t = i / (numWaypoints + 1);
+    
+    // Parabolic curve weight (maximum at the middle)
+    const curveWeight = 4 * t * (1 - t);
+    
+    // Calculate offset from straight line
+    const offsetX = normalizedPerpX * perpFactor * curveWeight;
+    const offsetY = normalizedPerpY * perpFactor * curveWeight;
+    
+    // Interpolate between points and add the offset
+    const lat = origin.lat + (destination.lat - origin.lat) * t + offsetY;
+    const lng = origin.lng + (destination.lng - origin.lng) * t + offsetX;
+    
+    waypoints.push({
+      lat,
+      lng,
+      name: `Waypoint ${i}`
+    });
+  }
+  
+  return waypoints;
 }
