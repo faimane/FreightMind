@@ -31,6 +31,7 @@ const Settings = lazy(() => import("@/pages/settings"));
 // QR/barcode scanner removed as requested
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
+const Internationalization = lazy(() => import("@/pages/internationalization"));
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
