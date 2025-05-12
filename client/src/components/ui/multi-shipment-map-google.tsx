@@ -916,19 +916,31 @@ export default function MultiShipmentMapGoogle({
           </div>
         ) : (
           <div 
+            id="map-container"
             ref={(el) => {
-              if (el && window.google && window.google.maps && !mapRef.current) {
-                // Initialize map
-                const map = new google.maps.Map(el, {
-                  center,
-                  zoom: 5,
-                  ...defaultOptions
-                });
-                
-                mapRef.current = map;
-                
-                // When map is loaded, call the onMapLoad function
-                onMapLoad(map);
+              if (el && window.google && window.google.maps) {
+                try {
+                  // Make sure the map container is visible in DOM
+                  console.log("Map container found, initializing map");
+                  // Ensure we're not creating duplicate maps
+                  if (!mapRef.current) {
+                    // Initialize map
+                    const map = new google.maps.Map(el, {
+                      center,
+                      zoom: 5,
+                      ...defaultOptions
+                    });
+                    
+                    mapRef.current = map;
+                    
+                    // When map is loaded, call the onMapLoad function
+                    google.maps.event.addListenerOnce(map, 'idle', () => {
+                      onMapLoad(map);
+                    });
+                  }
+                } catch (err) {
+                  console.error("Error initializing map:", err);
+                }
               }
             }}
             style={containerStyle}
