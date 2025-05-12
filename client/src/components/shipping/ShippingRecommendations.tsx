@@ -190,7 +190,7 @@ export default function ShippingRecommendations() {
 
   // Setup mutation for recommendation submission
   const recommendationMutation = useMutation({
-    mutationFn: async (data: RecommendationFormValues) => {
+    mutationFn: async (data: any) => {
       console.log('Submitting recommendation request with language:', data.language);
       const response = await apiRequest('POST', '/api/recommendations/shipping', data);
       if (!response.ok) {
@@ -210,9 +210,9 @@ export default function ShippingRecommendations() {
   // Handle form submission
   const onSubmit = (values: RecommendationFormValues) => {
     // Prepare data for submission with proper date format
-    // For the API, we keep the Date object as is since the server expects a Date type
     const dataWithLanguage = {
       ...values,
+      shipmentDate: values.shipmentDate.toISOString(), // Convert to ISO string for API
       language: currentLanguage
     };
     
@@ -608,15 +608,15 @@ export default function ShippingRecommendations() {
                     
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <h4 className="font-medium text-gray-700">Estimated Cost</h4>
-                        <p className="text-lg font-semibold">
+                        <h4 className="text-sm md:text-base font-medium text-gray-700">Estimated Cost</h4>
+                        <p className="text-base md:text-lg font-semibold">
                           ${result.estimatedCost.min.toFixed(2)} - ${result.estimatedCost.max.toFixed(2)}
                         </p>
                       </div>
                       
                       <div>
-                        <h4 className="font-medium text-gray-700">Delivery Time</h4>
-                        <p className="text-lg font-semibold">
+                        <h4 className="text-sm md:text-base font-medium text-gray-700">Delivery Time</h4>
+                        <p className="text-base md:text-lg font-semibold">
                           {result.estimatedDeliveryDays.min} - {result.estimatedDeliveryDays.max} days
                         </p>
                       </div>
