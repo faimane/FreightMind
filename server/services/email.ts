@@ -18,12 +18,13 @@ if (MAILGUN_API_KEY) {
   mg = mailgun.client({
     username: 'api',
     key: MAILGUN_API_KEY,
+    url: 'https://api.mailgun.net' // Use the standard US endpoint
   });
 } else {
   console.warn("MAILGUN_API_KEY is not set. Email functionality will not work.");
 }
 
-const FROM_EMAIL = process.env.EMAIL_FROM || `verification@${MAILGUN_DOMAIN}`;
+const FROM_EMAIL = process.env.EMAIL_FROM || `noreply@${MAILGUN_DOMAIN}`;
 const APP_NAME = 'FreightMind';
 
 interface EmailOptions {
