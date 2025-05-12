@@ -241,7 +241,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/analytics") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <AnalyticsIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.analytics')}</span>
+                  <span className="text-xs sm:text-sm">Analytics</span>
                   {isActive("/analytics") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -252,7 +252,7 @@ export default function Sidebar() {
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <Sparkle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-amber-500" />
-              {t('navigation.smart_tools')}
+              Smart Tools
             </p>
             
             <div className="space-y-1 sm:space-y-1.5">
@@ -267,7 +267,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipping-recommendations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <Sparkle className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.ai_recommendations')}</span>
+                  <span className="text-xs sm:text-sm">AI Recommendations</span>
                   <Badge className="ml-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white px-1 sm:px-1.5 py-0 text-[8px] sm:text-[9px] rounded-full h-3.5 sm:h-4 font-medium shadow-sm">
                     AI
                   </Badge>
@@ -280,7 +280,7 @@ export default function Sidebar() {
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-green-500" />
-              {t('navigation.enhanced_features')}
+              Enhanced Features
             </p>
             
             <div className="space-y-1 sm:space-y-1.5">
@@ -293,7 +293,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/demo/users") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <UsersIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.user_management')}</span>
+                  <span className="text-xs sm:text-sm">User Management</span>
                   <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                     New
                   </Badge>
@@ -310,7 +310,7 @@ export default function Sidebar() {
             <div>
               <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
                 <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-green-500" />
-                {t('navigation.admin_panel')}
+                Admin Panel
               </p>
               
               <div className="space-y-1 sm:space-y-1.5">
@@ -323,7 +323,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/vehicle-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <TruckIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-xs sm:text-sm">{t('navigation.vehicle_management')}</span>
+                    <span className="text-xs sm:text-sm">Vehicle Management</span>
                     {isActive("/vehicle-management") && (
                       <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                     )}
