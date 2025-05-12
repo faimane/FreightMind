@@ -155,7 +155,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-2 sm:border-[3px] border-white/80 dark:border-gray-900/80 backdrop-blur-sm shadow-lg"
+          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 md:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-2 border-white/80 dark:border-gray-900/80 backdrop-blur-sm shadow-lg"
           onClick={toggleSidebar}
           aria-label={t('navigation.toggle_sidebar')}
           style={{
@@ -163,32 +163,32 @@ export default function AppLayout({ children }: AppLayoutProps) {
           }}
         >
           <div className="relative">
-            {/* Simplified outer rings for better performance on mobile */}
-            <div className="absolute inset-0 rounded-full border border-white/30 menu-icon-rotate" 
-                 style={{ width: '125%', height: '125%', top: '-12.5%', left: '-12.5%', animationDirection: 'reverse', animationDuration: '15s' }}>
+            {/* Simplified outer ring for better performance on mobile */}
+            <div className="absolute inset-0 rounded-full border border-white/30" 
+                 style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}>
             </div>
             
             {/* Central icon - simplified for better mobile performance */}
             <div className="relative">
-              <Menu className="h-7 w-7 sm:h-8 sm:w-8" />
+              <Menu className="h-6 w-6 sm:h-7 sm:w-7" />
             </div>
             
             {/* Small notification indicator */}
-            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-3 h-3 sm:w-4 sm:h-4 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
+            <span className="absolute -top-0.5 -right-0.5 bg-white text-primary rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
           </div>
         </Button>
         
         <Header />
         
         {/* Main content with improved responsive padding for fixed header and mobile menu */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 px-3 py-4 pb-24 sm:px-4 md:pb-4 md:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-16 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (
-              <Alert variant="destructive" className="mb-4 sm:mb-6 rounded-xl shadow-md">
-                <ShieldAlert className="h-4 w-4 mr-2" />
-                <AlertTitle>{t('common.maps_error.title')}</AlertTitle>
-                <AlertDescription className="text-sm">
+              <Alert variant="destructive" className="mb-3 sm:mb-4 md:mb-6 rounded-md sm:rounded-lg md:rounded-xl shadow-sm sm:shadow-md">
+                <ShieldAlert className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                <AlertTitle className="text-sm sm:text-base">{t('common.maps_error.title')}</AlertTitle>
+                <AlertDescription className="text-xs sm:text-sm">
                   {t('common.maps_error.description')}
                 </AlertDescription>
               </Alert>
@@ -197,9 +197,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {children}
             
             {/* Footer copyright info with better spacing on mobile */}
-            <div className="mt-6 sm:mt-8 pb-4 text-center text-xs text-muted-foreground">
+            <div className="mt-4 sm:mt-6 md:mt-8 pb-3 sm:pb-4 text-center text-[10px] sm:text-xs text-muted-foreground">
               <p>&copy; {new Date().getFullYear()} {t('common.footer.copyright')}</p>
-              <p className="mt-1">{t('common.footer.tagline')}</p>
+              <p className="mt-0.5 sm:mt-1">{t('common.footer.tagline')}</p>
             </div>
           </div>
         </main>

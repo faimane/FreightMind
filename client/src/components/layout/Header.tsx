@@ -64,12 +64,12 @@ export default function Header() {
   };
   
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md" dir={isRtl ? 'rtl' : 'ltr'}>
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-sm" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="border-b border-gray-100 dark:border-gray-800">
-        <div className="flex h-14 sm:h-16 items-center justify-between px-2 sm:px-4 md:px-6">
-          <div className="md:hidden w-6 sm:w-8"></div>
+        <div className="flex h-12 xs:h-14 sm:h-16 items-center justify-between px-1.5 xs:px-2 sm:px-4 md:px-6">
+          <div className="md:hidden w-5 xs:w-6 sm:w-8"></div>
           
-          <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-0.5 sm:space-x-reverse sm:space-x-1 md:space-x-reverse md:space-x-3' : 'space-x-0.5 sm:space-x-1 md:space-x-3'}`}>
+          <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-0.5 xs:space-x-reverse xs:space-x-0.5 sm:space-x-reverse sm:space-x-1 md:space-x-reverse md:space-x-3' : 'space-x-0.5 xs:space-x-0.5 sm:space-x-1 md:space-x-3'}`}>
             
             {/* Language selector dropdown - always visible with fixed positioning and higher z-index */}
             <div className="relative z-50">
@@ -78,14 +78,14 @@ export default function Header() {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="h-7 sm:h-9 rounded-md sm:rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-md flex items-center gap-1 sm:gap-1.5"
+                    className="h-6 xs:h-7 sm:h-9 px-1.5 xs:px-2 sm:px-3 rounded-md sm:rounded-lg border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm sm:shadow-md flex items-center gap-0.5 xs:gap-1 sm:gap-1.5"
                     dir={isRtl ? 'rtl' : 'ltr'}
                     style={{ direction: isRtl ? 'rtl' : 'ltr' }}
                   >
-                    <div className="flex items-center gap-1 sm:gap-1.5" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
-                      <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-                      <span className="text-[10px] sm:text-xs font-medium">{languageFlags[currentLanguage]} <span className="hidden xs:inline-block">{languageLabels[currentLanguage]}</span></span>
-                      <ChevronDown className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-muted-foreground" />
+                    <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-1.5" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+                      <Globe className="h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4 text-primary" />
+                      <span className="text-[9px] xs:text-[10px] sm:text-xs font-medium">{languageFlags[currentLanguage]} <span className="hidden xs:inline-block">{languageLabels[currentLanguage]}</span></span>
+                      <ChevronDown className="h-2 xs:h-2.5 sm:h-3 w-2 xs:w-2.5 sm:w-3 text-muted-foreground" />
                     </div>
                   </Button>
                 </DropdownMenuTrigger>
@@ -149,54 +149,54 @@ export default function Header() {
             </div>
             
             {/* Help button - hidden on very small screens */}
-            <Button variant="ghost" size="icon" className="relative hidden xs:flex rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 h-8 w-8 sm:h-9 sm:w-9">
-              <BadgeHelp className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+            <Button variant="ghost" size="icon" className="relative hidden xs:flex rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 h-7 w-7 xs:h-8 xs:w-8 sm:h-9 sm:w-9">
+              <BadgeHelp className="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-5 sm:w-5 text-muted-foreground" />
             </Button>
             
             {/* Notifications button */}
-            <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 h-8 w-8 sm:h-9 sm:w-9">
-              <BellIcon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-              <span className="absolute top-1 right-1 w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-primary animate-pulse"></span>
+            <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 h-7 w-7 xs:h-8 xs:w-8 sm:h-9 sm:w-9">
+              <BellIcon className="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+              <span className="absolute top-1 right-1 w-1 xs:w-1.5 sm:w-2 h-1 xs:h-1.5 sm:h-2 rounded-full bg-primary animate-pulse"></span>
             </Button>
             
             {/* User dropdown menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full">
-                  <Avatar className="h-8 w-8 sm:h-9 sm:w-9 rounded-full ring-1 sm:ring-2 ring-primary/20 ring-offset-1 sm:ring-offset-2 ring-offset-background">
-                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white text-xs sm:text-sm font-medium">
+                <Button variant="ghost" size="icon" className="relative h-7 w-7 xs:h-8 xs:w-8 sm:h-9 sm:w-9 rounded-full">
+                  <Avatar className="h-7 w-7 xs:h-8 xs:w-8 sm:h-9 sm:w-9 rounded-full ring-1 sm:ring-2 ring-primary/20 ring-offset-1 sm:ring-offset-2 ring-offset-background">
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white text-[10px] xs:text-xs sm:text-sm font-medium">
                       {user?.fullName?.charAt(0) || 'U'}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 sm:h-4 sm:w-4 items-center justify-center rounded-full border-2 border-background bg-green-500 ring-1 ring-white dark:border-gray-800">
-                    <Check className="h-2 w-2 sm:h-3 sm:w-3 text-white" />
+                  <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5 xs:h-3 xs:w-3 sm:h-4 sm:w-4 items-center justify-center rounded-full border-2 border-background bg-green-500 ring-1 ring-white dark:border-gray-800">
+                    <Check className="h-1.5 w-1.5 xs:h-2 xs:w-2 sm:h-3 sm:w-3 text-white" />
                   </span>
                 </Button>
               </DropdownMenuTrigger>
               
-              <DropdownMenuContent align="end" className="w-56 sm:w-60 rounded-lg sm:rounded-xl p-2 sm:p-3">
-                <div className="flex items-center gap-2 sm:gap-3 px-1 py-1 sm:py-1.5">
-                  <Avatar className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl ring-1 sm:ring-2 ring-primary/20">
-                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white text-sm sm:text-lg font-medium sm:font-semibold rounded-lg sm:rounded-xl">
+              <DropdownMenuContent align="end" className="w-48 xs:w-56 sm:w-60 rounded-md xs:rounded-lg sm:rounded-xl p-1.5 xs:p-2 sm:p-3">
+                <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-3 px-1 py-1 xs:py-1 sm:py-1.5">
+                  <Avatar className="h-8 w-8 xs:h-10 xs:w-10 sm:h-12 sm:w-12 rounded-md xs:rounded-lg sm:rounded-xl ring-1 sm:ring-2 ring-primary/20">
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-white text-xs xs:text-sm sm:text-lg font-medium sm:font-semibold rounded-md xs:rounded-lg sm:rounded-xl">
                       {user?.fullName?.charAt(0) || 'U'}
                     </AvatarFallback>
                   </Avatar>
                   
                   <div>
-                    <div className="font-medium sm:font-semibold text-sm sm:text-base flex items-center gap-1">
+                    <div className="font-medium sm:font-semibold text-xs xs:text-sm sm:text-base flex items-center gap-1">
                       {user?.fullName || 'User'}
                       {user?.role === "admin" && (
-                        <Crown className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-500 ml-0.5" />
+                        <Crown className="h-2 w-2 xs:h-2.5 xs:w-2.5 sm:h-3 sm:w-3 text-amber-500 ml-0.5" />
                       )}
                     </div>
                     <div className="flex gap-1 items-center mt-0.5">
-                      <Badge variant="secondary" className="px-1 py-0 h-3.5 sm:h-4 text-[8px] sm:text-[10px] rounded-sm">
+                      <Badge variant="secondary" className="px-1 py-0 h-3 xs:h-3.5 sm:h-4 text-[7px] xs:text-[8px] sm:text-[10px] rounded-sm">
                         {user?.role === "admin" ? "Admin" :
                          user?.role === "warehouse_staff" ? "Staff" :
                          user?.role === "driver" ? "Driver" : "Client"}
                       </Badge>
                       <span className="w-1 h-1 rounded-full bg-green-500"></span>
-                      <span className="text-[10px] sm:text-xs text-muted-foreground">Active</span>
+                      <span className="text-[8px] xs:text-[10px] sm:text-xs text-muted-foreground">Active</span>
                     </div>
                   </div>
                 </div>
@@ -277,15 +277,19 @@ export default function Header() {
       </div>
       
       {/* Mobile breadcrumb - simplified version that shows just the current page title */}
-      <div className="flex md:hidden items-center justify-between px-3 py-1.5 text-xs border-b border-gray-100 dark:border-gray-800/50"
+      <div className="flex md:hidden items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs border-b border-gray-100 dark:border-gray-800/50"
            dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="flex items-center gap-1.5">
-          {location !== "/dashboard" && (
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          {location !== "/dashboard" && location !== "/" && (
             <Link href="/dashboard" className="text-primary">
-              <Home className="h-3 w-3" />
+              <Home className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
             </Link>
           )}
-          <span className="font-medium">{pageTitle}</span>
+          <span className="font-medium text-xs sm:text-sm">{pageTitle}</span>
+          
+          {/* Show page-specific icon next to the title */}
+          {pageTitle === 'Shipments' && <Package className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary ml-1" />}
+          {pageTitle === 'Warehouse' && <Warehouse className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary ml-1" />}
         </div>
       </div>
     </header>
