@@ -203,19 +203,19 @@ export default function Header() {
                 
                 <DropdownMenuSeparator className="my-1.5 sm:my-2" />
                 
-                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
-                  <UserIcon className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
+                  <UserIcon className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                   <span>My Profile</span>
                 </DropdownMenuItem>
                 
-                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
-                  <Mail className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
+                  <Mail className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                   <span>Messages</span>
-                  <Badge className="ml-auto bg-primary text-[8px] sm:text-[10px] rounded-full h-3.5 sm:h-4 min-w-3.5 sm:min-w-4 flex items-center justify-center">3</Badge>
+                  <Badge className="ml-auto bg-primary text-[7px] xs:text-[8px] sm:text-[10px] rounded-full h-3 xs:h-3.5 sm:h-4 min-w-3 xs:min-w-3.5 sm:min-w-4 flex items-center justify-center">3</Badge>
                 </DropdownMenuItem>
                 
-                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
-                  <SettingsIcon className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
+                  <SettingsIcon className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                   <span>Settings</span>
                 </DropdownMenuItem>
                 
@@ -224,18 +224,18 @@ export default function Header() {
                   <>
                     <DropdownMenuSeparator className="my-1.5 sm:my-2" />
                     
-                    <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
-                      <SearchIcon className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
+                      <SearchIcon className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                       <span>Search</span>
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem className="flex items-center rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
+                    <DropdownMenuItem className="flex items-center rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
                       <ThemeToggle />
-                      <span className="ml-1.5 sm:ml-2">Toggle Theme</span>
+                      <span className="ml-1 xs:ml-1.5 sm:ml-2">Toggle Theme</span>
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1.5 sm:py-2 text-xs sm:text-sm">
-                      <HelpIcon className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <DropdownMenuItem className="rounded-md sm:rounded-lg cursor-pointer focus:bg-gray-100 dark:focus:bg-gray-800 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm">
+                      <HelpIcon className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                       <span>Help Center</span>
                     </DropdownMenuItem>
                   </>
@@ -245,9 +245,9 @@ export default function Header() {
                 
                 <DropdownMenuItem 
                   onClick={handleLogout}
-                  className="rounded-md sm:rounded-lg cursor-pointer hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/30 dark:focus:bg-red-950/30 hover:text-red-600 focus:text-red-600 dark:hover:text-red-400 dark:focus:text-red-400 py-1.5 sm:py-2 text-xs sm:text-sm"
+                  className="rounded-md sm:rounded-lg cursor-pointer hover:bg-red-50 focus:bg-red-50 dark:hover:bg-red-950/30 dark:focus:bg-red-950/30 hover:text-red-600 focus:text-red-600 dark:hover:text-red-400 dark:focus:text-red-400 py-1 xs:py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm"
                 >
-                  <LogOutIcon className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <LogOutIcon className="mr-1 xs:mr-1.5 sm:mr-2 h-3 xs:h-3.5 sm:h-4 w-3 xs:w-3.5 sm:w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

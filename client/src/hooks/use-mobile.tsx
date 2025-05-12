@@ -12,12 +12,13 @@ const breakpoints = {
 
 type Breakpoint = keyof typeof breakpoints;
 type DeviceSize = {
-  isMobile: boolean;          // xs to sm (< 768px)
-  isTablet: boolean;          // md to lg (768px - 1280px) 
-  isDesktop: boolean;         // xl and up (>= 1280px)
-  isTouch: boolean;           // xs to lg (< 1280px)
-  width: number | null;       // Current width
-  breakpoint: Breakpoint;     // Current breakpoint name
+  isExtraSmallMobile: boolean; // below xs (< 480px)
+  isMobile: boolean;           // below md (< 768px)
+  isTablet: boolean;           // md to lg (768px - 1280px) 
+  isDesktop: boolean;          // xl and up (>= 1280px)
+  isTouch: boolean;            // xs to lg (< 1280px)
+  width: number | null;        // Current width
+  breakpoint: Breakpoint;      // Current breakpoint name
   lessThan: (size: Breakpoint) => boolean;  // Helper for custom checks
   greaterThan: (size: Breakpoint) => boolean;  // Helper for custom checks
 };
@@ -57,6 +58,7 @@ export function useMobile(): DeviceSize {
   const breakpoint = getCurrentBreakpoint();
   
   // Helper methods for common device types
+  const isExtraSmallMobile = width !== null && width < breakpoints.xs;
   const isMobile = width !== null && width < breakpoints.md;  
   const isTablet = width !== null && width >= breakpoints.md && width < breakpoints.xl;
   const isDesktop = width !== null && width >= breakpoints.xl;
@@ -72,6 +74,7 @@ export function useMobile(): DeviceSize {
   };
   
   return {
+    isExtraSmallMobile,
     isMobile,
     isTablet,
     isDesktop,
