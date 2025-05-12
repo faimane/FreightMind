@@ -240,15 +240,17 @@ export default function ShippingRecommendations() {
   };
 
   return (
-    <div className="container mx-auto py-4 md:py-6 space-y-6 md:space-y-8 px-2 sm:px-4 md:px-6">
-      <Card>
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="text-xl md:text-2xl font-bold">AI-Powered Shipping Recommendations</CardTitle>
-          <CardDescription className="text-sm md:text-base">
+    <div className="container mx-auto py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6 md:space-y-8 px-2 sm:px-4 md:px-6">
+      <Card className="border shadow-sm sm:shadow">
+        <CardHeader className="p-3 sm:p-4 md:p-6 space-y-1 sm:space-y-2">
+          <CardTitle className="text-responsive-xl">
+            {isMobile ? "AI Shipping Advisor" : "AI-Powered Shipping Recommendations"}
+          </CardTitle>
+          <CardDescription className="text-responsive-sm">
             Get intelligent shipping recommendations based on your package details, route, and current weather conditions
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-4 md:p-6">
+        <CardContent className="p-3 sm:p-4 md:p-6">
           <Tabs defaultValue="basic" onValueChange={handleTabChange}>
             <TabsList className="mb-3 sm:mb-4 w-full grid grid-cols-2 md:w-auto md:flex">
               <TabsTrigger value="basic" className="text-xs sm:text-sm py-1.5 sm:py-2">
@@ -260,8 +262,8 @@ export default function ShippingRecommendations() {
             </TabsList>
             <TabsContent value="basic">
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                     <FormField
                       control={form.control}
                       name="origin"
