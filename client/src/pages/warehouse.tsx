@@ -55,7 +55,6 @@ import {
   Trash,
   BarChart,
   ChevronRight,
-  BrainCircuit,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -73,9 +72,6 @@ export default function Warehouse() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState<any>(null);
-  const [optimizationDialogOpen, setOptimizationDialogOpen] = useState(false);
-  const [optimizationLoading, setOptimizationLoading] = useState(false);
-  const [optimizationResults, setOptimizationResults] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   
   const { toast } = useToast();
@@ -170,51 +166,7 @@ export default function Warehouse() {
     },
   });
   
-  // Get warehouse optimization
-  const getWarehouseOptimization = async (warehouse: any) => {
-    setOptimizationLoading(true);
-    setOptimizationResults(null);
-    
-    try {
-      // Prepare warehouse data with inventory items
-      const warehouseData = {
-        id: warehouse.id,
-        name: warehouse.name,
-        location: warehouse.location,
-        capacity: warehouse.capacity,
-        usedSpace: warehouse.usedSpace,
-        description: warehouse.description || undefined,
-        inventory: [] // In a real implementation, we would fetch inventory items for this warehouse
-      };
-      
-      // Fetch inventory items for this warehouse
-      const inventoryResponse = await apiRequest("GET", `/api/inventory?warehouseId=${warehouse.id}`);
-      const inventoryItems = await inventoryResponse.json();
-      
-      // Update warehouse data with inventory items
-      warehouseData.inventory = inventoryItems.map((item: any) => ({
-        name: item.name,
-        quantity: item.quantity,
-        category: item.category || undefined,
-        dimensions: item.dimensions || undefined
-      }));
-      
-      // Call the warehouse optimization API
-      const response = await apiRequest("POST", "/api/warehouses/optimize", warehouseData);
-      const results = await response.json();
-      
-      setOptimizationResults(results);
-      setOptimizationDialogOpen(true);
-    } catch (error) {
-      toast({
-        title: "Optimization failed",
-        description: error instanceof Error ? error.message : "Failed to generate optimization recommendations",
-        variant: "destructive",
-      });
-    } finally {
-      setOptimizationLoading(false);
-    }
-  };
+
   
   // Edit warehouse mutation
   const editWarehouse = useMutation({
