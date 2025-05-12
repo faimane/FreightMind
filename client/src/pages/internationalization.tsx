@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLanguage, languageLabels } from '@/lib/language-context';
+import { useLanguage, languageLabels, Language } from '@/lib/language-context';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -308,7 +308,7 @@ export default function InternationalizationPage() {
                         className="flex flex-col p-4 rounded-lg border bg-card text-card-foreground shadow-sm"
                       >
                         <div className="flex justify-between items-center mb-2">
-                          <span className="font-medium text-sm">{languageLabels[lang as any] || lang}</span>
+                          <span className="font-medium text-sm">{Object.keys(languageLabels).includes(lang) ? languageLabels[lang as Language] : lang}</span>
                           <Badge 
                             variant={percentage > 90 ? "default" : percentage > 70 ? "secondary" : "destructive"}
                           >
@@ -350,7 +350,7 @@ export default function InternationalizationPage() {
                   {Object.entries(stats.missingTranslations).map(([lang, keys]) => (
                     <div key={lang} className="space-y-2">
                       <h4 className="text-sm font-medium flex items-center gap-1.5">
-                        <Badge variant="outline">{languageLabels[lang as any] || lang}</Badge>
+                        <Badge variant="outline">{Object.keys(languageLabels).includes(lang) ? languageLabels[lang as Language] : lang}</Badge>
                         <span className="text-muted-foreground">({keys.length} {t('common.missing')})</span>
                       </h4>
                       
