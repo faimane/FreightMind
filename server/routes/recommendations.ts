@@ -13,7 +13,9 @@ const shippingRecommendationSchema = z.object({
   weight: z.number().positive("Weight must be positive"),
   dimensions: z.string().nullable().optional(),
   shipmentType: z.string(),
-  shipmentDate: z.date().optional(),
+  shipmentDate: z.string().or(z.date()).transform(val => 
+    typeof val === 'string' ? new Date(val) : val
+  ),
   routePreference: z.enum(['any', 'highway', 'normal', 'scenic']).default('any'),
   excludedShipmentTypes: z.array(z.string()).optional(),
   language: z.string().optional(),
