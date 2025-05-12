@@ -84,7 +84,8 @@ export default function MultiShipmentMapGoogle({
   const [center, setCenter] = useState({ lat: 40.7128, lng: -74.006 }); // Default to NYC
 
   // References
-  const mapRef = useRef<google.maps.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]); // Use any[] to accommodate both Marker and AdvancedMarkerElement
   const polylineRef = useRef<google.maps.Polyline | null>(null);
   const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
@@ -258,7 +259,7 @@ export default function MultiShipmentMapGoogle({
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
       const distance = R * c; // Distance in km
       
-      if (!mapRef.current) return;
+      if (!mapInstanceRef.current) return;
       
       // Create a more visually appealing polyline with animations
       polylineRef.current = new google.maps.Polyline({
@@ -720,10 +721,47 @@ export default function MultiShipmentMapGoogle({
   // Create a simpler isLoaded equivalent
   const isLoaded = apiKey && mapLibraryLoaded;
   
-  // Initialize map
+  // Initialize map after render when container and map library are ready
+  useEffect(() => {
+    if (isLoaded && mapContainerRef.current && !mapInstanceRef.current && shipmentCoords.length > 0) {
+      try {
+        console.log("Initializing multi-shipment map");
+        const mapElement = mapContainerRef.current;
+        
+        if (!mapElement) {
+          console.error("Multi-shipment map container not found in DOM");
+          return;
+        }
+        
+        // Initialize map
+        const map = new google.maps.Map(mapElement, {
+          center,
+          zoom: 5,
+          ...defaultOptions
+        });
+        
+        // Store map instance
+        mapInstanceRef.current = map;
+        
+        console.log("Map loaded");
+        
+        // When map loads and we have coordinates, initialize directions
+        if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
+          const { origin, destination } = shipmentCoords[selectedShipmentIndex];
+          // Pass the selected shipment object to use its map route data if available
+          const selectedShipment = shipments[selectedShipmentIndex];
+          requestDirections(origin, destination, selectedShipment);
+        }
+      } catch (error) {
+        console.error("Error initializing multi-shipment map:", error);
+      }
+    }
+  }, [isLoaded, mapContainerRef.current, shipmentCoords, selectedShipmentIndex]);
+  
+  // Initialize map - Legacy method kept for compatibility
   const onMapLoad = (map: google.maps.Map) => {
-    console.log("Map loaded");
-    mapRef.current = map;
+    console.log("Map loaded via onMapLoad");
+    mapInstanceRef.current = map;
 
     // When map loads and we have coordinates, initialize directions
     if (shipmentCoords.length > 0 && shipmentCoords[selectedShipmentIndex]) {
@@ -916,35 +954,11 @@ export default function MultiShipmentMapGoogle({
           </div>
         ) : (
           <div 
-            id="map-container"
-            ref={(el) => {
-              if (el && window.google && window.google.maps) {
-                try {
-                  // Make sure the map container is visible in DOM
-                  console.log("Map container found, initializing map");
-                  // Ensure we're not creating duplicate maps
-                  if (!mapRef.current) {
-                    // Initialize map
-                    const map = new google.maps.Map(el, {
-                      center,
-                      zoom: 5,
-                      ...defaultOptions
-                    });
-                    
-                    mapRef.current = map;
-                    
-                    // When map is loaded, call the onMapLoad function
-                    google.maps.event.addListenerOnce(map, 'idle', () => {
-                      onMapLoad(map);
-                    });
-                  }
-                } catch (err) {
-                  console.error("Error initializing map:", err);
-                }
-              }
-            }}
+            id="multi-shipment-map-container"
+            ref={mapContainerRef}
             style={containerStyle}
             className="rounded-md"
+            data-testid="multi-shipment-map"
           />
         )}
         
