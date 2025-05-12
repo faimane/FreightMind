@@ -401,22 +401,41 @@ export default function Warehouse() {
                             View Inventory
                           </Button>
                           {isAdmin && (
-                            <Button 
-                              variant="outline" 
-                              className="w-full text-blue-600"
-                              onClick={() => {
-                                setSelectedWarehouse(warehouse);
-                                getWarehouseOptimization(warehouse);
-                              }}
-                              disabled={optimizationLoading}
-                            >
-                              {optimizationLoading && selectedWarehouse?.id === warehouse.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                              ) : (
-                                <BrainCircuit className="h-4 w-4 mr-1" />
-                              )}
-                              Optimize
-                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button 
+                                  variant="outline" 
+                                  className="w-full text-red-600 hover:text-red-700"
+                                >
+                                  <Trash className="h-4 w-4 mr-1" />
+                                  Delete
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the
+                                    warehouse "{warehouse.name}" and remove all associated data.
+                                    <br /><br />
+                                    Note: Warehouses containing inventory items or used in
+                                    shipments cannot be deleted.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteWarehouse.mutate(warehouse.id)}
+                                    className="bg-warning hover:bg-warning-600"
+                                  >
+                                    {deleteWarehouse.isPending && deleteWarehouse.variables === warehouse.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    ) : null}
+                                    Delete Warehouse
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           )}
                           {!isAdmin && (
                             <Button variant="outline" className="w-full">
@@ -547,23 +566,7 @@ export default function Warehouse() {
                                       Edit
                                     </Button>
                                     
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-blue-600"
-                                      onClick={() => {
-                                        setSelectedWarehouse(warehouse);
-                                        getWarehouseOptimization(warehouse);
-                                      }}
-                                      disabled={optimizationLoading}
-                                    >
-                                      {optimizationLoading && selectedWarehouse?.id === warehouse.id ? (
-                                        <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                                      ) : (
-                                        <BrainCircuit className="h-4 w-4 mr-1" />
-                                      )}
-                                      Optimize
-                                    </Button>
+
                                     
                                     <AlertDialog>
                                       <AlertDialogTrigger asChild>
