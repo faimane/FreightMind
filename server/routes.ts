@@ -3010,6 +3010,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCustomerRoutes(app, isAuthenticated, isAdmin);
   registerRoutesRoutes(app, isAuthenticated, isAdmin);
   
+  // Add test route for Mailgun testing
+  app.get("/api/test/email", isAuthenticated, async (req, res) => {
+    try {
+      const email = (req.user as any)?.email || req.query.email;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email address is required" });
+      }
+      
+      console.log(`[TEST] Attempting to send test email to: ${email}`);
+      
+      // Attempt to send both via email.ts and email-service.ts
+      const emailServiceResult = await sendDeviceLinkingEmail(
+        email as string,
+        "Test User",
+        "Test Device",
+        "https://example.com/verify"
+      );
+      
+      const result = {
+        email: email,
+        emailServiceSuccess: emailServiceResult,
+        emailApiKey: !!process.env.MAILGUN_API_KEY,
+        emailDomain: process.env.MAILGUN_DOMAIN || "freightmind.co",
+      };
+      
+      // Also log result to console for debugging
+      console.log("[TEST] Email test results:", JSON.stringify(result, null, 2));
+      
+      return res.status(200).json(result);
+    } catch (error) {
+      console.error("[TEST] Email test error:", error);
+      return res.status(500).json({ 
+        message: "Error sending test email", 
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+  
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
   console.log("[websocket] WebSocket server initialized");
