@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import { LanguageTransition } from '@/components/ui/language-transition';
 import LocalizedValue from '@/components/i18n/LocalizedValues';
+import InternationalizationDashboard from '@/components/i18n/InternationalizationDashboard';
 import { Badge } from '@/components/ui/badge';
 import { 
   Globe, 
@@ -32,10 +33,7 @@ export default function InternationalizationPage() {
     coverage: {}
   });
   
-  // For demonstration data
-  const currentDate = new Date();
-  const sampleNumber = 1234567.89;
-  const sampleCurrency = 9876.54;
+  // These values were previously used for demo cards that have been replaced with InternationalizationDashboard component
   
   // Calculate i18n statistics
   const refreshStats = () => {
@@ -104,177 +102,59 @@ export default function InternationalizationPage() {
         </div>
         
         <TabsContent value="demo">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Date Formatting Card */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg font-semibold flex items-center gap-1.5">
-                    <Calendar className="h-5 w-5 text-primary" />
-                    {t('common.date_formatting')}
-                  </CardTitle>
-                  <Badge variant="outline">{currentLanguage}</Badge>
-                </div>
-                <CardDescription>
-                  {t('common.date_formatting_description')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.default_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue type="date" date={currentDate} />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.short_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="date" 
-                      date={currentDate} 
-                      dateOptions={{ 
-                        year: 'numeric', 
-                        month: 'short', 
-                        day: 'numeric' 
-                      }} 
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.time_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="date" 
-                      date={currentDate} 
-                      dateOptions={{ 
-                        hour: '2-digit', 
-                        minute: '2-digit', 
-                        second: '2-digit',
-                        hour12: true
-                      }} 
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="space-y-6">
+            <InternationalizationDashboard />
             
-            {/* Number Formatting Card */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg font-semibold flex items-center gap-1.5">
-                    <Hash className="h-5 w-5 text-primary" />
-                    {t('common.number_formatting')}
-                  </CardTitle>
-                  <Badge variant="outline">{currentLanguage}</Badge>
-                </div>
+            <Card className="bg-gray-50 dark:bg-gray-900 border-dashed">
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                  <Info className="h-5 w-5 text-primary" />
+                  {t('common.how_it_works')}
+                </CardTitle>
                 <CardDescription>
-                  {t('common.number_formatting_description')}
+                  {t('common.internationalization_explanation')}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.default_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue type="number" number={sampleNumber} />
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium flex items-center gap-1.5">
+                      <Badge className="h-5 w-5 rounded-full flex items-center justify-center">1</Badge>
+                      {t('common.language_detection')}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      {t('common.language_detection_desc')}
+                    </p>
                   </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.decimal_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="number" 
-                      number={sampleNumber} 
-                      numberOptions={{ 
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                      }} 
-                    />
+                  
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium flex items-center gap-1.5">
+                      <Badge className="h-5 w-5 rounded-full flex items-center justify-center">2</Badge>
+                      {t('common.rtl_support')}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      {t('common.rtl_support_desc')}
+                    </p>
                   </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    {t('common.percent_format')}:
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="number" 
-                      number={0.4567} 
-                      numberOptions={{ 
-                        style: 'percent',
-                        minimumFractionDigits: 1
-                      }} 
-                    />
+                  
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium flex items-center gap-1.5">
+                      <Badge className="h-5 w-5 rounded-full flex items-center justify-center">3</Badge>
+                      {t('common.formatting')}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      {t('common.formatting_desc')}
+                    </p>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Currency Formatting Card */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg font-semibold flex items-center gap-1.5">
-                    <DollarSign className="h-5 w-5 text-primary" />
-                    {t('common.currency_formatting')}
-                  </CardTitle>
-                  <Badge variant="outline">{currentLanguage}</Badge>
-                </div>
-                <CardDescription>
-                  {t('common.currency_formatting_description')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    USD ({t('common.us_dollar')}):
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="currency" 
-                      currency={sampleCurrency} 
-                      currencyCode="USD" 
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    EUR ({t('common.euro')}):
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="currency" 
-                      currency={sampleCurrency} 
-                      currencyCode="EUR" 
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <Label className="text-xs text-muted-foreground">
-                    JPY ({t('common.japanese_yen')}):
-                  </Label>
-                  <div className="p-2 rounded-md bg-muted mt-1 font-mono text-sm">
-                    <LocalizedValue 
-                      type="currency" 
-                      currency={sampleCurrency} 
-                      currencyCode="JPY" 
-                    />
+                  
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium flex items-center gap-1.5">
+                      <Badge className="h-5 w-5 rounded-full flex items-center justify-center">4</Badge>
+                      {t('common.ai_integration')}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      {t('common.ai_integration_desc')}
+                    </p>
                   </div>
                 </div>
               </CardContent>
