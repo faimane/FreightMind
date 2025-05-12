@@ -58,11 +58,7 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
   console.log(`Text content: ${text.slice(0, 200)}...`);
   console.log("==============================================\n");
   
-  // IMPORTANT: For now, always use test mode to ensure verification works
-  // This provides a reliable fallback when email configuration issues occur
-  console.log("TEST MODE ACTIVE: Using console logging for verification links");
-  
-  // Show a clear message with the verification link for easy copying
+  // Always log the verification link to console for backup purposes
   console.log("\n===================================================");
   console.log("✅ DEVICE VERIFICATION LINK - COPY THIS LINK TO VERIFY:");
   console.log("");
@@ -72,10 +68,6 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
   console.log("");
   console.log("===================================================\n");
   
-  // Return success so the verification flow continues
-  return true;
-  
-  /* The following code is commented out until email issues are resolved
   // Check if Mailgun is properly configured with valid credentials
   const validMailgunSetup = MAILGUN_API_KEY && MAILGUN_API_KEY.length > 20 && mg && MAILGUN_DOMAIN;
   
@@ -118,7 +110,6 @@ export async function sendEmail({ to, subject, text, html }: EmailOptions): Prom
     // Return true so the rest of the verification flow works
     return true;
   }
-  */
 }
 
 /**
