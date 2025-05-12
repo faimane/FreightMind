@@ -42,12 +42,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
-  const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
+  const [sidebarOpen, setSidebarOpen] = useState(true); // Initialize as visible
   const { currentLanguage, t } = useLanguage();
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
   // Set initial sidebar state based on device size
   useEffect(() => {
+    // On mobile devices, sidebar is closed by default
+    // On desktop/tablet, sidebar is always visible
     setSidebarOpen(!isMobile);
   }, [isMobile]);
   
@@ -138,7 +140,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className={`
         ${isMobile ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'}
         transform transition-transform duration-300 ease-in-out
-        fixed inset-y-0 left-0 z-10 w-72 md:relative md:translate-x-0
+        fixed inset-y-0 left-0 z-30 w-64 md:w-72 md:relative md:translate-x-0
         bg-white dark:bg-gray-900 text-sidebar-foreground 
         md:rounded-r-3xl shadow-xl border-r border-gray-100 dark:border-gray-800
       `}>
