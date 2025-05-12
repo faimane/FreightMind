@@ -338,7 +338,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/vehicle-export") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-xs sm:text-sm">{t('navigation.vehicle_export')}</span>
+                    <span className="text-xs sm:text-sm">Vehicle Export</span>
                     <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30">
                       New
                     </Badge>
@@ -358,7 +358,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/integrations") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <Activity className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-xs sm:text-sm">{t('navigation.integrations')}</span>
+                    <span className="text-xs sm:text-sm">Integrations</span>
                     <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                       New
                     </Badge>
@@ -376,7 +376,7 @@ export default function Sidebar() {
                     <div className={`p-1 rounded-lg ${isActive("/social-sharing") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                       <Share2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                     </div>
-                    <span className="text-xs sm:text-sm">{t('navigation.social_sharing')}</span>
+                    <span className="text-xs sm:text-sm">Social Sharing</span>
                     <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30">
                       New
                     </Badge>
@@ -391,7 +391,7 @@ export default function Sidebar() {
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <User className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-blue-500" />
-              {t('navigation.account')}
+              Account
             </p>
             
             <div className="space-y-1.5">
@@ -404,7 +404,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/device-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <DeviceIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">{t('navigation.device_management')}</span>
+                  <span className="text-xs sm:text-sm">Device Management</span>
                   {isActive("/device-management") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
