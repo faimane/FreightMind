@@ -87,6 +87,7 @@ const SocialSharingPage = withAppLayout(SocialSharing);
 const DriverLocationConfigPage = withAppLayout(DriverLocationConfig);
 const DriverTrackingPage = withAppLayout(DriverTracking);
 const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
+const InternationalizationPage = withAppLayout(Internationalization);
 const NotFoundPage = withAppLayout(NotFound);
 
 // Wrapper component to apply Suspense to lazy-loaded components
