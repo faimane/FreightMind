@@ -440,14 +440,14 @@ export default function DeviceManager() {
             {dialogStatus === 'success' && (
               <div className="p-4 bg-green-50 border border-green-100 rounded-lg text-sm">
                 <p className="flex items-center text-green-700">
-                  <Mail className="h-4 w-4 mr-2" />
+                  <CheckCircle className="h-4 w-4 mr-2" />
                   Verification request processed successfully!
                 </p>
-                <p className="mt-2 text-green-600">
-                  Check your email for the verification link. If the email doesn't arrive:
+                <p className="mt-2 text-green-600 font-medium">
+                  TEST MODE ACTIVE: Verification link is available in the server console
                 </p>
                 <p className="mt-1 text-green-600 text-xs">
-                  The verification link has also been logged to the server console. Ask an administrator to check the logs and provide the link.
+                  Ask an administrator to provide you with the verification link from the server logs. Look for the section "DEVICE VERIFICATION LINK" in the console output.
                 </p>
               </div>
             )}
