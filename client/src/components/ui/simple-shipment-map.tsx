@@ -70,7 +70,12 @@ function SimpleShipmentMapInternal({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapId = useRef(`map-${Math.random().toString(36).substring(2, 9)}`);
+  // Create a stable map ID that won't change on rerenders
+  const mapId = useRef<string>(`shipment-map-${Math.random().toString(36).substring(2, 9)}`);
+  // Log the map ID for debugging
+  useEffect(() => {
+    console.log("Map container ID:", mapId.current);
+  }, []);
 
   // Initialize the map
   useEffect(() => {
@@ -347,14 +352,10 @@ function SimpleShipmentMapInternal({
       <CardContent className="p-0">
         <div 
           id={mapId.current}
-          ref={(el) => {
-            if (el) {
-              console.log("Simple shipment map container found");
-              mapRef.current = el;
-            }
-          }}
+          ref={mapRef}
           className="h-[350px] w-full"
           data-testid="shipment-map-container"
+          onLoad={() => console.log("Simple shipment map container loaded")}
         />
       </CardContent>
     </Card>

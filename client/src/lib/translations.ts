@@ -408,6 +408,8 @@ const translations: Translations = {
       estimated_delivery: 'Livraison estimée',
       actual_delivery: 'Livraison réelle',
       shipment_type: 'Type d\'expédition',
+      shipment_map: 'Carte d\'expédition',
+      view_and_track: 'Visualiser et suivre',
       shipment_date: 'Date d\'expédition',
       delivery_instructions: 'Instructions de livraison',
       priority: 'Priorité',
