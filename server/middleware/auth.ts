@@ -206,6 +206,60 @@ export const loadUser = async (req: Request, res: Response, next: NextFunction) 
  * 
  * @param getUserId Function to extract the user ID from the request
  */
+/**
+ * Middleware to check if a user has any of the specified roles
+ * 
+ * @param roles Array of roles that are allowed access
+ */
+export const hasRole = (roles: string[]) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.session || !req.session.userId) {
+      logger.warn('Unauthorized access attempt to role-protected route', {
+        url: req.url,
+        method: req.method,
+        ip: req.ip,
+        requiredRoles: roles
+      });
+      
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
+    try {
+      // Get the user from the database
+      const [user] = await db.select()
+        .from(users)
+        .where(eq(users.id, req.session.userId))
+        .limit(1);
+
+      if (!user || !roles.includes(user.role)) {
+        logger.warn('Forbidden access attempt to role-protected route', {
+          userId: req.session.userId,
+          userRole: user?.role,
+          requiredRoles: roles,
+          url: req.url,
+          method: req.method,
+          ip: req.ip
+        });
+        
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Add the user object to the request for use in route handlers
+      req.user = user;
+      return next();
+    } catch (error: any) {
+      logger.error(`Error checking role status: ${error.message}`, {
+        userId: req.session.userId,
+        requiredRoles: roles,
+        error: error.message,
+        stack: error.stack
+      });
+      
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  };
+};
+
 export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.session || !req.session.userId) {
