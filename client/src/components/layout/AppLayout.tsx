@@ -30,6 +30,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useLanguage, Language, languageLabels, languageFlags } from "@/lib/language-context";
+import { LanguageTransition } from "@/components/ui/language-transition";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -130,6 +131,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
   
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950 text-foreground">
+      {/* Language transition overlay - shown when changing languages */}
+      <LanguageTransition fullScreen />
+      
       {/* Sidebar - conditionally shown based on state */}
       <div className={`
         ${isMobile ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'}

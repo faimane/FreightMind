@@ -134,22 +134,79 @@ ${data.weatherData.weatherRecommendations ? data.weatherData.weatherRecommendati
     // Determine which language to use
     const language = data.language || 'en';
     
-    // Import helper functions for localized terms if available
-    let localizedTerms: Record<string, string> = {};
-    try {
-      // Dynamic import to avoid circular dependencies
-      const { getLocalizedLogisticsTerms } = await import('./utils/i18n-helpers');
-      localizedTerms = getLocalizedLogisticsTerms(language);
-    } catch (e) {
-      logger.warn("Failed to import localized terms, proceeding with English defaults", { error: e });
-      // Fallback terms
+    // Define localized terms directly for now (will be moved to utils in future)
+    let localizedTerms: Record<string, string> = {
+      'shipping': 'shipping',
+      'delivery': 'delivery',
+      'package': 'package',
+      'route': 'route',
+      'tracking': 'tracking',
+      'warehouse': 'warehouse'
+    };
+    
+    // Language-specific terms
+    if (language === 'fr') {
       localizedTerms = {
-        'shipping': 'shipping',
-        'delivery': 'delivery',
-        'package': 'package',
+        'shipping': 'expédition',
+        'delivery': 'livraison',
+        'package': 'colis',
+        'route': 'itinéraire',
+        'tracking': 'suivi',
+        'warehouse': 'entrepôt'
+      };
+    } else if (language === 'es') {
+      localizedTerms = {
+        'shipping': 'envío',
+        'delivery': 'entrega',
+        'package': 'paquete',
+        'route': 'ruta',
+        'tracking': 'seguimiento',
+        'warehouse': 'almacén'
+      };
+    } else if (language === 'ar') {
+      localizedTerms = {
+        'shipping': 'الشحن',
+        'delivery': 'توصيل',
+        'package': 'طرد',
+        'route': 'مسار',
+        'tracking': 'تتبع',
+        'warehouse': 'مستودع'
+      };
+    } else if (language === 'zh') {
+      localizedTerms = {
+        'shipping': '运输',
+        'delivery': '配送',
+        'package': '包裹',
+        'route': '路线',
+        'tracking': '跟踪',
+        'warehouse': '仓库'
+      };
+    } else if (language === 'de') {
+      localizedTerms = {
+        'shipping': 'Versand',
+        'delivery': 'Lieferung',
+        'package': 'Paket',
+        'route': 'Route',
+        'tracking': 'Sendungsverfolgung',
+        'warehouse': 'Lager'
+      };
+    } else if (language === 'tr') {
+      localizedTerms = {
+        'shipping': 'nakliye',
+        'delivery': 'teslimat',
+        'package': 'paket',
+        'route': 'rota',
+        'tracking': 'takip',
+        'warehouse': 'depo'
+      };
+    } else if (language === 'nl') {
+      localizedTerms = {
+        'shipping': 'verzending',
+        'delivery': 'levering',
+        'package': 'pakket',
         'route': 'route',
-        'tracking': 'tracking',
-        'warehouse': 'warehouse'
+        'tracking': 'volgen',
+        'warehouse': 'magazijn'
       };
     }
     
