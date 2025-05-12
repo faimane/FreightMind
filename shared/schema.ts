@@ -136,6 +136,107 @@ export const insertInventoryItemSchema = createInsertSchema(inventoryItems, {
 export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
 export type InventoryItem = typeof inventoryItems.$inferSelect;
 
+// Shipment Bookings (booking requests from regular users)
+export const shipmentBookings = pgTable("shipment_bookings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(), // user who created the booking
+  origin: text("origin").notNull(),
+  destination: text("destination").notNull(),
+  // Location references
+  originLocationId: integer("origin_location_id").references(() => locations.id),
+  destinationLocationId: integer("destination_location_id").references(() => locations.id),
+  requestedShipmentType: text("requested_shipment_type").notNull().default("standard"), // standard, express, priority, etc.
+  weight: real("weight"), // in kg
+  dimensions: text("dimensions"), // stored as JSON string "length,width,height"
+  items: text("items"), // Description of items to be shipped
+  specialRequirements: text("special_requirements"),
+  requestedPickupDate: date("requested_pickup_date"),
+  requestedDeliveryDate: date("requested_delivery_date"),
+  status: text("status").notNull().default("pending"), // pending, approved, rejected, converted
+  estimatedValue: real("estimated_value"), // Value of the shipment for insurance purposes
+  // Contact information
+  contactName: text("contact_name"),
+  contactPhone: text("contact_phone"),
+  contactEmail: text("contact_email"),
+  // Budget constraints
+  budgetRange: text("budget_range"), // JSON string with min and max budget
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    statusIdx: index("idx_shipment_bookings_status").on(table.status),
+    userIdIdx: index("idx_shipment_bookings_user_id").on(table.userId),
+  };
+});
+
+export const insertShipmentBookingSchema = createInsertSchema(shipmentBookings, {
+  origin: (schema) => schema.min(2, "Origin must be at least 2 characters"),
+  destination: (schema) => schema.min(2, "Destination must be at least 2 characters"),
+  requestedShipmentType: (schema) => schema.min(1, "Shipment type is required"),
+  weight: (schema) => schema.optional(),
+  dimensions: (schema) => schema.optional(),
+  items: (schema) => schema.min(2, "Please describe the items to be shipped"),
+  specialRequirements: (schema) => schema.optional(),
+  requestedPickupDate: (schema) => schema.optional(),
+  requestedDeliveryDate: (schema) => schema.optional(),
+});
+
+export type InsertShipmentBooking = z.infer<typeof insertShipmentBookingSchema>;
+export type ShipmentBooking = typeof shipmentBookings.$inferSelect;
+
+// Shipment Proposals (price quotes from admins/warehouse staff)
+export const shipmentProposals = pgTable("shipment_proposals", {
+  id: serial("id").primaryKey(),
+  bookingId: integer("booking_id").references(() => shipmentBookings.id).notNull(),
+  createdByUserId: integer("created_by_user_id").references(() => users.id).notNull(), // admin or warehouse staff who created the proposal
+  proposedShipmentType: text("proposed_shipment_type").notNull(),
+  proposedPrice: real("proposed_price").notNull(),
+  estimatedPickupDate: date("estimated_pickup_date"),
+  estimatedDeliveryDate: date("estimated_delivery_date").notNull(),
+  carrier: text("carrier"), // Proposed carrier for the shipment
+  vehicleType: text("vehicle_type"), // Proposed vehicle type
+  notes: text("notes"), // Additional notes for the customer
+  expiresAt: timestamp("expires_at"), // When the proposal expires
+  status: text("status").notNull().default("pending"), // pending, accepted, rejected, expired
+  acceptedAt: timestamp("accepted_at"),
+  rejectedAt: timestamp("rejected_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    bookingIdIdx: index("idx_shipment_proposals_booking_id").on(table.bookingId),
+    statusIdx: index("idx_shipment_proposals_status").on(table.status),
+    createdByUserIdIdx: index("idx_shipment_proposals_created_by_user_id").on(table.createdByUserId),
+  };
+});
+
+export const insertShipmentProposalSchema = createInsertSchema(shipmentProposals, {
+  proposedShipmentType: (schema) => schema.min(1, "Proposed shipment type is required"),
+  proposedPrice: (schema) => schema.positive("Price must be a positive number"),
+  estimatedDeliveryDate: (schema) => schema.transform((val) => {
+    if (typeof val === 'string') {
+      const date = new Date(val);
+      if (!isNaN(date.getTime())) return date;
+    }
+    return val;
+  }),
+  estimatedPickupDate: (schema) => schema.transform((val) => {
+    if (typeof val === 'string') {
+      const date = new Date(val);
+      if (!isNaN(date.getTime())) return date;
+    }
+    return val;
+  }).optional(),
+  carrier: (schema) => schema.optional(),
+  vehicleType: (schema) => schema.optional(),
+  notes: (schema) => schema.optional(),
+  expiresAt: (schema) => schema.optional(),
+});
+
+export type InsertShipmentProposal = z.infer<typeof insertShipmentProposalSchema>;
+export type ShipmentProposal = typeof shipmentProposals.$inferSelect;
+
 // Shipments
 export const shipments = pgTable("shipments", {
   id: serial("id").primaryKey(),
@@ -166,6 +267,10 @@ export const shipments = pgTable("shipments", {
   driverName: text("driver_name"), // Driver responsible for the shipment
   deliveryInstructions: text("delivery_instructions"), // Special instructions for the driver
   estimatedValue: real("estimated_value"), // Value of the shipment for insurance
+  // Booking reference
+  bookingId: integer("booking_id").references(() => shipmentBookings.id), // If created from a booking
+  proposalId: integer("proposal_id").references(() => shipmentProposals.id), // If created from a proposal
+  price: real("price"), // Final agreed price
   // Schedule info for routes
   scheduledDate: timestamp("scheduled_date"),  // When the route is scheduled to begin
   // Tracking fields
@@ -181,6 +286,8 @@ export const shipments = pgTable("shipments", {
     originLocationIdIdx: index("idx_shipments_origin_location_id").on(table.originLocationId),
     destinationLocationIdIdx: index("idx_shipments_destination_location_id").on(table.destinationLocationId),
     isDeletedIdx: index("idx_shipments_is_deleted").on(table.isDeleted),
+    bookingIdIdx: index("idx_shipments_booking_id").on(table.bookingId),
+    proposalIdIdx: index("idx_shipments_proposal_id").on(table.proposalId),
   };
 });
 
