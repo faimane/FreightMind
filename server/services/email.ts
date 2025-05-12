@@ -248,7 +248,7 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
 export async function sendDeviceLinkingEmail(email: string, token: string, deviceInfo: string): Promise<boolean> {
   // Use the actual Replit domain from environment variables
   const baseUrl = "https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev";
-  const linkUrl = `${baseUrl}/api/devices/link?token=${token}`;
+  const linkUrl = `${baseUrl}/api/devices/verify?token=${token}`;
   
   const subject = `Link a new device to your ${APP_NAME} account`;
   const text = `A new device is trying to access your ${APP_NAME} account.\n\nDevice info: ${deviceInfo}\n\nClick the link below to approve this device:\n\n${linkUrl}\n\nThis link will expire in 1 hour.\n\nIf you did not attempt to log in on a new device, please ignore this email and consider changing your password.`;
