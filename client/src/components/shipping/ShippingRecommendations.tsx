@@ -235,17 +235,17 @@ export default function ShippingRecommendations() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-8">
+    <div className="container mx-auto py-4 md:py-6 space-y-6 md:space-y-8 px-2 sm:px-4 md:px-6">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">AI-Powered Shipping Recommendations</CardTitle>
-          <CardDescription>
+        <CardHeader className="p-4 md:p-6">
+          <CardTitle className="text-xl md:text-2xl font-bold">AI-Powered Shipping Recommendations</CardTitle>
+          <CardDescription className="text-sm md:text-base">
             Get intelligent shipping recommendations based on your package details, route, and current weather conditions
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 md:p-6">
           <Tabs defaultValue="basic" onValueChange={handleTabChange}>
-            <TabsList className="mb-4">
+            <TabsList className="mb-4 w-full grid grid-cols-2 md:w-auto md:flex">
               <TabsTrigger value="basic">Package Details</TabsTrigger>
               <TabsTrigger value="weather">Weather Info</TabsTrigger>
             </TabsList>
@@ -463,39 +463,40 @@ export default function ShippingRecommendations() {
               <div className="space-y-4">
                 {!form.watch('origin') || !form.watch('destination') ? (
                   <Alert className="bg-amber-50 border-amber-200">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Origin and destination required</AlertTitle>
-                    <AlertDescription>
+                    <AlertCircle className="h-3 w-3 md:h-4 md:w-4" />
+                    <AlertTitle className="text-sm md:text-base">Origin and destination required</AlertTitle>
+                    <AlertDescription className="text-xs md:text-sm">
                       Please enter both origin and destination locations to view weather information.
                     </AlertDescription>
                   </Alert>
                 ) : checkWeatherMutation.isPending ? (
-                  <div className="text-center py-8">
-                    <p>Loading weather data...</p>
+                  <div className="text-center py-6 md:py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 md:h-10 md:w-10 border-b-2 border-primary mx-auto mb-2"></div>
+                    <p className="text-sm md:text-base">Loading weather data...</p>
                   </div>
                 ) : checkWeatherMutation.isError ? (
                   <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Error</AlertTitle>
-                    <AlertDescription>
+                    <AlertCircle className="h-3 w-3 md:h-4 md:w-4" />
+                    <AlertTitle className="text-sm md:text-base">Error</AlertTitle>
+                    <AlertDescription className="text-xs md:text-sm">
                       Failed to load weather data. Please try again.
                     </AlertDescription>
                   </Alert>
                 ) : weatherInfo ? (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
                       <Card className="bg-sky-50 border-sky-200">
-                        <CardHeader className="pb-2">
-                          <CardTitle className="text-lg">Origin: {form.watch('origin')}</CardTitle>
+                        <CardHeader className="pb-2 p-3 md:p-4">
+                          <CardTitle className="text-base md:text-lg truncate">Origin: {form.watch('origin')}</CardTitle>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="p-3 md:p-4">
                           {weatherInfo.originWeather && (
                             <>
                               <div className="flex items-center space-x-2 mb-2">
-                                <span className="text-2xl font-semibold">
+                                <span className="text-xl md:text-2xl font-semibold">
                                   {Math.round(weatherInfo.originWeather.main?.temp)}°C
                                 </span>
-                                <span className="capitalize">
+                                <span className="capitalize text-sm md:text-base">
                                   {weatherInfo.originWeather.weather?.[0]?.description || 'Unknown'}
                                 </span>
                               </div>
