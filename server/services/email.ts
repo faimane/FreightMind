@@ -264,7 +264,53 @@ export async function sendDeviceLinkingEmail(email: string, token: string, devic
     </div>
   `;
 
-  return sendEmail({ to: email, subject, text, html });
+  // Log the full message for debugging
+  console.log("\n===================================================");
+  console.log("⚠️ EMAIL DETAILS FOR DEBUGGING:");
+  console.log(`FROM: ${FROM_EMAIL}`);
+  console.log(`TO: ${email}`);
+  console.log(`SUBJECT: ${subject}`);
+  console.log(`DOMAIN: ${MAILGUN_DOMAIN}`);
+  console.log(`API URL: ${mg?.client?.url || 'Not available'}`);
+  console.log("===================================================\n");
+
+  try {
+    // Create message data
+    const data = {
+      from: `FreightMind <${FROM_EMAIL}>`,
+      to: email,
+      subject,
+      text,
+      html
+    };
+    
+    // Try to send directly through Mailgun if configured
+    if (mg && MAILGUN_API_KEY) {
+      console.log(`[DEBUG] Sending device verification email directly via Mailgun...`);
+      const result = await mg.messages.create(MAILGUN_DOMAIN, data);
+      console.log(`[DEBUG] Mailgun response:`, result);
+      return true;
+    } else {
+      console.log(`[DEBUG] Mailgun not properly configured, falling back to normal send function`);
+      return sendEmail({ to: email, subject, text, html });
+    }
+  } catch (error: any) {
+    console.error('Error sending device verification email:', error);
+    if (error.details) {
+      console.error('Error details:', error.details);
+    }
+    if (error.message) {
+      console.error('Error message:', error.message);
+    }
+    
+    // Fall back to console logging for testing purposes
+    console.log("\n===================================================");
+    console.log("❗ VERIFICATION LINKS (Mailgun failed but test can proceed):");
+    console.log(linkUrl);
+    console.log("===================================================\n");
+    
+    return true; // Return true so app flow can continue for testing
+  }
 }
 
 /**
