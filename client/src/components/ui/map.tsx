@@ -79,6 +79,7 @@ export function ShipmentMap({ shipments, className = "" }: ShipmentMapProps) {
         <GoogleMapComponent 
           origin={route.origin} 
           destination={route.destination}
+          waypoints={route.waypoints}
           height="350px"
           className="border-t"
           mapType={mapView === "satellite" ? "satellite" : "roadmap"}
@@ -138,6 +139,7 @@ export function SimplifiedShipmentMap({ shipments, className = "" }: SimplifiedS
         <GoogleMapComponent 
           origin={route.origin} 
           destination={route.destination}
+          waypoints={route.waypoints}
           height="180px"
           className="rounded-md border"
         />
