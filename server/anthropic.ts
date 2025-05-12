@@ -134,9 +134,33 @@ ${data.weatherData.weatherRecommendations ? data.weatherData.weatherRecommendati
     // Determine which language to use
     const language = data.language || 'en';
     
-    // Create a prompt with shipping data including weather information
+    // Import helper functions for localized terms if available
+    let localizedTerms: Record<string, string> = {};
+    try {
+      // Dynamic import to avoid circular dependencies
+      const { getLocalizedLogisticsTerms } = await import('./utils/i18n-helpers');
+      localizedTerms = getLocalizedLogisticsTerms(language);
+    } catch (e) {
+      logger.warn("Failed to import localized terms, proceeding with English defaults", { error: e });
+      // Fallback terms
+      localizedTerms = {
+        'shipping': 'shipping',
+        'delivery': 'delivery',
+        'package': 'package',
+        'route': 'route',
+        'tracking': 'tracking',
+        'warehouse': 'warehouse'
+      };
+    }
+    
+    // Format the language declaration for more prominence
+    const languageInstruction = `OUTPUT LANGUAGE: ${language.toUpperCase()} - ALL TEXT MUST BE ENTIRELY IN THIS LANGUAGE`;
+    
+    // Create a prompt with shipping data including weather information and enhanced language instructions
     const prompt = `
 I need personalized shipping recommendations based on the following details:
+
+${languageInstruction}
 
 Origin: ${data.origin}
 Destination: ${data.destination}
@@ -146,7 +170,6 @@ Current Chosen Shipment Type: ${data.shipmentType}
 Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
 Route Preference: ${data.routePreference || 'any'}
 Excluded Shipment Types: ${data.excludedShipmentTypes && data.excludedShipmentTypes.length > 0 ? data.excludedShipmentTypes.join(', ') : 'None'}
-Output Language: ${language}
 
 ${data.prevShipments ? `
 Previous Shipping History:
@@ -175,6 +198,13 @@ Consider known carrier performance data for reliability and on-time delivery sta
 Factor in specialized handling requirements based on the package characteristics.
 Evaluate any geographic or infrastructure factors specific to this route.
 
+Key logistics terms in ${language}:
+- Shipping: ${localizedTerms.shipping || 'shipping'}
+- Delivery: ${localizedTerms.delivery || 'delivery'}
+- Package: ${localizedTerms.package || 'package'}
+- Route: ${localizedTerms.route || 'route'}
+- Tracking: ${localizedTerms.tracking || 'tracking'}
+
 Based on this information, please provide shipping recommendations in the following JSON format:
 {
   "recommendedShipmentType": string, // e.g., "express", "standard", "priority", "maritime", "airfreight"
@@ -193,7 +223,9 @@ Based on this information, please provide shipping recommendations in the follow
   "confidenceScore": number // confidence in recommendations (0-1)
 }
 
-It's very important that you only respond with valid JSON that matches the exact format above. Do not include any explanations or text before or after the JSON object.
+${languageInstruction}
+
+It's very important that you only respond with valid JSON that matches the exact format above. Do not include any explanations or text before or after the JSON object. All text values must be in ${language}.
 `;
 
     logger.info("Calling Anthropic API for shipping recommendations...");
@@ -206,7 +238,16 @@ It's very important that you only respond with valid JSON that matches the exact
 
 When a route preference is specified, prioritize that type of route in your recommendations: 'highway' means faster routes using major highways, 'normal' means regular roads (possibly avoiding highways), and 'scenic' means more picturesque but potentially longer routes. When 'any' is specified, recommend the most practical route type based on the shipment details. Never recommend a shipment type that is in the excluded list. If the user's currently selected shipment type is in the excluded list, you must recommend an alternative.
 
-IMPORTANT: You should respond in the language specified in the "Output Language" field. Provide all text values in the JSON in that language. The field names should remain in English, but all the content should be in the requested language. You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali.`
+CRUCIAL LANGUAGE INSTRUCTIONS:
+1. You MUST respond in the language specified in the prompt (look for "OUTPUT LANGUAGE").
+2. ALL text values in your JSON response MUST be in the requested language.
+3. The JSON field names remain in English, but all content must be in the requested language.
+4. Use appropriate cultural context and industry terminology specific to speakers of the requested language.
+5. Format dates, numbers, and currency according to the locale standards of the requested language.
+6. Use the provided key logistics terms in the appropriate language consistently throughout your response.
+7. Maintain formal, professional tone appropriate for business communications in the target language.
+
+You are FLUENT in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali. Your translations must be accurate, culturally appropriate and use proper logistics terminology in each language.`
     });
 
     console.log("Anthropic API response received. Processing response...");
