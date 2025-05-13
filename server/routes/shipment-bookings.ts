@@ -213,11 +213,20 @@ router.patch("/shipment-bookings/:id", isAuthenticated, async (req: Request, res
 
 // Get all bookings (admin/warehouse staff)
 router.get("/admin/shipment-bookings", isAuthenticated, hasRole(['admin', 'warehouse_staff']), async (req: Request, res: Response) => {
+  console.log("GET /admin/shipment-bookings - Auth check:", req.isAuthenticated());
+  console.log("User data:", req.user ? { 
+    id: (req.user as any).id,
+    username: (req.user as any).username,
+    role: (req.user as any).role
+  } : "No user data");
+  
   try {
     const page = Number(req.query.page || "1");
     const limit = Number(req.query.limit || "10");
     const offset = (page - 1) * limit;
     const status = req.query.status as string;
+    
+    console.log("Query parameters:", { page, limit, offset, status });
 
     // Query with optional status filter
     let query = db.select()
