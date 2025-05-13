@@ -166,7 +166,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Log activity
       if (req.session.userId) {
-        await db.insert(storage.activities).values({
+        await db.insert(activities).values({
           userId: req.session.userId,
           entityType: 'customer',
           entityId: newCustomer.id,
@@ -203,7 +203,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Log activity
       if (req.session.userId) {
-        await db.insert(storage.activities).values({
+        await db.insert(activities).values({
           userId: req.session.userId,
           entityType: 'customer',
           entityId: updatedCustomer.id,
@@ -239,7 +239,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Log activity
       if (req.session.userId) {
-        await db.insert(storage.activities).values({
+        await db.insert(activities).values({
           userId: req.session.userId,
           entityType: 'customer',
           entityId: deletedCustomer.id,
