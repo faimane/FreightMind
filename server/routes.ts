@@ -6,6 +6,7 @@ import { registerMapOptimizationRoutes } from "./routes/maps-api";
 import { registerVehicleRoutes } from "./routes/vehicle-routes";
 import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { setupAuthRoutes } from "./routes/auth";
+import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -83,7 +84,6 @@ import { setupDriverLocationWebSocket, startConnectionCleanup } from "./services
 import { registerCustomerRoutes } from "./routes/customer-routes";
 import { registerRoutesRoutes } from "./routes/routes-routes";
 import shipmentBookingRoutes from "./routes/shipment-bookings";
-import { registerCustomerRoutes as registerStandaloneCustomerRoutes } from "./routes/customers";
 
 const PgSession = pgSessionStore(session);
 
