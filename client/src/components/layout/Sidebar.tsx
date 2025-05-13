@@ -210,6 +210,23 @@ export default function Sidebar() {
                   )}
               </Link>
               
+              {(user?.role === 'admin' || user?.role === 'warehouse_staff') && (
+                <Link href="/shipment-bookings-feed"
+                  className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
+                    isActive("/shipment-bookings-feed") 
+                      ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
+                      : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
+                  }`}>
+                    <div className={`p-1 rounded-lg ${isActive("/shipment-bookings-feed") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
+                      <Activity className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
+                    </div>
+                    <span className="text-xs sm:text-sm">{t("booking.shipment_bookings_feed", "Shipment Bookings Feed")}</span>
+                    {isActive("/shipment-bookings-feed") && (
+                      <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    )}
+                </Link>
+              )}
+              
               <Link href="/warehouse"
                 className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/warehouse") 
