@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid, index, json } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date, decimal, real, uuid, index, json, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -975,9 +975,109 @@ export type ExternalCustomer = typeof externalCustomers.$inferSelect;
 export type SyncLog = typeof syncLogs.$inferSelect;
 export type InsertSyncLog = z.infer<typeof syncLogsInsertSchema>;
 
+// Chat and Messaging
+export const chatChannels = pgTable("chat_channels", {
+  id: serial("id").primaryKey(),
+  name: text("name"),
+  type: text("type").notNull(), // direct, group, shipment, booking, etc.
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  metadata: jsonb("metadata"), // Additional information based on channel type
+  lastMessageAt: timestamp("last_message_at"),
+  isActive: boolean("is_active").default(true).notNull(),
+}, (table) => {
+  return {
+    nameIdx: index("idx_chat_channels_name").on(table.name),
+    typeIdx: index("idx_chat_channels_type").on(table.type),
+    lastMessageAtIdx: index("idx_chat_channels_last_message_at").on(table.lastMessageAt),
+  };
+});
+
+export const chatChannelMembers = pgTable("chat_channel_members", {
+  id: serial("id").primaryKey(),
+  channelId: integer("channel_id").references(() => chatChannels.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  role: text("role").default("member").notNull(), // admin, member
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  lastReadAt: timestamp("last_read_at"),
+  isActive: boolean("is_active").default(true).notNull(),
+}, (table) => {
+  return {
+    channelUserIdx: index("idx_chat_channel_members_channel_user").on(table.channelId, table.userId),
+    userIdx: index("idx_chat_channel_members_user").on(table.userId),
+  };
+});
+
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  channelId: integer("channel_id").references(() => chatChannels.id).notNull(),
+  senderId: integer("sender_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  sentAt: timestamp("sent_at").defaultNow().notNull(),
+  isEdited: boolean("is_edited").default(false).notNull(),
+  editedAt: timestamp("edited_at"),
+  attachmentUrl: text("attachment_url"),
+  attachmentType: text("attachment_type"), // image, document, etc.
+  metadata: jsonb("metadata"), // Additional message metadata
+  isDeleted: boolean("is_deleted").default(false).notNull(),
+}, (table) => {
+  return {
+    channelIdx: index("idx_chat_messages_channel").on(table.channelId),
+    senderIdx: index("idx_chat_messages_sender").on(table.senderId),
+    sentAtIdx: index("idx_chat_messages_sent_at").on(table.sentAt),
+  };
+});
+
+// Create schemas
+export const chatChannelInsertSchema = createInsertSchema(chatChannels);
+export const chatChannelMemberInsertSchema = createInsertSchema(chatChannelMembers);
+export const chatMessageInsertSchema = createInsertSchema(chatMessages, {
+  content: (schema) => schema.min(1, "Message content cannot be empty"),
+});
+
+// Define types
+export type ChatChannel = typeof chatChannels.$inferSelect;
+export type InsertChatChannel = z.infer<typeof chatChannelInsertSchema>;
+
+export type ChatChannelMember = typeof chatChannelMembers.$inferSelect;
+export type InsertChatChannelMember = z.infer<typeof chatChannelMemberInsertSchema>;
+
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof chatMessageInsertSchema>;
+
+// Define relations
+export const chatChannelsRelations = relations(chatChannels, ({ many }) => ({
+  members: many(chatChannelMembers),
+  messages: many(chatMessages),
+}));
+
+export const chatChannelMembersRelations = relations(chatChannelMembers, ({ one }) => ({
+  channel: one(chatChannels, {
+    fields: [chatChannelMembers.channelId],
+    references: [chatChannels.id],
+  }),
+  user: one(users, {
+    fields: [chatChannelMembers.userId],
+    references: [users.id],
+  }),
+}));
+
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  channel: one(chatChannels, {
+    fields: [chatMessages.channelId],
+    references: [chatChannels.id],
+  }),
+  sender: one(users, {
+    fields: [chatMessages.senderId],
+    references: [users.id],
+  }),
+}));
+
 export const usersRelations = relations(users, ({ many }) => ({
   shipments: many(shipments),
   devices: many(devices),
+  channelMemberships: many(chatChannelMembers),
+  sentMessages: many(chatMessages, { relationName: "sender" }),
   verificationTokens: many(verificationTokens),
   locationUpdates: many(shipmentLocationUpdates),
   carrierProfiles: many(carriers),
