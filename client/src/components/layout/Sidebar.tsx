@@ -63,24 +63,24 @@ export default function Sidebar() {
   };
   
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-gray-900 text-foreground">
+    <div className="h-full flex flex-col bg-white dark:bg-gray-900 text-foreground overflow-hidden">
       {/* Logo and Application Name with enhanced trustworthy style and mobile optimization */}
-      <div className="p-4 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-800 relative overflow-hidden">
-        <div className="absolute -right-10 top-0 w-20 h-20 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-full blur-3xl"></div>
+      <div className="p-4 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-800 relative overflow-hidden bg-gradient-to-r from-white to-gray-50/90 dark:from-gray-900/90 dark:to-gray-800/80">
+        <div className="absolute -right-10 top-0 w-20 h-20 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
         <div className="relative">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative">
+            <div className="relative flex-shrink-0">
               <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-secondary/30 rounded-xl blur-sm opacity-70"></div>
               <div className="relative bg-gradient-to-r from-primary to-secondary rounded-xl p-2 sm:p-2.5 shadow-lg">
                 <Boxes className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight">
+            <div className="overflow-hidden">
+              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent tracking-tight truncate">
                 FreightMind
               </h1>
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="text-[10px] sm:text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground truncate max-w-[120px] sm:max-w-[150px]">
                   {t('app.tagline')}
                 </p>
                 <Badge variant="outline" className="h-4 px-1 py-0 text-[9px] rounded-full bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:border-green-800/30 dark:text-green-400">
@@ -140,9 +140,9 @@ export default function Sidebar() {
         </div>
       </div>
       
-      {/* Enhanced Navigation with improved mobile responsiveness */}
-      <ScrollArea className="flex-1 px-2 sm:px-3 py-2">
-        <div className="space-y-4 sm:space-y-6">
+      {/* Enhanced Navigation with improved scrolling and mobile responsiveness */}
+      <ScrollArea className="flex-1 px-2 sm:px-3 py-2 overflow-x-hidden">
+        <div className="space-y-4 sm:space-y-6 pr-2">
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <HomeIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-primary" />
