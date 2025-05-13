@@ -263,7 +263,6 @@ export const storage = {
         mapRouteId: shipments.mapRouteId,
         vehicleType: shipments.vehicleType,
         scheduledDate: shipments.scheduledDate,
-        price: shipments.price,
         createdAt: shipments.createdAt,
         updatedAt: shipments.updatedAt
       })
