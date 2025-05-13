@@ -412,6 +412,17 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
     // Create an actual shipment from the booking and proposal
     const trackingNumber = `FM-${Date.now().toString().substr(-8)}-${uuidv4().substr(0, 4)}`.toUpperCase();
     
+    // Process date fields to ensure they're properly formatted
+    let estimatedDelivery = null;
+    if (proposal.estimatedDeliveryDate) {
+      estimatedDelivery = new Date(proposal.estimatedDeliveryDate);
+    }
+    
+    let scheduledDate = null;
+    if (proposal.estimatedPickupDate) {
+      scheduledDate = new Date(proposal.estimatedPickupDate);
+    }
+    
     const [newShipment] = await db.insert(shipments)
       .values({
         trackingNumber,
@@ -420,7 +431,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
         originLocationId: booking.originLocationId,
         destinationLocationId: booking.destinationLocationId,
         status: 'pending',
-        estimatedDelivery: proposal.estimatedDeliveryDate,
+        estimatedDelivery,
         shipmentType: proposal.proposedShipmentType,
         weight: booking.weight,
         dimensions: booking.dimensions,
@@ -431,7 +442,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
         bookingId: booking.id,
         proposalId: proposal.id,
         price: proposal.proposedPrice,
-        scheduledDate: proposal.estimatedPickupDate,
+        scheduledDate,
       })
       .returning();
 
