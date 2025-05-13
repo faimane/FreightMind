@@ -83,6 +83,7 @@ import { setupDriverLocationWebSocket, startConnectionCleanup } from "./services
 import { registerCustomerRoutes } from "./routes/customer-routes";
 import { registerRoutesRoutes } from "./routes/routes-routes";
 import shipmentBookingRoutes from "./routes/shipment-bookings";
+import { registerCustomerRoutes as registerStandaloneCustomerRoutes } from "./routes/customers";
 
 const PgSession = pgSessionStore(session);
 
@@ -3023,6 +3024,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register customers and routes APIs
   registerCustomerRoutes(app, isAuthenticated, isAdmin);
   registerRoutesRoutes(app, isAuthenticated, isAdmin);
+  registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
   
   // Add test route for Mailgun testing
   app.get("/api/test/email", isAuthenticated, async (req, res) => {
