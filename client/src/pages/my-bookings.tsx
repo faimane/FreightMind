@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/language-context";
-import LocalizedValue from "@/components/i18n/LocalizedValues";
+import { LocalizedValues } from "@/components/i18n/LocalizedValues";
 import { Loader2, Truck, CheckCircle, XCircle, Calendar, MapPin, Info, Clock } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Separator } from "@/components/ui/separator";
@@ -272,11 +272,13 @@ export default function MyBookingsPage() {
   }
 
   // Get active and past bookings
-  const activeBookings = bookings?.data?.filter((booking: any) => 
+  const bookingsData = Array.isArray(bookings) ? bookings : bookings?.data || [];
+  
+  const activeBookings = bookingsData.filter((booking: any) => 
     ['pending', 'offered'].includes(booking.status)
   ) || [];
   
-  const completedBookings = bookings?.data?.filter((booking: any) => 
+  const completedBookings = bookingsData.filter((booking: any) => 
     ['approved', 'cancelled', 'expired', 'completed'].includes(booking.status)
   ) || [];
 
