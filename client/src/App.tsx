@@ -42,6 +42,8 @@ const SocialSharing = lazy(() => import("@/pages/social-sharing"));
 const DriverLocationConfig = lazy(() => import("@/pages/driver-location-config"));
 const DriverTracking = lazy(() => import("@/pages/driver-tracking"));
 const AdminDriverTracking = lazy(() => import("@/pages/admin-driver-tracking"));
+const ShipmentBooking = lazy(() => import("@/pages/shipment-booking"));
+const MyBookings = lazy(() => import("@/pages/my-bookings"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -88,6 +90,8 @@ const DriverLocationConfigPage = withAppLayout(DriverLocationConfig);
 const DriverTrackingPage = withAppLayout(DriverTracking);
 const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
 const InternationalizationPage = withAppLayout(Internationalization);
+const ShipmentBookingPage = withAppLayout(ShipmentBooking);
+const MyBookingsPage = withAppLayout(MyBookings);
 const NotFoundPage = withAppLayout(NotFound);
 
 // Wrapper component to apply Suspense to lazy-loaded components
@@ -213,6 +217,14 @@ function Router() {
       <ProtectedRoute 
         path="/internationalization" 
         component={() => <SuspenseWrapper component={InternationalizationPage} />}
+      />
+      <ProtectedRoute 
+        path="/shipment-booking" 
+        component={() => <SuspenseWrapper component={ShipmentBookingPage} />}
+      />
+      <ProtectedRoute 
+        path="/my-bookings" 
+        component={() => <SuspenseWrapper component={MyBookingsPage} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
