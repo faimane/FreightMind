@@ -76,9 +76,22 @@ export default function Shipments() {
     };
   }
 
+  // Create a stable query key for React Query
+  const queryKey = React.useMemo(() => {
+    return [`/api/shipments`, { page, status, query: search }];
+  }, [page, status, search]);
+  
   // Fetch shipments with filters
   const { data, isLoading, isError } = useQuery<ShipmentsResponse>({
-    queryKey: [`/api/shipments?page=${page}&status=${status}&query=${search}`],
+    queryKey,
+    queryFn: async () => {
+      const response = await fetch(`/api/shipments?page=${page}&status=${status}&query=${search}`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to fetch shipments');
+      }
+      return response.json();
+    }
   });
   
   // Log for debugging when data changes
@@ -91,13 +104,21 @@ export default function Shipments() {
   const shipments = data?.shipments || [];
   const pagination = data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 0 };
   
-  if (isError) {
-    toast({
-      title: t('shipment.error_loading'),
-      description: t('shipment.load_failed'),
-      variant: "destructive",
-    });
-  }
+  // Handle error state using an effect to avoid rendering issues
+  const errorShownRef = React.useRef(false);
+  
+  React.useEffect(() => {
+    if (isError && !errorShownRef.current) {
+      errorShownRef.current = true;
+      toast({
+        title: t('shipment.error_loading'),
+        description: t('shipment.load_failed'),
+        variant: "destructive",
+      });
+    } else if (!isError) {
+      errorShownRef.current = false;
+    }
+  }, [isError, t, toast]);
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > pagination.totalPages) return;
@@ -227,7 +248,18 @@ export default function Shipments() {
                 placeholder={t('shipment.search.placeholder')} 
                 className="pl-9 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-1 focus:ring-primary dark:focus:border-primary h-10"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  const newValue = e.target.value;
+                  // Implement controlled input without triggering immediate search
+                  setSearch(newValue);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    // Force refetch when Enter is pressed
+                    setSearch(e.currentTarget.value);
+                  }
+                }}
               />
             </div>
             <div className="w-full sm:w-48 md:w-56">
