@@ -297,10 +297,12 @@ function SimpleShipmentMapInternal({
           <CardTitle>{mapTitle}</CardTitle>
           <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[350px] p-0">
-          <div className="flex items-center justify-center w-full h-[350px]">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-            <p className="text-muted-foreground ml-3">{t('common.loading')}</p>
+        <CardContent className="flex flex-col items-center justify-center bg-muted/20 min-h-[380px] p-0">
+          <div className="flex items-center justify-center w-full h-[380px]">
+            <div className="flex flex-col items-center">
+              <Loader2 className="h-10 w-10 animate-spin text-primary mb-3" />
+              <p className="text-muted-foreground">{t('common.loading')}</p>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -315,9 +317,14 @@ function SimpleShipmentMapInternal({
           <CardTitle>{mapTitle}</CardTitle>
           <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
-        <CardContent className="min-h-[350px] p-6">
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+        <CardContent className="min-h-[380px] p-6 flex items-center justify-center">
+          <Alert variant="destructive" className="max-w-md">
+            <AlertDescription className="flex items-center gap-2">
+              <span className="bg-red-100 dark:bg-red-900/30 p-1 rounded-full">
+                <Map className="h-4 w-4 text-red-600 dark:text-red-400" />
+              </span>
+              {error}
+            </AlertDescription>
           </Alert>
         </CardContent>
       </Card>
@@ -332,10 +339,11 @@ function SimpleShipmentMapInternal({
           <CardTitle>{mapTitle}</CardTitle>
           <CardDescription>{mapDescription}</CardDescription>
         </CardHeader>
-        <CardContent className="flex items-center justify-center bg-muted/20 min-h-[350px] p-0">
-          <div className="text-center">
-            <Map className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">{t('shipment.no_shipments_found')}</p>
+        <CardContent className="flex items-center justify-center bg-muted/20 min-h-[380px] p-0">
+          <div className="text-center bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800">
+            <Map className="h-12 w-12 text-primary/70 mx-auto mb-4" />
+            <p className="text-muted-foreground font-medium">{t('shipment.no_shipments_found')}</p>
+            <p className="text-xs text-muted-foreground/70 mt-2 max-w-[250px]">{t('shipment.check_back_later')}</p>
           </div>
         </CardContent>
       </Card>
@@ -353,10 +361,15 @@ function SimpleShipmentMapInternal({
         <div 
           id={mapId.current}
           ref={mapRef}
-          className="h-[350px] w-full"
+          className="h-[380px] w-full relative overflow-hidden"
           data-testid="shipment-map-container"
           onLoad={() => console.log("Simple shipment map container loaded")}
-        />
+        >
+          <div className="absolute bottom-4 right-4 bg-white/90 dark:bg-gray-800/90 text-xs px-3 py-1.5 rounded-md shadow-md backdrop-blur-sm z-10 flex items-center border border-gray-100 dark:border-gray-700">
+            <Map className="h-3.5 w-3.5 text-primary mr-1.5" />
+            <span>{t('shipment.view_and_track')}</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

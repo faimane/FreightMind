@@ -276,35 +276,38 @@ export default function Shipments() {
                   </SelectTrigger>
                   <SelectContent className="border-gray-200 dark:border-gray-700 w-full min-w-[180px]">
                     <SelectItem value="all" className="focus:bg-gray-100 dark:focus:bg-gray-800">
-                      {t('shipment.status_filter.all')}
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-blue-500 to-purple-500"></div>
+                        {t('shipment.status_filter.all')}
+                      </div>
                     </SelectItem>
                     <SelectItem value="pending" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-gray-400"></div>
+                        <div className="w-3 h-3 rounded-full bg-gray-400 shadow-sm"></div>
                         {t('shipment.status_filter.pending')}
                       </div>
                     </SelectItem>
                     <SelectItem value="in_transit" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 shadow-sm"></div>
                         {t('shipment.status_filter.in_transit')}
                       </div>
                     </SelectItem>
                     <SelectItem value="delivered" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-green-400 to-green-600 shadow-sm"></div>
                         {t('shipment.status_filter.delivered')}
                       </div>
                     </SelectItem>
                     <SelectItem value="delayed" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-sm"></div>
                         {t('shipment.status_filter.delayed')}
                       </div>
                     </SelectItem>
                     <SelectItem value="cancelled" className="focus:bg-gray-100 dark:focus:bg-gray-800">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-red-400 to-red-600 shadow-sm"></div>
                         {t('shipment.status_filter.cancelled')}
                       </div>
                     </SelectItem>
