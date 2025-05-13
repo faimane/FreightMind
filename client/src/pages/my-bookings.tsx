@@ -272,15 +272,19 @@ export default function MyBookingsPage() {
   }
 
   // Get active and past bookings
-  const bookingsData = Array.isArray(bookings) ? bookings : (bookings && 'data' in bookings ? bookings.data : []);
+  const bookingsData: any[] = Array.isArray(bookings) 
+    ? bookings 
+    : (bookings && typeof bookings === 'object' && bookings !== null && 'data' in bookings 
+        ? (bookings.data as any[]) 
+        : []);
   
   const activeBookings = bookingsData.filter((booking: any) => 
-    ['pending', 'offered'].includes(booking.status)
-  ) || [];
+    booking && booking.status && ['pending', 'offered'].includes(booking.status)
+  );
   
   const completedBookings = bookingsData.filter((booking: any) => 
-    ['approved', 'cancelled', 'expired', 'completed'].includes(booking.status)
-  ) || [];
+    booking && booking.status && ['approved', 'cancelled', 'expired', 'completed'].includes(booking.status)
+  );
 
   // Format the status for display
   const formatStatus = (status: string) => {
