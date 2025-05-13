@@ -1870,6 +1870,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const page = req.query.page ? parseInt(req.query.page as string) : 1;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
       
+      console.log("Shipments API request - params:", { 
+        page, 
+        limit, 
+        status: req.query.status, 
+        query: req.query.query,
+        user: (req.user as any)?.username
+      });
+      
       const filters: {
         status?: string;
         query?: string;
@@ -1900,7 +1908,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
     } catch (error) {
-      return res.status(500).json({ message: "Internal server error" });
+      console.error("Error in /api/shipments:", error);
+      return res.status(500).json({ message: "Internal server error", details: (error as Error).message });
     }
   });
 
