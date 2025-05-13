@@ -17,6 +17,9 @@ export function useGoogleMapsApi(libraries: Library[] = []): UseGoogleMapsApiRes
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadError, setLoadError] = useState<Error | null>(null);
 
+  // Memoize libraries array to prevent unnecessary effect triggers
+  const librariesString = libraries.join(',');
+  
   useEffect(() => {
     // Skip if already loaded
     if (window.google && window.google.maps) {
@@ -36,6 +39,7 @@ export function useGoogleMapsApi(libraries: Library[] = []): UseGoogleMapsApiRes
         
         // Update state if component is still mounted
         if (isMounted) {
+          console.log("Google Maps API loaded successfully");
           setIsLoaded(true);
         }
       } catch (error) {
@@ -46,12 +50,18 @@ export function useGoogleMapsApi(libraries: Library[] = []): UseGoogleMapsApiRes
       }
     };
 
-    loadApi();
+    // Use Promise.catch to handle any unhandled rejections
+    loadApi().catch(err => {
+      console.error("Unhandled API loading error:", err);
+      if (isMounted) {
+        setLoadError(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
 
     return () => {
       isMounted = false;
     };
-  }, [libraries.join(',')]);
+  }, [librariesString]);
 
   return { isLoaded, loadError };
 }
