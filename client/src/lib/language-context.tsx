@@ -39,7 +39,7 @@ export const languageFlags: Record<Language, string> = {
 interface LanguageContextType {
   currentLanguage: Language;
   setLanguage: (lang: Language) => Promise<void>;
-  t: (key: string, params?: Record<string, string | number>) => string;
+  t: (key: string, fallbackOrParams?: string | Record<string, string | number>, params?: Record<string, string | number>) => string;
   isRtl: boolean;
   isLanguageChanging: boolean;
   getMissingTranslations: () => Record<string, string[]>;
@@ -87,7 +87,7 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
   };
   
   // Translation function
-  const t = (key: string, params?: Record<string, string | number>): string => {
+  const t = (key: string, fallbackOrParams?: string | Record<string, string | number>, params?: Record<string, string | number>): string => {
     // Split the key by dots to navigate nested objects
     const keys = key.split('.');
     
@@ -104,6 +104,11 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
     // If translation is not found, fall back to English or the key itself
     if (!translation) {
       translation = getNestedValue(translations.en, keys) || key;
+      
+      // If a fallback string is provided, use that instead
+      if (typeof fallbackOrParams === 'string') {
+        translation = fallbackOrParams;
+      }
       
       // Track missing translations in development mode
       if (import.meta.env.DEV) {
@@ -134,10 +139,21 @@ export function LanguageProvider({ children, initialLanguage = 'en' }: LanguageP
       }
     }
     
+    // Determine which parameters to use for substitution
+    let replacementParams: Record<string, string | number> | undefined;
+    
+    if (typeof fallbackOrParams === 'object' && fallbackOrParams !== null) {
+      // If fallbackOrParams is an object, use it as the parameters
+      replacementParams = fallbackOrParams;
+    } else if (params) {
+      // Otherwise, use the params parameter if provided
+      replacementParams = params;
+    }
+    
     // Replace params if provided
-    if (params && typeof translation === 'string') {
-      return Object.keys(params).reduce((str, paramKey) => {
-        return str.replace(new RegExp(`{{${paramKey}}}`, 'g'), String(params[paramKey]));
+    if (replacementParams && typeof translation === 'string') {
+      return Object.keys(replacementParams).reduce((str, paramKey) => {
+        return str.replace(new RegExp(`{{${paramKey}}}`, 'g'), String(replacementParams![paramKey]));
       }, translation);
     }
     
