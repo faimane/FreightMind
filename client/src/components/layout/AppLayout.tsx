@@ -187,7 +187,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <Header />
         
         {/* Main content with improved responsive padding for fixed header and mobile menu */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-24 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-32 sm:pt-34 md:pt-36 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (

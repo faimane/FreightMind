@@ -152,26 +152,26 @@ export default function ShipmentBookingPage() {
   return (
     <div className="container max-w-4xl mx-auto py-10">
       <Card>
-        <CardHeader>
-          <CardTitle>{t("booking.title", "Book a Shipment")}</CardTitle>
-          <CardDescription>
+        <CardHeader className="p-6 sm:p-8 md:p-10">
+          <CardTitle className="text-2xl sm:text-3xl font-bold">{t("booking.title", "Book a Shipment")}</CardTitle>
+          <CardDescription className="mt-3 text-base">
             {t(
               "booking.description",
               "Fill out the form below to request shipping services. You'll receive pricing proposals from our carriers."
             )}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 sm:p-8 md:p-10 pt-0 sm:pt-2">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
                 {/* Origin Location */}
                 <FormField
                   control={form.control}
                   name="origin"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("booking.origin", "Origin Location")}</FormLabel>
+                      <FormLabel className="text-base font-medium">{t("booking.origin", "Origin Location")} *</FormLabel>
                       <FormControl>
                         <PlaceAutocomplete
                           placeholder={t("booking.origin_placeholder", "Enter pickup address")}
@@ -193,7 +193,7 @@ export default function ShipmentBookingPage() {
                   name="destination"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("booking.destination", "Destination")}</FormLabel>
+                      <FormLabel className="text-base font-medium">{t("booking.destination", "Destination")} *</FormLabel>
                       <FormControl>
                         <PlaceAutocomplete
                           placeholder={t("booking.destination_placeholder", "Enter delivery address")}
@@ -215,7 +215,7 @@ export default function ShipmentBookingPage() {
                   name="scheduledDate"
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel>{t("booking.scheduled_date", "Pickup Date")}</FormLabel>
+                      <FormLabel className="text-base font-medium">{t("booking.scheduled_date", "Pickup Date")} *</FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>
@@ -256,7 +256,7 @@ export default function ShipmentBookingPage() {
                   name="requestedShipmentType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("booking.shipment_type", "Shipment Type")}</FormLabel>
+                      <FormLabel className="text-base font-medium">{t("booking.shipment_type", "Shipment Type")} *</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
@@ -392,11 +392,11 @@ export default function ShipmentBookingPage() {
                 )}
               />
 
-              <div className="flex justify-end">
+              <div className="flex justify-end mt-8">
                 <Button
                   type="submit"
                   disabled={bookingMutation.isPending}
-                  className="w-full md:w-auto"
+                  className="w-full md:w-auto py-6 px-8 text-lg"
                 >
                   {bookingMutation.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
