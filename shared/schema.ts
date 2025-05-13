@@ -267,6 +267,8 @@ export const shipments = pgTable("shipments", {
   driverName: text("driver_name"), // Driver responsible for the shipment
   deliveryInstructions: text("delivery_instructions"), // Special instructions for the driver
   estimatedValue: real("estimated_value"), // Value of the shipment for insurance
+  // Customer reference
+  customerId: integer("customer_id").references(() => customers.id), // Link to customer
   // Booking reference
   bookingId: integer("booking_id").references(() => shipmentBookings.id), // If created from a booking
   proposalId: integer("proposal_id").references(() => shipmentProposals.id), // If created from a proposal
@@ -286,6 +288,7 @@ export const shipments = pgTable("shipments", {
     originLocationIdIdx: index("idx_shipments_origin_location_id").on(table.originLocationId),
     destinationLocationIdIdx: index("idx_shipments_destination_location_id").on(table.destinationLocationId),
     isDeletedIdx: index("idx_shipments_is_deleted").on(table.isDeleted),
+    customerIdIdx: index("idx_shipments_customer_id").on(table.customerId),
     bookingIdIdx: index("idx_shipments_booking_id").on(table.bookingId),
     proposalIdIdx: index("idx_shipments_proposal_id").on(table.proposalId),
   };
@@ -313,6 +316,7 @@ export const insertShipmentSchema = createInsertSchema(shipments, {
   originLocationId: (schema) => schema.optional(),
   destinationLocationId: (schema) => schema.optional(),
   mapRouteId: (schema) => schema.optional(),
+  customerId: (schema) => schema.optional(),
   status: (schema) => schema.default("pending"),
   actualDelivery: (schema) => schema.optional(),
 });
@@ -420,6 +424,56 @@ export const insertCustomerMetadataSchema = createInsertSchema(customerMetadata,
 
 export type InsertCustomerMetadata = z.infer<typeof insertCustomerMetadataSchema>;
 export type CustomerMetadata = typeof customerMetadata.$inferSelect;
+
+// Customers table for standalone customer entities (not just users)
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  company: text("company"),
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  country: text("country"),
+  postalCode: text("postal_code"),
+  contactPerson: text("contact_person"),
+  type: text("type").notNull().default("individual"), // individual, business, etc.
+  notes: text("notes"),
+  userId: integer("user_id").references(() => users.id), // Associated user account (optional)
+  isActive: boolean("is_active").notNull().default(true),
+  externalId: text("external_id"), // ID in external system
+  externalSystemId: integer("external_system_id").references(() => integrationSystems.id), // Reference to the external system
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    nameIdx: index("idx_customers_name").on(table.name),
+    emailIdx: index("idx_customers_email").on(table.email),
+    userIdIdx: index("idx_customers_user_id").on(table.userId),
+    externalIdIdx: index("idx_customers_external_id").on(table.externalId),
+  };
+});
+
+export const insertCustomerSchema = createInsertSchema(customers, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  email: (schema) => schema.email("Must provide a valid email").optional(),
+  phone: (schema) => schema.optional(),
+  company: (schema) => schema.optional(),
+  address: (schema) => schema.optional(),
+  city: (schema) => schema.optional(),
+  state: (schema) => schema.optional(),
+  country: (schema) => schema.optional(),
+  postalCode: (schema) => schema.optional(),
+  contactPerson: (schema) => schema.optional(),
+  notes: (schema) => schema.optional(),
+  userId: (schema) => schema.optional(),
+  externalId: (schema) => schema.optional(),
+  externalSystemId: (schema) => schema.optional(),
+});
+
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Customer = typeof customers.$inferSelect;
 
 // User devices for device linking
 export const devices = pgTable("devices", {
