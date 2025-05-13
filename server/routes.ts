@@ -7,6 +7,7 @@ import { registerVehicleRoutes } from "./routes/vehicle-routes";
 import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { setupAuthRoutes } from "./routes/auth";
 import { registerStandaloneCustomerRoutes } from "./routes/customers";
+import { registerMessagingRoutes } from "./routes/messaging";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -3130,6 +3131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCustomerRoutes(app, isAuthenticated, isAdmin);
   registerRoutesRoutes(app, isAuthenticated, isAdmin);
   registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
+  registerMessagingRoutes(app);
   
   // Add test route for Mailgun testing
   app.get("/api/test/email", isAuthenticated, async (req, res) => {
