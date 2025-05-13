@@ -965,6 +965,14 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
     fields: [shipments.mapRouteId],
     references: [mapRoutes.id],
   }),
+  booking: one(shipmentBookings, {
+    fields: [shipments.bookingId],
+    references: [shipmentBookings.id],
+  }),
+  proposal: one(shipmentProposals, {
+    fields: [shipments.proposalId],
+    references: [shipmentProposals.id],
+  }),
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
   locationUpdates: many(shipmentLocationUpdates),
