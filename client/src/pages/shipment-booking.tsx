@@ -20,7 +20,7 @@ import { CalendarIcon, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useLanguage } from "@/lib/language-context";
-import LocalizedValues from "@/components/i18n/LocalizedValues";
+import { LocalizedValues } from "@/components/i18n/LocalizedValues";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -43,8 +43,8 @@ const bookingFormSchema = z.object({
 type BookingFormValues = z.infer<typeof bookingFormSchema>;
 
 export default function ShipmentBookingPage() {
-  const [originPlace, setOriginPlace] = useState<any>(null);
-  const [destinationPlace, setDestinationPlace] = useState<any>(null);
+  const [originPlace, setOriginPlace] = useState<PlaceData | null>(null);
+  const [destinationPlace, setDestinationPlace] = useState<PlaceData | null>(null);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { t } = useLanguage();
@@ -54,6 +54,9 @@ export default function ShipmentBookingPage() {
     queryKey: ["/api/user"],
     retry: false,
   });
+  
+  // Type definitions for Place objects
+  type PlaceData = google.maps.places.PlaceResult;
 
   // Define the form
   const form = useForm<BookingFormValues>({
@@ -105,12 +108,12 @@ export default function ShipmentBookingPage() {
 
   function onSubmit(data: BookingFormValues) {
     // Add place details if selected via Google Maps autocomplete
-    if (originPlace) {
+    if (originPlace && originPlace.geometry && originPlace.geometry.location) {
       data.originLatitude = originPlace.geometry.location.lat();
       data.originLongitude = originPlace.geometry.location.lng();
     }
 
-    if (destinationPlace) {
+    if (destinationPlace && destinationPlace.geometry && destinationPlace.geometry.location) {
       data.destinationLatitude = destinationPlace.geometry.location.lat();
       data.destinationLongitude = destinationPlace.geometry.location.lng();
     }
@@ -201,9 +204,13 @@ export default function ShipmentBookingPage() {
                       <FormControl>
                         <PlaceAutocomplete
                           placeholder={t("booking.destination_placeholder", "Enter delivery address")}
-                          onPlaceSelect={(place) => {
-                            setDestinationPlace(place);
-                            field.onChange(place ? place.formatted_address : "");
+                          onChange={(value, placeData) => {
+                            if (placeData) {
+                              setDestinationPlace(placeData);
+                              field.onChange(placeData.formatted_address || value);
+                            } else {
+                              field.onChange(value);
+                            }
                           }}
                           value={field.value}
                         />
@@ -231,7 +238,7 @@ export default function ShipmentBookingPage() {
                               )}
                             >
                               {field.value ? (
-                                <LocalizedValues.Date date={field.value} />
+                                <span>{format(field.value, "PPP")}</span>
                               ) : (
                                 <span>{t("booking.select_date", "Select date")}</span>
                               )}
