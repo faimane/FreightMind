@@ -232,7 +232,7 @@ export default function MyBookingsPage() {
           </AlertDescription>
         </Alert>
         <div className="mt-4">
-          <Button onClick={() => navigate("/login")}>
+          <Button onClick={() => navigate("/auth")}>
             {t("auth.login", "Log In")}
           </Button>
         </div>
