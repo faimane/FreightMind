@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 
 // Components and UI
 import { Button } from "@/components/ui/button";
@@ -46,8 +46,8 @@ export default function ShipmentBookingPage() {
   const [originPlace, setOriginPlace] = useState<any>(null);
   const [destinationPlace, setDestinationPlace] = useState<any>(null);
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const { language, t } = useLanguage();
+  const [, navigate] = useLocation();
+  const { t } = useLanguage();
 
   // Check if user is authenticated
   const { data: user, isLoading: isUserLoading } = useQuery({
@@ -175,9 +175,13 @@ export default function ShipmentBookingPage() {
                       <FormControl>
                         <PlaceAutocomplete
                           placeholder={t("booking.origin_placeholder", "Enter pickup address")}
-                          onPlaceSelect={(place) => {
-                            setOriginPlace(place);
-                            field.onChange(place ? place.formatted_address : "");
+                          onChange={(value, placeData) => {
+                            if (placeData) {
+                              setOriginPlace(placeData);
+                              field.onChange(placeData.formatted_address || value);
+                            } else {
+                              field.onChange(value);
+                            }
                           }}
                           value={field.value}
                         />
