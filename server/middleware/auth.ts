@@ -153,35 +153,17 @@ export const isDriver = async (req: Request, res: Response, next: NextFunction) 
 
 /**
  * Middleware to load the authenticated user
+ * Note: With Passport.js, this is typically not needed as Passport handles user serialization/deserialization
  */
 export const loadUser = async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.session || !req.session.userId) {
+  // With Passport, we don't need to manually load the user
+  // as req.user will already be populated if authenticated
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
     return next();
   }
 
-  try {
-    // Get the user from the database
-    const [user] = await db.select()
-      .from(users)
-      .where(eq(users.id, req.session.userId))
-      .limit(1);
-
-    if (user) {
-      // Remove sensitive data
-      const { password, ...userWithoutPassword } = user;
-      req.user = userWithoutPassword;
-    }
-
-    return next();
-  } catch (error: any) {
-    logger.error(`Error loading user: ${error.message}`, {
-      userId: req.session.userId,
-      error: error.message,
-      stack: error.stack
-    });
-    
-    return next();
-  }
+  // User already loaded by Passport, just proceed
+  return next();
 };
 
 /**
@@ -191,12 +173,13 @@ export const loadUser = async (req: Request, res: Response, next: NextFunction) 
  */
 /**
  * Middleware to check if a user has any of the specified roles
+ * Uses Passport.js authentication + user object
  * 
  * @param roles Array of roles that are allowed access
  */
 export const hasRole = (roles: string[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!req.session || !req.session.userId) {
+    if (!req.isAuthenticated || !req.isAuthenticated()) {
       logger.warn('Unauthorized access attempt to role-protected route', {
         url: req.url,
         method: req.method,
@@ -208,15 +191,12 @@ export const hasRole = (roles: string[]) => {
     }
 
     try {
-      // Get the user from the database
-      const [user] = await db.select()
-        .from(users)
-        .where(eq(users.id, req.session.userId))
-        .limit(1);
+      // User should already be loaded by Passport
+      const user = req.user;
 
       if (!user || !roles.includes(user.role)) {
         logger.warn('Forbidden access attempt to role-protected route', {
-          userId: req.session.userId,
+          userId: user?.id,
           userRole: user?.role,
           requiredRoles: roles,
           url: req.url,
@@ -227,12 +207,10 @@ export const hasRole = (roles: string[]) => {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Add the user object to the request for use in route handlers
-      req.user = user;
       return next();
     } catch (error: any) {
       logger.error(`Error checking role status: ${error.message}`, {
-        userId: req.session.userId,
+        userId: req.user?.id,
         requiredRoles: roles,
         error: error.message,
         stack: error.stack
@@ -243,9 +221,15 @@ export const hasRole = (roles: string[]) => {
   };
 };
 
+/**
+ * Middleware to check if the user is the owner of a resource or an admin
+ * Uses Passport.js authentication + user object
+ * 
+ * @param getUserId Function to extract the user ID from the request
+ */
 export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!req.session || !req.session.userId) {
+    if (!req.isAuthenticated || !req.isAuthenticated()) {
       logger.warn('Unauthorized access attempt to protected resource', {
         url: req.url,
         method: req.method,
@@ -256,15 +240,12 @@ export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
     }
 
     try {
-      // Get the user from the database
-      const [user] = await db.select()
-        .from(users)
-        .where(eq(users.id, req.session.userId))
-        .limit(1);
+      // User should already be loaded by Passport
+      const user = req.user;
 
       if (!user) {
         logger.warn('User not found for owner/admin check', {
-          userId: req.session.userId,
+          userId: req.user?.id,
           url: req.url,
           method: req.method,
           ip: req.ip
@@ -275,7 +256,6 @@ export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
 
       // Admin always has access
       if (user.role === 'admin') {
-        req.user = user;
         return next();
       }
 
@@ -283,12 +263,11 @@ export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
       const resourceUserId = getUserId(req);
       
       if (resourceUserId === user.id) {
-        req.user = user;
         return next();
       }
 
       logger.warn('Forbidden access attempt - not owner or admin', {
-        userId: req.session.userId,
+        userId: user.id,
         resourceUserId,
         url: req.url,
         method: req.method,
@@ -298,7 +277,7 @@ export const isOwnerOrAdmin = (getUserId: (req: Request) => number) => {
       return res.status(403).json({ message: "Access denied" });
     } catch (error: any) {
       logger.error(`Error checking owner/admin status: ${error.message}`, {
-        userId: req.session.userId,
+        userId: req.user?.id,
         error: error.message,
         stack: error.stack
       });
