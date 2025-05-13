@@ -170,8 +170,8 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
           userId: req.session.userId,
           entityType: 'customer',
           entityId: newCustomer.id,
-          action: 'create',
-          details: { customer: newCustomer.name },
+          type: 'create',
+          description: `Customer ${newCustomer.name} created`,
           createdAt: new Date()
         });
       }
@@ -207,8 +207,8 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
           userId: req.session.userId,
           entityType: 'customer',
           entityId: updatedCustomer.id,
-          action: 'update',
-          details: { customer: updatedCustomer.name },
+          type: 'update',
+          description: `Customer ${updatedCustomer.name} updated`,
           createdAt: new Date()
         });
       }
@@ -243,8 +243,8 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
           userId: req.session.userId,
           entityType: 'customer',
           entityId: deletedCustomer.id,
-          action: 'delete',
-          details: { customer: deletedCustomer.name },
+          type: 'delete',
+          description: `Customer ${deletedCustomer.name} deleted`,
           createdAt: new Date()
         });
       }
@@ -282,18 +282,12 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
       
       // Log activity
       if (req.session.userId) {
-        await db.insert(storage.activities).values({
+        await db.insert(activities).values({
           userId: req.session.userId,
           entityType: 'customer',
           entityId: 0, // No specific customer ID
-          action: 'import',
-          details: { 
-            systemId,
-            systemName: system.name,
-            created: result.created,
-            updated: result.updated,
-            errors: result.errors.length
-          },
+          type: 'import',
+          description: `Imported customers from ${system.name}: ${result.created} created, ${result.updated} updated, ${result.errors.length} errors`,
           createdAt: new Date()
         });
       }
