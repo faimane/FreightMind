@@ -361,7 +361,7 @@ export default function MyBookingsPage() {
                         <CardDescription className="mt-1">
                           <div className="flex items-center">
                             <Calendar className="h-4 w-4 mr-1" />
-                            <LocalizedValue date={booking.scheduledDate} type="date" />
+                            <LocalizedValues.Date date={booking.scheduledDate} />
                           </div>
                         </CardDescription>
                       </div>
@@ -379,7 +379,7 @@ export default function MyBookingsPage() {
                         </p>
                         <p className="text-sm">
                           <span className="font-medium">{t("booking.weight", "Weight")}:</span>{" "}
-                          <LocalizedValue number={booking.weight} type="number" /> kg
+                          <LocalizedValues.Number value={booking.weight} /> kg
                         </p>
                       </div>
                       {booking.status === 'offered' && countPendingProposals(booking) > 0 && (
@@ -454,7 +454,7 @@ export default function MyBookingsPage() {
                         <TableCell className="font-medium">
                           {booking.origin.split(',')[0]} → {booking.destination.split(',')[0]}
                         </TableCell>
-                        <TableCell><LocalizedValue date={booking.scheduledDate} type="date" /></TableCell>
+                        <TableCell><LocalizedValues.Date date={booking.scheduledDate} /></TableCell>
                         <TableCell className="capitalize">{booking.shipmentType}</TableCell>
                         <TableCell>
                           <Badge className={statusColors[booking.status as BookingStatus] || "bg-gray-500"}>
@@ -503,7 +503,7 @@ export default function MyBookingsPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.scheduled_date", "Scheduled Date")}</h3>
-                  <p className="mt-1"><LocalizedValue date={selectedBooking.scheduledDate} type="date" /></p>
+                  <p className="mt-1"><LocalizedValues.Date date={selectedBooking.scheduledDate} /></p>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.status", "Status")}</h3>
@@ -518,7 +518,7 @@ export default function MyBookingsPage() {
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.weight_dimensions", "Weight & Dimensions")}</h3>
                   <p className="mt-1">
-                    <LocalizedValue number={selectedBooking.weight} type="number" /> kg
+                    <LocalizedValues.Number value={selectedBooking.weight} /> kg
                     {selectedBooking.dimensions && ` | ${selectedBooking.dimensions}`}
                   </p>
                 </div>
@@ -530,11 +530,11 @@ export default function MyBookingsPage() {
                 )}
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.created_date", "Created On")}</h3>
-                  <p className="mt-1"><LocalizedValue date={selectedBooking.createdAt} type="date" dateOptions={{ dateStyle: "medium" }} /></p>
+                  <p className="mt-1"><LocalizedValues.Date date={selectedBooking.createdAt} dateOptions={{ dateStyle: "medium" }} /></p>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.estimated_value", "Estimated Value")}</h3>
-                  <p className="mt-1"><LocalizedValue currency={selectedBooking.estimatedValue} type="currency" /></p>
+                  <p className="mt-1"><LocalizedValues.Currency value={selectedBooking.estimatedValue} /></p>
                 </div>
               </div>
 
