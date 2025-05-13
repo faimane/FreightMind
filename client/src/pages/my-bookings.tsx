@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/language-context";
-import LocalizedValue from "@/components/i18n/LocalizedValues";
+import { LocalizedValue } from "@/components/i18n/LocalizedValues";
 import { Loader2, Truck, CheckCircle, XCircle, Calendar, MapPin, Info, Clock } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Separator } from "@/components/ui/separator";
@@ -555,8 +555,8 @@ export default function MyBookingsPage() {
                       {selectedBooking.proposals.map((proposal: any) => (
                         <TableRow key={proposal.id}>
                           <TableCell>{proposal.carrierName || "FreightMind"}</TableCell>
-                          <TableCell><LocalizedValues.Currency amount={proposal.proposedPrice} /></TableCell>
-                          <TableCell><LocalizedValues.Date date={proposal.estimatedDeliveryDate} /></TableCell>
+                          <TableCell><LocalizedValue currency={proposal.proposedPrice} type="currency" /></TableCell>
+                          <TableCell><LocalizedValue date={proposal.estimatedDeliveryDate} type="date" /></TableCell>
                           <TableCell>
                             <Badge className={proposalStatusColors[proposal.status as ProposalStatus] || "bg-gray-500"}>
                               {formatProposalStatus(proposal.status)}
@@ -635,7 +635,7 @@ export default function MyBookingsPage() {
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.proposed_price", "Proposed Price")}</h3>
                   <p className="mt-1 text-lg font-bold">
-                    <LocalizedValues.Currency amount={selectedProposal.proposedPrice} />
+                    <LocalizedValue currency={selectedProposal.proposedPrice} type="currency" />
                   </p>
                 </div>
                 <div>
@@ -648,11 +648,11 @@ export default function MyBookingsPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.pickup_date", "Pickup Date")}</h3>
-                  <p className="mt-1"><LocalizedValues.Date date={selectedProposal.estimatedPickupDate} /></p>
+                  <p className="mt-1"><LocalizedValue date={selectedProposal.estimatedPickupDate} type="date" /></p>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.delivery_date", "Estimated Delivery")}</h3>
-                  <p className="mt-1"><LocalizedValues.Date date={selectedProposal.estimatedDeliveryDate} /></p>
+                  <p className="mt-1"><LocalizedValue date={selectedProposal.estimatedDeliveryDate} type="date" /></p>
                 </div>
                 {selectedProposal.notes && (
                   <div className="col-span-2">
