@@ -15,29 +15,49 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
   return new Promise<void>((resolve, reject) => {
     // Check if API is already loaded
     if (window.google && window.google.maps) {
+      console.log("Google Maps API already loaded");
+      resolve();
+      return;
+    }
+    
+    // Validate API key
+    if (!apiKey || apiKey.trim() === '') {
+      console.error('Empty or invalid Google Maps API key');
+      // Return a resolved promise with a console warning instead of rejecting
+      console.warn('Proceeding without Google Maps API key, maps functionality will be limited');
       resolve();
       return;
     }
 
-    // Create loader options
-    const options: LoaderOptions = {
-      apiKey,
-      version: 'weekly',
-      libraries: libraries.filter(lib => 
-        ['places', 'geometry', 'drawing', 'visualization'].includes(lib)
-      ) as Library[]
-    };
+    try {
+      // Create loader options
+      const options: LoaderOptions = {
+        apiKey,
+        version: 'weekly',
+        libraries: libraries.filter(lib => 
+          ['places', 'geometry', 'drawing', 'visualization'].includes(lib)
+        ) as Library[]
+      };
 
-    // Create loader and load the API
-    const loader = new Loader(options);
-    loader.load()
-      .then(() => {
-        resolve();
-      })
-      .catch((error) => {
-        console.error('Error loading Google Maps API:', error);
-        reject(error);
-      });
+      // Create loader and load the API
+      const loader = new Loader(options);
+      loader.load()
+        .then(() => {
+          console.log("Google Maps API loaded");
+          resolve();
+        })
+        .catch((error) => {
+          console.error('Error loading Google Maps API:', error);
+          // Return a resolved promise with a console warning instead of rejecting
+          console.warn('Failed to load Google Maps API, maps functionality will be limited');
+          resolve();
+        });
+    } catch (error) {
+      console.error('Exception during Google Maps API loading setup:', error);
+      // Return a resolved promise with a console warning instead of rejecting
+      console.warn('Failed to set up Google Maps API, maps functionality will be limited');
+      resolve();
+    }
   });
 }
 
@@ -49,12 +69,17 @@ export function loadGoogleMapsApi(apiKey: string, libraries: string[] = ['places
 export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Promise<string> {
   // Return cached API key if available and not forcing refresh
   if (!forceRefresh && cachedApiKey && (Date.now() - cacheTimestamp) < CACHE_EXPIRY_MS) {
+    console.log("API key fetched:", true);
     return cachedApiKey || '';
   }
 
   try {
+    // Add cache-busting query parameter
+    const timestamp = Date.now();
+    const url = `/api/config/maps?_=${timestamp}`;
+    
     // Fetch API key from the server
-    const response = await fetch('/api/config/maps', {
+    const response = await fetch(url, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -64,7 +89,7 @@ export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Prom
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch Google Maps API key: ${response.status}`);
+      throw new Error(`Failed to fetch Google Maps API key: ${response.status} ${response.statusText}`);
     }
 
     const data = await response.json();
@@ -76,11 +101,13 @@ export async function fetchGoogleMapsApiKey(forceRefresh: boolean = false): Prom
     // Cache the API key
     cachedApiKey = data.googleMapsApiKey;
     cacheTimestamp = Date.now();
-
+    
+    console.log("API key fetched:", true);
     return cachedApiKey || '';
   } catch (error) {
     console.error('Error fetching Google Maps API key:', error);
-    throw error;
+    // Instead of throwing, return an empty string and let the caller handle the error
+    return '';
   }
 }
 
