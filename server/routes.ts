@@ -383,6 +383,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    */
   app.post("/api/login", authRateLimiter, (req, res, next) => {
     // Log login attempt
+    console.log("POST /api/login - Login attempt with username:", req.body.username);
     logger.info("Login attempt", { 
       username: req.body.username,
       ip: req.ip,
@@ -390,12 +391,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
     
     // Process login with Passport
-    passport.authenticate("local", (err, user, info) => {
+    passport.authenticate("local", (err: any, user: any, info: any) => {
       if (err) {
+        console.error("Authentication error:", err);
         return next(err);
       }
       
       if (!user) {
+        console.log("Authentication failed - invalid credentials for user:", req.body.username);
         logger.warn("Login failed - invalid credentials", { 
           username: req.body.username,
           ip: req.ip
@@ -403,24 +406,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: info?.message || "Invalid username or password" });
       }
       
+      console.log("User authenticated successfully:", { 
+        id: user.id, 
+        username: user.username, 
+        role: user.role 
+      });
+      
       // Log user in
       req.login(user, (loginErr) => {
         if (loginErr) {
+          console.error("Login error:", loginErr);
           logger.error("Login error", { error: loginErr });
           return next(loginErr);
         }
+        
+        console.log("req.login successful, setting up session data");
         
         // Store user info in session
         req.session.userId = user.id;
         req.session.username = user.username;
         req.session.role = user.role;
         
+        console.log("Session data before save:", { 
+          id: req.sessionID,
+          userId: req.session.userId,
+          username: req.session.username,
+          role: req.session.role,
+          cookie: {
+            maxAge: req.session.cookie.maxAge,
+            secure: req.session.cookie.secure,
+            httpOnly: req.session.cookie.httpOnly
+          }
+        });
+        
         // Force session save to ensure it's persisted
         req.session.save((saveErr) => {
           if (saveErr) {
+            console.error("Session save error:", saveErr);
             logger.error("Session save error", { error: saveErr });
             return next(saveErr);
           }
+          
+          console.log("Session saved successfully");
+          
+          // Verify the user is properly authenticated now
+          console.log("Is authenticated after login:", req.isAuthenticated());
+          console.log("User data in request:", req.user ? { 
+            id: (req.user as any).id, 
+            username: (req.user as any).username 
+          } : "No user data");
           
           // Remove password from response
           const { password, ...userWithoutPassword } = user;
@@ -531,14 +565,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Add API endpoint for fetching current user that matches client app expectations
   app.get("/api/user", async (req, res) => {
+    console.log("GET /api/user - Authentication check:", req.isAuthenticated());
+    console.log("Session data:", req.session);
+    console.log("User data from session:", req.user);
+    
     if (req.isAuthenticated()) {
       try {
         // Double-check the user exists and is not deleted
         const userId = (req.user as any)?.id;
         if (userId) {
+          console.log("User ID from session:", userId);
           const freshUserData = await storage.getUserById(userId);
+          console.log("Fresh user data:", freshUserData ? "Found user" : "User not found");
+          
           if (!freshUserData) {
             // User might have been deleted after logging in
+            console.log("User not found in database, destroying session");
             req.logout((err) => {
               if (err) {
                 logger.error("Error logging out user with invalid session", { error: err });
@@ -553,19 +595,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           
           // User exists and is not deleted
+          console.log("Returning user data:", { ...freshUserData, password: "[REDACTED]" });
           const { password, ...userWithoutPassword } = freshUserData;
           return res.json(userWithoutPassword);
         }
       } catch (error) {
+        console.error("Error retrieving user data:", error);
         logger.error("Error retrieving user data", { error, userId: (req.user as any)?.id });
         return res.status(500).json({ message: "Error retrieving user data" });
       }
       
       // Fallback to use req.user directly if needed
+      console.log("Using fallback - direct req.user data");
       const { password, ...userWithoutPassword } = req.user as any;
       return res.json(userWithoutPassword);
     }
+    console.log("User not authenticated");
     return res.status(401).json({ message: "Not authenticated" });
+  });
+  
+  // Add a debug API endpoint to check session status
+  app.get("/api/auth/debug", (req, res) => {
+    const sessionInfo = {
+      isAuthenticated: req.isAuthenticated(),
+      sessionID: req.sessionID,
+      session: {
+        ...req.session,
+        // Don't expose cookie details in response for security
+        cookie: req.session.cookie ? { 
+          maxAge: req.session.cookie.maxAge,
+          expires: req.session.cookie.expires,
+          secure: req.session.cookie.secure,
+          httpOnly: req.session.cookie.httpOnly,
+        } : null
+      },
+      user: req.user ? {
+        id: (req.user as any).id,
+        username: (req.user as any).username,
+        role: (req.user as any).role,
+        email: (req.user as any).email,
+      } : null
+    };
+    
+    console.log("Auth debug info:", sessionInfo);
+    return res.json(sessionInfo);
   });
   
   // Process invitation and store in session
