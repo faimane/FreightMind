@@ -33,6 +33,7 @@ const Settings = lazy(() => import("@/pages/settings"));
 // QR/barcode scanner removed as requested
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
+const Messaging = lazy(() => import("@/pages/messaging"));
 
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
@@ -96,6 +97,7 @@ const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
 const ShipmentBookingPage = withAppLayout(ShipmentBooking);
 const MyBookingsPage = withAppLayout(MyBookings);
 const ShipmentBookingsFeedPage = withAppLayout(ShipmentBookingsFeed);
+const MessagingPage = withAppLayout(Messaging);
 const NotFoundPage = withAppLayout(NotFound);
 
 // Wrapper component to apply Suspense to lazy-loaded components
@@ -232,6 +234,10 @@ function Router() {
         path="/shipment-bookings-feed" 
         component={() => <SuspenseWrapper component={ShipmentBookingsFeedPage} />}
         allowedRoles={['admin', 'warehouse_staff']}
+      />
+      <ProtectedRoute 
+        path="/messaging" 
+        component={() => <SuspenseWrapper component={MessagingPage} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
