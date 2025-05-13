@@ -136,51 +136,47 @@ export default function AppLayout({ children }: AppLayoutProps) {
       {/* Language transition overlay - shown when changing languages */}
       <LanguageTransition />
       
-      {/* Sidebar - conditionally shown based on state */}
+      {/* Sidebar - conditionally shown based on state, with improved mobile handling */}
       <div className={`
         ${isMobile ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'}
         transform transition-transform duration-300 ease-in-out
-        fixed inset-y-0 left-0 z-30 w-64 md:w-72 md:relative md:translate-x-0
-        bg-white dark:bg-gray-900 text-sidebar-foreground 
-        md:rounded-r-3xl shadow-xl border-r border-gray-100 dark:border-gray-800
+        fixed inset-y-0 left-0 z-40 w-64 md:w-72 lg:w-80 md:relative md:translate-x-0
+        bg-white dark:bg-gray-900 text-sidebar-foreground overflow-hidden
+        rounded-r-lg md:rounded-r-xl lg:rounded-r-2xl shadow-2xl border-r border-gray-100 dark:border-gray-800
       `}>
         <Sidebar />
       </div>
       
-      {/* Backdrop for mobile sidebar */}
+      {/* Backdrop for mobile sidebar with higher z-index to ensure it works */}
       {sidebarOpen && isMobile && (
         <div 
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-9 md:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
           onClick={toggleSidebar}
           aria-hidden="true"
         />
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - More accessible position and responsive sizing */}
+        {/* Mobile menu toggle - Fixed accessibility and visibility issues */}
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-3 border-white/90 dark:border-gray-900/90 backdrop-blur-sm shadow-xl"
+          className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full text-white flex items-center justify-center border-4 border-white/80 dark:border-gray-900/80 shadow-[0_0_15px_rgba(0,0,0,0.2)]"
           onClick={toggleSidebar}
           aria-label={t('navigation.toggle_sidebar')}
           style={{
             background: "linear-gradient(145deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95))"
           }}
         >
-          <div className="relative">
-            {/* Enhanced outer ring for better visibility */}
-            <div className="absolute inset-0 rounded-full border-2 border-white/50" 
-                 style={{ width: '130%', height: '130%', top: '-15%', left: '-15%' }}>
-            </div>
+          <div className="relative flex items-center justify-center">
+            {/* Pulsing background effect for visibility */}
+            <div className="absolute inset-0 rounded-full bg-white/20 animate-pulse" style={{ animationDuration: '3s' }}></div>
             
-            {/* Central icon - larger and more visible */}
-            <div className="relative">
-              <Menu className="h-7 w-7 sm:h-8 sm:w-8" />
-            </div>
+            {/* Central icon with improved visibility */}
+            <Menu className="h-7 w-7 sm:h-8 sm:w-8 z-10 relative" />
             
-            {/* Enhanced notification indicator */}
-            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 flex items-center justify-center animate-pulse shadow-[0_0_7px_3px_rgba(255,255,255,0.8)]"></span>
+            {/* Notification indicator */}
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold border-2 border-white"></span>
           </div>
         </Button>
         
