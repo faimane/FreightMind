@@ -1,23 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from './logger';
 import { db } from '../../db';
-import { users } from '../../shared/schema';
+import { users, User } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 
-// Interface for custom Express request with user data
-declare global {
-  namespace Express {
-    interface Request {
-      user?: any;
-    }
-  }
-}
+// We don't need to declare user here as it's already declared by Passport.js
+// The type will be properly set by the Request interface in the express-session module
 
 /**
  * Middleware to check if a user is authenticated
+ * Uses Passport.js req.isAuthenticated() to check authentication status
  */
 export const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
-  if (req.session && req.session.userId) {
+  if (req.isAuthenticated && req.isAuthenticated()) {
     return next();
   }
 
@@ -32,9 +27,10 @@ export const isAuthenticated = (req: Request, res: Response, next: NextFunction)
 
 /**
  * Middleware to check if a user has admin role
+ * Uses Passport.js authentication + user object
  */
 export const isAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.session || !req.session.userId) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
     logger.warn('Unauthorized access attempt to admin route', {
       url: req.url,
       method: req.method,
@@ -45,15 +41,12 @@ export const isAdmin = async (req: Request, res: Response, next: NextFunction) =
   }
 
   try {
-    // Get the user from the database
-    const [user] = await db.select()
-      .from(users)
-      .where(eq(users.id, req.session.userId))
-      .limit(1);
+    // User should already be loaded by Passport
+    const user = req.user;
 
     if (!user || user.role !== 'admin') {
       logger.warn('Forbidden access attempt to admin route', {
-        userId: req.session.userId,
+        userId: user?.id,
         url: req.url,
         method: req.method,
         ip: req.ip
@@ -62,12 +55,10 @@ export const isAdmin = async (req: Request, res: Response, next: NextFunction) =
       return res.status(403).json({ message: "Access denied" });
     }
 
-    // Add the user object to the request for use in route handlers
-    req.user = user;
     return next();
   } catch (error: any) {
     logger.error(`Error checking admin status: ${error.message}`, {
-      userId: req.session.userId,
+      userId: req.user?.id,
       error: error.message,
       stack: error.stack
     });
@@ -78,9 +69,10 @@ export const isAdmin = async (req: Request, res: Response, next: NextFunction) =
 
 /**
  * Middleware to check if a user has warehouse_staff role
+ * Uses Passport.js authentication + user object
  */
 export const isWarehouseStaff = async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.session || !req.session.userId) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
     logger.warn('Unauthorized access attempt to warehouse staff route', {
       url: req.url,
       method: req.method,
@@ -91,15 +83,12 @@ export const isWarehouseStaff = async (req: Request, res: Response, next: NextFu
   }
 
   try {
-    // Get the user from the database
-    const [user] = await db.select()
-      .from(users)
-      .where(eq(users.id, req.session.userId))
-      .limit(1);
+    // User should already be loaded by Passport
+    const user = req.user;
 
     if (!user || (user.role !== 'warehouse_staff' && user.role !== 'admin')) {
       logger.warn('Forbidden access attempt to warehouse staff route', {
-        userId: req.session.userId,
+        userId: user?.id,
         url: req.url,
         method: req.method,
         ip: req.ip
@@ -108,12 +97,10 @@ export const isWarehouseStaff = async (req: Request, res: Response, next: NextFu
       return res.status(403).json({ message: "Access denied" });
     }
 
-    // Add the user object to the request for use in route handlers
-    req.user = user;
     return next();
   } catch (error: any) {
     logger.error(`Error checking warehouse staff status: ${error.message}`, {
-      userId: req.session.userId,
+      userId: req.user?.id,
       error: error.message,
       stack: error.stack
     });
@@ -124,9 +111,10 @@ export const isWarehouseStaff = async (req: Request, res: Response, next: NextFu
 
 /**
  * Middleware to check if a user has driver role
+ * Uses Passport.js authentication + user object
  */
 export const isDriver = async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.session || !req.session.userId) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
     logger.warn('Unauthorized access attempt to driver route', {
       url: req.url,
       method: req.method,
@@ -137,15 +125,12 @@ export const isDriver = async (req: Request, res: Response, next: NextFunction) 
   }
 
   try {
-    // Get the user from the database
-    const [user] = await db.select()
-      .from(users)
-      .where(eq(users.id, req.session.userId))
-      .limit(1);
+    // User should already be loaded by Passport
+    const user = req.user;
 
     if (!user || (user.role !== 'driver' && user.role !== 'admin')) {
       logger.warn('Forbidden access attempt to driver route', {
-        userId: req.session.userId,
+        userId: user?.id,
         url: req.url,
         method: req.method,
         ip: req.ip
@@ -154,12 +139,10 @@ export const isDriver = async (req: Request, res: Response, next: NextFunction) 
       return res.status(403).json({ message: "Access denied" });
     }
 
-    // Add the user object to the request for use in route handlers
-    req.user = user;
     return next();
   } catch (error: any) {
     logger.error(`Error checking driver status: ${error.message}`, {
-      userId: req.session.userId,
+      userId: req.user?.id,
       error: error.message,
       stack: error.stack
     });
