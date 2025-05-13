@@ -8,7 +8,7 @@ import {
   shipments,
   activities
 } from "@shared/schema";
-import { eq, desc, and, isNull } from "drizzle-orm";
+import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
 import { isAuthenticated, hasRole } from "../middleware/auth";
 
@@ -74,8 +74,8 @@ router.get("/shipment-bookings", isAuthenticated, async (req: Request, res: Resp
       .offset(offset);
 
     // Count total bookings for pagination
-    const [{ count }] = await db.select({
-      count: db.count()
+    const [{ total }] = await db.select({
+      total: count()
     })
     .from(shipmentBookings)
     .where(eq(shipmentBookings.userId, userId));
@@ -96,10 +96,10 @@ router.get("/shipment-bookings", isAuthenticated, async (req: Request, res: Resp
     res.status(200).json({
       data: bookingsWithProposals,
       pagination: {
-        total: Number(count),
+        total: Number(total),
         page,
         limit,
-        pages: Math.ceil(Number(count) / limit)
+        pages: Math.ceil(Number(total) / limit)
       }
     });
   } catch (error: any) {
@@ -229,37 +229,50 @@ router.get("/admin/shipment-bookings", isAuthenticated, hasRole(['admin', 'wareh
     console.log("Query parameters:", { page, limit, offset, status });
 
     // Query with optional status filter
-    let query = db.select()
-      .from(shipmentBookings)
-      .orderBy(desc(shipmentBookings.createdAt))
-      .limit(limit)
-      .offset(offset);
-
+    let query;
+    
     if (status && status !== 'all') {
-      query = query.where(eq(shipmentBookings.status, status));
+      query = db.select()
+        .from(shipmentBookings)
+        .where(eq(shipmentBookings.status, status))
+        .orderBy(desc(shipmentBookings.createdAt))
+        .limit(limit)
+        .offset(offset);
+    } else {
+      query = db.select()
+        .from(shipmentBookings)
+        .orderBy(desc(shipmentBookings.createdAt))
+        .limit(limit)
+        .offset(offset);
     }
 
     const bookings = await query;
 
     // Count total bookings for pagination
-    const countQuery = db.select({
-      count: db.count()
-    })
-    .from(shipmentBookings);
-
+    let countResult;
+    
     if (status && status !== 'all') {
-      countQuery.where(eq(shipmentBookings.status, status));
+      countResult = await db.select({
+        total: count()
+      })
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.status, status));
+    } else {
+      countResult = await db.select({
+        total: count()
+      })
+      .from(shipmentBookings);
     }
 
-    const [{ count }] = await countQuery;
+    const [{ total }] = countResult;
 
     res.status(200).json({
       data: bookings,
       pagination: {
-        total: Number(count),
+        total: Number(total),
         page,
         limit,
-        pages: Math.ceil(Number(count) / limit)
+        pages: Math.ceil(Number(total) / limit)
       }
     });
   } catch (error: any) {
@@ -490,8 +503,8 @@ router.post("/shipment-bookings/reject-proposal/:proposalId", isAuthenticated, a
       .where(eq(shipmentProposals.id, proposalId));
 
     // Check if there are any remaining pending proposals
-    const [{ count }] = await db.select({
-      count: db.count()
+    const [{ total }] = await db.select({
+      total: count()
     })
     .from(shipmentProposals)
     .where(
@@ -502,7 +515,7 @@ router.post("/shipment-bookings/reject-proposal/:proposalId", isAuthenticated, a
     );
 
     // If no pending proposals left, update booking status back to pending
-    if (Number(count) === 0) {
+    if (Number(total) === 0) {
       await db.update(shipmentBookings)
         .set({ status: 'pending' })
         .where(eq(shipmentBookings.id, proposal.bookingId));
