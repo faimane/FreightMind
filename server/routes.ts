@@ -176,26 +176,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session(sessionConfig));
 
-  // Add middleware to ensure all API responses include session cookie
+  // Explicitly save session on each request completion
   app.use((req, res, next) => {
-    // Store the original end method
+    // Add a hook to save the session before completing the response
     const originalEnd = res.end;
-    
-    // Override the end method
-    res.end = function(...args) {
-      // Make sure session is saved before sending response
+    // @ts-ignore - Override the end method to ensure session is saved
+    res.end = function() {
       if (req.session) {
         try {
           req.session.save();
         } catch (err) {
-          console.error("Error saving session before response end:", err);
+          console.error("Error saving session:", err);
         }
       }
-      
-      // Call the original end method
-      return originalEnd.apply(res, args);
+      // @ts-ignore - Call original with all arguments
+      return originalEnd.apply(res, arguments);
     };
-    
     next();
   });
 
