@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/language-context";
-import { LocalizedValue } from "@/components/i18n/LocalizedValues";
+import LocalizedValue from "@/components/i18n/LocalizedValues";
 import { Loader2, Truck, CheckCircle, XCircle, Calendar, MapPin, Info, Clock } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Separator } from "@/components/ui/separator";
