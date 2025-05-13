@@ -57,7 +57,7 @@ const importCustomersSchema = z.object({
   }))
 });
 
-export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
+export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
   /**
    * @route GET /api/standalone-customers
    * @desc Get list of standalone customers
