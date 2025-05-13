@@ -165,7 +165,10 @@ const translations: Translations = {
     warehouse: {
       status: {
         good: 'Bon'
-      }
+      },
+      units: 'Unités',
+      utilized: 'Utilisé',
+      view_all_warehouses: 'Voir tous les entrepôts'
     },
     
     // dashboard defined below
@@ -408,6 +411,7 @@ const translations: Translations = {
       sign_in_with_google: 'Se connecter avec Google'
     },
     navigation: {
+      toggle_sidebar: 'Basculer la barre latérale',
       home: 'Accueil',
       dashboard: 'Tableau de bord',
       shipments: 'Expéditions',
