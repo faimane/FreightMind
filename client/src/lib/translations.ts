@@ -151,9 +151,7 @@ const translations: Translations = {
       }
     },
     
-    navigation: {
-      toggle_sidebar: 'Basculer la barre latérale'
-    },
+    // navigation defined below
     
     user: {
       active_now: 'Actif maintenant',
@@ -170,9 +168,7 @@ const translations: Translations = {
       }
     },
     
-    dashboard: {
-      recent_deliveries_description: 'Aperçu des expéditions récentes et de leur statut'
-    },
+    // dashboard defined below
     
     map: {
       container_not_found: 'Conteneur de carte non trouvé dans le DOM',
