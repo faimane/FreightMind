@@ -82,21 +82,35 @@ export const getQueryFn: <T>(options: {
       const url = queryKey[0] as string;
       console.log(`Fetching data from: ${url}`);
       
-      const res = await fetch(url, {
+      const timestamp = new Date().getTime();
+      const finalUrl = url.includes('?') 
+        ? `${url}&_=${timestamp}` 
+        : `${url}?_=${timestamp}`;
+      
+      console.log(`Adding cache-busting timestamp: ${finalUrl}`);
+      
+      const res = await fetch(finalUrl, {
         credentials: "include",
         headers: {
           "Accept": "application/json",
-          "Cache-Control": "no-cache"
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          "Pragma": "no-cache",
+          "Expires": "0"
         },
       });
+
+      // Log response details
+      console.log(`Response for ${url}: status=${res.status}, statusText=${res.statusText}`);
 
       // Handle unauthorized accesses
       if (res.status === 401) {
         console.log(`401 Unauthorized for ${url}`);
         if (unauthorizedBehavior === "returnNull") {
+          console.log(`Returning null for unauthorized access to ${url} based on config`);
           return null;
         }
         // Otherwise, let the error handling process continue
+        console.log(`Proceeding with error handling for 401 response from ${url}`);
       }
       
       // Handle other errors
@@ -105,6 +119,7 @@ export const getQueryFn: <T>(options: {
       // Parse the response as JSON
       try {
         const data = await res.json();
+        console.log(`Successfully received data from ${url}`);
         return data;
       } catch (jsonError) {
         console.error(`Error parsing JSON response from ${url}:`, jsonError);

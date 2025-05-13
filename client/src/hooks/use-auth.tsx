@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recentlyLoggedIn, setRecentlyLoggedIn] = useState(false);
   const [savedPathForRedirect, setSavedPathForRedirect] = useState<string | null>(null);
 
-  // Get traditional user data
+  // Get traditional user data with enhanced error handling and retry logic
   const {
     data: user = null,
     error,
@@ -73,19 +73,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
-    retry: false,
+    retry: 1, // Try once more with our enhanced fetch logic
+    retryDelay: 1000, // Wait 1 second between retries
+    refetchOnWindowFocus: false, // Disable automatic refetching when window regains focus
+    staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
-  // Traditional login mutation
+  // Traditional login mutation with improved session verification
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       console.log("Attempting login with username/password...");
-      const res = await apiRequest("POST", "/api/login", credentials);
+      
+      // Add timestamp to prevent caching
+      const timestamp = new Date().getTime();
+      
+      // Log the credentials being used (without password)
+      console.log("Login attempt with username:", credentials.username);
+      
+      // First login request
+      const res = await apiRequest("POST", `/api/login?_=${timestamp}`, credentials);
       console.log("Login response status:", res.status);
+      
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || "Invalid username or password");
       }
+      
       const userData = await res.json();
       console.log("Login successful, user data:", userData);
       
@@ -94,19 +107,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("Your account has been deactivated. Please contact support.");
       }
       
-      // Verify session is active
-      const sessionCheck = await apiRequest("GET", "/api/user");
-      console.log("Session verification status:", sessionCheck.status);
-      if (!sessionCheck.ok) {
-        throw new Error("Session verification failed. Please try again.");
+      // Verify session is active with multiple retries
+      let sessionVerified = false;
+      let sessionData;
+      let retries = 0;
+      const maxRetries = 3;
+      
+      while (!sessionVerified && retries < maxRetries) {
+        try {
+          // Add small delay between retries to let session propagate
+          if (retries > 0) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+          
+          // Add timestamp to prevent caching
+          const verifyTimestamp = new Date().getTime();
+          const sessionCheck = await apiRequest("GET", `/api/user?_=${verifyTimestamp}`);
+          console.log(`Session verification attempt ${retries + 1}, status:`, sessionCheck.status);
+          
+          if (sessionCheck.ok) {
+            sessionData = await sessionCheck.json();
+            console.log("Session data:", sessionData);
+            
+            if (sessionData?.id === userData.id) {
+              console.log("Session verification successful");
+              sessionVerified = true;
+            } else {
+              console.error("Session user ID mismatch:", {
+                loginUserId: userData.id,
+                sessionUserId: sessionData?.id
+              });
+            }
+          } else {
+            console.error("Session verification failed with status:", sessionCheck.status);
+          }
+        } catch (error) {
+          console.error(`Session verification attempt ${retries + 1} failed:`, error);
+        }
+        
+        retries++;
       }
       
-      const sessionData = await sessionCheck.json();
-      console.log("Session data:", sessionData);
+      // Check if session verification succeeded
+      if (!sessionVerified) {
+        console.error("All session verification attempts failed");
+        throw new Error("Could not verify login session. Please try again.");
+      }
       
       // Additional check for deleted user on session data
-      if (sessionData.isDeleted) {
+      if (sessionData?.isDeleted) {
         throw new Error("Your account has been deactivated. Please contact support.");
+      }
+      
+      // Add debug info endpoint check
+      try {
+        const debugTimestamp = new Date().getTime();
+        const debugResponse = await fetch(`/api/auth/debug?_=${debugTimestamp}`, {
+          credentials: "include",
+          headers: { "Accept": "application/json" }
+        });
+        
+        if (debugResponse.ok) {
+          const debugData = await debugResponse.json();
+          console.log("Auth debug info:", debugData);
+        }
+      } catch (error) {
+        console.error("Failed to get auth debug info:", error);
       }
       
       return userData;

@@ -124,8 +124,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Enhanced session setup with better security and persistence
   // Try to use PostgreSQL session store, but fall back to memory store if there are persistent issues
+  console.log("Setting up session store...");
   let sessionStore;
   try {
+    console.log("Attempting to initialize PostgreSQL session store");
     sessionStore = new PgSession({
       pool: pool,
       tableName: "user_sessions",
@@ -137,31 +139,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Disable frequent pruning to reduce errors
       pruneSessionInterval: 1440 // Prune expired sessions once per day instead of hourly
     });
+    console.log("PostgreSQL session store initialized successfully");
   } catch (error) {
-    console.warn("Failed to initialize PostgreSQL session store, using memory store as fallback");
+    console.warn("Failed to initialize PostgreSQL session store, using memory store as fallback", error);
     // Memory store fallback (NOT recommended for production, but better than crashing)
     const MemoryStore = session.MemoryStore;
     sessionStore = new MemoryStore();
+    console.log("Memory session store initialized as fallback");
   }
 
-  app.use(
-    session({
-      store: sessionStore,
-      secret: process.env.SESSION_SECRET || "freightmind-secret", // Updated app name
-      name: "freightmind.sid", // Updated custom session name
-      resave: false,
-      saveUninitialized: false,
-      rolling: true, // Reset expiration counter on every response
-      cookie: {
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        httpOnly: true, // Prevents client-side JS from reading the cookie
-        // In Replit dev environment, we need to disable secure cookies
-        secure: false, // Set to false for development, true for production
-        sameSite: "lax", // Provides CSRF protection
-        path: "/", // Ensure the cookie is available across the application
-      },
-    })
-  );
+  // Session configuration with more reliable settings
+  const sessionConfig: session.SessionOptions = {
+    store: sessionStore,
+    secret: process.env.SESSION_SECRET || "freightmind-secret-key-for-development-only",
+    name: "freightmind.sid",
+    resave: true, // Changed to true to ensure the session is saved back to the store
+    saveUninitialized: false, // Only save sessions once they have data
+    rolling: true, // Reset expiration counter on every response
+    cookie: {
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      httpOnly: true, // Prevents client-side JS from reading the cookie
+      secure: false, // Must be false in Replit dev environment (no HTTPS internally)
+      sameSite: "lax" as const, // Using type assertion to match expected enum type
+      path: "/", // Ensure the cookie is available across the application
+    },
+  };
+  
+  console.log("Session configuration:", {
+    secret: "********", // Don't log the actual secret
+    name: sessionConfig.name,
+    resave: sessionConfig.resave,
+    saveUninitialized: sessionConfig.saveUninitialized,
+    rolling: sessionConfig.rolling,
+    cookie: sessionConfig.cookie
+  });
+  
+  app.use(session(sessionConfig));
+
+  // Add middleware to ensure all API responses include session cookie
+  app.use((req, res, next) => {
+    // Store the original end method
+    const originalEnd = res.end;
+    
+    // Override the end method
+    res.end = function(...args) {
+      // Make sure session is saved before sending response
+      if (req.session) {
+        try {
+          req.session.save();
+        } catch (err) {
+          console.error("Error saving session before response end:", err);
+        }
+      }
+      
+      // Call the original end method
+      return originalEnd.apply(res, args);
+    };
+    
+    next();
+  });
 
   // Passport authentication setup
   app.use(passport.initialize());
