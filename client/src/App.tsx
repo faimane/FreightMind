@@ -31,7 +31,7 @@ const Settings = lazy(() => import("@/pages/settings"));
 // QR/barcode scanner removed as requested
 const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommendations"));
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
-const Internationalization = lazy(() => import("@/pages/internationalization"));
+
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
@@ -89,7 +89,7 @@ const SocialSharingPage = withAppLayout(SocialSharing);
 const DriverLocationConfigPage = withAppLayout(DriverLocationConfig);
 const DriverTrackingPage = withAppLayout(DriverTracking);
 const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
-const InternationalizationPage = withAppLayout(Internationalization);
+
 const ShipmentBookingPage = withAppLayout(ShipmentBooking);
 const MyBookingsPage = withAppLayout(MyBookings);
 const NotFoundPage = withAppLayout(NotFound);
@@ -214,10 +214,7 @@ function Router() {
         path="/admin-driver-tracking" 
         component={() => <SuspenseWrapper component={AdminDriverTrackingPage} />}
       />
-      <ProtectedRoute 
-        path="/internationalization" 
-        component={() => <SuspenseWrapper component={InternationalizationPage} />}
-      />
+
       <ProtectedRoute 
         path="/shipment-booking" 
         component={() => <SuspenseWrapper component={ShipmentBookingPage} />}
