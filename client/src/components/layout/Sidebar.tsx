@@ -46,6 +46,7 @@ export default function Sidebar() {
     if (path === "/shipments" && location.startsWith("/shipments")) return true;
     if (path === "/shipment-booking" && location.startsWith("/shipment-booking")) return true;
     if (path === "/my-bookings" && location.startsWith("/my-bookings")) return true;
+    if (path === "/shipment-bookings-feed" && location.startsWith("/shipment-bookings-feed")) return true;
 
     if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
     if (path === "/vehicle-export" && location.startsWith("/vehicle-export")) return true;
