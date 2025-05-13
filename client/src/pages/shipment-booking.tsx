@@ -33,7 +33,7 @@ const bookingFormSchema = z.object({
   destinationLatitude: z.number().optional(),
   destinationLongitude: z.number().optional(),
   scheduledDate: z.date().min(new Date(), "Date must be in the future"),
-  shipmentType: z.string().min(1, "Shipment type is required"),
+  requestedShipmentType: z.string().min(1, "Shipment type is required"),
   weight: z.coerce.number().min(0.1, "Weight must be greater than 0kg"),
   dimensions: z.string().optional(),
   specialRequirements: z.string().optional(),
@@ -61,7 +61,7 @@ export default function ShipmentBookingPage() {
     defaultValues: {
       origin: "",
       destination: "",
-      shipmentType: "standard",
+      requestedShipmentType: "standard",
       weight: 1,
       dimensions: "",
       specialRequirements: "",
@@ -253,7 +253,7 @@ export default function ShipmentBookingPage() {
                 {/* Shipment Type */}
                 <FormField
                   control={form.control}
-                  name="shipmentType"
+                  name="requestedShipmentType"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t("booking.shipment_type", "Shipment Type")}</FormLabel>
