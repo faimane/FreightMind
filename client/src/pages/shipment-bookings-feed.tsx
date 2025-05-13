@@ -287,7 +287,7 @@ export default function ShipmentBookingsFeedPage() {
   const [, navigate] = useLocation();
   const { t } = useLanguage();
 
-  // Get all bookings (admin/warehouse staff)
+  // Get all bookings (admin/warehouse staff) with enhanced fetch using apiRequest
   const { 
     data: bookingsResponse, 
     isLoading: isBookingsLoading,
@@ -297,22 +297,51 @@ export default function ShipmentBookingsFeedPage() {
     queryKey: ["/api/admin/shipment-bookings", page, statusFilter],
     queryFn: async () => {
       try {
-        const url = `/api/admin/shipment-bookings?page=${page}&limit=10${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}`;
+        // Add cache-busting timestamp and proper credentials
+        const timestamp = new Date().getTime();
+        const url = `/api/admin/shipment-bookings?page=${page}&limit=10${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}&_=${timestamp}`;
+        
         console.log("Fetching bookings from:", url);
-        const response = await fetch(url);
+        
+        // Use apiRequest for consistent handling with credentials
+        const response = await apiRequest("GET", url);
+        
+        console.log("Bookings response status:", response.status);
+        
+        // Request was unauthorized - likely session issue
+        if (response.status === 401) {
+          console.error("Unauthorized access to bookings endpoint");
+          throw new Error("You are not authorized to view this information. Please log in again.");
+        }
+        
         if (!response.ok) {
-          const errorData = await response.json();
+          const errorData = await response.json().catch(() => ({}));
           console.error("Error response:", errorData);
           throw new Error(`Error fetching bookings: ${errorData.message || response.statusText}`);
         }
+        
         const data = await response.json();
         console.log("Bookings data received:", data);
+        
+        // Make sure we have the expected data structure
+        if (!data || (data.data && !Array.isArray(data.data))) {
+          console.warn("Unexpected data format:", data);
+          return { data: [], pagination: { total: 0, page: 1, pages: 1, limit: 10 } };
+        }
+        
         return data;
       } catch (error) {
         console.error("Error in bookings query:", error);
         throw error;
       }
-    }
+    },
+    // Add proper retry behavior
+    retry: 1,
+    retryDelay: 1000,
+    // Refresh when window regains focus
+    refetchOnWindowFocus: true,
+    // Keep data fresh
+    staleTime: 30000,
   });
 
   const bookings = bookingsResponse?.data || [];
