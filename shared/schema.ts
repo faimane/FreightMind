@@ -475,6 +475,15 @@ export const insertCustomerSchema = createInsertSchema(customers, {
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type Customer = typeof customers.$inferSelect;
 
+// Customer relations
+export const customersRelations = relations(customers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [customers.userId],
+    references: [users.id],
+  }),
+  shipments: many(shipments),
+}));
+
 // User devices for device linking
 export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
@@ -996,6 +1005,10 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
   user: one(users, {
     fields: [shipments.userId],
     references: [users.id],
+  }),
+  customer: one(customers, {
+    fields: [shipments.customerId],
+    references: [customers.id],
   }),
   originWarehouse: one(warehouses, {
     fields: [shipments.originWarehouseId],

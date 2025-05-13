@@ -8,7 +8,9 @@ import {
   shipmentStatusUpdates, ShipmentStatusUpdate, InsertShipmentStatusUpdate,
   shipmentLocationUpdates, ShipmentLocationUpdate, InsertShipmentLocationUpdate,
   activities, Activity, InsertActivity,
-  locations, mapRoutes
+  locations, mapRoutes,
+  customers, Customer, InsertCustomer,
+  integrationSystems, integrationCredentials, externalCustomers
 } from "@shared/schema";
 import { eq, and, desc, sql, like, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { generateTrackingNumber } from "../shared/utils";
@@ -693,5 +695,226 @@ export const storage = {
       warehousesData,
       recentActivities
     };
+  },
+
+  // Customer operations
+  async getAllCustomers(options?: { 
+    search?: string, 
+    type?: string, 
+    isActive?: boolean, 
+    page?: number, 
+    limit?: number 
+  }): Promise<{ data: Customer[], total: number }> {
+    const { search, type, isActive, page = 1, limit = 25 } = options || {};
+    const offset = (page - 1) * limit;
+    
+    let whereConditions = [];
+    
+    // Add search condition if provided
+    if (search) {
+      whereConditions.push(
+        or(
+          like(customers.name, `%${search}%`),
+          like(customers.email, `%${search}%`),
+          like(customers.company, `%${search}%`),
+          like(customers.contactPerson, `%${search}%`)
+        )
+      );
+    }
+    
+    // Add type filter if provided
+    if (type) {
+      whereConditions.push(eq(customers.type, type));
+    }
+    
+    // Add active filter if provided
+    if (isActive !== undefined) {
+      whereConditions.push(eq(customers.isActive, isActive));
+    }
+    
+    // Combine conditions
+    const whereClause = whereConditions.length > 0 
+      ? and(...whereConditions) 
+      : undefined;
+    
+    // Get data with pagination
+    const data = await db.query.customers.findMany({
+      where: whereClause,
+      orderBy: [desc(customers.createdAt)],
+      limit: limit,
+      offset: offset,
+      with: {
+        user: true
+      }
+    });
+    
+    // Get total count for pagination
+    const countResult = await db.select({ 
+      count: sql<number>`count(*)` 
+    }).from(customers)
+    .where(whereClause || sql`TRUE`)
+    .execute();
+    
+    const total = countResult[0]?.count || 0;
+    
+    return { data, total };
+  },
+
+  async getCustomerById(id: number): Promise<Customer | undefined> {
+    return await db.query.customers.findFirst({
+      where: eq(customers.id, id),
+      with: {
+        user: true
+      }
+    });
+  },
+
+  async getCustomersByIds(ids: number[]): Promise<Customer[]> {
+    return await db.query.customers.findMany({
+      where: inArray(customers.id, ids),
+      with: {
+        user: true
+      }
+    });
+  },
+
+  async getCustomerByExternalId(externalId: string, systemId: number): Promise<Customer | undefined> {
+    return await db.query.customers.findFirst({
+      where: and(
+        eq(customers.externalId, externalId),
+        eq(customers.externalSystemId, systemId)
+      ),
+    });
+  },
+
+  async createCustomer(data: InsertCustomer): Promise<Customer> {
+    const [result] = await db.insert(customers).values(data).returning();
+    return result;
+  },
+
+  async updateCustomer(id: number, data: Partial<InsertCustomer>): Promise<Customer | undefined> {
+    const [result] = await db
+      .update(customers)
+      .set({
+        ...data,
+        updatedAt: new Date()
+      })
+      .where(eq(customers.id, id))
+      .returning();
+    return result;
+  },
+
+  async deleteCustomer(id: number): Promise<Customer | undefined> {
+    // Instead of actually deleting, mark as inactive
+    const [result] = await db
+      .update(customers)
+      .set({
+        isActive: false,
+        updatedAt: new Date()
+      })
+      .where(eq(customers.id, id))
+      .returning();
+    return result;
+  },
+
+  async getCustomerShipments(customerId: number, options?: {
+    status?: string,
+    page?: number,
+    limit?: number
+  }): Promise<{ data: Shipment[], total: number }> {
+    const { status, page = 1, limit = 25 } = options || {};
+    const offset = (page - 1) * limit;
+    
+    let whereConditions = [eq(shipments.customerId, customerId), eq(shipments.isDeleted, false)];
+    
+    if (status && status !== 'all') {
+      whereConditions.push(eq(shipments.status, status));
+    }
+    
+    const whereClause = and(...whereConditions);
+    
+    const data = await db.query.shipments.findMany({
+      where: whereClause,
+      orderBy: [desc(shipments.createdAt)],
+      limit: limit,
+      offset: offset,
+      with: {
+        customer: true
+      }
+    });
+    
+    const countResult = await db.select({
+      count: sql<number>`count(*)`
+    }).from(shipments)
+    .where(whereClause)
+    .execute();
+    
+    const total = countResult[0]?.count || 0;
+    
+    return { data, total };
+  },
+
+  // Import customers from external systems
+  async importCustomersFromExternalSystem(
+    systemId: number, 
+    customersData: Array<{
+      externalId: string;
+      data: any; // JSON data from external system
+      mappedData: InsertCustomer; // Already mapped to our schema
+    }>
+  ): Promise<{ created: number; updated: number; errors: Array<{ externalId: string; error: string }> }> {
+    const result = { created: 0, updated: 0, errors: [] };
+    
+    for (const item of customersData) {
+      try {
+        // Check if customer already exists by external ID
+        const existing = await this.getCustomerByExternalId(item.externalId, systemId);
+        
+        if (existing) {
+          // Update existing customer
+          await this.updateCustomer(existing.id, {
+            ...item.mappedData,
+            externalId: item.externalId,
+            externalSystemId: systemId
+          });
+          result.updated++;
+        } else {
+          // Create new customer
+          await this.createCustomer({
+            ...item.mappedData,
+            externalId: item.externalId,
+            externalSystemId: systemId
+          });
+          result.created++;
+        }
+        
+        // Create or update the external customer record
+        await db.insert(externalCustomers)
+          .values({
+            externalId: item.externalId,
+            systemId: systemId,
+            data: item.data,
+            synced: true,
+            lastSyncedAt: new Date()
+          })
+          .onConflictDoUpdate({
+            target: [externalCustomers.externalId, externalCustomers.systemId],
+            set: {
+              data: item.data,
+              synced: true,
+              lastSyncedAt: new Date(),
+              updatedAt: new Date()
+            }
+          });
+      } catch (error) {
+        console.error(`Error importing customer ${item.externalId}:`, error);
+        result.errors.push({
+          externalId: item.externalId,
+          error: error instanceof Error ? error.message : String(error)
+        });
+      }
+    }
+    
+    return result;
   }
 };
