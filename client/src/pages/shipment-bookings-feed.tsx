@@ -296,12 +296,22 @@ export default function ShipmentBookingsFeedPage() {
   } = useQuery({
     queryKey: ["/api/admin/shipment-bookings", page, statusFilter],
     queryFn: async () => {
-      const url = `/api/admin/shipment-bookings?page=${page}&limit=10${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Error fetching bookings: ${response.statusText}`);
+      try {
+        const url = `/api/admin/shipment-bookings?page=${page}&limit=10${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}`;
+        console.log("Fetching bookings from:", url);
+        const response = await fetch(url);
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Error response:", errorData);
+          throw new Error(`Error fetching bookings: ${errorData.message || response.statusText}`);
+        }
+        const data = await response.json();
+        console.log("Bookings data received:", data);
+        return data;
+      } catch (error) {
+        console.error("Error in bookings query:", error);
+        throw error;
       }
-      return await response.json();
     }
   });
 
