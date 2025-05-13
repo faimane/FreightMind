@@ -141,10 +141,10 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         <div className="mt-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 border border-gray-100 dark:border-gray-800 shadow-sm">
           <div className="grid grid-cols-2 gap-6 relative">
             <div className="relative">
-              <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-primary"></div>
+              <div className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-primary block"></span>
                 {t('shipment.origin')}
-              </p>
+              </div>
               <p className="font-medium text-sm truncate">{shipment.origin}</p>
             </div>
             
@@ -163,10 +163,10 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
             </div>
             
             <div className="relative">
-              <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+              <div className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-green-500 block"></span>
                 {t('shipment.destination')}
-              </p>
+              </div>
               <p className="font-medium text-sm truncate">{shipment.destination}</p>
             </div>
           </div>
