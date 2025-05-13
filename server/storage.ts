@@ -240,20 +240,38 @@ export const storage = {
       .from(shipments)
       .where(whereClause);
     
-    const shipmentsResult = await db.query.shipments.findMany({
-      where: whereClause,
-      orderBy: [desc(shipments.createdAt)],
-      limit,
-      offset,
-      with: {
-        user: true,
-        originWarehouse: true,
-        destinationWarehouse: true,
-        originLocation: true,
-        destinationLocation: true,
-        mapRoute: true
-      }
-    });
+    // Instead of using db.query.shipments.findMany, use a more flexible raw query approach
+    // to avoid issues with missing columns in the database
+    const shipmentsResult = await db
+      .select({
+        id: shipments.id,
+        trackingNumber: shipments.trackingNumber,
+        origin: shipments.origin,
+        destination: shipments.destination,
+        status: shipments.status,
+        estimatedDelivery: shipments.estimatedDelivery,
+        actualDelivery: shipments.actualDelivery,
+        shipmentType: shipments.shipmentType,
+        weight: shipments.weight,
+        dimensions: shipments.dimensions,
+        notes: shipments.notes,
+        userId: shipments.userId,
+        originWarehouseId: shipments.originWarehouseId,
+        destinationWarehouseId: shipments.destinationWarehouseId,
+        originLocationId: shipments.originLocationId,
+        destinationLocationId: shipments.destinationLocationId,
+        mapRouteId: shipments.mapRouteId,
+        vehicleType: shipments.vehicleType,
+        scheduledDate: shipments.scheduledDate,
+        price: shipments.price,
+        createdAt: shipments.createdAt,
+        updatedAt: shipments.updatedAt
+      })
+      .from(shipments)
+      .where(whereClause)
+      .orderBy(desc(shipments.createdAt))
+      .limit(limit)
+      .offset(offset);
     
     return {
       shipments: shipmentsResult,
