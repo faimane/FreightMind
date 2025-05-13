@@ -161,33 +161,33 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 md:hidden w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-2 border-white/80 dark:border-gray-900/80 backdrop-blur-sm shadow-lg"
+          className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 text-white hover:bg-primary menu-button-float flex items-center justify-center border-3 border-white/90 dark:border-gray-900/90 backdrop-blur-sm shadow-xl"
           onClick={toggleSidebar}
           aria-label={t('navigation.toggle_sidebar')}
           style={{
-            background: "linear-gradient(145deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9))"
+            background: "linear-gradient(145deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95))"
           }}
         >
           <div className="relative">
-            {/* Simplified outer ring for better performance on mobile */}
-            <div className="absolute inset-0 rounded-full border border-white/30" 
-                 style={{ width: '120%', height: '120%', top: '-10%', left: '-10%' }}>
+            {/* Enhanced outer ring for better visibility */}
+            <div className="absolute inset-0 rounded-full border-2 border-white/50" 
+                 style={{ width: '130%', height: '130%', top: '-15%', left: '-15%' }}>
             </div>
             
-            {/* Central icon - simplified for better mobile performance */}
+            {/* Central icon - larger and more visible */}
             <div className="relative">
-              <Menu className="h-6 w-6 sm:h-7 sm:w-7" />
+              <Menu className="h-7 w-7 sm:h-8 sm:w-8" />
             </div>
             
-            {/* Small notification indicator */}
-            <span className="absolute -top-0.5 -right-0.5 bg-white text-primary rounded-full w-2.5 h-2.5 sm:w-3 sm:h-3 flex items-center justify-center animate-pulse shadow-[0_0_5px_2px_rgba(255,255,255,0.7)]"></span>
+            {/* Enhanced notification indicator */}
+            <span className="absolute -top-1 -right-1 bg-white text-primary rounded-full w-3.5 h-3.5 sm:w-4 sm:h-4 flex items-center justify-center animate-pulse shadow-[0_0_7px_3px_rgba(255,255,255,0.8)]"></span>
           </div>
         </Button>
         
         <Header />
         
         {/* Main content with improved responsive padding for fixed header and mobile menu */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-32 sm:pt-34 md:pt-36 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-40 sm:pt-44 md:pt-48 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
           <div className="max-w-7xl mx-auto">
             {/* Display Google Maps API error if any */}
             {mapsError && (

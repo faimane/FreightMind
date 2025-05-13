@@ -64,9 +64,9 @@ export default function Header() {
   };
   
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-sm" dir={isRtl ? 'rtl' : 'ltr'}>
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md shadow-md" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="border-b border-gray-100 dark:border-gray-800">
-        <div className="flex h-12 xs:h-14 sm:h-16 items-center justify-between px-1.5 xs:px-2 sm:px-4 md:px-6">
+        <div className="flex h-14 xs:h-16 sm:h-18 items-center justify-between px-2 xs:px-3 sm:px-5 md:px-7">
           <div className="md:hidden w-5 xs:w-6 sm:w-8"></div>
           
           <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-0.5 xs:space-x-reverse xs:space-x-0.5 sm:space-x-reverse sm:space-x-1 md:space-x-reverse md:space-x-3' : 'space-x-0.5 xs:space-x-0.5 sm:space-x-1 md:space-x-3'}`}>
@@ -211,12 +211,12 @@ export default function Header() {
       </div>
       
       {/* Breadcrumb and current page title */}
-      <div className="hidden md:flex items-center justify-between px-4 lg:px-6 py-1.5 sm:py-2 text-xs sm:text-sm text-muted-foreground border-b border-gray-100 dark:border-gray-800/50"
+      <div className="hidden md:flex items-center justify-between px-5 lg:px-7 py-2.5 sm:py-3 text-xs sm:text-sm text-muted-foreground border-b border-gray-100 dark:border-gray-800/50"
            dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className={`flex items-center ${isRtl ? 'flex-row-reverse' : ''} gap-1`}>
-          <Link href="/dashboard" className="hover:text-foreground transition-colors">{t('common.home')}</Link>
+        <div className={`flex items-center ${isRtl ? 'flex-row-reverse' : ''} gap-2`}>
+          <Link href="/dashboard" className="hover:text-foreground transition-colors font-medium">{t('common.home')}</Link>
           <span>/</span>
-          <span className="font-medium text-foreground">{pageTitle}</span>
+          <span className="font-bold text-foreground">{pageTitle}</span>
         </div>
         
         <div className={isRtl ? 'text-right' : 'text-left'}>
@@ -231,19 +231,27 @@ export default function Header() {
       </div>
       
       {/* Mobile breadcrumb - simplified version that shows just the current page title */}
-      <div className="flex md:hidden items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs border-b border-gray-100 dark:border-gray-800/50"
+      <div className="flex md:hidden items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 text-[10px] sm:text-xs border-b border-gray-100 dark:border-gray-800/50"
            dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           {location !== "/dashboard" && location !== "/" && (
-            <Link href="/dashboard" className="text-primary">
-              <Home className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+            <Link href="/dashboard" className="text-primary flex items-center justify-center p-1 bg-primary/10 rounded-full">
+              <Home className="h-3 w-3 sm:h-4 sm:w-4" />
             </Link>
           )}
-          <span className="font-medium text-xs sm:text-sm">{pageTitle}</span>
+          <span className="font-bold text-xs sm:text-sm">{pageTitle}</span>
           
           {/* Show page-specific icon next to the title */}
-          {pageTitle === 'Shipments' && <Package className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary ml-1" />}
-          {pageTitle === 'Warehouse' && <Warehouse className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary ml-1" />}
+          {pageTitle === 'Shipments' && (
+            <div className="bg-primary/10 p-1 rounded-full ml-1.5">
+              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+            </div>
+          )}
+          {pageTitle === 'Warehouse' && (
+            <div className="bg-primary/10 p-1 rounded-full ml-1.5">
+              <Warehouse className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+            </div>
+          )}
         </div>
       </div>
     </header>
