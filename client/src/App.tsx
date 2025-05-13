@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/lib/protected-route";
 import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
+import AuthTest from "@/pages/auth-test";
 import AppLayout from "@/components/layout/AppLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { LanguageProvider } from "@/lib/language-context";
@@ -120,7 +121,7 @@ function Router() {
   }
   
   // Public routes that don't require authentication
-  if (location === "/auth" || location === "/demo/users" || location === "/demo/vehicle-management") {
+  if (location === "/auth" || location === "/auth-test" || location === "/demo/users" || location === "/demo/vehicle-management") {
     // If already authenticated, redirect to dashboard from auth page, but allow demo routes
     if (user && location === "/auth") {
       return <Redirect to="/" />;
@@ -129,6 +130,7 @@ function Router() {
     return (
       <Switch>
         <Route path="/auth" component={AuthPage} />
+        <Route path="/auth-test" component={AuthTest} />
         <Route path="/demo/users" component={UsersPreview} />
         <Route path="/demo/vehicle-management" component={VehicleManagementPreview} />
       </Switch>
