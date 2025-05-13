@@ -272,7 +272,7 @@ export default function MyBookingsPage() {
   }
 
   // Get active and past bookings
-  const bookingsData = Array.isArray(bookings) ? bookings : bookings?.data || [];
+  const bookingsData = Array.isArray(bookings) ? bookings : (bookings && 'data' in bookings ? bookings.data : []);
   
   const activeBookings = bookingsData.filter((booking: any) => 
     ['pending', 'offered'].includes(booking.status)
@@ -557,8 +557,8 @@ export default function MyBookingsPage() {
                       {selectedBooking.proposals.map((proposal: any) => (
                         <TableRow key={proposal.id}>
                           <TableCell>{proposal.carrierName || "FreightMind"}</TableCell>
-                          <TableCell><LocalizedValue currency={proposal.proposedPrice} type="currency" /></TableCell>
-                          <TableCell><LocalizedValue date={proposal.estimatedDeliveryDate} type="date" /></TableCell>
+                          <TableCell><LocalizedValues.Currency value={proposal.proposedPrice} /></TableCell>
+                          <TableCell><LocalizedValues.Date date={proposal.estimatedDeliveryDate} /></TableCell>
                           <TableCell>
                             <Badge className={proposalStatusColors[proposal.status as ProposalStatus] || "bg-gray-500"}>
                               {formatProposalStatus(proposal.status)}
@@ -637,7 +637,7 @@ export default function MyBookingsPage() {
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.proposed_price", "Proposed Price")}</h3>
                   <p className="mt-1 text-lg font-bold">
-                    <LocalizedValue currency={selectedProposal.proposedPrice} type="currency" />
+                    <LocalizedValues.Currency value={selectedProposal.proposedPrice} />
                   </p>
                 </div>
                 <div>
@@ -650,11 +650,11 @@ export default function MyBookingsPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.pickup_date", "Pickup Date")}</h3>
-                  <p className="mt-1"><LocalizedValue date={selectedProposal.estimatedPickupDate} type="date" /></p>
+                  <p className="mt-1"><LocalizedValues.Date date={selectedProposal.estimatedPickupDate} /></p>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium">{t("booking.delivery_date", "Estimated Delivery")}</h3>
-                  <p className="mt-1"><LocalizedValue date={selectedProposal.estimatedDeliveryDate} type="date" /></p>
+                  <p className="mt-1"><LocalizedValues.Date date={selectedProposal.estimatedDeliveryDate} /></p>
                 </div>
                 {selectedProposal.notes && (
                   <div className="col-span-2">
