@@ -383,10 +383,15 @@ export function useWebSocket(): WebSocketHookResult {
     };
   }, []);
   
+  // Use the function reference from the ref for the public API
+  const publicSendMessage = useCallback((type: string, payload?: any) => {
+    return sendMessageRef.current(type, payload);
+  }, []);
+
   return {
     isConnected,
     isAuthenticated,
-    sendMessage,
+    sendMessage: publicSendMessage,
     lastMessage,
     subscribe,
     unsubscribe,
