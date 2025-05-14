@@ -281,31 +281,40 @@ export const storage = {
   },
 
   async getShipmentById(id: number, includeDeleted: boolean = false): Promise<Shipment | undefined> {
-    return await db.query.shipments.findFirst({
-      where: includeDeleted 
-        ? eq(shipments.id, id)
-        : and(eq(shipments.id, id), eq(shipments.isDeleted, false)),
-      with: {
-        user: true,
-        originWarehouse: true,
-        destinationWarehouse: true,
-        shipmentItems: {
-          with: {
-            inventoryItem: true
-          }
-        },
-        statusUpdates: {
-          orderBy: [desc(shipmentStatusUpdates.createdAt)]
-        },
-        locationUpdates: {
-          orderBy: [desc(shipmentLocationUpdates.timestamp)],
-          limit: 100 // Limit to last 100 location updates
-        },
-        originLocation: true,
-        destinationLocation: true,
-        mapRoute: true
-      }
-    });
+    try {
+      // First get the basic shipment information without the problematic customer relation
+      const shipment = await db.query.shipments.findFirst({
+        where: includeDeleted 
+          ? eq(shipments.id, id)
+          : and(eq(shipments.id, id), eq(shipments.isDeleted, false)),
+        with: {
+          user: true,
+          originWarehouse: true,
+          destinationWarehouse: true,
+          shipmentItems: {
+            with: {
+              inventoryItem: true
+            }
+          },
+          statusUpdates: {
+            orderBy: [desc(shipmentStatusUpdates.createdAt)]
+          },
+          locationUpdates: {
+            orderBy: [desc(shipmentLocationUpdates.timestamp)],
+            limit: 100 // Limit to last 100 location updates
+          },
+          originLocation: true,
+          destinationLocation: true,
+          mapRoute: true
+          // Note: customer relation is intentionally omitted to prevent the error
+        }
+      });
+      
+      return shipment;
+    } catch (error) {
+      console.error("Error in getShipmentById:", error);
+      throw error;
+    }
   },
 
   async getShipmentByTrackingNumber(trackingNumber: string, includeDeleted: boolean = false): Promise<Shipment | undefined> {

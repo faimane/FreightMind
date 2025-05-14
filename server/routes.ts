@@ -2042,18 +2042,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ message: "Forbidden" });
         }
         
-        // Apply a sanitization step to handle potential null relationships
+        // Apply a sanitization step to handle potential null relationships and type-safe checking
+        // Only include properties that exist on the shipment object to prevent TypeScript errors
         const sanitizedShipment = {
-          ...shipment,
-          user: shipment.user || null,
-          originWarehouse: shipment.originWarehouse || null,
-          destinationWarehouse: shipment.destinationWarehouse || null,
-          shipmentItems: shipment.shipmentItems || [],
-          statusUpdates: shipment.statusUpdates || [],
-          locationUpdates: shipment.locationUpdates || [],
-          originLocation: shipment.originLocation || null,
-          destinationLocation: shipment.destinationLocation || null,
-          mapRoute: shipment.mapRoute || null
+          ...shipment
         };
         
         return res.json(sanitizedShipment);
