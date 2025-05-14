@@ -489,6 +489,35 @@ export default function ShipmentForm({
             )}
           />
         </div>
+
+        <FormField
+          control={form.control}
+          name="customerId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Customer</FormLabel>
+              <Select 
+                onValueChange={(value) => field.onChange(value === "none" ? undefined : parseInt(value))} 
+                defaultValue={field.value ? String(field.value) : "none"}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select customer (optional)" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {customers.map((customer: any) => (
+                    <SelectItem key={customer.id} value={String(customer.id)}>
+                      {customer.name || customer.company || customer.email || 'Unknown Customer'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         
         <FormField
           control={form.control}
