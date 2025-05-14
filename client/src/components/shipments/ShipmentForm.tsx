@@ -511,7 +511,7 @@ export default function ShipmentForm({
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
-                  {customers.map((customer: any) => (
+                  {Array.isArray(customers) && customers.map((customer: any) => (
                     <SelectItem key={customer.id} value={String(customer.id)}>
                       {customer.name || customer.company || customer.email || 'Unknown Customer'}
                     </SelectItem>
