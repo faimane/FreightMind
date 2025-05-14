@@ -1,15 +1,19 @@
-import { useState, useEffect } from "react";
-import { useMessaging, type ChatChannel, type ChatMessage } from "@/hooks/use-messaging";
+import { useState, useEffect, useRef } from "react";
+import { useMessaging } from "@/hooks/use-messaging";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Loader2, Search, Send, Plus, MoreVertical, X, UserPlus } from "lucide-react";
+import { 
+  Loader2, Search, Send, Plus, MoreVertical, 
+  X, UserPlus, Users, MessageCircle, Trash2
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
+import { useLanguage } from "@/lib/language-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,9 +34,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 const MessagingLayout = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
+  const messageEndRef = useRef<HTMLDivElement>(null);
+  
   const {
     channels,
     messages,
@@ -57,11 +66,24 @@ const MessagingLayout = () => {
   const [newGroupName, setNewGroupName] = useState("");
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<string>("chats");
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
 
   // Load channels on initial render
   useEffect(() => {
     fetchChannels();
   }, [fetchChannels]);
+
+  // Load messages when active channel changes
+  useEffect(() => {
+    if (activeChannel) {
+      fetchMessages(activeChannel);
+    }
+  }, [activeChannel, fetchMessages]);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   // Handle search for users
   const handleSearch = async () => {
@@ -70,7 +92,7 @@ const MessagingLayout = () => {
     setIsSearching(true);
     try {
       const results = await searchUsers(searchTerm);
-      setSearchResults(results);
+      setSearchResults(results.filter((u: any) => u.id !== user?.id));
     } catch (error) {
       console.error("Error searching for users:", error);
     } finally {
@@ -78,215 +100,185 @@ const MessagingLayout = () => {
     }
   };
 
-  // Start conversation with a user
-  const handleStartConversation = async (userId: number) => {
-    try {
-      await startDirectMessage(userId);
-      setShowUserSearch(false);
-      setSearchTerm("");
-      setSearchResults([]);
-    } catch (error) {
-      console.error("Error starting conversation:", error);
-    }
-  };
-
-  // Send a new message
+  // Handle sending a new message
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeChannel || !newMessage.trim()) return;
-    
-    try {
-      await sendMessage(activeChannel, newMessage);
+    if (!newMessage.trim() || !activeChannel) return;
+
+    const success = await sendMessage(activeChannel, newMessage);
+    if (success) {
       setNewMessage("");
-    } catch (error) {
-      console.error("Error sending message:", error);
     }
   };
 
-  // Create a new group chat
+  // Handle creating a new group
   const handleCreateGroup = async () => {
-    if (!newGroupName || selectedUsers.length === 0) return;
+    if (!newGroupName.trim() || selectedUsers.length === 0) return;
     
-    try {
-      await createGroupChannel(newGroupName, selectedUsers);
+    const success = await createGroupChannel(newGroupName, selectedUsers);
+    if (success) {
       setNewGroupName("");
       setSelectedUsers([]);
-    } catch (error) {
-      console.error("Error creating group:", error);
+      setShowCreateGroup(false);
+      fetchChannels();
     }
   };
 
-  // Toggle user selection for group chat
-  const toggleUserSelection = (userId: number) => {
-    setSelectedUsers(prev => 
-      prev.includes(userId)
-        ? prev.filter(id => id !== userId)
-        : [...prev, userId]
-    );
+  // Handle starting a direct message
+  const handleStartDirectMessage = async (userId: number) => {
+    await startDirectMessage(userId);
+    setShowUserSearch(false);
+    setSearchTerm("");
+    setSearchResults([]);
   };
 
-  // Get active channel details
-  const getActiveChannelDetails = () => {
-    if (!activeChannel) return null;
-    return channels.find(c => c.id === activeChannel);
+  // Get active channel data
+  const activeChannelData = channels.find(channel => channel.id === activeChannel);
+
+  // Get channel display name
+  const getChannelDisplayName = (channel: any) => {
+    if (channel.type === 'direct' && channel.otherMembers?.length) {
+      return channel.otherMembers[0]?.fullName || 'Unknown User';
+    }
+    return channel.name || 'Unnamed Channel';
+  };
+
+  // Get user initials for avatar fallback
+  const getUserInitials = (name: string) => {
+    if (!name) return "?";
+    return name.split(' ')
+      .map(part => part.charAt(0))
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+  };
+
+  // Render timestamp in appropriate format
+  const formatTimestamp = (timestamp: string | Date) => {
+    const date = new Date(timestamp);
+    const today = new Date();
+    const isToday = date.toDateString() === today.toDateString();
+    
+    if (isToday) {
+      return format(date, 'h:mm a');
+    } else {
+      return format(date, 'MMM d, h:mm a');
+    }
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <Tabs 
-        defaultValue="chats" 
-        className="w-full h-full"
-        value={activeTab}
-        onValueChange={setActiveTab}
-      >
-        <div className="border-b px-4">
-          <TabsList className="w-full h-14 grid-cols-2">
-            <TabsTrigger value="chats" className="text-sm">Messages</TabsTrigger>
-            <TabsTrigger value="contacts" className="text-sm">Contacts</TabsTrigger>
-          </TabsList>
+    <div className="flex h-full">
+      {/* Sidebar / Channels List */}
+      <div className="w-1/4 border-r border-border h-full flex flex-col">
+        <div className="p-3 border-b border-border flex justify-between items-center">
+          <h2 className="font-semibold text-sm">{t('messaging.messages')}</h2>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setShowUserSearch(true)}
+            >
+              <MessageCircle className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setShowCreateGroup(true)}
+            >
+              <UserPlus className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
-        <div className="flex h-[calc(100%-3.5rem)]">
-          {/* Left sidebar */}
-          <TabsContent value="chats" className="h-full flex flex-col border-r w-80">
-            <div className="p-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Chats</h2>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Create New Chat</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Input
-                        placeholder="Search for users..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                      />
-                      <Button 
-                        onClick={handleSearch} 
-                        variant="secondary" 
-                        size="sm" 
-                        className="w-full"
-                        disabled={isSearching}
-                      >
-                        {isSearching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Search className="h-4 w-4 mr-2" />}
-                        Search
-                      </Button>
-                    </div>
-                    
-                    {searchResults.length > 0 && (
-                      <ScrollArea className="h-[200px] border rounded-md p-2">
-                        {searchResults.map(user => (
-                          <div 
-                            key={user.id} 
-                            className="flex items-center justify-between p-2 hover:bg-secondary rounded-md cursor-pointer"
-                            onClick={() => handleStartConversation(user.id)}
-                          >
-                            <div className="flex items-center space-x-2">
-                              <Avatar className="h-8 w-8">
-                                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="text-sm font-medium">{user.fullName || user.username}</p>
-                                <p className="text-xs text-muted-foreground">{user.email}</p>
-                              </div>
-                            </div>
-                            <Button variant="ghost" size="sm">
-                              <UserPlus className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </ScrollArea>
-                    )}
-                  </div>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
-                    </DialogClose>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-            
-            <div className="px-4 pb-2">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search messages..."
-                  className="pl-8"
-                />
-              </div>
-            </div>
-            
-            <ScrollArea className="flex-1">
+        <div className="p-3">
+          <div className="relative">
+            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={t('messaging.searchMessages')}
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            />
+          </div>
+        </div>
+
+        <Tabs defaultValue="chats" value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+          <TabsList className="grid grid-cols-2 mx-3">
+            <TabsTrigger value="chats">{t('messaging.messages')}</TabsTrigger>
+            <TabsTrigger value="contacts">{t('messaging.contacts')}</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="chats" className="flex-1 px-0 py-0">
+            <ScrollArea className="h-[calc(100vh-14rem)]">
               {isLoadingChannels ? (
-                <div className="flex justify-center items-center h-40">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <div className="flex justify-center items-center p-4">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : channels.length === 0 ? (
-                <div className="text-center p-8 text-muted-foreground">
-                  <p>No conversations yet.</p>
-                  <p className="text-sm mt-1">Start a new chat by clicking the + button.</p>
+                <div className="text-center p-4 text-muted-foreground text-sm">
+                  <p>{t('messaging.noConversations')}</p>
+                  <Button 
+                    variant="link" 
+                    onClick={() => setShowUserSearch(true)}
+                    className="mt-2"
+                  >
+                    {t('messaging.startConversation')}
+                  </Button>
                 </div>
               ) : (
-                <div className="space-y-1 p-2">
-                  {channels.map(channel => (
+                <div className="space-y-1">
+                  {channels.map((channel) => (
                     <div
                       key={channel.id}
                       className={cn(
-                        "flex items-center space-x-3 p-2 rounded-md cursor-pointer",
-                        activeChannel === channel.id ? "bg-secondary" : "hover:bg-secondary/50"
+                        "flex items-start p-3 hover:bg-accent/50 cursor-pointer",
+                        activeChannel === channel.id && "bg-accent"
                       )}
-                      onClick={() => {
-                        fetchMessages(channel.id);
-                        setActiveTab("chats");
-                      }}
+                      onClick={() => setActiveChannel(channel.id)}
                     >
-                      {channel.type === 'direct' && channel.otherMembers && channel.otherMembers.length > 0 ? (
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={channel.otherMembers[0].profileImageUrl || ''} />
-                          <AvatarFallback>
-                            {(channel.otherMembers[0].fullName || channel.otherMembers[0].username || '?').charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                      ) : (
-                        <Avatar className="h-10 w-10">
-                          <AvatarFallback>{(channel.name || 'G').charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                      )}
+                      <Avatar className="h-10 w-10 mr-3 flex-shrink-0">
+                        {channel.type === 'direct' && channel.otherMembers?.[0]?.profileImageUrl && (
+                          <AvatarImage src={channel.otherMembers[0].profileImageUrl} />
+                        )}
+                        <AvatarFallback>
+                          {channel.type === 'direct'
+                            ? getUserInitials(channel.otherMembers?.[0]?.fullName || '')
+                            : channel.name?.substring(0, 2) || 'GC'}
+                        </AvatarFallback>
+                      </Avatar>
                       
-                      <div className="flex-1 overflow-hidden">
-                        <div className="flex justify-between items-start">
-                          <p className="font-medium truncate">
-                            {channel.type === 'direct' && channel.otherMembers && channel.otherMembers.length > 0
-                              ? (channel.otherMembers[0].fullName || channel.otherMembers[0].username)
-                              : (channel.name || 'Group Chat')}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <p className="font-medium text-sm truncate">
+                            {getChannelDisplayName(channel)}
                           </p>
                           {channel.lastMessageAt && (
                             <span className="text-xs text-muted-foreground">
-                              {format(new Date(channel.lastMessageAt), 'HH:mm')}
+                              {formatTimestamp(channel.lastMessageAt)}
                             </span>
                           )}
                         </div>
-                        <div className="flex justify-between items-center">
-                          <p className="text-sm text-muted-foreground truncate">
-                            {channel.lastMessage 
-                              ? (channel.lastMessage.isDeleted 
-                                  ? '[Message deleted]' 
-                                  : channel.lastMessage.content.substring(0, 30) + (channel.lastMessage.content.length > 30 ? '...' : ''))
-                              : 'No messages yet'}
-                          </p>
+                        
+                        <div className="flex items-center justify-between mt-1">
+                          {channel.lastMessage ? (
+                            <p className="text-xs text-muted-foreground truncate max-w-[80%]">
+                              {channel.lastMessage.isDeleted 
+                                ? t('messaging.messageDeleted')
+                                : channel.lastMessage.content}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground italic">
+                              {t('messaging.noMessages')}
+                            </p>
+                          )}
+                          
                           {channel.unreadCount > 0 && (
-                            <span className="bg-primary text-primary-foreground text-xs rounded-full h-5 min-w-[20px] flex items-center justify-center px-1">
+                            <Badge variant="default" className="text-xs">
                               {channel.unreadCount}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       </div>
@@ -297,309 +289,402 @@ const MessagingLayout = () => {
             </ScrollArea>
           </TabsContent>
           
-          <TabsContent value="contacts" className="h-full flex flex-col border-r w-80">
-            <div className="p-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Contacts</h2>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <UserPlus className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Contact</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Input
-                        placeholder="Search for users..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                      />
-                      <Button 
-                        onClick={handleSearch} 
-                        variant="secondary" 
-                        size="sm" 
-                        className="w-full"
-                        disabled={isSearching}
-                      >
-                        {isSearching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Search className="h-4 w-4 mr-2" />}
-                        Search
-                      </Button>
-                    </div>
-                    
-                    {searchResults.length > 0 && (
-                      <ScrollArea className="h-[200px] border rounded-md p-2">
-                        {searchResults.map(user => (
-                          <div 
-                            key={user.id} 
-                            className="flex items-center justify-between p-2 hover:bg-secondary rounded-md cursor-pointer"
-                            onClick={() => handleStartConversation(user.id)}
-                          >
-                            <div className="flex items-center space-x-2">
-                              <Avatar className="h-8 w-8">
-                                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="text-sm font-medium">{user.fullName || user.username}</p>
-                                <p className="text-xs text-muted-foreground">{user.email}</p>
-                              </div>
-                            </div>
-                            <Button variant="ghost" size="sm">
-                              <UserPlus className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </ScrollArea>
-                    )}
-                  </div>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
-                    </DialogClose>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-            
-            <div className="px-4 pb-2">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search contacts..."
-                  className="pl-8"
-                />
+          <TabsContent value="contacts" className="flex-1 px-0 py-0">
+            <div className="h-[calc(100vh-14rem)]">
+              <div className="p-4 text-center">
+                <Button 
+                  onClick={() => setShowUserSearch(true)}
+                  className="w-full"
+                >
+                  <Search className="mr-2 h-4 w-4" />
+                  {t('messaging.findUsers')}
+                </Button>
               </div>
             </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col h-full">
+        {activeChannel && activeChannelData ? (
+          <>
+            {/* Chat Header */}
+            <div className="p-3 border-b border-border flex justify-between items-center">
+              <div className="flex items-center">
+                <Avatar className="h-9 w-9 mr-3">
+                  {activeChannelData.type === 'direct' && activeChannelData.otherMembers?.[0]?.profileImageUrl && (
+                    <AvatarImage src={activeChannelData.otherMembers[0].profileImageUrl} />
+                  )}
+                  <AvatarFallback>
+                    {activeChannelData.type === 'direct'
+                      ? getUserInitials(activeChannelData.otherMembers?.[0]?.fullName || '')
+                      : activeChannelData.name?.substring(0, 2) || 'GC'}
+                  </AvatarFallback>
+                </Avatar>
+                
+                <div>
+                  <h2 className="font-semibold">{getChannelDisplayName(activeChannelData)}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {activeChannelData.type === 'direct' 
+                      ? t('messaging.directMessage')
+                      : `${activeChannelData.otherMembers?.length + 1} ${t('messaging.members')}`}
+                  </p>
+                </div>
+              </div>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem>
+                    {t('messaging.viewProfile')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    {t('messaging.muteNotifications')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             
-            <ScrollArea className="flex-1">
-              {isSearching ? (
-                <div className="flex justify-center items-center h-40">
+            {/* Messages Area */}
+            <ScrollArea className="flex-1 p-4 h-full">
+              {isLoadingMessages ? (
+                <div className="flex justify-center items-center h-full">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
+              ) : messages.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center p-4">
+                  <MessageCircle className="h-12 w-12 text-muted-foreground mb-3" />
+                  <h3 className="font-semibold text-lg">{t('messaging.noMessages')}</h3>
+                  <p className="text-muted-foreground mt-1">
+                    {t('messaging.typeMessage')}
+                  </p>
+                </div>
               ) : (
-                <div className="p-4 text-center text-muted-foreground">
-                  <p>Search for users to connect with them</p>
+                <div className="space-y-4">
+                  {messages.map((message) => {
+                    const isCurrentUser = message.senderId === user?.id;
+                    return (
+                      <div 
+                        key={message.id}
+                        className={cn(
+                          "flex",
+                          isCurrentUser ? "justify-end" : "justify-start"
+                        )}
+                      >
+                        <div className="flex max-w-[70%]">
+                          {!isCurrentUser && (
+                            <Avatar className="h-8 w-8 mr-2 mt-1">
+                              {message.sender?.profileImageUrl && (
+                                <AvatarImage src={message.sender.profileImageUrl} />
+                              )}
+                              <AvatarFallback>
+                                {getUserInitials(message.sender?.fullName || '')}
+                              </AvatarFallback>
+                            </Avatar>
+                          )}
+                          
+                          <div>
+                            {!isCurrentUser && (
+                              <p className="text-xs font-medium mb-1">
+                                {message.sender?.fullName || 'Unknown User'}
+                              </p>
+                            )}
+                            
+                            <div className={cn(
+                              "rounded-lg p-3 relative group",
+                              isCurrentUser 
+                                ? "bg-primary text-primary-foreground" 
+                                : "bg-accent",
+                              message.isDeleted && "bg-muted text-muted-foreground italic"
+                            )}>
+                              {message.isDeleted ? (
+                                <p className="text-sm">{t('messaging.messageDeleted')}</p>
+                              ) : (
+                                <p className="text-sm">{message.content}</p>
+                              )}
+                              
+                              {isCurrentUser && !message.isDeleted && (
+                                <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity -mt-8">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => deleteMessage(message.id)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                            
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {formatTimestamp(message.sentAt)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={messageEndRef} />
                 </div>
               )}
             </ScrollArea>
-          </TabsContent>
-          
-          {/* Main chat area */}
-          <div className="flex-1 flex flex-col h-full">
-            {!activeChannel ? (
-              <div className="flex-1 flex items-center justify-center bg-secondary/30">
-                <div className="text-center p-8">
-                  <h3 className="text-xl font-medium mb-2">Welcome to Messaging</h3>
-                  <p className="text-muted-foreground mb-4">Select a conversation to start messaging</p>
-                  <Button onClick={() => setShowUserSearch(true)}>
-                    Start a new conversation
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {/* Chat header */}
-                <div className="border-b p-4 flex justify-between items-center">
-                  <div className="flex items-center space-x-3">
-                    {getActiveChannelDetails()?.type === 'direct' && getActiveChannelDetails()?.otherMembers && getActiveChannelDetails()?.otherMembers.length > 0 ? (
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage src={getActiveChannelDetails()?.otherMembers[0].profileImageUrl || ''} />
-                        <AvatarFallback>
-                          {(getActiveChannelDetails()?.otherMembers[0].fullName || getActiveChannelDetails()?.otherMembers[0].username || '?').charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                    ) : (
-                      <Avatar className="h-10 w-10">
-                        <AvatarFallback>{(getActiveChannelDetails()?.name || 'G').charAt(0).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                    )}
-                    
-                    <div>
-                      <h3 className="font-medium">
-                        {getActiveChannelDetails()?.type === 'direct' && getActiveChannelDetails()?.otherMembers && getActiveChannelDetails()?.otherMembers.length > 0
-                          ? (getActiveChannelDetails()?.otherMembers[0].fullName || getActiveChannelDetails()?.otherMembers[0].username)
-                          : (getActiveChannelDetails()?.name || 'Group Chat')}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {getActiveChannelDetails()?.type === 'direct'
-                          ? 'Direct message'
-                          : `${getActiveChannelDetails()?.otherMembers.length + 1} members`}
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreVertical className="h-5 w-5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>View profile</DropdownMenuItem>
-                      <DropdownMenuItem>Mute notifications</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Block user</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                
-                {/* Chat messages */}
-                <ScrollArea className="flex-1 p-4">
-                  {isLoadingMessages ? (
-                    <div className="flex justify-center items-center h-full">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                  ) : messages.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                      <div className="text-center text-muted-foreground">
-                        <p>No messages yet</p>
-                        <p className="text-sm">Send the first message to start the conversation</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {messages.map(message => (
-                        <div
-                          key={message.id}
-                          className={cn(
-                            "flex",
-                            message.senderId === user?.id ? "justify-end" : "justify-start"
-                          )}
-                        >
-                          <div className="flex items-start gap-2 max-w-[75%]">
-                            {message.senderId !== user?.id && (
-                              <Avatar className="h-8 w-8 mt-0.5">
-                                <AvatarImage src={message.sender?.profileImageUrl || ''} />
-                                <AvatarFallback>
-                                  {(message.sender?.fullName || message.sender?.username || '?').charAt(0).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                            )}
-                            
-                            <div>
-                              <div className="flex items-center gap-2">
-                                {message.senderId !== user?.id && (
-                                  <span className="text-sm font-medium">
-                                    {message.sender?.fullName || message.sender?.username || 'Unknown'}
-                                  </span>
-                                )}
-                                <span className="text-xs text-muted-foreground">
-                                  {format(new Date(message.sentAt), 'HH:mm')}
-                                </span>
-                              </div>
-                              
-                              <div
-                                className={cn(
-                                  "rounded-lg p-3 mt-1",
-                                  message.senderId === user?.id
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-secondary"
-                                )}
-                              >
-                                {message.isDeleted ? (
-                                  <p className="italic text-muted-foreground">This message was deleted</p>
-                                ) : (
-                                  <p className="whitespace-pre-wrap">{message.content}</p>
-                                )}
-                              </div>
-                            </div>
-                            
-                            {message.senderId === user?.id && !message.isDeleted && (
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100">
-                                    <MoreVertical className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem onClick={() => deleteMessage(message.id)}>
-                                    Delete message
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </ScrollArea>
-                
-                {/* Chat input */}
-                <div className="border-t p-4">
-                  <form onSubmit={handleSendMessage} className="flex items-center space-x-2">
-                    <Input
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Type a message..."
-                      className="flex-1"
-                    />
-                    <Button type="submit" size="icon" disabled={!newMessage.trim()}>
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </form>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </Tabs>
-      
-      {/* User search dialog */}
-      <Dialog open={showUserSearch} onOpenChange={setShowUserSearch}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Find Users</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Input
-                placeholder="Search for users..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              />
+            
+            {/* Message Input */}
+            <div className="p-3 border-t border-border">
+              <form onSubmit={handleSendMessage} className="flex gap-2">
+                <Input
+                  placeholder={t('messaging.typeMessage')}
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  className="flex-1"
+                />
+                <Button 
+                  type="submit" 
+                  disabled={!newMessage.trim()}
+                >
+                  <Send className="h-4 w-4 mr-2" />
+                  {t('messaging.send')}
+                </Button>
+              </form>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full p-6 text-center">
+            <MessageCircle className="h-16 w-16 text-muted-foreground mb-4" />
+            <h2 className="text-2xl font-semibold mb-2">{t('messaging.welcomeTitle')}</h2>
+            <p className="text-muted-foreground mb-6 max-w-md">
+              {t('messaging.welcomeMessage')}
+            </p>
+            <div className="flex gap-3">
               <Button 
-                onClick={handleSearch} 
-                variant="secondary" 
-                size="sm" 
-                className="w-full"
-                disabled={isSearching}
+                onClick={() => setShowUserSearch(true)}
               >
-                {isSearching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Search className="h-4 w-4 mr-2" />}
-                Search
+                <MessageCircle className="h-4 w-4 mr-2" />
+                {t('messaging.newChat')}
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => setShowCreateGroup(true)}
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                {t('messaging.newGroup')}
               </Button>
             </div>
+          </div>
+        )}
+      </div>
+      
+      {/* User Search Dialog */}
+      <Dialog open={showUserSearch} onOpenChange={setShowUserSearch}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('messaging.newChat')}</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={t('messaging.searchUsers')}
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            
+            <Button 
+              variant="secondary" 
+              className="w-full" 
+              onClick={handleSearch} 
+              disabled={!searchTerm.trim() || isSearching}
+            >
+              {isSearching ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Search className="h-4 w-4 mr-2" />
+              )}
+              {t('messaging.searchUsers')}
+            </Button>
             
             {searchResults.length > 0 && (
-              <ScrollArea className="h-[200px] border rounded-md p-2">
-                {searchResults.map(user => (
-                  <div 
-                    key={user.id} 
-                    className="flex items-center justify-between p-2 hover:bg-secondary rounded-md cursor-pointer"
-                    onClick={() => handleStartConversation(user.id)}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+              <ScrollArea className="h-[250px] border rounded-md">
+                <div className="p-1">
+                  {searchResults.map((user) => (
+                    <div 
+                      key={user.id}
+                      className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                      onClick={() => handleStartDirectMessage(user.id)}
+                    >
+                      <Avatar className="h-8 w-8 mr-2">
+                        {user.profileImageUrl && (
+                          <AvatarImage src={user.profileImageUrl} />
+                        )}
+                        <AvatarFallback>
+                          {getUserInitials(user.fullName || user.username || '')}
+                        </AvatarFallback>
                       </Avatar>
                       <div>
                         <p className="text-sm font-medium">{user.fullName || user.username}</p>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                        {user.email && (
+                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                        )}
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm">
-                      <UserPlus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </ScrollArea>
             )}
           </div>
+          
+          <DialogFooter className="sm:justify-start">
+            <DialogClose asChild>
+              <Button type="button" variant="secondary">
+                {t('common.cancel')}
+              </Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Create Group Dialog */}
+      <Dialog open={showCreateGroup} onOpenChange={setShowCreateGroup}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('messaging.createGroup')}</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div>
+              <Input
+                placeholder="Group Name"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <p className="text-sm font-medium">{t('messaging.addMember')}</p>
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder={t('messaging.searchUsers')}
+                  className="pl-8"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                />
+              </div>
+              
+              <Button 
+                variant="secondary" 
+                className="w-full" 
+                onClick={handleSearch} 
+                disabled={!searchTerm.trim() || isSearching}
+              >
+                {isSearching ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4 mr-2" />
+                )}
+                {t('messaging.searchUsers')}
+              </Button>
+            </div>
+            
+            {selectedUsers.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">Selected Users:</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedUsers.map((selectedId) => {
+                    const selectedUser = searchResults.find(u => u.id === selectedId);
+                    if (!selectedUser) return null;
+                    
+                    return (
+                      <Badge key={selectedId} variant="secondary" className="flex items-center gap-1">
+                        {selectedUser.fullName || selectedUser.username}
+                        <X
+                          className="h-3 w-3 cursor-pointer"
+                          onClick={() => setSelectedUsers(prev => prev.filter(id => id !== selectedId))}
+                        />
+                      </Badge>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            
+            {searchResults.length > 0 && (
+              <ScrollArea className="h-[150px] border rounded-md">
+                <div className="p-1">
+                  {searchResults.map((user) => {
+                    const isSelected = selectedUsers.includes(user.id);
+                    return (
+                      <div 
+                        key={user.id}
+                        className={cn(
+                          "flex items-center p-2 hover:bg-accent rounded-md cursor-pointer",
+                          isSelected && "bg-accent/50"
+                        )}
+                        onClick={() => {
+                          if (isSelected) {
+                            setSelectedUsers(prev => prev.filter(id => id !== user.id));
+                          } else {
+                            setSelectedUsers(prev => [...prev, user.id]);
+                          }
+                        }}
+                      >
+                        <Avatar className="h-8 w-8 mr-2">
+                          {user.profileImageUrl && (
+                            <AvatarImage src={user.profileImageUrl} />
+                          )}
+                          <AvatarFallback>
+                            {getUserInitials(user.fullName || user.username || '')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{user.fullName || user.username}</p>
+                          {user.email && (
+                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <div className="h-4 w-4 rounded-full bg-primary flex items-center justify-center">
+                            <X className="h-2.5 w-2.5 text-primary-foreground" />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            )}
+          </div>
+          
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowUserSearch(false)}>Cancel</Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowCreateGroup(false);
+                setNewGroupName("");
+                setSelectedUsers([]);
+                setSearchTerm("");
+                setSearchResults([]);
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              onClick={handleCreateGroup}
+              disabled={!newGroupName.trim() || selectedUsers.length === 0}
+            >
+              {t('messaging.createGroup')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

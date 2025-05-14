@@ -50,7 +50,7 @@ interface DirectChannelResponse {
 
 export const useMessaging = () => {
   const { user } = useAuth();
-  const { socket, isConnected, subscribe, unsubscribe } = useWebSocket();
+  const { isConnected, subscribe, unsubscribe, sendMessage: sendWSMessage, addMessageHandler } = useWebSocket();
   const { toast } = useToast();
   
   const [channels, setChannels] = useState<ChatChannel[]>([]);
@@ -279,9 +279,14 @@ export const useMessaging = () => {
   }, [user, fetchChannels, subscribe, toast]);
 
   // WebSocket message handler
-  const handleWebSocketMessage = useCallback((event: any) => {
+  const handleWebSocketMessage = useCallback((event: { 
+    type: string; 
+    message?: ChatMessage; 
+    messageId?: number;
+    channelId?: number;
+  }) => {
     // Handle new message
-    if (event.type === 'new_message') {
+    if (event.type === 'new_message' && event.message) {
       const newMessage = event.message;
       
       // If this is for the active channel, add it to the messages
@@ -310,7 +315,7 @@ export const useMessaging = () => {
     }
     
     // Handle message deletion
-    if (event.type === 'message_deleted' && event.channelId === activeChannel) {
+    if (event.type === 'message_deleted' && event.channelId === activeChannel && event.messageId) {
       setMessages(prevMessages => {
         return prevMessages.map(msg => {
           if (msg.id === event.messageId) {
@@ -331,15 +336,16 @@ export const useMessaging = () => {
 
   // Set up WebSocket event listeners
   useEffect(() => {
-    if (socket && isConnected) {
-      socket.addEventListener('message', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          handleWebSocketMessage(data);
-        } catch (error) {
-          console.error('Failed to parse WebSocket message:', error);
-        }
+    if (isConnected) {
+      // Use the addMessageHandler function from useWebSocket
+      const removeHandler = addMessageHandler('message', (data) => {
+        handleWebSocketMessage(data);
       });
+      
+      return () => {
+        // Clean up the message handler
+        removeHandler();
+      };
     }
     
     return () => {
@@ -348,7 +354,7 @@ export const useMessaging = () => {
         unsubscribe(`chat.channel.${activeChannel}`);
       }
     };
-  }, [socket, isConnected, activeChannel, handleWebSocketMessage, unsubscribe]);
+  }, [isConnected, activeChannel, handleWebSocketMessage, unsubscribe, addMessageHandler]);
 
   return {
     channels,
