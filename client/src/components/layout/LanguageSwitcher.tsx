@@ -50,7 +50,7 @@ export default function LanguageSwitcher({
         </Button>
         
         {isOpen && (
-          <div className="absolute right-0 mt-1 w-48 p-1 bg-card rounded-md border shadow-lg z-50">
+          <div className="absolute left-0 sm:left-auto sm:right-0 mt-1 w-48 p-1 bg-card rounded-md border shadow-lg z-50 max-h-[280px] overflow-y-auto">
             {Object.entries(languageLabels).map(([code, label]) => (
               <Button
                 key={code}
