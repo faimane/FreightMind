@@ -70,7 +70,7 @@ export default function ShipmentForm({
   });
   
   // Get customers for the form select
-  const { data: customersData } = useQuery<{ data: any[] }>({ 
+  const { data: customersData, isError: isCustomersError } = useQuery<{ data: any[] }>({ 
     queryKey: ['/api/standalone-customers']
   });
   
@@ -79,6 +79,12 @@ export default function ShipmentForm({
   
   // Make sure we properly access the customers array from the response
   const customers = customersData?.data || [];
+  
+  // Debug customers data
+  console.log("Customers data:", customersData);
+  if (isCustomersError) {
+    console.error("Error fetching customers");
+  }
   
   // Default values for the form
   const defaultValues: Partial<ShipmentFormValues> = {
@@ -110,6 +116,7 @@ export default function ShipmentForm({
         : undefined;
         
       const shipmentData = {
+        customerId: data.customerId,
         origin: data.origin,
         destination: data.destination,
         shipmentType: data.shipmentType,
@@ -165,6 +172,7 @@ export default function ShipmentForm({
         : undefined;
         
       const shipmentData = {
+        customerId: data.customerId,
         origin: data.origin,
         destination: data.destination,
         shipmentType: data.shipmentType,
