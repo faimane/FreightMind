@@ -69,8 +69,16 @@ export default function ShipmentForm({
     queryKey: ['/api/warehouses']
   });
   
+  // Get customers for the form select
+  const { data: customersData } = useQuery<{ data: any[] }>({ 
+    queryKey: ['/api/standalone-customers']
+  });
+  
   // Make sure we properly access the warehouses array from the response
   const warehouses = warehousesData?.warehouses || [];
+  
+  // Make sure we properly access the customers array from the response
+  const customers = customersData?.data || [];
   
   // Default values for the form
   const defaultValues: Partial<ShipmentFormValues> = {
@@ -85,6 +93,7 @@ export default function ShipmentForm({
     notes: "",
     originWarehouseId: undefined,
     destinationWarehouseId: undefined,
+    customerId: undefined,
     ...initialData
   };
   
