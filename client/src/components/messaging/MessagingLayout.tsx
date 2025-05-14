@@ -379,9 +379,9 @@ const MessagingLayout = () => {
                         <div className="flex max-w-[70%]">
                           {!isCurrentUser && (
                             <Avatar className="h-8 w-8 mr-2 mt-1">
-                              {message.sender?.profileImageUrl && (
+                              {message.sender?.profileImageUrl ? (
                                 <AvatarImage src={message.sender.profileImageUrl} />
-                              )}
+                              ) : null}
                               <AvatarFallback>
                                 {getUserInitials(message.sender?.fullName || '')}
                               </AvatarFallback>

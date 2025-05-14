@@ -16,6 +16,7 @@ interface ChatMessage {
     username: string;
     fullName: string;
     email?: string;
+    profileImageUrl?: string;
   }
 }
 
