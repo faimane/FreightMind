@@ -6,6 +6,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCustomers } from "@/hooks/use-customers";
 import { format } from "date-fns";
 import { PlaceAutocomplete } from "@/components/ui/place-autocomplete";
 
@@ -70,20 +71,13 @@ export default function ShipmentForm({
   });
   
   // Get customers for the form select
-  const { data: customersData, isError: isCustomersError } = useQuery<{ data: any[] }>({ 
-    queryKey: ['/api/standalone-customers'],
-    retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
+  const { data: customers = [], isError: isCustomersError } = useCustomers();
   
   // Make sure we properly access the warehouses array from the response
   const warehouses = warehousesData?.warehouses || [];
   
-  // Make sure we properly access the customers array from the response
-  const customers = customersData?.data || [];
-  
   // Debug customers data
-  console.log("Customers data:", customersData);
+  console.log("Customers data:", customers);
   if (isCustomersError) {
     console.error("Error fetching customers");
   }
