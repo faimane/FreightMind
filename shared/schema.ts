@@ -254,6 +254,7 @@ export const shipments = pgTable("shipments", {
   dimensions: text("dimensions"), // stored as JSON string "length,width,height"
   notes: text("notes"),
   userId: integer("user_id").references(() => users.id).notNull(), // shipment creator/owner
+  customerId: integer("customer_id").references(() => customers.id), // customer reference
   originWarehouseId: integer("origin_warehouse_id").references(() => warehouses.id),
   destinationWarehouseId: integer("destination_warehouse_id").references(() => warehouses.id),
   // Map route reference
