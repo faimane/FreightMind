@@ -71,7 +71,9 @@ export default function ShipmentForm({
   
   // Get customers for the form select
   const { data: customersData, isError: isCustomersError } = useQuery<{ data: any[] }>({ 
-    queryKey: ['/api/standalone-customers']
+    queryKey: ['/api/standalone-customers'],
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
   
   // Make sure we properly access the warehouses array from the response
