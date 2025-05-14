@@ -48,7 +48,7 @@ import { formatDistanceToNow } from 'date-fns';
 import {
   AlertTriangle,
   Check,
-  DeviceTablet,
+  Tablet,
   Laptop,
   MoreHorizontal,
   Smartphone,
@@ -102,7 +102,7 @@ export default function DeviceManagement() {
   });
 
   // Query to get all registered devices
-  const { data: devicesData, isLoading: isLoadingDevices, error: devicesError } = useQuery({
+  const { data: devicesData = { devices: [] }, isLoading: isLoadingDevices, error: devicesError } = useQuery({
     queryKey: ['/api/driver/devices'],
     retry: 1,
   });
@@ -200,7 +200,7 @@ export default function DeviceManagement() {
 
   // Helper function to determine device icon
   const getDeviceIcon = (deviceType: string | null) => {
-    if (!deviceType) return <DeviceTablet className="h-4 w-4" />;
+    if (!deviceType) return <Tablet className="h-4 w-4" />;
     
     const type = deviceType.toLowerCase();
     if (type.includes('mobile') || type.includes('phone')) {
@@ -208,7 +208,7 @@ export default function DeviceManagement() {
     } else if (type.includes('laptop') || type.includes('desktop')) {
       return <Laptop className="h-4 w-4" />;
     } else {
-      return <DeviceTablet className="h-4 w-4" />;
+      return <Tablet className="h-4 w-4" />;
     }
   };
 
@@ -312,7 +312,7 @@ export default function DeviceManagement() {
           <div>
             {(!devicesData?.devices || devicesData.devices.length === 0) ? (
               <div className="text-center p-6">
-                <DeviceTablet className="mx-auto h-12 w-12 text-muted-foreground" />
+                <Tablet className="mx-auto h-12 w-12 text-muted-foreground" />
                 <h3 className="mt-2 text-lg font-semibold">No devices registered</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Register a device to enable location tracking
@@ -349,7 +349,7 @@ export default function DeviceManagement() {
                       </TableCell>
                       <TableCell>
                         {device.isLocationTrackingEnabled ? (
-                          <Badge variant="success" className="bg-green-500">
+                          <Badge variant="default" className="bg-green-500 text-white">
                             <Check className="mr-1 h-3 w-3" /> Active
                           </Badge>
                         ) : (
