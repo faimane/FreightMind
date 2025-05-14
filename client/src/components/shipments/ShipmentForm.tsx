@@ -43,6 +43,7 @@ const shipmentFormSchema = z.object({
   notes: z.string().optional(),
   originWarehouseId: z.coerce.number().optional(),
   destinationWarehouseId: z.coerce.number().optional(),
+  customerId: z.coerce.number().optional(),
 });
 
 type ShipmentFormValues = z.infer<typeof shipmentFormSchema>;
