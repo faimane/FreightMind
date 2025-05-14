@@ -71,14 +71,12 @@ export default function Header() {
           
           <div className={`flex items-center ${isRtl ? 'space-x-reverse space-x-0.5 xs:space-x-reverse xs:space-x-0.5 sm:space-x-reverse sm:space-x-1 md:space-x-reverse md:space-x-3' : 'space-x-0.5 xs:space-x-0.5 sm:space-x-1 md:space-x-3'}`}>
             
-            {/* Enhanced Language selector with loading indicator */}
-            <div className="relative z-50 pl-0.5 xs:pl-1 sm:pl-2 flex items-center">
-              <div className="relative">
-                <LanguageSwitcher 
-                  variant="minimal" 
-                  className="h-6 xs:h-7 sm:h-9 px-1.5 xs:px-2 sm:px-3 rounded-md sm:rounded-lg" 
-                />
-              </div>
+            {/* Language selector with dropdown menu */}
+            <div className="pl-0.5 xs:pl-1 sm:pl-2">
+              <LanguageSwitcher 
+                variant="minimal" 
+                className="h-6 xs:h-7 sm:h-9" 
+              />
             </div>
             
             {/* Search field with rounded design */}
