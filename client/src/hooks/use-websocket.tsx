@@ -131,15 +131,15 @@ export function useWebSocket(): WebSocketHookResult {
           
           // Re-subscribe to all previously subscribed channels
           if (subscribedChannels.current.size > 0) {
-            console.log("Re-subscribing to channels:", [...subscribedChannels.current]);
-            subscribedChannels.current.forEach(channel => {
-              sendSubscribeMessage(channel);
+            console.log("Re-subscribing to channels:", Array.from(subscribedChannels.current));
+            Array.from(subscribedChannels.current).forEach(channel => {
+              sendSubscribeMessageRef.current(channel);
             });
           }
           
           // Authenticate the connection if user is logged in
           if (user) {
-            sendAuthMessage();
+            sendAuthMessageRef.current();
           }
         };
         
@@ -272,15 +272,26 @@ export function useWebSocket(): WebSocketHookResult {
         socketRef.current.close(1000, 'Client initiated close');
       }
     };
-  }, [user, toast, reconnectCount, sendAuthMessage, sendSubscribeMessage]);
+  }, [user, toast, reconnectCount]);
   
   // Re-authenticate when user changes
-  useEffect(() => {
-    if (isConnected && user && socketRef.current?.readyState === WebSocket.OPEN) {
-      sendAuthMessage();
+  // Send a message to the server
+  const sendMessage = useCallback((type: string, payload: any = {}) => {
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.send(
+        JSON.stringify({
+          type,
+          ...payload,
+          timestamp: Date.now()
+        })
+      );
+      return true;
+    } else {
+      console.warn("WebSocket is not connected. Unable to send message.");
+      return false;
     }
-  }, [user, isConnected]);
-  
+  }, []);
+
   // Send authentication message
   const sendAuthMessage = useCallback(() => {
     if (socketRef.current && user && socketRef.current.readyState === WebSocket.OPEN) {
@@ -306,31 +317,28 @@ export function useWebSocket(): WebSocketHookResult {
     }
   }, []);
   
-  // Send a message to the server
-  const sendMessage = useCallback((type: string, payload: any = {}) => {
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(
-        JSON.stringify({
-          type,
-          ...payload,
-          timestamp: Date.now()
-        })
-      );
-      return true;
-    } else {
-      console.warn("WebSocket is not connected. Unable to send message.");
-      return false;
+  // Assign functions to refs
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+    sendAuthMessageRef.current = sendAuthMessage;
+    sendSubscribeMessageRef.current = sendSubscribeMessage;
+  }, [sendMessage, sendAuthMessage, sendSubscribeMessage]);
+  
+  // Re-authenticate when user changes
+  useEffect(() => {
+    if (isConnected && user && socketRef.current?.readyState === WebSocket.OPEN) {
+      sendAuthMessage();
     }
-  }, []);
+  }, [user, isConnected, sendAuthMessage]);
   
   // Subscribe to a channel
   const subscribe = useCallback((channel: string) => {
     subscribedChannels.current.add(channel);
     
     if (isConnected && socketRef.current?.readyState === WebSocket.OPEN) {
-      sendSubscribeMessage(channel);
+      sendSubscribeMessageRef.current(channel);
     }
-  }, [isConnected, sendSubscribeMessage]);
+  }, [isConnected]);
   
   // Unsubscribe from a channel
   const unsubscribe = useCallback((channel: string) => {
