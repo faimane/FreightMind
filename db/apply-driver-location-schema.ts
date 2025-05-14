@@ -157,20 +157,18 @@ async function applyDriverLocationSchema() {
   }
 }
 
-// Run the schema application if this script is executed directly
-if (require.main === module) {
-  applyDriverLocationSchema()
-    .then(success => {
-      if (success) {
-        console.log('Schema application completed successfully');
-        process.exit(0);
-      } else {
-        console.error('Schema application failed');
-        process.exit(1);
-      }
-    })
-    .catch(error => {
-      console.error('Unhandled error during schema application:', error);
+// Run the schema application
+applyDriverLocationSchema()
+  .then(success => {
+    if (success) {
+      console.log('Schema application completed successfully');
+      process.exit(0);
+    } else {
+      console.error('Schema application failed');
       process.exit(1);
-    });
-}
+    }
+  })
+  .catch(error => {
+    console.error('Unhandled error during schema application:', error);
+    process.exit(1);
+  });
