@@ -9,6 +9,7 @@ import { users, shipments } from "@shared/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
 import { sendEmail } from "./email";
 import { logger } from "../middleware/logger";
+import { randomBytes } from "crypto";
 
 /**
  * Location data interface for tracking driver movements
@@ -19,6 +20,9 @@ export interface LocationData {
     latitude: number;
     longitude: number;
     accuracy: number;
+    altitude?: number;
+    heading?: number;
+    speed?: number;
   };
   // Device context signals
   networkInfo?: {
@@ -43,84 +47,122 @@ export interface LocationData {
     lastMotionTimestamp: number;
     speed?: number;
   };
+  batteryLevel?: number;
   timestamp: number;
   accuracy: 'high' | 'medium' | 'low';
+  deviceId: string;
+}
+
+/**
+ * Device info interface for tracking device registration
+ */
+export interface DeviceInfo {
+  deviceId: string;
+  deviceName?: string;
+  deviceType?: string;
+  browserName?: string;
+  osName?: string;
 }
 
 /**
  * Process driver location updates coming from various sources
  */
 export async function processDriverLocationUpdate(
-  driverId: number,
+  userId: number,
   locationData: LocationData,
-  source: 'websocket' | 'api' | 'manual' | 'background'
 ): Promise<boolean> {
   try {
-    // Extract the most reliable location coordinates
-    let latitude: number | null = null;
-    let longitude: number | null = null;
-    let accuracy: number | null = null;
-    let confidence = 'low';
+    // Log the location update
+    logger.info(`Processing location update for user ${userId}`, {
+      accuracy: locationData.accuracy,
+      hasCoords: !!locationData.coords,
+      deviceId: locationData.deviceId,
+    });
 
-    // If GPS coordinates are available and fresh, use them
-    if (locationData.coords) {
-      latitude = locationData.coords.latitude;
-      longitude = locationData.coords.longitude;
-      accuracy = locationData.coords.accuracy;
-      confidence = 'high';
-    } 
-    // Otherwise attempt to triangulate based on cell tower/wifi data
-    else if (locationData.cellTowerData || locationData.wifiNetworks?.length) {
-      logger.info(`Would triangulate location for driver ${driverId} based on network data`);
-      confidence = 'medium';
-      
-      if (locationData.cellTowerData) {
-        // Simulated coordinates based on cell tower data (in real implementation this would be from triangulation service)
-        latitude = 37.7749;
-        longitude = -122.4194;
-        accuracy = 500;
-      }
-    }
+    // Check if device is registered and activated
+    const [device] = await db
+      .select()
+      .from(driverDevices)
+      .where(
+        and(
+          eq(driverDevices.userId, userId),
+          eq(driverDevices.deviceId, locationData.deviceId)
+        )
+      );
 
-    // If we couldn't determine location, just record that we received an update
-    if (latitude === null || longitude === null) {
-      logger.warn(`Received location update for driver ${driverId} but couldn't determine coordinates`);
-      
-      // Store the raw data for debug purposes
-      await db.insert(driverLocations).values({
-        driverId,
-        latitude: null,
-        longitude: null,
-        accuracy: null,
-        rawData: JSON.stringify(locationData),
-        source,
-        confidence,
-        timestamp: new Date(locationData.timestamp || Date.now())
+    // If device not found or not activated, reject the update
+    if (!device || !device.isLocationTrackingEnabled) {
+      logger.warn(`Location update rejected - device not activated`, {
+        userId,
+        deviceId: locationData.deviceId,
       });
-      
       return false;
     }
 
-    // Store the location update
-    const [locationRecord] = await db.insert(driverLocations).values({
-      driverId,
-      latitude,
-      longitude,
-      accuracy,
-      rawData: JSON.stringify(locationData),
-      source,
-      confidence,
-      timestamp: new Date(locationData.timestamp || Date.now())
-    }).returning();
+    // Update device last active timestamp
+    await db
+      .update(driverDevices)
+      .set({
+        lastActiveAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(driverDevices.id, device.id));
 
-    // Check for nearby shipments that could be auto-assigned or delivered
-    await checkNearbyShipments(driverId, latitude, longitude, accuracy || 100);
+    // Store location data if coordinates are available
+    if (locationData.coords) {
+      const { latitude, longitude, accuracy, altitude, heading, speed } = locationData.coords;
+      
+      await db.insert(driverLocations).values({
+        userId,
+        latitude,
+        longitude,
+        accuracy: accuracy || null,
+        altitude: altitude || null,
+        heading: heading || null,
+        speed: speed || null,
+        timestamp: new Date(locationData.timestamp),
+        batteryLevel: locationData.batteryLevel || null,
+        deviceId: locationData.deviceId,
+        locationSource: locationData.accuracy === 'high' ? 'gps' : 
+                       locationData.accuracy === 'medium' ? 'network' : 'approximate',
+        locationConfidence: locationData.accuracy,
+        metadataJson: {
+          networkInfo: locationData.networkInfo || null,
+          cellTowerData: locationData.cellTowerData || null,
+          wifiNetworks: locationData.wifiNetworks || null,
+          motionData: locationData.motionData || null,
+        },
+      });
+
+      // Check for nearby shipments
+      await checkNearbyShipments(userId, latitude, longitude, locationData.deviceId);
+    } else {
+      // Store approximate location with metadata only
+      await db.insert(driverLocations).values({
+        userId,
+        // Use 0,0 coordinates for metadata-only updates with low confidence
+        latitude: 0,
+        longitude: 0,
+        timestamp: new Date(locationData.timestamp),
+        batteryLevel: locationData.batteryLevel || null,
+        deviceId: locationData.deviceId,
+        locationSource: 'metadata',
+        locationConfidence: 'low',
+        metadataJson: {
+          networkInfo: locationData.networkInfo || null,
+          cellTowerData: locationData.cellTowerData || null,
+          wifiNetworks: locationData.wifiNetworks || null,
+          motionData: locationData.motionData || null,
+        },
+      });
+    }
 
     return true;
   } catch (error) {
-    logger.error(`Error processing driver location update: ${error}`, {
-      driverId,
-      error
+    logger.error(`Error processing location update`, {
+      userId,
+      deviceId: locationData.deviceId,
+      error: error.message,
     });
     return false;
   }
@@ -130,45 +172,64 @@ export async function processDriverLocationUpdate(
  * Check for shipments near the driver's current location
  */
 async function checkNearbyShipments(
-  driverId: number,
+  userId: number,
   latitude: number,
   longitude: number,
-  accuracy: number
+  deviceId: string
 ): Promise<void> {
   try {
-    // Find all active shipments assigned to this driver
-    const driverShipments = await db.query.shipments.findMany({
-      where: and(
-        eq(shipments.driverId, driverId),
-        eq(shipments.status, 'in_transit')
-      )
-    });
+    // Get all active shipments for this driver
+    const userShipments = await db
+      .select()
+      .from(shipments)
+      .where(
+        and(
+          eq(shipments.assignedDriver, userId),
+          eq(shipments.status, 'in_transit')
+        )
+      );
 
-    // Process driver's current shipments to see if they're at delivery location
-    for (const shipment of driverShipments) {
-      // Skip shipments without location data
+    // Loop through shipments and check proximity
+    for (const shipment of userShipments) {
+      // Skip if destination coords aren't available
+      // Note: In a real implementation, these would be stored in the shipment record
+      // For the sake of our demo, we'll just use placeholders
       if (!shipment.destinationLat || !shipment.destinationLng) continue;
 
       // Calculate distance to destination
-      const distanceToDestination = calculateDistance(
-        latitude, longitude,
-        shipment.destinationLat, shipment.destinationLng
+      const distance = calculateDistance(
+        latitude,
+        longitude,
+        shipment.destinationLat,
+        shipment.destinationLng
       );
 
-      // If driver is close to destination, log a potential delivery event
-      if (distanceToDestination < Math.max(100, accuracy * 2)) {
-        logger.info(`Driver ${driverId} is near delivery location for shipment ${shipment.id}`, {
-          distance: distanceToDestination,
+      // If within 500 meters, create proximity event and notify
+      if (distance < 0.5) {
+        // Log the proximity event
+        await db.insert(driverLocationEvents).values({
+          userId,
+          deviceId,
+          eventType: 'destination_proximity',
+          latitude,
+          longitude,
           shipmentId: shipment.id,
-          driverId
+          eventData: {
+            distance,
+            shipmentId: shipment.id,
+            trackingNumber: shipment.trackingNumber,
+          },
         });
-        
+
         // Notify driver about nearby delivery
-        await notifyDriverAboutNearbyDelivery(driverId, shipment.id, distanceToDestination);
+        await notifyDriverAboutNearbyDelivery(userId, shipment.id, distance);
       }
     }
   } catch (error) {
-    logger.error(`Error checking nearby shipments: ${error}`);
+    logger.error(`Error checking nearby shipments`, {
+      userId,
+      error: error.message,
+    });
   }
 }
 
@@ -176,66 +237,41 @@ async function checkNearbyShipments(
  * Notify driver about nearby delivery
  */
 async function notifyDriverAboutNearbyDelivery(
-  driverId: number,
+  userId: number,
   shipmentId: number,
   distance: number
 ): Promise<void> {
   try {
-    // Get driver information
-    const driver = await db.query.users.findFirst({
-      where: eq(users.id, driverId)
-    });
+    // Get user email
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
 
-    if (!driver || !driver.email) {
-      logger.warn(`Could not notify driver ${driverId} about nearby delivery - email not found`);
-      return;
-    }
+    if (!user?.email) return;
 
     // Get shipment details
-    const shipment = await db.query.shipments.findFirst({
-      where: eq(shipments.id, shipmentId)
-    });
+    const [shipment] = await db
+      .select()
+      .from(shipments)
+      .where(eq(shipments.id, shipmentId));
 
-    if (!shipment) {
-      logger.warn(`Could not notify driver ${driverId} about nearby delivery - shipment not found`);
-      return;
-    }
+    if (!shipment) return;
 
-    // Only send notification if we haven't sent one recently for this shipment
-    // This prevents sending multiple notifications when driver stays in the area
-    const recentNotifications = await db.query.driverLocationEvents.findFirst({
-      where: and(
-        eq(driverLocationEvents.driverId, driverId),
-        eq(driverLocationEvents.shipmentId, shipmentId),
-        eq(driverLocationEvents.eventType, 'delivery_proximity'),
-        gte(driverLocationEvents.createdAt, new Date(Date.now() - 30 * 60 * 1000)) // Within last 30 minutes
-      )
-    });
-
-    if (recentNotifications) {
-      logger.info(`Skipping proximity notification for driver ${driverId} and shipment ${shipmentId} - notification already sent recently`);
-      return;
-    }
-
-    // Record this notification
-    await db.insert(driverLocationEvents).values({
-      driverId,
-      shipmentId,
-      eventType: 'delivery_proximity',
-      eventData: JSON.stringify({ distance }),
-      createdAt: new Date()
-    });
-
-    // Send notification email
+    // Send proximity notification email
     await sendDeliveryProximityEmail(
-      driver.email,
-      driver.fullName || driver.username,
-      shipment.id,
+      user.email,
+      user.firstName || user.username,
+      shipment.trackingNumber,
       shipment.destination,
-      Math.round(distance)
+      distance
     );
   } catch (error) {
-    logger.error(`Error notifying driver about nearby delivery: ${error}`);
+    logger.error(`Error notifying driver about nearby delivery`, {
+      userId,
+      shipmentId,
+      error: error.message,
+    });
   }
 }
 
@@ -244,99 +280,146 @@ async function notifyDriverAboutNearbyDelivery(
  */
 async function sendDeliveryProximityEmail(
   email: string,
-  driverName: string,
-  shipmentId: number,
+  name: string,
+  trackingNumber: string,
   destination: string,
   distance: number
 ): Promise<boolean> {
-  const subject = `Delivery Alert - You're near shipment #${shipmentId}`;
+  try {
+    const distanceText = distance < 0.1 
+      ? 'less than 100 meters' 
+      : `approximately ${(distance * 1000).toFixed(0)} meters`;
+
+    const subject = `You're near your delivery destination (${trackingNumber})`;
+    const text = `
+Hello ${name},
+
+You are now ${distanceText} away from your delivery destination for shipment ${trackingNumber}.
+
+Destination: ${destination}
+
+Please prepare to deliver the shipment. When completed, use the FreightMind app to scan the QR code or mark the delivery as complete.
+
+Thank you for using FreightMind for your shipping needs!
+
+The FreightMind Team
+`;
+
+    const html = `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <h2 style="color: #4a6cf7;">You're Near Your Delivery Destination</h2>
   
-  const text = `Hello ${driverName},
+  <p>Hello ${name},</p>
+  
+  <p>You are now <strong>${distanceText}</strong> away from your delivery destination for shipment <strong>${trackingNumber}</strong>.</p>
+  
+  <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+    <p style="margin: 0;"><strong>Destination:</strong> ${destination}</p>
+  </div>
+  
+  <p>Please prepare to deliver the shipment. When completed, use the FreightMind app to scan the QR code or mark the delivery as complete.</p>
+  
+  <p>Thank you for using FreightMind for your shipping needs!</p>
+  
+  <p>The FreightMind Team</p>
+</div>
+`;
 
-You are currently ${distance} meters away from your delivery location for shipment #${shipmentId} to ${destination}.
-
-Ready to complete this delivery? Open the FreightMind app to:
-1. Confirm your arrival
-2. Scan the delivery QR code
-3. Mark the shipment as delivered
-
-Thank you for using FreightMind's intelligent location tracking!
-
-The FreightMind Team`;
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <h1 style="color: #2563eb;">Delivery Alert</h1>
-      </div>
-      <div style="margin-bottom: 20px;">
-        <p>Hello ${driverName},</p>
-        <p>You are currently <strong>${distance} meters</strong> away from your delivery location for shipment <strong>#${shipmentId}</strong> to <strong>${destination}</strong>.</p>
-        <div style="background-color: #f3f4f6; padding: 15px; border-radius: 5px; margin: 20px 0;">
-          <p style="font-weight: bold; margin-top: 0;">Ready to complete this delivery? Open the FreightMind app to:</p>
-          <ol style="margin-bottom: 0;">
-            <li>Confirm your arrival</li>
-            <li>Scan the delivery QR code</li>
-            <li>Mark the shipment as delivered</li>
-          </ol>
-        </div>
-        <p>Thank you for using FreightMind's intelligent location tracking!</p>
-      </div>
-      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0; color: #6b7280; font-size: 12px;">
-        <p>This is an automated message from the FreightMind location tracking system. Please do not reply to this email.</p>
-      </div>
-    </div>
-  `;
-
-  return await sendEmail({ to: email, subject, text, html });
+    // Send email notification
+    return await sendEmail({
+      to: email,
+      subject,
+      text,
+      html,
+    });
+  } catch (error) {
+    logger.error(`Error sending delivery proximity email`, {
+      email,
+      trackingNumber,
+      error: error.message,
+    });
+    return false;
+  }
 }
 
 /**
  * Activate location tracking for a driver
  */
 export async function activateDriverLocationTracking(
-  driverId: number, 
-  deviceInfo: {
-    deviceId: string;
-    deviceName: string;
-    deviceType: string;
-    browserName?: string;
-    osName: string;
-  }
+  userId: number,
+  deviceInfo: DeviceInfo
 ): Promise<boolean> {
   try {
-    // Get driver information
-    const driver = await db.query.users.findFirst({
-      where: eq(users.id, driverId)
-    });
+    // Generate activation token (valid for 24 hours)
+    const activationToken = randomBytes(32).toString('hex');
+    const activationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    if (!driver || !driver.email) {
-      logger.warn(`Could not activate location tracking for driver ${driverId} - email not found`);
+    // Check if device already exists
+    const [existingDevice] = await db
+      .select()
+      .from(driverDevices)
+      .where(
+        and(
+          eq(driverDevices.userId, userId),
+          eq(driverDevices.deviceId, deviceInfo.deviceId)
+        )
+      );
+
+    if (existingDevice) {
+      // Update existing device
+      await db
+        .update(driverDevices)
+        .set({
+          deviceName: deviceInfo.deviceName || existingDevice.deviceName,
+          deviceType: deviceInfo.deviceType || existingDevice.deviceType,
+          browserName: deviceInfo.browserName || existingDevice.browserName,
+          osName: deviceInfo.osName || existingDevice.osName,
+          lastActiveAt: new Date(),
+          activationToken,
+          activationTokenExpiry,
+          updatedAt: new Date(),
+        })
+        .where(eq(driverDevices.id, existingDevice.id));
+    } else {
+      // Insert new device
+      await db.insert(driverDevices).values({
+        userId,
+        deviceId: deviceInfo.deviceId,
+        deviceName: deviceInfo.deviceName || 'Unknown Device',
+        deviceType: deviceInfo.deviceType || 'unknown',
+        browserName: deviceInfo.browserName || null,
+        osName: deviceInfo.osName || null,
+        activationToken,
+        activationTokenExpiry,
+      });
+    }
+
+    // Get user details for sending email
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!user?.email) {
+      logger.error(`Cannot activate tracking - user has no email`, {
+        userId,
+      });
       return false;
     }
 
-    // Record activation in database
-    await db.insert(driverDevices).values({
-      driverId,
-      deviceId: deviceInfo.deviceId,
-      deviceName: deviceInfo.deviceName,
-      deviceType: deviceInfo.deviceType,
-      browserName: deviceInfo.browserName || null,
-      osName: deviceInfo.osName,
-      isLocationTrackingEnabled: true,
-      lastActiveAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date()
-    });
-
     // Send activation email
     return await sendLocationTrackingActivationEmail(
-      driver.email,
-      driver.fullName || driver.username,
-      deviceInfo
+      user.email,
+      user.firstName || user.username,
+      deviceInfo,
+      activationToken
     );
   } catch (error) {
-    logger.error(`Error activating location tracking for driver ${driverId}: ${error}`);
+    logger.error(`Error activating location tracking`, {
+      userId,
+      deviceId: deviceInfo.deviceId,
+      error: error.message,
+    });
     return false;
   }
 }
@@ -346,110 +429,93 @@ export async function activateDriverLocationTracking(
  */
 export async function sendLocationTrackingActivationEmail(
   email: string,
-  driverName: string,
-  deviceInfo: {
-    deviceId: string;
-    deviceName: string;
-    deviceType: string;
-    browserName?: string;
-    osName: string;
-  }
+  name: string,
+  deviceInfo: DeviceInfo,
+  activationToken: string
 ): Promise<boolean> {
-  const subject = `Location Tracking Activated - FreightMind`;
-  
-  const deviceInfoText = `
-Device Name: ${deviceInfo.deviceName}
-Device Type: ${deviceInfo.deviceType}
-Browser: ${deviceInfo.browserName || 'Unknown'}
-Operating System: ${deviceInfo.osName}
-Device ID: ${deviceInfo.deviceId}
+  try {
+    // Construct activation URL
+    // In a production app, this would use an environment variable for the base URL
+    const baseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+    const activationUrl = `${baseUrl}/api/driver/activate-tracking?token=${activationToken}`;
+
+    const deviceName = deviceInfo.deviceName || 'Unknown Device';
+    const deviceType = deviceInfo.deviceType || 'Unknown Type';
+    const browserName = deviceInfo.browserName || 'Unknown Browser';
+    const osName = deviceInfo.osName || 'Unknown OS';
+
+    const subject = 'Activate Location Tracking for FreightMind';
+    const text = `
+Hello ${name},
+
+You've requested to activate location tracking for FreightMind on your device. To complete the activation, please click the link below:
+
+${activationUrl}
+
+This will enable FreightMind to track your location in the background for delivery purposes only when you're logged in and the app is active.
+
+Device Details:
+- Device Name: ${deviceName}
+- Device Type: ${deviceType}
+- Browser: ${browserName}
+- Operating System: ${osName}
+
+This link will expire in 24 hours. If you did not request this activation, please ignore this email.
+
+Thank you for using FreightMind for your shipping needs!
+
+The FreightMind Team
 `;
 
-  const text = `Hello ${driverName},
+    const html = `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <h2 style="color: #4a6cf7;">Activate Location Tracking</h2>
+  
+  <p>Hello ${name},</p>
+  
+  <p>You've requested to activate location tracking for FreightMind on your device. To complete the activation, please click the button below:</p>
+  
+  <div style="text-align: center; margin: 30px 0;">
+    <a href="${activationUrl}" style="background-color: #4a6cf7; color: white; padding: 12px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">
+      Activate Location Tracking
+    </a>
+  </div>
+  
+  <p>This will enable FreightMind to track your location in the background for delivery purposes only when you're logged in and the app is active.</p>
+  
+  <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+    <h4 style="margin-top: 0;">Device Details:</h4>
+    <ul>
+      <li><strong>Device Name:</strong> ${deviceName}</li>
+      <li><strong>Device Type:</strong> ${deviceType}</li>
+      <li><strong>Browser:</strong> ${browserName}</li>
+      <li><strong>Operating System:</strong> ${osName}</li>
+    </ul>
+  </div>
+  
+  <p style="color: #666; font-size: 0.9em;">This link will expire in 24 hours. If you did not request this activation, please ignore this email.</p>
+  
+  <p>Thank you for using FreightMind for your shipping needs!</p>
+  
+  <p>The FreightMind Team</p>
+</div>
+`;
 
-Location tracking has been successfully activated on your device for FreightMind.
-
-${deviceInfoText}
-
-This feature will help:
-- Optimize your delivery routes
-- Send automatic delivery notifications when you're near destinations
-- Provide proof of delivery with location data
-- Reduce battery usage compared to continuous GPS tracking
-
-Privacy Notice:
-- Location data is only collected when the app is in use
-- In power saving mode, precise location is only used when necessary
-- You can pause tracking at any time from the app settings
-
-If you did not authorize this activation or have questions, please contact support immediately.
-
-Thank you for using FreightMind!
-
-The FreightMind Team`;
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
-      <div style="text-align: center; margin-bottom: 20px;">
-        <h1 style="color: #2563eb;">Location Tracking Activated</h1>
-      </div>
-      <div style="margin-bottom: 20px;">
-        <p>Hello ${driverName},</p>
-        <p>Location tracking has been successfully activated on your device for FreightMind.</p>
-        
-        <div style="background-color: #f3f4f6; padding: 15px; border-radius: 5px; margin: 20px 0;">
-          <p style="font-weight: bold; margin-top: 0;">Device Information:</p>
-          <table style="width: 100%; border-collapse: collapse;">
-            <tr>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;"><strong>Device Name:</strong></td>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;">${deviceInfo.deviceName}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;"><strong>Device Type:</strong></td>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;">${deviceInfo.deviceType}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;"><strong>Browser:</strong></td>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;">${deviceInfo.browserName || 'Unknown'}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;"><strong>Operating System:</strong></td>
-              <td style="padding: 8px 0; border-bottom: 1px solid #e0e0e0;">${deviceInfo.osName}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0;"><strong>Device ID:</strong></td>
-              <td style="padding: 8px 0; font-family: monospace; font-size: 12px;">${deviceInfo.deviceId}</td>
-            </tr>
-          </table>
-        </div>
-        
-        <p>This feature will help:</p>
-        <ul>
-          <li>Optimize your delivery routes</li>
-          <li>Send automatic delivery notifications when you're near destinations</li>
-          <li>Provide proof of delivery with location data</li>
-          <li>Reduce battery usage compared to continuous GPS tracking</li>
-        </ul>
-        
-        <div style="background-color: #f8fafc; padding: 15px; border-radius: 5px; border-left: 4px solid #64748b; margin: 20px 0;">
-          <p style="font-weight: bold; margin-top: 0;">Privacy Notice:</p>
-          <ul style="margin-bottom: 0;">
-            <li>Location data is only collected when the app is in use</li>
-            <li>In power saving mode, precise location is only used when necessary</li>
-            <li>You can pause tracking at any time from the app settings</li>
-          </ul>
-        </div>
-        
-        <p>If you did not authorize this activation or have questions, please contact support immediately.</p>
-        <p>Thank you for using FreightMind!</p>
-      </div>
-      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0; color: #6b7280; font-size: 12px;">
-        <p>This is an automated message. Please do not reply to this email.</p>
-      </div>
-    </div>
-  `;
-
-  return await sendEmail({ to: email, subject, text, html });
+    // Send email with activation link
+    return await sendEmail({
+      to: email,
+      subject,
+      text,
+      html,
+    });
+  } catch (error) {
+    logger.error(`Error sending location tracking activation email`, {
+      email,
+      deviceId: deviceInfo.deviceId,
+      error: error.message,
+    });
+    return false;
+  }
 }
 
 /**
@@ -457,16 +523,21 @@ The FreightMind Team`;
  * In a real app, you'd use a more sophisticated algorithm or service
  */
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371e3; // Earth radius in meters
-  const φ1 = lat1 * Math.PI/180;
-  const φ2 = lat2 * Math.PI/180;
-  const Δφ = (lat2-lat1) * Math.PI/180;
-  const Δλ = (lon2-lon1) * Math.PI/180;
+  const R = 6371; // Radius of the earth in km
+  const dLat = deg2rad(lat2 - lat1);
+  const dLon = deg2rad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = R * c; // Distance in km
+  return distance;
+}
 
-  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-          Math.cos(φ1) * Math.cos(φ2) *
-          Math.sin(Δλ/2) * Math.sin(Δλ/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
-  return R * c; // Distance in meters
+/**
+ * Convert degrees to radians
+ */
+function deg2rad(deg: number): number {
+  return deg * (Math.PI / 180);
 }
