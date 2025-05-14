@@ -270,10 +270,10 @@ export const shipments = pgTable("shipments", {
   estimatedValue: real("estimated_value"), // Value of the shipment for insurance
   // Customer reference
   customerId: integer("customer_id").references(() => customers.id), // Link to customer
-  // Booking reference
-  bookingId: integer("booking_id").references(() => shipmentBookings.id), // If created from a booking
-  proposalId: integer("proposal_id").references(() => shipmentProposals.id), // If created from a proposal
-  price: real("price"), // Final agreed price
+  // Booking reference - temporarily commented out due to missing columns in DB
+  // bookingId: integer("booking_id").references(() => shipmentBookings.id), // If created from a booking
+  // proposalId: integer("proposal_id").references(() => shipmentProposals.id), // If created from a proposal
+  // price: real("price"), // Final agreed price - commented out as it doesn't exist in the DB
   // Schedule info for routes
   scheduledDate: timestamp("scheduled_date"),  // When the route is scheduled to begin
   // Tracking fields
@@ -289,9 +289,7 @@ export const shipments = pgTable("shipments", {
     originLocationIdIdx: index("idx_shipments_origin_location_id").on(table.originLocationId),
     destinationLocationIdIdx: index("idx_shipments_destination_location_id").on(table.destinationLocationId),
     isDeletedIdx: index("idx_shipments_is_deleted").on(table.isDeleted),
-    customerIdIdx: index("idx_shipments_customer_id").on(table.customerId),
-    bookingIdIdx: index("idx_shipments_booking_id").on(table.bookingId),
-    proposalIdIdx: index("idx_shipments_proposal_id").on(table.proposalId),
+    customerIdIdx: index("idx_shipments_customer_id").on(table.customerId)
   };
 });
 
@@ -1133,14 +1131,16 @@ export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
     fields: [shipments.mapRouteId],
     references: [mapRoutes.id],
   }),
-  booking: one(shipmentBookings, {
-    fields: [shipments.bookingId],
-    references: [shipmentBookings.id],
-  }),
-  proposal: one(shipmentProposals, {
-    fields: [shipments.proposalId],
-    references: [shipmentProposals.id],
-  }),
+  // NOTE: booking relation temporarily disabled due to missing column
+  // booking: one(shipmentBookings, {
+  //   fields: [shipments.bookingId],
+  //   references: [shipmentBookings.id],
+  // }),
+  // NOTE: proposal relation temporarily disabled due to missing column
+  // proposal: one(shipmentProposals, {
+  //   fields: [shipments.proposalId],
+  //   references: [shipmentProposals.id],
+  // }),
   shipmentItems: many(shipmentItems),
   statusUpdates: many(shipmentStatusUpdates),
   locationUpdates: many(shipmentLocationUpdates),
