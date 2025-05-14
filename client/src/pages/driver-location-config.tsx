@@ -84,7 +84,7 @@ export default function DriverLocationConfigPage() {
   
   // Fetch active tracking devices
   const { 
-    data: devices,
+    data: devices = { devices: [] },
     isLoading: isLoadingDevices,
     refetch: refetchDevices
   } = useQuery({
@@ -368,7 +368,16 @@ export default function DriverLocationConfigPage() {
           </div>
         ) : devices?.devices?.length ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {devices.devices.map((device: any) => (
+            {devices.devices.map((device: {
+              id: number;
+              deviceId: string;
+              deviceName: string | null;
+              deviceType: string | null;
+              osName: string | null;
+              browserName: string | null;
+              isLocationTrackingEnabled: boolean;
+              lastActiveAt: string | null;
+            }) => (
               <Card key={device.id} className={!device.isLocationTrackingEnabled ? 'opacity-70' : ''}>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">{device.deviceName}</CardTitle>
