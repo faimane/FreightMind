@@ -7,12 +7,68 @@ import { Loader2, MapPin, Battery, Zap, Shield, ClipboardCheck } from 'lucide-re
 import { usePassiveLocation } from '@/hooks/use-passive-location';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { apiRequest } from '@/lib/queryClient';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { useTranslation } from '@/lib/use-translation';
+
+// Simple translation function 
+function t(key: string): string {
+  // Basic translations for driver location page
+  const translations: Record<string, string> = {
+    'driver.location_tracking_setup': 'Location Tracking Setup',
+    'driver.tracking_configuration': 'Tracking Configuration',
+    'driver.configure_how_location_tracking_works': 'Configure how location tracking works on your device',
+    'driver.high_accuracy_mode': 'High Accuracy Mode',
+    'driver.uses_more_battery': 'Uses more battery but provides better location data',
+    'driver.battery_saving': 'Battery Saving Mode',
+    'driver.reduces_tracking_frequency': 'Reduces tracking frequency when battery is low',
+    'driver.update_interval': 'Update Interval',
+    'common.seconds': 'seconds',
+    'driver.suggested_interval': 'Shorter intervals provide more frequent updates but use more battery',
+    'common.processing': 'Processing...',
+    'driver.already_activated': 'Already Activated',
+    'driver.activate_tracking': 'Activate Tracking',
+    'driver.device_status': 'Device Status',
+    'driver.battery_level': 'Battery Level',
+    'driver.device_id': 'Device ID',
+    'common.not_available': 'Not Available',
+    'driver.tracking_status': 'Tracking Status',
+    'driver.active': 'Active',
+    'driver.inactive': 'Inactive',
+    'common.error': 'Error',
+    'driver.current_location': 'Current Location',
+    'driver.no_location_yet': 'No location data yet',
+    'driver.activate_to_see_location': 'Activate tracking to see your current location',
+    'driver.get_current_location': 'Get Current Location',
+    'driver.registered_devices': 'Registered Devices',
+    'driver.last_active': 'Last active',
+    'driver.browser': 'Browser',
+    'common.unknown': 'Unknown',
+    'driver.tracking_enabled': 'Tracking enabled',
+    'common.yes': 'Yes',
+    'common.no': 'No',
+    'driver.deactivate_device': 'Deactivate Device',
+    'driver.current_device': 'Current Device',
+    'driver.no_registered_devices': 'No registered devices',
+    'driver.activate_tracking_to_register': 'Activate tracking to register this device',
+    'driver.location_tracking_activated': 'Location Tracking Activated',
+    'driver.activation_email_sent': 'Activation email has been sent to your email address',
+    'driver.location_activation_error': 'Failed to activate location tracking',
+    'driver.device_deactivated': 'Device Deactivated',
+    'driver.tracking_disabled': 'Location tracking has been disabled for this device',
+    'driver.deactivation_error': 'Failed to deactivate device',
+    'driver.no_location_data': 'No location data available',
+    'driver.approximate_location_only': 'Only approximate location available',
+    'driver.latitude': 'Latitude',
+    'driver.longitude': 'Longitude',
+    'driver.accuracy': 'Accuracy',
+    'driver.confidence': 'Confidence level',
+    'common.time': 'Time',
+  };
+  
+  return translations[key] || key;
+}
 
 export default function DriverLocationConfigPage() {
-  const { t } = useTranslation();
   const { toast } = useToast();
   const { user } = useAuth();
   const [highAccuracy, setHighAccuracy] = useState(false);
