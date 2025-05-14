@@ -1,0 +1,107 @@
+I’m building an application called FreightMind, a smart logistics management SaaS platform. It includes:
+
+Vehicle and driver management
+
+Shipment tracking with maps (Google Maps)
+
+AI-based recommendations (based on AQI, weather, etc.)
+
+Stripe Billing-based payment system
+
+User authentication
+
+Multilingual interface
+
+External API sync with logistics systems
+
+Web version built on Replit (Node.js, Vite/React, etc.)
+
+🛠️ Objective:
+Perform a complete and structured technical audit of this Replit application. You must:
+
+Identify all backend/API routes, and check:
+
+their security
+
+business logic
+
+permission access
+
+data validation
+
+List all React frontend components (pages, layouts, hooks, stores) and detect:
+
+unused components
+
+routing logic (React Router)
+
+UI/UX logic issues
+
+Analyze Replit project structure:
+
+package.json (detect unused or outdated dependencies)
+
+folder and file structure
+
+build and script configurations
+
+Audit Stripe integration:
+
+Usage-based billing (shipments/vehicles)
+
+Active webhooks
+
+Security of API calls to Stripe
+
+Review authentication logic:
+
+JWT/session security
+
+User roles (admin, manager, driver…)
+
+Potential access vulnerabilities
+
+Check internationalization/multilingual setup:
+
+Are all UI components properly translated?
+
+Is i18n implemented (via JSON files or other tools)?
+
+Missing or unused language files?
+
+Scan for security vulnerabilities:
+
+Exposed endpoints
+
+Lack of input validation (XSS, injection, rate limiting)
+
+Proper use of environment variables (API keys, secrets)
+
+Performance/optimization review:
+
+Excessive API requests?
+
+Poor state management?
+
+Cache or API call inefficiencies?
+
+Recommendations:
+
+Suggest refactors, cleanups, or best practices
+
+List unused or redundant dependencies/components
+
+Propose better modularization and architecture
+
+📦 Expected Output:
+A clear markdown report, structured like this:
+
+✅ Global technical summary
+
+🔍 Sectioned breakdown: Backend, Frontend, Auth, Stripe, Translations, Security, Optimization
+
+📌 List of bugs, inconsistencies, or redundancies
+
+⚙️ Technical suggestions with best practice links
+
+⏱️ Performance or architecture improvement ideas
