@@ -2023,22 +2023,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/shipments/:id", isAuthenticated, async (req, res) => {
     try {
       const shipmentId = parseInt(req.params.id);
-      const shipment = await storage.getShipmentById(shipmentId);
       
-      if (!shipment) {
-        return res.status(404).json({ message: "Shipment not found" });
+      if (isNaN(shipmentId)) {
+        return res.status(400).json({ message: "Invalid shipment ID format" });
       }
       
-      // Regular users can only see their own shipments
-      if ((req.user as any).role !== "admin" && 
-          (req.user as any).role !== "warehouse_staff" && 
-          (req.user as any).id !== shipment.userId) {
-        return res.status(403).json({ message: "Forbidden" });
+      try {
+        const shipment = await storage.getShipmentById(shipmentId);
+        
+        if (!shipment) {
+          return res.status(404).json({ message: "Shipment not found" });
+        }
+        
+        // Regular users can only see their own shipments
+        if ((req.user as any).role !== "admin" && 
+            (req.user as any).role !== "warehouse_staff" && 
+            (req.user as any).id !== shipment.userId) {
+          return res.status(403).json({ message: "Forbidden" });
+        }
+        
+        // Apply a sanitization step to handle potential null relationships
+        const sanitizedShipment = {
+          ...shipment,
+          user: shipment.user || null,
+          originWarehouse: shipment.originWarehouse || null,
+          destinationWarehouse: shipment.destinationWarehouse || null,
+          shipmentItems: shipment.shipmentItems || [],
+          statusUpdates: shipment.statusUpdates || [],
+          locationUpdates: shipment.locationUpdates || [],
+          originLocation: shipment.originLocation || null,
+          destinationLocation: shipment.destinationLocation || null,
+          mapRoute: shipment.mapRoute || null
+        };
+        
+        return res.json(sanitizedShipment);
+      } catch (dbError) {
+        console.error("Database error when fetching shipment:", dbError);
+        return res.status(500).json({ 
+          message: "Error retrieving shipment data",
+          details: dbError instanceof Error ? dbError.message : "Unknown database error" 
+        });
       }
-      
-      return res.json(shipment);
     } catch (error) {
-      return res.status(500).json({ message: "Internal server error" });
+      console.error("General error in shipment details endpoint:", error);
+      return res.status(500).json({ 
+        message: "Internal server error",
+        details: error instanceof Error ? error.message : "Unknown error" 
+      });
     }
   });
   
