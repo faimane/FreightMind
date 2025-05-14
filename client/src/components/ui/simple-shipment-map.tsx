@@ -172,61 +172,46 @@ function SimpleShipmentMapInternal({
             let originMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
             let destMarker: google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
             
-            try {
-              // Check if we can use Advanced Markers
-              if (google.maps.marker && 
-                  typeof google.maps.marker.AdvancedMarkerElement === 'function' && 
-                  typeof google.maps.marker.PinElement === 'function') {
-                
-                // Use AdvancedMarkerElement
-                const pinA = new google.maps.marker.PinElement({
-                  glyph: "A",
-                  glyphColor: "white",
-                  background: "#1e88e5",
-                  borderColor: "#0d47a1"
-                });
-                
-                originMarker = new google.maps.marker.AdvancedMarkerElement({
-                  map: mapInstance,
-                  position: originLocation,
-                  title: `${t('shipment.origin')}: ${shipment.origin}`,
-                  content: pinA.element
-                });
-                
-                const pinB = new google.maps.marker.PinElement({
-                  glyph: "B",
-                  glyphColor: "white",
-                  background: "#43a047",
-                  borderColor: "#2e7d32"
-                });
-                
-                destMarker = new google.maps.marker.AdvancedMarkerElement({
-                  map: mapInstance,
-                  position: destLocation,
-                  title: `${t('shipment.destination')}: ${shipment.destination}`,
-                  content: pinB.element
-                });
-              } else {
-                throw new Error("Advanced markers not available");
+            // Directly use standard markers for consistent visualization
+            // This avoids the issue with AdvancedMarkerElement being reported as available
+            // but not functioning correctly in some environments
+            originMarker = new google.maps.Marker({
+              position: originLocation,
+              map: mapInstance,
+              title: `${t('shipment.origin')}: ${shipment.origin}`,
+              label: {
+                text: "A",
+                color: "white",
+                fontWeight: "bold"
+              },
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                fillColor: "#1e88e5",
+                fillOpacity: 1,
+                strokeColor: "#0d47a1",
+                strokeWeight: 2,
+                scale: 8
               }
-            } catch (error) {
-              // Fall back to legacy Marker if AdvancedMarkerElement is not available
-              console.log("Using standard markers as advanced markers are not available");
-              
-              originMarker = new google.maps.Marker({
-                position: originLocation,
-                map: mapInstance,
-                title: `${t('shipment.origin')}: ${shipment.origin}`,
-                label: "A",
-              });
-              
-              destMarker = new google.maps.Marker({
-                position: destLocation,
-                map: mapInstance,
-                title: `${t('shipment.destination')}: ${shipment.destination}`,
-                label: "B",
-              });
-            }
+            });
+            
+            destMarker = new google.maps.Marker({
+              position: destLocation,
+              map: mapInstance,
+              title: `${t('shipment.destination')}: ${shipment.destination}`,
+              label: {
+                text: "B",
+                color: "white",
+                fontWeight: "bold"
+              },
+              icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                fillColor: "#43a047",
+                fillOpacity: 1,
+                strokeColor: "#2e7d32",
+                strokeWeight: 2,
+                scale: 8
+              }
+            });
             
             // Create a line between origin and destination
             new google.maps.Polyline({

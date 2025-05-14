@@ -30,23 +30,97 @@ export function useWebSocket(): WebSocketHookResult {
   const messageHandlers = useRef<Map<string, MessageHandler[]>>(new Map());
   const subscribedChannels = useRef<Set<string>>(new Set());
 
+  // Monitor connection status to detect network changes
+  useEffect(() => {
+    const handleOnline = () => {
+      console.log("Network connection restored. Reconnecting WebSocket...");
+      // Force reconnection when network comes back online
+      if (socketRef.current?.readyState !== WebSocket.OPEN) {
+        setReconnectCount(prev => prev + 1);
+      }
+    };
+
+    const handleOffline = () => {
+      console.log("Network connection lost. WebSocket will attempt to reconnect when online.");
+      // No need to do anything, the onclose handler will handle reconnection
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // Health check interval to detect zombie connections
+  useEffect(() => {
+    let pingInterval: NodeJS.Timeout | null = null;
+    
+    if (isConnected && socketRef.current?.readyState === WebSocket.OPEN) {
+      pingInterval = setInterval(() => {
+        try {
+          // Send ping to keep connection alive and verify it's responsive
+          sendMessage("ping", { timestamp: Date.now() });
+        } catch (error) {
+          console.warn("Failed to send ping, connection may be dead:", error);
+          // Force socket to close if ping fails
+          if (socketRef.current) {
+            socketRef.current.close();
+          }
+        }
+      }, 30000); // 30 second ping interval
+    }
+    
+    return () => {
+      if (pingInterval) {
+        clearInterval(pingInterval);
+      }
+    };
+  }, [isConnected, sendMessage]);
+
   // Connect to WebSocket
   useEffect(() => {
     const connectWebSocket = () => {
-      if (socketRef.current?.readyState === WebSocket.OPEN) {
-        return; // Already connected
+      // Don't create a new connection if we already have a working one
+      if (socketRef.current?.readyState === WebSocket.OPEN || 
+          socketRef.current?.readyState === WebSocket.CONNECTING) {
+        return;
+      }
+      
+      // Clean up any existing socket that might be in a bad state
+      if (socketRef.current) {
+        try {
+          socketRef.current.close();
+        } catch (err) {
+          console.warn("Error closing existing socket:", err);
+        }
+        socketRef.current = null;
       }
       
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/ws`;
       
-      console.log("Connecting to WebSocket server at " + wsUrl);
+      console.log(`Connecting to WebSocket server at ${wsUrl} (attempt ${reconnectCount + 1})`);
       
       try {
         socketRef.current = new WebSocket(wsUrl);
         
+        // Set a connection timeout
+        const connectionTimeout = setTimeout(() => {
+          if (socketRef.current?.readyState !== WebSocket.OPEN) {
+            console.warn("WebSocket connection timed out");
+            // Force close and let the onclose handler reconnect
+            if (socketRef.current) {
+              socketRef.current.close();
+            }
+          }
+        }, 10000); // 10 second connection timeout
+        
         socketRef.current.onopen = () => {
-          console.log("WebSocket connection established");
+          console.log("WebSocket connection established successfully");
+          clearTimeout(connectionTimeout);
           setIsConnected(true);
           setReconnectCount(0); // Reset reconnect counter on successful connection
           
@@ -65,19 +139,26 @@ export function useWebSocket(): WebSocketHookResult {
         };
         
         socketRef.current.onclose = (event) => {
-          console.log(`WebSocket connection closed: code=${event.code}, reason=${event.reason}`);
+          clearTimeout(connectionTimeout);
+          console.log(`WebSocket connection closed: code=${event.code}, reason=${event.reason || 'No reason provided'}`);
           setIsConnected(false);
           setIsAuthenticated(false);
           
-          // Exponential backoff for reconnection
-          const maxReconnectDelay = 30000; // 30 seconds
-          const baseDelay = 1000; // 1 second
-          const reconnectDelay = Math.min(
-            maxReconnectDelay,
-            baseDelay * Math.pow(1.5, Math.min(reconnectCount, 10))
-          );
+          // If closed cleanly with code 1000, don't automatically reconnect
+          // unless it was initiated by the server unexpectedly
+          if (event.code === 1000 && event.reason === 'Client initiated close') {
+            console.log("Clean close initiated by client, not reconnecting");
+            return;
+          }
           
-          console.log(`Will attempt to reconnect in ${reconnectDelay}ms (attempt ${reconnectCount + 1})`);
+          // Exponential backoff for reconnection with jitter
+          const maxReconnectDelay = 30000; // 30 seconds max
+          const baseDelay = 1000; // 1 second base
+          const jitter = Math.random() * 1000; // Add randomness to prevent thundering herd
+          const exponentialPart = baseDelay * Math.pow(1.5, Math.min(reconnectCount, 10));
+          const reconnectDelay = Math.min(maxReconnectDelay, exponentialPart) + jitter;
+          
+          console.log(`Will attempt to reconnect in ${Math.round(reconnectDelay)}ms (attempt ${reconnectCount + 1})`);
           
           // Clear any existing timeout
           if (reconnectTimeoutRef.current) {
@@ -94,11 +175,26 @@ export function useWebSocket(): WebSocketHookResult {
         socketRef.current.onerror = (error) => {
           console.error("WebSocket error:", error);
           // Don't show toast on every error - the onclose handler will handle reconnection
+          // Only show persistent errors after multiple reconnect attempts
+          if (reconnectCount > 5) {
+            toast({
+              title: "Connection Issues",
+              description: "Having trouble maintaining connection to real-time updates. Some features may be unavailable.",
+              variant: "destructive",
+              duration: 5000
+            });
+          }
         };
         
         socketRef.current.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
+            
+            // Handle pong responses (reset watchdog)
+            if (data.type === "pong") {
+              // Connection verified as working
+              return;
+            }
             
             // Set last message received
             setLastMessage(data);
@@ -137,11 +233,24 @@ export function useWebSocket(): WebSocketHookResult {
         };
       } catch (error) {
         console.error("Error creating WebSocket connection:", error);
-        toast({
-          title: "Connection Error",
-          description: "Unable to connect to real-time updates server. Please refresh the page.",
-          variant: "destructive"
-        });
+        // Only show toast on initial connection failure (not reconnects)
+        if (reconnectCount === 0) {
+          toast({
+            title: "Connection Error",
+            description: "Unable to connect to real-time updates server. Will retry automatically.",
+            variant: "destructive"
+          });
+        }
+        
+        // Setup reconnect anyway
+        if (reconnectTimeoutRef.current) {
+          clearTimeout(reconnectTimeoutRef.current);
+        }
+        
+        reconnectTimeoutRef.current = setTimeout(() => {
+          setReconnectCount(prevCount => prevCount + 1);
+          connectWebSocket();
+        }, 3000); // Faster retry on connection error
       }
     };
     
@@ -154,10 +263,11 @@ export function useWebSocket(): WebSocketHookResult {
       }
       
       if (socketRef.current) {
-        socketRef.current.close();
+        // Set reason so we know this was a clean close 
+        socketRef.current.close(1000, 'Client initiated close');
       }
     };
-  }, [user, toast, reconnectCount]);
+  }, [user, toast, reconnectCount, sendAuthMessage, sendSubscribeMessage]);
   
   // Re-authenticate when user changes
   useEffect(() => {
