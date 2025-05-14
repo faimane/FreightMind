@@ -29,6 +29,11 @@ export function useWebSocket(): WebSocketHookResult {
   // Store message handlers in a ref to avoid unnecessary re-renders
   const messageHandlers = useRef<Map<string, MessageHandler[]>>(new Map());
   const subscribedChannels = useRef<Set<string>>(new Set());
+  
+  // Pre-declare function references to avoid circular dependency errors
+  const sendMessageRef = useRef<(type: string, payload?: any) => boolean>(() => false);
+  const sendAuthMessageRef = useRef<() => void>(() => {});
+  const sendSubscribeMessageRef = useRef<(channel: string) => void>(() => {});
 
   // Monitor connection status to detect network changes
   useEffect(() => {
@@ -62,7 +67,7 @@ export function useWebSocket(): WebSocketHookResult {
       pingInterval = setInterval(() => {
         try {
           // Send ping to keep connection alive and verify it's responsive
-          sendMessage("ping", { timestamp: Date.now() });
+          sendMessageRef.current("ping", { timestamp: Date.now() });
         } catch (error) {
           console.warn("Failed to send ping, connection may be dead:", error);
           // Force socket to close if ping fails
@@ -78,7 +83,7 @@ export function useWebSocket(): WebSocketHookResult {
         clearInterval(pingInterval);
       }
     };
-  }, [isConnected, sendMessage]);
+  }, [isConnected]);
 
   // Connect to WebSocket
   useEffect(() => {
