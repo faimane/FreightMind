@@ -3376,18 +3376,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("Creating PayPal order:", { amount, currency, userId });
       
+      // Validate amount is a valid number
       if (!amount || isNaN(parseFloat(amount.toString())) || parseFloat(amount.toString()) <= 0) {
-        return res.status(400).json({ message: "Invalid amount" });
+        console.warn("Invalid amount provided for PayPal order:", amount);
+        return res.status(400).json({ 
+          message: "Invalid amount. Amount must be a positive number." 
+        });
       }
       
-      const order = await paypalService.createPaypalOrder(
-        parseFloat(amount.toString()),
-        currency.toUpperCase(),
-        userId
-      );
+      // Validate currency
+      if (!currency) {
+        console.warn("No currency provided for PayPal order");
+        return res.status(400).json({ 
+          message: "Invalid currency. Currency is required." 
+        });
+      }
       
-      console.log("PayPal order created successfully:", order.id);
-      res.json(order);
+      try {
+        // Attempt to create PayPal order
+        const order = await paypalService.createPaypalOrder(
+          parseFloat(amount.toString()),
+          currency.toUpperCase(),
+          userId
+        );
+        
+        if (!order || !order.id) {
+          console.error("Invalid PayPal order response:", order);
+          return res.status(500).json({ 
+            message: "Failed to create valid PayPal order" 
+          });
+        }
+        
+        console.log("PayPal order created successfully:", {
+          id: order.id,
+          status: order.status,
+          links: order.links ? order.links.length : 0
+        });
+        
+        return res.json(order);
+      } catch (serviceError) {
+        console.error("PayPal service error:", serviceError);
+        return res.status(500).json({ 
+          message: "Error in PayPal service",
+          error: serviceError instanceof Error ? serviceError.message : String(serviceError)
+        });
+      }
     } catch (error) {
       console.error("Error creating PayPal order:", error);
       res.status(500).json({ 

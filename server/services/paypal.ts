@@ -47,11 +47,14 @@ async function getPayPalAccessToken() {
  */
 export async function getClientToken() {
   try {
+    console.log("Starting PayPal client token generation process");
+    
+    // 1. First get an access token
     console.log("Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
     console.log("Successfully got PayPal access token");
     
-    // Get a client token using the access token
+    // 2. Use the access token to get a client token
     console.log("Requesting client token from PayPal identity API...");
     const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
       method: 'POST',
@@ -65,20 +68,33 @@ export async function getClientToken() {
     // Log response details
     console.log(`Token API status: ${response.status} ${response.statusText}`);
     
+    // 3. Handle errors
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("PayPal token API error response:", errorText);
-      throw new Error(`Failed to get client token: ${response.statusText}`);
+      let errorDetails = "";
+      try {
+        const errorResponse = await response.json();
+        errorDetails = JSON.stringify(errorResponse);
+        console.error("PayPal token API error response (JSON):", errorResponse);
+      } catch (parseError) {
+        // Fallback to plain text if JSON parsing fails
+        errorDetails = await response.text();
+        console.error("PayPal token API error response (text):", errorDetails);
+      }
+      
+      throw new Error(`Failed to get client token (${response.status}): ${errorDetails || response.statusText}`);
     }
     
+    // 4. Parse and validate the response
     const data = await response.json();
-    console.log("Successfully retrieved client token");
+    console.log("Successfully retrieved PayPal identity response");
     
     if (!data.client_token) {
       console.error("Missing client_token in PayPal response:", data);
       throw new Error("Invalid PayPal response: Missing client_token");
     }
     
+    // 5. Return just the client token string
+    console.log("PayPal client token successfully generated");
     return data.client_token;
   } catch (error) {
     console.error("Error getting PayPal client token:", error);
@@ -140,44 +156,84 @@ export async function createPaypalOrder(amount: number, currency: string, userId
  */
 export async function capturePaypalOrder(orderId: string, userId: number) {
   try {
+    if (!orderId) {
+      throw new Error("Missing PayPal order ID for capture");
+    }
+    
+    console.log(`Capturing PayPal order ${orderId} for user ${userId}`);
+    
     // Get access token
     const accessToken = await getPayPalAccessToken();
     
-    // Capture the order
+    // Attempt to capture the order
     const response = await fetch(`https://api-m.sandbox.paypal.com/v2/checkout/orders/${orderId}/capture`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${accessToken}`,
+        'Prefer': 'return=representation'
       },
     });
     
+    console.log(`PayPal capture response status: ${response.status} ${response.statusText}`);
+    
     if (!response.ok) {
-      throw new Error(`Failed to capture PayPal order: ${response.statusText}`);
+      // Try to parse error details
+      let errorDetails = "";
+      try {
+        const errorResponse = await response.json();
+        errorDetails = JSON.stringify(errorResponse);
+        console.error("PayPal capture error details:", errorResponse);
+      } catch (parseError) {
+        console.error("Failed to parse PayPal error response:", parseError);
+        // Fallback to response text if JSON parsing fails
+        errorDetails = await response.text();
+      }
+      
+      throw new Error(`Failed to capture PayPal order (${response.status}): ${errorDetails || response.statusText}`);
     }
     
     const result = await response.json();
+    console.log(`PayPal order ${orderId} captured with status: ${result.status}`);
 
     // Record the transaction in our database
     if (result.status === "COMPLETED") {
-      const amount = parseFloat(result.purchase_units[0].payments.captures[0].amount.value);
-      const currency = result.purchase_units[0].payments.captures[0].amount.currency_code;
-      
-      await db.insert(paymentTransactions).values({
-        userId,
-        amount,
-        currency,
-        status: 'succeeded',
-        paymentMethod: 'paypal',
-        paypalOrderId: orderId,
-        description: 'PayPal payment captured successfully',
-      });
+      try {
+        // Extract payment details
+        const captureData = result.purchase_units[0]?.payments?.captures?.[0];
+        
+        if (!captureData) {
+          console.warn("Missing payment capture data in PayPal response:", result);
+        } else {
+          const amount = parseFloat(captureData.amount.value);
+          const currency = captureData.amount.currency_code;
+          
+          console.log(`Recording payment transaction: ${amount} ${currency}`);
+          
+          await db.insert(paymentTransactions).values({
+            userId,
+            amount,
+            currency,
+            status: 'succeeded',
+            paymentMethod: 'paypal',
+            paypalOrderId: orderId,
+            description: 'PayPal payment captured successfully',
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+          
+          console.log("Payment transaction recorded successfully");
+        }
+      } catch (dbError) {
+        console.error("Failed to record payment transaction:", dbError);
+        // Don't reject the entire operation if just the DB recording fails
+      }
     }
 
     return result;
   } catch (error) {
     console.error("Failed to capture PayPal order:", error);
-    throw new Error("Failed to capture PayPal order.");
+    throw error instanceof Error ? error : new Error("Failed to capture PayPal order.");
   }
 }
 
