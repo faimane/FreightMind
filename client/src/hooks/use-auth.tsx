@@ -79,103 +79,180 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
-  // Traditional login mutation with improved session verification
+  // Traditional login mutation with enhanced reliability
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       console.log("Attempting login with username/password...");
       
-      // Add timestamp to prevent caching
+      // Ensure the login endpoint uses the latest authentication improvements
+      const endpoint = "/api/login";
+      
+      // Add timestamp and cache-busting parameters
       const timestamp = new Date().getTime();
+      const nonce = Math.random().toString(36).substring(2, 10);
       
       // Log the credentials being used (without password)
       console.log("Login attempt with username:", credentials.username);
       
-      // First login request
-      const res = await apiRequest("POST", `/api/login?_=${timestamp}`, credentials);
+      // Make the login request with enhanced options
+      const requestOptions = {
+        method: "POST",
+        credentials: "include" as RequestCredentials,
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Cache-Control": "no-cache, no-store",
+          "Pragma": "no-cache"
+        },
+        body: JSON.stringify(credentials)
+      };
+      
+      const res = await fetch(`${endpoint}?_=${timestamp}&nonce=${nonce}`, requestOptions);
       console.log("Login response status:", res.status);
       
+      // Handle login failures
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || "Invalid username or password");
+        let errorMessage = "Login failed";
+        
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.message || "Invalid username or password";
+        } catch (parseError) {
+          console.error("Error parsing login error response", parseError);
+          // Use status code to provide more specific error messages
+          if (res.status === 401) {
+            errorMessage = "Invalid username or password";
+          } else if (res.status === 429) {
+            errorMessage = "Too many login attempts. Please try again later.";
+          } else if (res.status >= 500) {
+            errorMessage = "Server error. Please try again later.";
+          }
+        }
+        
+        console.error("Login failed:", errorMessage);
+        throw new Error(errorMessage);
       }
       
-      const userData = await res.json();
-      console.log("Login successful, user data:", userData);
+      // Parse user data
+      let userData;
+      try {
+        userData = await res.json();
+        console.log("Login successful, user data received");
+      } catch (parseError) {
+        console.error("Error parsing user data from login response", parseError);
+        throw new Error("Unable to process login response. Please try again.");
+      }
       
       // Check if the user account is deleted
       if (userData.isDeleted) {
+        console.error("Login attempt with deleted account:", userData.username);
         throw new Error("Your account has been deactivated. Please contact support.");
       }
       
-      // Verify session is active with multiple retries
+      // Verify session is active with multiple retries and exponential backoff
       let sessionVerified = false;
-      let sessionData;
+      let sessionData = null;
       let retries = 0;
       const maxRetries = 3;
       
       while (!sessionVerified && retries < maxRetries) {
         try {
-          // Add small delay between retries to let session propagate
-          if (retries > 0) {
-            await new Promise(resolve => setTimeout(resolve, 1000));
+          // Add exponential backoff delay between retries
+          const backoffTime = retries > 0 ? Math.pow(2, retries) * 500 : 0;
+          if (backoffTime > 0) {
+            console.log(`Waiting ${backoffTime}ms before session verification attempt ${retries + 1}`);
+            await new Promise(resolve => setTimeout(resolve, backoffTime));
           }
           
           // Add timestamp to prevent caching
           const verifyTimestamp = new Date().getTime();
-          const sessionCheck = await apiRequest("GET", `/api/user?_=${verifyTimestamp}`);
+          const verifyNonce = Math.random().toString(36).substring(2, 10);
+          
+          // Use direct fetch to ensure we bypass any existing headers/settings
+          const sessionCheckOptions = {
+            credentials: "include" as RequestCredentials,
+            headers: {
+              "Accept": "application/json",
+              "Cache-Control": "no-cache, no-store",
+              "Pragma": "no-cache"
+            }
+          };
+          
+          const sessionCheckUrl = `/api/user?_=${verifyTimestamp}&nonce=${verifyNonce}`;
+          console.log(`Session verification attempt ${retries + 1}, URL:`, sessionCheckUrl);
+          
+          const sessionCheck = await fetch(sessionCheckUrl, sessionCheckOptions);
           console.log(`Session verification attempt ${retries + 1}, status:`, sessionCheck.status);
           
           if (sessionCheck.ok) {
-            sessionData = await sessionCheck.json();
-            console.log("Session data:", sessionData);
-            
-            if (sessionData?.id === userData.id) {
-              console.log("Session verification successful");
-              sessionVerified = true;
-            } else {
-              console.error("Session user ID mismatch:", {
-                loginUserId: userData.id,
-                sessionUserId: sessionData?.id
-              });
+            try {
+              sessionData = await sessionCheck.json();
+              console.log("Session verification data received");
+              
+              if (sessionData?.id === userData.id) {
+                console.log("Session verification successful - user IDs match");
+                sessionVerified = true;
+                break;
+              } else {
+                console.error("Session user ID mismatch:", {
+                  loginUserId: userData.id,
+                  sessionUserId: sessionData?.id || 'not found'
+                });
+              }
+            } catch (parseError) {
+              console.error(`Error parsing session data on attempt ${retries + 1}:`, parseError);
             }
           } else {
-            console.error("Session verification failed with status:", sessionCheck.status);
+            console.error(`Session verification failed with status: ${sessionCheck.status}`);
+            // Try to parse any error message
+            try {
+              const errorData = await sessionCheck.json();
+              console.error("Session verification error details:", errorData);
+            } catch (e) {
+              console.error("No parseable error details for session verification");
+            }
           }
         } catch (error) {
-          console.error(`Session verification attempt ${retries + 1} failed:`, error);
+          console.error(`Session verification attempt ${retries + 1} network error:`, error);
         }
         
         retries++;
       }
       
-      // Check if session verification succeeded
-      if (!sessionVerified) {
-        console.error("All session verification attempts failed");
-        throw new Error("Could not verify login session. Please try again.");
+      // If verification succeeded, return the user data
+      if (sessionVerified) {
+        console.log("Session verification complete - session is active");
+        return userData;
       }
       
-      // Additional check for deleted user on session data
-      if (sessionData?.isDeleted) {
-        throw new Error("Your account has been deactivated. Please contact support.");
-      }
+      // Session verification failed, attempt one more fallback approach
+      console.warn("Standard session verification failed, attempting alternative approach");
       
-      // Add debug info endpoint check
       try {
-        const debugTimestamp = new Date().getTime();
-        const debugResponse = await fetch(`/api/auth/debug?_=${debugTimestamp}`, {
+        // Try a direct session check against the auth session endpoint
+        const fallbackCheck = await fetch('/api/auth/session', {
           credentials: "include",
           headers: { "Accept": "application/json" }
         });
         
-        if (debugResponse.ok) {
-          const debugData = await debugResponse.json();
-          console.log("Auth debug info:", debugData);
+        if (fallbackCheck.ok) {
+          const fallbackData = await fallbackCheck.json();
+          console.log("Fallback session check succeeded:", fallbackData);
+          
+          if (fallbackData?.id === userData.id) {
+            console.log("Fallback session verification successful");
+            return userData;
+          }
         }
-      } catch (error) {
-        console.error("Failed to get auth debug info:", error);
+        
+        console.error("Fallback session verification also failed");
+        
+      } catch (fallbackError) {
+        console.error("Error in fallback session verification:", fallbackError);
       }
       
-      return userData;
+      // All verification attempts failed
+      throw new Error("Could not verify login session. Please try again or clear browser cookies.");
     },
     onSuccess: (userData: User) => {
       queryClient.setQueryData(["/api/user"], userData);
@@ -319,31 +396,122 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  // Logout mutation
+  // Logout mutation with enhanced reliability
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      // Firebase sign out
+      console.log("Starting logout process...");
+      
+      // Track all errors to provide a comprehensive error message if needed
+      const errors: Error[] = [];
+      
+      // Firebase sign out (if applicable)
       if (firebaseUser) {
-        await firebaseSignOut();
+        try {
+          console.log("Signing out from Firebase...");
+          await firebaseSignOut();
+          console.log("Firebase sign out successful");
+        } catch (error) {
+          console.error("Firebase sign out error:", error);
+          if (error instanceof Error) {
+            errors.push(error);
+          } else {
+            errors.push(new Error("Firebase logout failed"));
+          }
+          // Continue with backend logout even if Firebase logout fails
+        }
       }
       
-      // Backend session logout
-      await apiRequest("POST", "/api/logout");
+      // Add timestamp and cache-busting parameters
+      const timestamp = new Date().getTime();
+      const nonce = Math.random().toString(36).substring(2, 10);
+      
+      // Backend session logout with enhanced options
+      try {
+        console.log("Logging out from backend session...");
+        const requestOptions = {
+          method: "POST",
+          credentials: "include" as RequestCredentials,
+          headers: {
+            "Accept": "application/json",
+            "Cache-Control": "no-cache, no-store",
+            "Pragma": "no-cache"
+          }
+        };
+        
+        const res = await fetch(`/api/logout?_=${timestamp}&nonce=${nonce}`, requestOptions);
+        console.log("Backend logout response status:", res.status);
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ message: "Server logout failed" }));
+          throw new Error(errorData.message || "Server logout failed");
+        }
+        
+        // Success response should be received here
+        const data = await res.json().catch(() => ({ message: "Logged out successfully" }));
+        console.log("Backend logout successful:", data);
+      } catch (error) {
+        console.error("Backend logout error:", error);
+        if (error instanceof Error) {
+          errors.push(error);
+        } else {
+          errors.push(new Error("Server logout failed"));
+        }
+      }
+      
+      // If we had multiple errors, provide a comprehensive message
+      if (errors.length > 0) {
+        const errorMessages = errors.map(e => e.message).join("; ");
+        throw new Error(`Logout errors: ${errorMessages}`);
+      }
+      
+      // Perform additional cleanup to ensure session is truly gone
+      try {
+        // Clear any session cookies manually by setting expiration to the past
+        document.cookie = "freightmind.sid=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        
+        // Clear any local storage items related to authentication
+        localStorage.removeItem("freightmind.lastAuth");
+        localStorage.removeItem("freightmind.redirectAfterLogin");
+        
+        console.log("Additional authentication cleanup completed");
+      } catch (cleanupError) {
+        console.error("Error during logout cleanup:", cleanupError);
+        // Don't throw error for cleanup issues
+      }
     },
     onSuccess: () => {
+      // Clear user data from cache
       queryClient.setQueryData(["/api/user"], null);
+      
+      // Invalidate all queries to force refetching if needed
+      queryClient.invalidateQueries();
+      
+      // Clear our internal state
+      setFirebaseUser(null);
+      
+      // Notify user
       toast({
         title: "Logged out",
         description: "You have been successfully logged out.",
       });
+      
+      // Navigate to login page
       setLocation("/auth");
     },
     onError: (error: Error) => {
+      console.error("Logout mutation error handler:", error.message);
+      
+      // Even with errors, clear user data from cache to force re-login
+      queryClient.setQueryData(["/api/user"], null);
+      
       toast({
-        title: "Logout failed",
-        description: error.message,
+        title: "Logout issues",
+        description: `Logout completed with some issues: ${error.message}`,
         variant: "destructive",
       });
+      
+      // Still redirect to login page
+      setLocation("/auth");
     },
   });
 
