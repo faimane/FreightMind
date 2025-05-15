@@ -1717,6 +1717,22 @@ const translations: Translations = {
   
   // Chinese translations
   zh: {
+    subscription: {
+      plans: '订阅计划',
+      checkout: '结账',
+      success: '订阅成功',
+      basic: '基础版',
+      pro: '专业版',
+      enterprise: '企业版',
+      monthly: '月付',
+      yearly: '年付',
+      current_plan: '当前计划',
+      upgrade: '升级',
+      downgrade: '降级',
+      cancel: '取消订阅',
+      payment_methods: '支付方式',
+      billing_history: '账单历史'
+    },
     map: {
       container_not_found: '在DOM中未找到地图容器',
       error_loading: '加载地图时出错',
@@ -1976,6 +1992,22 @@ const translations: Translations = {
 
   // Arabic translations
   ar: {
+    subscription: {
+      plans: 'خطط الاشتراك',
+      checkout: 'الدفع',
+      success: 'تم الاشتراك بنجاح',
+      basic: 'أساسي',
+      pro: 'احترافي',
+      enterprise: 'مؤسسات',
+      monthly: 'شهري',
+      yearly: 'سنوي',
+      current_plan: 'الخطة الحالية',
+      upgrade: 'ترقية',
+      downgrade: 'تخفيض',
+      cancel: 'إلغاء الاشتراك',
+      payment_methods: 'طرق الدفع',
+      billing_history: 'سجل الفواتير'
+    },
     map: {
       container_not_found: 'لم يتم العثور على حاوية الخريطة في DOM',
       error_loading: 'خطأ في تحميل الخريطة',
@@ -2637,6 +2669,23 @@ const translations: Translations = {
   // German translations
   de: {
     // Scanner section removed as requested
+    
+    subscription: {
+      plans: 'Abonnementpläne',
+      checkout: 'Kasse',
+      success: 'Abonnement erfolgreich',
+      basic: 'Basis',
+      pro: 'Pro',
+      enterprise: 'Unternehmen',
+      monthly: 'Monatlich',
+      yearly: 'Jährlich',
+      current_plan: 'Aktueller Plan',
+      upgrade: 'Upgraden',
+      downgrade: 'Downgraden',
+      cancel: 'Abonnement kündigen',
+      payment_methods: 'Zahlungsmethoden',
+      billing_history: 'Rechnungsverlauf'
+    },
     
     map: {
       container_not_found: 'Map-Container nicht im DOM gefunden',
