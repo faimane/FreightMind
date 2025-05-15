@@ -2,12 +2,11 @@ import React, { useState } from "react";
 import { useSubscriptionPlans, useCurrentSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Check, Shield, Zap, Building, Truck, Package, Globe, X } from "lucide-react";
+import { Check, Shield, Zap, Building, Truck, Package, Globe, X, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 
 const SubscriptionPlansPage = () => {
