@@ -8,6 +8,9 @@ import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { setupAuthRoutes } from "./routes/auth";
 import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
+import * as stripeService from './services/stripe';
+import * as paypalService from './services/paypal';
+import * as subscriptionService from './services/subscription';
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import {
@@ -3195,8 +3198,264 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Initialize subscription plans
+  await subscriptionService.initializeSubscriptionPlans();
+  
+  // Subscription and payment routes
+  app.get("/api/subscription/plans", async (req, res) => {
+    try {
+      const plans = await subscriptionService.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Error fetching subscription plans" });
+    }
+  });
+  
+  app.get("/api/subscription/current", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const subscription = await subscriptionService.getUserSubscription(userId);
+      res.json(subscription || { active: false });
+    } catch (error) {
+      console.error("Error fetching user subscription:", error);
+      res.status(500).json({ message: "Error fetching user subscription" });
+    }
+  });
+  
+  app.post("/api/subscription/check-limits", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { resourceType } = req.body;
+      
+      if (!resourceType || !['drivers', 'warehouses', 'shipments', 'integrations'].includes(resourceType)) {
+        return res.status(400).json({ message: "Invalid resource type" });
+      }
+      
+      const limits = await subscriptionService.checkUsageLimits(
+        userId, 
+        resourceType as 'drivers' | 'warehouses' | 'shipments' | 'integrations'
+      );
+      
+      res.json(limits);
+    } catch (error) {
+      console.error("Error checking subscription limits:", error);
+      res.status(500).json({ message: "Error checking subscription limits" });
+    }
+  });
+  
+  app.post("/api/subscription/increment-usage", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { resourceType } = req.body;
+      
+      if (!resourceType || !['drivers', 'warehouses', 'shipments', 'integrations', 'ai_calls'].includes(resourceType)) {
+        return res.status(400).json({ message: "Invalid resource type" });
+      }
+      
+      await subscriptionService.incrementUsageCounter(
+        userId, 
+        resourceType as 'drivers' | 'warehouses' | 'shipments' | 'integrations' | 'ai_calls'
+      );
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error incrementing usage counter:", error);
+      res.status(500).json({ message: "Error incrementing usage counter" });
+    }
+  });
+  
+  app.get("/api/subscription/payment-history", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const payments = await subscriptionService.getUserPaymentHistory(userId);
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching payment history:", error);
+      res.status(500).json({ message: "Error fetching payment history" });
+    }
+  });
+  
+  // Stripe payment routes
+  app.post("/api/payments/stripe/create-payment-intent", isAuthenticated, async (req, res) => {
+    try {
+      const { amount, currency = "USD" } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      
+      const paymentIntent = await stripeService.createPaymentIntent(
+        parseFloat(amount),
+        currency.toUpperCase(),
+        userId
+      );
+      
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Error creating payment intent" });
+    }
+  });
+  
+  app.post("/api/payments/stripe/create-subscription", isAuthenticated, async (req, res) => {
+    try {
+      const { planId, paymentMethodId, billingCycle = "monthly" } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!planId || !paymentMethodId) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      const subscription = await stripeService.createSubscription(
+        userId,
+        planId,
+        paymentMethodId,
+        billingCycle as 'monthly' | 'yearly'
+      );
+      
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: "Error creating subscription" });
+    }
+  });
+  
+  app.post("/api/payments/stripe/cancel-subscription", isAuthenticated, async (req, res) => {
+    try {
+      const { subscriptionId, cancelImmediately = false } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!subscriptionId) {
+        return res.status(400).json({ message: "Missing subscription ID" });
+      }
+      
+      await stripeService.cancelSubscription(userId, subscriptionId, cancelImmediately);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error canceling subscription:", error);
+      res.status(500).json({ message: "Error canceling subscription" });
+    }
+  });
+  
+  app.post("/api/payments/stripe/webhook", async (req, res) => {
+    try {
+      const signature = req.headers["stripe-signature"] as string;
+      
+      if (!signature) {
+        return res.status(400).json({ message: "Missing Stripe signature" });
+      }
+      
+      const result = await stripeService.handleStripeWebhook(signature, req.body);
+      res.json(result);
+    } catch (error) {
+      console.error("Error handling Stripe webhook:", error);
+      res.status(400).json({ message: "Webhook error" });
+    }
+  });
+  
+  // PayPal payment routes
+  app.get("/api/payments/paypal/client-token", isAuthenticated, async (req, res) => {
+    try {
+      const clientToken = await paypalService.getClientToken();
+      res.json({ clientToken });
+    } catch (error) {
+      console.error("Error getting PayPal client token:", error);
+      res.status(500).json({ message: "Error getting PayPal client token" });
+    }
+  });
+  
+  app.post("/api/payments/paypal/create-order", isAuthenticated, async (req, res) => {
+    try {
+      const { amount, currency = "USD" } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      
+      const order = await paypalService.createPaypalOrder(
+        parseFloat(amount),
+        currency.toUpperCase(),
+        userId
+      );
+      
+      res.json(order);
+    } catch (error) {
+      console.error("Error creating PayPal order:", error);
+      res.status(500).json({ message: "Error creating PayPal order" });
+    }
+  });
+  
+  app.post("/api/payments/paypal/capture-order/:orderId", isAuthenticated, async (req, res) => {
+    try {
+      const { orderId } = req.params;
+      const userId = (req.user as any).id;
+      
+      if (!orderId) {
+        return res.status(400).json({ message: "Missing order ID" });
+      }
+      
+      const result = await paypalService.capturePaypalOrder(orderId, userId);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error capturing PayPal order:", error);
+      res.status(500).json({ message: "Error capturing PayPal order" });
+    }
+  });
+  
+  app.post("/api/payments/paypal/create-subscription", isAuthenticated, async (req, res) => {
+    try {
+      const { planId } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!planId) {
+        return res.status(400).json({ message: "Missing plan ID" });
+      }
+      
+      const subscription = await paypalService.createPaypalSubscription(userId, planId);
+      
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error creating PayPal subscription:", error);
+      res.status(500).json({ message: "Error creating PayPal subscription" });
+    }
+  });
+  
+  app.post("/api/payments/paypal/cancel-subscription", isAuthenticated, async (req, res) => {
+    try {
+      const { subscriptionId, reason } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!subscriptionId) {
+        return res.status(400).json({ message: "Missing subscription ID" });
+      }
+      
+      await paypalService.cancelPaypalSubscription(userId, subscriptionId, reason);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error canceling PayPal subscription:", error);
+      res.status(500).json({ message: "Error canceling PayPal subscription" });
+    }
+  });
+  
+  app.post("/api/payments/paypal/webhook", async (req, res) => {
+    try {
+      const result = await paypalService.handlePaypalWebhook(req.body);
+      res.json(result);
+    } catch (error) {
+      console.error("Error handling PayPal webhook:", error);
+      res.status(400).json({ message: "Webhook error" });
+    }
+  });
+
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
+  logger.info("[payments] Payment and subscription services initialized");
   console.log("[websocket] WebSocket server initialized");
   
   return httpServer;

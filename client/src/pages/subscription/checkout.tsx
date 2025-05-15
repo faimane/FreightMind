@@ -1,0 +1,253 @@
+import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "wouter";
+import { useSubscriptionPlans, useCurrentSubscription, useStripePayment, usePayPalPayment } from "@/hooks/use-subscription";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, CreditCard, ChevronsUp, DollarSign } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Elements } from '@stripe/react-stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
+import StripePaymentForm from "@/components/subscription/StripePaymentForm";
+import PayPalButton from "@/components/subscription/PayPalButton";
+
+// Initialize Stripe
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
+
+const SubscriptionCheckoutPage = () => {
+  const [location] = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  // Get URL parameters
+  const searchParams = new URLSearchParams(location.split('?')[1]);
+  const planId = parseInt(searchParams.get('planId') || '0');
+  const cycle = searchParams.get('cycle') || 'monthly';
+  
+  // State
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'stripe' | 'paypal'>('stripe');
+  const [clientSecret, setClientSecret] = useState<string>('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Hooks
+  const { plans, isLoading: plansLoading } = useSubscriptionPlans();
+  const { subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
+  const { createPaymentIntent, isPending: isStripePending } = useStripePayment();
+  const { createPayPalOrder, isPending: isPayPalPending } = usePayPalPayment();
+  
+  // Find the selected plan
+  const selectedPlan = plans?.find(p => p.id === planId);
+  const price = cycle === 'yearly' 
+    ? (selectedPlan?.yearlyPrice || selectedPlan?.monthlyPrice * 10) 
+    : selectedPlan?.monthlyPrice;
+  
+  useEffect(() => {
+    // If no plan ID or invalid, redirect to plans page
+    if (!planId || !selectedPlan) {
+      toast({
+        title: "Invalid plan selection",
+        description: "Please select a valid subscription plan.",
+        variant: "destructive",
+      });
+      navigate("/subscription/plans");
+      return;
+    }
+    
+    // If user already has a subscription, confirm they want to change
+    if (subscription && subscription.planId !== planId && !searchParams.get('confirmed')) {
+      const confirmed = window.confirm(
+        `You already have an active ${subscription.plan?.name} subscription. Do you want to change to the ${selectedPlan.name} plan?`
+      );
+      
+      if (!confirmed) {
+        navigate("/subscription/plans");
+        return;
+      } else {
+        // Add confirmed parameter to URL to prevent future confirmations
+        searchParams.set('confirmed', 'true');
+        navigate(`/subscription/checkout?${searchParams.toString()}`);
+      }
+    }
+    
+    // If using Stripe, initialize payment intent
+    if (selectedPaymentMethod === 'stripe' && selectedPlan && price) {
+      createPaymentIntent({
+        planId: selectedPlan.id,
+        billingCycle: cycle as 'monthly' | 'yearly',
+        amount: price
+      }).then(data => {
+        if (data?.clientSecret) {
+          setClientSecret(data.clientSecret);
+        }
+      }).catch(error => {
+        toast({
+          title: "Payment initialization failed",
+          description: error.message || "Could not initialize payment. Please try again.",
+          variant: "destructive",
+        });
+      });
+    }
+  }, [planId, selectedPlan, selectedPaymentMethod, cycle, price]);
+  
+  const isLoading = plansLoading || subscriptionLoading || isStripePending || isPayPalPending;
+  
+  if (isLoading && !selectedPlan) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  if (!selectedPlan) {
+    return (
+      <div className="container py-10 max-w-4xl mx-auto text-center">
+        <h1 className="text-3xl font-bold mb-4">Plan Not Found</h1>
+        <p className="mb-6">The subscription plan you selected was not found.</p>
+        <Button onClick={() => navigate("/subscription/plans")}>
+          Return to Plans
+        </Button>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="container py-10 max-w-4xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Left column - Order summary */}
+        <div className="md:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle>Order Summary</CardTitle>
+              <CardDescription>Subscription details</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex justify-between">
+                  <span className="font-medium">{selectedPlan.name} Plan</span>
+                  <span>${price}</span>
+                </div>
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Billing Cycle</span>
+                  <span>{cycle === 'yearly' ? 'Annual' : 'Monthly'}</span>
+                </div>
+                
+                {cycle === 'yearly' && selectedPlan.yearlyPrice && selectedPlan.monthlyPrice && (
+                  <div className="bg-muted p-2 rounded text-sm mt-4">
+                    <div className="flex items-center text-green-600 mb-1">
+                      <ChevronsUp className="h-4 w-4 mr-1" />
+                      <span className="font-medium">Annual Savings</span>
+                    </div>
+                    <p>
+                      Save ${selectedPlan.monthlyPrice * 12 - selectedPlan.yearlyPrice} 
+                      per year compared to monthly billing
+                    </p>
+                  </div>
+                )}
+                
+                <Separator className="my-2" />
+                
+                <div className="flex justify-between font-bold">
+                  <span>Total</span>
+                  <span>${price} / {cycle === 'yearly' ? 'year' : 'month'}</span>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col items-start space-y-2 text-sm text-muted-foreground">
+              <p>
+                Your subscription will renew automatically until cancelled.
+              </p>
+              <p>
+                You can manage your subscription anytime from your account settings.
+              </p>
+            </CardFooter>
+          </Card>
+        </div>
+        
+        {/* Right column - Payment */}
+        <div className="md:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment Method</CardTitle>
+              <CardDescription>Complete your subscription purchase</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RadioGroup 
+                value={selectedPaymentMethod}
+                onValueChange={(value) => setSelectedPaymentMethod(value as 'stripe' | 'paypal')}
+                className="mb-6 space-y-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="stripe" id="stripe" />
+                  <Label htmlFor="stripe" className="flex items-center">
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Credit / Debit Card
+                  </Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="paypal" id="paypal" />
+                  <Label htmlFor="paypal" className="flex items-center">
+                    <DollarSign className="mr-2 h-4 w-4" />
+                    PayPal
+                  </Label>
+                </div>
+              </RadioGroup>
+              
+              <div className="mt-4">
+                {selectedPaymentMethod === 'stripe' && clientSecret && (
+                  <Elements 
+                    stripe={stripePromise} 
+                    options={{ clientSecret, appearance: { theme: 'stripe' } }}
+                  >
+                    <StripePaymentForm 
+                      planId={planId} 
+                      billingCycle={cycle as 'monthly' | 'yearly'} 
+                    />
+                  </Elements>
+                )}
+                
+                {selectedPaymentMethod === 'stripe' && !clientSecret && (
+                  <div className="flex items-center justify-center p-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary mr-2" />
+                    <span>Loading payment form...</span>
+                  </div>
+                )}
+                
+                {selectedPaymentMethod === 'paypal' && (
+                  <div className="mt-8">
+                    <PayPalButton 
+                      amount={price?.toString() || "0"} 
+                      currency="USD" 
+                      intent={`CAPTURE`}
+                      onApprove={(data: any) => {
+                        // This will be handled by the PayPal component
+                        console.log("PayPal payment approved", data);
+                      }}
+                    />
+                    <p className="text-sm text-muted-foreground mt-4 text-center">
+                      You'll be redirected to PayPal to complete your purchase securely.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+            <CardFooter className="block text-sm text-muted-foreground border-t pt-4">
+              <p className="mb-2">
+                By subscribing, you agree to our Terms of Service and Privacy Policy.
+              </p>
+              <p>
+                Have questions? <a href="mailto:support@freightmind.co" className="text-primary underline">Contact our support team</a>.
+              </p>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SubscriptionCheckoutPage;
