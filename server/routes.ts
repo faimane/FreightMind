@@ -3372,20 +3372,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { amount, currency = "USD" } = req.body;
       const userId = (req.user as any).id;
       
-      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+      console.log("Creating PayPal order:", { amount, currency, userId });
+      
+      if (!amount || isNaN(parseFloat(amount.toString())) || parseFloat(amount.toString()) <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
       
       const order = await paypalService.createPaypalOrder(
-        parseFloat(amount),
+        parseFloat(amount.toString()),
         currency.toUpperCase(),
         userId
       );
       
+      console.log("PayPal order created successfully:", order.id);
       res.json(order);
     } catch (error) {
       console.error("Error creating PayPal order:", error);
-      res.status(500).json({ message: "Error creating PayPal order" });
+      res.status(500).json({ 
+        message: "Error creating PayPal order",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
   
