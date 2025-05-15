@@ -1,6 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useMemo } from "react";
 
 // Types for subscription data
 export type SubscriptionPlan = {
@@ -233,10 +234,32 @@ export function usePayPalPayment() {
   const { toast } = useToast();
   
   // Get client token for PayPal SDK
-  const { data: clientToken, isLoading: isLoadingClientToken } = useQuery({
+  const { 
+    data: clientTokenResponse, 
+    isLoading: isLoadingClientToken 
+  } = useQuery({
     queryKey: ['/api/payments/paypal/client-token'],
     staleTime: 1000 * 60 * 10, // 10 minutes
+    retry: 2
   });
+  
+  // Extract the client token and handle both object and string formats
+  const clientToken = useMemo(() => {
+    if (!clientTokenResponse) return undefined;
+    
+    try {
+      // Check if it's already an object with a clientToken property
+      if (typeof clientTokenResponse === 'object' && 'clientToken' in clientTokenResponse) {
+        return clientTokenResponse.clientToken;
+      }
+      
+      // Otherwise, use the response directly (should be a string token)
+      return clientTokenResponse;
+    } catch (e) {
+      console.error("Error processing client token:", e);
+      return undefined;
+    }
+  }, [clientTokenResponse]);
 
   // Create order
   const createOrderMutation = useMutation({
