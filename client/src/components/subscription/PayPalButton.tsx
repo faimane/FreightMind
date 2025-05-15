@@ -33,7 +33,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   const handleCreateOrder = async () => {
     try {
       const orderPayload = {
-        amount,
+        amount: parseFloat(amount),
         currency,
       };
       
