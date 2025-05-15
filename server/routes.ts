@@ -676,10 +676,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Keep old endpoint for backwards compatibility
   app.post("/api/auth/logout", (req, res) => {
-    // Simply redirect to the new endpoint to avoid duplicate code
-    console.log("Redirecting legacy logout endpoint to new endpoint");
-    req.url = "/api/logout";
-    app.handle(req, res);
+    // Duplicate the logout logic here to be safe
+    console.log("Legacy logout endpoint called");
+    
+    // Keep track of session ID for debugging
+    const sessionId = req.sessionID;
+    console.log(`Logout attempt for session ${sessionId} via legacy endpoint`);
+    
+    // Check if logout function exists
+    if (typeof req.logout !== 'function') {
+      console.error("Logout function not available in legacy endpoint");
+      return res.status(500).json({ message: "Logout service unavailable" });
+    }
+    
+    // Log the user out
+    req.logout((logoutErr) => {
+      if (logoutErr) {
+        console.error(`Error in legacy logout:`, logoutErr);
+        logger.error("Legacy logout error", { error: logoutErr, sessionId });
+        return res.status(500).json({ message: "Error logging out" });
+      }
+      
+      // Destroy the session
+      if (req.session) {
+        req.session.destroy((destroyErr) => {
+          if (destroyErr) {
+            console.error(`Error destroying session in legacy endpoint:`, destroyErr);
+            // Even with an error, we still return success since the logout was successful
+          }
+          
+          console.log(`Successfully logged out via legacy endpoint: ${sessionId}`);
+          
+          // Clear cookie
+          res.clearCookie('freightmind.sid');
+          
+          return res.json({ message: "Logged out successfully" });
+        });
+      } else {
+        console.log(`Successfully logged out (no session) via legacy endpoint: ${sessionId}`);
+        res.clearCookie('freightmind.sid');
+        return res.json({ message: "Logged out successfully" });
+      }
+    });
   });
 
   app.get("/api/auth/session", (req, res) => {
