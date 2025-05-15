@@ -1,14 +1,15 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "./use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
+// Types for subscription data
 export type SubscriptionPlan = {
   id: number;
   name: string;
   description: string;
   monthlyPrice: number;
   yearlyPrice: number | null;
-  features: string;
+  features: string | string[];
   maxDrivers: number | null;
   maxWarehouses: number | null;
   maxShipmentsPerMonth: number | null;
@@ -18,6 +19,10 @@ export type SubscriptionPlan = {
   includesApiSyncing: boolean;
   includesAdminDashboard: boolean;
   isActive: boolean;
+  stripeProductId?: string;
+  stripePriceId?: string;
+  stripeYearlyPriceId?: string;
+  paypalPlanId?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -45,173 +50,172 @@ export type UserSubscription = {
   plan?: SubscriptionPlan;
 };
 
-export type PaymentTransaction = {
-  id: number;
-  userId: number;
-  subscriptionId: number | null;
-  amount: number;
-  currency: string;
-  status: 'pending' | 'succeeded' | 'failed';
-  paymentMethod: 'stripe' | 'paypal';
-  paymentIntentId: string | null;
-  paypalOrderId: string | null;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export type ResourceUsage = {
   hasReachedLimit: boolean;
   currentUsage: number;
   limit: number | 'unlimited';
 };
 
+/**
+ * Hook to fetch all available subscription plans
+ */
 export function useSubscriptionPlans() {
-  return useQuery<SubscriptionPlan[]>({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['/api/subscription/plans'],
+    staleTime: 1000 * 60 * 5, // 5 minutes
   });
-}
 
-export function useCurrentSubscription() {
-  return useQuery<UserSubscription>({
-    queryKey: ['/api/subscription/current'],
-  });
-}
-
-export function usePaymentHistory() {
-  return useQuery<PaymentTransaction[]>({
-    queryKey: ['/api/subscription/payment-history'],
-  });
-}
-
-export function useResourceLimits() {
-  const { toast } = useToast();
-  
-  const checkLimitsMutation = useMutation({
-    mutationFn: async (resourceType: 'drivers' | 'warehouses' | 'shipments' | 'integrations') => {
-      const response = await apiRequest('POST', '/api/subscription/check-limits', { resourceType });
-      return response.json() as Promise<ResourceUsage>;
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Could not check resource limits. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
-  
-  const incrementUsageMutation = useMutation({
-    mutationFn: async (resourceType: 'drivers' | 'warehouses' | 'shipments' | 'integrations' | 'ai_calls') => {
-      const response = await apiRequest('POST', '/api/subscription/increment-usage', { resourceType });
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Could not update usage. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
-  
   return {
-    checkLimits: checkLimitsMutation.mutateAsync,
-    incrementUsage: incrementUsageMutation.mutateAsync,
-    isChecking: checkLimitsMutation.isPending,
-    isIncrementing: incrementUsageMutation.isPending,
+    plans: data as SubscriptionPlan[],
+    isLoading,
+    error,
   };
 }
 
+/**
+ * Hook to fetch the current user's subscription
+ */
+export function useCurrentSubscription() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['/api/subscription/current'],
+    staleTime: 1000 * 60, // 1 minute
+  });
+
+  return {
+    subscription: data as UserSubscription,
+    isLoading,
+    error,
+  };
+}
+
+/**
+ * Hook to fetch the user's payment history
+ */
+export function usePaymentHistory() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['/api/subscription/payments'],
+    staleTime: 1000 * 60, // 1 minute
+  });
+
+  return {
+    payments: data,
+    isLoading,
+    error,
+  };
+}
+
+/**
+ * Hook to check if the user has reached resource limits
+ */
+export function useResourceLimits() {
+  const { toast } = useToast();
+  
+  const checkResourceLimit = async (resourceType: 'drivers' | 'warehouses' | 'shipments' | 'integrations') => {
+    try {
+      const response = await apiRequest('GET', `/api/subscription/limits/${resourceType}`);
+      if (!response.ok) {
+        throw new Error('Failed to check resource limits');
+      }
+      return await response.json();
+    } catch (error) {
+      toast({
+        title: 'Error checking resource limits',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
+      });
+      return {
+        hasReachedLimit: false,
+        currentUsage: 0,
+        limit: 'unlimited',
+      };
+    }
+  };
+
+  return {
+    checkDriverLimit: () => checkResourceLimit('drivers'),
+    checkWarehouseLimit: () => checkResourceLimit('warehouses'),
+    checkShipmentLimit: () => checkResourceLimit('shipments'),
+    checkIntegrationLimit: () => checkResourceLimit('integrations'),
+  };
+}
+
+/**
+ * Hook for Stripe payment operations
+ */
 export function useStripePayment() {
   const { toast } = useToast();
   
+  // Create a payment intent
   const createPaymentIntentMutation = useMutation({
-    mutationFn: async ({ amount, currency = "USD" }: { amount: number, currency?: string }) => {
-      const response = await apiRequest('POST', '/api/payments/stripe/create-payment-intent', { 
-        amount, 
-        currency 
-      });
-      return response.json() as Promise<{ clientSecret: string }>;
+    mutationFn: async (data: { planId: number, billingCycle: 'monthly' | 'yearly', amount: number }) => {
+      const response = await apiRequest('POST', '/api/subscription/create-payment-intent', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create payment intent');
+      }
+      return await response.json();
     },
     onError: (error) => {
       toast({
-        title: "Payment Error",
-        description: "Could not initiate payment. Please try again.",
-        variant: "destructive",
+        title: 'Payment setup failed',
+        description: error instanceof Error ? error.message : 'Failed to set up payment method',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
+  // Create a subscription
   const createSubscriptionMutation = useMutation({
-    mutationFn: async ({ 
-      planId, 
-      paymentMethodId, 
-      billingCycle = "monthly" 
-    }: { 
-      planId: number, 
-      paymentMethodId: string, 
-      billingCycle?: 'monthly' | 'yearly' 
+    mutationFn: async (data: { 
+      planId: number;
+      billingCycle: 'monthly' | 'yearly';
+      paymentMethodId: string;
     }) => {
-      const response = await apiRequest('POST', '/api/payments/stripe/create-subscription', { 
-        planId, 
-        paymentMethodId, 
-        billingCycle 
-      });
-      return response.json() as Promise<{ 
-        subscriptionId: string, 
-        clientSecret: string 
-      }>;
+      const response = await apiRequest('POST', '/api/subscription/create', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create subscription');
+      }
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
-      toast({
-        title: "Success",
-        description: "Your subscription has been created. Completing payment...",
-      });
     },
     onError: (error) => {
       toast({
-        title: "Subscription Error",
-        description: "Could not create subscription. Please try again.",
-        variant: "destructive",
+        title: 'Subscription creation failed',
+        description: error instanceof Error ? error.message : 'Failed to create subscription',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
+  // Cancel subscription
   const cancelSubscriptionMutation = useMutation({
-    mutationFn: async ({ 
-      subscriptionId, 
-      cancelImmediately = false 
-    }: { 
-      subscriptionId: string, 
-      cancelImmediately?: boolean 
-    }) => {
-      const response = await apiRequest('POST', '/api/payments/stripe/cancel-subscription', { 
-        subscriptionId, 
-        cancelImmediately 
-      });
-      return response.json();
+    mutationFn: async (data: { subscriptionId: string; cancelImmediately?: boolean }) => {
+      const response = await apiRequest('POST', '/api/subscription/cancel', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to cancel subscription');
+      }
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
       toast({
-        title: "Subscription Canceled",
-        description: "Your subscription has been canceled.",
+        title: 'Subscription canceled',
+        description: 'Your subscription has been successfully canceled.',
       });
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: "Could not cancel subscription. Please try again.",
-        variant: "destructive",
+        title: 'Cancellation failed',
+        description: error instanceof Error ? error.message : 'Failed to cancel subscription',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
   return {
     createPaymentIntent: createPaymentIntentMutation.mutateAsync,
     createSubscription: createSubscriptionMutation.mutateAsync,
@@ -222,103 +226,120 @@ export function useStripePayment() {
   };
 }
 
+/**
+ * Hook for PayPal payment operations
+ */
 export function usePayPalPayment() {
   const { toast } = useToast();
   
-  const getClientTokenQuery = useQuery<{ clientToken: string }>({
-    queryKey: ['/api/payments/paypal/client-token'],
+  // Get client token for PayPal SDK
+  const { data: clientToken, isLoading: isLoadingClientToken } = useQuery({
+    queryKey: ['/api/subscription/paypal/client-token'],
+    staleTime: 1000 * 60 * 10, // 10 minutes
   });
-  
+
+  // Create order
   const createOrderMutation = useMutation({
-    mutationFn: async ({ amount, currency = "USD" }: { amount: number, currency?: string }) => {
-      const response = await apiRequest('POST', '/api/payments/paypal/create-order', { 
-        amount, 
-        currency 
+    mutationFn: async (data: { amount: number; currency?: string }) => {
+      const response = await apiRequest('POST', '/api/subscription/paypal/order', {
+        ...data,
+        currency: data.currency || 'USD',
       });
-      return response.json();
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create PayPal order');
+      }
+      return await response.json();
     },
     onError: (error) => {
       toast({
-        title: "Payment Error",
-        description: "Could not create PayPal order. Please try again.",
-        variant: "destructive",
+        title: 'PayPal order creation failed',
+        description: error instanceof Error ? error.message : 'Failed to create PayPal order',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
+  // Capture order
   const captureOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
-      const response = await apiRequest('POST', `/api/payments/paypal/capture-order/${orderId}`);
-      return response.json();
+      const response = await apiRequest('POST', `/api/subscription/paypal/order/${orderId}/capture`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to capture PayPal order');
+      }
+      return await response.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Payment Successful",
-        description: "Your PayPal payment has been completed.",
-      });
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
     },
     onError: (error) => {
       toast({
-        title: "Payment Error",
-        description: "Could not capture PayPal order. Please try again.",
-        variant: "destructive",
+        title: 'PayPal capture failed',
+        description: error instanceof Error ? error.message : 'Failed to capture PayPal payment',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
+  // Create PayPal subscription
   const createSubscriptionMutation = useMutation({
-    mutationFn: async (planId: number) => {
-      const response = await apiRequest('POST', '/api/payments/paypal/create-subscription', { planId });
-      return response.json() as Promise<{ 
-        id: string, 
-        approvalUrl: string 
-      }>;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Subscription Error",
-        description: "Could not create PayPal subscription. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
-  
-  const cancelSubscriptionMutation = useMutation({
-    mutationFn: async ({ 
-      subscriptionId, 
-      reason 
-    }: { 
-      subscriptionId: string, 
-      reason?: string 
+    mutationFn: async (data: { 
+      planId: number;
+      billingCycle: 'monthly' | 'yearly';
     }) => {
-      const response = await apiRequest('POST', '/api/payments/paypal/cancel-subscription', { 
-        subscriptionId, 
-        reason 
+      const response = await apiRequest('POST', '/api/subscription/paypal/subscribe', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create PayPal subscription');
+      }
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
+      // Redirect to PayPal approval URL
+      if (data.approvalUrl) {
+        window.location.href = data.approvalUrl;
+      }
+    },
+    onError: (error) => {
+      toast({
+        title: 'PayPal subscription failed',
+        description: error instanceof Error ? error.message : 'Failed to create PayPal subscription',
+        variant: 'destructive',
       });
-      return response.json();
+    },
+  });
+
+  // Cancel PayPal subscription
+  const cancelSubscriptionMutation = useMutation({
+    mutationFn: async (data: { subscriptionId: string; reason?: string }) => {
+      const response = await apiRequest('POST', '/api/subscription/paypal/cancel', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to cancel PayPal subscription');
+      }
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
       toast({
-        title: "Subscription Canceled",
-        description: "Your PayPal subscription has been canceled.",
+        title: 'Subscription canceled',
+        description: 'Your PayPal subscription has been successfully canceled.',
       });
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: "Could not cancel PayPal subscription. Please try again.",
-        variant: "destructive",
+        title: 'Cancellation failed',
+        description: error instanceof Error ? error.message : 'Failed to cancel PayPal subscription',
+        variant: 'destructive',
       });
-    }
+    },
   });
-  
+
   return {
-    clientToken: getClientTokenQuery.data?.clientToken,
-    isLoadingClientToken: getClientTokenQuery.isLoading,
+    clientToken: clientToken as string | undefined,
+    isLoadingClientToken,
     createOrder: createOrderMutation.mutateAsync,
     captureOrder: captureOrderMutation.mutateAsync,
     createSubscription: createSubscriptionMutation.mutateAsync,
