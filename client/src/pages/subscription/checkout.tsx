@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "wouter";
+import { useLocation } from "wouter";
 import { useSubscriptionPlans, useCurrentSubscription, useStripePayment, usePayPalPayment } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,8 +18,7 @@ import PayPalButton from "@/components/subscription/PayPalButton";
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
 
 const SubscriptionCheckoutPage = () => {
-  const [location] = useLocation();
-  const navigate = useNavigate();
+  const [location, navigate] = useLocation();
   const { toast } = useToast();
   
   // Get URL parameters
