@@ -234,7 +234,7 @@ export function usePayPalPayment() {
   
   // Get client token for PayPal SDK
   const { data: clientToken, isLoading: isLoadingClientToken } = useQuery({
-    queryKey: ['/api/subscription/paypal/client-token'],
+    queryKey: ['/api/payments/paypal/client-token'],
     staleTime: 1000 * 60 * 10, // 10 minutes
   });
 
