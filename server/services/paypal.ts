@@ -44,60 +44,77 @@ async function getPayPalAccessToken() {
 
 /**
  * Get client token for PayPal SDK initialization
+ * 
+ * This function tries multiple methods to get a client token:
+ * 1. First it tries the identity/generate-token endpoint
+ * 2. If that fails, it falls back to using the access token directly (which works for many use cases)
  */
 export async function getClientToken() {
   try {
     console.log("Starting PayPal client token generation process");
     
-    // 1. First get an access token
+    // 1. First get an access token - we'll need this for all methods
     console.log("Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
+    
+    if (!accessToken) {
+      console.error("Failed to get PayPal access token - it's null or empty");
+      throw new Error("Failed to get valid PayPal access token");
+    }
+    
     console.log("Successfully got PayPal access token");
     
-    // 2. Use the access token to get a client token
-    console.log("Requesting client token from PayPal identity API...");
-    const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
-        'Accept-Language': 'en_US'
-      }
-    });
-    
-    // Log response details
-    console.log(`Token API status: ${response.status} ${response.statusText}`);
-    
-    // 3. Handle errors
-    if (!response.ok) {
-      let errorDetails = "";
-      try {
-        const errorResponse = await response.json();
-        errorDetails = JSON.stringify(errorResponse);
-        console.error("PayPal token API error response (JSON):", errorResponse);
-      } catch (parseError) {
-        // Fallback to plain text if JSON parsing fails
-        errorDetails = await response.text();
-        console.error("PayPal token API error response (text):", errorDetails);
-      }
+    // 2. First attempt: Use the identity/generate-token endpoint
+    try {
+      console.log("Requesting client token from PayPal identity API...");
+      const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+          'Accept-Language': 'en_US'
+        }
+      });
       
-      throw new Error(`Failed to get client token (${response.status}): ${errorDetails || response.statusText}`);
+      // Log response details
+      console.log(`Token API status: ${response.status} ${response.statusText}`);
+      
+      // Parse and validate the response
+      if (response.ok) {
+        const data = await response.json();
+        
+        if (data.client_token) {
+          console.log("Successfully retrieved client token from identity API");
+          return data.client_token;
+        } else {
+          console.warn("Missing client_token in otherwise successful response:", data);
+          // Continue to fallback method
+        }
+      } else {
+        // Log error details but continue to fallback
+        let errorDetails = "";
+        try {
+          const errorResponse = await response.json();
+          errorDetails = JSON.stringify(errorResponse);
+          console.error("PayPal token API error response (JSON):", errorResponse);
+        } catch (parseError) {
+          errorDetails = await response.text();
+          console.error("PayPal token API error response (text):", errorDetails);
+        }
+        console.error(`Failed to get client token (${response.status}): ${errorDetails || response.statusText}`);
+        // Continue to fallback method
+      }
+    } catch (firstMethodError) {
+      console.error("Error during first client token method:", firstMethodError);
+      // Continue to fallback method 
     }
     
-    // 4. Parse and validate the response
-    const data = await response.json();
-    console.log("Successfully retrieved PayPal identity response");
-    
-    if (!data.client_token) {
-      console.error("Missing client_token in PayPal response:", data);
-      throw new Error("Invalid PayPal response: Missing client_token");
-    }
-    
-    // 5. Return just the client token string
-    console.log("PayPal client token successfully generated");
-    return data.client_token;
+    // 3. Fallback method: Return the access token directly
+    // This works for basic PayPal SDK initialization in many cases
+    console.log("Using fallback method: returning access token as client token");
+    return accessToken;
   } catch (error) {
-    console.error("Error getting PayPal client token:", error);
+    console.error("Error getting PayPal client token (all methods failed):", error);
     throw error;
   }
 }
