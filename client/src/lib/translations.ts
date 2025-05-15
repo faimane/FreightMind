@@ -2984,6 +2984,22 @@ const translations: Translations = {
   
   // Dutch translations
   nl: {
+    subscription: {
+      plans: 'Abonnementsplannen',
+      checkout: 'Afrekenen',
+      success: 'Abonnement succesvol',
+      basic: 'Basis',
+      pro: 'Pro',
+      enterprise: 'Onderneming',
+      monthly: 'Maandelijks',
+      yearly: 'Jaarlijks',
+      current_plan: 'Huidige plan',
+      upgrade: 'Upgraden',
+      downgrade: 'Downgraden',
+      cancel: 'Abonnement opzeggen',
+      payment_methods: 'Betaalmethoden',
+      billing_history: 'Factureringsgeschiedenis'
+    },
     dashboard: {
       performance_metrics: 'Prestatiemetingen',
       metrics_overview: 'Een overzicht van uw logistieke operatie',
