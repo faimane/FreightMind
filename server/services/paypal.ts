@@ -47,9 +47,12 @@ async function getPayPalAccessToken() {
  */
 export async function getClientToken() {
   try {
+    console.log("Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
+    console.log("Successfully got PayPal access token");
     
     // Get a client token using the access token
+    console.log("Requesting client token from PayPal identity API...");
     const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
       method: 'POST',
       headers: {
@@ -59,11 +62,23 @@ export async function getClientToken() {
       }
     });
     
+    // Log response details
+    console.log(`Token API status: ${response.status} ${response.statusText}`);
+    
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error("PayPal token API error response:", errorText);
       throw new Error(`Failed to get client token: ${response.statusText}`);
     }
     
     const data = await response.json();
+    console.log("Successfully retrieved client token");
+    
+    if (!data.client_token) {
+      console.error("Missing client_token in PayPal response:", data);
+      throw new Error("Invalid PayPal response: Missing client_token");
+    }
+    
     return data.client_token;
   } catch (error) {
     console.error("Error getting PayPal client token:", error);
