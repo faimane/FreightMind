@@ -24,34 +24,48 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   const handlePayment = async () => {
     try {
       setIsLoading(true);
-      console.log("Creating PayPal order...");
+      console.log("Creating PayPal order...", { amount, currency });
+      
+      // Validate amount is a proper number
+      const numericAmount = parseFloat(amount);
+      if (isNaN(numericAmount) || numericAmount <= 0) {
+        throw new Error("Invalid amount. Amount must be a positive number.");
+      }
       
       // 1. Create order
       const orderPayload = {
-        amount: parseFloat(amount),
-        currency,
+        amount: numericAmount,
+        currency: currency || "USD",
       };
       
+      console.log("Sending order payload:", orderPayload);
       const orderResult = await createOrder(orderPayload);
       
       if (!orderResult || !orderResult.id) {
-        throw new Error("Failed to create PayPal order");
+        console.error("Invalid order result:", orderResult);
+        throw new Error("Failed to create PayPal order: Missing order ID");
       }
       
-      console.log("PayPal order created:", orderResult.id);
+      console.log("PayPal order created successfully:", orderResult.id);
       
       // 2. Redirect to PayPal checkout
-      if (orderResult.links) {
+      if (orderResult.links && Array.isArray(orderResult.links)) {
         const approvalLink = orderResult.links.find((link: any) => link.rel === "approve");
         if (approvalLink && approvalLink.href) {
           console.log("Redirecting to PayPal approval page:", approvalLink.href);
           window.location.href = approvalLink.href;
           return;
+        } else {
+          console.warn("No approval link found in PayPal response:", orderResult.links);
         }
+      } else {
+        console.warn("No links array in PayPal response:", orderResult);
       }
       
-      // 3. If no redirect link, open in new window
-      window.open(`https://www.sandbox.paypal.com/checkoutnow?token=${orderResult.id}`, '_blank');
+      // 3. Fallback - direct to PayPal with the token
+      const redirectUrl = `https://www.sandbox.paypal.com/checkoutnow?token=${orderResult.id}`;
+      console.log("Fallback: Redirecting to PayPal sandbox directly:", redirectUrl);
+      window.location.href = redirectUrl;
       
     } catch (error) {
       console.error("PayPal payment error:", error);

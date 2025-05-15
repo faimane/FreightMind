@@ -241,17 +241,29 @@ export function usePayPalPayment() {
   // Create order
   const createOrderMutation = useMutation({
     mutationFn: async (data: { amount: number; currency?: string }) => {
-      const response = await apiRequest('POST', '/api/payments/paypal/create-order', {
-        ...data,
-        currency: data.currency || 'USD',
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create PayPal order');
+      console.log("Creating PayPal order with data:", data);
+      try {
+        const response = await apiRequest('POST', '/api/payments/paypal/create-order', {
+          ...data,
+          currency: data.currency || 'USD',
+        });
+        
+        if (!response.ok) {
+          console.error("PayPal order creation failed with status:", response.status);
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Failed to create PayPal order: ${response.statusText}`);
+        }
+        
+        const responseData = await response.json();
+        console.log("PayPal order created successfully:", responseData);
+        return responseData;
+      } catch (error) {
+        console.error("Error in PayPal order creation:", error);
+        throw error;
       }
-      return await response.json();
     },
     onError: (error) => {
+      console.error("PayPal order mutation error:", error);
       toast({
         title: 'PayPal order creation failed',
         description: error instanceof Error ? error.message : 'Failed to create PayPal order',
@@ -263,20 +275,37 @@ export function usePayPalPayment() {
   // Capture order
   const captureOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
-      const response = await apiRequest('POST', `/api/payments/paypal/capture-order/${orderId}`);
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to capture PayPal order');
+      console.log("Capturing PayPal order:", orderId);
+      try {
+        const response = await apiRequest('POST', `/api/payments/paypal/capture-order/${orderId}`);
+        
+        if (!response.ok) {
+          console.error("PayPal order capture failed with status:", response.status);
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Failed to capture PayPal order: ${response.statusText}`);
+        }
+        
+        const responseData = await response.json();
+        console.log("PayPal order captured successfully:", responseData);
+        return responseData;
+      } catch (error) {
+        console.error("Error in PayPal order capture:", error);
+        throw error;
       }
-      return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("PayPal capture successful, updating subscription data");
       queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
+      toast({
+        title: 'Payment Successful',
+        description: 'Your PayPal payment has been processed successfully.',
+      });
     },
     onError: (error) => {
+      console.error("PayPal capture mutation error:", error);
       toast({
-        title: 'PayPal capture failed',
-        description: error instanceof Error ? error.message : 'Failed to capture PayPal payment',
+        title: 'PayPal payment failed',
+        description: error instanceof Error ? error.message : 'Failed to complete PayPal payment',
         variant: 'destructive',
       });
     },
