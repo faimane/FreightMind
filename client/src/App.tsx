@@ -89,9 +89,9 @@ const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendati
 const DeviceManagementPage = withAppLayout(DeviceManagement);
 
 // Subscription pages with app layout
-const SubscriptionPlansPage = withAppLayout(SubscriptionPlans);
-const SubscriptionCheckoutPage = withAppLayout(SubscriptionCheckout);
-const SubscriptionSuccessPage = withAppLayout(SubscriptionSuccess);
+const SubscriptionPlansPageWithLayout = withAppLayout(SubscriptionPlans);
+const SubscriptionCheckoutPageWithLayout = withAppLayout(SubscriptionCheckout);
+const SubscriptionSuccessPageWithLayout = withAppLayout(SubscriptionSuccess);
 
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const VehicleExportPage = withAppLayout(VehicleExport);
@@ -250,15 +250,15 @@ function Router() {
       />
       <ProtectedRoute 
         path="/subscription/plans" 
-        component={() => <SuspenseWrapper component={SubscriptionPlansPage} />}
+        component={() => <SuspenseWrapper component={SubscriptionPlansPageWithLayout} />}
       />
       <ProtectedRoute 
         path="/subscription/checkout" 
-        component={() => <SuspenseWrapper component={SubscriptionCheckoutPage} />}
+        component={() => <SuspenseWrapper component={SubscriptionCheckoutPageWithLayout} />}
       />
       <ProtectedRoute 
         path="/subscription/success" 
-        component={() => <SuspenseWrapper component={SubscriptionSuccessPage} />}
+        component={() => <SuspenseWrapper component={SubscriptionSuccessPageWithLayout} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
