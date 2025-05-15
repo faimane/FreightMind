@@ -1072,7 +1072,7 @@ export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
   }),
 }));
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   shipments: many(shipments),
   devices: many(devices),
   channelMemberships: many(chatChannelMembers),
@@ -1083,7 +1083,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   carrierReviews: many(carrierReviews),
   managedVehicles: many(carrierVehicles, { relationName: "adminUser" }),
   vehicleAssignments: many(shipmentVehicleAssignments, { relationName: "assignedByUser" }),
-  integrationCredentials: many(integrationCredentials)
+  integrationCredentials: many(integrationCredentials),
+  subscriptions: many(userSubscriptions)
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
@@ -1392,3 +1393,123 @@ export const driverLocationUpdatesRelations = relations(driverLocationUpdates, (
     references: [carrierVehicles.id],
   }),
 }));
+
+// Subscription and Payment Schema
+
+// Plans table
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // Basic, Pro, Enterprise
+  description: text("description").notNull(),
+  monthlyPrice: real("monthly_price").notNull(), // Price in USD
+  yearlyPrice: real("yearly_price"), // Optional yearly price (null for enterprise/custom)
+  features: json("features").notNull(), // JSON array of included features
+  isActive: boolean("is_active").notNull().default(true),
+  maxDrivers: integer("max_drivers"), // Maximum number of drivers allowed, null for unlimited
+  maxWarehouses: integer("max_warehouses"), // Maximum number of warehouses, null for unlimited
+  maxShipmentsPerMonth: integer("max_shipments_per_month"), // Shipment limit, null for unlimited
+  maxIntegrations: integer("max_integrations"), // Integration limit, null for unlimited
+  includesAiRecommendations: boolean("includes_ai_recommendations").notNull().default(false),
+  includesDeviceTracking: boolean("includes_device_tracking").notNull().default(false),
+  includesApiSyncing: boolean("includes_api_syncing").notNull().default(false),
+  includesAdminDashboard: boolean("includes_admin_dashboard").notNull().default(false),
+  stripeProductId: text("stripe_product_id"), // Stripe product ID for this plan
+  stripePriceId: text("stripe_price_id"), // Stripe price ID for this plan
+  paypalPlanId: text("paypal_plan_id"), // PayPal plan ID for this plan
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    nameIdx: index("idx_subscription_plans_name").on(table.name),
+    isActiveIdx: index("idx_subscription_plans_is_active").on(table.isActive),
+  };
+});
+
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  description: (schema) => schema.min(5, "Description must be at least 5 characters"),
+  monthlyPrice: (schema) => schema.nonnegative("Monthly price must not be negative"),
+});
+
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+
+// User Subscriptions table
+export const userSubscriptions = pgTable("user_subscriptions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  planId: integer("plan_id").references(() => subscriptionPlans.id).notNull(),
+  status: text("status").notNull().default("active"), // active, canceled, past_due, trialing, etc.
+  currentPeriodStart: timestamp("current_period_start").notNull(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  canceledAt: timestamp("canceled_at"),
+  billingCycle: text("billing_cycle").notNull().default("monthly"), // monthly, yearly
+  stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
+  stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
+  paypalSubscriptionId: text("paypal_subscription_id"), // PayPal subscription ID
+  // Usage tracking fields
+  usedDriverCount: integer("used_driver_count").notNull().default(0),
+  usedWarehouseCount: integer("used_warehouse_count").notNull().default(0),
+  usedShipmentCount: integer("used_shipment_count").notNull().default(0),
+  usedIntegrationCount: integer("used_integration_count").notNull().default(0),
+  usedAiCallCount: integer("used_ai_call_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_user_subscriptions_user_id").on(table.userId),
+    planIdIdx: index("idx_user_subscriptions_plan_id").on(table.planId),
+    statusIdx: index("idx_user_subscriptions_status").on(table.status),
+    stripeCustomerIdIdx: index("idx_user_subscriptions_stripe_customer_id").on(table.stripeCustomerId),
+    stripeSubscriptionIdIdx: index("idx_user_subscriptions_stripe_subscription_id").on(table.stripeSubscriptionId),
+    paypalSubscriptionIdIdx: index("idx_user_subscriptions_paypal_subscription_id").on(table.paypalSubscriptionId),
+  };
+});
+
+export const insertUserSubscriptionSchema = createInsertSchema(userSubscriptions, {
+  currentPeriodStart: (schema) => schema.transform((val) => {
+    if (typeof val === 'string') {
+      const date = new Date(val);
+      if (!isNaN(date.getTime())) return date;
+    }
+    return val;
+  }),
+  currentPeriodEnd: (schema) => schema.transform((val) => {
+    if (typeof val === 'string') {
+      const date = new Date(val);
+      if (!isNaN(date.getTime())) return date;
+    }
+    return val;
+  }),
+});
+
+export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
+
+// Payment Transactions table
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
+  amount: real("amount").notNull(),
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").notNull(), // succeeded, failed, pending, refunded
+  paymentMethod: text("payment_method").notNull(), // stripe, paypal
+  paymentIntentId: text("payment_intent_id"), // Stripe payment intent ID
+  paypalOrderId: text("paypal_order_id"), // PayPal order ID
+  description: text("description"),
+  metadata: json("metadata"), // Any additional payment metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_payment_transactions_user_id").on(table.userId),
+    subscriptionIdIdx: index("idx_payment_transactions_subscription_id").on(table.subscriptionId),
+    statusIdx: index("idx_payment_transactions_status").on(table.status),
+  };
+});
+
+export const insertPaymentTransactionSchema = createInsertSchema(paymentTransactions);
+export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
