@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import { usePayPalPayment } from "@/hooks/use-subscription";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface PayPalButtonProps {
   amount: string;
@@ -17,9 +18,24 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   intent,
   onApprove
 }) => {
-  const { createOrder, captureOrder } = usePayPalPayment();
+  const { createOrder, captureOrder, clientToken, isLoadingClientToken } = usePayPalPayment();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Check for PayPal connection issues
+  useEffect(() => {
+    // Clear any previous errors when the token status changes
+    setError(null);
+    
+    // If we're still loading the token, don't show an error yet
+    if (isLoadingClientToken) return;
+    
+    // If we've finished loading but don't have a token, there's a connection issue
+    if (!clientToken) {
+      setError("Unable to connect to PayPal services. Please try again later or choose a different payment method.");
+    }
+  }, [clientToken, isLoadingClientToken]);
 
   const handlePayment = async () => {
     try {

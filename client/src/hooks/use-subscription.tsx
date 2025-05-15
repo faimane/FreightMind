@@ -390,7 +390,7 @@ export function usePayPalPayment() {
   });
 
   return {
-    clientToken: clientToken as string | undefined,
+    clientToken,
     isLoadingClientToken,
     createOrder: createOrderMutation.mutateAsync,
     captureOrder: captureOrderMutation.mutateAsync,
