@@ -55,6 +55,7 @@ export default function Sidebar() {
     if (path === "/integrations" && location.startsWith("/integrations")) return true;
     if (path === "/social-sharing" && location.startsWith("/social-sharing")) return true;
     if (path === "/internationalization" && location.startsWith("/internationalization")) return true;
+    if (path === "/subscription/plans" && location.startsWith("/subscription")) return true;
     if (path === "/demo/users" && location === "/demo/users") return true;
     if (path === "/demo/vehicle-management" && location === "/demo/vehicle-management") return true;
     return location === path;
