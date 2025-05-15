@@ -34,14 +34,14 @@ const SubscriptionCheckoutPage = () => {
   // Hooks
   const { plans, isLoading: plansLoading } = useSubscriptionPlans();
   const { subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
-  const { createPaymentIntent, isPending: isStripePending } = useStripePayment();
-  const { createPayPalOrder, isPending: isPayPalPending } = usePayPalPayment();
+  const { createPaymentIntent, isCreatingPaymentIntent: isStripePending } = useStripePayment();
+  const { createOrder, isLoadingClientToken: isPayPalPending } = usePayPalPayment();
   
   // Find the selected plan
   const selectedPlan = plans?.find(p => p.id === planId);
   const price = cycle === 'yearly' 
-    ? (selectedPlan?.yearlyPrice || selectedPlan?.monthlyPrice * 10) 
-    : selectedPlan?.monthlyPrice;
+    ? (selectedPlan?.yearlyPrice || (selectedPlan?.monthlyPrice ? selectedPlan.monthlyPrice * 10 : 0)) 
+    : (selectedPlan?.monthlyPrice || 0);
   
   useEffect(() => {
     // If no plan ID or invalid, redirect to plans page
@@ -225,6 +225,8 @@ const SubscriptionCheckoutPage = () => {
                       onApprove={(data: any) => {
                         // This will be handled by the PayPal component
                         console.log("PayPal payment approved", data);
+                        // Redirect to success page after approval
+                        navigate("/subscription/success");
                       }}
                     />
                     <p className="text-sm text-muted-foreground mt-4 text-center">
