@@ -241,7 +241,7 @@ export function usePayPalPayment() {
   // Create order
   const createOrderMutation = useMutation({
     mutationFn: async (data: { amount: number; currency?: string }) => {
-      const response = await apiRequest('POST', '/api/subscription/paypal/order', {
+      const response = await apiRequest('POST', '/api/payments/paypal/create-order', {
         ...data,
         currency: data.currency || 'USD',
       });
@@ -263,7 +263,7 @@ export function usePayPalPayment() {
   // Capture order
   const captureOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
-      const response = await apiRequest('POST', `/api/subscription/paypal/order/${orderId}/capture`);
+      const response = await apiRequest('POST', `/api/payments/paypal/capture-order/${orderId}`);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to capture PayPal order');
@@ -288,7 +288,7 @@ export function usePayPalPayment() {
       planId: number;
       billingCycle: 'monthly' | 'yearly';
     }) => {
-      const response = await apiRequest('POST', '/api/subscription/paypal/subscribe', data);
+      const response = await apiRequest('POST', '/api/payments/paypal/create-subscription', data);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to create PayPal subscription');
@@ -314,7 +314,7 @@ export function usePayPalPayment() {
   // Cancel PayPal subscription
   const cancelSubscriptionMutation = useMutation({
     mutationFn: async (data: { subscriptionId: string; reason?: string }) => {
-      const response = await apiRequest('POST', '/api/subscription/paypal/cancel', data);
+      const response = await apiRequest('POST', '/api/payments/paypal/cancel-subscription', data);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to cancel PayPal subscription');
