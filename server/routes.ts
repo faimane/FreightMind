@@ -2680,7 +2680,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = insertLocationSchema.parse(req.body);
       const geocodingService = getGeocodingService();
-      const location = await geocodingService.getOrCreateLocation(data.address);
+      // Ensure address is a string before passing to getOrCreateLocation
+      const location = await geocodingService.getOrCreateLocation(data.address || "");
       
       return res.status(201).json(location);
     } catch (error) {
@@ -3171,11 +3172,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[TEST] Attempting to send test email to: ${email}`);
       
       // Attempt to send both via email.ts and email-service.ts
+      // Generate a test token
+      const testToken = `test-${Date.now()}`;
       const emailServiceResult = await sendDeviceLinkingEmail(
         email as string,
-        "Test User",
-        "Test Device",
-        "https://example.com/verify"
+        testToken,
+        "Test Device"
       );
       
       const result = {
@@ -3400,16 +3402,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { orderId } = req.params;
       const userId = (req.user as any).id;
       
+      console.log("Capturing PayPal order:", { orderId, userId });
+      
       if (!orderId) {
         return res.status(400).json({ message: "Missing order ID" });
       }
       
       const result = await paypalService.capturePaypalOrder(orderId, userId);
       
+      console.log("PayPal order captured successfully:", orderId);
       res.json(result);
     } catch (error) {
       console.error("Error capturing PayPal order:", error);
-      res.status(500).json({ message: "Error capturing PayPal order" });
+      res.status(500).json({ 
+        message: "Error capturing PayPal order",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
   
