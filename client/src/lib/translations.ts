@@ -16,6 +16,23 @@ const translations: Translations = {
   fr: {
     // Scanner section removed as requested
     
+    subscription: {
+      plans: 'Plans d\'abonnement',
+      checkout: 'Paiement',
+      success: 'Abonnement réussi',
+      basic: 'Basique',
+      pro: 'Pro',
+      enterprise: 'Entreprise',
+      monthly: 'Mensuel',
+      yearly: 'Annuel',
+      current_plan: 'Plan actuel',
+      upgrade: 'Mettre à niveau',
+      downgrade: 'Rétrograder',
+      cancel: 'Annuler l\'abonnement',
+      payment_methods: 'Méthodes de paiement',
+      billing_history: 'Historique de facturation'
+    },
+    
     common: {
       loading: 'Chargement...',
       submit: 'Soumettre',
@@ -1427,6 +1444,22 @@ const translations: Translations = {
   
   // Turkish translations
   tr: {
+    subscription: {
+      plans: 'Abonelik Planları',
+      checkout: 'Ödeme',
+      success: 'Abonelik Başarılı',
+      basic: 'Temel',
+      pro: 'Pro',
+      enterprise: 'Kurumsal',
+      monthly: 'Aylık',
+      yearly: 'Yıllık',
+      current_plan: 'Mevcut Plan',
+      upgrade: 'Yükselt',
+      downgrade: 'Düşür',
+      cancel: 'Aboneliği İptal Et',
+      payment_methods: 'Ödeme Yöntemleri',
+      billing_history: 'Fatura Geçmişi'
+    },
     map: {
       container_not_found: 'DOM\'da harita konteyneri bulunamadı',
       error_loading: 'Harita yüklenirken hata oluştu',
@@ -2208,6 +2241,23 @@ const translations: Translations = {
   // Spanish translations
   es: {
     // Scanner section removed as requested
+    
+    subscription: {
+      plans: 'Planes de suscripción',
+      checkout: 'Pago',
+      success: 'Suscripción exitosa',
+      basic: 'Básico',
+      pro: 'Pro',
+      enterprise: 'Empresa',
+      monthly: 'Mensual',
+      yearly: 'Anual',
+      current_plan: 'Plan actual',
+      upgrade: 'Mejorar',
+      downgrade: 'Degradar',
+      cancel: 'Cancelar suscripción',
+      payment_methods: 'Métodos de pago',
+      billing_history: 'Historial de facturación'
+    },
     
     map: {
       container_not_found: 'Contenedor de mapa no encontrado en el DOM',
