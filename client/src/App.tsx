@@ -35,6 +35,10 @@ const ShippingRecommendationsPage = lazy(() => import("@/pages/shipping-recommen
 const DeviceManagement = lazy(() => import("@/pages/device-management"));
 const Messaging = lazy(() => import("@/pages/messaging"));
 
+// Subscription related components
+const SubscriptionPlans = lazy(() => import("@/pages/subscription/plans"));
+const SubscriptionCheckout = lazy(() => import("@/pages/subscription/checkout"));
+const SubscriptionSuccess = lazy(() => import("@/pages/subscription/success"));
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
 const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
@@ -83,6 +87,11 @@ const SettingsPage = withAppLayout(Settings);
 // QrBarcodeScannerPage removed as requested
 const ShippingRecommendationsPageWithLayout = withAppLayout(ShippingRecommendationsPage);
 const DeviceManagementPage = withAppLayout(DeviceManagement);
+
+// Subscription pages with app layout
+const SubscriptionPlansPage = withAppLayout(SubscriptionPlans);
+const SubscriptionCheckoutPage = withAppLayout(SubscriptionCheckout);
+const SubscriptionSuccessPage = withAppLayout(SubscriptionSuccess);
 
 const VehicleManagementPage = withAppLayout(VehicleManagement);
 const VehicleExportPage = withAppLayout(VehicleExport);
@@ -238,6 +247,18 @@ function Router() {
       <ProtectedRoute 
         path="/messaging" 
         component={() => <SuspenseWrapper component={MessagingPage} />}
+      />
+      <ProtectedRoute 
+        path="/subscription/plans" 
+        component={() => <SuspenseWrapper component={SubscriptionPlansPage} />}
+      />
+      <ProtectedRoute 
+        path="/subscription/checkout" 
+        component={() => <SuspenseWrapper component={SubscriptionCheckoutPage} />}
+      />
+      <ProtectedRoute 
+        path="/subscription/success" 
+        component={() => <SuspenseWrapper component={SubscriptionSuccessPage} />}
       />
       <Route component={NotFoundPage} />
     </Switch>
