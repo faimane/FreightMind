@@ -767,6 +767,22 @@ const translations: Translations = {
   },
   // English translations
   en: {
+    subscription: {
+      plans: 'Subscription Plans',
+      checkout: 'Checkout',
+      success: 'Subscription Successful',
+      basic: 'Basic',
+      pro: 'Pro',
+      enterprise: 'Enterprise',
+      monthly: 'Monthly',
+      yearly: 'Yearly',
+      current_plan: 'Current Plan',
+      upgrade: 'Upgrade',
+      downgrade: 'Downgrade',
+      cancel: 'Cancel Subscription',
+      payment_methods: 'Payment Methods',
+      billing_history: 'Billing History'
+    },
     messaging: {
       title: 'Messaging',
       newMessage: 'New Message',
