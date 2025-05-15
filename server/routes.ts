@@ -3361,11 +3361,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PayPal payment routes
   app.get("/api/payments/paypal/client-token", isAuthenticated, async (req, res) => {
     try {
+      console.log("Requesting PayPal client token for user:", (req.user as any).id);
+      
+      // Attempt to get the client token with our improved function (includes fallback)
       const clientToken = await paypalService.getClientToken();
-      res.json({ clientToken });
+      
+      if (!clientToken) {
+        console.error("Empty client token returned from PayPal service");
+        return res.status(500).json({ 
+          message: "Failed to obtain valid PayPal client token",
+          details: "The token generation service returned an empty response"
+        });
+      }
+      
+      console.log("Successfully retrieved PayPal client token");
+      return res.json({ clientToken });
     } catch (error) {
       console.error("Error getting PayPal client token:", error);
-      res.status(500).json({ message: "Error getting PayPal client token" });
+      return res.status(500).json({ 
+        message: "Error getting PayPal client token",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
   
