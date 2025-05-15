@@ -95,6 +95,33 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
     }
   };
 
+  if (isLoadingClientToken) {
+    return (
+      <div className="flex justify-center items-center py-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mr-2" />
+        <span>Connecting to PayPal...</span>
+      </div>
+    );
+  }
+  
+  if (error) {
+    return (
+      <div className="mb-4">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Connection Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+        
+        <button
+          onClick={() => window.location.reload()}
+          className="mt-4 bg-secondary hover:bg-secondary/90 text-secondary-foreground py-2 px-6 rounded-md font-medium flex items-center justify-center w-full h-12">
+          Try Again
+        </button>
+      </div>
+    );
+  }
+  
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-8">
@@ -109,10 +136,13 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
       <button
         onClick={handlePayment}
         className="bg-[#0070ba] hover:bg-[#003087] text-white py-2 px-6 rounded-md font-medium flex items-center justify-center w-full h-12"
-        disabled={isLoading}
+        disabled={isLoading || !clientToken}
       >
         Checkout with PayPal
       </button>
+      <p className="text-sm text-muted-foreground mt-2 text-center">
+        You'll be securely redirected to PayPal to complete your payment.
+      </p>
     </div>
   );
 };

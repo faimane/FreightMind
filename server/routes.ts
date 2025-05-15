@@ -160,10 +160,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     resave: true, // Changed to true to ensure the session is saved back to the store
     saveUninitialized: false, // Only save sessions once they have data
     rolling: true, // Reset expiration counter on every response
+    proxy: true, // Trust the reverse proxy when setting secure cookies
     cookie: {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       httpOnly: true, // Prevents client-side JS from reading the cookie
-      secure: false, // Must be false in Replit dev environment (no HTTPS internally)
+      secure: process.env.NODE_ENV === 'production', // Set to true in production, false in dev
       sameSite: "lax" as const, // Using type assertion to match expected enum type
       path: "/", // Ensure the cookie is available across the application
     },
@@ -180,6 +181,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.use(session(sessionConfig));
 
+  // Passport authentication setup - MUST BE INITIALIZED BEFORE ANY AUTHENTICATION CHECKS
+  app.use(passport.initialize());
+  app.use(passport.session());
+
   // Explicitly save session on each request completion
   app.use((req, res, next) => {
     // Add a hook to save the session before completing the response
@@ -188,20 +193,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.end = function() {
       if (req.session) {
         try {
-          req.session.save();
+          req.session.save((err) => {
+            if (err) {
+              console.error("Error saving session:", err);
+            }
+            // @ts-ignore - Call original with all arguments after session is saved
+            originalEnd.apply(res, arguments);
+          });
+          return;
         } catch (err) {
-          console.error("Error saving session:", err);
+          console.error("Exception in session save middleware:", err);
         }
       }
+      // Call original if session save failed or if there's no session
       // @ts-ignore - Call original with all arguments
       return originalEnd.apply(res, arguments);
     };
     next();
   });
-
-  // Passport authentication setup
-  app.use(passport.initialize());
-  app.use(passport.session());
+  
+  // DEBUG: Log session status on each authentication request
+  app.use((req, res, next) => {
+    const url = req.url;
+    if (url && (url.includes('/api/auth') || url.includes('/api/user'))) {
+      console.log(`GET ${url} - Authentication check: ${req.isAuthenticated ? req.isAuthenticated() : 'function not available'}`);
+      console.log("Session data:", req.session);
+      console.log("User data from session:", req.user);
+    }
+    next();
+  });
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
@@ -260,17 +280,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth middleware
   const isAuthenticated = (req: Request, res: Response, next: any) => {
-    if (req.isAuthenticated()) {
-      return next();
+    try {
+      // First check if the isAuthenticated function exists
+      if (typeof req.isAuthenticated !== 'function') {
+        console.error("isAuthenticated is not a function - Passport may not be properly initialized");
+        return res.status(500).json({ message: "Authentication service unavailable" });
+      }
+      
+      // Now safely call the function
+      if (req.isAuthenticated()) {
+        return next();
+      }
+      
+      console.log("Authentication check failed - user not authenticated");
+      return res.status(401).json({ message: "Not authenticated" });
+    } catch (error) {
+      console.error("Error in isAuthenticated middleware:", error);
+      return res.status(500).json({ message: "Authentication error" });
     }
-    res.status(401).json({ message: "Unauthorized" });
   };
 
   const isAdmin = (req: Request, res: Response, next: any) => {
-    if (req.isAuthenticated() && req.user && (req.user as any).role === "admin") {
+    try {
+      // Check if authentication method exists
+      if (typeof req.isAuthenticated !== 'function') {
+        console.error("isAuthenticated is not a function in isAdmin middleware");
+        return res.status(500).json({ message: "Authentication service unavailable" });
+      }
+      
+      // Check if the user is authenticated
+      if (!req.isAuthenticated()) {
+        console.log("Admin check failed - user not authenticated");
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      // Check if user object exists and has admin role
+      if (!req.user) {
+        console.log("Admin check failed - no user object in request");
+        return res.status(403).json({ message: "Forbidden - no user data" });
+      }
+      
+      if ((req.user as any).role !== "admin") {
+        console.log("Admin check failed - user is not an admin", { 
+          userId: (req.user as any).id,
+          userRole: (req.user as any).role 
+        });
+        return res.status(403).json({ message: "Forbidden - admin access required" });
+      }
+      
+      // User is authenticated and is an admin
       return next();
+    } catch (error) {
+      console.error("Error in isAdmin middleware:", error);
+      return res.status(500).json({ message: "Authorization error" });
     }
-    res.status(403).json({ message: "Forbidden" });
   };
 
   // Auth routes - apply stricter rate limiting for authentication endpoints
@@ -563,32 +626,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/logout", (req, res) => {
-    req.logout((err) => {
-      if (err) {
+    // Keep track of session ID for debugging
+    const sessionId = req.sessionID;
+    console.log(`Logout attempt for session ${sessionId}`);
+    
+    // Check if logout function exists
+    if (typeof req.logout !== 'function') {
+      console.error("Logout function not available");
+      return res.status(500).json({ message: "Logout service unavailable" });
+    }
+    
+    // Log the user out first
+    req.logout((logoutErr) => {
+      if (logoutErr) {
+        console.error(`Error in logout function: ${logoutErr.message}`);
+        logger.error("Logout error", { error: logoutErr, sessionId });
         return res.status(500).json({ message: "Error logging out" });
       }
-      req.session.destroy((err) => {
-        if (err) {
-          return res.status(500).json({ message: "Error destroying session" });
-        }
+      
+      // Then destroy the session
+      if (req.session) {
+        req.session.destroy((destroyErr) => {
+          if (destroyErr) {
+            console.error(`Error destroying session: ${destroyErr.message}`);
+            logger.error("Session destroy error", { error: destroyErr, sessionId });
+            // Even with an error, we still return success since the logout was successful
+          }
+          
+          console.log(`Successfully logged out and destroyed session ${sessionId}`);
+          logger.info("Logout successful", { sessionId });
+          
+          // Clear cookie to ensure client-side cleanup
+          res.clearCookie('freightmind.sid');
+          
+          return res.json({ message: "Logged out successfully" });
+        });
+      } else {
+        // No session to destroy (rare case)
+        console.log(`Successfully logged out (no session) ${sessionId}`);
+        logger.info("Logout successful (no session)", { sessionId });
+        
+        // Clear cookie anyway to be safe
+        res.clearCookie('freightmind.sid');
+        
         return res.json({ message: "Logged out successfully" });
-      });
+      }
     });
   });
   
   // Keep old endpoint for backwards compatibility
   app.post("/api/auth/logout", (req, res) => {
-    req.logout((err) => {
-      if (err) {
-        return res.status(500).json({ message: "Error logging out" });
-      }
-      req.session.destroy((err) => {
-        if (err) {
-          return res.status(500).json({ message: "Error destroying session" });
-        }
-        return res.json({ message: "Logged out successfully" });
-      });
-    });
+    // Simply redirect to the new endpoint to avoid duplicate code
+    console.log("Redirecting legacy logout endpoint to new endpoint");
+    req.url = "/api/logout";
+    app.handle(req, res);
   });
 
   app.get("/api/auth/session", (req, res) => {
