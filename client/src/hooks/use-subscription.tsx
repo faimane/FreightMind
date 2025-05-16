@@ -149,7 +149,7 @@ export function useStripePayment() {
   // Create a payment intent
   const createPaymentIntentMutation = useMutation({
     mutationFn: async (data: { planId: number, billingCycle: 'monthly' | 'yearly', amount: number }) => {
-      const response = await apiRequest('POST', '/api/subscription/create-payment-intent', data);
+      const response = await apiRequest('POST', '/api/payments/stripe/create-payment-intent', data);
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to create payment intent');
