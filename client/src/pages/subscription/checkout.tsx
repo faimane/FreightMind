@@ -22,8 +22,9 @@ const SubscriptionCheckoutPage = () => {
   const { toast } = useToast();
   
   // Get URL parameters
-  const searchParams = new URLSearchParams(location.split('?')[1]);
-  const planId = parseInt(searchParams.get('planId') || '0');
+  const searchParams = new URLSearchParams(location.split('?')[1] || '');
+  const planIdParam = searchParams.get('planId');
+  const planId = planIdParam ? parseInt(planIdParam) : 0;
   const cycle = searchParams.get('cycle') || 'monthly';
   
   // State
@@ -44,8 +45,12 @@ const SubscriptionCheckoutPage = () => {
     : (selectedPlan?.monthlyPrice || 0);
   
   useEffect(() => {
+    // Only check after plans have loaded
+    if (plansLoading) return;
+    
     // If no plan ID or invalid, redirect to plans page
     if (!planId || !selectedPlan) {
+      console.log("Plan selection issue - planId:", planId, "plans:", plans);
       toast({
         title: "Invalid plan selection",
         description: "Please select a valid subscription plan.",
