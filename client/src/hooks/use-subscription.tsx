@@ -217,13 +217,45 @@ export function useStripePayment() {
     },
   });
 
+  // Activate subscription after successful payment
+  const activateSubscriptionMutation = useMutation({
+    mutationFn: async (data: { 
+      paymentIntentId: string;
+      planId: number;
+      billingCycle: 'monthly' | 'yearly';
+    }) => {
+      const response = await apiRequest('POST', '/api/subscription/activate', data);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to activate subscription');
+      }
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/current'] });
+      toast({
+        title: 'Subscription activated',
+        description: 'Your subscription has been successfully activated.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Subscription activation failed',
+        description: error instanceof Error ? error.message : 'Failed to activate subscription',
+        variant: 'destructive',
+      });
+    },
+  });
+
   return {
     createPaymentIntent: createPaymentIntentMutation.mutateAsync,
     createSubscription: createSubscriptionMutation.mutateAsync,
     cancelSubscription: cancelSubscriptionMutation.mutateAsync,
+    activateSubscription: activateSubscriptionMutation.mutateAsync,
     isCreatingPaymentIntent: createPaymentIntentMutation.isPending,
     isCreatingSubscription: createSubscriptionMutation.isPending,
     isCancelingSubscription: cancelSubscriptionMutation.isPending,
+    isActivatingSubscription: activateSubscriptionMutation.isPending,
   };
 }
 

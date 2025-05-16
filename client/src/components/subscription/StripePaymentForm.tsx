@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useLocation } from 'wouter';
+import { useStripePayment } from '@/hooks/use-subscription';
 
 interface StripePaymentFormProps {
   planId: number;
@@ -17,6 +18,7 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({ planId, billingCy
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const { activateSubscription, isActivatingSubscription } = useStripePayment();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,14 +48,31 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({ planId, billingCy
           variant: 'destructive',
         });
       } else if (paymentIntent && paymentIntent.status === 'succeeded') {
-        // Payment succeeded - show success message and redirect
-        toast({
-          title: 'Payment Successful',
-          description: 'Your subscription has been activated successfully.',
-        });
-        
-        // Redirect to success page
-        navigate('/subscription/success');
+        // Payment succeeded - activate the subscription
+        try {
+          await activateSubscription({
+            paymentIntentId: paymentIntent.id,
+            planId,
+            billingCycle
+          });
+          
+          // Show success message
+          toast({
+            title: 'Payment Successful',
+            description: 'Your subscription has been activated successfully.',
+          });
+          
+          // Redirect to success page
+          navigate('/subscription/success');
+        } catch (activationError) {
+          console.error('Subscription activation error:', activationError);
+          setErrorMessage('Payment was successful, but there was an issue activating your subscription. Please contact support.');
+          
+          // Still redirect to success since payment went through
+          setTimeout(() => {
+            navigate('/subscription/success');
+          }, 3000);
+        }
       } else {
         // Handle other payment intent statuses
         if (paymentIntent) {
