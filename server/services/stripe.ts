@@ -126,7 +126,9 @@ export async function createSubscription(userId: number, planId: number, payment
 
   // Save subscription to the database
   const now = new Date();
-  const periodEnd = new Date(subscription.current_period_end * 1000);
+  // Handle the current period end date safely with explicit type casting
+  const subscriptionData = subscription as any;
+  const periodEnd = new Date((subscriptionData.current_period_end || Math.floor(Date.now()/1000) + 86400*30) * 1000);
 
   await db.insert(userSubscriptions).values({
     userId,
