@@ -51,7 +51,9 @@ import {
   locations,
   shipments,
   warehouses,
-  inventoryItems
+  inventoryItems,
+  subscriptionPlans,
+  userSubscriptions
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -3410,17 +3412,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe payment routes
   app.post("/api/payments/stripe/create-payment-intent", isAuthenticated, async (req, res) => {
     try {
-      const { amount, currency = "USD" } = req.body;
+      const { amount, planId, billingCycle, currency = "USD" } = req.body;
       const userId = (req.user as any).id;
       
       if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
       
+      // Add additional metadata for subscription if provided
+      const metadata: any = { userId: userId.toString() };
+      if (planId) {
+        metadata.planId = planId.toString();
+        metadata.billingCycle = billingCycle || 'monthly';
+      }
+      
       const paymentIntent = await stripeService.createPaymentIntent(
         parseFloat(amount),
         currency.toUpperCase(),
-        userId
+        userId,
+        metadata
       );
       
       res.json({ clientSecret: paymentIntent.client_secret });
@@ -3453,6 +3463,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Add new endpoint to activate subscription after successful payment
+  app.post("/api/subscription/activate", isAuthenticated, async (req, res) => {
+    try {
+      const { paymentIntentId, planId, billingCycle } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!paymentIntentId || !planId) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      // Get the plan details
+      const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, planId));
+      if (!plan) {
+        return res.status(404).json({ message: "Subscription plan not found" });
+      }
+      
+      // Check if payment intent exists and has been successful
+      try {
+        const paymentIntent = await stripeService.getPaymentIntent(paymentIntentId);
+        if (paymentIntent.status !== 'succeeded') {
+          return res.status(400).json({ message: "Payment has not been completed" });
+        }
+      } catch (error) {
+        console.error("Error verifying payment intent:", error);
+        return res.status(500).json({ message: "Could not verify payment status" });
+      }
+      
+      // Calculate expiration date
+      const now = new Date();
+      const expiresAt = new Date(now);
+      if (billingCycle === 'yearly') {
+        expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+      } else {
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+      }
+      
+      // Create or update subscription
+      const [existingSubscription] = await db.select()
+        .from(userSubscriptions)
+        .where(eq(userSubscriptions.userId, userId));
+      
+      if (existingSubscription) {
+        await db.update(userSubscriptions)
+          .set({
+            planId,
+            status: 'active',
+            currentPeriodStart: now,
+            currentPeriodEnd: expiresAt,
+            billingCycle,
+            updatedAt: now,
+          })
+          .where(eq(userSubscriptions.id, existingSubscription.id));
+      } else {
+        // Get or create Stripe customer
+        const stripeCustomerId = await stripeService.getOrCreateStripeCustomer(userId);
+        
+        await db.insert(userSubscriptions)
+          .values({
+            userId,
+            planId,
+            status: 'active',
+            currentPeriodStart: now,
+            currentPeriodEnd: expiresAt,
+            billingCycle,
+            stripeCustomerId,
+          });
+      }
+      
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error("Error activating subscription:", error);
+      res.status(500).json({ message: "Failed to activate subscription" });
+    }
+  });
+
   app.post("/api/payments/stripe/cancel-subscription", isAuthenticated, async (req, res) => {
     try {
       const { subscriptionId, cancelImmediately = false } = req.body;

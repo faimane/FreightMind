@@ -9,7 +9,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2023-10-16',
+  apiVersion: '2023-10-16' as any,
 });
 
 /**
@@ -49,7 +49,12 @@ export async function getOrCreateStripeCustomer(userId: number) {
 /**
  * Create a Stripe payment intent for a one-time payment
  */
-export async function createPaymentIntent(amount: number, currency: string, userId: number) {
+export async function createPaymentIntent(
+  amount: number, 
+  currency: string, 
+  userId: number,
+  additionalMetadata: Record<string, string> = {}
+) {
   const customerId = await getOrCreateStripeCustomer(userId);
 
   const paymentIntent = await stripe.paymentIntents.create({
@@ -58,10 +63,18 @@ export async function createPaymentIntent(amount: number, currency: string, user
     customer: customerId,
     metadata: {
       userId: userId.toString(),
+      ...additionalMetadata
     },
   });
 
   return paymentIntent;
+}
+
+/**
+ * Get a payment intent by ID
+ */
+export async function getPaymentIntent(paymentIntentId: string) {
+  return await stripe.paymentIntents.retrieve(paymentIntentId);
 }
 
 /**
@@ -174,17 +187,28 @@ export async function cancelSubscription(userId: number, subscriptionId: string,
  * Handle Stripe webhook events
  */
 export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
+  if (!process.env.STRIPE_WEBHOOK_SECRET) {
+    console.error('STRIPE_WEBHOOK_SECRET is not defined');
+    throw new Error('Stripe webhook secret is not configured');
+  }
+
   try {
+    // Handle the event with proper type casting for Stripe API compatibility
     const event = stripe.webhooks.constructEvent(
       rawBody,
       signature,
       process.env.STRIPE_WEBHOOK_SECRET || ''
-    );
+    ) as any;
 
     // Handle specific event types
     switch (event.type) {
       case 'payment_intent.succeeded': {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const paymentIntent = event.data.object as any;
+        if (!paymentIntent.metadata || !paymentIntent.metadata.userId) {
+          console.warn('Payment intent succeeded but no userId in metadata:', paymentIntent.id);
+          break;
+        }
+        
         const userId = parseInt(paymentIntent.metadata.userId);
         
         // Record the successful payment
@@ -198,11 +222,55 @@ export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
           description: 'Payment completed successfully',
         });
         
+        // If this payment was for a subscription (check metadata)
+        if (paymentIntent.metadata.planId) {
+          const planId = parseInt(paymentIntent.metadata.planId);
+          const billingCycle = paymentIntent.metadata.billingCycle || 'monthly';
+          
+          // Calculate expiration date
+          const now = new Date();
+          const expiresAt = new Date(now);
+          if (billingCycle === 'yearly') {
+            expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+          } else {
+            expiresAt.setMonth(expiresAt.getMonth() + 1);
+          }
+          
+          // Create or update subscription
+          const [existingSubscription] = await db.select()
+            .from(userSubscriptions)
+            .where(eq(userSubscriptions.userId, userId));
+          
+          if (existingSubscription) {
+            await db.update(userSubscriptions)
+              .set({
+                planId,
+                status: 'active',
+                currentPeriodStart: now,
+                currentPeriodEnd: expiresAt,
+                billingCycle,
+                updatedAt: now,
+              })
+              .where(eq(userSubscriptions.id, existingSubscription.id));
+          } else {
+            await db.insert(userSubscriptions)
+              .values({
+                userId,
+                planId,
+                status: 'active',
+                currentPeriodStart: now,
+                currentPeriodEnd: expiresAt,
+                billingCycle,
+                stripeCustomerId: paymentIntent.customer,
+              });
+          }
+        }
+        
         break;
       }
       
       case 'invoice.payment_succeeded': {
-        const invoice = event.data.object as Stripe.Invoice;
+        const invoice = event.data.object as any;
         if (invoice.subscription) {
           // Find subscription and update status
           const [subscription] = await db.select().from(userSubscriptions)
@@ -234,7 +302,7 @@ export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
       }
       
       case 'subscription.updated': {
-        const subscription = event.data.object as Stripe.Subscription;
+        const subscription = event.data.object as any;
         const [dbSubscription] = await db.select().from(userSubscriptions)
           .where(eq(userSubscriptions.stripeSubscriptionId, subscription.id));
         
@@ -253,7 +321,7 @@ export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
       }
       
       case 'subscription.deleted': {
-        const subscription = event.data.object as Stripe.Subscription;
+        const subscription = event.data.object as any;
         const [dbSubscription] = await db.select().from(userSubscriptions)
           .where(eq(userSubscriptions.stripeSubscriptionId, subscription.id));
         
@@ -272,8 +340,8 @@ export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
     }
 
     return { received: true };
-  } catch (err) {
-    console.error('Error handling Stripe webhook:', err);
-    throw new Error(`Webhook Error: ${err.message}`);
+  } catch (error: any) {
+    console.error('Error handling Stripe webhook:', error);
+    throw new Error(`Webhook Error: ${error.message}`);
   }
 }
