@@ -1,108 +1,95 @@
-import { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode } from 'plaid';
+import { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode, LinkTokenCreateRequest } from 'plaid';
 import { db } from '../../db';
-import { Request, Response } from 'express';
-import { userSubscriptions } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { plaidAccounts, users, userSubscriptions, paymentTransactions, subscriptionPlans } from '@shared/schema';
+import { eq, and } from 'drizzle-orm';
+import { v4 as uuidv4 } from 'uuid';
 
-// Check if Plaid environment variables are set
-const PLAID_CLIENT_ID = process.env.PLAID_CLIENT_ID;
-const PLAID_SECRET = process.env.PLAID_SECRET;
-const PLAID_ENV = process.env.PLAID_ENV || 'sandbox'; // sandbox, development, or production
-
-// Initialize the Plaid client
+// Initialize Plaid client
 const configuration = new Configuration({
-  basePath: PlaidEnvironments[PLAID_ENV as keyof typeof PlaidEnvironments],
+  basePath: process.env.PLAID_ENV === 'production' 
+    ? PlaidEnvironments.production 
+    : PlaidEnvironments.sandbox,
   baseOptions: {
     headers: {
-      'PLAID-CLIENT-ID': PLAID_CLIENT_ID,
-      'PLAID-SECRET': PLAID_SECRET,
-      'Content-Type': 'application/json',
+      'PLAID-CLIENT-ID': process.env.PLAID_CLIENT_ID,
+      'PLAID-SECRET': process.env.PLAID_SECRET,
     },
   },
 });
 
-let plaidClient: PlaidApi;
-
-if (PLAID_CLIENT_ID && PLAID_SECRET) {
-  plaidClient = new PlaidApi(configuration);
-  console.log(`Plaid client initialized in ${PLAID_ENV} environment`);
-} else {
-  console.warn('Plaid integration disabled: missing credentials');
-}
+const plaidClient = new PlaidApi(configuration);
 
 /**
- * Check if Plaid is properly configured
+ * Check if Plaid is properly configured with required environment variables
  */
-export function isPlaidConfigured(): boolean {
-  return !!(PLAID_CLIENT_ID && PLAID_SECRET);
-}
-
-/**
- * Create a Plaid link token for bank account connection
- */
-export async function createLinkToken(req: Request, res: Response) {
+export async function isPlaidConfigured(): Promise<boolean> {
+  // Check if required environment variables are set
+  const hasSandboxEnv = process.env.PLAID_ENV && process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET;
+  
+  if (!hasSandboxEnv) {
+    return false;
+  }
+  
   try {
-    if (!isPlaidConfigured()) {
-      console.warn('Plaid credentials not configured');
-      return res.status(500).json({ 
-        error: 'Plaid integration not available. Please contact support.' 
-      });
-    }
-
-    // Check if user is authenticated
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ error: 'User not authenticated' });
-    }
-
-    const userId = (req.user as any).id;
-    const userName = (req.user as any).fullName || (req.user as any).username;
-    const userEmail = (req.user as any).email;
-
-    // Create a link token
-    const createTokenResponse = await plaidClient.linkTokenCreate({
-      user: {
-        client_user_id: userId.toString(),
-        legal_name: userName,
-        email_address: userEmail
-      },
-      client_name: 'FreightMind Logistics',
-      products: [Products.Auth, Products.Transactions],
+    // Make a simple API call to verify credentials
+    await plaidClient.institutionsGet({
+      count: 1,
+      offset: 0,
       country_codes: [CountryCode.Us],
-      language: 'en',
-      webhook: `${req.protocol}://${req.get('host')}/api/plaid-webhook`,
     });
-
-    return res.json({ linkToken: createTokenResponse.data.link_token });
-  } catch (error: any) {
-    console.error('Error creating Plaid link token:', error);
-    return res.status(500).json({ 
-      error: 'Failed to create account connection',
-      details: error.message 
-    });
+    return true;
+  } catch (error) {
+    console.error('Plaid configuration validation failed:', error);
+    return false;
   }
 }
 
 /**
- * Exchange public token for access token
+ * Create a link token for a user to connect their bank account
  */
-export async function exchangePublicToken(req: Request, res: Response) {
+export async function createLinkToken(userId: number): Promise<string> {
   try {
-    if (!isPlaidConfigured()) {
-      return res.status(500).json({ error: 'Plaid integration not available' });
+    // Get user information
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId)
+    });
+
+    if (!user) {
+      throw new Error('User not found');
     }
 
-    // Check if user is authenticated
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ error: 'User not authenticated' });
-    }
+    // Define the request for creating a link token
+    const request: LinkTokenCreateRequest = {
+      user: {
+        client_user_id: userId.toString(),
+      },
+      client_name: 'FreightMind Logistics',
+      products: [Products.Auth, Products.Transactions],
+      language: 'en',
+      country_codes: [CountryCode.Us],
+      webhook: `${process.env.APP_URL}/api/plaid/webhook`,
+    };
 
-    const { publicToken, planId, billingCycle } = req.body;
-    
-    if (!publicToken) {
-      return res.status(400).json({ error: 'Public token is required' });
-    }
+    // Create the link token
+    const response = await plaidClient.linkTokenCreate(request);
+    return response.data.link_token;
+  } catch (error) {
+    console.error('Error creating Plaid link token:', error);
+    throw error;
+  }
+}
 
-    // Exchange public token for access token
+/**
+ * Exchange a public token for an access token and set up a bank account
+ */
+export async function exchangePublicToken(
+  userId: number, 
+  publicToken: string,
+  planId?: number,
+  billingCycle?: string
+): Promise<any> {
+  try {
+    // Exchange the public token for an access token
     const exchangeResponse = await plaidClient.itemPublicTokenExchange({
       public_token: publicToken,
     });
@@ -110,107 +97,246 @@ export async function exchangePublicToken(req: Request, res: Response) {
     const accessToken = exchangeResponse.data.access_token;
     const itemId = exchangeResponse.data.item_id;
 
-    // Get account information
-    const accountsResponse = await plaidClient.accountsGet({
+    // Retrieve account and routing numbers
+    const authResponse = await plaidClient.authGet({
       access_token: accessToken,
     });
 
-    const accounts = accountsResponse.data.accounts;
-    const userId = (req.user as any).id;
-    
-    // Store in database - in a real implementation, you would securely store these tokens
-    // and associate with the user's subscription
-    // For demo purposes, let's just update the user's subscription with plaid data
-    
-    // Check if user has an active subscription
-    const [existingSubscription] = await db.select().from(userSubscriptions)
-      .where(eq(userSubscriptions.userId, userId));
-    
-    if (existingSubscription) {
-      // Update existing subscription with Plaid information
-      await db.update(userSubscriptions)
+    // Get the first account
+    const account = authResponse.data.accounts[0];
+    const accountNumbers = authResponse.data.numbers.ach?.find(
+      (ach) => ach.account_id === account.account_id
+    );
+
+    if (!accountNumbers) {
+      throw new Error('No account numbers found');
+    }
+
+    // Save the bank account information to the database
+    const [bankAccount] = await db.insert(plaidAccounts).values({
+      userId: userId,
+      plaidItemId: itemId,
+      plaidAccessToken: accessToken,
+      accountId: account.account_id,
+      accountName: account.name,
+      accountMask: account.mask,
+      accountType: account.type,
+      accountSubtype: account.subtype,
+      routingNumber: accountNumbers.routing,
+      accountNumber: accountNumbers.account,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+
+    // If a plan ID was provided, process a subscription
+    if (planId) {
+      // Get the plan information
+      const plan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.id, planId)
+      });
+
+      if (!plan) {
+        throw new Error('Subscription plan not found');
+      }
+
+      // Calculate the amount based on billing cycle
+      const amount = billingCycle === 'yearly' 
+        ? (plan.yearlyPrice || plan.monthlyPrice * 12) 
+        : plan.monthlyPrice;
+
+      // Create a payment transaction
+      const [payment] = await db.insert(paymentTransactions).values({
+        userId: userId,
+        amount: amount,
+        currency: 'USD',
+        paymentMethod: 'bank_account',
+        paymentMethodId: bankAccount.id.toString(),
+        status: 'processing',
+        description: `Subscription to ${plan.name} plan (${billingCycle})`,
+        metadata: JSON.stringify({
+          planId: plan.id,
+          billingCycle: billingCycle || 'monthly',
+          bankAccountId: bankAccount.id
+        }),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+
+      // Create or update the user's subscription
+      const existingSubscription = await db.query.userSubscriptions.findFirst({
+        where: eq(userSubscriptions.userId, userId)
+      });
+
+      const startDate = new Date();
+      const endDate = new Date();
+      if (billingCycle === 'yearly') {
+        endDate.setFullYear(endDate.getFullYear() + 1);
+      } else {
+        endDate.setMonth(endDate.getMonth() + 1);
+      }
+
+      if (existingSubscription) {
+        await db.update(userSubscriptions)
+          .set({
+            planId: planId,
+            status: 'active',
+            startDate: startDate,
+            endDate: endDate,
+            billingCycle: billingCycle || 'monthly',
+            lastPaymentId: payment.id,
+            paymentMethodType: 'bank_account',
+            paymentMethodId: bankAccount.id.toString(),
+            updatedAt: new Date()
+          })
+          .where(eq(userSubscriptions.id, existingSubscription.id));
+      } else {
+        await db.insert(userSubscriptions).values({
+          userId: userId,
+          planId: planId,
+          status: 'active',
+          startDate: startDate,
+          endDate: endDate,
+          billingCycle: billingCycle || 'monthly',
+          lastPaymentId: payment.id,
+          paymentMethodType: 'bank_account',
+          paymentMethodId: bankAccount.id.toString(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      }
+
+      // Update the payment status to successful
+      await db.update(paymentTransactions)
         .set({
-          plaidAccessToken: accessToken,
-          plaidItemId: itemId,
-          plaidAccountId: accounts[0].account_id, // Using the first account
-          paymentMethod: 'plaid', // Set payment method to plaid
+          status: 'completed',
           updatedAt: new Date()
         })
-        .where(eq(userSubscriptions.id, existingSubscription.id));
+        .where(eq(paymentTransactions.id, payment.id));
     }
-    
-    // Return success with account information (masked)
-    return res.json({
-      success: true,
-      accountInfo: {
-        accountId: accounts[0].account_id,
-        accountName: accounts[0].name,
-        accountType: accounts[0].type,
-        accountSubtype: accounts[0].subtype,
-        mask: accounts[0].mask,
-      }
-    });
-  } catch (error: any) {
-    console.error('Error exchanging Plaid public token:', error);
-    return res.status(500).json({ 
-      error: 'Failed to connect bank account',
-      details: error.message 
-    });
+
+    // Return the connected account information
+    return {
+      accountId: bankAccount.id,
+      accountName: account.name,
+      accountMask: account.mask,
+      accountType: account.type,
+      balances: account.balances,
+    };
+  } catch (error) {
+    console.error('Error exchanging Plaid token:', error);
+    throw error;
   }
 }
 
 /**
- * Process an ACH payment using Plaid
+ * Get a user's connected bank accounts
  */
-export async function createAchPayment(req: Request, res: Response) {
+export async function getUserBankAccounts(userId: number) {
   try {
-    if (!isPlaidConfigured()) {
-      return res.status(500).json({ error: 'Plaid integration not available' });
+    const bankAccounts = await db.query.plaidAccounts.findMany({
+      where: eq(plaidAccounts.userId, userId)
+    });
+
+    return bankAccounts.map(account => ({
+      id: account.id,
+      accountName: account.accountName,
+      accountMask: account.accountMask,
+      accountType: account.accountType,
+      accountSubtype: account.accountSubtype,
+      createdAt: account.createdAt
+    }));
+  } catch (error) {
+    console.error('Error fetching user bank accounts:', error);
+    throw error;
+  }
+}
+
+/**
+ * Disconnect a bank account
+ */
+export async function disconnectBankAccount(userId: number, accountId: number) {
+  try {
+    // Get the bank account to verify ownership
+    const bankAccount = await db.query.plaidAccounts.findFirst({
+      where: and(
+        eq(plaidAccounts.id, accountId),
+        eq(plaidAccounts.userId, userId)
+      )
+    });
+
+    if (!bankAccount) {
+      throw new Error('Bank account not found or not owned by user');
     }
 
-    // This would integrate with your payment processor to actually initiate the ACH payment
-    // For now, we'll return a mock success response since this requires additional integrations
-    return res.json({
-      success: true,
-      paymentId: `ach_payment_${Date.now()}`,
-      status: 'processing',
-      message: 'ACH payment initiated successfully'
-    });
-  } catch (error: any) {
-    console.error('Error creating ACH payment:', error);
-    return res.status(500).json({ 
-      error: 'Failed to process ACH payment',
-      details: error.message 
-    });
+    // Remove the Item from Plaid
+    try {
+      await plaidClient.itemRemove({
+        access_token: bankAccount.plaidAccessToken
+      });
+    } catch (error) {
+      console.warn('Error removing item from Plaid:', error);
+      // Continue with database deletion even if Plaid API fails
+    }
+
+    // Delete the bank account from the database
+    await db.delete(plaidAccounts)
+      .where(eq(plaidAccounts.id, accountId));
+
+    return true;
+  } catch (error) {
+    console.error('Error disconnecting bank account:', error);
+    throw error;
   }
 }
 
 /**
  * Handle Plaid webhooks
  */
-export async function handlePlaidWebhook(req: Request, res: Response) {
+export async function handlePlaidWebhook(webhookData: any) {
   try {
-    // Verify webhook
-    const { webhook_type, webhook_code, item_id } = req.body;
-    
-    console.log(`Received Plaid webhook: ${webhook_type} - ${webhook_code}`);
-    
-    // Handle various webhook events
+    const { webhook_type, webhook_code, item_id } = webhookData;
+
+    console.log(`Received Plaid webhook: ${webhook_type}/${webhook_code} for item ${item_id}`);
+
+    // Handle different webhook types
     switch (webhook_type) {
       case 'TRANSACTIONS':
         // Handle transaction updates
+        if (webhook_code === 'TRANSACTIONS_REMOVED') {
+          // Handle removed transactions
+        } else if (webhook_code === 'DEFAULT_UPDATE' || webhook_code === 'INITIAL_UPDATE') {
+          // Update transactions
+        }
         break;
+
       case 'ITEM':
-        // Handle item status changes
+        // Handle item-related updates
+        if (webhook_code === 'ERROR') {
+          // Handle item error
+          const bankAccount = await db.query.plaidAccounts.findFirst({
+            where: eq(plaidAccounts.plaidItemId, item_id)
+          });
+
+          if (bankAccount) {
+            // Mark the account as having an error
+            await db.update(plaidAccounts)
+              .set({
+                status: 'error',
+                errorMessage: webhookData.error?.message || 'Unknown error',
+                updatedAt: new Date()
+              })
+              .where(eq(plaidAccounts.id, bankAccount.id));
+          }
+        }
         break;
+
       default:
-        console.log('Unhandled webhook type:', webhook_type);
+        console.log(`Unhandled webhook type: ${webhook_type}`);
     }
-    
-    // Always respond with 200 to acknowledge receipt
-    return res.status(200).send('Webhook received');
-  } catch (error: any) {
+
+    return { received: true };
+  } catch (error) {
     console.error('Error handling Plaid webhook:', error);
-    return res.status(500).json({ error: error.message });
+    throw error;
   }
 }
