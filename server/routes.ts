@@ -8,6 +8,7 @@ import { setupShipmentItemRoutes } from "./routes/shipment-item-routes";
 import { setupAuthRoutes } from "./routes/auth";
 import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
+import { registerPlaidRoutes } from "./routes/plaid";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';

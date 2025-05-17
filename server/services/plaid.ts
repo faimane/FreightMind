@@ -130,10 +130,10 @@ export async function exchangePublicToken(req: Request, res: Response) {
       // Update existing subscription with Plaid information
       await db.update(userSubscriptions)
         .set({
-          plaid_access_token: accessToken,
-          plaid_item_id: itemId,
-          plaid_account_id: accounts[0].account_id, // Using the first account
-          payment_method: 'plaid', // Set payment method to plaid
+          plaidAccessToken: accessToken,
+          plaidItemId: itemId,
+          plaidAccountId: accounts[0].account_id, // Using the first account
+          paymentMethod: 'plaid', // Set payment method to plaid
           updatedAt: new Date()
         })
         .where(eq(userSubscriptions.id, existingSubscription.id));
