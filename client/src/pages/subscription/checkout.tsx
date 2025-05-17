@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useSubscriptionPlans, useCurrentSubscription, useStripePayment, usePayPalPayment } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, CreditCard, ChevronsUp, DollarSign } from "lucide-react";
+import { Loader2, CreditCard, ChevronsUp, DollarSign, Landmark } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import StripePaymentForm from "@/components/subscription/StripePaymentForm";
 import PayPalButton from "@/components/subscription/PayPalButton";
+import PlaidLinkButton from "@/components/subscription/PlaidLinkButton";
 
 // Initialize Stripe
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
@@ -28,7 +29,7 @@ const SubscriptionCheckoutPage = () => {
   const cycle = searchParams.get('cycle') || 'monthly';
   
   // State
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'stripe' | 'paypal'>('stripe');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'stripe' | 'paypal' | 'bank'>('stripe');
   const [clientSecret, setClientSecret] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   
@@ -181,7 +182,7 @@ const SubscriptionCheckoutPage = () => {
             <CardContent>
               <RadioGroup 
                 value={selectedPaymentMethod}
-                onValueChange={(value) => setSelectedPaymentMethod(value as 'stripe' | 'paypal')}
+                onValueChange={(value) => setSelectedPaymentMethod(value as 'stripe' | 'paypal' | 'bank')}
                 className="mb-6 space-y-4"
               >
                 <div className="flex items-center space-x-2">
@@ -197,6 +198,14 @@ const SubscriptionCheckoutPage = () => {
                   <Label htmlFor="paypal" className="flex items-center">
                     <DollarSign className="mr-2 h-4 w-4" />
                     PayPal
+                  </Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="bank" id="bank" />
+                  <Label htmlFor="bank" className="flex items-center">
+                    <Landmark className="mr-2 h-4 w-4" />
+                    Bank Account (ACH)
                   </Label>
                 </div>
               </RadioGroup>
@@ -236,6 +245,34 @@ const SubscriptionCheckoutPage = () => {
                     />
                     <p className="text-sm text-muted-foreground mt-4 text-center">
                       You'll be redirected to PayPal to complete your purchase securely.
+                    </p>
+                  </div>
+                )}
+                
+                {selectedPaymentMethod === 'bank' && (
+                  <div className="mt-8">
+                    <PlaidLinkButton 
+                      planId={planId}
+                      billingCycle={cycle as 'monthly' | 'yearly'}
+                      onSuccess={(accountInfo) => {
+                        console.log("Bank account connected successfully", accountInfo);
+                        toast({
+                          title: "Bank Account Connected",
+                          description: "Your subscription has been set up with your bank account.",
+                        });
+                        navigate("/subscription/success");
+                      }}
+                      onError={(error) => {
+                        console.error("Bank connection error", error);
+                        toast({
+                          title: "Connection Error",
+                          description: "There was an issue connecting your bank account. Please try again.",
+                          variant: "destructive",
+                        });
+                      }}
+                    />
+                    <p className="text-sm text-muted-foreground mt-4 text-center">
+                      Connect your bank account for direct payments. Your information is secured with bank-level encryption.
                     </p>
                   </div>
                 )}
