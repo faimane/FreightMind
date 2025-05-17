@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, BankIcon } from "lucide-react";
+import { Loader2, Landmark } from "lucide-react";
 
 interface PlaidLinkButtonProps {
   onSuccess?: (accountInfo: any) => void;
@@ -171,7 +171,7 @@ export default function PlaidLinkButton({
   if (!isPlaidAvailable) {
     return (
       <Button disabled className="w-full">
-        <BankIcon className="mr-2 h-4 w-4" />
+        <Landmark className="mr-2 h-4 w-4" />
         Bank payments unavailable
       </Button>
     );
@@ -190,7 +190,7 @@ export default function PlaidLinkButton({
         </>
       ) : (
         <>
-          <BankIcon className="mr-2 h-4 w-4" />
+          <Landmark className="mr-2 h-4 w-4" />
           Connect Bank Account
         </>
       )}
