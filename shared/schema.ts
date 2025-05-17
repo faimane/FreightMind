@@ -1445,9 +1445,20 @@ export const userSubscriptions = pgTable("user_subscriptions", {
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   canceledAt: timestamp("canceled_at"),
   billingCycle: text("billing_cycle").notNull().default("monthly"), // monthly, yearly
+  paymentMethod: text("payment_method").default("stripe"), // stripe, paypal, plaid
+  
+  // Stripe payment fields
   stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
   stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
+  
+  // PayPal payment fields
   paypalSubscriptionId: text("paypal_subscription_id"), // PayPal subscription ID
+  
+  // Plaid payment fields (for ACH bank transfers)
+  plaidAccessToken: text("plaid_access_token"), // Plaid access token
+  plaidItemId: text("plaid_item_id"), // Plaid item ID
+  plaidAccountId: text("plaid_account_id"), // Plaid account ID
+  
   // Usage tracking fields
   usedDriverCount: integer("used_driver_count").notNull().default(0),
   usedWarehouseCount: integer("used_warehouse_count").notNull().default(0),
