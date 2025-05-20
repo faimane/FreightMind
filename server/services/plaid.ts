@@ -1,6 +1,7 @@
 import { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode, LinkTokenCreateRequest } from 'plaid';
 import { db } from '../../db';
-import { plaidAccounts, users, userSubscriptions, paymentTransactions, subscriptionPlans } from '@shared/schema';
+import { users, userSubscriptions, paymentTransactions, subscriptionPlans } from '@shared/schema';
+import { plaidAccounts } from '@shared/schema-plaid';
 import { eq, and } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 
