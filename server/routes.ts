@@ -826,7 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invitation routes
-  app.post("/api/invitations", isAdmin, validateBody(invitationSchema), async (req, res) => {
+  app.post("/api/invitations", isAuthenticated, hasRole(['admin']), validateBody(invitationSchema), async (req, res) => {
     try {
       const { email, role } = req.body;
       
