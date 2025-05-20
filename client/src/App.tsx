@@ -41,7 +41,7 @@ const SubscriptionCheckout = lazy(() => import("@/pages/subscription/checkout"))
 const SubscriptionSuccess = lazy(() => import("@/pages/subscription/success"));
 
 const VehicleManagement = lazy(() => import("@/pages/vehicle-management"));
-const VehicleExport = lazy(() => import("@/pages/vehicle-export"));
+// VehicleExport page has been removed
 // Removed VehicleSelector as it's now integrated into vehicle management
 const Users = lazy(() => import("@/pages/users"));
 const Integrations = lazy(() => import("@/pages/integrations"));
