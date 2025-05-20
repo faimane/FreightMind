@@ -64,7 +64,22 @@
     "available_space": "Espacio disponible",
     "real_time": "Tiempo real",
     "unknown": "Desconocido",
-    "time": "Tiempo"
+    "time": "Tiempo",
+    "from_last_month": "desde el mes pasado",
+    "from_last_week": "desde la semana pasada",
+    "new_suggestions": "Nuevas sugerencias",
+    "new_carriers_added": "Nuevos transportistas añadidos",
+    "loading_shipments": "Cargando envíos...",
+    "welcome_back": "Bienvenido, ",
+    "logistics_operations": "Operaciones logísticas",
+    "footer": {
+      "copyright": "© 2025 FreightMind. Todos los derechos reservados.",
+      "tagline": "Plataforma inteligente de gestión logística"
+    },
+    "verified": "Verificado",
+    "home": "Inicio",
+    "lastActivity": "Última actividad",
+    "minutesAgo": "hace {{minutes}} minutos"
   },
   "navigation": {
     "dashboard": "Panel de control",
@@ -172,6 +187,7 @@
     "active_shipments": "Envíos activos",
     "pending_deliveries": "Entregas pendientes",
     "warehouse_usage": "Uso del almacén",
+    "warehouse_capacity": "Capacidad del almacén",
     "total_carriers": "Total de transportistas",
     "monthly_revenue": "Ingresos mensuales",
     "ai_recommendations": "Recomendaciones IA",
@@ -205,7 +221,14 @@
     "recent_system_activities": "Actividades recientes del sistema",
     "view_admin_dashboard": "Estás viendo el panel de administrador",
     "user_shipment_view_note": "Estás viendo tus envíos personales",
-    "recent_deliveries_description": "Resumen de envíos recientes y su estado"
+    "recent_deliveries_description": "Resumen de envíos recientes y su estado",
+    "shipment_tracking": "Seguimiento de envíos",
+    "monitor_shipments_description": "Supervisa y gestiona todos tus envíos en tiempo real",
+    "live_tracking_map": "Mapa de seguimiento en vivo",
+    "realtime_location_description": "Visualiza la ubicación en tiempo real de tus envíos",
+    "admin_shipment_view_note": "Estás viendo el panel de administrador",
+    "storage_utilization_description": "Análisis del uso del espacio de almacenamiento por almacén",
+    "activity_feed": "Feed de actividad"
   },
   "auth": {
     "login": "Iniciar sesión",
