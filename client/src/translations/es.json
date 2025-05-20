@@ -91,7 +91,21 @@
     "about": "Acerca de",
     "privacy": "Privacidad",
     "terms": "Términos",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "toggle_sidebar": "Alternar barra lateral"
+  },
+  "app": {
+    "tagline": "Plataforma inteligente de gestión logística"
+  },
+  "user": {
+    "active_now": "Activo ahora",
+    "verified_identity": "Identidad verificada"
+  },
+  "messaging": {
+    "title": "Mensajería"
+  },
+  "booking": {
+    "shipment_bookings_feed": "Alimentación de reservas de envío"
   },
   "security": {
     "status": "Estado de seguridad",
