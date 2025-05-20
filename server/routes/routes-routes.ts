@@ -93,7 +93,11 @@ const generateRouteData = (shipment: any, origin: any, destination: any) => {
   };
 };
 
-export function registerRoutesRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
+import { NextFunction } from 'express';
+
+type MiddlewareFunction = (req: Request, res: Response, next: NextFunction) => void;
+
+export function registerRoutesRoutes(app: Express, isAuthenticated: MiddlewareFunction, adminRoleMiddleware: MiddlewareFunction) {
   /**
    * @route GET /api/routes
    * @desc Get list of routes (based on shipments)
