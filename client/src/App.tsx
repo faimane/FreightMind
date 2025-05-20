@@ -269,7 +269,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="light">
-        <LanguageProvider initialLanguage="en">
+        <LanguageProvider>
           <AuthProvider>
             <Router />
             <Toaster />
