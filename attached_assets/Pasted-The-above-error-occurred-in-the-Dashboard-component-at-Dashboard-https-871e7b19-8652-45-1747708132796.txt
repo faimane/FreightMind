@@ -1,0 +1,22 @@
+The above error occurred in the <Dashboard> component:
+
+    at Dashboard (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/pages/dashboard.tsx:31:23)
+    at div
+    at main
+    at div
+    at div
+    at AppLayout (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/layout/AppLayout.tsx?t=1747707299520:40:37)
+    at WithAppLayoutComponent
+    at Route (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=94739cdb:280:16)
+    at ProtectedRoute (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/protected-route.tsx:22:34)
+    at Switch (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=94739cdb:336:17)
+    at Router (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/App.tsx?t=1747707299520&v=ZKw3ll6MShtkW9HAal-bw:191:31)
+    at AuthProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/hooks/use-auth.tsx:30:32)
+    at LanguageProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/language-context.tsx:42:36)
+    at ThemeProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/ui/theme-provider.tsx:34:3)
+    at QueryClientProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=94739cdb:2879:3)
+    at App
+    at LanguageProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/language-context.tsx?v=ZKw3ll6MShtkW9HAal-bw:42:36)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
