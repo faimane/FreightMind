@@ -125,6 +125,7 @@
     "active_shipments": "Active Shipments",
     "pending_deliveries": "Pending Deliveries",
     "warehouse_usage": "Warehouse Usage",
+    "warehouse_capacity": "Warehouse Capacity",
     "total_carriers": "Total Carriers",
     "monthly_revenue": "Monthly Revenue",
     "ai_recommendations": "AI Recommendations",
@@ -158,7 +159,14 @@
     "recent_system_activities": "Recent System Activities",
     "view_admin_dashboard": "You are viewing the admin dashboard",
     "user_shipment_view_note": "You are viewing your personal shipments",
-    "recent_deliveries_description": "Summary of recent shipments and their status"
+    "recent_deliveries_description": "Summary of recent shipments and their status",
+    "shipment_tracking": "Shipment Tracking",
+    "monitor_shipments_description": "Monitor and manage all your shipments in real-time",
+    "live_tracking_map": "Live Tracking Map",
+    "realtime_location_description": "Visualize the real-time location of your shipments",
+    "admin_shipment_view_note": "You are viewing the admin dashboard",
+    "storage_utilization_description": "Analysis of storage space utilization by warehouse",
+    "activity_feed": "Activity Feed"
   },
   "auth": {
     "login": "Login",
