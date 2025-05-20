@@ -64,7 +64,18 @@
     "available_space": "Espace disponible",
     "real_time": "Temps réel",
     "unknown": "Inconnu",
-    "time": "Temps"
+    "time": "Temps",
+    "from_last_month": "par rapport au mois dernier",
+    "new_suggestions": "Nouvelles suggestions",
+    "loading_shipments": "Chargement des expéditions...",
+    "footer": {
+      "copyright": "© 2025 FreightMind. Tous droits réservés.",
+      "tagline": "Plateforme intelligente de gestion logistique"
+    },
+    "verified": "Vérifié",
+    "home": "Accueil",
+    "lastActivity": "Dernière activité",
+    "minutesAgo": "il y a {{minutes}} minutes"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -145,7 +156,14 @@
     "recent_system_activities": "Activités système récentes",
     "view_admin_dashboard": "Vous consultez le tableau de bord administrateur",
     "user_shipment_view_note": "Vous consultez vos expéditions personnelles",
-    "recent_deliveries_description": "Résumé des expéditions récentes et de leur statut"
+    "recent_deliveries_description": "Résumé des expéditions récentes et de leur statut",
+    "shipment_tracking": "Suivi des expéditions",
+    "monitor_shipments_description": "Surveillez et gérez tous vos envois en temps réel",
+    "live_tracking_map": "Carte de suivi en direct",
+    "realtime_location_description": "Visualisez l'emplacement en temps réel de vos expéditions",
+    "admin_shipment_view_note": "Vous consultez le tableau de bord administrateur",
+    "storage_utilization_description": "Analyse de l'utilisation de l'espace de stockage par entrepôt",
+    "activity_feed": "Flux d'activité"
   },
   "auth": {
     "login": "Connexion",
@@ -221,6 +239,7 @@
     "update_shipment_success": "Expédition mise à jour avec succès",
     "delete_shipment_success": "Expédition supprimée avec succès",
     "shipment_not_found": "Expédition non trouvée",
+    "no_shipments_found": "Aucune expédition trouvée",
     "tracking_info": "Informations de suivi",
     "location_history": "Historique de localisation",
     "status_updates": "Mises à jour de statut",
