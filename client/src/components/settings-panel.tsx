@@ -1,51 +1,51 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/language-switcher';
-import { LucideSettings } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useTheme } from '@/components/ui/theme-provider';
+import { Moon, Sun } from 'lucide-react';
 
-interface SettingsPanelProps {
-  className?: string;
-}
-
-/**
- * Settings Panel component for application-wide settings
- * Contains language preferences and other global settings
- */
-export function SettingsPanel({ className = '' }: SettingsPanelProps) {
+export function SettingsPanel() {
   const { t } = useTranslation();
+  const { theme, setTheme } = useTheme();
   
   return (
-    <Card className={`w-full ${className}`}>
+    <Card>
       <CardHeader>
-        <div className="flex items-center space-x-2">
-          <LucideSettings className="h-5 w-5 text-primary" />
-          <CardTitle>{t('settings.settings')}</CardTitle>
-        </div>
-        <CardDescription>
-          {t('settings.application_preferences')}
-        </CardDescription>
+        <CardTitle>{t('settings.general')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div>
-          <h3 className="text-lg font-medium mb-2">{t('settings.language_preferences')}</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            {t('settings.language_description')}
-          </p>
+        {/* Language Settings */}
+        <LanguageSwitcher />
+        
+        {/* Theme Settings */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            {theme === 'dark' ? (
+              <Moon className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <Sun className="h-4 w-4 text-muted-foreground" />
+            )}
+            <span className="text-sm font-medium">{t('settings.theme')}</span>
+          </div>
+          
           <div className="flex items-center justify-between">
-            <span className="font-medium">{t('settings.language')}</span>
-            <LanguageSwitcher />
+            <Label htmlFor="theme-mode" className="cursor-pointer">
+              {theme === 'dark' ? t('settings.dark') : t('settings.light')}
+            </Label>
+            <Switch
+              id="theme-mode"
+              checked={theme === 'dark'}
+              onCheckedChange={(checked) => {
+                setTheme(checked ? 'dark' : 'light');
+              }}
+            />
           </div>
         </div>
         
-        <Separator />
-        
-        <div className="flex justify-end">
-          <Button variant="outline" className="mr-2">{t('common.cancel')}</Button>
-          <Button>{t('common.save')}</Button>
-        </div>
+        {/* Other settings can be added here in the future */}
       </CardContent>
     </Card>
   );

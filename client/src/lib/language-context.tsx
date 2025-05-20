@@ -1,48 +1,52 @@
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
-import { changeLanguage, getCurrentLanguage } from '@/lib/i18n';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { languages, changeLanguage, getCurrentLanguage } from './i18n';
 
-interface LanguageContextType {
+type LanguageContextType = {
   currentLanguage: string;
-  changeLanguage: (language: string) => Promise<any>;
-}
+  setLanguage: (language: string) => Promise<void>;
+  availableLanguages: typeof languages;
+};
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [currentLanguage, setCurrentLanguage] = useState(getCurrentLanguage());
+export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [currentLanguage, setCurrentLanguage] = useState<string>(getCurrentLanguage());
+  const { i18n } = useTranslation();
 
-  // Handle language change
-  const handleLanguageChange = async (language: string) => {
-    const result = await changeLanguage(language);
-    setCurrentLanguage(language);
-    return result;
-  };
-
-  // Initialize language from localStorage on component mount
   useEffect(() => {
-    const savedLanguage = localStorage.getItem('i18nextLng');
-    if (savedLanguage && savedLanguage !== currentLanguage) {
-      handleLanguageChange(savedLanguage);
+    // Synchronize with i18n instance
+    const language = i18n.language || 'en';
+    setCurrentLanguage(language);
+  }, [i18n.language]);
+
+  const setLanguage = async (language: string): Promise<void> => {
+    try {
+      await changeLanguage(language);
+      setCurrentLanguage(language);
+      localStorage.setItem('i18nextLng', language);
+    } catch (error) {
+      console.error('Failed to change language:', error);
     }
-  }, []);
+  };
 
   return (
     <LanguageContext.Provider
       value={{
         currentLanguage,
-        changeLanguage: handleLanguageChange,
+        setLanguage,
+        availableLanguages: languages,
       }}
     >
       {children}
     </LanguageContext.Provider>
   );
-}
+};
 
-// Custom hook to use the language context
-export function useLanguage() {
+export const useLanguage = (): LanguageContextType => {
   const context = useContext(LanguageContext);
   if (!context) {
     throw new Error('useLanguage must be used within a LanguageProvider');
   }
   return context;
-}
+};
