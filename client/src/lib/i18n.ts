@@ -3,66 +3,69 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 // Import translation resources
-import translationEN from '../translations/en.json';
-import translationFR from '../translations/fr.json';
-import translationES from '../translations/es.json';
-import translationDE from '../translations/de.json';
-import translationIT from '../translations/it.json';
-import translationZH from '../translations/zh.json';
-import translationJA from '../translations/ja.json';
-import translationPT from '../translations/pt.json';
+import en from '../translations/en.json';
+import fr from '../translations/fr.json';
+import es from '../translations/es.json';
+import de from '../translations/de.json';
+import it from '../translations/it.json';
+import zh from '../translations/zh.json';
+import ja from '../translations/ja.json';
+import pt from '../translations/pt.json';
+
+// Define language names for the UI
+export const languages = [
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
+  { code: 'es', name: 'Español' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'it', name: 'Italiano' },
+  { code: 'zh', name: '中文' },
+  { code: 'ja', name: '日本語' },
+  { code: 'pt', name: 'Português' }
+];
 
 // Structure the resources for i18next
 const resources = {
-  en: {
-    translation: translationEN
-  },
-  fr: {
-    translation: translationFR
-  },
-  es: {
-    translation: translationES
-  },
-  de: {
-    translation: translationDE
-  },
-  it: {
-    translation: translationIT
-  },
-  zh: {
-    translation: translationZH
-  },
-  ja: {
-    translation: translationJA
-  },
-  pt: {
-    translation: translationPT
-  }
+  en: { translation: en },
+  fr: { translation: fr },
+  es: { translation: es },
+  de: { translation: de },
+  it: { translation: it },
+  zh: { translation: zh },
+  ja: { translation: ja },
+  pt: { translation: pt }
 };
 
 // Initialize i18next
 i18n
-  .use(LanguageDetector) // Detects user language
-  .use(initReactI18next) // Passes i18n down to react-i18next
+  .use(LanguageDetector)
+  .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en', // Default language if translation is missing
+    fallbackLng: 'en',
     interpolation: {
-      escapeValue: false // React already safes from XSS
+      escapeValue: false // React already handles XSS
     },
     detection: {
-      order: ['querystring', 'cookie', 'localStorage', 'sessionStorage', 'navigator'],
-      lookupQuerystring: 'lng',
-      lookupCookie: 'i18next',
+      order: ['querystring', 'localStorage', 'cookie', 'navigator'],
+      lookupQuerystring: 'lang',
       lookupLocalStorage: 'i18nextLng',
-      caches: ['localStorage', 'cookie'],
-      cookieExpirationDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365), // 1 year
-    },
-    react: {
-      useSuspense: false // Prevents suspense issues with SSR
-    },
-    saveMissing: process.env.NODE_ENV === 'development', // Save missing translations in development
-    debug: process.env.NODE_ENV === 'development' // Enable debug in development
+      caches: ['localStorage']
+    }
   });
+
+// Helper functions
+export const changeLanguage = (lng: string) => {
+  return i18n.changeLanguage(lng);
+};
+
+export const getCurrentLanguage = () => {
+  return i18n.language || 'en';
+};
+
+export const getLanguageName = (code: string) => {
+  const language = languages.find(lang => lang.code === code);
+  return language ? language.name : 'English';
+};
 
 export default i18n;
