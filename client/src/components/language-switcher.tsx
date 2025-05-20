@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { languages, changeLanguage, getCurrentLanguage, getLanguageName } from '@/lib/i18n';
+import { useLanguage } from '@/lib/language-context';
+import { Check, Globe } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -8,60 +9,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Globe } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-/**
- * Language Switcher component allows users to change the application language
- */
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const currentLanguage = getCurrentLanguage();
-
-  const handleLanguageChange = (value: string) => {
-    changeLanguage(value);
-  };
+  const { currentLanguage, setLanguage, availableLanguages } = useLanguage();
 
   return (
-    <div className="flex items-center gap-2">
-      <Globe className="h-4 w-4 text-muted-foreground" />
-      <Select value={currentLanguage} onValueChange={handleLanguageChange}>
-        <SelectTrigger className="h-8 w-[140px] border-none bg-transparent">
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div className="flex items-center gap-2">
+        <Globe className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm font-medium">{t('settings.language')}</span>
+      </div>
+      
+      <Select
+        value={currentLanguage}
+        onValueChange={(value) => setLanguage(value)}
+      >
+        <SelectTrigger className="w-full">
           <SelectValue placeholder={t('settings.language')} />
         </SelectTrigger>
         <SelectContent>
-          {languages.map((language) => (
+          {availableLanguages.map((language) => (
             <SelectItem key={language.code} value={language.code}>
-              {language.name}
+              <div className="flex items-center justify-between w-full">
+                <span>{language.name}</span>
+                {currentLanguage === language.code && (
+                  <Check className="h-4 w-4 ml-2" />
+                )}
+              </div>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
     </div>
-  );
-}
-
-/**
- * Compact language switcher for mobile and sidebar layouts
- */
-export function CompactLanguageSwitcher() {
-  const currentLanguage = getCurrentLanguage();
-
-  const handleLanguageChange = (value: string) => {
-    changeLanguage(value);
-  };
-
-  return (
-    <Select value={currentLanguage} onValueChange={handleLanguageChange}>
-      <SelectTrigger className="h-8 w-[70px] border-none bg-transparent">
-        <SelectValue placeholder={currentLanguage.toUpperCase()} />
-      </SelectTrigger>
-      <SelectContent>
-        {languages.map((language) => (
-          <SelectItem key={language.code} value={language.code}>
-            {language.code.toUpperCase()}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
