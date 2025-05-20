@@ -1,9 +1,9 @@
 import { Helmet } from "react-helmet";
 import MessagingLayout from "@/components/messaging/MessagingLayout";
-import { useLanguage } from "@/lib/language-context";
+import { useTranslation } from "react-i18next";
 
 const MessagingPage = () => {
-  const { t } = useLanguage();
+  const { t } = useTranslation();
 
   return (
     <>
