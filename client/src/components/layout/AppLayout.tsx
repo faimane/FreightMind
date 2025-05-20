@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import Sidebar from "./Sidebar";
@@ -43,7 +44,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const [location, navigate] = useLocation();
   const { isMobile } = useMobile();
   const [sidebarOpen, setSidebarOpen] = useState(true); // Initialize as visible
-  const { currentLanguage, t } = useLanguage();
+  const { currentLanguage } = useLanguage();
+  const { t } = useTranslation();
   const { isLoaded: mapsLoaded, loadError: mapsError } = useGoogleMapsApi(['places', 'geometry']);
   
   // Set initial sidebar state based on device size
