@@ -67,7 +67,8 @@ export const createRateLimiter = (windowMs: number, maxRequests: number, message
       // Skip rate limiting for trusted sources if needed
       // For example, internal API calls or specific IP ranges
       const trustedIps = ['127.0.0.1']; // Add your trusted IPs here
-      return req.ip && trustedIps.includes(req.ip);
+      if (!req.ip) return false;
+      return trustedIps.includes(req.ip);
     }
   });
 };
