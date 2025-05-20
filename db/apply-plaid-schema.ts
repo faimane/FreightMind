@@ -31,10 +31,20 @@ async function main() {
         created_at TIMESTAMP DEFAULT NOW() NOT NULL,
         updated_at TIMESTAMP DEFAULT NOW() NOT NULL
       );
-      
-      CREATE INDEX IF NOT EXISTS plaid_bank_accounts_user_id_idx ON plaid_bank_accounts(user_id);
-      CREATE INDEX IF NOT EXISTS plaid_bank_accounts_plaid_item_id_idx ON plaid_bank_accounts(plaid_item_id);
     `);
+    
+    // Create the indexes
+    try {
+      await db.execute(`CREATE INDEX plaid_bank_accounts_user_id_idx ON plaid_bank_accounts(user_id);`);
+    } catch (error) {
+      console.log("User ID index already exists or failed to create:", error.message);
+    }
+    
+    try {
+      await db.execute(`CREATE INDEX plaid_bank_accounts_plaid_item_idx ON plaid_bank_accounts(plaid_item_id);`);
+    } catch (error) {
+      console.log("Plaid item ID index already exists or failed to create:", error.message);
+    }
     
     // Modify payment_transactions table to support bank account payments if needed
     await db.execute(/*sql*/`
