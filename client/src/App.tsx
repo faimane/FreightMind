@@ -94,7 +94,7 @@ const SubscriptionCheckoutPageWithLayout = withAppLayout(SubscriptionCheckout);
 const SubscriptionSuccessPageWithLayout = withAppLayout(SubscriptionSuccess);
 
 const VehicleManagementPage = withAppLayout(VehicleManagement);
-const VehicleExportPage = withAppLayout(VehicleExport);
+// VehicleExportPage has been removed
 // Removed VehicleSelectorPage as it's now integrated into vehicle management
 const UsersPage = withAppLayout(Users);
 const IntegrationsPage = withAppLayout(Integrations);
@@ -201,10 +201,7 @@ function Router() {
         path="/vehicle-management" 
         component={() => <SuspenseWrapper component={VehicleManagementPage} />}
       />
-      <ProtectedRoute 
-        path="/vehicle-export" 
-        component={() => <SuspenseWrapper component={VehicleExportPage} />}
-      />
+      {/* Vehicle export page has been removed */}
       {/* Vehicle selector route removed - now integrated into vehicle management */}
       <ProtectedRoute 
         path="/users" 
