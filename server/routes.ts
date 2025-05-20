@@ -895,7 +895,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // User routes
-  app.get("/api/users", isAdmin, async (req, res) => {
+  app.get("/api/users", isAuthenticated, hasRole(['admin']), async (req, res) => {
     try {
       const search = req.query.search as string | undefined;
       
@@ -950,7 +950,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.post("/api/users", isAdmin, async (req, res) => {
+  app.post("/api/users", isAuthenticated, hasRole(['admin']), async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
       
@@ -991,7 +991,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.patch("/api/users/:id", isAdmin, async (req, res) => {
+  app.patch("/api/users/:id", isAuthenticated, hasRole(['admin']), async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       
@@ -1043,7 +1043,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.delete("/api/users/:id", isAdmin, async (req, res) => {
+  app.delete("/api/users/:id", isAuthenticated, hasRole(['admin']), async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       
@@ -1458,7 +1458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    *       500:
    *         description: Server error
    */
-  app.post("/api/warehouses", isAdmin, validateBody(insertWarehouseSchema), async (req, res) => {
+  app.post("/api/warehouses", isAuthenticated, hasRole(['admin']), validateBody(insertWarehouseSchema), async (req, res) => {
     try {
       logger.info("Creating new warehouse", { 
         userId: (req.user as any).id,
@@ -1561,7 +1561,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    *       500:
    *         description: Server error
    */
-  app.put("/api/warehouses/:id", isAdmin, validateParams(warehouseParamSchema), validateBody(insertWarehouseSchema), async (req, res) => {
+  app.put("/api/warehouses/:id", isAuthenticated, hasRole(['admin']), validateParams(warehouseParamSchema), validateBody(insertWarehouseSchema), async (req, res) => {
     try {
       const warehouseId = parseInt(req.params.id);
       
@@ -1643,7 +1643,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    *       500:
    *         description: Server error
    */
-  app.delete("/api/warehouses/:id", isAdmin, validateParams(warehouseParamSchema), async (req, res) => {
+  app.delete("/api/warehouses/:id", isAuthenticated, hasRole(['admin']), validateParams(warehouseParamSchema), async (req, res) => {
     try {
       const warehouseId = parseInt(req.params.id);
       
@@ -3232,9 +3232,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerDriverLocationRoutes(app);
   
   // Register customers and routes APIs
-  registerCustomerRoutes(app, isAuthenticated, isAdmin);
-  registerRoutesRoutes(app, isAuthenticated, isAdmin);
-  registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
+  // Utiliser le middleware unifié hasRole au lieu de isAdmin
+  registerCustomerRoutes(app, isAuthenticated, (req, res, next) => hasRole(['admin'])(req, res, next));
+  registerRoutesRoutes(app, isAuthenticated, (req, res, next) => hasRole(['admin'])(req, res, next));
+  registerStandaloneCustomerRoutes(app, isAuthenticated, (req, res, next) => hasRole(['admin'])(req, res, next));
   registerMessagingRoutes(app);
   
   // Add test route for Mailgun testing
