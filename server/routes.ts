@@ -68,6 +68,7 @@ import { hashPassword, comparePasswords } from "./services/auth";
 import { globalRateLimiter, authRateLimiter, apiServiceRateLimiter } from "./middleware/rate-limiter";
 import { initializeServerMonitoring, sentryRequestHandler, sentryErrorHandler, captureError } from "./services/monitoring";
 import { validateBody, validateParams, validateQuery } from "./middleware/validator";
+import { isAuthenticated, hasRole } from "./middleware/auth";
 import { setupSwagger } from "./swagger";
 import logger, { requestLogger } from "./services/logger";
 import { 
@@ -281,63 +282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Auth middleware
-  const isAuthenticated = (req: Request, res: Response, next: any) => {
-    try {
-      // First check if the isAuthenticated function exists
-      if (typeof req.isAuthenticated !== 'function') {
-        console.error("isAuthenticated is not a function - Passport may not be properly initialized");
-        return res.status(500).json({ message: "Authentication service unavailable" });
-      }
-      
-      // Now safely call the function
-      if (req.isAuthenticated()) {
-        return next();
-      }
-      
-      console.log("Authentication check failed - user not authenticated");
-      return res.status(401).json({ message: "Not authenticated" });
-    } catch (error) {
-      console.error("Error in isAuthenticated middleware:", error);
-      return res.status(500).json({ message: "Authentication error" });
-    }
-  };
-
-  const isAdmin = (req: Request, res: Response, next: any) => {
-    try {
-      // Check if authentication method exists
-      if (typeof req.isAuthenticated !== 'function') {
-        console.error("isAuthenticated is not a function in isAdmin middleware");
-        return res.status(500).json({ message: "Authentication service unavailable" });
-      }
-      
-      // Check if the user is authenticated
-      if (!req.isAuthenticated()) {
-        console.log("Admin check failed - user not authenticated");
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-      
-      // Check if user object exists and has admin role
-      if (!req.user) {
-        console.log("Admin check failed - no user object in request");
-        return res.status(403).json({ message: "Forbidden - no user data" });
-      }
-      
-      if ((req.user as any).role !== "admin") {
-        console.log("Admin check failed - user is not an admin", { 
-          userId: (req.user as any).id,
-          userRole: (req.user as any).role 
-        });
-        return res.status(403).json({ message: "Forbidden - admin access required" });
-      }
-      
-      // User is authenticated and is an admin
-      return next();
-    } catch (error) {
-      console.error("Error in isAdmin middleware:", error);
-      return res.status(500).json({ message: "Authorization error" });
-    }
-  };
+  // Authentication middlewares are now imported from ./middleware/auth
 
   // Auth routes - apply stricter rate limiting for authentication endpoints
   app.post("/api/auth/register", authRateLimiter, async (req, res) => {
