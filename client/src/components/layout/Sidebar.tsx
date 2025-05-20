@@ -51,7 +51,7 @@ export default function Sidebar() {
     if (path === "/shipment-bookings-feed" && location.startsWith("/shipment-bookings-feed")) return true;
 
     if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
-    if (path === "/vehicle-export" && location.startsWith("/vehicle-export")) return true;
+    // Vehicle export page has been removed
     if (path === "/integrations" && location.startsWith("/integrations")) return true;
     if (path === "/social-sharing" && location.startsWith("/social-sharing")) return true;
     if (path === "/internationalization" && location.startsWith("/internationalization")) return true;
@@ -420,23 +420,7 @@ export default function Sidebar() {
                     )}
                 </Link>
 
-                <Link href="/vehicle-export"
-                  className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
-                    isActive("/vehicle-export") 
-                      ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-medium shadow-sm border border-primary/10" 
-                      : "text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-foreground"
-                  }`}>
-                    <div className={`p-1 rounded-lg ${isActive("/vehicle-export") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
-                      <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
-                    </div>
-                    <span className="text-xs sm:text-sm">Vehicle Export</span>
-                    <Badge variant="outline" className="ml-auto text-[8px] sm:text-xs py-0 h-3.5 sm:h-4 bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/30">
-                      New
-                    </Badge>
-                    {isActive("/vehicle-export") && (
-                      <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
-                    )}
-                </Link>
+                {/* Vehicle export page has been removed */}
 
 
                 
