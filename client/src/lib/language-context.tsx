@@ -32,13 +32,14 @@ type LanguageContextType = {
   currentLanguage: string;
   setLanguage: (language: string) => Promise<void>;
   availableLanguages: typeof languages;
+  t: (key: string, options?: any) => string;
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentLanguage, setCurrentLanguage] = useState<string>(getCurrentLanguage());
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
 
   useEffect(() => {
     // Synchronize with i18n instance
@@ -62,6 +63,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
         currentLanguage,
         setLanguage,
         availableLanguages: languages,
+        t,
       }}
     >
       {children}
