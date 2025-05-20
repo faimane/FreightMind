@@ -66,8 +66,12 @@
     "unknown": "Inconnu",
     "time": "Temps",
     "from_last_month": "par rapport au mois dernier",
+    "from_last_week": "par rapport à la semaine dernière",
     "new_suggestions": "Nouvelles suggestions",
+    "new_carriers_added": "Nouveaux transporteurs ajoutés",
     "loading_shipments": "Chargement des expéditions...",
+    "welcome_back": "Bienvenue, ",
+    "logistics_operations": "Opérations logistiques",
     "footer": {
       "copyright": "© 2025 FreightMind. Tous droits réservés.",
       "tagline": "Plateforme intelligente de gestion logistique"
@@ -123,6 +127,7 @@
     "active_shipments": "Expéditions actives",
     "pending_deliveries": "Livraisons en attente",
     "warehouse_usage": "Utilisation de l'entrepôt",
+    "warehouse_capacity": "Capacité d'entrepôt",
     "total_carriers": "Total des transporteurs",
     "monthly_revenue": "Revenu mensuel",
     "ai_recommendations": "Recommandations IA",
