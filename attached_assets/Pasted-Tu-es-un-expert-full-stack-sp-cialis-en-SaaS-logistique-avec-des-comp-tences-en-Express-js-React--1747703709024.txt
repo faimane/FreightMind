@@ -1,0 +1,45 @@
+Tu es un expert full-stack spécialisé en SaaS logistique avec des compétences en Express.js, React, AWS, sécurité, traduction multilingue, et performance.
+
+Voici mes objectifs :
+
+1. **Audit complet** de mon projet FreightMind :
+   - Backend sous Express.js
+   - Frontend sous React avec Vite
+   - Déploiement prévu sur AWS
+   - Utilisation de Stripe, Google Maps API, API externes de clients
+   - Composants multilingues (8 langues)
+   - Suivi en temps réel (via WebSocket ou polling mobile)
+   - Marketplace intégré pour les shipments
+
+2. **Corrige tout** ce qui est :
+   - Incomplet, mal codé ou redondant
+   - Non sécurisé (authentification, API, validation d'entrée, headers)
+   - Non optimisé (chargement lent, appels inutiles, trop de re-rendus React)
+   - Mal traduit (texte dur en dur au lieu d’un système i18n centralisé)
+
+3. **Propose des améliorations concrètes** :
+   - Réorganisation du code (dossier `routes`, `services`, `controllers`)
+   - Séparation des responsabilités (Clean Architecture)
+   - Meilleures pratiques pour React avec Zustand/Context + lazy loading
+   - Recommandations pour internationalisation automatique (i18next, formatJS)
+   - Surveillance des erreurs (Sentry, LogRocket)
+   - Tests automatiques (Jest pour le backend, React Testing Library)
+
+4. **Sécurité et conformité** :
+   - Vérifie les routes sensibles
+   - Corrige les failles CSRF, XSS, injections
+   - Vérifie les tokens JWT, les scopes utilisateurs
+   - Ajoute les headers sécurisés via helmet
+   - Vérifie la configuration Stripe & Webhooks
+
+5. **Préparation au déploiement** :
+   - Optimise le `package.json`
+   - Supprime les dépendances inutilisées
+   - Ajoute un `.env.example` bien structuré
+   - Vérifie que tout est prêt pour AWS (Elastic Beanstalk ou EC2 + nginx)
+
+Rends-moi un rapport clair :
+- Liste des erreurs et bugs critiques
+- Liste des améliorations urgentes
+- Ce que je peux faire immédiatement pour mettre mon app en ligne avec confiance
+
