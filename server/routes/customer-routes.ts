@@ -97,7 +97,11 @@ const customerDeleteSchema = z.object({
   id: z.number({ required_error: "Customer ID is required" })
 });
 
-export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
+import { NextFunction } from 'express';
+
+type MiddlewareFunction = (req: Request, res: Response, next: NextFunction) => void;
+
+export function registerCustomerRoutes(app: Express, isAuthenticated: MiddlewareFunction, adminRoleMiddleware: MiddlewareFunction) {
   /**
    * @route GET /api/customers
    * @desc Get list of customers (filtered users)
@@ -461,7 +465,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: any, isAdm
    * @desc Hard delete a customer by ID (removes from database)
    * @access Admin only
    */
-  app.delete("/api/customers/:id", isAuthenticated, isAdmin, async (req: Request, res: Response) => {
+  app.delete("/api/customers/:id", isAuthenticated, adminRoleMiddleware, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       

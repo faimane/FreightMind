@@ -3,7 +3,11 @@ import { db } from '../../db/index';
 import { customers } from '@shared/schema';
 import { eq, desc } from 'drizzle-orm';
 
-export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: any, isAdmin: any) {
+import { Request, Response, NextFunction } from 'express';
+
+type MiddlewareFunction = (req: Request, res: Response, next: NextFunction) => void;
+
+export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: MiddlewareFunction, adminRoleMiddleware: MiddlewareFunction) {
   /**
    * @route GET /api/customers
    * @desc Get all customers
