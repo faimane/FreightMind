@@ -2,6 +2,32 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { useTranslation } from 'react-i18next';
 import { languages, changeLanguage, getCurrentLanguage } from './i18n';
 
+export type Language = 'en' | 'es' | 'fr' | 'de' | 'it' | 'zh' | 'ja' | 'pt';
+
+// Language display labels
+export const languageLabels: Record<Language, string> = {
+  en: 'English',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  it: 'Italiano',
+  zh: '中文',
+  ja: '日本語',
+  pt: 'Português'
+};
+
+// Language flag emojis for display
+export const languageFlags: Record<Language, string> = {
+  en: '🇺🇸',
+  es: '🇪🇸',
+  fr: '🇫🇷',
+  de: '🇩🇪',
+  it: '🇮🇹',
+  zh: '🇨🇳',
+  ja: '🇯🇵',
+  pt: '🇵🇹'
+};
+
 type LanguageContextType = {
   currentLanguage: string;
   setLanguage: (language: string) => Promise<void>;
