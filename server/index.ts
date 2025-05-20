@@ -1,9 +1,41 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import helmet from "helmet";
 
 const app = express();
-app.use(express.json());
+
+// Apply security headers using Helmet
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
+      connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "wss:", "ws:"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'self'", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
+    },
+  },
+  // For development, you might want to disable HSTS until you're ready for production
+  // In production, you should enable it with a longer max-age
+  hsts: process.env.NODE_ENV === 'production' ? undefined : false,
+  // Allow iframe embedding for same origin only
+  frameguard: { action: 'sameorigin' },
+  // Prevent browser from trying to sniff the MIME type
+  noSniff: true,
+  // Prevent clickjacking
+  xssFilter: true,
+  // Don't expose that we're using Express
+  hidePoweredBy: true,
+  // Only allow HTTPS
+  referrerPolicy: { policy: 'same-origin' },
+}));
+
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {
