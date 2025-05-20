@@ -35,7 +35,8 @@ export const validate = (
         });
       }
       
-      logger.error(`Unexpected validation error: ${error.message}`);
+      const errorMessage = error.message || 'Unknown validation error';
+      logger.error(`Unexpected validation error: ${errorMessage}`);
       res.status(500).json({ message: "An unexpected error occurred during validation" });
     }
   };
