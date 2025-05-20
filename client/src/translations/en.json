@@ -91,7 +91,24 @@
     "about": "About",
     "privacy": "Privacy",
     "terms": "Terms",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "toggle_sidebar": "Toggle Sidebar"
+  },
+  "app": {
+    "tagline": "Smart Logistics Management Platform"
+  },
+  "user": {
+    "active_now": "Active Now",
+    "verified_identity": "Verified Identity"
+  },
+  "booking": {
+    "shipment_bookings_feed": "Shipment Bookings Feed"
+  },
+  "map": {
+    "title": "Interactive Map",
+    "description": "View and track your logistics operations",
+    "live_tracking": "Live Tracking",
+    "interactive_description": "Interactive map for shipment tracking"
   },
   "security": {
     "status": "Security Status",
@@ -373,7 +390,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
-    "application_preferences": "Application Preferences"
+    "application_preferences": "Application Preferences",
+    "toggle_theme": "Toggle Theme"
   },
   "subscription": {
     "subscription": "Subscription",
