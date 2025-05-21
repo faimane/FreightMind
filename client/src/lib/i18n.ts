@@ -22,32 +22,55 @@ export const languages = [
   { code: 'pt', name: 'Português' }
 ];
 
-// Initialize i18n
-i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { translation: enTranslations },
-      es: { translation: esTranslations },
-      fr: { translation: frTranslations },
-      de: { translation: deTranslations },
-      it: { translation: itTranslations },
-      zh: { translation: zhTranslations },
-      ja: { translation: jaTranslations },
-      pt: { translation: ptTranslations }
-    },
-    fallbackLng: 'en',
-    debug: process.env.NODE_ENV === 'development',
-    interpolation: {
-      escapeValue: false // React already escapes
-    },
-    detection: {
-      // Order of detection
-      order: ['localStorage', 'navigator'],
-      caches: ['localStorage'],
-    }
+// Initialize i18n with a safer approach to prevent double initialization warnings
+if (!i18n.isInitialized) {
+  i18n
+    .use(LanguageDetector)
+    .use(initReactI18next)
+    .init({
+      resources: {
+        en: { translation: enTranslations },
+        es: { translation: esTranslations },
+        fr: { translation: frTranslations },
+        de: { translation: deTranslations },
+        it: { translation: itTranslations },
+        zh: { translation: zhTranslations },
+        ja: { translation: jaTranslations },
+        pt: { translation: ptTranslations }
+      },
+      fallbackLng: 'en',
+      debug: process.env.NODE_ENV === 'development',
+      interpolation: {
+        escapeValue: false // React already escapes
+      },
+      detection: {
+        // Order of detection
+        order: ['localStorage', 'navigator'],
+        caches: ['localStorage'],
+      },
+      // Force reload of translations from JSON files
+      load: 'currentOnly',
+      // Add key formatting for missing keys
+      saveMissing: true,
+      missingKeyHandler: (lng, ns, key) => {
+        console.log(`Missing translation key: ${key} for language: ${lng}`);
+      }
+    });
+} else {
+  // Reload resources if already initialized
+  Object.entries({
+    en: enTranslations,
+    es: esTranslations,
+    fr: frTranslations,
+    de: deTranslations,
+    it: itTranslations,
+    zh: zhTranslations,
+    ja: jaTranslations,
+    pt: ptTranslations
+  }).forEach(([lang, translations]) => {
+    i18n.addResourceBundle(lang, 'translation', translations, true, true);
   });
+}
 
 // Helper to change language
 export async function changeLanguage(language: string): Promise<void> {
