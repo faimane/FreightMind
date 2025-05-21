@@ -375,19 +375,19 @@ export async function checkUsageLimits(userId: number, resourceType: 'drivers' |
   switch (resourceType) {
     case 'drivers':
       currentUsage = subscription.usedDriverCount;
-      limit = plan.maxDrivers;
+      limit = plan.maxDrivers || Infinity; // Use Infinity for unlimited resources
       break;
     case 'warehouses':
       currentUsage = subscription.usedWarehouseCount;
-      limit = plan.maxWarehouses;
+      limit = plan.maxWarehouses || Infinity;
       break;
     case 'shipments':
       currentUsage = subscription.usedShipmentCount;
-      limit = plan.maxShipmentsPerMonth;
+      limit = plan.maxShipmentsPerMonth || Infinity;
       break;
     case 'integrations':
       currentUsage = subscription.usedIntegrationCount;
-      limit = plan.maxIntegrations;
+      limit = plan.maxIntegrations || Infinity;
       break;
   }
   

@@ -1,7 +1,18 @@
 import Stripe from 'stripe';
 import { db } from '../../db';
-import { subscriptionPlans, userSubscriptions, paymentTransactions, users } from '@shared/schema';
+import { 
+  subscriptionPlans, 
+  userSubscriptions, 
+  paymentTransactions, 
+  users,
+  userSubscriptionAddons,
+  subscriptionAddons
+} from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
+import { 
+  calculateSubscriptionPrice, 
+  getSubscriptionAddonsByType 
+} from './subscription';
 
 // Initialize Stripe with the secret key
 if (!process.env.STRIPE_SECRET_KEY) {

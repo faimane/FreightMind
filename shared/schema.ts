@@ -268,8 +268,7 @@ export const shipments = pgTable("shipments", {
   driverName: text("driver_name"), // Driver responsible for the shipment
   deliveryInstructions: text("delivery_instructions"), // Special instructions for the driver
   estimatedValue: real("estimated_value"), // Value of the shipment for insurance
-  // Customer reference
-  customerId: integer("customer_id").references(() => customers.id), // Link to customer
+  // Customer reference has already been defined above (line 257)
   // Booking reference - temporarily commented out due to missing columns in DB
   // bookingId: integer("booking_id").references(() => shipmentBookings.id), // If created from a booking
   // proposalId: integer("proposal_id").references(() => shipmentProposals.id), // If created from a proposal
