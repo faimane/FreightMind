@@ -81,8 +81,8 @@ export const insertLocationSchema = createInsertSchema(locations, {
   address: (schema) => schema.min(3, "Address must be at least 3 characters"),
   city: (schema) => schema.min(2, "City must be at least 2 characters"),
   country: (schema) => schema.min(2, "Country must be at least 2 characters"),
-  lat: (schema) => schema.refine(val => val >= -90 && val <= 90, "Latitude must be between -90 and 90"),
-  lng: (schema) => schema.refine(val => val >= -180 && val <= 180, "Longitude must be between -180 and 180"),
+  latitude: (schema) => schema.refine((val: number | null | undefined) => val === null || val === undefined || (val >= -90 && val <= 90), "Latitude must be between -90 and 90"),
+  longitude: (schema) => schema.refine((val: number | null | undefined) => val === null || val === undefined || (val >= -180 && val <= 180), "Longitude must be between -180 and 180"),
 });
 
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
