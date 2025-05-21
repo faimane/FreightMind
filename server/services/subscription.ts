@@ -374,30 +374,30 @@ export async function checkUsageLimits(userId: number, resourceType: 'drivers' |
   
   switch (resourceType) {
     case 'drivers':
-      currentUsage = subscription.usedDriverCount;
-      limit = plan.maxDrivers || Infinity; // Use Infinity for unlimited resources
+      currentUsage = subscription.usedDriverCount || 0;
+      limit = plan.maxDrivers === null ? Infinity : (plan.maxDrivers || 0);
       break;
     case 'warehouses':
-      currentUsage = subscription.usedWarehouseCount;
-      limit = plan.maxWarehouses || Infinity;
+      currentUsage = subscription.usedWarehouseCount || 0;
+      limit = plan.maxWarehouses === null ? Infinity : (plan.maxWarehouses || 0);
       break;
     case 'shipments':
-      currentUsage = subscription.usedShipmentCount;
-      limit = plan.maxShipmentsPerMonth || Infinity;
+      currentUsage = subscription.usedShipmentCount || 0;
+      limit = plan.maxShipmentsPerMonth === null ? Infinity : (plan.maxShipmentsPerMonth || 0);
       break;
     case 'integrations':
-      currentUsage = subscription.usedIntegrationCount;
-      limit = plan.maxIntegrations || Infinity;
+      currentUsage = subscription.usedIntegrationCount || 0;
+      limit = plan.maxIntegrations === null ? Infinity : (plan.maxIntegrations || 0);
       break;
   }
   
-  // If limit is null, it means unlimited
-  const hasReachedLimit = limit !== null && currentUsage >= limit;
+  // Check if we've reached the limit
+  const hasReachedLimit = currentUsage >= limit && limit !== Infinity;
   
   return {
     hasReachedLimit,
     currentUsage,
-    limit: limit || 'unlimited'
+    limit: limit === Infinity ? 'unlimited' : limit
   };
 }
 

@@ -355,6 +355,9 @@ export async function handleStripeWebhook(signature: string, rawBody: Buffer) {
                 currentPeriodEnd: expiresAt,
                 billingCycle,
                 stripeCustomerId: paymentIntent.customer,
+                basePrice: 0, // Default values for required fields
+                addonsPrice: 0,
+                totalPrice: 0
               });
           }
         }
