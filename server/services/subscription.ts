@@ -1,5 +1,12 @@
 import { db } from '../../db';
-import { subscriptionPlans, userSubscriptions, paymentTransactions, users } from '@shared/schema';
+import { 
+  subscriptionPlans, 
+  userSubscriptions, 
+  paymentTransactions, 
+  users, 
+  subscriptionAddons,
+  userSubscriptionAddons
+} from '@shared/schema';
 import { eq, and, sql } from 'drizzle-orm';
 
 /**
@@ -15,20 +22,23 @@ export async function initializeSubscriptionPlans() {
       const plans = [
         {
           name: 'Basic',
-          description: 'Ideal for small businesses just starting with logistics tracking',
-          monthlyPrice: 39,
-          yearlyPrice: 390, // 10 months price (2 months free)
+          description: 'Abonnement de base idéal pour les petites entreprises',
+          monthlyPrice: 29,
+          yearlyPrice: 290, // 10 months price (2 months free)
           features: JSON.stringify([
-            'Shipment tracking with maps and events',
-            'Limited vehicle management (up to 5 vehicles)',
-            'Single warehouse management',
-            'Multilingual UI support (8 languages)',
-            'Basic reporting',
+            'Tableau de bord principal',
+            'Suivi des expéditions avec cartes',
+            'Notifications par email',
+            'Prise en charge multilingue (8 langues)',
+            'Rapports de base',
           ]),
-          maxDrivers: 5,
-          maxWarehouses: 1,
-          maxShipmentsPerMonth: 100,
-          maxIntegrations: 0,
+          baseDrivers: 2,
+          baseWarehouses: 1,
+          baseShipmentsPerMonth: 50,
+          maxDrivers: 10, // Peut ajouter jusqu'à 8 de plus avec des modules complémentaires
+          maxWarehouses: 5, // Peut ajouter jusqu'à 4 de plus avec des modules complémentaires
+          maxShipmentsPerMonth: 200, // Peut ajouter jusqu'à 150 de plus avec des modules complémentaires
+          maxIntegrations: 1,
           includesAiRecommendations: false,
           includesDeviceTracking: false,
           includesApiSyncing: false,
@@ -36,22 +46,25 @@ export async function initializeSubscriptionPlans() {
         },
         {
           name: 'Pro',
-          description: 'Perfect for growing businesses with advanced logistics needs',
-          monthlyPrice: 99,
-          yearlyPrice: 990, // 10 months price (2 months free)
+          description: 'Abonnement avancé pour les entreprises en croissance',
+          monthlyPrice: 79,
+          yearlyPrice: 790, // 10 months price (2 months free)
           features: JSON.stringify([
-            'Unlimited shipment tracking',
-            'Advanced vehicle & driver management (up to 50 vehicles)',
-            'Multiple warehouse management (up to 5)',
-            'Multilingual UI support (8 languages)',
-            'Mobile tracking with device motion/network',
-            'AI-powered route & packaging recommendations',
-            'Advanced analytics dashboard',
-            'API integration with 3 external systems',
+            'Suivi illimité des expéditions',
+            'Gestion des véhicules et conducteurs avancée',
+            'Gestion multi-entrepôts',
+            'Prise en charge multilingue (8 langues)',
+            'Suivi mobile avec données de mouvement/réseau',
+            'Recommandations IA pour routes et emballages',
+            'Tableau de bord analytique avancé',
+            'Intégration API avec systèmes externes',
           ]),
-          maxDrivers: 50,
-          maxWarehouses: 5,
-          maxShipmentsPerMonth: 1000,
+          baseDrivers: 5,
+          baseWarehouses: 2,
+          baseShipmentsPerMonth: 100,
+          maxDrivers: 50, // Peut ajouter jusqu'à 45 de plus avec des modules complémentaires
+          maxWarehouses: 10, // Peut ajouter jusqu'à 8 de plus avec des modules complémentaires
+          maxShipmentsPerMonth: 1000, // Peut ajouter jusqu'à 900 de plus avec des modules complémentaires
           maxIntegrations: 3,
           includesAiRecommendations: true,
           includesDeviceTracking: true,
@@ -60,21 +73,24 @@ export async function initializeSubscriptionPlans() {
         },
         {
           name: 'Enterprise',
-          description: 'Custom solution for large-scale logistics operations',
-          monthlyPrice: 499,
-          yearlyPrice: null, // Custom pricing
+          description: 'Solution sur mesure pour les opérations logistiques à grande échelle',
+          monthlyPrice: 199,
+          yearlyPrice: 1990, // Custom pricing
           features: JSON.stringify([
-            'Unlimited shipment tracking & management',
-            'Unlimited driver & vehicle management',
-            'Unlimited warehouse management',
-            'Multilingual UI support (8 languages)',
-            'Premium device tracking capabilities',
-            'Unlimited AI-powered recommendations',
-            'Advanced analytics with custom reporting',
-            'Unlimited API integrations',
-            'Dedicated account support',
-            'Custom feature development',
+            'Suivi et gestion illimités des expéditions',
+            'Gestion illimitée des conducteurs et véhicules',
+            'Gestion illimitée des entrepôts',
+            'Prise en charge multilingue (8 langues)',
+            'Capacités de suivi des appareils premium',
+            'Recommandations IA illimitées',
+            'Analyse avancée avec rapports personnalisés',
+            'Intégrations API illimitées',
+            'Support compte dédié',
+            'Développement de fonctionnalités personnalisées',
           ]),
+          baseDrivers: 20,
+          baseWarehouses: 5,
+          baseShipmentsPerMonth: 500,
           maxDrivers: null, // Unlimited
           maxWarehouses: null, // Unlimited
           maxShipmentsPerMonth: null, // Unlimited
@@ -92,6 +108,57 @@ export async function initializeSubscriptionPlans() {
       }
       
       console.log('Default subscription plans initialized');
+    }
+    
+    // Initialize subscription add-ons if they don't exist
+    const existingAddons = await db.select().from(subscriptionAddons);
+    
+    if (existingAddons.length === 0) {
+      // Define add-ons for additional resources
+      const addons = [
+        {
+          name: 'Véhicule supplémentaire',
+          description: 'Ajoutez un véhicule supplémentaire à votre abonnement',
+          type: 'vehicle',
+          unitPrice: 9.99,
+          isActive: true
+        },
+        {
+          name: 'Pack de 10 véhicules',
+          description: 'Ajoutez 10 véhicules supplémentaires à votre abonnement (économisez 15%)',
+          type: 'vehicle',
+          unitPrice: 84.99,
+          isActive: true
+        },
+        {
+          name: 'Entrepôt supplémentaire',
+          description: 'Ajoutez un entrepôt supplémentaire à votre abonnement',
+          type: 'warehouse',
+          unitPrice: 19.99,
+          isActive: true
+        },
+        {
+          name: 'Pack de 50 expéditions',
+          description: 'Ajoutez 50 expéditions supplémentaires par mois à votre abonnement',
+          type: 'shipment',
+          unitPrice: 24.99,
+          isActive: true
+        },
+        {
+          name: 'Pack de 100 expéditions',
+          description: 'Ajoutez 100 expéditions supplémentaires par mois à votre abonnement (économisez 10%)',
+          type: 'shipment',
+          unitPrice: 44.99,
+          isActive: true
+        }
+      ];
+      
+      // Insert the default add-ons
+      for (const addon of addons) {
+        await db.insert(subscriptionAddons).values(addon);
+      }
+      
+      console.log('Default subscription add-ons initialized');
     }
     
     return await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
@@ -117,7 +184,33 @@ export async function getSubscriptionPlan(planId: number) {
 }
 
 /**
- * Get active subscription for a user
+ * Get all available subscription add-ons
+ */
+export async function getSubscriptionAddons() {
+  return db.select().from(subscriptionAddons).where(eq(subscriptionAddons.isActive, true));
+}
+
+/**
+ * Get subscription add-ons by type
+ */
+export async function getSubscriptionAddonsByType(type: 'vehicle' | 'shipment' | 'warehouse') {
+  return db.select().from(subscriptionAddons)
+    .where(and(
+      eq(subscriptionAddons.isActive, true),
+      eq(subscriptionAddons.type, type)
+    ));
+}
+
+/**
+ * Get a specific subscription add-on by ID
+ */
+export async function getSubscriptionAddon(addonId: number) {
+  const [addon] = await db.select().from(subscriptionAddons).where(eq(subscriptionAddons.id, addonId));
+  return addon;
+}
+
+/**
+ * Get active subscription for a user with all add-ons
  */
 export async function getUserSubscription(userId: number) {
   const [subscription] = await db.select().from(userSubscriptions)
@@ -131,13 +224,113 @@ export async function getUserSubscription(userId: number) {
     const [plan] = await db.select().from(subscriptionPlans)
       .where(eq(subscriptionPlans.id, subscription.planId));
     
+    // Get add-ons details
+    const addons = await db.select().from(userSubscriptionAddons)
+      .where(eq(userSubscriptionAddons.subscriptionId, subscription.id));
+    
+    // Get full addon information for each user addon
+    const addonDetails = [];
+    for (const addon of addons) {
+      const [addonInfo] = await db.select().from(subscriptionAddons)
+        .where(eq(subscriptionAddons.id, addon.addonId));
+      
+      if (addonInfo) {
+        addonDetails.push({
+          ...addon,
+          addonInfo
+        });
+      }
+    }
+    
     return {
       ...subscription,
-      plan
+      plan,
+      addons: addonDetails,
+      // Calculate total resource counts
+      totalDrivers: (plan.baseDrivers || 0) + subscription.additionalVehicles,
+      totalWarehouses: (plan.baseWarehouses || 0) + subscription.additionalWarehouses,
+      totalShipmentsPerMonth: (plan.baseShipmentsPerMonth || 0) + subscription.additionalShipments
     };
   }
   
   return null;
+}
+
+/**
+ * Calculate total price for a subscription with add-ons
+ */
+export async function calculateSubscriptionPrice(
+  planId: number, 
+  additionalVehicles: number = 0, 
+  additionalShipments: number = 0,
+  additionalWarehouses: number = 0,
+  billingCycle: 'monthly' | 'yearly' = 'monthly'
+) {
+  // Get plan details
+  const plan = await getSubscriptionPlan(planId);
+  if (!plan) {
+    throw new Error('Subscription plan not found');
+  }
+  
+  // Calculate base price
+  const basePrice = billingCycle === 'yearly' ? 
+    (plan.yearlyPrice || plan.monthlyPrice * 12) : 
+    plan.monthlyPrice;
+  
+  // Calculate add-ons price
+  // For simplicity, we'll use a fixed price per additional resource
+  // In a real system, you might want to look up actual add-on prices or use tiered pricing
+  const vehicleAddons = await getSubscriptionAddonsByType('vehicle');
+  const shipmentAddons = await getSubscriptionAddonsByType('shipment');
+  const warehouseAddons = await getSubscriptionAddonsByType('warehouse');
+  
+  // Use the cheapest single-unit price for each type
+  const vehicleUnitPrice = vehicleAddons.length > 0 ? 
+    Math.min(...vehicleAddons.map(a => a.unitPrice)) : 9.99;
+  
+  const shipmentPackPrice = shipmentAddons.length > 0 ?
+    Math.min(...shipmentAddons.map(a => a.unitPrice)) : 24.99;
+  
+  const warehouseUnitPrice = warehouseAddons.length > 0 ?
+    Math.min(...warehouseAddons.map(a => a.unitPrice)) : 19.99;
+  
+  // Calculate add-on prices
+  const vehiclesPrice = vehicleUnitPrice * additionalVehicles;
+  const shipmentsPrice = (shipmentPackPrice / 50) * additionalShipments; // Assuming 50 shipments per pack
+  const warehousesPrice = warehouseUnitPrice * additionalWarehouses;
+  
+  // Total add-ons price
+  const addonsPrice = vehiclesPrice + shipmentsPrice + warehousesPrice;
+  
+  // Total price
+  const totalPrice = basePrice + addonsPrice;
+  
+  return {
+    basePrice,
+    addonsPrice,
+    totalPrice,
+    breakdown: {
+      plan: {
+        name: plan.name,
+        price: basePrice
+      },
+      additionalVehicles: {
+        count: additionalVehicles,
+        unitPrice: vehicleUnitPrice,
+        totalPrice: vehiclesPrice
+      },
+      additionalShipments: {
+        count: additionalShipments,
+        unitPrice: shipmentPackPrice / 50, // Per shipment price
+        totalPrice: shipmentsPrice
+      },
+      additionalWarehouses: {
+        count: additionalWarehouses,
+        unitPrice: warehouseUnitPrice,
+        totalPrice: warehousesPrice
+      }
+    }
+  };
 }
 
 /**

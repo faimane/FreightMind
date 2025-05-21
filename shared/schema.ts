@@ -1558,10 +1558,21 @@ export const insertUserSubscriptionSchema = createInsertSchema(userSubscriptions
     }
     return val;
   }),
+  additionalVehicles: (schema) => schema.nonnegative("Additional vehicles count must not be negative"),
+  additionalShipments: (schema) => schema.nonnegative("Additional shipments count must not be negative"),
+  additionalWarehouses: (schema) => schema.nonnegative("Additional warehouses count must not be negative"),
+});
+
+export const insertUserSubscriptionAddonSchema = createInsertSchema(userSubscriptionAddons, {
+  quantity: (schema) => schema.positive("Quantity must be a positive number"),
+  unitPrice: (schema) => schema.nonnegative("Unit price must not be negative"),
+  totalPrice: (schema) => schema.nonnegative("Total price must not be negative"),
 });
 
 export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
 export type UserSubscription = typeof userSubscriptions.$inferSelect;
+export type InsertUserSubscriptionAddon = z.infer<typeof insertUserSubscriptionAddonSchema>;
+export type UserSubscriptionAddon = typeof userSubscriptionAddons.$inferSelect;
 
 // Payment Transactions table
 export const paymentTransactions = pgTable("payment_transactions", {
