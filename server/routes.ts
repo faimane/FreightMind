@@ -3389,7 +3389,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post("/api/payments/stripe/create-subscription", isAuthenticated, async (req, res) => {
     try {
-      const { planId, paymentMethodId, billingCycle = "monthly" } = req.body;
+      const { 
+        planId, 
+        paymentMethodId, 
+        billingCycle = "monthly",
+        additionalVehicles = 0,
+        additionalShipments = 0,
+        additionalWarehouses = 0
+      } = req.body;
+      
       const userId = (req.user as any).id;
       
       if (!planId || !paymentMethodId) {
@@ -3400,7 +3408,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         planId,
         paymentMethodId,
-        billingCycle as 'monthly' | 'yearly'
+        billingCycle as 'monthly' | 'yearly',
+        additionalVehicles,
+        additionalShipments,
+        additionalWarehouses
       );
       
       res.json(subscription);
