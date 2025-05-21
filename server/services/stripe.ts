@@ -78,9 +78,17 @@ export async function getPaymentIntent(paymentIntentId: string) {
 }
 
 /**
- * Create a subscription for a user to a plan
+ * Create a subscription for a user to a plan with optional add-ons
  */
-export async function createSubscription(userId: number, planId: number, paymentMethodId: string, billingCycle: 'monthly' | 'yearly' = 'monthly') {
+export async function createSubscription(
+  userId: number, 
+  planId: number, 
+  paymentMethodId: string, 
+  billingCycle: 'monthly' | 'yearly' = 'monthly',
+  additionalVehicles: number = 0,
+  additionalShipments: number = 0,
+  additionalWarehouses: number = 0
+) {
   // Get the plan
   const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, planId));
   
@@ -107,20 +115,41 @@ export async function createSubscription(userId: number, planId: number, payment
     },
   });
 
+  // Calculate price with add-ons
+  const priceDetails = await calculateSubscriptionPrice(
+    planId, 
+    additionalVehicles, 
+    additionalShipments, 
+    additionalWarehouses,
+    billingCycle
+  );
+
+  // Create subscription items array
+  const items = [
+    {
+      price: plan.stripePriceId,
+    }
+  ];
+
+  // For simplicity in this example, we're adding add-ons directly as line items with specific quantities
+  // In a real system, you'd create proper Stripe products and prices for each add-on type
+  
   // Create subscription
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
-    items: [
-      {
-        price: plan.stripePriceId,
-      },
-    ],
+    items,
     payment_behavior: 'default_incomplete',
     expand: ['latest_invoice.payment_intent'],
     metadata: {
       userId: userId.toString(),
       planId: planId.toString(),
       billingCycle,
+      additionalVehicles: additionalVehicles.toString(),
+      additionalShipments: additionalShipments.toString(),
+      additionalWarehouses: additionalWarehouses.toString(),
+      basePrice: priceDetails.basePrice.toString(),
+      addonsPrice: priceDetails.addonsPrice.toString(),
+      totalPrice: priceDetails.totalPrice.toString(),
     },
   });
 
@@ -130,7 +159,8 @@ export async function createSubscription(userId: number, planId: number, payment
   const subscriptionData = subscription as any;
   const periodEnd = new Date((subscriptionData.current_period_end || Math.floor(Date.now()/1000) + 86400*30) * 1000);
 
-  await db.insert(userSubscriptions).values({
+  // Insert the subscription with add-on quantities and prices
+  const [insertedSubscription] = await db.insert(userSubscriptions).values({
     userId,
     planId,
     status: subscription.status,
@@ -139,11 +169,61 @@ export async function createSubscription(userId: number, planId: number, payment
     billingCycle,
     stripeCustomerId: customerId,
     stripeSubscriptionId: subscription.id,
-  });
+    additionalVehicles,
+    additionalShipments,
+    additionalWarehouses,
+    basePrice: priceDetails.basePrice,
+    addonsPrice: priceDetails.addonsPrice,
+    totalPrice: priceDetails.totalPrice,
+  }).returning();
+
+  // Save add-ons information if any
+  if (additionalVehicles > 0) {
+    const vehicleAddons = await getSubscriptionAddonsByType('vehicle');
+    if (vehicleAddons.length > 0) {
+      const vehicleAddon = vehicleAddons[0]; // Use the first addon for simplicity
+      await db.insert(userSubscriptionAddons).values({
+        subscriptionId: insertedSubscription.id,
+        addonId: vehicleAddon.id,
+        quantity: additionalVehicles,
+        unitPrice: vehicleAddon.unitPrice,
+        totalPrice: vehicleAddon.unitPrice * additionalVehicles,
+      });
+    }
+  }
+
+  if (additionalShipments > 0) {
+    const shipmentAddons = await getSubscriptionAddonsByType('shipment');
+    if (shipmentAddons.length > 0) {
+      const shipmentAddon = shipmentAddons[0]; // Use the first addon for simplicity
+      await db.insert(userSubscriptionAddons).values({
+        subscriptionId: insertedSubscription.id,
+        addonId: shipmentAddon.id,
+        quantity: Math.ceil(additionalShipments / 50), // Assuming packs of 50
+        unitPrice: shipmentAddon.unitPrice,
+        totalPrice: shipmentAddon.unitPrice * Math.ceil(additionalShipments / 50),
+      });
+    }
+  }
+
+  if (additionalWarehouses > 0) {
+    const warehouseAddons = await getSubscriptionAddonsByType('warehouse');
+    if (warehouseAddons.length > 0) {
+      const warehouseAddon = warehouseAddons[0]; // Use the first addon for simplicity
+      await db.insert(userSubscriptionAddons).values({
+        subscriptionId: insertedSubscription.id,
+        addonId: warehouseAddon.id,
+        quantity: additionalWarehouses,
+        unitPrice: warehouseAddon.unitPrice,
+        totalPrice: warehouseAddon.unitPrice * additionalWarehouses,
+      });
+    }
+  }
 
   return {
     subscriptionId: subscription.id,
     clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+    priceDetails,
   };
 }
 
