@@ -171,7 +171,14 @@ export function useStripePayment() {
   
   // Create a payment intent
   const createPaymentIntentMutation = useMutation({
-    mutationFn: async (data: { planId: number, billingCycle: 'monthly' | 'yearly', amount: number }) => {
+    mutationFn: async (data: { 
+      planId: number, 
+      billingCycle: 'monthly' | 'yearly', 
+      amount: number,
+      additionalVehicles?: number,
+      additionalWarehouses?: number,
+      additionalShipments?: number
+    }) => {
       const response = await apiRequest('POST', '/api/payments/stripe/create-payment-intent', data);
       if (!response.ok) {
         const errorData = await response.json();
