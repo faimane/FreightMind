@@ -3382,6 +3382,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (planId) {
         metadata.planId = planId.toString();
         metadata.billingCycle = billingCycle || 'monthly';
+        
+        // Add addon information if provided
+        if (req.body.additionalVehicles) {
+          metadata.additionalVehicles = req.body.additionalVehicles.toString();
+        }
+        if (req.body.additionalWarehouses) {
+          metadata.additionalWarehouses = req.body.additionalWarehouses.toString();
+        }
+        if (req.body.additionalShipments) {
+          metadata.additionalShipments = req.body.additionalShipments.toString();
+        }
       }
       
       const paymentIntent = await stripeService.createPaymentIntent(
