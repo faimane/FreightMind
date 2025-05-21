@@ -9,9 +9,18 @@ import { useStripePayment } from '@/hooks/use-subscription';
 interface StripePaymentFormProps {
   planId: number;
   billingCycle: 'monthly' | 'yearly';
+  additionalVehicles?: number;
+  additionalWarehouses?: number;
+  additionalShipments?: number;
 }
 
-const StripePaymentForm: React.FC<StripePaymentFormProps> = ({ planId, billingCycle }) => {
+const StripePaymentForm: React.FC<StripePaymentFormProps> = ({ 
+  planId, 
+  billingCycle,
+  additionalVehicles = 0,
+  additionalWarehouses = 0,
+  additionalShipments = 0
+}) => {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -53,7 +62,10 @@ const StripePaymentForm: React.FC<StripePaymentFormProps> = ({ planId, billingCy
           await activateSubscription({
             paymentIntentId: paymentIntent.id,
             planId,
-            billingCycle
+            billingCycle,
+            additionalVehicles,
+            additionalWarehouses,
+            additionalShipments
           });
           
           // Show success message

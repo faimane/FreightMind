@@ -353,7 +353,10 @@ const SubscriptionCheckoutPage = () => {
                   >
                     <StripePaymentForm 
                       planId={planId} 
-                      billingCycle={cycle as 'monthly' | 'yearly'} 
+                      billingCycle={cycle as 'monthly' | 'yearly'}
+                      additionalVehicles={additionalVehicles}
+                      additionalWarehouses={additionalWarehouses}
+                      additionalShipments={additionalShipments}
                     />
                   </Elements>
                 )}
