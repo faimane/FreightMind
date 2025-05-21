@@ -11,6 +11,9 @@ export type SubscriptionPlan = {
   monthlyPrice: number;
   yearlyPrice: number | null;
   features: string | string[];
+  baseDrivers: number;
+  baseWarehouses: number;
+  baseShipmentsPerMonth: number;
   maxDrivers: number | null;
   maxWarehouses: number | null;
   maxShipmentsPerMonth: number | null;
@@ -23,6 +26,20 @@ export type SubscriptionPlan = {
   stripeProductId?: string;
   stripePriceId?: string;
   stripeYearlyPriceId?: string;
+  paypalPlanId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SubscriptionAddon = {
+  id: number;
+  name: string;
+  description: string;
+  type: 'vehicle' | 'warehouse' | 'shipment';
+  unitPrice: number;
+  isActive: boolean;
+  stripeProductId?: string;
+  stripePriceId?: string;
   paypalPlanId?: string;
   createdAt: string;
   updatedAt: string;
