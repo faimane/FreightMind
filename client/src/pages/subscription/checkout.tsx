@@ -33,17 +33,43 @@ const SubscriptionCheckoutPage = () => {
   const [clientSecret, setClientSecret] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   
+  // Add-ons state
+  const [additionalVehicles, setAdditionalVehicles] = useState(0);
+  const [additionalWarehouses, setAdditionalWarehouses] = useState(0); 
+  const [additionalShipments, setAdditionalShipments] = useState(0);
+  
   // Hooks
-  const { plans, isLoading: plansLoading } = useSubscriptionPlans();
+  const { plans, addons, isLoading: plansLoading } = useSubscriptionPlans();
   const { subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
   const { createPaymentIntent, isCreatingPaymentIntent: isStripePending } = useStripePayment();
   const { createOrder, isLoadingClientToken: isPayPalPending } = usePayPalPayment();
   
   // Find the selected plan
   const selectedPlan = plans?.find(p => p.id === planId);
-  const price = cycle === 'yearly' 
+  
+  // Find available add-ons by type
+  const vehicleAddons = addons?.filter(a => a.type === 'vehicle') || [];
+  const warehouseAddons = addons?.filter(a => a.type === 'warehouse') || [];
+  const shipmentAddons = addons?.filter(a => a.type === 'shipment') || [];
+  
+  // Calculate add-on prices
+  const singleVehiclePrice = vehicleAddons.find(a => a.name.includes('supplémentaire'))?.unitPrice || 9.99;
+  const warehousePrice = warehouseAddons.find(a => a.name.includes('supplémentaire'))?.unitPrice || 19.99;
+  const shipmentPackPrice = shipmentAddons.find(a => a.name.includes('50'))?.unitPrice || 24.99;
+  
+  // Calculate total add-on cost
+  const vehiclesCost = additionalVehicles * singleVehiclePrice;
+  const warehousesCost = additionalWarehouses * warehousePrice;
+  const shipmentsCost = Math.ceil(additionalShipments / 50) * shipmentPackPrice;
+  const addonsCost = vehiclesCost + warehousesCost + shipmentsCost;
+  
+  // Calculate base price
+  const basePrice = cycle === 'yearly' 
     ? (selectedPlan?.yearlyPrice || (selectedPlan?.monthlyPrice ? selectedPlan.monthlyPrice * 10 : 0)) 
     : (selectedPlan?.monthlyPrice || 0);
+    
+  // Total price
+  const price = basePrice + addonsCost;
   
   useEffect(() => {
     // Only check after plans have loaded
