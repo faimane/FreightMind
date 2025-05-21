@@ -98,20 +98,22 @@ function SimpleShipmentMapInternal({
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         // Enhanced check for map container with better error handling
-        const mapContainer = mapRef.current || document.getElementById(mapId.current);
+        // Directly use the ref to avoid DOM ID conflicts
+        const mapContainer = mapRef.current;
         if (!mapContainer) {
-          const errorMsg = t('map.container_not_found') || 'Map container not found in DOM';
+          const errorMsg = 'Map container element not available yet';
           console.warn(errorMsg, "- retry attempt", retryCount + 1, "of", maxRetries);
           
           if (retryCount < maxRetries) {
             retryCount++;
-            // Exponential backoff for retries
-            setTimeout(initMap, 1000 * (retryCount)); 
+            // Exponential backoff for retries with max of 3 seconds
+            const delay = Math.min(1000 * retryCount, 3000);
+            setTimeout(initMap, delay); 
             return;
           }
           
           // Fallback message in case translation isn't working
-          setError(errorMsg);
+          setError('Unable to initialize map. Please refresh the page and try again.');
           setIsLoading(false);
           return;
         }
