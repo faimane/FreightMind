@@ -128,18 +128,7 @@ export default function Sidebar() {
             </div>
           </div>
           
-          <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100 dark:border-gray-800/50">
-            <div className="flex flex-wrap items-center justify-between text-[9px] sm:text-[10px] text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-blue-500" />
-                <span>Last active: Just now</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <ShieldCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-green-500" />
-                <span>{t('user.verified_identity')}</span>
-              </div>
-            </div>
-          </div>
+          {/* User status section has been removed */}
         </div>
       </div>
       
