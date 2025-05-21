@@ -1401,10 +1401,13 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(), // Basic, Pro, Enterprise
   description: text("description").notNull(),
-  monthlyPrice: real("monthly_price").notNull(), // Price in USD
+  monthlyPrice: real("monthly_price").notNull(), // Base price in USD
   yearlyPrice: real("yearly_price"), // Optional yearly price (null for enterprise/custom)
   features: json("features").notNull(), // JSON array of included features
   isActive: boolean("is_active").notNull().default(true),
+  baseDrivers: integer("base_drivers").default(0), // Number of drivers included in base price
+  baseWarehouses: integer("base_warehouses").default(0), // Number of warehouses included in base price
+  baseShipmentsPerMonth: integer("base_shipments_per_month").default(0), // Number of shipments included in base price
   maxDrivers: integer("max_drivers"), // Maximum number of drivers allowed, null for unlimited
   maxWarehouses: integer("max_warehouses"), // Maximum number of warehouses, null for unlimited
   maxShipmentsPerMonth: integer("max_shipments_per_month"), // Shipment limit, null for unlimited
@@ -1425,14 +1428,47 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   };
 });
 
+// Subscription Add-ons table
+export const subscriptionAddons = pgTable("subscription_addons", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // "Additional Vehicle", "Additional Shipment", etc.
+  description: text("description").notNull(),
+  type: text("type").notNull(), // "vehicle", "shipment", "warehouse", etc.
+  unitPrice: real("unit_price").notNull(), // Price per unit in USD
+  isActive: boolean("is_active").notNull().default(true),
+  stripeProductId: text("stripe_product_id"), // Stripe product ID for this add-on
+  stripePriceId: text("stripe_price_id"), // Stripe price ID for this add-on
+  paypalPlanId: text("paypal_plan_id"), // PayPal plan ID for this add-on
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    nameIdx: index("idx_subscription_addons_name").on(table.name),
+    typeIdx: index("idx_subscription_addons_type").on(table.type),
+    isActiveIdx: index("idx_subscription_addons_is_active").on(table.isActive),
+  };
+});
+
 export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans, {
   name: (schema) => schema.min(2, "Name must be at least 2 characters"),
   description: (schema) => schema.min(5, "Description must be at least 5 characters"),
   monthlyPrice: (schema) => schema.nonnegative("Monthly price must not be negative"),
 });
 
+export const insertSubscriptionAddonSchema = createInsertSchema(subscriptionAddons, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  description: (schema) => schema.min(5, "Description must be at least 5 characters"),
+  unitPrice: (schema) => schema.nonnegative("Unit price must not be negative"),
+  type: (schema) => schema.refine(
+    val => ['vehicle', 'shipment', 'warehouse'].includes(val),
+    "Type must be one of: vehicle, shipment, warehouse"
+  ),
+});
+
 export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
 export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type InsertSubscriptionAddon = z.infer<typeof insertSubscriptionAddonSchema>;
+export type SubscriptionAddon = typeof subscriptionAddons.$inferSelect;
 
 // User Subscriptions table
 export const userSubscriptions = pgTable("user_subscriptions", {
@@ -1446,6 +1482,16 @@ export const userSubscriptions = pgTable("user_subscriptions", {
   canceledAt: timestamp("canceled_at"),
   billingCycle: text("billing_cycle").notNull().default("monthly"), // monthly, yearly
   paymentMethod: text("payment_method").default("stripe"), // stripe, paypal, plaid
+  
+  // Custom add-on quantities
+  additionalVehicles: integer("additional_vehicles").notNull().default(0),
+  additionalShipments: integer("additional_shipments").notNull().default(0),
+  additionalWarehouses: integer("additional_warehouses").notNull().default(0),
+  
+  // Total price
+  basePrice: real("base_price").notNull(), // Base price for the plan
+  addonsPrice: real("addons_price").notNull().default(0), // Price for all add-ons
+  totalPrice: real("total_price").notNull(), // Total subscription price (base + add-ons)
   
   // Stripe payment fields
   stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
@@ -1475,6 +1521,25 @@ export const userSubscriptions = pgTable("user_subscriptions", {
     stripeCustomerIdIdx: index("idx_user_subscriptions_stripe_customer_id").on(table.stripeCustomerId),
     stripeSubscriptionIdIdx: index("idx_user_subscriptions_stripe_subscription_id").on(table.stripeSubscriptionId),
     paypalSubscriptionIdIdx: index("idx_user_subscriptions_paypal_subscription_id").on(table.paypalSubscriptionId),
+  };
+});
+
+// User Subscription Add-ons table to track which add-ons a user has
+export const userSubscriptionAddons = pgTable("user_subscription_addons", {
+  id: serial("id").primaryKey(),
+  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id).notNull(),
+  addonId: integer("addon_id").references(() => subscriptionAddons.id).notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: real("unit_price").notNull(), // Price per unit at time of purchase
+  totalPrice: real("total_price").notNull(), // Total price for this add-on (quantity * unitPrice)
+  stripeItemId: text("stripe_item_id"), // Stripe subscription item ID for this add-on
+  paypalItemId: text("paypal_item_id"), // PayPal subscription item ID for this add-on
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    subscriptionIdIdx: index("idx_user_subscription_addons_subscription_id").on(table.subscriptionId),
+    addonIdIdx: index("idx_user_subscription_addons_addon_id").on(table.addonId),
   };
 });
 
