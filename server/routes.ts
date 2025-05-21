@@ -3292,6 +3292,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Endpoint to get available subscription add-ons
+  app.get("/api/subscription/addons", async (req, res) => {
+    try {
+      const addons = await subscriptionService.getSubscriptionAddons();
+      res.json(addons);
+    } catch (error) {
+      console.error("Error fetching subscription add-ons:", error);
+      res.status(500).json({ message: "Error fetching subscription add-ons" });
+    }
+  });
+  
   app.get("/api/subscription/current", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;

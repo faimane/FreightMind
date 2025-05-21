@@ -108,7 +108,10 @@ const SubscriptionCheckoutPage = () => {
       createPaymentIntent({
         planId: selectedPlan.id,
         billingCycle: cycle as 'monthly' | 'yearly',
-        amount: price
+        amount: price,
+        additionalVehicles,
+        additionalWarehouses,
+        additionalShipments
       }).then(data => {
         if (data?.clientSecret) {
           setClientSecret(data.clientSecret);
@@ -148,33 +151,139 @@ const SubscriptionCheckoutPage = () => {
   return (
     <div className="container py-10 max-w-4xl mx-auto">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Left column - Order summary */}
+        {/* Left column - Customize Plan */}
         <div className="md:col-span-1">
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Personnaliser votre abonnement</CardTitle>
+              <CardDescription>Ajoutez des ressources supplémentaires selon vos besoins</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div>
+                  <h4 className="font-medium mb-2">Véhicules ({selectedPlan.baseDrivers || 0} inclus)</h4>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      disabled={additionalVehicles <= 0}
+                      onClick={() => setAdditionalVehicles(Math.max(0, additionalVehicles - 1))}
+                    >
+                      <span>-</span>
+                    </Button>
+                    <span className="w-10 text-center">{additionalVehicles}</span>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => setAdditionalVehicles(additionalVehicles + 1)}
+                    >
+                      <span>+</span>
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      ${singleVehiclePrice.toFixed(2)} / véhicule
+                    </span>
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="font-medium mb-2">Entrepôts ({selectedPlan.baseWarehouses || 0} inclus)</h4>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      disabled={additionalWarehouses <= 0}
+                      onClick={() => setAdditionalWarehouses(Math.max(0, additionalWarehouses - 1))}
+                    >
+                      <span>-</span>
+                    </Button>
+                    <span className="w-10 text-center">{additionalWarehouses}</span>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => setAdditionalWarehouses(additionalWarehouses + 1)}
+                    >
+                      <span>+</span>
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      ${warehousePrice.toFixed(2)} / entrepôt
+                    </span>
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="font-medium mb-2">Expéditions ({selectedPlan.baseShipmentsPerMonth || 0} incluses / mois)</h4>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      disabled={additionalShipments <= 0}
+                      onClick={() => setAdditionalShipments(Math.max(0, additionalShipments - 50))}
+                    >
+                      <span>-</span>
+                    </Button>
+                    <span className="w-10 text-center">{additionalShipments}</span>
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => setAdditionalShipments(additionalShipments + 50)}
+                    >
+                      <span>+</span>
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      ${shipmentPackPrice.toFixed(2)} / 50 expéditions
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        
           <Card>
             <CardHeader>
-              <CardTitle>Order Summary</CardTitle>
-              <CardDescription>Subscription details</CardDescription>
+              <CardTitle>Résumé de la commande</CardTitle>
+              <CardDescription>Détails de l'abonnement</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="flex justify-between">
                   <span className="font-medium">{selectedPlan.name} Plan</span>
-                  <span>${price}</span>
+                  <span>${basePrice.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Billing Cycle</span>
                   <span>{cycle === 'yearly' ? 'Annual' : 'Monthly'}</span>
                 </div>
                 
+                {additionalVehicles > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span>{additionalVehicles} véhicule{additionalVehicles > 1 ? 's' : ''} supplémentaire{additionalVehicles > 1 ? 's' : ''}</span>
+                    <span>${vehiclesCost.toFixed(2)}</span>
+                  </div>
+                )}
+                
+                {additionalWarehouses > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span>{additionalWarehouses} entrepôt{additionalWarehouses > 1 ? 's' : ''} supplémentaire{additionalWarehouses > 1 ? 's' : ''}</span>
+                    <span>${warehousesCost.toFixed(2)}</span>
+                  </div>
+                )}
+                
+                {additionalShipments > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span>{additionalShipments} expédition{additionalShipments > 1 ? 's' : ''} supplémentaire{additionalShipments > 1 ? 's' : ''}</span>
+                    <span>${shipmentsCost.toFixed(2)}</span>
+                  </div>
+                )}
+                
                 {cycle === 'yearly' && selectedPlan.yearlyPrice && selectedPlan.monthlyPrice && (
                   <div className="bg-muted p-2 rounded text-sm mt-4">
                     <div className="flex items-center text-green-600 mb-1">
                       <ChevronsUp className="h-4 w-4 mr-1" />
-                      <span className="font-medium">Annual Savings</span>
+                      <span className="font-medium">Économies annuelles</span>
                     </div>
                     <p>
-                      Save ${selectedPlan.monthlyPrice * 12 - selectedPlan.yearlyPrice} 
-                      per year compared to monthly billing
+                      Économisez ${selectedPlan.monthlyPrice * 12 - selectedPlan.yearlyPrice} 
+                      par an par rapport à la facturation mensuelle
                     </p>
                   </div>
                 )}
@@ -183,7 +292,7 @@ const SubscriptionCheckoutPage = () => {
                 
                 <div className="flex justify-between font-bold">
                   <span>Total</span>
-                  <span>${price} / {cycle === 'yearly' ? 'year' : 'month'}</span>
+                  <span>${price.toFixed(2)} / {cycle === 'yearly' ? 'an' : 'mois'}</span>
                 </div>
               </div>
             </CardContent>

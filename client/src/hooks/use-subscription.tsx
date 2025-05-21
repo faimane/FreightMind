@@ -75,18 +75,24 @@ export type ResourceUsage = {
 };
 
 /**
- * Hook to fetch all available subscription plans
+ * Hook to fetch all available subscription plans and add-ons
  */
 export function useSubscriptionPlans() {
-  const { data, isLoading, error } = useQuery({
+  const { data: plansData, isLoading: plansLoading, error: plansError } = useQuery({
     queryKey: ['/api/subscription/plans'],
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+  
+  const { data: addonsData, isLoading: addonsLoading, error: addonsError } = useQuery({
+    queryKey: ['/api/subscription/addons'],
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
   return {
-    plans: data as SubscriptionPlan[],
-    isLoading,
-    error,
+    plans: plansData as SubscriptionPlan[] || [],
+    addons: addonsData as SubscriptionAddon[] || [],
+    isLoading: plansLoading || addonsLoading,
+    error: plansError || addonsError,
   };
 }
 
