@@ -78,7 +78,9 @@
     "available_space": "Available space",
     "real_time": "Real-time",
     "unknown": "Unknown",
-    "time": "Time"
+    "time": "Time",
+    "today_at": "Today at",
+    "loading_shipments": "Loading shipments..."
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -281,6 +283,10 @@
     "returned": "Returned",
     "out_for_delivery": "Out for Delivery",
     "shipment_created": "Shipment Created",
+    "no_shipments_found": "No shipments found",
+    "analysis_status": {
+      "at_risk": "At Risk"
+    },
     "shipment_pickup": "Shipment Pickup",
     "package_received": "Package Received",
     "package_in_sorting": "Package in Sorting",

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { useTranslation } from 'react-i18next';
 import { languages, changeLanguage, getCurrentLanguage } from './i18n';
 
-export type Language = 'en' | 'es' | 'fr' | 'de' | 'it' | 'zh' | 'ja' | 'pt';
+export type Language = 'en' | 'es' | 'fr' | 'de' | 'ar' | 'zh' | 'ja' | 'pt';
 
 // Language display labels
 export const languageLabels: Record<Language, string> = {
@@ -10,7 +10,7 @@ export const languageLabels: Record<Language, string> = {
   es: 'Español',
   fr: 'Français',
   de: 'Deutsch',
-  it: 'Italiano',
+  ar: 'العربية',
   zh: '中文',
   ja: '日本語',
   pt: 'Português'
@@ -22,7 +22,7 @@ export const languageFlags: Record<Language, string> = {
   es: '🇪🇸',
   fr: '🇫🇷',
   de: '🇩🇪',
-  it: '🇮🇹',
+  ar: '🇸🇦',
   zh: '🇨🇳',
   ja: '🇯🇵',
   pt: '🇵🇹'
