@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { useSubscriptionPlans, useCurrentSubscription } from "@/hooks/use-subscription";
+import { usePricing, usePricingEstimate } from "@/hooks/use-pricing";
+import { useCurrentSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Check, Shield, Zap, Building, Truck, Package, Globe, X, Loader2 } from "lucide-react";
+import { Check, Shield, Zap, Building, Truck, Package, Globe, X, Loader2, Calculator } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
@@ -10,15 +11,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 
 const SubscriptionPlansPage = () => {
-  const { plans, isLoading: plansLoading } = useSubscriptionPlans();
+  const { data: pricingData, isLoading: pricingLoading } = usePricing();
   const { subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+  const [showCalculator, setShowCalculator] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
-  const handleSelectPlan = (planId: number) => {
+  const handleSelectPlan = (planName: string) => {
     // If they already have this plan, don't do anything
-    if (subscription?.planId === planId) {
+    if (subscription?.planName?.toLowerCase() === planName.toLowerCase()) {
       toast({
         title: "Already subscribed",
         description: "You are already subscribed to this plan.",
@@ -28,10 +29,10 @@ const SubscriptionPlansPage = () => {
     }
     
     // Navigate to the checkout page for this plan
-    navigate(`/subscription/checkout?planId=${planId}&cycle=${billingCycle}`);
+    navigate(`/subscription/checkout?plan=${planName}`);
   };
 
-  const isLoading = plansLoading || subscriptionLoading;
+  const isLoading = pricingLoading || subscriptionLoading;
 
   if (isLoading) {
     return (
