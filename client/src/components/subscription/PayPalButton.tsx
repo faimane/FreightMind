@@ -18,7 +18,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   intent,
   onApprove
 }) => {
-  const { createOrder, captureOrder, clientToken, isLoadingClientToken } = usePayPalPayment();
+  const { createOrder, captureOrder, clientToken, isPayPalEnabled, isLoadingClientToken } = usePayPalPayment();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +31,17 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
     // If we're still loading the token, don't show an error yet
     if (isLoadingClientToken) return;
     
+    // If PayPal is explicitly disabled, show that message
+    if (isPayPalEnabled === false) {
+      setError("PayPal payments are currently unavailable. Please choose a different payment method.");
+      return;
+    }
+    
     // If we've finished loading but don't have a token, there's a connection issue
     if (!clientToken) {
       setError("Unable to connect to PayPal services. Please try again later or choose a different payment method.");
     }
-  }, [clientToken, isLoadingClientToken]);
+  }, [clientToken, isPayPalEnabled, isLoadingClientToken]);
 
   const handlePayment = async () => {
     try {
