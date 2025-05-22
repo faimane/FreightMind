@@ -3430,8 +3430,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
+
+      // Create direct Stripe connection to bypass database schema issues
+      const Stripe = (await import('stripe')).default;
       
-      // Add additional metadata for subscription if provided
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe API key not configured" });
+      }
+      
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2023-10-16' as any,
+      });
+      
+      // Add metadata for subscription if provided
       const metadata: any = { userId: userId.toString() };
       if (planId) {
         metadata.planId = planId.toString();
@@ -3449,12 +3460,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      const paymentIntent = await stripeService.createPaymentIntent(
-        parseFloat(amount),
-        currency.toUpperCase(),
-        userId,
-        metadata
-      );
+      // Create payment intent directly with Stripe API
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(parseFloat(amount) * 100), // Convert to cents
+        currency: currency.toLowerCase(),
+        metadata,
+        payment_method_types: ['card'],
+      });
       
       res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error) {
