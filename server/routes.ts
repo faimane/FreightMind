@@ -12,6 +12,15 @@ import { registerPlaidRoutes } from "./routes/plaid";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
+import { 
+  PRICING_CONFIG, 
+  PRICING_PLANS, 
+  calculateBill, 
+  planIncludesAI, 
+  planIncludesAPI,
+  getPlanLimits,
+  checkUsageLimits 
+} from "./services/pricing";
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
 import { sql } from "drizzle-orm";
@@ -753,6 +762,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     console.log("Auth debug info:", sessionInfo);
     return res.json(sessionInfo);
+  });
+
+  // ===== FREIGHTMIND PRICING SYSTEM =====
+  
+  /**
+   * Get current pricing configuration
+   */
+  app.get("/api/pricing", (req, res) => {
+    res.status(200).json({
+      config: PRICING_CONFIG,
+      plans: PRICING_PLANS
+    });
+  });
+
+  /**
+   * Calculate estimated bill based on usage
+   */
+  app.post("/api/pricing/estimate", (req, res) => {
+    try {
+      const { plan, usage } = req.body;
+      
+      if (!plan || !PRICING_PLANS[plan]) {
+        return res.status(400).json({ message: "Invalid plan specified" });
+      }
+      
+      const estimate = calculateBill(plan, usage || {});
+      
+      res.json({
+        plan: plan,
+        usage: usage || {},
+        estimate
+      });
+    } catch (error) {
+      console.error("Pricing calculation error:", error);
+      res.status(500).json({ message: "Error calculating pricing estimate" });
+    }
+  });
+
+  /**
+   * Check if user has access to specific features based on their plan
+   */
+  app.get("/api/pricing/features/:feature", isAuthenticated, async (req, res) => {
+    try {
+      const { feature } = req.params;
+      const userId = (req.user as any)?.id;
+      
+      // Get user's current subscription
+      const userSubscription = await subscriptionService.getUserSubscription(userId);
+      const planName = userSubscription?.planName?.toLowerCase() || 'starter';
+      
+      let hasAccess = false;
+      
+      switch (feature) {
+        case 'ai':
+          hasAccess = planIncludesAI(planName);
+          break;
+        case 'api':
+          hasAccess = planIncludesAPI(planName);
+          break;
+        default:
+          return res.status(400).json({ message: "Unknown feature" });
+      }
+      
+      res.json({
+        feature,
+        plan: planName,
+        hasAccess,
+        upgradeRequired: !hasAccess
+      });
+    } catch (error) {
+      console.error("Feature access check error:", error);
+      res.status(500).json({ message: "Error checking feature access" });
+    }
+  });
+
+  /**
+   * Get usage limits for current user's plan
+   */
+  app.get("/api/pricing/limits", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      
+      // Get user's current subscription
+      const userSubscription = await subscriptionService.getUserSubscription(userId);
+      const planName = userSubscription?.planName?.toLowerCase() || 'starter';
+      
+      const limits = getPlanLimits(planName);
+      
+      if (!limits) {
+        return res.status(404).json({ message: "Plan not found" });
+      }
+      
+      res.json({
+        plan: planName,
+        limits,
+        pricing: PRICING_CONFIG
+      });
+    } catch (error) {
+      console.error("Plan limits error:", error);
+      res.status(500).json({ message: "Error retrieving plan limits" });
+    }
+  });
+
+  /**
+   * Check current usage against plan limits
+   */
+  app.post("/api/pricing/usage-check", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.id;
+      const { currentUsage } = req.body;
+      
+      // Get user's current subscription
+      const userSubscription = await subscriptionService.getUserSubscription(userId);
+      const planName = userSubscription?.planName?.toLowerCase() || 'starter';
+      
+      const usageCheck = checkUsageLimits(planName, currentUsage);
+      
+      res.json({
+        plan: planName,
+        currentUsage,
+        ...usageCheck,
+        overage_costs: usageCheck.exceeded ? calculateBill(planName, currentUsage) : null
+      });
+    } catch (error) {
+      console.error("Usage check error:", error);
+      res.status(500).json({ message: "Error checking usage limits" });
+    }
   });
   
   // Process invitation and store in session
