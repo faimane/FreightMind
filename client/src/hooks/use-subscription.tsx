@@ -489,6 +489,7 @@ export function usePayPalPayment() {
 
   return {
     clientToken,
+    isPayPalEnabled,
     isLoadingClientToken,
     createOrder: createOrderMutation.mutateAsync,
     captureOrder: captureOrderMutation.mutateAsync,
