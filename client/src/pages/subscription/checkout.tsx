@@ -161,7 +161,7 @@ const SubscriptionCheckoutPage = () => {
             <CardContent>
               <div className="space-y-6">
                 <div>
-                  <h4 className="font-medium mb-2">Véhicules ({selectedPlan.baseDrivers || 0} inclus)</h4>
+                  <h4 className="font-medium mb-2">Véhicules (déjà inclus: {selectedPlan.maxDrivers || 0})</h4>
                   <div className="flex items-center space-x-2">
                     <Button 
                       variant="outline" 
@@ -186,7 +186,7 @@ const SubscriptionCheckoutPage = () => {
                 </div>
                 
                 <div>
-                  <h4 className="font-medium mb-2">Entrepôts ({selectedPlan.baseWarehouses || 0} inclus)</h4>
+                  <h4 className="font-medium mb-2">Entrepôts (déjà inclus: {selectedPlan.maxWarehouses || 0})</h4>
                   <div className="flex items-center space-x-2">
                     <Button 
                       variant="outline" 
@@ -211,7 +211,7 @@ const SubscriptionCheckoutPage = () => {
                 </div>
                 
                 <div>
-                  <h4 className="font-medium mb-2">Expéditions ({selectedPlan.baseShipmentsPerMonth || 0} incluses / mois)</h4>
+                  <h4 className="font-medium mb-2">Expéditions (déjà incluses: {selectedPlan.maxShipmentsPerMonth || 0} / mois)</h4>
                   <div className="flex items-center space-x-2">
                     <Button 
                       variant="outline" 
