@@ -43,7 +43,7 @@ const SubscriptionCheckoutPage = () => {
   const { plans, addons, isLoading: plansLoading } = useSubscriptionPlans();
   const { subscription, isLoading: subscriptionLoading } = useCurrentSubscription();
   const { createPaymentIntent, isCreatingPaymentIntent: isStripePending } = useStripePayment();
-  const { createOrder, isLoadingClientToken: isPayPalPending } = usePayPalPayment();
+  const { createOrder, isLoadingClientToken: isPayPalPending, isPayPalEnabled } = usePayPalPayment();
   
   // Find the selected plan
   const selectedPlan = plans?.find(p => p.id === planId);
@@ -340,10 +340,17 @@ const SubscriptionCheckoutPage = () => {
                 </div>
                 
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="paypal" id="paypal" />
-                  <Label htmlFor="paypal" className="flex items-center">
+                  <RadioGroupItem 
+                    value="paypal" 
+                    id="paypal" 
+                    disabled={!isPayPalEnabled}
+                  />
+                  <Label 
+                    htmlFor="paypal" 
+                    className={`flex items-center ${!isPayPalEnabled ? 'text-muted-foreground cursor-not-allowed' : ''}`}
+                  >
                     <DollarSign className="mr-2 h-4 w-4" />
-                    PayPal
+                    PayPal {!isPayPalEnabled && "(Currently Unavailable)"}
                   </Label>
                 </div>
 
