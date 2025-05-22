@@ -5,18 +5,18 @@ import enTranslations from '../translations/en.json';
 import esTranslations from '../translations/es.json';
 import frTranslations from '../translations/fr.json';
 import deTranslations from '../translations/de.json';
-import itTranslations from '../translations/it.json';
+import arTranslations from '../translations/ar.json';
 import zhTranslations from '../translations/zh.json';
 import jaTranslations from '../translations/ja.json';
 import ptTranslations from '../translations/pt.json';
 
-// Define available languages
+// Define available languages (8 main languages)
 export const languages = [
   { code: 'en', name: 'English' },
   { code: 'es', name: 'Español' },
   { code: 'fr', name: 'Français' },
   { code: 'de', name: 'Deutsch' },
-  { code: 'it', name: 'Italiano' },
+  { code: 'ar', name: 'العربية' },
   { code: 'zh', name: '中文' },
   { code: 'ja', name: '日本語' },
   { code: 'pt', name: 'Português' }
@@ -33,7 +33,7 @@ if (!i18n.isInitialized) {
         es: { translation: esTranslations },
         fr: { translation: frTranslations },
         de: { translation: deTranslations },
-        it: { translation: itTranslations },
+        ar: { translation: arTranslations },
         zh: { translation: zhTranslations },
         ja: { translation: jaTranslations },
         pt: { translation: ptTranslations }
@@ -63,7 +63,7 @@ if (!i18n.isInitialized) {
     es: esTranslations,
     fr: frTranslations,
     de: deTranslations,
-    it: itTranslations,
+    ar: arTranslations,
     zh: zhTranslations,
     ja: jaTranslations,
     pt: ptTranslations
