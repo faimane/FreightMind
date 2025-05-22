@@ -217,7 +217,66 @@ export async function getSubscriptionPlan(planId: number) {
  * Get all available subscription add-ons
  */
 export async function getSubscriptionAddons() {
-  return db.select().from(subscriptionAddons).where(eq(subscriptionAddons.isActive, true));
+  try {
+    // Essaie d'obtenir les add-ons depuis la base de données
+    return await db.select().from(subscriptionAddons).where(eq(subscriptionAddons.isActive, true));
+  } catch (error) {
+    console.warn('Impossible d\'accéder à la table subscription_addons, utilisation des valeurs par défaut:', error.message);
+    
+    // Si la table n'existe pas, renvoie des add-ons par défaut
+    return [
+      {
+        id: 1,
+        name: 'Véhicule supplémentaire',
+        description: 'Ajoutez un véhicule supplémentaire à votre abonnement',
+        type: 'vehicle',
+        unitPrice: 9.99,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: 2,
+        name: 'Pack de 10 véhicules',
+        description: 'Ajoutez 10 véhicules supplémentaires à votre abonnement (économisez 15%)',
+        type: 'vehicle',
+        unitPrice: 84.99,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: 3,
+        name: 'Entrepôt supplémentaire',
+        description: 'Ajoutez un entrepôt supplémentaire à votre abonnement',
+        type: 'warehouse',
+        unitPrice: 19.99,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: 4,
+        name: 'Pack de 50 expéditions',
+        description: 'Ajoutez 50 expéditions supplémentaires par mois à votre abonnement',
+        type: 'shipment',
+        unitPrice: 24.99,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: 5,
+        name: 'Pack de 100 expéditions',
+        description: 'Ajoutez 100 expéditions supplémentaires par mois à votre abonnement (économisez 10%)',
+        type: 'shipment',
+        unitPrice: 44.99,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    ];
+  }
 }
 
 /**
