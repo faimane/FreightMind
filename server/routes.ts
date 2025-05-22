@@ -3626,20 +3626,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Attempt to get the client token with our improved function (includes fallback)
       const clientToken = await paypalService.getClientToken();
       
+      // Special handling for disabled PayPal
+      if (clientToken === "PAYPAL_DISABLED") {
+        console.log("PayPal integration is disabled, returning status indicator");
+        return res.json({ 
+          clientToken: "DISABLED",
+          paypalEnabled: false,
+          message: "PayPal integration is currently disabled"
+        });
+      }
+      
+      if (clientToken === "PAYPAL_ERROR") {
+        console.log("PayPal integration encountered an error, returning status indicator");
+        return res.json({ 
+          clientToken: "ERROR",
+          paypalEnabled: false,
+          message: "PayPal integration is currently unavailable"
+        });
+      }
+      
       if (!clientToken) {
         console.error("Empty client token returned from PayPal service");
-        return res.status(500).json({ 
-          message: "Failed to obtain valid PayPal client token",
-          details: "The token generation service returned an empty response"
+        return res.json({ 
+          clientToken: "UNAVAILABLE",
+          paypalEnabled: false,
+          message: "PayPal token service returned an empty response"
         });
       }
       
       console.log("Successfully retrieved PayPal client token");
-      return res.json({ clientToken });
+      return res.json({ 
+        clientToken,
+        paypalEnabled: true 
+      });
     } catch (error) {
       console.error("Error getting PayPal client token:", error);
-      return res.status(500).json({ 
-        message: "Error getting PayPal client token",
+      return res.json({ 
+        clientToken: "ERROR",
+        paypalEnabled: false,
+        message: "PayPal integration encountered an error",
         details: error instanceof Error ? error.message : String(error)
       });
     }

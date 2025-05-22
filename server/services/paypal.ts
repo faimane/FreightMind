@@ -17,10 +17,10 @@ console.log(`PayPal integration is ${isPayPalEnabled ? 'ENABLED' : 'DISABLED'}`)
  * Get access token for PayPal API calls
  */
 async function getPayPalAccessToken() {
-  // Return null when PayPal integration is disabled
+  // Return PAYPAL_DISABLED marker when PayPal integration is disabled
   if (!isPayPalEnabled) {
-    console.log("PayPal integration is disabled, returning null token");
-    return null;
+    console.log("PayPal integration is disabled, returning PAYPAL_DISABLED marker");
+    return "PAYPAL_DISABLED";
   }
   
   try {
@@ -61,7 +61,7 @@ export async function getClientToken() {
   try {
     // Check if PayPal integration is enabled
     if (!isPayPalEnabled) {
-      console.log("PayPal integration is disabled, returning dummy token");
+      console.log("PayPal integration is disabled, returning PAYPAL_DISABLED marker");
       return "PAYPAL_DISABLED";
     }
     
@@ -71,9 +71,15 @@ export async function getClientToken() {
     console.log("Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
     
-    if (!accessToken) {
-      console.log("PayPal access token is null, returning dummy token");
+    // If we got the special PAYPAL_DISABLED marker, return it
+    if (accessToken === "PAYPAL_DISABLED") {
+      console.log("PayPal is disabled according to access token response");
       return "PAYPAL_DISABLED";
+    }
+    
+    if (!accessToken) {
+      console.log("PayPal access token is null, returning error marker");
+      return "PAYPAL_ERROR";
     }
     
     console.log("Successfully got PayPal access token");
