@@ -1,0 +1,80 @@
+// FreightMind Enterprise Pricing API with Limits
+
+const express = require("express");
+const app = express();
+const PORT = process.env.PORT || 3000;
+app.use(express.json());
+
+// 🎯 Enterprise Plan Settings
+const ENTERPRISE_PLAN = {
+  price: 299, // USD/month
+  limits: {
+    shipments: 500,
+    drivers: 50,
+    warehouses: 5
+  },
+  overageRates: {
+    shipments: 0.10, // per extra shipment
+    drivers: 5.00,    // per extra driver
+    warehouses: 10.00 // per extra depot
+  }
+};
+
+// 📦 Example user usage input
+// You'd later replace this with database values per user
+const usageInput = {
+  shipments: 620,
+  drivers: 55,
+  warehouses: 6
+};
+
+// 🔢 Calculate Overage
+function calculateOverage(usage) {
+  const { shipments, drivers, warehouses } = usage;
+  const limits = ENTERPRISE_PLAN.limits;
+  const rates = ENTERPRISE_PLAN.overageRates;
+
+  const extraShipments = Math.max(0, shipments - limits.shipments);
+  const extraDrivers = Math.max(0, drivers - limits.drivers);
+  const extraWarehouses = Math.max(0, warehouses - limits.warehouses);
+
+  const shipmentCost = extraShipments * rates.shipments;
+  const driverCost = extraDrivers * rates.drivers;
+  const warehouseCost = extraWarehouses * rates.warehouses;
+
+  const totalOverage = shipmentCost + driverCost + warehouseCost;
+
+  return {
+    overageBreakdown: {
+      extraShipments,
+      extraDrivers,
+      extraWarehouses,
+      shipmentCost,
+      driverCost,
+      warehouseCost
+    },
+    totalOverage
+  };
+}
+
+// 🧾 Endpoint to calculate final bill
+app.post("/api/enterprise/bill", (req, res) => {
+  const usage = req.body;
+
+  const basePrice = ENTERPRISE_PLAN.price;
+  const { overageBreakdown, totalOverage } = calculateOverage(usage);
+
+  const totalBill = basePrice + totalOverage;
+
+  res.status(200).json({
+    basePrice,
+    overageBreakdown,
+    totalOverage: totalOverage.toFixed(2),
+    totalBill: totalBill.toFixed(2)
+  });
+});
+
+// 🟢 Run server
+app.listen(PORT, () => {
+  console.log(`✅ FreightMind billing API running at http://localhost:${PORT}`);
+});

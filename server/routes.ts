@@ -15,7 +15,9 @@ import * as subscriptionService from './services/subscription';
 import { 
   PRICING_CONFIG, 
   PRICING_PLANS, 
+  ENTERPRISE_OVERAGE_RATES,
   calculateBill, 
+  calculateEnterpriseOverage,
   planIncludesAI, 
   planIncludesAPI,
   getPlanLimits,
@@ -889,6 +891,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Usage check error:", error);
       res.status(500).json({ message: "Error checking usage limits" });
     }
+  });
+
+  /**
+   * 🧾 Enterprise billing endpoint - Calculate final bill with overage breakdown
+   */
+  app.post("/api/enterprise/bill", (req, res) => {
+    try {
+      const usage = req.body;
+      
+      if (!usage) {
+        return res.status(400).json({ message: "Usage data is required" });
+      }
+
+      const basePrice = PRICING_PLANS.enterprise.price as number;
+      const { overageBreakdown, totalOverage } = calculateEnterpriseOverage(usage);
+      const totalBill = basePrice + totalOverage;
+
+      res.status(200).json({
+        basePrice,
+        overageBreakdown,
+        totalOverage: totalOverage.toFixed(2),
+        totalBill: totalBill.toFixed(2),
+        planLimits: PRICING_PLANS.enterprise.features,
+        overageRates: ENTERPRISE_OVERAGE_RATES
+      });
+    } catch (error) {
+      console.error("Enterprise billing calculation error:", error);
+      res.status(500).json({ message: "Error calculating Enterprise bill" });
+    }
+  });
+
+  /**
+   * 🎯 Get Enterprise plan details with limits and rates
+   */
+  app.get("/api/enterprise/plan", (req, res) => {
+    res.status(200).json({
+      plan: PRICING_PLANS.enterprise,
+      overageRates: ENTERPRISE_OVERAGE_RATES,
+      description: "Enterprise plan with 500 shipments, 50 drivers, 5 warehouses included"
+    });
   });
   
   // Process invitation and store in session
