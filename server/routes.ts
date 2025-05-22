@@ -14,6 +14,7 @@ import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
 import { getGeocodingService } from "./services/geocoding";
 import { db } from "../db";
+import { sql } from "drizzle-orm";
 import {
   getDeviceId,
   getDeviceName,
@@ -3303,87 +3304,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Special simplified subscription endpoint that doesn't rely on complex schema
   app.get("/api/subscription/current", isAuthenticated, async (req, res) => {
+    console.log("=== Using direct database access for subscription ===");
     try {
+      // Get the user ID from the authenticated request
       const userId = (req.user as any).id;
       
-      // Get plan information directly with raw SQL
-      const planResult = await db.execute(sql`
-        WITH user_sub AS (
-          SELECT * FROM user_subscriptions 
-          WHERE user_id = ${userId} AND status = 'active'
-          LIMIT 1
-        )
-        SELECT 
-          us.*, 
-          sp.id as plan_id, 
-          sp.name as plan_name,
-          sp.monthly_price,
-          sp.yearly_price,
-          sp.max_drivers,
-          sp.max_warehouses,
-          sp.max_shipments_per_month,
-          sp.max_integrations,
-          sp.includes_ai_recommendations,
-          sp.includes_device_tracking,
-          sp.includes_api_syncing,
-          sp.includes_admin_dashboard
+      // Use direct SQL query to check if this user has an active subscription
+      const query = `
+        SELECT us.id, us.user_id, us.plan_id, us.status,
+               sp.name, sp.monthly_price, sp.yearly_price, 
+               sp.max_drivers, sp.max_warehouses, sp.max_shipments_per_month,
+               sp.max_integrations, sp.includes_ai_recommendations,
+               sp.includes_device_tracking, sp.includes_api_syncing,
+               sp.includes_admin_dashboard, sp.description
         FROM user_subscriptions us
         JOIN subscription_plans sp ON us.plan_id = sp.id
-        WHERE us.user_id = ${userId} AND us.status = 'active'
+        WHERE us.user_id = $1 AND us.status = 'active'
         LIMIT 1
-      `);
+      `;
       
-      // If no subscription, return inactive
-      if (planResult.rows.length === 0) {
+      // Execute the query with the user ID as a parameter
+      const { rows } = await db.execute(query, [userId]);
+      
+      // If no active subscription, return inactive: false
+      if (rows.length === 0) {
+        console.log("No active subscription found for user:", userId);
         return res.json({ active: false });
       }
       
-      // Format the data from the SQL result
-      const data = planResult.rows[0];
-      
-      // Create a response with only the fields we know exist
-      const formattedSubscription = {
-        id: data.id,
+      // Format the database result into the expected structure
+      const subscription = {
+        id: rows[0].id,
         active: true,
-        userId: data.user_id,
-        planId: data.plan_id,
-        status: data.status,
+        userId: rows[0].user_id,
+        planId: rows[0].plan_id,
+        status: rows[0].status,
         
         // Plan details
         plan: {
-          id: data.plan_id,
-          name: data.plan_name,
-          monthlyPrice: data.monthly_price,
-          yearlyPrice: data.yearly_price,
-          maxDrivers: data.max_drivers,
-          maxWarehouses: data.max_warehouses,
-          maxShipmentsPerMonth: data.max_shipments_per_month,
-          maxIntegrations: data.max_integrations,
-          includesAiRecommendations: data.includes_ai_recommendations,
-          includesDeviceTracking: data.includes_device_tracking,
-          includesApiSyncing: data.includes_api_syncing,
-          includesAdminDashboard: data.includes_admin_dashboard,
+          id: rows[0].plan_id,
+          name: rows[0].name,
+          description: rows[0].description,
+          monthlyPrice: rows[0].monthly_price,
+          yearlyPrice: rows[0].yearly_price,
+          maxDrivers: rows[0].max_drivers,
+          maxWarehouses: rows[0].max_warehouses,
+          maxShipmentsPerMonth: rows[0].max_shipments_per_month,
+          maxIntegrations: rows[0].max_integrations,
+          includesAiRecommendations: rows[0].includes_ai_recommendations,
+          includesDeviceTracking: rows[0].includes_device_tracking,
+          includesApiSyncing: rows[0].includes_api_syncing,
+          includesAdminDashboard: rows[0].includes_admin_dashboard,
         },
         
         // Resource totals (based on plan)
-        totalDrivers: data.max_drivers,
-        totalWarehouses: data.max_warehouses,
-        totalShipments: data.max_shipments_per_month,
+        totalDrivers: rows[0].max_drivers,
+        totalWarehouses: rows[0].max_warehouses,
+        totalShipments: rows[0].max_shipments_per_month,
         
-        // If available, add other fields
-        currentPeriodStart: data.current_period_start,
-        currentPeriodEnd: data.current_period_end,
-        
-        // Empty add-ons since we can't access the table
+        // Empty add-ons since we can't access that table
         addons: []
       };
       
-      res.json(formattedSubscription);
+      console.log("Successfully retrieved subscription for user:", userId);
+      return res.json(subscription);
     } catch (error) {
-      console.error("Error fetching user subscription:", error);
-      // Provide a fallback response that won't break the UI
-      res.json({ active: false });
+      console.error("Error in simplified subscription endpoint:", error);
+      // Never fail, just return inactive subscription
+      return res.json({ active: false });
     }
   });
   
