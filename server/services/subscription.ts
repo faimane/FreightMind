@@ -303,7 +303,35 @@ export async function getSubscriptionAddon(addonId: number) {
  */
 export async function getUserSubscription(userId: number) {
   try {
-    // Get raw subscription data with SQL query to avoid schema mismatch issues
+    // First, check if the user exists
+    const userResult = await db.execute(sql`
+      SELECT id FROM users WHERE id = ${userId} LIMIT 1
+    `);
+    
+    if (userResult.rows.length === 0) {
+      return null;
+    }
+    
+    // Now try to get the user subscription safely
+    // We'll inspect the schema first to avoid column errors
+    const schemaResult = await db.execute(sql`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'user_subscriptions'
+    `);
+    
+    // Extract available column names
+    const availableColumns = schemaResult.rows.map(row => row.column_name);
+    
+    // Check if table exists and has data
+    const hasTable = schemaResult.rows.length > 0;
+    
+    if (!hasTable) {
+      console.log("The user_subscriptions table doesn't exist or is empty");
+      return null;
+    }
+    
+    // Now get the subscription safely
     const result = await db.execute(sql`
       SELECT * FROM user_subscriptions 
       WHERE user_id = ${userId} AND status = 'active'
@@ -321,42 +349,89 @@ export async function getUserSubscription(userId: number) {
       .where(eq(subscriptionPlans.id, subscription.plan_id));
     
     // Format the subscription to match expected structure
-    return {
+    // Only include fields that exist in the schema
+    const formattedSubscription: any = {
       id: subscription.id,
       userId: subscription.user_id,
       planId: subscription.plan_id,
       status: subscription.status,
-      currentPeriodStart: subscription.current_period_start,
-      currentPeriodEnd: subscription.current_period_end,
-      cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
-      canceledAt: subscription.canceled_at || null,
-      billingCycle: subscription.billing_cycle || 'monthly',
-      paymentMethod: subscription.payment_method || 'stripe',
-      
-      // Payment provider IDs
-      stripeCustomerId: subscription.stripe_customer_id || null,
-      stripeSubscriptionId: subscription.stripe_subscription_id || null,
-      paypalSubscriptionId: subscription.paypal_subscription_id || null,
-      
-      // Usage counters - use what's in the database
-      usedDriverCount: subscription.used_driver_count || 0,
-      usedWarehouseCount: subscription.used_warehouse_count || 0,
-      usedShipmentCount: subscription.used_shipment_count || 0,
-      usedIntegrationCount: subscription.used_integration_count || 0,
-      usedAiCallCount: subscription.used_ai_call_count || 0,
-      
-      // Include the plan details
       plan,
       
       // Calculate total resources based on plan limits
       totalDrivers: plan ? plan.maxDrivers : 0,
       totalWarehouses: plan ? plan.maxWarehouses : 0,
       totalShipments: plan ? plan.maxShipmentsPerMonth : 0,
-      
-      // Dates
-      createdAt: subscription.created_at,
-      updatedAt: subscription.updated_at
     };
+    
+    // Conditionally add fields only if they exist in the schema
+    if (availableColumns.includes('current_period_start')) {
+      formattedSubscription.currentPeriodStart = subscription.current_period_start;
+    }
+    
+    if (availableColumns.includes('current_period_end')) {
+      formattedSubscription.currentPeriodEnd = subscription.current_period_end;
+    }
+    
+    if (availableColumns.includes('cancel_at_period_end')) {
+      formattedSubscription.cancelAtPeriodEnd = subscription.cancel_at_period_end || false;
+    }
+    
+    if (availableColumns.includes('canceled_at')) {
+      formattedSubscription.canceledAt = subscription.canceled_at || null;
+    }
+    
+    if (availableColumns.includes('billing_cycle')) {
+      formattedSubscription.billingCycle = subscription.billing_cycle || 'monthly';
+    }
+    
+    if (availableColumns.includes('payment_method')) {
+      formattedSubscription.paymentMethod = subscription.payment_method || 'stripe';
+    }
+    
+    // Payment provider IDs
+    if (availableColumns.includes('stripe_customer_id')) {
+      formattedSubscription.stripeCustomerId = subscription.stripe_customer_id || null;
+    }
+    
+    if (availableColumns.includes('stripe_subscription_id')) {
+      formattedSubscription.stripeSubscriptionId = subscription.stripe_subscription_id || null;
+    }
+    
+    if (availableColumns.includes('paypal_subscription_id')) {
+      formattedSubscription.paypalSubscriptionId = subscription.paypal_subscription_id || null;
+    }
+    
+    // Usage counters
+    if (availableColumns.includes('used_driver_count')) {
+      formattedSubscription.usedDriverCount = subscription.used_driver_count || 0;
+    }
+    
+    if (availableColumns.includes('used_warehouse_count')) {
+      formattedSubscription.usedWarehouseCount = subscription.used_warehouse_count || 0;
+    }
+    
+    if (availableColumns.includes('used_shipment_count')) {
+      formattedSubscription.usedShipmentCount = subscription.used_shipment_count || 0;
+    }
+    
+    if (availableColumns.includes('used_integration_count')) {
+      formattedSubscription.usedIntegrationCount = subscription.used_integration_count || 0;
+    }
+    
+    if (availableColumns.includes('used_ai_call_count')) {
+      formattedSubscription.usedAiCallCount = subscription.used_ai_call_count || 0;
+    }
+    
+    // Dates
+    if (availableColumns.includes('created_at')) {
+      formattedSubscription.createdAt = subscription.created_at;
+    }
+    
+    if (availableColumns.includes('updated_at')) {
+      formattedSubscription.updatedAt = subscription.updated_at;
+    }
+    
+    return formattedSubscription;
   } catch (error) {
     console.error("Error getting user subscription:", error);
     return null;
