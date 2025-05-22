@@ -21,42 +21,43 @@ export async function initializeSubscriptionPlans() {
       // Define the three plan tiers based on the feature matrix
       const plans = [
         {
-          name: 'Basic',
-          description: 'Abonnement de base idéal pour les petites entreprises',
-          monthlyPrice: 29,
-          yearlyPrice: 290, // 10 months price (2 months free)
+          name: 'Starter',
+          description: 'Perfect for small businesses getting started with logistics management',
+          monthlyPrice: 49,
+          yearlyPrice: 490, // 10 months price (2 months free)
           features: JSON.stringify([
-            'Tableau de bord principal',
-            'Suivi des expéditions avec cartes',
-            'Notifications par email',
-            'Prise en charge multilingue (8 langues)',
-            'Rapports de base',
+            'Up to 50 shipments per month',
+            'Up to 5 drivers/vehicles',
+            'Up to 1 depot/warehouse',
+            'Basic shipment tracking',
+            'Email notifications',
+            'Multi-language support (8 languages)',
+            'Basic reporting',
           ]),
-          // Utiliser les champs existants plutôt que les nouveaux champs
-          // baseDrivers: 2,
-          // baseWarehouses: 1,
-          // baseShipmentsPerMonth: 50,
-          maxDrivers: 10, // Peut ajouter jusqu'à 8 de plus avec des modules complémentaires
-          maxWarehouses: 5, // Peut ajouter jusqu'à 4 de plus avec des modules complémentaires
-          maxShipmentsPerMonth: 200, // Peut ajouter jusqu'à 150 de plus avec des modules complémentaires
-          maxIntegrations: 1,
+          maxDrivers: 5,
+          maxWarehouses: 1,
+          maxShipmentsPerMonth: 50,
+          maxIntegrations: 0,
           includesAiRecommendations: false,
-          includesDeviceTracking: false,
+          includesDeviceTracking: true,
           includesApiSyncing: false,
           includesAdminDashboard: false,
         },
         {
-          name: 'Pro',
-          description: 'Abonnement avancé pour les entreprises en croissance',
-          monthlyPrice: 79,
-          yearlyPrice: 790, // 10 months price (2 months free)
+          name: 'Growth',
+          description: 'Advanced features for growing businesses with API access',
+          monthlyPrice: 129,
+          yearlyPrice: 1290, // 10 months price (2 months free)
           features: JSON.stringify([
-            'Suivi illimité des expéditions',
-            'Gestion des véhicules et conducteurs avancée',
-            'Gestion multi-entrepôts',
-            'Prise en charge multilingue (8 langues)',
-            'Suivi mobile avec données de mouvement/réseau',
-            'Recommandations IA pour routes et emballages',
+            'Up to 200 shipments per month',
+            'Up to 20 drivers/vehicles',
+            'Up to 3 depots/warehouses',
+            'API access included',
+            'Advanced shipment tracking',
+            'Multi-warehouse management',
+            'Multi-language support (8 languages)',
+            'Mobile tracking with motion/network data',
+            'AI recommendations for routes and packaging',
             'Tableau de bord analytique avancé',
             'Intégration API avec systèmes externes',
           ]),
