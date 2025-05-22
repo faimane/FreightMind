@@ -302,21 +302,60 @@ export function usePayPalPayment() {
     retry: 2
   });
   
-  // Extract the client token and handle both object and string formats
-  const clientToken = useMemo(() => {
-    if (!clientTokenResponse) return undefined;
+  // Extract information about PayPal availability and client token
+  const { clientToken, isPayPalEnabled } = useMemo(() => {
+    if (!clientTokenResponse) return { clientToken: undefined, isPayPalEnabled: false };
     
     try {
-      // Check if it's already an object with a clientToken property
-      if (typeof clientTokenResponse === 'object' && 'clientToken' in clientTokenResponse) {
-        return clientTokenResponse.clientToken;
+      // Check if it's an object with PayPal status information
+      if (typeof clientTokenResponse === 'object') {
+        // Use type assertion to help TypeScript understand the structure
+        const tokenResponse = clientTokenResponse as { 
+          clientToken?: string;
+          paypalEnabled?: boolean;
+        };
+        
+        const paypalEnabled = 'paypalEnabled' in tokenResponse 
+          ? !!tokenResponse.paypalEnabled
+          : true;
+          
+        // Special handling for disabled/error tokens
+        if (tokenResponse.clientToken === 'DISABLED' || 
+            tokenResponse.clientToken === 'ERROR' || 
+            tokenResponse.clientToken === 'UNAVAILABLE') {
+          return { 
+            clientToken: undefined, 
+            isPayPalEnabled: false 
+          };
+        }
+        
+        return { 
+          clientToken: tokenResponse.clientToken,
+          isPayPalEnabled: paypalEnabled
+        };
+      }
+      
+      // Special handling for string-based disabled markers
+      if (clientTokenResponse === 'DISABLED' || 
+          clientTokenResponse === 'ERROR' || 
+          clientTokenResponse === 'UNAVAILABLE') {
+        return { 
+          clientToken: undefined, 
+          isPayPalEnabled: false 
+        };
       }
       
       // Otherwise, use the response directly (should be a string token)
-      return clientTokenResponse;
+      return {
+        clientToken: clientTokenResponse,
+        isPayPalEnabled: true
+      };
     } catch (e) {
       console.error("Error processing client token:", e);
-      return undefined;
+      return { 
+        clientToken: undefined, 
+        isPayPalEnabled: false 
+      };
     }
   }, [clientTokenResponse]);
 
