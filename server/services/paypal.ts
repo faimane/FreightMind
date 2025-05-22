@@ -21,7 +21,8 @@ async function getPayPalAccessToken() {
       `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
     ).toString("base64");
     
-    const response = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
+    // Utiliser l'URL de production PayPal au lieu de sandbox
+    const response = await fetch('https://api-m.paypal.com/v1/oauth2/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -67,7 +68,7 @@ export async function getClientToken() {
     // 2. First attempt: Use the identity/generate-token endpoint
     try {
       console.log("Requesting client token from PayPal identity API...");
-      const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
+      const response = await fetch('https://api-m.paypal.com/v1/identity/generate-token', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -137,7 +138,7 @@ export async function createPaypalOrder(amount: number, currency: string, userId
     const accessToken = await getPayPalAccessToken();
 
     // Create order using the API directly
-    const response = await fetch('https://api-m.sandbox.paypal.com/v2/checkout/orders', {
+    const response = await fetch('https://api-m.paypal.com/v2/checkout/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -183,7 +184,7 @@ export async function capturePaypalOrder(orderId: string, userId: number) {
     const accessToken = await getPayPalAccessToken();
     
     // Attempt to capture the order
-    const response = await fetch(`https://api-m.sandbox.paypal.com/v2/checkout/orders/${orderId}/capture`, {
+    const response = await fetch(`https://api-m.paypal.com/v2/checkout/orders/${orderId}/capture`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -272,7 +273,7 @@ export async function createPaypalSubscriptionPlan(planId: number) {
       const accessToken = await getPayPalAccessToken();
       
       // First create a product
-      const productResponse = await fetch('https://api-m.sandbox.paypal.com/v1/catalogs/products', {
+      const productResponse = await fetch('https://api-m.paypal.com/v1/catalogs/products', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -297,7 +298,7 @@ export async function createPaypalSubscriptionPlan(planId: number) {
       const planName = `${plan.name} Plan`;
       const planDescription = plan.description || `FreightMind ${plan.name} Subscription`;
       
-      const planResponse = await fetch('https://api-m.sandbox.paypal.com/v1/billing/plans', {
+      const planResponse = await fetch('https://api-m.paypal.com/v1/billing/plans', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -373,7 +374,7 @@ export async function createPaypalSubscription(userId: number, planId: number) {
     const accessToken = await getPayPalAccessToken();
     
     // Create subscription in PayPal
-    const response = await fetch('https://api-m.sandbox.paypal.com/v1/billing/subscriptions', {
+    const response = await fetch('https://api-m.paypal.com/v1/billing/subscriptions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -445,7 +446,7 @@ export async function cancelPaypalSubscription(userId: number, subscriptionId: s
     const accessToken = await getPayPalAccessToken();
     
     // Cancel in PayPal
-    const response = await fetch(`https://api-m.sandbox.paypal.com/v1/billing/subscriptions/${subscriptionId}/cancel`, {
+    const response = await fetch(`https://api-m.paypal.com/v1/billing/subscriptions/${subscriptionId}/cancel`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
