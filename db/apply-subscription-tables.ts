@@ -65,11 +65,16 @@ async function applySubscriptionTables() {
         stripe_customer_id TEXT,
         stripe_subscription_id TEXT,
         paypal_subscription_id TEXT,
+        -- Compteurs d'utilisation
         used_driver_count INTEGER NOT NULL DEFAULT 0,
         used_warehouse_count INTEGER NOT NULL DEFAULT 0,
         used_shipment_count INTEGER NOT NULL DEFAULT 0,
         used_integration_count INTEGER NOT NULL DEFAULT 0,
         used_ai_call_count INTEGER NOT NULL DEFAULT 0,
+        -- Ressources additionnelles pour les addons
+        additional_vehicles INTEGER NOT NULL DEFAULT 0,
+        additional_warehouses INTEGER NOT NULL DEFAULT 0,
+        additional_shipments INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMP NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMP NOT NULL DEFAULT NOW()
       );
@@ -107,6 +112,46 @@ async function applySubscriptionTables() {
     `);
 
     console.log("Created payment_transactions table");
+
+    // Create subscription_addons table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS subscription_addons (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        type TEXT NOT NULL,
+        unit_price REAL NOT NULL,
+        is_active BOOLEAN NOT NULL DEFAULT true,
+        stripe_product_id TEXT,
+        stripe_price_id TEXT,
+        paypal_plan_id TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_subscription_addons_name ON subscription_addons (name);
+      CREATE INDEX IF NOT EXISTS idx_subscription_addons_type ON subscription_addons (type);
+      CREATE INDEX IF NOT EXISTS idx_subscription_addons_is_active ON subscription_addons (is_active);
+    `);
+
+    console.log("Created subscription_addons table");
+
+    // Create user_subscription_addons table for tracking which add-ons a user has
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS user_subscription_addons (
+        id SERIAL PRIMARY KEY,
+        subscription_id INTEGER NOT NULL REFERENCES user_subscriptions(id),
+        addon_id INTEGER NOT NULL REFERENCES subscription_addons(id),
+        quantity INTEGER NOT NULL DEFAULT 1,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_user_subscription_addons_subscription_id ON user_subscription_addons (subscription_id);
+      CREATE INDEX IF NOT EXISTS idx_user_subscription_addons_addon_id ON user_subscription_addons (addon_id);
+    `);
+
+    console.log("Created user_subscription_addons table");
 
     // Initialize default plans
     await initializeDefaultPlans();

@@ -1404,9 +1404,10 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   yearlyPrice: real("yearly_price"), // Optional yearly price (null for enterprise/custom)
   features: json("features").notNull(), // JSON array of included features
   isActive: boolean("is_active").notNull().default(true),
-  baseDrivers: integer("base_drivers").default(0), // Number of drivers included in base price
-  baseWarehouses: integer("base_warehouses").default(0), // Number of warehouses included in base price
-  baseShipmentsPerMonth: integer("base_shipments_per_month").default(0), // Number of shipments included in base price
+  // Ces champs n'existent pas dans la base de données réelle
+  // baseDrivers: integer("base_drivers").default(0), // Number of drivers included in base price
+  // baseWarehouses: integer("base_warehouses").default(0), // Number of warehouses included in base price
+  // baseShipmentsPerMonth: integer("base_shipments_per_month").default(0), // Number of shipments included in base price
   maxDrivers: integer("max_drivers"), // Maximum number of drivers allowed, null for unlimited
   maxWarehouses: integer("max_warehouses"), // Maximum number of warehouses, null for unlimited
   maxShipmentsPerMonth: integer("max_shipments_per_month"), // Shipment limit, null for unlimited
