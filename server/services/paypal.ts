@@ -5,23 +5,30 @@ import { eq, and } from 'drizzle-orm';
 // Initialize PayPal settings
 const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
 
-if (!PAYPAL_CLIENT_ID) {
-  throw new Error("Missing PAYPAL_CLIENT_ID");
-}
-if (!PAYPAL_CLIENT_SECRET) {
-  throw new Error("Missing PAYPAL_CLIENT_SECRET");
-}
+// Make PayPal optional - if credentials are missing, payment method will be disabled in UI
+const isPayPalEnabled = !!(PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET);
+
+// Log PayPal configuration status
+console.log(`PayPal integration is ${isPayPalEnabled ? 'ENABLED' : 'DISABLED'}`);
+
+// No errors thrown - we'll check in each function if PayPal is enabled
 
 /**
  * Get access token for PayPal API calls
  */
 async function getPayPalAccessToken() {
+  // Return null when PayPal integration is disabled
+  if (!isPayPalEnabled) {
+    console.log("PayPal integration is disabled, returning null token");
+    return null;
+  }
+  
   try {
     const auth = Buffer.from(
       `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
     ).toString("base64");
     
-    // Utiliser l'URL de production PayPal au lieu de sandbox
+    // Use production PayPal URL instead of sandbox
     const response = await fetch('https://api-m.paypal.com/v1/oauth2/token', {
       method: 'POST',
       headers: {
@@ -52,6 +59,12 @@ async function getPayPalAccessToken() {
  */
 export async function getClientToken() {
   try {
+    // Check if PayPal integration is enabled
+    if (!isPayPalEnabled) {
+      console.log("PayPal integration is disabled, returning dummy token");
+      return "PAYPAL_DISABLED";
+    }
+    
     console.log("Starting PayPal client token generation process");
     
     // 1. First get an access token - we'll need this for all methods
@@ -59,8 +72,8 @@ export async function getClientToken() {
     const accessToken = await getPayPalAccessToken();
     
     if (!accessToken) {
-      console.error("Failed to get PayPal access token - it's null or empty");
-      throw new Error("Failed to get valid PayPal access token");
+      console.log("PayPal access token is null, returning dummy token");
+      return "PAYPAL_DISABLED";
     }
     
     console.log("Successfully got PayPal access token");
@@ -116,7 +129,7 @@ export async function getClientToken() {
     return accessToken;
   } catch (error) {
     console.error("Error getting PayPal client token (all methods failed):", error);
-    throw error;
+    return "PAYPAL_ERROR";
   }
 }
 
