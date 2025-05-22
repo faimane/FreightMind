@@ -22,8 +22,15 @@ interface DriverLocation {
   vehiclePlate?: string;
   latitude: number;
   longitude: number;
+  heading?: number;
+  speed?: number;
+  accuracy?: number;
   timestamp: string;
   marker?: google.maps.Marker;
+  routePath?: google.maps.Polyline;
+  routeCoordinates?: Array<{lat: number, lng: number, timestamp: string}>;
+  estimatedArrival?: string;
+  batteryLevel?: number;
 }
 
 export function DriverTrackingMap() {
@@ -34,8 +41,12 @@ export function DriverTrackingMap() {
   const [selectedDriver, setSelectedDriver] = useState<DriverLocation | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
   const [activeDriverCount, setActiveDriverCount] = useState<number>(0);
+  const [showRouteHistory, setShowRouteHistory] = useState<boolean>(true);
+  const [geofenceAreas, setGeofenceAreas] = useState<google.maps.Circle[]>([]);
+  const [isAddingGeofence, setIsAddingGeofence] = useState<boolean>(false);
   const mapRef = useRef<google.maps.Map | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const geofenceDrawingManagerRef = useRef<google.maps.drawing.DrawingManager | null>(null);
   const { isLoaded, loadError } = useGoogleMaps();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   
@@ -51,7 +62,31 @@ export function DriverTrackingMap() {
         mapTypeControl: true,
         streetViewControl: false,
         fullscreenControl: true,
+        styles: [
+          {
+            featureType: "poi",
+            elementType: "labels",
+            stylers: [{ visibility: "off" }]
+          }
+        ]
       });
+
+      // Initialize drawing manager for geofence creation
+      if (window.google && window.google.maps && window.google.maps.drawing) {
+        geofenceDrawingManagerRef.current = new google.maps.drawing.DrawingManager({
+          drawingMode: null,
+          drawingControl: false,
+          circleOptions: {
+            fillColor: "#ff7700",
+            fillOpacity: 0.2,
+            strokeWeight: 2,
+            strokeColor: "#ff7700",
+            clickable: true,
+            editable: true,
+            zIndex: 1
+          }
+        });
+      }
     }
     
     // Connect to WebSocket for real-time location updates
@@ -63,11 +98,19 @@ export function DriverTrackingMap() {
         wsRef.current.close();
       }
       
-      // Clean up markers
+      // Clean up markers and polylines
       drivers.forEach((driver) => {
         if (driver.marker) {
           driver.marker.setMap(null);
         }
+        if (driver.routePath) {
+          driver.routePath.setMap(null);
+        }
+      });
+      
+      // Clean up geofence areas
+      geofenceAreas.forEach(geofence => {
+        geofence.setMap(null);
       });
     };
   }, [isLoaded]);
@@ -209,12 +252,47 @@ export function DriverTrackingMap() {
     if (!mapRef.current) return;
     
     const position = { lat: driver.latitude, lng: driver.longitude };
+    const timestamp = new Date(driver.timestamp).getTime();
     
-    // If marker already exists, update its position
+    // Update route coordinates history
+    if (!driver.routeCoordinates) {
+      driver.routeCoordinates = [];
+    }
+    
+    // Add current position to route history (if it's significantly different)
+    if (driver.routeCoordinates.length === 0 || 
+        calculateDistance(
+          driver.routeCoordinates[driver.routeCoordinates.length - 1].lat,
+          driver.routeCoordinates[driver.routeCoordinates.length - 1].lng,
+          driver.latitude,
+          driver.longitude
+        ) > 0.01) { // Only add points if moved more than ~10 meters
+      driver.routeCoordinates.push({ 
+        lat: driver.latitude, 
+        lng: driver.longitude,
+        timestamp: driver.timestamp
+      });
+      
+      // Keep only the last 50 points to avoid performance issues
+      if (driver.routeCoordinates.length > 50) {
+        driver.routeCoordinates = driver.routeCoordinates.slice(-50);
+      }
+    }
+    
+    // If marker already exists, update its position and rotation
     if (driver.marker) {
       driver.marker.setPosition(position);
+      
+      // Update marker rotation if heading is available
+      if (driver.heading !== undefined) {
+        const icon = driver.marker.getIcon() as google.maps.Symbol;
+        if (icon) {
+          icon.rotation = driver.heading;
+          driver.marker.setIcon(icon);
+        }
+      }
     } else {
-      // Create a new marker
+      // Create a new marker with rotation based on heading if available
       const marker = new google.maps.Marker({
         position,
         map: mapRef.current,
@@ -226,7 +304,7 @@ export function DriverTrackingMap() {
           fillOpacity: 1,
           strokeWeight: 2,
           strokeColor: '#FFFFFF',
-          rotation: 0 // Would be better if we had heading information
+          rotation: driver.heading || 0
         }
       });
       
@@ -242,6 +320,36 @@ export function DriverTrackingMap() {
       driver.marker = marker;
     }
     
+    // Update or create route path (polyline)
+    if (showRouteHistory && driver.routeCoordinates && driver.routeCoordinates.length > 1) {
+      if (driver.routePath) {
+        // Update existing path
+        driver.routePath.setPath(driver.routeCoordinates);
+      } else {
+        // Create new path
+        driver.routePath = new google.maps.Polyline({
+          path: driver.routeCoordinates,
+          geodesic: true,
+          strokeColor: '#2563EB',
+          strokeOpacity: 0.7,
+          strokeWeight: 3,
+          map: mapRef.current
+        });
+      }
+    } else if (driver.routePath && !showRouteHistory) {
+      // Hide route if toggle is off
+      driver.routePath.setMap(null);
+      driver.routePath = undefined;
+    }
+    
+    // Check if driver is inside any geofence
+    checkGeofenceAlerts(driver);
+    
+    // Calculate ETA if driver has speed
+    if (driver.speed && selectedDriver?.userId === driver.userId) {
+      calculateETA(driver);
+    }
+    
     // Auto-fit bounds if we have multiple drivers
     if (drivers.size > 0) {
       const bounds = new google.maps.LatLngBounds();
@@ -251,6 +359,65 @@ export function DriverTrackingMap() {
       bounds.extend(position);
       mapRef.current.fitBounds(bounds);
     }
+  };
+  
+  // Calculate distance between two coordinates (Haversine formula)
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.sin(dLon/2) * Math.sin(dLon/2); 
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+    return R * c; // Distance in km
+  };
+  
+  // Check if driver is inside any geofence area
+  const checkGeofenceAlerts = (driver: DriverLocation) => {
+    // Skip if no geofences or not tracking this driver
+    if (geofenceAreas.length === 0) return;
+    
+    const driverPosition = new google.maps.LatLng(driver.latitude, driver.longitude);
+    
+    geofenceAreas.forEach(geofence => {
+      const center = geofence.getCenter();
+      if (!center) return;
+      
+      const isInside = google.maps.geometry && 
+        google.maps.geometry.spherical && 
+        google.maps.geometry.spherical.computeDistanceBetween(
+          driverPosition,
+          center
+        ) <= geofence.getRadius();
+      
+      // Get geofence name or ID from metadata (if available)
+      const geofenceName = (geofence as any).get?.('name') || 'Geofence';
+      
+      // Alert if driver enters a geofence
+      if (isInside) {
+        toast({
+          title: t('Geofence Alert'),
+          description: `${driver.driverName || 'Driver'} has entered ${geofenceName}`,
+          variant: 'default',
+        });
+      }
+    });
+  };
+  
+  // Calculate ETA based on current speed and heading
+  const calculateETA = (driver: DriverLocation) => {
+    if (!driver.speed || driver.speed <= 0) return;
+    
+    // This is a simplified ETA calculation
+    // In a real implementation, we would use the Google Maps Directions API
+    // to calculate the actual route and ETA to a destination
+    
+    const speedKmh = driver.speed * 3.6; // Convert m/s to km/h
+    const estimatedTimeHours = 1 / speedKmh; // Time to travel 1km at current speed
+    
+    driver.estimatedArrival = `~${Math.round(estimatedTimeHours * 60)} ${t('minutes per km')}`;
   };
   
   // Select a driver from the list
@@ -320,12 +487,98 @@ export function DriverTrackingMap() {
           </CardContent>
           <CardFooter className="pt-4">
             <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-              <div className="flex items-center">
-                <Badge variant="outline" className="mr-2">
+              <div className="flex items-center flex-wrap gap-2">
+                <Badge variant="outline">
                   {driversList.length} {t('Drivers')}
                 </Badge>
+                
+                <Button 
+                  size="sm" 
+                  variant={showRouteHistory ? "default" : "outline"}
+                  onClick={() => setShowRouteHistory(!showRouteHistory)}
+                >
+                  {showRouteHistory ? t('Hide Routes') : t('Show Routes')}
+                </Button>
+                
+                <Button 
+                  size="sm" 
+                  variant={isAddingGeofence ? "default" : "outline"}
+                  onClick={() => {
+                    if (isAddingGeofence) {
+                      // Disable geofence drawing mode
+                      if (geofenceDrawingManagerRef.current) {
+                        geofenceDrawingManagerRef.current.setDrawingMode(null);
+                        geofenceDrawingManagerRef.current.setMap(null);
+                      }
+                    } else {
+                      // Enable geofence drawing mode
+                      if (geofenceDrawingManagerRef.current && mapRef.current) {
+                        geofenceDrawingManagerRef.current.setMap(mapRef.current);
+                        geofenceDrawingManagerRef.current.setDrawingMode(
+                          google.maps.drawing.OverlayType.CIRCLE
+                        );
+                        
+                        // Set up complete listener if not already set
+                        if (!geofenceDrawingManagerRef.current.get('listenerSet')) {
+                          google.maps.event.addListener(
+                            geofenceDrawingManagerRef.current, 
+                            'circlecomplete', 
+                            (circle: google.maps.Circle) => {
+                              // Add geofence to the list
+                              setGeofenceAreas(prev => [...prev, circle]);
+                              
+                              // Reset drawing mode
+                              if (geofenceDrawingManagerRef.current) {
+                                geofenceDrawingManagerRef.current.setDrawingMode(null);
+                              }
+                              
+                              // Prompt for geofence name
+                              const geofenceName = prompt(t('Enter a name for this geofence'), t('Geofence') + ' ' + (geofenceAreas.length + 1));
+                              if (geofenceName) {
+                                circle.set('name', geofenceName);
+                              }
+                              
+                              // Show success toast
+                              toast({
+                                title: t('Geofence Created'),
+                                description: t('New geofence has been added to the map'),
+                              });
+                              
+                              setIsAddingGeofence(false);
+                            }
+                          );
+                          geofenceDrawingManagerRef.current.set('listenerSet', true);
+                        }
+                      }
+                    }
+                    setIsAddingGeofence(!isAddingGeofence);
+                  }}
+                >
+                  {isAddingGeofence ? t('Cancel Geofence') : t('Add Geofence')}
+                </Button>
+                
+                {geofenceAreas.length > 0 && (
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={() => {
+                      // Clear all geofences
+                      geofenceAreas.forEach(geofence => {
+                        geofence.setMap(null);
+                      });
+                      setGeofenceAreas([]);
+                      toast({
+                        title: t('Geofences Cleared'),
+                        description: t('All geofences have been removed from the map'),
+                      });
+                    }}
+                  >
+                    {t('Clear Geofences')}
+                  </Button>
+                )}
+                
                 {connectionStatus === 'connected' && (
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">
                     {t('Updates automatically')}
                   </span>
                 )}
