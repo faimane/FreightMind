@@ -302,48 +302,65 @@ export async function getSubscriptionAddon(addonId: number) {
  * Get active subscription for a user with all add-ons
  */
 export async function getUserSubscription(userId: number) {
-  const [subscription] = await db.select().from(userSubscriptions)
-    .where(and(
-      eq(userSubscriptions.userId, userId),
-      eq(userSubscriptions.status, 'active')
-    ));
-  
-  if (subscription) {
-    // Get plan details
-    const [plan] = await db.select().from(subscriptionPlans)
-      .where(eq(subscriptionPlans.id, subscription.planId));
+  try {
+    // Get raw subscription data with SQL query to avoid schema mismatch issues
+    const result = await db.execute(sql`
+      SELECT * FROM user_subscriptions 
+      WHERE user_id = ${userId} AND status = 'active'
+      LIMIT 1
+    `);
     
-    // Get add-ons details
-    const addons = await db.select().from(userSubscriptionAddons)
-      .where(eq(userSubscriptionAddons.subscriptionId, subscription.id));
+    const subscription = result.rows.length > 0 ? result.rows[0] : null;
     
-    // Get full addon information for each user addon
-    const addonDetails = [];
-    for (const addon of addons) {
-      const [addonInfo] = await db.select().from(subscriptionAddons)
-        .where(eq(subscriptionAddons.id, addon.addonId));
-      
-      if (addonInfo) {
-        addonDetails.push({
-          ...addon,
-          addonInfo
-        });
-      }
+    if (!subscription) {
+      return null;
     }
     
+    // Get plan details
+    const [plan] = await db.select().from(subscriptionPlans)
+      .where(eq(subscriptionPlans.id, subscription.plan_id));
+    
+    // Format the subscription to match expected structure
     return {
-      ...subscription,
+      id: subscription.id,
+      userId: subscription.user_id,
+      planId: subscription.plan_id,
+      status: subscription.status,
+      currentPeriodStart: subscription.current_period_start,
+      currentPeriodEnd: subscription.current_period_end,
+      cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
+      canceledAt: subscription.canceled_at || null,
+      billingCycle: subscription.billing_cycle || 'monthly',
+      paymentMethod: subscription.payment_method || 'stripe',
+      
+      // Payment provider IDs
+      stripeCustomerId: subscription.stripe_customer_id || null,
+      stripeSubscriptionId: subscription.stripe_subscription_id || null,
+      paypalSubscriptionId: subscription.paypal_subscription_id || null,
+      
+      // Usage counters - use what's in the database
+      usedDriverCount: subscription.used_driver_count || 0,
+      usedWarehouseCount: subscription.used_warehouse_count || 0,
+      usedShipmentCount: subscription.used_shipment_count || 0,
+      usedIntegrationCount: subscription.used_integration_count || 0,
+      usedAiCallCount: subscription.used_ai_call_count || 0,
+      
+      // Include the plan details
       plan,
-      addons: addonDetails,
-      // Calculate total resource counts
-      // Utiliser maxDrivers au lieu de baseDrivers, car c'est la limite disponible dans le plan
-      totalDrivers: subscription.additionalVehicles,
-      totalWarehouses: subscription.additionalWarehouses,
-      totalShipmentsPerMonth: subscription.additionalShipments
+      
+      // Calculate total resources based on plan limits
+      totalDrivers: plan ? plan.maxDrivers : 0,
+      totalWarehouses: plan ? plan.maxWarehouses : 0,
+      totalShipments: plan ? plan.maxShipmentsPerMonth : 0,
+      
+      // Dates
+      createdAt: subscription.created_at,
+      updatedAt: subscription.updated_at
     };
+  } catch (error) {
+    console.error("Error getting user subscription:", error);
+    return null;
   }
-  
-  return null;
 }
 
 /**
