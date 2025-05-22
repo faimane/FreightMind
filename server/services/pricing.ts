@@ -82,18 +82,24 @@ export const PRICING_PLANS: Record<string, PricingPlan> = {
   },
   enterprise: {
     name: 'Enterprise',
-    price: 'custom',
+    price: 299,
     features: {
-      shipments: -1, // unlimited
-      drivers: -1,   // unlimited
-      depots: -1,    // unlimited
+      shipments: 500,
+      drivers: 50,
+      depots: 5,
       api: true,
     },
-    unlimited: true,
     dedicatedSupport: true,
     integrationHelp: true,
     SLA: true,
   }
+};
+
+// Enterprise overage rates (different from standard add-on rates)
+export const ENTERPRISE_OVERAGE_RATES = {
+  shipments: 0.10,
+  drivers: 5.00,
+  warehouses: 10.00,
 };
 
 /**
@@ -120,10 +126,22 @@ export function calculateBill(
   const vehicleOverage = Math.max(0, vehicles - plan.features.drivers);
   const depotOverage = Math.max(0, depots - plan.features.depots);
 
+  // Use Enterprise rates if it's Enterprise plan, otherwise use standard rates
+  let shipmentRate, vehicleRate, depotRate;
+  if (planName === 'enterprise') {
+    shipmentRate = ENTERPRISE_OVERAGE_RATES.shipments;
+    vehicleRate = ENTERPRISE_OVERAGE_RATES.drivers;
+    depotRate = ENTERPRISE_OVERAGE_RATES.warehouses;
+  } else {
+    shipmentRate = PRICING_CONFIG.shipment;
+    vehicleRate = PRICING_CONFIG.vehicle;
+    depotRate = PRICING_CONFIG.warehouse;
+  }
+
   // Calculate costs
-  const shipmentCost = shipmentOverage * PRICING_CONFIG.shipment;
-  const vehicleCost = vehicleOverage * PRICING_CONFIG.vehicle;
-  const depotCost = depotOverage * PRICING_CONFIG.warehouse;
+  const shipmentCost = shipmentOverage * shipmentRate;
+  const vehicleCost = vehicleOverage * vehicleRate;
+  const depotCost = depotOverage * depotRate;
   const aiCost = aiShipments * PRICING_CONFIG.aiEngine;
   const basePlanCost = plan.price;
 
@@ -141,6 +159,37 @@ export function calculateBill(
       vehicles: vehicleOverage,
       depots: depotOverage,
     }
+  };
+}
+
+/**
+ * Calculate Enterprise overage breakdown (specialized function)
+ */
+export function calculateEnterpriseOverage(usage: UsageEstimate) {
+  const { shipments = 0, vehicles: drivers = 0, depots: warehouses = 0 } = usage;
+  const limits = PRICING_PLANS.enterprise.features;
+  const rates = ENTERPRISE_OVERAGE_RATES;
+
+  const extraShipments = Math.max(0, shipments - limits.shipments);
+  const extraDrivers = Math.max(0, drivers - limits.drivers);
+  const extraWarehouses = Math.max(0, warehouses - limits.depots);
+
+  const shipmentCost = extraShipments * rates.shipments;
+  const driverCost = extraDrivers * rates.drivers;
+  const warehouseCost = extraWarehouses * rates.warehouses;
+
+  const totalOverage = shipmentCost + driverCost + warehouseCost;
+
+  return {
+    overageBreakdown: {
+      extraShipments,
+      extraDrivers,
+      extraWarehouses,
+      shipmentCost: Number(shipmentCost.toFixed(2)),
+      driverCost: Number(driverCost.toFixed(2)),
+      warehouseCost: Number(warehouseCost.toFixed(2))
+    },
+    totalOverage: Number(totalOverage.toFixed(2))
   };
 }
 
