@@ -25,7 +25,8 @@ const SubscriptionCheckoutPage = () => {
   // Get URL parameters
   const searchParams = new URLSearchParams(location.split('?')[1] || '');
   const planIdParam = searchParams.get('planId');
-  const planId = planIdParam ? parseInt(planIdParam) : 0;
+  // Default to plan ID 1 if no plan ID is provided
+  const planId = planIdParam ? parseInt(planIdParam) : 1;
   const cycle = searchParams.get('cycle') || 'monthly';
   
   // State
@@ -75,12 +76,22 @@ const SubscriptionCheckoutPage = () => {
     // Only check after plans have loaded
     if (plansLoading) return;
     
-    // If no plan ID or invalid, redirect to plans page
-    if (!planId || !selectedPlan) {
+    // If plans loaded but selected plan not found, redirect to plans page
+    if (plans && plans.length > 0 && !selectedPlan) {
       console.log("Plan selection issue - planId:", planId, "plans:", plans);
+      // Find the first available plan
+      const defaultPlan = plans[0];
+      if (defaultPlan) {
+        // Automatically use the first available plan
+        const newParams = new URLSearchParams(searchParams);
+        newParams.set('planId', defaultPlan.id.toString());
+        navigate(`/subscription/checkout?${newParams.toString()}`);
+        return;
+      }
+      
       toast({
-        title: "Invalid plan selection",
-        description: "Please select a valid subscription plan.",
+        title: "Plan selection issue",
+        description: "Please select a subscription plan from our available options.",
         variant: "destructive",
       });
       navigate("/subscription/plans");
