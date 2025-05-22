@@ -420,6 +420,23 @@ export function DriverTrackingMap() {
     driver.estimatedArrival = `~${Math.round(estimatedTimeHours * 60)} ${t('minutes per km')}`;
   };
   
+  // Calculate total distance of a route from coordinate points
+  const calculateRouteDistance = (coordinates: Array<{lat: number, lng: number, timestamp: string}>) => {
+    if (coordinates.length < 2) return 0;
+    
+    let totalDistance = 0;
+    for (let i = 1; i < coordinates.length; i++) {
+      totalDistance += calculateDistance(
+        coordinates[i-1].lat,
+        coordinates[i-1].lng,
+        coordinates[i].lat,
+        coordinates[i].lng
+      );
+    }
+    
+    return totalDistance;
+  };
+  
   // Select a driver from the list
   const handleDriverSelect = (driver: DriverLocation) => {
     setSelectedDriver(driver);
@@ -664,11 +681,53 @@ export function DriverTrackingMap() {
                     <strong>{t('Last Update')}:</strong> {new Date(selectedDriver.timestamp).toLocaleString()}
                   </p>
                   
-                  <div className="pt-2">
+                  {/* Driver stats panel */}
+                  <div className="bg-muted/50 p-3 rounded-md mt-2">
+                    <h5 className="font-medium mb-2 text-sm">{t('Driver Stats')}</h5>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <p className="text-muted-foreground">{t('Current Speed')}</p>
+                        <p className="font-medium">{selectedDriver.speed 
+                          ? `${(selectedDriver.speed * 3.6).toFixed(1)} km/h` 
+                          : t('Not available')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">{t('Heading')}</p>
+                        <p className="font-medium">{selectedDriver.heading !== undefined 
+                          ? `${selectedDriver.heading.toFixed(0)}°` 
+                          : t('Not available')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">{t('Battery')}</p>
+                        <p className="font-medium">{selectedDriver.batteryLevel !== undefined 
+                          ? `${(selectedDriver.batteryLevel * 100).toFixed(0)}%` 
+                          : t('Not available')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">{t('ETA')}</p>
+                        <p className="font-medium">{selectedDriver.estimatedArrival || t('Calculating...')}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Route history info */}
+                  {showRouteHistory && selectedDriver.routeCoordinates && selectedDriver.routeCoordinates.length > 1 && (
+                    <div className="bg-primary/10 p-3 rounded-md">
+                      <h5 className="font-medium mb-1 text-sm">{t('Route History')}</h5>
+                      <p className="text-xs text-muted-foreground">
+                        {t('Distance Traveled')}: {calculateRouteDistance(selectedDriver.routeCoordinates).toFixed(2)} km
+                      </p>
+                    </div>
+                  )}
+                  
+                  {/* Action buttons */}
+                  <div className="pt-2 grid grid-cols-2 gap-2">
                     <Button 
                       size="sm" 
                       variant="outline"
-                      className="w-full"
                       onClick={() => {
                         if (mapRef.current && selectedDriver.latitude && selectedDriver.longitude) {
                           mapRef.current.panTo({ 
@@ -681,6 +740,42 @@ export function DriverTrackingMap() {
                     >
                       <MapPin className="mr-1 h-4 w-4" />
                       {t('Center on Map')}
+                    </Button>
+                    
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => {
+                        // Create a geofence around the driver's current position
+                        if (mapRef.current && selectedDriver) {
+                          const circle = new google.maps.Circle({
+                            center: { lat: selectedDriver.latitude, lng: selectedDriver.longitude },
+                            radius: 500, // 500 meters
+                            fillColor: "#ff7700",
+                            fillOpacity: 0.2,
+                            strokeWeight: 2,
+                            strokeColor: "#ff7700",
+                            clickable: true,
+                            editable: true,
+                            map: mapRef.current
+                          });
+                          
+                          // Add to geofence areas
+                          setGeofenceAreas(prev => [...prev, circle]);
+                          
+                          // Default name based on driver
+                          const defaultName = `${selectedDriver.driverName || 'Driver'} Zone`;
+                          circle.set('name', defaultName);
+                          
+                          toast({
+                            title: t('Geofence Created'),
+                            description: t('New geofence has been added around the driver'),
+                          });
+                        }
+                      }}
+                    >
+                      <MapPin className="mr-1 h-4 w-4" />
+                      {t('Add Zone Here')}
                     </Button>
                   </div>
                 </div>
