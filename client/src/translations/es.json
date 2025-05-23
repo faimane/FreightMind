@@ -534,5 +534,25 @@
     "longitude": "Longitud",
     "accuracy": "Precisión",
     "confidence": "Nivel de confianza"
+  },
+  "booking": {
+    "active_bookings": "Reservas Activas",
+    "completed_bookings": "Reservas Completadas",
+    "no_active_bookings": "No tienes solicitudes de reserva activas.",
+    "create_booking": "Crear una Reserva",
+    "booking_history": "Historial de Reservas",
+    "booking_history_description": "Todas tus reservas completadas, aprobadas y canceladas",
+    "origin_destination": "Origen - Destino",
+    "date": "Fecha",
+    "type": "Tipo",
+    "status_approved": "Aprobado",
+    "booking_details": "Detalles de la Reserva",
+    "booking_details_id": "ID de Reserva: {{id}}",
+    "proposal_details": "Detalles de la Propuesta",
+    "proposal_details_id": "ID de Propuesta: {{id}}",
+    "reject_proposal": "Rechazar",
+    "accept_proposal": "Aceptar",
+    "confirm_cancel": "Confirmar Cancelación",
+    "confirm_cancel_description": "¿Estás seguro de que quieres cancelar esta solicitud de reserva? Esta acción no se puede deshacer."
   }
 }

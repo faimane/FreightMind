@@ -508,5 +508,29 @@
     "longitude": "Longitude",
     "accuracy": "Accuracy",
     "confidence": "Confidence Level"
+  },
+  "booking": {
+    "active_bookings": "Active Bookings",
+    "completed_bookings": "Completed Bookings",
+    "no_active_bookings": "You don't have any active booking requests.",
+    "create_booking": "Create a Booking",
+    "booking_history": "Booking History",
+    "booking_history_description": "All your completed, approved, and cancelled bookings",
+    "origin_destination": "Origin - Destination",
+    "date": "Date",
+    "type": "Type",
+    "status_approved": "Approved",
+    "booking_details": "Booking Details",
+    "booking_details_id": "Booking ID: {{id}}",
+    "proposal_details": "Proposal Details",
+    "proposal_details_id": "Proposal ID: {{id}}",
+    "reject_proposal": "Reject",
+    "accept_proposal": "Accept",
+    "confirm_cancel": "Confirm Cancellation",
+    "confirm_cancel_description": "Are you sure you want to cancel this booking request? This action cannot be undone."
+  },
+  "common": {
+    "no_keep_it": "No, Keep It",
+    "yes_cancel": "Yes, Cancel"
   }
 }
