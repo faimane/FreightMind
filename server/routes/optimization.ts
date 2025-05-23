@@ -164,7 +164,7 @@ router.get("/history", async (req, res) => {
 /**
  * Save optimization result to user's bookmarks
  */
-router.post("/save", isAuthenticated, async (req, res) => {
+router.post("/save", async (req, res) => {
   try {
     const userId = (req.user as any)?.id;
     const { optimization, metadata } = req.body;
@@ -192,7 +192,7 @@ router.post("/save", isAuthenticated, async (req, res) => {
 /**
  * Compare multiple optimization scenarios
  */
-router.post("/compare", isAuthenticated, async (req, res) => {
+router.post("/compare", async (req, res) => {
   try {
     const userId = (req.user as any)?.id;
     const { scenarios } = req.body;
