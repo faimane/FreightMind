@@ -428,7 +428,19 @@
     "reject_proposal": "Rejeter",
     "accept_proposal": "Accepter",
     "confirm_cancel": "Confirmer l'Annulation",
-    "confirm_cancel_description": "Êtes-vous sûr de vouloir annuler cette demande de réservation? Cette action ne peut pas être annulée."
+    "confirm_cancel_description": "Êtes-vous sûr de vouloir annuler cette demande de réservation? Cette action ne peut pas être annulée.",
+    "active_bookings": "Réservations Actives",
+    "completed_bookings": "Réservations Terminées",
+    "no_active_bookings": "Vous n'avez aucune demande de réservation active.",
+    "create_booking": "Créer une Réservation",
+    "booking_history": "Historique des Réservations",
+    "booking_history_description": "Toutes vos réservations terminées, approuvées et annulées",
+    "origin_destination": "Origine - Destination",
+    "date": "Date",
+    "type": "Type",
+    "status_approved": "Approuvé",
+    "booking_details": "Détails de la Réservation",
+    "booking_details_id": "ID de Réservation: {{id}}"
   },
   "navigation": {
     "main_menu": "Menu Principal",
