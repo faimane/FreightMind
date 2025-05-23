@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isAuthenticated } from '../auth';
+// Authentication middleware will be added by the main routes file
 import * as subscriptionService from '../services/subscription';
 import { planIncludesAI } from '../services/pricing';
 
@@ -8,7 +8,7 @@ const router = Router();
 /**
  * Get available transportation modes for optimization
  */
-router.get("/modes", isAuthenticated, async (req, res) => {
+router.get("/modes", async (req, res) => {
   try {
     const modes = [
       { 
@@ -67,7 +67,7 @@ router.get("/modes", isAuthenticated, async (req, res) => {
 /**
  * Optimize shipment route using AI-powered multi-modal analysis
  */
-router.post("/optimize", isAuthenticated, async (req, res) => {
+router.post("/optimize", async (req, res) => {
   try {
     const userId = (req.user as any)?.id;
     
@@ -104,7 +104,7 @@ router.post("/optimize", isAuthenticated, async (req, res) => {
 /**
  * Get optimization history for user
  */
-router.get("/history", isAuthenticated, async (req, res) => {
+router.get("/history", async (req, res) => {
   try {
     const userId = (req.user as any)?.id;
     const { limit = 10, offset = 0 } = req.query;
