@@ -170,5 +170,28 @@
     "light": "ライト",
     "dark": "ダーク",
     "system": "システム"
+  },
+  "auth": {
+    "login": "ログイン",
+    "logout": "ログアウト",
+    "register": "登録",
+    "username": "ユーザー名",
+    "password": "パスワード",
+    "email": "メール",
+    "fullname": "氏名",
+    "enter_password": "••••••••",
+    "enter_fullname": "田中太郎",
+    "enter_email": "tanaka@example.com",
+    "enter_username": "tanakatarou",
+    "welcome_to_app": "FreightMindへようこそ",
+    "credentials_prompt": "物流ダッシュボードにアクセスするため認証情報を入力してください",
+    "secure_login": "セキュアログイン",
+    "sign_in_securely": "安全にサインイン",
+    "create_secure_account": "セキュアアカウント作成",
+    "registration_disabled": "登録は現在招待制のみとなっています",
+    "or_continue_with": "または次で続行",
+    "sign_in_with_google": "Googleでサインイン",
+    "demo_credentials": "デモ認証情報",
+    "verified_secure": "検証済み・セキュア"
   }
 }
