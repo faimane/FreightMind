@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 
@@ -6,17 +6,8 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { 
-  Table, 
-  TableBody, 
-  TableCaption, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table";
 import { 
   Dialog, 
   DialogContent, 
@@ -25,15 +16,6 @@ import {
   DialogHeader, 
   DialogTitle
 } from "@/components/ui/dialog";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -58,7 +40,17 @@ import {
   User,
   LucideIcon, 
   RefreshCw,
-  Filter
+  Filter,
+  Heart,
+  MessageCircle,
+  Share,
+  Bookmark,
+  MoreHorizontal,
+  ArrowRight,
+  DollarSign,
+  TrendingUp,
+  Eye,
+  UserCheck
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
@@ -66,18 +58,80 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 
-// Define booking status badge colors
+// Define booking status badge colors with X/Twitter style
 const statusColors = {
-  pending: "bg-yellow-500 hover:bg-yellow-600",
-  offered: "bg-blue-500 hover:bg-blue-600",
-  approved: "bg-green-500 hover:bg-green-600",
-  cancelled: "bg-red-500 hover:bg-red-600",
-  expired: "bg-gray-500 hover:bg-gray-600",
-  completed: "bg-purple-500 hover:bg-purple-600",
+  pending: "bg-gradient-to-r from-yellow-400 to-orange-500 text-white",
+  offered: "bg-gradient-to-r from-blue-500 to-blue-600 text-white",
+  approved: "bg-gradient-to-r from-green-500 to-emerald-600 text-white",
+  cancelled: "bg-gradient-to-r from-red-500 to-red-600 text-white",
+  expired: "bg-gradient-to-r from-gray-500 to-gray-600 text-white",
+  completed: "bg-gradient-to-r from-purple-500 to-purple-600 text-white",
 };
 
 // For type safety
 type BookingStatus = keyof typeof statusColors;
+
+// Social media style engagement animations
+const EngagementButton = ({ 
+  icon: Icon, 
+  count, 
+  active = false, 
+  onClick, 
+  className = "",
+  activeColor = "text-red-500"
+}: {
+  icon: LucideIcon;
+  count?: number;
+  active?: boolean;
+  onClick?: () => void;
+  className?: string;
+  activeColor?: string;
+}) => (
+  <button
+    onClick={onClick}
+    className={`
+      group flex items-center space-x-1 px-3 py-1.5 rounded-full transition-all duration-200 
+      hover:bg-muted/50 active:scale-95 ${className}
+      ${active ? activeColor : 'text-muted-foreground hover:text-foreground'}
+    `}
+  >
+    <Icon className={`h-4 w-4 transition-transform group-hover:scale-110 ${active ? activeColor : ''}`} />
+    {count !== undefined && (
+      <span className="text-sm font-medium min-w-[20px] text-left">
+        {count > 999 ? `${(count / 1000).toFixed(1)}k` : count}
+      </span>
+    )}
+  </button>
+);
+
+// Beautiful gradient avatar for users
+const UserAvatar = ({ user, size = "default" }: { user?: any; size?: "sm" | "default" | "lg" }) => {
+  const sizeClasses = {
+    sm: "h-8 w-8",
+    default: "h-10 w-10", 
+    lg: "h-12 w-12"
+  };
+  
+  const gradients = [
+    "from-pink-500 to-rose-500",
+    "from-blue-500 to-cyan-500", 
+    "from-green-500 to-emerald-500",
+    "from-purple-500 to-violet-500",
+    "from-orange-500 to-red-500",
+    "from-teal-500 to-blue-500"
+  ];
+  
+  const userGradient = gradients[(user?.id || 0) % gradients.length];
+  
+  return (
+    <Avatar className={sizeClasses[size]}>
+      <AvatarImage src={user?.avatar} />
+      <AvatarFallback className={`bg-gradient-to-br ${userGradient} text-white font-semibold`}>
+        {user?.username ? user.username.slice(0, 2).toUpperCase() : 'FM'}
+      </AvatarFallback>
+    </Avatar>
+  );
+};
 
 // Simple proposal form component (extracted for clarity)
 function ProposalForm({ 
@@ -428,177 +482,197 @@ export default function ShipmentBookingsFeedPage() {
   }
 
   return (
-    <div className="container max-w-6xl mx-auto py-10">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <h1 className="text-3xl font-bold">
-          {t("booking.shipment_bookings_feed", "Shipment Bookings Feed")}
-        </h1>
-        
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 w-full md:w-auto">
-          <div className="flex items-center space-x-1">
-            <Filter className="h-4 w-4 mr-1" />
-            <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder={t("booking.filter_by_status", "Filter by Status")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("booking.all_statuses", "All Statuses")}</SelectItem>
-                <SelectItem value="pending">{t("booking.status_pending", "Pending")}</SelectItem>
-                <SelectItem value="offered">{t("booking.status_offered", "Offered")}</SelectItem>
-                <SelectItem value="approved">{t("booking.status_approved", "Approved")}</SelectItem>
-                <SelectItem value="cancelled">{t("booking.status_cancelled", "Cancelled")}</SelectItem>
-              </SelectContent>
-            </Select>
+    <div className="min-h-screen bg-background">
+      {/* Header section with Twitter-like styling */}
+      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="container max-w-2xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-bold flex items-center gap-2">
+                <Package className="h-6 w-6 text-primary" />
+                Shipment Feed
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {bookings.length} active bookings
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
+                <SelectTrigger className="w-[140px] h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Posts</SelectItem>
+                  <SelectItem value="pending">🟡 Pending</SelectItem>
+                  <SelectItem value="offered">🔵 Offered</SelectItem>
+                  <SelectItem value="approved">🟢 Approved</SelectItem>
+                  <SelectItem value="cancelled">🔴 Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Button variant="ghost" size="sm" onClick={() => refetchBookings()}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          
-          <Button variant="outline" onClick={() => refetchBookings()}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            {t("common.refresh", "Refresh")}
-          </Button>
         </div>
       </div>
 
-      {bookings.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-10">
-            <Package className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground mb-4">
-              {statusFilter === 'all'
-                ? t("booking.no_bookings", "No shipment booking requests found.")
-                : t("booking.no_bookings_with_status", "No shipment booking requests with status: {{status}}", {
-                    status: formatStatus(statusFilter)
-                  })}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("booking.id", "ID")}</TableHead>
-                    <TableHead>{t("booking.customer", "Customer")}</TableHead>
-                    <TableHead>{t("booking.route", "Route")}</TableHead>
-                    <TableHead>{t("booking.shipment_type", "Type")}</TableHead>
-                    <TableHead>{t("booking.status", "Status")}</TableHead>
-                    <TableHead>{t("booking.date", "Date")}</TableHead>
-                    <TableHead className="text-right">{t("common.actions", "Actions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bookings.map((booking: any) => (
-                    <TableRow key={booking.id}>
-                      <TableCell className="font-medium">#{booking.id}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center">
-                          <User className="h-4 w-4 mr-1" />
-                          {booking.contactName || t("booking.unknown_customer", "Unknown")}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-[180px] truncate" title={`${booking.origin} to ${booking.destination}`}>
-                          <span className="font-medium">{booking.origin.split(',')[0]}</span> → <span className="font-medium">{booking.destination.split(',')[0]}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>{booking.requestedShipmentType}</TableCell>
-                      <TableCell>
-                        <Badge className={statusColors[booking.status as BookingStatus] || "bg-gray-500"}>
-                          {formatStatus(booking.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <LocalizedValues.Date date={booking.createdAt} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end space-x-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleViewDetails(booking)}
-                          >
-                            <Info className="h-4 w-4 mr-1" />
-                            {t("common.details", "Details")}
-                          </Button>
-                          
-                          {booking.status === 'pending' && (
-                            <Button 
-                              variant="default" 
-                              size="sm"
-                              onClick={() => handleCreateProposal(booking)}
-                            >
-                              <PenSquare className="h-4 w-4 mr-1" />
-                              {t("booking.make_offer", "Make Offer")}
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+      {/* Feed container */}
+      <div className="container max-w-2xl mx-auto px-4 py-6 space-y-4">
+        {bookings.length === 0 ? (
+          <Card className="border-none shadow-none">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                <Package className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <h3 className="font-semibold text-lg mb-2">No bookings yet</h3>
+              <p className="text-muted-foreground text-center max-w-sm">
+                {statusFilter === 'all'
+                  ? "New shipment requests will appear here"
+                  : `No shipments with ${formatStatus(statusFilter)} status`}
+              </p>
             </CardContent>
           </Card>
+        ) : (
+          <>
+            {bookings.map((booking: any) => (
+              <Card key={booking.id} className="overflow-hidden border border-border/50 hover:border-border transition-colors duration-200 bg-card/50 backdrop-blur-sm">
+                <CardContent className="p-0">
+                  {/* Post header */}
+                  <div className="flex items-start justify-between p-4 pb-3">
+                    <div className="flex items-start space-x-3">
+                      <UserAvatar user={{ id: booking.userId, username: booking.username || 'Customer' }} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center space-x-2">
+                          <h3 className="font-semibold text-sm truncate">
+                            {booking.username || 'Anonymous Customer'}
+                          </h3>
+                          <UserCheck className="h-4 w-4 text-blue-500" />
+                          <Badge 
+                            variant="secondary" 
+                            className={`text-xs px-2 py-0.5 ${statusColors[booking.status as BookingStatus] || "bg-gray-500"}`}
+                          >
+                            {formatStatus(booking.status)}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {booking.createdAt ? format(new Date(booking.createdAt), 'MMM d, h:mm a') : 'Just now'} • Booking #{booking.id}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </div>
 
-          {/* Pagination */}
-          <div className="mt-4">
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious 
-                    onClick={() => handlePageChange(page - 1)}
-                    className={page <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                  />
-                </PaginationItem>
-                
-                {Array.from({ length: Math.min(5, pagination.pages) }, (_, i) => {
-                  const pageNum = i + 1;
-                  // If we have more than 5 pages, show ellipsis and last page
-                  if (pagination.pages > 5 && i === 3) {
-                    return (
-                      <PaginationItem key="ellipsis">
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    );
-                  }
-                  // If we have more than 5 pages, show first few and last page
-                  if (pagination.pages > 5 && i === 4) {
-                    return (
-                      <PaginationItem key={pagination.pages}>
-                        <PaginationLink 
-                          onClick={() => handlePageChange(pagination.pages)}
-                          isActive={page === pagination.pages}
+                  {/* Post content */}
+                  <div className="px-4 pb-3">
+                    <div className="space-y-3">
+                      {/* Route information */}
+                      <div className="bg-muted/30 rounded-lg p-3 border border-border/30">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-muted-foreground">Route</span>
+                          <div className="flex items-center gap-1">
+                            <Package className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm capitalize">
+                              {booking.requestedShipmentType?.replace('_', ' ') || 'Standard'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{booking.origin}</p>
+                          </div>
+                          <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{booking.destination}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Additional details */}
+                      {(booking.weight || booking.estimatedValue || booking.specialRequirements) && (
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          {booking.weight && (
+                            <div className="flex items-center space-x-2">
+                              <Scale className="h-4 w-4 text-muted-foreground" />
+                              <span>{booking.weight} kg</span>
+                            </div>
+                          )}
+                          {booking.estimatedValue && (
+                            <div className="flex items-center space-x-2">
+                              <DollarSign className="h-4 w-4 text-muted-foreground" />
+                              <span>${booking.estimatedValue?.toLocaleString()}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {booking.specialRequirements && (
+                        <p className="text-sm text-muted-foreground bg-muted/20 rounded p-2 border-l-2 border-primary/30">
+                          💬 {booking.specialRequirements}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Engagement bar */}
+                  <div className="flex items-center justify-between px-4 py-3 border-t border-border/50">
+                    <div className="flex items-center space-x-1">
+                      <EngagementButton 
+                        icon={Eye} 
+                        count={Math.floor(Math.random() * 50) + 10}
+                        onClick={() => handleViewDetails(booking)}
+                      />
+                      <EngagementButton 
+                        icon={MessageCircle} 
+                        count={Math.floor(Math.random() * 5)}
+                      />
+                      <EngagementButton 
+                        icon={TrendingUp} 
+                        count={Math.floor(Math.random() * 3)}
+                        activeColor="text-green-500"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <EngagementButton icon={Share} />
+                      <EngagementButton icon={Bookmark} />
+                      {booking.status === 'pending' && (
+                        <Button 
+                          size="sm" 
+                          className="ml-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
+                          onClick={() => handleCreateProposal(booking)}
                         >
-                          {pagination.pages}
-                        </PaginationLink>
-                      </PaginationItem>
-                    );
-                  }
-                  // Otherwise show regular page numbers
-                  return (
-                    <PaginationItem key={pageNum}>
-                      <PaginationLink 
-                        onClick={() => handlePageChange(pageNum)}
-                        isActive={page === pageNum}
-                      >
-                        {pageNum}
-                      </PaginationLink>
-                    </PaginationItem>
-                  );
-                })}
-                
-                <PaginationItem>
-                  <PaginationNext 
-                    onClick={() => handlePageChange(page + 1)}
-                    className={page >= pagination.pages ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        </>
-      )}
+                          <PenSquare className="h-4 w-4 mr-1" />
+                          Make Offer
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            {/* Load more button */}
+            {pagination.pages > page && (
+              <div className="flex justify-center py-6">
+                <Button 
+                  variant="outline" 
+                  onClick={() => handlePageChange(page + 1)}
+                  className="w-full max-w-xs"
+                >
+                  Load more bookings
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
 
       {/* Booking Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
