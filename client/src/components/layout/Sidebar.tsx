@@ -166,7 +166,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipments") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <PackageIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Shipments</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.shipments')}</span>
                   {isActive("/shipments") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -181,7 +181,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/shipment-booking") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <PlusCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Create Booking</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.shipment_booking')}</span>
                   {isActive("/shipment-booking") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -196,7 +196,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/my-bookings") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <BookOpen className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">My Bookings</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.my_bookings')}</span>
                   {isActive("/my-bookings") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -243,7 +243,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/warehouse") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <WarehouseIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Warehouse</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.warehouse')}</span>
                   {isActive("/warehouse") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -258,7 +258,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/inventory") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <InventoryIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Inventory</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.inventory')}</span>
                   {isActive("/inventory") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -273,7 +273,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/customers") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <UsersIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Customers</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.customers')}</span>
                   {isActive("/customers") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -288,7 +288,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/routes") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Routes</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.routes')}</span>
                   {isActive("/routes") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -303,7 +303,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/analytics") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <AnalyticsIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Analytics</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.analytics')}</span>
                   {isActive("/analytics") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
