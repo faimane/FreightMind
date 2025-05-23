@@ -175,5 +175,28 @@
     "light": "Hell",
     "dark": "Dunkel",
     "system": "System"
+  },
+  "auth": {
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "register": "Registrieren",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "email": "E-Mail",
+    "fullname": "Vollständiger Name",
+    "enter_password": "••••••••",
+    "enter_fullname": "Max Mustermann",
+    "enter_email": "max@beispiel.com",
+    "enter_username": "maxmustermann",
+    "welcome_to_app": "Willkommen bei FreightMind",
+    "credentials_prompt": "Geben Sie Ihre Zugangsdaten ein, um auf Ihr Logistik-Dashboard zuzugreifen",
+    "secure_login": "Sichere Anmeldung",
+    "sign_in_securely": "Sicher Anmelden",
+    "create_secure_account": "Sicheres Konto Erstellen",
+    "registration_disabled": "Die Registrierung ist derzeit nur auf Einladung möglich",
+    "or_continue_with": "Oder fortfahren mit",
+    "sign_in_with_google": "Mit Google anmelden",
+    "demo_credentials": "Demo-Zugangsdaten",
+    "verified_secure": "Verifiziert & Sicher"
   }
 }

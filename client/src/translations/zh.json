@@ -170,5 +170,28 @@
     "light": "明亮",
     "dark": "暗黑",
     "system": "系统"
+  },
+  "auth": {
+    "login": "登录",
+    "logout": "退出",
+    "register": "注册",
+    "username": "用户名",
+    "password": "密码",
+    "email": "邮箱",
+    "fullname": "全名",
+    "enter_password": "••••••••",
+    "enter_fullname": "张三",
+    "enter_email": "zhang@example.com",
+    "enter_username": "zhangsan",
+    "welcome_to_app": "欢迎使用 FreightMind",
+    "credentials_prompt": "输入您的凭据以访问物流仪表板",
+    "secure_login": "安全登录",
+    "sign_in_securely": "安全登录",
+    "create_secure_account": "创建安全账户",
+    "registration_disabled": "注册目前仅限邀请",
+    "or_continue_with": "或继续使用",
+    "sign_in_with_google": "使用谷歌登录",
+    "demo_credentials": "演示凭据",
+    "verified_secure": "已验证且安全"
   }
 }

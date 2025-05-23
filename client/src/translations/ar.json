@@ -161,5 +161,28 @@
     "upgrade": "ترقية",
     "downgrade": "تخفيض",
     "billing": "الفوترة"
+  },
+  "auth": {
+    "login": "تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "register": "التسجيل",
+    "username": "اسم المستخدم",
+    "password": "كلمة المرور",
+    "email": "البريد الإلكتروني",
+    "fullname": "الاسم الكامل",
+    "enter_password": "••••••••",
+    "enter_fullname": "أحمد محمد",
+    "enter_email": "ahmed@example.com",
+    "enter_username": "ahmedmohamed",
+    "welcome_to_app": "مرحباً بك في FreightMind",
+    "credentials_prompt": "أدخل بياناتك للوصول إلى لوحة التحكم اللوجستية",
+    "secure_login": "تسجيل دخول آمن",
+    "sign_in_securely": "تسجيل الدخول بأمان",
+    "create_secure_account": "إنشاء حساب آمن",
+    "registration_disabled": "التسجيل متاح حالياً بالدعوة فقط",
+    "or_continue_with": "أو تابع مع",
+    "sign_in_with_google": "تسجيل الدخول بجوجل",
+    "demo_credentials": "بيانات التجربة",
+    "verified_secure": "موثق وآمن"
   }
 }
