@@ -52,6 +52,7 @@ const AdminDriverTracking = lazy(() => import("@/pages/admin-driver-tracking"));
 const ShipmentBooking = lazy(() => import("@/pages/shipment-booking"));
 const MyBookings = lazy(() => import("@/pages/my-bookings"));
 const ShipmentBookingsFeed = lazy(() => import("@/pages/shipment-bookings-feed"));
+const MultiModalOptimization = lazy(() => import("@/pages/multimodal-optimization"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -106,6 +107,7 @@ const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
 const ShipmentBookingPage = withAppLayout(ShipmentBooking);
 const MyBookingsPage = withAppLayout(MyBookings);
 const ShipmentBookingsFeedPage = withAppLayout(ShipmentBookingsFeed);
+const MultiModalOptimizationPage = withAppLayout(MultiModalOptimization);
 const MessagingPage = withAppLayout(Messaging);
 const NotFoundPage = withAppLayout(NotFound);
 
@@ -240,6 +242,10 @@ function Router() {
         path="/shipment-bookings-feed" 
         component={() => <SuspenseWrapper component={ShipmentBookingsFeedPage} />}
         allowedRoles={['admin', 'warehouse_staff']}
+      />
+      <ProtectedRoute 
+        path="/multimodal-optimization" 
+        component={() => <SuspenseWrapper component={MultiModalOptimizationPage} />}
       />
       <ProtectedRoute 
         path="/messaging" 

@@ -202,6 +202,25 @@ export default function Sidebar() {
                   )}
               </Link>
 
+              <Link href="/multimodal-optimization"
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
+                  isActive("/multimodal-optimization") 
+                    ? "bg-gradient-to-r from-blue-500/15 to-purple-500/5 text-blue-600 font-medium shadow-sm border border-blue-500/10" 
+                    : "text-foreground hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20"
+                }`}>
+                  <div className={`p-1 rounded-lg ${isActive("/multimodal-optimization") ? "bg-gradient-to-br from-blue-500/20 to-purple-600/20" : "bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30"}`}>
+                    <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2L2 7L12 12L22 7L12 2Z" />
+                      <path d="M2 17L12 22L22 17" />
+                      <path d="M2 12L12 17L22 12" />
+                    </svg>
+                  </div>
+                  <span className="text-xs sm:text-sm">AI Optimizer</span>
+                  {isActive("/multimodal-optimization") && (
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-blue-500 to-purple-600" />
+                  )}
+              </Link>
+
               <Link href="/messaging"
                 className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
                   isActive("/messaging") 
