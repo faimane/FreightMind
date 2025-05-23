@@ -202,7 +202,17 @@
     "enter_password": "••••••••",
     "enter_fullname": "Jean Dupont",
     "enter_email": "jean@exemple.com",
-    "enter_username": "jeandupont"
+    "enter_username": "jeandupont",
+    "welcome_to_app": "Bienvenue sur FreightMind",
+    "credentials_prompt": "Entrez vos identifiants pour accéder à votre tableau de bord logistique",
+    "secure_login": "Connexion Sécurisée",
+    "sign_in_securely": "Se Connecter en Sécurité",
+    "create_secure_account": "Créer un Compte Sécurisé",
+    "registration_disabled": "L'inscription est actuellement sur invitation seulement",
+    "or_continue_with": "Ou continuer avec",
+    "sign_in_with_google": "Se connecter avec Google",
+    "demo_credentials": "Identifiants de Démonstration",
+    "verified_secure": "Vérifié et Sécurisé"
   },
   "user": {
     "active_now": "Actif maintenant",
