@@ -134,36 +134,45 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const toggleSidebar = () => setSidebarOpen(prev => !prev);
   
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950 text-foreground">
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-gray-50 via-gray-50/80 to-blue-50/30 dark:from-gray-950 dark:via-gray-950/80 dark:to-blue-950/30 text-foreground">
       {/* Language transition overlay - shown when changing languages */}
       <LanguageTransition />
       
-      {/* Sidebar - conditionally shown based on state, with improved mobile handling */}
+      {/* Sidebar - Enhanced with smooth animations and better visual hierarchy */}
       <div className={`
         ${isMobile ? (sidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'}
-        transform transition-transform duration-300 ease-in-out
+        transform transition-all duration-500 ease-out
         fixed inset-y-0 left-0 z-40 w-64 md:w-72 lg:w-80 md:relative md:translate-x-0
-        bg-white dark:bg-gray-900 text-sidebar-foreground overflow-hidden
-        rounded-r-lg md:rounded-r-xl lg:rounded-r-2xl shadow-2xl border-r border-gray-100 dark:border-gray-800
+        bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl text-sidebar-foreground overflow-hidden
+        rounded-r-2xl md:rounded-r-3xl shadow-2xl border-r border-white/20 dark:border-gray-800/50
+        before:absolute before:inset-0 before:bg-gradient-to-b before:from-white/5 before:to-transparent before:pointer-events-none
+        hover:shadow-3xl transition-shadow duration-300
       `}>
         <Sidebar />
       </div>
       
-      {/* Backdrop for mobile sidebar with higher z-index to ensure it works */}
+      {/* Enhanced backdrop for mobile sidebar with smooth animations */}
       {sidebarOpen && isMobile && (
         <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-md z-30 md:hidden animate-in fade-in duration-300"
           onClick={toggleSidebar}
           aria-hidden="true"
         />
       )}
       
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Mobile menu toggle - Fixed accessibility and visibility issues */}
+        {/* Enhanced Mobile menu toggle with improved animations and accessibility */}
         <Button 
           variant="default" 
           size="icon" 
-          className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 md:hidden w-14 h-14 sm:w-16 sm:h-16 rounded-full text-white flex items-center justify-center border-4 border-white/80 dark:border-gray-900/80 shadow-[0_0_15px_rgba(0,0,0,0.2)]"
+          className={`
+            fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 md:hidden 
+            w-14 h-14 sm:w-16 sm:h-16 rounded-full text-white 
+            flex items-center justify-center border-4 border-white/80 dark:border-gray-900/80 
+            shadow-[0_8px_32px_rgba(59,130,246,0.3)] hover:shadow-[0_12px_40px_rgba(59,130,246,0.4)]
+            transition-all duration-300 ease-out hover:scale-110 active:scale-95
+            ${sidebarOpen ? 'rotate-180' : 'rotate-0'}
+          `}
           onClick={toggleSidebar}
           aria-label={t('navigation.toggle_sidebar')}
           style={{
@@ -171,40 +180,59 @@ export default function AppLayout({ children }: AppLayoutProps) {
           }}
         >
           <div className="relative flex items-center justify-center">
-            {/* Pulsing background effect for visibility */}
-            <div className="absolute inset-0 rounded-full bg-white/20 animate-pulse" style={{ animationDuration: '3s' }}></div>
+            {/* Enhanced pulsing background effect */}
+            <div className="absolute inset-0 rounded-full bg-white/30 animate-pulse" style={{ animationDuration: '2s' }}></div>
             
-            {/* Central icon with improved visibility */}
-            <Menu className="h-7 w-7 sm:h-8 sm:w-8 z-10 relative" />
+            {/* Rotating gradient ring */}
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-spin" style={{ animationDuration: '3s' }}></div>
             
-            {/* Notification indicator */}
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold border-2 border-white"></span>
+            {/* Central icon with smooth rotation */}
+            <Menu className={`h-7 w-7 sm:h-8 sm:w-8 z-10 relative transition-transform duration-300 ${sidebarOpen ? 'rotate-90' : 'rotate-0'}`} />
+            
+            {/* Animated notification indicator */}
+            <span className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold border-2 border-white animate-bounce"></span>
           </div>
         </Button>
         
         <Header />
         
-        {/* Main content with improved responsive padding for fixed header and mobile menu */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 pt-40 sm:pt-44 md:pt-48 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6">
-          <div className="max-w-7xl mx-auto">
-            {/* Display Google Maps API error if any */}
+        {/* Enhanced Main content with dynamic background and improved visual hierarchy */}
+        <main className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50/50 via-white/30 to-blue-50/20 dark:from-gray-950/50 dark:via-gray-900/30 dark:to-blue-950/20 pt-40 sm:pt-44 md:pt-48 px-2 sm:px-3 md:px-4 py-3 sm:py-4 pb-20 sm:pb-16 md:pb-4 md:py-5 lg:py-6 relative">
+          {/* Animated background pattern */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.1),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_120%,rgba(59,130,246,0.05),transparent_70%)] pointer-events-none"></div>
+          
+          <div className="max-w-7xl mx-auto relative z-10">
+            {/* Enhanced Google Maps API error display with better animations */}
             {mapsError && (
-              <Alert variant="destructive" className="mb-3 sm:mb-4 md:mb-6 rounded-md sm:rounded-lg md:rounded-xl shadow-sm sm:shadow-md">
-                <ShieldAlert className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                <AlertTitle className="text-sm sm:text-base">{t('common.maps_error.title')}</AlertTitle>
-                <AlertDescription className="text-xs sm:text-sm">
+              <Alert variant="destructive" className="mb-3 sm:mb-4 md:mb-6 rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl border-red-200 dark:border-red-800/50 bg-red-50/80 dark:bg-red-950/20 backdrop-blur-sm animate-in slide-in-from-top duration-500">
+                <ShieldAlert className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-red-600 dark:text-red-400" />
+                <AlertTitle className="text-sm sm:text-base font-semibold text-red-800 dark:text-red-200">
+                  {t('common.maps_error.title')}
+                </AlertTitle>
+                <AlertDescription className="text-xs sm:text-sm text-red-700 dark:text-red-300 mt-1">
                   {t('common.maps_error.description')}
                 </AlertDescription>
               </Alert>
             )}
             
-            {children}
-            
-            {/* Footer copyright info with better spacing on mobile */}
-            <div className="mt-4 sm:mt-6 md:mt-8 pb-3 sm:pb-4 text-center text-[10px] sm:text-xs text-muted-foreground">
-              <p>&copy; {new Date().getFullYear()} {t('common.footer.copyright')}</p>
-              <p className="mt-0.5 sm:mt-1">{t('common.footer.tagline')}</p>
+            {/* Content wrapper with improved visual effects */}
+            <div className="animate-in fade-in slide-in-from-bottom duration-700">
+              {children}
             </div>
+            
+            {/* Enhanced Footer with gradient background and improved typography */}
+            <footer className="mt-8 sm:mt-12 md:mt-16 pb-3 sm:pb-4 text-center">
+              <div className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-gray-200/50 dark:border-gray-700/50 shadow-lg mx-auto max-w-md">
+                <div className="text-[10px] sm:text-xs text-muted-foreground space-y-1">
+                  <p className="font-medium">
+                    &copy; {new Date().getFullYear()} {t('common.footer.copyright')}
+                  </p>
+                  <p className="text-xs sm:text-sm bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent font-medium">
+                    {t('common.footer.tagline')}
+                  </p>
+                </div>
+              </div>
+            </footer>
           </div>
         </main>
       </div>
