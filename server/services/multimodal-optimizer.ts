@@ -232,7 +232,7 @@ Format your response as a JSON object matching the OptimizationResult interface.
         messages: [{ role: 'user', content: prompt }]
       });
 
-      const aiResponse = response.content[0].text;
+      const aiResponse = response.content[0].type === 'text' ? response.content[0].text : '';
       
       // Parse AI response and structure it properly
       let optimizationResult: OptimizationResult;
