@@ -1,4 +1,8 @@
-import { anthropic } from '../anthropic';
+import Anthropic from '@anthropic-ai/sdk';
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
 
 // Multi-Modal Transportation APIs Configuration
 interface TransportationAPIs {
@@ -170,10 +174,10 @@ class MultiModalOptimizer {
           maritime: maritimeData
         },
         environmentalData: {
-          originWeather,
-          destinationWeather,
-          originAQI,
-          destinationAQI
+          originWeather: originWeather,
+          destinationWeather: destWeather,
+          originAQI: originAQI,
+          destinationAQI: destAQI
         }
       };
 
