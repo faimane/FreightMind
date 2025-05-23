@@ -1,16 +1,20 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import {
   Package, RefreshCw, Eye, MessageCircle, TrendingUp, Share, Bookmark,
-  PenSquare, MoreHorizontal, ArrowRight, Scale, DollarSign, UserCheck
+  PenSquare, MoreHorizontal, ArrowRight, Scale, DollarSign, UserCheck,
+  Heart, Send, Star, AlertCircle
 } from "lucide-react";
 
 // Avatar component for users
@@ -34,28 +38,58 @@ const UserAvatar = ({ user }: { user: { id: number; username: string } }) => {
   );
 };
 
-// Engagement button component
+// Interactive engagement button component with animations
 const EngagementButton = ({ 
   icon: Icon, 
   count, 
   onClick, 
-  activeColor = "text-blue-500" 
+  activeColor = "text-blue-500",
+  isActive = false,
+  animateOnClick = false
 }: { 
   icon: any; 
   count?: number; 
   onClick?: () => void; 
   activeColor?: string;
-}) => (
-  <Button
-    variant="ghost"
-    size="sm"
-    className="h-8 px-3 hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
-    onClick={onClick}
-  >
-    <Icon className="h-4 w-4 mr-1" />
-    {count && <span className="text-xs">{count}</span>}
-  </Button>
-);
+  isActive?: boolean;
+  animateOnClick?: boolean;
+}) => {
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  const handleClick = () => {
+    if (animateOnClick) {
+      setIsAnimating(true);
+      setTimeout(() => setIsAnimating(false), 300);
+    }
+    onClick?.();
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={`h-8 px-3 transition-all duration-200 ${
+        isActive 
+          ? `${activeColor} bg-blue-50 dark:bg-blue-950/20` 
+          : "text-muted-foreground hover:text-foreground"
+      } hover:bg-muted/50 ${
+        isAnimating ? "scale-110" : "scale-100"
+      }`}
+      onClick={handleClick}
+    >
+      <Icon className={`h-4 w-4 mr-1 transition-transform duration-200 ${
+        isAnimating ? "scale-125" : "scale-100"
+      }`} />
+      {count !== undefined && (
+        <span className={`text-xs transition-colors duration-200 ${
+          isActive ? "text-current" : ""
+        }`}>
+          {count}
+        </span>
+      )}
+    </Button>
+  );
+};
 
 type BookingStatus = 'pending' | 'offered' | 'approved' | 'cancelled';
 
@@ -69,11 +103,31 @@ const statusColors = {
 export default function ShipmentBookingsFeed() {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // UI State
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isCreateProposalOpen, setIsCreateProposalOpen] = useState(false);
+  
+  // Interactive state for each booking
+  const [engagementState, setEngagementState] = useState<Record<number, {
+    isLiked: boolean;
+    isBookmarked: boolean;
+    isShared: boolean;
+    viewCount: number;
+    likeCount: number;
+    commentCount: number;
+  }>>({});
+  
+  // Proposal form state
+  const [proposalForm, setProposalForm] = useState({
+    price: '',
+    deliveryDays: '',
+    notes: ''
+  });
 
   // Fetch bookings with query parameters
   const queryParams = new URLSearchParams({
@@ -101,6 +155,54 @@ export default function ShipmentBookingsFeed() {
   const bookings = bookingsData?.data || [];
   const pagination = bookingsData?.pagination || { total: 0, page: 1, limit: 10, pages: 1 };
 
+  // Initialize engagement state for new bookings
+  useEffect(() => {
+    bookings.forEach((booking: any) => {
+      if (!engagementState[booking.id]) {
+        setEngagementState(prev => ({
+          ...prev,
+          [booking.id]: {
+            isLiked: false,
+            isBookmarked: false,
+            isShared: false,
+            viewCount: Math.floor(Math.random() * 50) + 10,
+            likeCount: Math.floor(Math.random() * 15) + 5,
+            commentCount: Math.floor(Math.random() * 8) + 2
+          }
+        }));
+      }
+    });
+  }, [bookings]);
+
+  // Mutation for creating proposals
+  const createProposalMutation = useMutation({
+    mutationFn: async (proposalData: any) => {
+      const response = await fetch('/api/admin/booking-proposals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(proposalData)
+      });
+      if (!response.ok) throw new Error('Failed to create proposal');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-bookings'] });
+      setIsCreateProposalOpen(false);
+      setProposalForm({ price: '', deliveryDays: '', notes: '' });
+      toast({
+        title: "🎉 Proposal submitted!",
+        description: "Your proposal has been sent to the customer.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "❌ Failed to submit proposal",
+        description: "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const formatStatus = (status: string) => {
     switch (status) {
       case 'pending': return t("booking.status_pending", "Pending");
@@ -120,9 +222,57 @@ export default function ShipmentBookingsFeed() {
     setPage(newPage);
   };
 
+  // Interactive handlers
+  const handleEngagement = (bookingId: number, action: 'like' | 'bookmark' | 'share' | 'view') => {
+    setEngagementState(prev => {
+      const current = prev[bookingId] || {
+        isLiked: false, isBookmarked: false, isShared: false,
+        viewCount: 0, likeCount: 0, commentCount: 0
+      };
+
+      switch (action) {
+        case 'like':
+          return {
+            ...prev,
+            [bookingId]: {
+              ...current,
+              isLiked: !current.isLiked,
+              likeCount: current.isLiked ? current.likeCount - 1 : current.likeCount + 1
+            }
+          };
+        case 'bookmark':
+          return {
+            ...prev,
+            [bookingId]: { ...current, isBookmarked: !current.isBookmarked }
+          };
+        case 'share':
+          navigator.share?.({
+            title: 'Shipment Request',
+            text: `Check out this shipment request from ${bookings.find((b: any) => b.id === bookingId)?.origin} to ${bookings.find((b: any) => b.id === bookingId)?.destination}`,
+            url: window.location.href
+          }).catch(() => {
+            navigator.clipboard.writeText(window.location.href);
+            toast({ title: "🔗 Link copied to clipboard!" });
+          });
+          return {
+            ...prev,
+            [bookingId]: { ...current, isShared: true }
+          };
+        case 'view':
+          return {
+            ...prev,
+            [bookingId]: { ...current, viewCount: current.viewCount + 1 }
+          };
+        default:
+          return prev;
+      }
+    });
+  };
+
   const handleViewDetails = (booking: any) => {
     setSelectedBooking(booking);
     setIsDetailsOpen(true);
+    handleEngagement(booking.id, 'view');
   };
 
   const handleCreateProposal = (booking: any) => {
@@ -130,12 +280,21 @@ export default function ShipmentBookingsFeed() {
     setIsCreateProposalOpen(true);
   };
 
-  const handleProposalSubmitSuccess = () => {
-    setIsCreateProposalOpen(false);
-    refetchBookings();
-    toast({
-      title: t("booking.proposal_success_title", "Proposal Submitted"),
-      description: t("booking.proposal_success_desc", "Your proposal has been submitted successfully."),
+  const handleSubmitProposal = () => {
+    if (!selectedBooking || !proposalForm.price || !proposalForm.deliveryDays) {
+      toast({
+        title: "⚠️ Missing information",
+        description: "Please fill in price and delivery days.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    createProposalMutation.mutate({
+      bookingId: selectedBooking.id,
+      price: parseFloat(proposalForm.price),
+      deliveryDays: parseInt(proposalForm.deliveryDays),
+      notes: proposalForm.notes
     });
   };
 
@@ -308,32 +467,49 @@ export default function ShipmentBookingsFeed() {
                     </div>
                   </div>
 
-                  {/* Engagement bar */}
+                  {/* Interactive Engagement Bar */}
                   <div className="flex items-center justify-between px-4 py-3 border-t border-border/50">
                     <div className="flex items-center space-x-1">
                       <EngagementButton 
                         icon={Eye} 
-                        count={Math.floor(Math.random() * 50) + 10}
+                        count={engagementState[booking.id]?.viewCount || 0}
                         onClick={() => handleViewDetails(booking)}
+                        activeColor="text-blue-500"
+                      />
+                      <EngagementButton 
+                        icon={Heart} 
+                        count={engagementState[booking.id]?.likeCount || 0}
+                        onClick={() => handleEngagement(booking.id, 'like')}
+                        isActive={engagementState[booking.id]?.isLiked}
+                        activeColor="text-red-500"
+                        animateOnClick={true}
                       />
                       <EngagementButton 
                         icon={MessageCircle} 
-                        count={Math.floor(Math.random() * 5)}
-                      />
-                      <EngagementButton 
-                        icon={TrendingUp} 
-                        count={Math.floor(Math.random() * 3)}
+                        count={engagementState[booking.id]?.commentCount || 0}
                         activeColor="text-green-500"
                       />
                     </div>
                     
                     <div className="flex items-center space-x-2">
-                      <EngagementButton icon={Share} />
-                      <EngagementButton icon={Bookmark} />
+                      <EngagementButton 
+                        icon={Share} 
+                        onClick={() => handleEngagement(booking.id, 'share')}
+                        isActive={engagementState[booking.id]?.isShared}
+                        activeColor="text-blue-500"
+                        animateOnClick={true}
+                      />
+                      <EngagementButton 
+                        icon={Bookmark} 
+                        onClick={() => handleEngagement(booking.id, 'bookmark')}
+                        isActive={engagementState[booking.id]?.isBookmarked}
+                        activeColor="text-yellow-500"
+                        animateOnClick={true}
+                      />
                       {booking.status === 'pending' && (
                         <Button 
                           size="sm" 
-                          className="ml-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
+                          className="ml-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:scale-105"
                           onClick={() => handleCreateProposal(booking)}
                         >
                           <PenSquare className="h-4 w-4 mr-1" />
@@ -362,32 +538,169 @@ export default function ShipmentBookingsFeed() {
         )}
       </div>
 
-      {/* Booking Details Dialog */}
+      {/* Enhanced Booking Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Booking Details #{selectedBooking?.id}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary" />
+              Booking Details #{selectedBooking?.id}
+            </DialogTitle>
           </DialogHeader>
           {selectedBooking && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium">Origin</label>
-                  <p className="text-sm text-muted-foreground">{selectedBooking.origin}</p>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium flex items-center gap-1">
+                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                    Origin
+                  </Label>
+                  <p className="text-sm bg-muted/50 p-2 rounded">{selectedBooking.origin}</p>
                 </div>
-                <div>
-                  <label className="text-sm font-medium">Destination</label>
-                  <p className="text-sm text-muted-foreground">{selectedBooking.destination}</p>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium flex items-center gap-1">
+                    <span className="w-2 h-2 bg-red-500 rounded-full"></span>
+                    Destination
+                  </Label>
+                  <p className="text-sm bg-muted/50 p-2 rounded">{selectedBooking.destination}</p>
                 </div>
               </div>
-              {selectedBooking.specialRequirements && (
-                <div>
-                  <label className="text-sm font-medium">Special Requirements</label>
-                  <p className="text-sm text-muted-foreground">{selectedBooking.specialRequirements}</p>
+              
+              {(selectedBooking.weight || selectedBooking.estimatedValue) && (
+                <div className="grid grid-cols-2 gap-4">
+                  {selectedBooking.weight && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium flex items-center gap-1">
+                        <Scale className="h-4 w-4" />
+                        Weight
+                      </Label>
+                      <p className="text-sm bg-muted/50 p-2 rounded">{selectedBooking.weight} kg</p>
+                    </div>
+                  )}
+                  {selectedBooking.estimatedValue && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium flex items-center gap-1">
+                        <DollarSign className="h-4 w-4" />
+                        Estimated Value
+                      </Label>
+                      <p className="text-sm bg-muted/50 p-2 rounded">${selectedBooking.estimatedValue?.toLocaleString()}</p>
+                    </div>
+                  )}
                 </div>
               )}
+
+              {selectedBooking.specialRequirements && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium flex items-center gap-1">
+                    <AlertCircle className="h-4 w-4" />
+                    Special Requirements
+                  </Label>
+                  <p className="text-sm bg-amber-50 dark:bg-amber-950/20 p-3 rounded border-l-2 border-amber-500">
+                    {selectedBooking.specialRequirements}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-4 border-t">
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Eye className="h-4 w-4" />
+                    {engagementState[selectedBooking.id]?.viewCount || 0} views
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Heart className="h-4 w-4" />
+                    {engagementState[selectedBooking.id]?.likeCount || 0} likes
+                  </span>
+                </div>
+                {selectedBooking.status === 'pending' && (
+                  <Button onClick={() => handleCreateProposal(selectedBooking)}>
+                    <PenSquare className="h-4 w-4 mr-2" />
+                    Make Offer
+                  </Button>
+                )}
+              </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Interactive Proposal Creation Dialog */}
+      <Dialog open={isCreateProposalOpen} onOpenChange={setIsCreateProposalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Star className="h-5 w-5 text-yellow-500" />
+              Create Proposal
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="bg-muted/50 p-3 rounded text-sm">
+              <div className="font-medium">{selectedBooking?.origin}</div>
+              <ArrowRight className="h-4 w-4 mx-auto my-1 text-muted-foreground" />
+              <div className="font-medium">{selectedBooking?.destination}</div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="price">Price ($)</Label>
+                <Input
+                  id="price"
+                  type="number"
+                  placeholder="1500"
+                  value={proposalForm.price}
+                  onChange={(e) => setProposalForm(prev => ({ ...prev, price: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="delivery">Delivery (days)</Label>
+                <Input
+                  id="delivery"
+                  type="number"
+                  placeholder="7"
+                  value={proposalForm.deliveryDays}
+                  onChange={(e) => setProposalForm(prev => ({ ...prev, deliveryDays: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes">Additional Notes (optional)</Label>
+              <Textarea
+                id="notes"
+                placeholder="Include any special services or conditions..."
+                value={proposalForm.notes}
+                onChange={(e) => setProposalForm(prev => ({ ...prev, notes: e.target.value }))}
+                rows={3}
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setIsCreateProposalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmitProposal}
+              disabled={createProposalMutation.isPending}
+              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700"
+            >
+              {createProposalMutation.isPending ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4 mr-2" />
+                  Send Proposal
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
