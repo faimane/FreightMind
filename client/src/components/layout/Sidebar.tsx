@@ -455,7 +455,7 @@ export default function Sidebar() {
           <div>
             <p className="px-3 sm:px-4 text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 flex items-center">
               <User className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 sm:mr-1.5 text-blue-500" />
-              Account
+              {t('navigation.account', 'Account')}
             </p>
             
             <div className="space-y-1.5">
@@ -468,7 +468,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/device-management") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <DeviceIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Device Management</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.device_management')}</span>
                   {isActive("/device-management") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
@@ -483,7 +483,7 @@ export default function Sidebar() {
                   <div className={`p-1 rounded-lg ${isActive("/settings") ? "bg-primary/10" : "bg-gray-100 dark:bg-gray-800"}`}>
                     <SettingsIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
                   </div>
-                  <span className="text-xs sm:text-sm">Settings</span>
+                  <span className="text-xs sm:text-sm">{t('navigation.settings')}</span>
                   {isActive("/settings") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
                   )}
