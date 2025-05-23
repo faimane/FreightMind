@@ -122,6 +122,11 @@ export default function ShipmentBookingsFeed() {
     commentCount: number;
   }>>({});
   
+  // Comments state
+  const [comments, setComments] = useState<Record<number, any[]>>({});
+  const [newComment, setNewComment] = useState<Record<number, string>>({});
+  const [showComments, setShowComments] = useState<Record<number, boolean>>({});
+  
   // Proposal form state
   const [proposalForm, setProposalForm] = useState({
     price: '',
@@ -155,10 +160,11 @@ export default function ShipmentBookingsFeed() {
   const bookings = bookingsData?.data || [];
   const pagination = bookingsData?.pagination || { total: 0, page: 1, limit: 10, pages: 1 };
 
-  // Initialize engagement state for new bookings
+  // Initialize engagement state and comments for new bookings
   useEffect(() => {
     bookings.forEach((booking: any) => {
       if (!engagementState[booking.id]) {
+        const commentCount = Math.floor(Math.random() * 8) + 2;
         setEngagementState(prev => ({
           ...prev,
           [booking.id]: {
@@ -167,9 +173,36 @@ export default function ShipmentBookingsFeed() {
             isShared: false,
             viewCount: Math.floor(Math.random() * 50) + 10,
             likeCount: Math.floor(Math.random() * 15) + 5,
-            commentCount: Math.floor(Math.random() * 8) + 2
+            commentCount
           }
         }));
+
+        // Initialize some sample comments for demonstration
+        if (!comments[booking.id]) {
+          const sampleComments = [
+            {
+              id: 1,
+              author: 'Transport Pro',
+              avatar: '🚛',
+              content: 'I can handle this route efficiently! Great price point.',
+              timestamp: new Date(Date.now() - Math.random() * 3600000),
+              likes: Math.floor(Math.random() * 5)
+            },
+            {
+              id: 2,
+              author: 'Logistics Expert',
+              avatar: '📦',
+              content: 'What are the special handling requirements for this shipment?',
+              timestamp: new Date(Date.now() - Math.random() * 7200000),
+              likes: Math.floor(Math.random() * 3)
+            }
+          ].slice(0, Math.min(commentCount, 2));
+
+          setComments(prev => ({
+            ...prev,
+            [booking.id]: sampleComments
+          }));
+        }
       }
     });
   }, [bookings]);
@@ -222,8 +255,53 @@ export default function ShipmentBookingsFeed() {
     setPage(newPage);
   };
 
+  // Comment handlers
+  const handleAddComment = (bookingId: number) => {
+    const commentText = newComment[bookingId]?.trim();
+    if (!commentText) return;
+
+    const newCommentObj = {
+      id: Date.now(),
+      author: 'admin', // Current user
+      avatar: '👤',
+      content: commentText,
+      timestamp: new Date(),
+      likes: 0
+    };
+
+    setComments(prev => ({
+      ...prev,
+      [bookingId]: [...(prev[bookingId] || []), newCommentObj]
+    }));
+
+    setEngagementState(prev => ({
+      ...prev,
+      [bookingId]: {
+        ...prev[bookingId],
+        commentCount: (prev[bookingId]?.commentCount || 0) + 1
+      }
+    }));
+
+    setNewComment(prev => ({
+      ...prev,
+      [bookingId]: ''
+    }));
+
+    toast({
+      title: "💬 Comment added!",
+      description: "Your comment has been posted successfully.",
+    });
+  };
+
+  const handleToggleComments = (bookingId: number) => {
+    setShowComments(prev => ({
+      ...prev,
+      [bookingId]: !prev[bookingId]
+    }));
+  };
+
   // Interactive handlers
-  const handleEngagement = (bookingId: number, action: 'like' | 'bookmark' | 'share' | 'view') => {
+  const handleEngagement = (bookingId: number, action: 'like' | 'bookmark' | 'share' | 'view' | 'comment') => {
     setEngagementState(prev => {
       const current = prev[bookingId] || {
         isLiked: false, isBookmarked: false, isShared: false,
@@ -263,6 +341,9 @@ export default function ShipmentBookingsFeed() {
             ...prev,
             [bookingId]: { ...current, viewCount: current.viewCount + 1 }
           };
+        case 'comment':
+          handleToggleComments(bookingId);
+          return prev;
         default:
           return prev;
       }
@@ -487,7 +568,10 @@ export default function ShipmentBookingsFeed() {
                       <EngagementButton 
                         icon={MessageCircle} 
                         count={engagementState[booking.id]?.commentCount || 0}
+                        onClick={() => handleEngagement(booking.id, 'comment')}
+                        isActive={showComments[booking.id]}
                         activeColor="text-green-500"
+                        animateOnClick={true}
                       />
                     </div>
                     
@@ -518,6 +602,99 @@ export default function ShipmentBookingsFeed() {
                       )}
                     </div>
                   </div>
+
+                  {/* Interactive Comments Section */}
+                  {showComments[booking.id] && (
+                    <div className="border-t border-border/50 bg-muted/20">
+                      {/* Comment Input */}
+                      <div className="p-4 border-b border-border/30">
+                        <div className="flex gap-3">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-medium text-sm">
+                            👤
+                          </div>
+                          <div className="flex-1 space-y-2">
+                            <Textarea
+                              placeholder="Add a comment... 💬"
+                              value={newComment[booking.id] || ''}
+                              onChange={(e) => setNewComment(prev => ({
+                                ...prev,
+                                [booking.id]: e.target.value
+                              }))}
+                              className="min-h-[60px] resize-none border-border/50 focus:border-primary/50"
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                  handleAddComment(booking.id);
+                                }
+                              }}
+                            />
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs text-muted-foreground">
+                                Press Ctrl+Enter to post
+                              </span>
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleAddComment(booking.id)}
+                                disabled={!newComment[booking.id]?.trim()}
+                                className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700"
+                              >
+                                <Send className="h-4 w-4 mr-1" />
+                                Post
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Comments List */}
+                      <div className="max-h-64 overflow-y-auto">
+                        {comments[booking.id]?.map((comment, index) => (
+                          <div 
+                            key={comment.id} 
+                            className="p-4 border-b border-border/20 last:border-b-0 hover:bg-muted/30 transition-all duration-200"
+                            style={{
+                              animation: index === comments[booking.id].length - 1 && comment.id > 1000 
+                                ? 'slideInLeft 0.3s ease-out' 
+                                : 'none'
+                            }}
+                          >
+                            <div className="flex gap-3">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center text-white text-lg">
+                                {comment.avatar}
+                              </div>
+                              <div className="flex-1 space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium text-sm">{comment.author}</span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {new Date(comment.timestamp).toLocaleTimeString([], { 
+                                      hour: '2-digit', 
+                                      minute: '2-digit' 
+                                    })}
+                                  </span>
+                                  {comment.author === 'admin' && (
+                                    <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs px-2 py-0.5 rounded-full">
+                                      You
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-sm text-foreground/90 leading-relaxed">
+                                  {comment.content}
+                                </p>
+                                <div className="flex items-center gap-4 pt-1">
+                                  <button className="flex items-center gap-1 text-xs text-muted-foreground hover:text-red-500 transition-colors">
+                                    <Heart className="h-3 w-3" />
+                                    {comment.likes > 0 && comment.likes}
+                                  </button>
+                                  <button className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                                    Reply
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
