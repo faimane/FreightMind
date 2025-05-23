@@ -1,415 +1,123 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
-
-// Components and UI
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useLanguage } from "@/lib/language-context";
-import { LocalizedValues } from "@/components/i18n/LocalizedValues";
-import { 
-  Loader2, 
-  MapPin, 
-  Calendar, 
-  Package, 
-  Scale, 
-  Truck, 
-  PenSquare, 
-  Clock, 
-  Info, 
-  User,
-  LucideIcon, 
-  RefreshCw,
-  Filter,
-  Heart,
-  MessageCircle,
-  Share,
-  Bookmark,
-  MoreHorizontal,
-  ArrowRight,
-  DollarSign,
-  TrendingUp,
-  Eye,
-  UserCheck
-} from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
+import {
+  Package, RefreshCw, Eye, MessageCircle, TrendingUp, Share, Bookmark,
+  PenSquare, MoreHorizontal, ArrowRight, Scale, DollarSign, UserCheck
+} from "lucide-react";
 
-// Define booking status badge colors with X/Twitter style
-const statusColors = {
-  pending: "bg-gradient-to-r from-yellow-400 to-orange-500 text-white",
-  offered: "bg-gradient-to-r from-blue-500 to-blue-600 text-white",
-  approved: "bg-gradient-to-r from-green-500 to-emerald-600 text-white",
-  cancelled: "bg-gradient-to-r from-red-500 to-red-600 text-white",
-  expired: "bg-gradient-to-r from-gray-500 to-gray-600 text-white",
-  completed: "bg-gradient-to-r from-purple-500 to-purple-600 text-white",
+// Avatar component for users
+const UserAvatar = ({ user }: { user: { id: number; username: string } }) => {
+  const colors = [
+    'bg-gradient-to-br from-blue-400 to-blue-600',
+    'bg-gradient-to-br from-purple-400 to-purple-600',
+    'bg-gradient-to-br from-green-400 to-green-600',
+    'bg-gradient-to-br from-orange-400 to-orange-600',
+    'bg-gradient-to-br from-pink-400 to-pink-600',
+    'bg-gradient-to-br from-indigo-400 to-indigo-600'
+  ];
+  
+  const colorIndex = user.id % colors.length;
+  const initials = user.username?.slice(0, 2).toUpperCase() || 'UN';
+  
+  return (
+    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-semibold ${colors[colorIndex]}`}>
+      {initials}
+    </div>
+  );
 };
 
-// For type safety
-type BookingStatus = keyof typeof statusColors;
-
-// Social media style engagement animations
+// Engagement button component
 const EngagementButton = ({ 
   icon: Icon, 
   count, 
-  active = false, 
   onClick, 
-  className = "",
-  activeColor = "text-red-500"
-}: {
-  icon: LucideIcon;
-  count?: number;
-  active?: boolean;
-  onClick?: () => void;
-  className?: string;
+  activeColor = "text-blue-500" 
+}: { 
+  icon: any; 
+  count?: number; 
+  onClick?: () => void; 
   activeColor?: string;
 }) => (
-  <button
+  <Button
+    variant="ghost"
+    size="sm"
+    className="h-8 px-3 hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
     onClick={onClick}
-    className={`
-      group flex items-center space-x-1 px-3 py-1.5 rounded-full transition-all duration-200 
-      hover:bg-muted/50 active:scale-95 ${className}
-      ${active ? activeColor : 'text-muted-foreground hover:text-foreground'}
-    `}
   >
-    <Icon className={`h-4 w-4 transition-transform group-hover:scale-110 ${active ? activeColor : ''}`} />
-    {count !== undefined && (
-      <span className="text-sm font-medium min-w-[20px] text-left">
-        {count > 999 ? `${(count / 1000).toFixed(1)}k` : count}
-      </span>
-    )}
-  </button>
+    <Icon className="h-4 w-4 mr-1" />
+    {count && <span className="text-xs">{count}</span>}
+  </Button>
 );
 
-// Beautiful gradient avatar for users
-const UserAvatar = ({ user, size = "default" }: { user?: any; size?: "sm" | "default" | "lg" }) => {
-  const sizeClasses = {
-    sm: "h-8 w-8",
-    default: "h-10 w-10", 
-    lg: "h-12 w-12"
-  };
-  
-  const gradients = [
-    "from-pink-500 to-rose-500",
-    "from-blue-500 to-cyan-500", 
-    "from-green-500 to-emerald-500",
-    "from-purple-500 to-violet-500",
-    "from-orange-500 to-red-500",
-    "from-teal-500 to-blue-500"
-  ];
-  
-  const userGradient = gradients[(user?.id || 0) % gradients.length];
-  
-  return (
-    <Avatar className={sizeClasses[size]}>
-      <AvatarImage src={user?.avatar} />
-      <AvatarFallback className={`bg-gradient-to-br ${userGradient} text-white font-semibold`}>
-        {user?.username ? user.username.slice(0, 2).toUpperCase() : 'FM'}
-      </AvatarFallback>
-    </Avatar>
-  );
+type BookingStatus = 'pending' | 'offered' | 'approved' | 'cancelled';
+
+const statusColors = {
+  pending: "bg-gradient-to-r from-yellow-400 to-yellow-500 text-white",
+  offered: "bg-gradient-to-r from-blue-400 to-blue-500 text-white",
+  approved: "bg-gradient-to-r from-green-400 to-green-500 text-white",
+  cancelled: "bg-gradient-to-r from-red-400 to-red-500 text-white",
 };
 
-// Simple proposal form component (extracted for clarity)
-function ProposalForm({ 
-  booking, 
-  onClose,
-  onSubmitSuccess
-}: {
-  booking: any;
-  onClose: () => void;
-  onSubmitSuccess: () => void;
-}) {
-  const [proposedPrice, setProposedPrice] = useState("");
-  const [proposedShipmentType, setProposedShipmentType] = useState(booking.requestedShipmentType || "standard");
-  const [estimatedPickupDate, setEstimatedPickupDate] = useState("");
-  const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState("");
-  const [carrier, setCarrier] = useState("");
-  const [vehicleType, setVehicleType] = useState("");
-  const [notes, setNotes] = useState("");
-
+export default function ShipmentBookingsFeed() {
+  const { t } = useTranslation();
   const { toast } = useToast();
-  const { t } = useLanguage();
-
-  // Create proposal mutation
-  const createProposalMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest("POST", "/api/admin/shipment-proposals", data);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create proposal");
-      }
-      return await response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: t("booking.proposal_created", "Proposal Created"),
-        description: t(
-          "booking.proposal_created_description",
-          "Your price proposal has been submitted to the customer."
-        ),
-      });
-      onClose();
-      onSubmitSuccess();
-    },
-    onError: (error: Error) => {
-      toast({
-        title: t("booking.proposal_create_error", "Error Creating Proposal"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validate required fields
-    if (!proposedPrice || !estimatedDeliveryDate) {
-      toast({
-        title: t("booking.missing_fields", "Missing Required Fields"),
-        description: t(
-          "booking.please_fill_required",
-          "Please fill in all required fields."
-        ),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    createProposalMutation.mutate({
-      bookingId: booking.id,
-      proposedShipmentType,
-      proposedPrice: parseFloat(proposedPrice),
-      estimatedPickupDate: estimatedPickupDate || null,
-      estimatedDeliveryDate,
-      carrier: carrier || null,
-      vehicleType: vehicleType || null,
-      notes: notes || null,
-    });
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="proposedPrice">
-            {t("booking.proposed_price", "Proposed Price")} *
-          </Label>
-          <Input
-            id="proposedPrice"
-            type="number"
-            min="0"
-            step="0.01"
-            value={proposedPrice}
-            onChange={(e) => setProposedPrice(e.target.value)}
-            placeholder="0.00"
-            required
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="proposedShipmentType">
-            {t("booking.shipment_type", "Shipment Type")} *
-          </Label>
-          <Select 
-            value={proposedShipmentType} 
-            onValueChange={setProposedShipmentType}
-          >
-            <SelectTrigger id="proposedShipmentType">
-              <SelectValue placeholder={t("booking.select_shipment_type", "Select shipment type")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="standard">{t("booking.standard", "Standard")}</SelectItem>
-              <SelectItem value="express">{t("booking.express", "Express")}</SelectItem>
-              <SelectItem value="priority">{t("booking.priority", "Priority")}</SelectItem>
-              <SelectItem value="economy">{t("booking.economy", "Economy")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <Label htmlFor="estimatedPickupDate">
-            {t("booking.estimated_pickup", "Estimated Pickup Date")}
-          </Label>
-          <Input
-            id="estimatedPickupDate"
-            type="date"
-            value={estimatedPickupDate}
-            onChange={(e) => setEstimatedPickupDate(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="estimatedDeliveryDate">
-            {t("booking.estimated_delivery", "Estimated Delivery Date")} *
-          </Label>
-          <Input
-            id="estimatedDeliveryDate"
-            type="date"
-            value={estimatedDeliveryDate}
-            onChange={(e) => setEstimatedDeliveryDate(e.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="carrier">
-            {t("booking.carrier", "Carrier")}
-          </Label>
-          <Input
-            id="carrier"
-            type="text"
-            value={carrier}
-            onChange={(e) => setCarrier(e.target.value)}
-            placeholder={t("booking.carrier_placeholder", "e.g., FreightMind Express")}
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="vehicleType">
-            {t("booking.vehicle_type", "Vehicle Type")}
-          </Label>
-          <Input
-            id="vehicleType"
-            type="text"
-            value={vehicleType}
-            onChange={(e) => setVehicleType(e.target.value)}
-            placeholder={t("booking.vehicle_type_placeholder", "e.g., Box Truck")}
-          />
-        </div>
-      </div>
-
-      <div>
-        <Label htmlFor="notes">
-          {t("booking.notes", "Notes to Customer")}
-        </Label>
-        <Input
-          id="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={t("booking.notes_placeholder", "Any additional information for the customer")}
-        />
-      </div>
-
-      <DialogFooter>
-        <Button variant="outline" type="button" onClick={onClose}>
-          {t("common.cancel", "Cancel")}
-        </Button>
-        <Button type="submit" disabled={createProposalMutation.isPending}>
-          {createProposalMutation.isPending && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          )}
-          {t("booking.submit_proposal", "Submit Proposal")}
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-}
-
-export default function ShipmentBookingsFeedPage() {
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isCreateProposalOpen, setIsCreateProposalOpen] = useState(false);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-  const { toast } = useToast();
-  const [, navigate] = useLocation();
-  const { t } = useLanguage();
+  // Fetch bookings with query parameters
+  const queryParams = new URLSearchParams({
+    page: page.toString(),
+    limit: '10',
+    ...(statusFilter !== 'all' && { status: statusFilter })
+  });
 
-  // Get all bookings (admin/warehouse staff) with enhanced fetch using apiRequest
-  const { 
-    data: bookingsResponse, 
+  const {
+    data: bookingsData,
     isLoading: isBookingsLoading,
     error: bookingsError,
     refetch: refetchBookings
   } = useQuery({
-    queryKey: ["/api/admin/shipment-bookings", page, statusFilter],
+    queryKey: ['/api/admin/shipment-bookings', page, statusFilter],
     queryFn: async () => {
-      try {
-        // Add cache-busting timestamp and proper credentials
-        const timestamp = new Date().getTime();
-        const url = `/api/admin/shipment-bookings?page=${page}&limit=10${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}&_=${timestamp}`;
-        
-        console.log("Fetching bookings from:", url);
-        
-        // Use apiRequest for consistent handling with credentials
-        const response = await apiRequest("GET", url);
-        
-        console.log("Bookings response status:", response.status);
-        
-        // Request was unauthorized - likely session issue
-        if (response.status === 401) {
-          console.error("Unauthorized access to bookings endpoint");
-          throw new Error("You are not authorized to view this information. Please log in again.");
-        }
-        
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.error("Error response:", errorData);
-          throw new Error(`Error fetching bookings: ${errorData.message || response.statusText}`);
-        }
-        
-        const data = await response.json();
-        console.log("Bookings data received:", data);
-        
-        // Make sure we have the expected data structure
-        if (!data || (data.data && !Array.isArray(data.data))) {
-          console.warn("Unexpected data format:", data);
-          return { data: [], pagination: { total: 0, page: 1, pages: 1, limit: 10 } };
-        }
-        
-        return data;
-      } catch (error) {
-        console.error("Error in bookings query:", error);
-        throw error;
+      const response = await fetch(`/api/admin/shipment-bookings?${queryParams}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch bookings');
       }
-    },
-    // Add proper retry behavior
-    retry: 1,
-    retryDelay: 1000,
-    // Refresh when window regains focus
-    refetchOnWindowFocus: true,
-    // Keep data fresh
-    staleTime: 30000,
+      return response.json();
+    }
   });
 
-  const bookings = bookingsResponse?.data || [];
-  const pagination = bookingsResponse?.pagination || { total: 0, page: 1, pages: 1, limit: 10 };
+  const bookings = bookingsData?.data || [];
+  const pagination = bookingsData?.pagination || { total: 0, page: 1, limit: 10, pages: 1 };
+
+  const formatStatus = (status: string) => {
+    switch (status) {
+      case 'pending': return t("booking.status_pending", "Pending");
+      case 'offered': return t("booking.status_offered", "Offered");
+      case 'approved': return t("booking.status_approved", "Approved");
+      case 'cancelled': return t("booking.status_cancelled", "Cancelled");
+      default: return status;
+    }
+  };
 
   const handleStatusFilterChange = (value: string) => {
     setStatusFilter(value);
-    setPage(1); // Reset to first page when filter changes
+    setPage(1);
   };
 
   const handlePageChange = (newPage: number) => {
-    if (newPage > 0 && newPage <= pagination.pages) {
-      setPage(newPage);
-    }
+    setPage(newPage);
   };
 
   const handleViewDetails = (booking: any) => {
@@ -423,60 +131,41 @@ export default function ShipmentBookingsFeedPage() {
   };
 
   const handleProposalSubmitSuccess = () => {
+    setIsCreateProposalOpen(false);
     refetchBookings();
+    toast({
+      title: t("booking.proposal_success_title", "Proposal Submitted"),
+      description: t("booking.proposal_success_desc", "Your proposal has been submitted successfully."),
+    });
   };
-
-  // Format the status for display
-  const formatStatus = (status: string) => {
-    switch (status) {
-      case 'pending': return t("booking.status_pending", "Pending");
-      case 'offered': return t("booking.status_offered", "Offers Available");
-      case 'approved': return t("booking.status_approved", "Approved");
-      case 'cancelled': return t("booking.status_cancelled", "Cancelled");
-      case 'expired': return t("booking.status_expired", "Expired");
-      case 'completed': return t("booking.status_completed", "Completed");
-      default: return status;
-    }
-  };
-
-  // Icons for each booking detail
-  const DetailItem = ({ icon: Icon, label, value }: { icon: LucideIcon, label: string, value: React.ReactNode }) => (
-    <div className="flex items-start space-x-2 mb-2">
-      <Icon className="h-5 w-5 text-muted-foreground mt-0.5" />
-      <div>
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="text-sm text-muted-foreground">{value}</p>
-      </div>
-    </div>
-  );
 
   if (isBookingsLoading) {
     return (
-      <div className="container max-w-6xl mx-auto py-10">
-        <div className="flex flex-col items-center justify-center py-10">
-          <Loader2 className="mr-2 h-8 w-8 animate-spin" />
-          <p>{t("booking.loading_bookings", "Loading bookings...")}</p>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading bookings...</p>
         </div>
       </div>
     );
   }
 
-  // If there's an error loading bookings
   if (bookingsError) {
     return (
-      <div className="container max-w-6xl mx-auto py-10">
-        <Alert variant="destructive">
-          <AlertTitle>{t("booking.error_loading", "Error Loading Bookings")}</AlertTitle>
-          <AlertDescription>
-            {(bookingsError as Error).message || t("booking.error_loading_description", "There was an error loading bookings. Please try again later.")}
-          </AlertDescription>
-        </Alert>
-        <div className="mt-4">
-          <Button onClick={() => refetchBookings()}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            {t("common.retry", "Retry")}
-          </Button>
-        </div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-6 text-center">
+            <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="font-semibold text-lg mb-2">Error Loading Bookings</h3>
+            <p className="text-muted-foreground mb-4">
+              There was an error loading bookings. Please try again later.
+            </p>
+            <Button onClick={() => refetchBookings()}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -672,189 +361,32 @@ export default function ShipmentBookingsFeedPage() {
           </>
         )}
       </div>
-    </div>
 
       {/* Booking Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Booking Details #{selectedBooking?.id}</DialogTitle>
+          </DialogHeader>
           {selectedBooking && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-xl">
-                  {t("booking.booking_details", "Booking Details")} #{selectedBooking.id}
-                </DialogTitle>
-                <DialogDescription>
-                  <Badge className={statusColors[selectedBooking.status as BookingStatus] || "bg-gray-500"}>
-                    {formatStatus(selectedBooking.status)}
-                  </Badge>
-                  <p className="mt-2">
-                    <Clock className="inline-block h-4 w-4 mr-1" />
-                    <LocalizedValues.Date date={selectedBooking.createdAt} />
-                  </p>
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {t("booking.shipment_information", "Shipment Information")}
-                  </h3>
-                  
-                  <DetailItem 
-                    icon={MapPin} 
-                    label={t("booking.origin", "Origin")} 
-                    value={selectedBooking.origin} 
-                  />
-                  
-                  <DetailItem 
-                    icon={MapPin} 
-                    label={t("booking.destination", "Destination")} 
-                    value={selectedBooking.destination} 
-                  />
-                  
-                  <DetailItem 
-                    icon={Package} 
-                    label={t("booking.items", "Items")} 
-                    value={selectedBooking.items || t("booking.not_specified", "Not specified")} 
-                  />
-                  
-                  <DetailItem 
-                    icon={Scale} 
-                    label={t("booking.weight", "Weight")} 
-                    value={selectedBooking.weight ? `${selectedBooking.weight} kg` : t("booking.not_specified", "Not specified")} 
-                  />
-                  
-                  <DetailItem 
-                    icon={Truck} 
-                    label={t("booking.shipment_type", "Requested Shipment Type")} 
-                    value={selectedBooking.requestedShipmentType} 
-                  />
-                  
-                  {selectedBooking.dimensions && (
-                    <DetailItem 
-                      icon={Package} 
-                      label={t("booking.dimensions", "Dimensions")} 
-                      value={selectedBooking.dimensions} 
-                    />
-                  )}
-                  
-                  {selectedBooking.specialRequirements && (
-                    <DetailItem 
-                      icon={Info} 
-                      label={t("booking.special_requirements", "Special Requirements")} 
-                      value={selectedBooking.specialRequirements} 
-                    />
-                  )}
-                  
-                  {selectedBooking.estimatedValue && (
-                    <DetailItem 
-                      icon={Info} 
-                      label={t("booking.estimated_value", "Estimated Value")} 
-                      value={
-                        <LocalizedValues.Currency 
-                          value={selectedBooking.estimatedValue} 
-                        />
-                      } 
-                    />
-                  )}
+                  <label className="text-sm font-medium">Origin</label>
+                  <p className="text-sm text-muted-foreground">{selectedBooking.origin}</p>
                 </div>
-
                 <div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {t("booking.customer_information", "Customer Information")}
-                  </h3>
-                  
-                  {selectedBooking.contactName && (
-                    <DetailItem 
-                      icon={User} 
-                      label={t("booking.contact_name", "Contact Name")} 
-                      value={selectedBooking.contactName} 
-                    />
-                  )}
-                  
-                  {selectedBooking.contactPhone && (
-                    <DetailItem 
-                      icon={User} 
-                      label={t("booking.contact_phone", "Contact Phone")} 
-                      value={selectedBooking.contactPhone} 
-                    />
-                  )}
-                  
-                  {selectedBooking.contactEmail && (
-                    <DetailItem 
-                      icon={User} 
-                      label={t("booking.contact_email", "Contact Email")} 
-                      value={selectedBooking.contactEmail} 
-                    />
-                  )}
-                  
-                  {selectedBooking.requestedPickupDate && (
-                    <DetailItem 
-                      icon={Calendar} 
-                      label={t("booking.requested_pickup", "Requested Pickup Date")} 
-                      value={<LocalizedValues.Date date={selectedBooking.requestedPickupDate} />} 
-                    />
-                  )}
-                  
-                  {selectedBooking.requestedDeliveryDate && (
-                    <DetailItem 
-                      icon={Calendar} 
-                      label={t("booking.requested_delivery", "Requested Delivery Date")} 
-                      value={<LocalizedValues.Date date={selectedBooking.requestedDeliveryDate} />} 
-                    />
-                  )}
-                  
-                  {selectedBooking.budgetRange && (
-                    <DetailItem 
-                      icon={Info} 
-                      label={t("booking.budget_range", "Budget Range")} 
-                      value={selectedBooking.budgetRange} 
-                    />
-                  )}
+                  <label className="text-sm font-medium">Destination</label>
+                  <p className="text-sm text-muted-foreground">{selectedBooking.destination}</p>
                 </div>
               </div>
-              
-              <DialogFooter className="mt-6">
-                {selectedBooking.status === 'pending' && (
-                  <Button 
-                    onClick={() => {
-                      setIsDetailsOpen(false);
-                      setIsCreateProposalOpen(true);
-                    }}
-                  >
-                    <PenSquare className="h-4 w-4 mr-2" />
-                    {t("booking.make_offer", "Make Offer")}
-                  </Button>
-                )}
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Create Proposal Dialog */}
-      <Dialog open={isCreateProposalOpen} onOpenChange={setIsCreateProposalOpen}>
-        <DialogContent className="max-w-3xl">
-          {selectedBooking && (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {t("booking.create_proposal", "Create Pricing Proposal")}
-                </DialogTitle>
-                <DialogDescription>
-                  {t("booking.create_proposal_description", "Create a pricing proposal for shipment from {{origin}} to {{destination}}.", {
-                    origin: selectedBooking.origin.split(',')[0],
-                    destination: selectedBooking.destination.split(',')[0]
-                  })}
-                </DialogDescription>
-              </DialogHeader>
-
-              <ProposalForm 
-                booking={selectedBooking} 
-                onClose={() => setIsCreateProposalOpen(false)}
-                onSubmitSuccess={handleProposalSubmitSuccess}
-              />
-            </>
+              {selectedBooking.specialRequirements && (
+                <div>
+                  <label className="text-sm font-medium">Special Requirements</label>
+                  <p className="text-sm text-muted-foreground">{selectedBooking.specialRequirements}</p>
+                </div>
+              )}
+            </div>
           )}
         </DialogContent>
       </Dialog>
