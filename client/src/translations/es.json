@@ -554,5 +554,31 @@
     "accept_proposal": "Aceptar",
     "confirm_cancel": "Confirmar Cancelación",
     "confirm_cancel_description": "¿Estás seguro de que quieres cancelar esta solicitud de reserva? Esta acción no se puede deshacer."
+  },
+  "navigation": {
+    "main_menu": "Menú Principal",
+    "dashboard": "Panel de Control",
+    "shipments": "Envíos",
+    "routes": "Rutas",
+    "analytics": "Análisis",
+    "warehouse": "Almacén",
+    "inventory": "Inventario",
+    "customers": "Clientes",
+    "messaging": "Mensajería",
+    "device_management": "Gestión de Dispositivos",
+    "settings": "Configuración",
+    "shipping_recommendations": "Recomendaciones IA",
+    "vehicle_management": "Gestión de Vehículos",
+    "users": "Usuarios",
+    "integrations": "Integraciones",
+    "social_sharing": "Compartir Social",
+    "driver_tracking": "Seguimiento de Conductores",
+    "shipment_booking": "Reserva de Envío",
+    "my_bookings": "Mis Reservas",
+    "bookings_feed": "Feed de Reservas",
+    "subscription_plans": "Suscripción",
+    "logistics_tools": "Herramientas Logísticas",
+    "business_tools": "Herramientas de Negocio",
+    "toggle_sidebar": "Alternar Barra Lateral"
   }
 }

@@ -529,6 +529,32 @@
     "confirm_cancel": "Confirm Cancellation",
     "confirm_cancel_description": "Are you sure you want to cancel this booking request? This action cannot be undone."
   },
+  "navigation": {
+    "main_menu": "Main Menu",
+    "dashboard": "Dashboard",
+    "shipments": "Shipments",
+    "routes": "Routes",
+    "analytics": "Analytics",
+    "warehouse": "Warehouse",
+    "inventory": "Inventory",
+    "customers": "Customers",
+    "messaging": "Messaging",
+    "device_management": "Device Management",
+    "settings": "Settings",
+    "shipping_recommendations": "AI Recommendations",
+    "vehicle_management": "Vehicle Management",
+    "users": "Users",
+    "integrations": "Integrations",
+    "social_sharing": "Social Sharing",
+    "driver_tracking": "Driver Tracking",
+    "shipment_booking": "Shipment Booking",
+    "my_bookings": "My Bookings",
+    "bookings_feed": "Bookings Feed",
+    "subscription_plans": "Subscription",
+    "logistics_tools": "Logistics Tools",
+    "business_tools": "Business Tools",
+    "toggle_sidebar": "Toggle Sidebar"
+  },
   "common": {
     "no_keep_it": "No, Keep It",
     "yes_cancel": "Yes, Cancel"
