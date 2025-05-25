@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { storage } from '../storage';
 import { getShippingRecommendations } from '../anthropic';
 import { analyzeRouteWeather } from '../services/weather';
-import { logger } from '../utils/logger';
 
 const router = Router();
 
