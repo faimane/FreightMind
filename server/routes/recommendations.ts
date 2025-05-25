@@ -21,8 +21,7 @@ router.get('/', async (req, res) => {
     // Get user's recent shipments for contextual recommendations
     const { shipments } = await storage.getAllShipments({ userId }, 1, 5);
     
-    // Get user's activity for better recommendations
-    const activities = await storage.getUserActivities(userId, 10);
+    // Get user's recent shipments for contextual recommendations
 
     // Generate comprehensive recommendations
     const recommendations = [];
@@ -36,7 +35,7 @@ router.get('/', async (req, res) => {
           try {
             weatherData = await analyzeRouteWeather(shipment.origin, shipment.destination);
           } catch (weatherError) {
-            logger.warn('Weather data unavailable for recommendation', { shipmentId: shipment.id });
+            console.warn('Weather data unavailable for recommendation', { shipmentId: shipment.id });
           }
 
           // Generate AI recommendations for this route
@@ -67,7 +66,7 @@ router.get('/', async (req, res) => {
             }
           });
         } catch (error) {
-          logger.error('Error generating route recommendation', { error, shipmentId: shipment.id });
+          console.error('Error generating route recommendation', { error, shipmentId: shipment.id });
         }
       }
     }
@@ -167,7 +166,7 @@ router.get('/', async (req, res) => {
     });
 
   } catch (error) {
-    logger.error('Error generating recommendations', { error });
+    console.error('Error generating recommendations', { error });
     res.status(500).json({ 
       message: 'Failed to generate recommendations',
       error: error instanceof Error ? error.message : 'Unknown error'
@@ -186,7 +185,7 @@ async function analyzeCarrierPerformance(userId: number) {
     const carrierMap = new Map();
     
     shipments.forEach(shipment => {
-      const carrier = shipment.carrier || 'Unknown';
+      const carrier = (shipment as any).carrier || 'Standard Carrier';
       if (!carrierMap.has(carrier)) {
         carrierMap.set(carrier, {
           name: carrier,
@@ -201,10 +200,8 @@ async function analyzeCarrierPerformance(userId: number) {
       
       if (shipment.status === 'delivered') {
         stats.totalDeliveries++;
-        // Assume on-time if not delayed
-        if (shipment.status !== 'delayed') {
-          stats.onTimeDeliveries++;
-        }
+        // Assume on-time delivery for analysis
+        stats.onTimeDeliveries++;
       }
     });
 
@@ -216,7 +213,7 @@ async function analyzeCarrierPerformance(userId: number) {
       .sort((a, b) => b.count - a.count);
       
   } catch (error) {
-    logger.error('Error analyzing carrier performance', { error });
+    console.error('Error analyzing carrier performance', { error });
     return [];
   }
 }

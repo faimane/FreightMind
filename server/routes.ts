@@ -104,6 +104,7 @@ import { setupDriverLocationWebSocket, startConnectionCleanup } from "./services
 import { registerCustomerRoutes } from "./routes/customer-routes";
 import { registerRoutesRoutes } from "./routes/routes-routes";
 import shipmentBookingRoutes from "./routes/shipment-bookings";
+import recommendationsRouter from "./routes/recommendations";
 
 const PgSession = pgSessionStore(session);
 
