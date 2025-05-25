@@ -53,6 +53,7 @@ const ShipmentBooking = lazy(() => import("@/pages/shipment-booking"));
 const MyBookings = lazy(() => import("@/pages/my-bookings"));
 const ShipmentBookingsFeed = lazy(() => import("@/pages/shipment-bookings-feed"));
 const MultiModalOptimization = lazy(() => import("@/pages/multimodal-optimization"));
+const AIRecommendations = lazy(() => import("@/pages/ai-recommendations"));
 
 // Loading fallback component
 const LoadingFallback = () => (

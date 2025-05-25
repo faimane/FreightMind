@@ -217,6 +217,41 @@
     "storage_utilization_description": "Analysis of storage space utilization by warehouse",
     "activity_feed": "Activity Feed"
   },
+  "recommendations": {
+    "title": "AI Recommendations",
+    "subtitle": "Intelligent insights to optimize your logistics operations",
+    "refresh": "Refresh",
+    "refreshed": "Refreshed!",
+    "recommendations_updated": "Your recommendations have been updated",
+    "total_recommendations": "Total Recommendations",
+    "high_priority": "High Priority",
+    "categories": "Categories",
+    "filters": "Filters & Search",
+    "search_placeholder": "Search recommendations...",
+    "select_category": "Select category",
+    "all_categories": "All Categories",
+    "view_details": "View Details",
+    "estimated_savings": "Estimated Savings",
+    "weather_risk": "Weather Risk",
+    "carbon": "CO₂ Savings",
+    "generated_on": "Generated on",
+    "error_loading": "Failed to load recommendations. Please try again.",
+    "no_recommendations": "No Recommendations Found",
+    "no_recommendations_description": "We'll generate personalized recommendations based on your shipping activity.",
+    "generate_recommendations": "Generate Recommendations",
+    "priority": {
+      "high": "High Priority",
+      "medium": "Medium Priority", 
+      "low": "Low Priority"
+    },
+    "category": {
+      "route": "Route Optimization",
+      "carrier": "Carrier Selection",
+      "packaging": "Packaging",
+      "weather": "Weather Timing",
+      "multimodal": "Multi-Modal Transport"
+    }
+  },
   "auth": {
     "login": "Login",
     "logout": "Logout",
