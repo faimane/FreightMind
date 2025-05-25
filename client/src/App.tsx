@@ -109,6 +109,7 @@ const ShipmentBookingPage = withAppLayout(ShipmentBooking);
 const MyBookingsPage = withAppLayout(MyBookings);
 const ShipmentBookingsFeedPage = withAppLayout(ShipmentBookingsFeed);
 const MultiModalOptimizationPage = withAppLayout(MultiModalOptimization);
+const AIRecommendationsPage = withAppLayout(AIRecommendations);
 const MessagingPage = withAppLayout(Messaging);
 const NotFoundPage = withAppLayout(NotFound);
 
@@ -247,6 +248,10 @@ function Router() {
       <ProtectedRoute 
         path="/multimodal-optimization" 
         component={() => <SuspenseWrapper component={MultiModalOptimizationPage} />}
+      />
+      <ProtectedRoute 
+        path="/ai-recommendations" 
+        component={() => <SuspenseWrapper component={AIRecommendationsPage} />}
       />
       <ProtectedRoute 
         path="/messaging" 
