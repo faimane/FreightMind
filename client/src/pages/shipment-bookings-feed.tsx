@@ -68,18 +68,14 @@ const EngagementButton = ({
     <Button
       variant="ghost"
       size="sm"
-      className={`h-8 px-3 transition-all duration-200 ${
+      className={`h-8 px-3 ${
         isActive 
           ? `${activeColor} bg-blue-50 dark:bg-blue-950/20` 
           : "text-muted-foreground hover:text-foreground"
-      } hover:bg-muted/50 ${
-        isAnimating ? "scale-110" : "scale-100"
-      }`}
+      } hover:bg-muted/50`}
       onClick={handleClick}
     >
-      <Icon className={`h-4 w-4 mr-1 transition-transform duration-200 ${
-        isAnimating ? "scale-125" : "scale-100"
-      }`} />
+      <Icon className="h-4 w-4 mr-1" />
       {count !== undefined && (
         <span className={`text-xs transition-colors duration-200 ${
           isActive ? "text-current" : ""
@@ -593,7 +589,7 @@ export default function ShipmentBookingsFeed() {
                       {booking.status === 'pending' && (
                         <Button 
                           size="sm" 
-                          className="ml-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 transition-all duration-200 hover:scale-105"
+                          className="ml-2 bg-blue-500 hover:bg-blue-600"
                           onClick={() => handleCreateProposal(booking)}
                         >
                           <PenSquare className="h-4 w-4 mr-1" />
