@@ -23,8 +23,6 @@ export class DocumentDataService {
     const shipmentData = await db.query.shipments.findFirst({
       where: eq(shipments.id, shipmentId),
       with: {
-        customer: true,
-        vehicle: true,
         user: true
       }
     });
@@ -34,7 +32,15 @@ export class DocumentDataService {
     }
 
     // Fetch shipper (customer) data
-    const shipper = shipmentData.customer || await this.getDefaultShipper();
+    let shipper;
+    if (shipmentData.customerId) {
+      const customer = await db.query.customers.findFirst({
+        where: eq(customers.id, shipmentData.customerId)
+      });
+      shipper = customer || await this.getDefaultShipper();
+    } else {
+      shipper = await this.getDefaultShipper();
+    }
     
     // Fetch consignee data (for now using customer, but can be extended)
     const consignee = await this.getConsigneeData(shipmentData) || shipper;
@@ -67,19 +73,19 @@ export class DocumentDataService {
         origin: shipmentData.origin,
         destination: shipmentData.destination,
         departureDate: shipmentData.createdAt,
-        expectedDelivery: shipmentData.estimatedDelivery,
-        actualDelivery: shipmentData.actualDelivery || undefined,
+        expectedDelivery: shipmentData.estimatedDelivery ? new Date(shipmentData.estimatedDelivery) : undefined,
+        actualDelivery: shipmentData.actualDelivery ? new Date(shipmentData.actualDelivery) : undefined,
         weight: shipmentData.weight || 0,
         dimensions: shipmentData.dimensions || undefined,
-        value: shipmentData.value || undefined,
+        value: shipmentData.totalPrice || undefined,
         currency: 'USD',
         transportMode: this.getTransportMode(shipmentData.shipmentType),
-        containerNumber: shipmentData.containerNumber || undefined,
+        containerNumber: shipmentData.trackingNumber || undefined,
         sealNumber: undefined,
         vesselName: undefined,
         voyageNumber: undefined,
         flightNumber: undefined,
-        instructions: shipmentData.specialInstructions || undefined
+        instructions: shipmentData.notes || undefined
       },
 
       // Shipper information
@@ -89,7 +95,17 @@ export class DocumentDataService {
         phone: shipper.phone || undefined,
         email: shipper.email || undefined,
         contactPerson: shipper.contactPerson || undefined,
-        taxId: shipper.taxId || undefined
+        taxId: undefined
+      },
+
+      // Consignee information  
+      consignee: {
+        name: consignee.name,
+        address: consignee.address || 'Address not provided',
+        phone: consignee.phone || undefined,
+        email: consignee.email || undefined,
+        contactPerson: consignee.contactPerson || undefined,
+        taxId: undefined
       },
 
       // Consignee information  
