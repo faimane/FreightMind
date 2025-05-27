@@ -768,6 +768,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return res.json(sessionInfo);
   });
 
+  // ===== PROFILE MANAGEMENT ENDPOINTS =====
+  
+  // Update user profile
+  app.put("/api/user/profile", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated" });
+    
+    try {
+      const userId = (req.user as any).id;
+      const updateData = req.body;
+      
+      // Remove sensitive fields that shouldn't be updated via this endpoint
+      delete updateData.password;
+      delete updateData.email;
+      delete updateData.id;
+      delete updateData.apiKey;
+      delete updateData.username;
+      
+      const updatedUser = await storage.updateUserProfile(userId, {
+        ...updateData,
+        updatedAt: new Date(),
+      });
+      
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  // Change user password
+  app.post("/api/user/change-password", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated" });
+    
+    try {
+      const { currentPassword, newPassword } = req.body;
+      const userId = (req.user as any).id;
+      
+      // Verify current password
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const bcrypt = require('bcryptjs');
+      const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+      if (!isValidPassword) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+      
+      // Hash new password
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+      
+      // Update password
+      await storage.updateUserPassword(userId, hashedPassword);
+      
+      res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      console.error("Password change error:", error);
+      res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
+  // Generate API key for authorized users
+  app.post("/api/user/generate-api-key", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Not authenticated" });
+    
+    try {
+      const userId = (req.user as any).id;
+      const userRole = (req.user as any).role;
+      
+      // Only allow admin and warehouse_staff to generate API keys
+      if (!['admin', 'warehouse_staff'].includes(userRole)) {
+        return res.status(403).json({ message: "Insufficient permissions to generate API key" });
+      }
+      
+      // Generate a secure API key
+      const crypto = require('crypto');
+      const apiKey = 'fmd_' + crypto.randomBytes(32).toString('hex');
+      
+      const updatedUser = await storage.updateUserApiKey(userId, apiKey);
+      
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("API key generation error:", error);
+      res.status(500).json({ message: "Failed to generate API key" });
+    }
+  });
+
   // ===== FREIGHTMIND PRICING SYSTEM =====
   
   /**
