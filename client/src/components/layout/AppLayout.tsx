@@ -187,7 +187,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <div className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-spin" style={{ animationDuration: '3s' }}></div>
             
             {/* Central icon with smooth rotation */}
-            <Menu className={`h-7 w-7 sm:h-8 sm:w-8 z-10 relative transition-transform duration-300 ${sidebarOpen ? 'rotate-90' : 'rotate-0'}`} />
+            <Menu className={`h-7 w-7 sm:h-8 sm:w-8 z-10 relative ${sidebarOpen ? 'rotate-90' : 'rotate-0'}`} />
             
             {/* Animated notification indicator */}
             <span className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold border-2 border-white animate-bounce"></span>
