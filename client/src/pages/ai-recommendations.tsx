@@ -294,6 +294,111 @@ export default function AIRecommendationsPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Recommendation Detail Modal */}
+        {selectedRecommendation && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-2xl shadow-2xl">
+              {/* Close button */}
+              <button
+                onClick={() => setSelectedRecommendation(null)}
+                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              {/* Modal content */}
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-start gap-4 mb-6">
+                  <div className={`p-3 rounded-xl ${categoryColors[selectedRecommendation.category]}`}>
+                    {(() => {
+                      const IconComponent = categoryIcons[selectedRecommendation.category];
+                      return <IconComponent className="h-6 w-6" />;
+                    })()}
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-bold mb-2">{selectedRecommendation.title}</h2>
+                    <div className="flex gap-2 mb-3">
+                      <Badge variant="outline" className={priorityColors[selectedRecommendation.priority]}>
+                        {t(`recommendations.priority.${selectedRecommendation.priority}`)}
+                      </Badge>
+                      <Badge variant="outline" className={categoryColors[selectedRecommendation.category]}>
+                        {t(`recommendations.category.${selectedRecommendation.category}`)}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3">{t('recommendations.description')}</h3>
+                  <p className="text-muted-foreground leading-relaxed">{selectedRecommendation.description}</p>
+                </div>
+
+                {/* Savings */}
+                <div className="mb-6 p-4 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-green-500/20">
+                      <DollarSign className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-green-700 dark:text-green-300">
+                        {t('recommendations.estimated_savings')}
+                      </p>
+                      <p className="text-2xl font-bold text-green-800 dark:text-green-200">
+                        {selectedRecommendation.estimatedSavings}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metadata details */}
+                {selectedRecommendation.metadata && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold mb-3">{t('recommendations.additional_details')}</h3>
+                    <div className="space-y-3">
+                      {selectedRecommendation.metadata.weatherRisk && (
+                        <div className="flex items-center gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20">
+                          <Cloud className="h-5 w-5 text-amber-600" />
+                          <div>
+                            <p className="font-medium">{t('recommendations.weather_risk')}</p>
+                            <p className="text-sm text-muted-foreground">{selectedRecommendation.metadata.weatherRisk}</p>
+                          </div>
+                        </div>
+                      )}
+                      {selectedRecommendation.metadata.carbonReduction && (
+                        <div className="flex items-center gap-3 p-3 rounded-lg bg-green-50 dark:bg-green-900/20">
+                          <TrendingUp className="h-5 w-5 text-green-600" />
+                          <div>
+                            <p className="font-medium">{t('recommendations.carbon_reduction')}</p>
+                            <p className="text-sm text-muted-foreground">-{selectedRecommendation.metadata.carbonReduction} {t('recommendations.carbon')}</p>
+                          </div>
+                        </div>
+                      )}
+                      {selectedRecommendation.metadata.transitTimeIncrease && (
+                        <div className="flex items-center gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+                          <Clock className="h-5 w-5 text-blue-600" />
+                          <div>
+                            <p className="font-medium">{t('recommendations.transit_time')}</p>
+                            <p className="text-sm text-muted-foreground">{selectedRecommendation.metadata.transitTimeIncrease}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Generated date */}
+                <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-muted-foreground text-center">
+                    {t('recommendations.generated_on')} {new Date(selectedRecommendation.date).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
