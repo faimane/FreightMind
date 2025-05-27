@@ -58,9 +58,8 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
   const CategoryIcon = categoryIcons[recommendation.category];
 
   return (
-    <Card className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:scale-[1.02] border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm animate-in fade-in slide-in-from-bottom duration-500">
-      {/* Gradient overlay on hover */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+    <Card className="relative border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm">
+      {/* Clean, simple design without hover effects */}
       
       {/* Priority indicator */}
       <div className={`absolute top-0 right-0 w-0 h-0 border-l-[40px] border-b-[40px] border-l-transparent ${
@@ -68,14 +67,14 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
         recommendation.priority === 'medium' ? 'border-b-orange-500' : 'border-b-gray-400'
       } opacity-20`} />
       
-      <CardHeader className="relative z-10 pb-3">
+      <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className={`p-2.5 rounded-xl ${categoryColors[recommendation.category]} transition-all duration-300 group-hover:scale-110`}>
+            <div className={`p-2.5 rounded-xl ${categoryColors[recommendation.category]}`}>
               <CategoryIcon className="h-5 w-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <CardTitle className="text-lg font-semibold line-clamp-2 group-hover:text-primary transition-colors duration-200">
+              <CardTitle className="text-lg font-semibold line-clamp-2">
                 {recommendation.title}
               </CardTitle>
               <div className="flex items-center gap-2 mt-1">
@@ -91,8 +90,8 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
         </div>
       </CardHeader>
 
-      <CardContent className="relative z-10 pt-0">
-        <CardDescription className="text-sm text-muted-foreground line-clamp-3 mb-4 leading-relaxed">
+      <CardContent className="pt-0">
+        <CardDescription className="text-sm text-muted-foreground line-clamp-3 mb-4">
           {recommendation.description}
         </CardDescription>
 
@@ -103,7 +102,7 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
           </div>
           <div>
             <p className="text-sm font-medium text-green-700 dark:text-green-300">
-              {t('recommendations.estimated_savings')}
+              Estimated Savings
             </p>
             <p className="text-lg font-bold text-green-800 dark:text-green-200">
               {recommendation.estimatedSavings}
@@ -117,13 +116,13 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
             {recommendation.metadata.weatherRisk && (
               <Badge variant="outline" className="text-xs">
                 <Cloud className="h-3 w-3 mr-1" />
-                {t('recommendations.weather_risk')}: {recommendation.metadata.weatherRisk}
+                Weather Risk: {recommendation.metadata.weatherRisk}
               </Badge>
             )}
             {recommendation.metadata.carbonReduction && (
               <Badge variant="outline" className="text-xs bg-green-50 dark:bg-green-900/20">
                 <TrendingUp className="h-3 w-3 mr-1" />
-                -{recommendation.metadata.carbonReduction} {t('recommendations.carbon')}
+                -{recommendation.metadata.carbonReduction} CO₂
               </Badge>
             )}
             {recommendation.metadata.transitTimeIncrease && (
@@ -135,19 +134,19 @@ export default function RecommendationCard({ recommendation, onViewDetails }: Re
           </div>
         )}
 
-        {/* Action button */}
+        {/* Action button - simplified without hover effects */}
         <Button 
           onClick={() => onViewDetails(recommendation.id)}
-          className="w-full group/btn bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 transition-all duration-300 shadow-lg hover:shadow-xl"
+          className="w-full bg-primary text-primary-foreground"
           size="sm"
         >
-          <Zap className="h-4 w-4 mr-2 transition-transform duration-300 group-hover/btn:scale-110" />
-          {t('recommendations.view_details')}
+          <Zap className="h-4 w-4 mr-2" />
+          View Details
         </Button>
 
         {/* Date */}
         <p className="text-xs text-muted-foreground mt-3 text-center">
-          {t('recommendations.generated_on')} {new Date(recommendation.date).toLocaleDateString()}
+          Generated on {new Date(recommendation.date).toLocaleDateString()}
         </p>
       </CardContent>
     </Card>
