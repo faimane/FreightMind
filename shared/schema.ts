@@ -12,6 +12,30 @@ export const users = pgTable("users", {
   fullName: text("full_name").notNull(),
   role: text("role").notNull().default("user"), // admin, warehouse_staff, driver, user
   firebaseUid: text("firebase_uid").unique(), // Firebase User ID for Google Auth
+  
+  // Extended profile fields
+  companyName: text("company_name"),
+  businessType: text("business_type"), // importer, exporter, carrier, broker, manufacturer, retailer
+  phoneNumber: text("phone_number"),
+  countryCode: text("country_code").default("+1"),
+  preferredLanguage: text("preferred_language").default("en"),
+  timeZone: text("time_zone").default("UTC"),
+  currencyPreference: text("currency_preference").default("USD"),
+  
+  // Notification preferences
+  emailNotifications: boolean("email_notifications").default(true),
+  smsNotifications: boolean("sms_notifications").default(false),
+  pushNotifications: boolean("push_notifications").default(true),
+  
+  // Security settings
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  emailVerified: boolean("email_verified").default(false),
+  phoneVerified: boolean("phone_verified").default(false),
+  
+  // API access
+  apiKey: text("api_key"),
+  apiKeyCreatedAt: timestamp("api_key_created_at"),
+  
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
