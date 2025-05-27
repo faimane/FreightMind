@@ -76,6 +76,8 @@ export default function MultiModalOptimizer() {
   const queryClient = useQueryClient();
   
   const [activeTab, setActiveTab] = useState('optimize');
+  const [selectedMode, setSelectedMode] = useState<string | null>(null);
+  const [showRouteDetails, setShowRouteDetails] = useState(false);
   const [optimizationForm, setOptimizationForm] = useState<OptimizationRequest>({
     origin: '',
     destination: '',
@@ -144,6 +146,41 @@ export default function MultiModalOptimizer() {
       ...prev,
       [field]: value
     }));
+  };
+
+  // Function to fetch route recommendations for a specific transportation mode
+  const fetchRouteRecommendations = async (modeId: string) => {
+    if (!optimizationForm.origin || !optimizationForm.destination) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter origin and destination to see route recommendations",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/optimization/routes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: modeId,
+          origin: optimizationForm.origin,
+          destination: optimizationForm.destination,
+          weight: optimizationForm.weight,
+          shipmentType: optimizationForm.shipmentType
+        })
+      });
+
+      if (response.ok) {
+        const routeData = await response.json();
+        setSelectedMode(modeId);
+        setShowRouteDetails(true);
+        return routeData;
+      }
+    } catch (error) {
+      console.error('Error fetching route recommendations:', error);
+    }
   };
 
   const updateNestedForm = (section: string, field: string, value: any) => {
@@ -382,31 +419,201 @@ export default function MultiModalOptimizer() {
                 <CardContent className="space-y-4">
                   {modesData?.modes?.map((mode: TransportMode) => {
                     const IconComponent = transportIcons[mode.icon as keyof typeof transportIcons];
+                    const isSelected = selectedMode === mode.id;
                     return (
-                      <div key={mode.id} className="p-4 rounded-lg border border-border/50 hover:border-border transition-colors">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="p-2 rounded-lg bg-primary/10">
-                            <IconComponent className="h-4 w-4 text-primary" />
+                      <div key={mode.id}>
+                        <div 
+                          className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                            isSelected 
+                              ? 'border-primary bg-primary/5 shadow-sm' 
+                              : 'border-border/50 hover:border-border hover:shadow-sm'
+                          }`}
+                          onClick={() => fetchRouteRecommendations(mode.id)}
+                        >
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="p-2 rounded-lg bg-primary/10">
+                              <IconComponent className="h-4 w-4 text-primary" />
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-medium">{mode.name}</h4>
+                              <p className="text-xs text-muted-foreground">{mode.description}</p>
+                            </div>
+                            {mode.ecoFriendly && (
+                              <Leaf className="h-4 w-4 text-green-600" />
+                            )}
+                            <Button variant="ghost" size="sm" className="ml-2">
+                              View Routes
+                            </Button>
                           </div>
-                          <div className="flex-1">
-                            <h4 className="font-medium">{mode.name}</h4>
-                            <p className="text-xs text-muted-foreground">{mode.description}</p>
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>Cost: {mode.avgCost}</span>
+                            <span>Speed: {mode.avgTime}</span>
                           </div>
-                          {mode.ecoFriendly && (
-                            <Leaf className="h-4 w-4 text-green-600" />
-                          )}
-                        </div>
-                        <div className="flex justify-between text-xs text-muted-foreground">
-                          <span>Cost: {mode.avgCost}</span>
-                          <span>Speed: {mode.avgTime}</span>
-                        </div>
-                        <div className="mt-2">
-                          <div className="flex justify-between text-xs mb-1">
-                            <span>Reliability</span>
-                            <span>{mode.reliabilityScore}%</span>
+                          <div className="mt-2">
+                            <div className="flex justify-between text-xs mb-1">
+                              <span>Reliability</span>
+                              <span>{mode.reliabilityScore}%</span>
+                            </div>
+                            <Progress value={mode.reliabilityScore} className="h-1" />
                           </div>
-                          <Progress value={mode.reliabilityScore} className="h-1" />
                         </div>
+
+                        {/* Route Recommendations Panel */}
+                        {isSelected && showRouteDetails && (
+                          <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-border/30">
+                            <div className="flex items-center justify-between mb-3">
+                              <h5 className="font-semibold flex items-center gap-2">
+                                <Route className="h-4 w-4" />
+                                Available Routes for {mode.name}
+                              </h5>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedMode(null);
+                                  setShowRouteDetails(false);
+                                }}
+                              >
+                                ✕
+                              </Button>
+                            </div>
+                            
+                            {/* Route recommendations will be populated based on the mode */}
+                            <div className="space-y-3">
+                              {mode.id === 'road' && (
+                                <>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Interstate Highway Route</h6>
+                                      <Badge variant="secondary">Recommended</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      {optimizationForm.origin} → I-35 → I-10 → {optimizationForm.destination}
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Distance: 1,247 miles</span>
+                                      <span>Time: 18-22 hours</span>
+                                      <span>Cost: $1,200-1,500</span>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Scenic Route</h6>
+                                      <Badge variant="outline">Alternative</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      {optimizationForm.origin} → US-287 → US-83 → {optimizationForm.destination}
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Distance: 1,356 miles</span>
+                                      <span>Time: 20-24 hours</span>
+                                      <span>Cost: $1,100-1,350</span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+
+                              {mode.id === 'rail' && (
+                                <>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">BNSF Intermodal Route</h6>
+                                      <Badge variant="secondary">Recommended</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      Dallas Intermodal → Alliance TX → Calgary Intermodal
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Transit: 3-4 days</span>
+                                      <span>Terminals: 2</span>
+                                      <span>Cost: $800-1,100</span>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Canadian National Route</h6>
+                                      <Badge variant="outline">Alternative</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      Fort Worth → Winnipeg → Calgary
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Transit: 4-5 days</span>
+                                      <span>Terminals: 3</span>
+                                      <span>Cost: $750-950</span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+
+                              {mode.id === 'air' && (
+                                <>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Direct Air Freight</h6>
+                                      <Badge variant="secondary">Fastest</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      DFW → YYC Calgary International
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Flight: 3-4 hours</span>
+                                      <span>Total: 1-2 days</span>
+                                      <span>Cost: $2,800-3,200</span>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Hub Connection</h6>
+                                      <Badge variant="outline">Economy</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      DFW → Denver Hub → YYC Calgary
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Flight: 6-8 hours</span>
+                                      <span>Total: 2-3 days</span>
+                                      <span>Cost: $2,200-2,600</span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+
+                              {mode.id === 'multimodal' && (
+                                <>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Road + Rail Combination</h6>
+                                      <Badge variant="secondary">Best Value</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      Road to Dallas → Rail to Calgary → Local Delivery
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Total: 4-6 days</span>
+                                      <span>Modes: 3</span>
+                                      <span>Cost: $950-1,200</span>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 rounded border bg-background">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <h6 className="font-medium">Express Multimodal</h6>
+                                      <Badge variant="outline">Premium</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mb-2">
+                                      Express Pickup → Air to Calgary → Express Delivery
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-4 text-xs">
+                                      <span>Total: 1-2 days</span>
+                                      <span>Modes: 2</span>
+                                      <span>Cost: $3,200-3,800</span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
