@@ -90,6 +90,39 @@ export const storage = {
       .where(eq(users.id, id));
   },
 
+  // Profile management methods
+  async updateUserProfile(id: number, profileData: Partial<User>): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...profileData, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  },
+
+  async updateUserPassword(id: number, hashedPassword: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        password: hashedPassword, 
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, id));
+  },
+
+  async updateUserApiKey(id: number, apiKey: string): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        apiKey, 
+        apiKeyCreatedAt: new Date(),
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  },
+
   // Warehouse operations
   async getAllWarehouses(): Promise<Warehouse[]> {
     return await db.query.warehouses.findMany({
