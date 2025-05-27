@@ -86,7 +86,7 @@ router.post("/optimize", async (req, res) => {
     const optimizationRequest = req.body;
     
     // Import and use the multi-modal optimizer
-    const { multiModalOptimizer } = await import('../services/multimodal-optimizer');
+    const { multiModalOptimizer } = await import('../services/multimodal-optimizer-fixed');
     const result = await multiModalOptimizer.optimizeRoute(optimizationRequest);
     
     res.json({
@@ -211,7 +211,7 @@ router.post("/compare", async (req, res) => {
     const comparisons = [];
     
     for (const scenario of scenarios) {
-      const { multiModalOptimizer } = await import('../services/multimodal-optimizer');
+      const { multiModalOptimizer } = await import('../services/multimodal-optimizer-fixed');
       const result = await multiModalOptimizer.optimizeRoute(scenario);
       comparisons.push({
         scenario: scenario.name || `Scenario ${comparisons.length + 1}`,
