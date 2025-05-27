@@ -28,6 +28,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import PlaceAutocomplete from '@/components/PlaceAutocomplete';
 
 interface TransportMode {
   id: string;
@@ -212,29 +213,25 @@ export default function MultiModalOptimizer() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="origin">Origin Location</Label>
-                      <div className="relative">
-                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="origin"
-                          placeholder="New York, NY"
-                          value={optimizationForm.origin}
-                          onChange={(e) => updateForm('origin', e.target.value)}
-                          className="pl-10"
-                        />
-                      </div>
+                      <PlaceAutocomplete
+                        value={optimizationForm.origin}
+                        onPlaceSelect={(place) => {
+                          updateForm('origin', place.description);
+                        }}
+                        placeholder="Enter pickup location..."
+                        className="w-full"
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="destination">Destination</Label>
-                      <div className="relative">
-                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="destination"
-                          placeholder="Los Angeles, CA"
-                          value={optimizationForm.destination}
-                          onChange={(e) => updateForm('destination', e.target.value)}
-                          className="pl-10"
-                        />
-                      </div>
+                      <PlaceAutocomplete
+                        value={optimizationForm.destination}
+                        onPlaceSelect={(place) => {
+                          updateForm('destination', place.description);
+                        }}
+                        placeholder="Enter delivery destination..."
+                        className="w-full"
+                      />
                     </div>
                   </div>
 
