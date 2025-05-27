@@ -123,23 +123,22 @@ export default function AIRecommendationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-900 dark:to-blue-900 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Header Section */}
-        <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl blur-xl opacity-20 animate-pulse" />
-          <div className="relative bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-3xl p-8 border border-gray-200 dark:border-gray-700 shadow-2xl">
+        <div className="relative">{/* Removed animated background for better performance */}
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-4">
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 text-white shadow-lg">
-                  <Brain className="h-8 w-8" />
+                <div className="p-3 rounded-xl bg-blue-500 text-white">
+                  <Brain className="h-6 w-6" />
                 </div>
                 <div>
-                  <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                    {t('recommendations.title')}
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    AI Recommendations
                   </h1>
-                  <p className="text-muted-foreground text-lg mt-1">
-                    {t('recommendations.subtitle')}
+                  <p className="text-muted-foreground mt-1">
+                    Smart logistics insights powered by AI
                   </p>
                 </div>
               </div>
