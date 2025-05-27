@@ -45,7 +45,7 @@ export default function Dashboard() {
           </p>
         </div>
         
-        <div className="flex items-center mt-4 md:mt-0 gap-2 bg-gradient-to-r from-green-500/10 to-emerald-500/10 px-4 py-3 rounded-2xl border border-green-200/50 dark:border-green-800/50 hover:scale-105 transition-transform duration-300">
+        <div className="flex items-center mt-4 md:mt-0 gap-2 bg-gradient-to-r from-green-500/10 to-emerald-500/10 px-4 py-3 rounded-lg border border-green-200/50 dark:border-green-800/50">
           <div className="relative">
             <Shield className="h-5 w-5 text-green-600 dark:text-green-400" />
             <div className="absolute -top-1 -right-1 w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>

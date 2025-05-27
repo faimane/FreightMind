@@ -220,9 +220,9 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
           <Link href={`/shipments/${shipment.id}`}>
             <Button 
               size="sm" 
-              className="bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 text-white shadow-sm hover:shadow group-hover:scale-105 transition-all"
+              className="bg-primary hover:bg-primary/90 text-white"
             >
-              {t('common.view_details')}
+              View Details
             </Button>
           </Link>
         </div>
