@@ -32,7 +32,8 @@ import {
   PlusCircle,
   MessageSquare,
   CreditCard,
-  Brain
+  Brain,
+  FileText
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -341,6 +342,21 @@ export default function Sidebar() {
                   <span className="text-xs sm:text-sm">{t('recommendations.title')}</span>
                   {isActive("/ai-recommendations") && (
                     <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                  )}
+              </Link>
+
+              <Link href="/document-generator"
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
+                  isActive("/document-generator") 
+                    ? "bg-gradient-to-r from-emerald-500/15 to-emerald-500/5 text-emerald-600 font-medium shadow-sm border border-emerald-500/10" 
+                    : "text-foreground hover:bg-gradient-to-r hover:from-emerald-50 hover:to-emerald-50 dark:hover:from-emerald-900/20 dark:hover:to-emerald-900/20"
+                }`}>
+                  <div className={`p-1 rounded-lg ${isActive("/document-generator") ? "bg-gradient-to-br from-emerald-500/20 to-emerald-600/20" : "bg-gradient-to-br from-emerald-100 to-emerald-100 dark:from-emerald-900/30 dark:to-emerald-900/30"}`}>
+                    <FileText className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
+                  </div>
+                  <span className="text-xs sm:text-sm">Document Generator</span>
+                  {isActive("/document-generator") && (
+                    <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-600" />
                   )}
               </Link>
             </div>

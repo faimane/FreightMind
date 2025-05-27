@@ -54,6 +54,7 @@ const MyBookings = lazy(() => import("@/pages/my-bookings"));
 const ShipmentBookingsFeed = lazy(() => import("@/pages/shipment-bookings-feed"));
 const MultiModalOptimization = lazy(() => import("@/pages/multimodal-optimization"));
 const AIRecommendations = lazy(() => import("@/pages/ai-recommendations"));
+const DocumentGenerator = lazy(() => import("@/pages/document-generator"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -110,6 +111,7 @@ const MyBookingsPage = withAppLayout(MyBookings);
 const ShipmentBookingsFeedPage = withAppLayout(ShipmentBookingsFeed);
 const MultiModalOptimizationPage = withAppLayout(MultiModalOptimization);
 const AIRecommendationsPage = withAppLayout(AIRecommendations);
+const DocumentGeneratorPage = withAppLayout(DocumentGenerator);
 const MessagingPage = withAppLayout(Messaging);
 const NotFoundPage = withAppLayout(NotFound);
 
@@ -252,6 +254,10 @@ function Router() {
       <ProtectedRoute 
         path="/ai-recommendations" 
         component={() => <SuspenseWrapper component={AIRecommendationsPage} />}
+      />
+      <ProtectedRoute 
+        path="/document-generator" 
+        component={() => <SuspenseWrapper component={DocumentGeneratorPage} />}
       />
       <ProtectedRoute 
         path="/messaging" 
