@@ -53,15 +53,10 @@ export default function DocumentGenerator() {
     queryFn: async () => {
       if (!selectedShipment) return { availableDocuments: [] };
       const response = await apiRequest('GET', `/api/documents/types/${selectedShipment}`);
-      const result = await response.json();
-      console.log('Document types response:', result);
-      return result;
+      return response.json();
     },
     enabled: !!selectedShipment,
-    select: (data: any) => {
-      console.log('Selecting from data:', data);
-      return data?.availableDocuments || [];
-    }
+    select: (data: any) => data?.availableDocuments || []
   });
 
   // Preview document data
