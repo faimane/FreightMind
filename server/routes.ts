@@ -9,6 +9,7 @@ import { setupAuthRoutes } from "./routes/auth";
 import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
 import { registerPlaidRoutes } from "./routes/plaid";
+import documentsRouter from "./routes/documents";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
@@ -2802,7 +2803,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Document Generation Routes
-  app.use("/api/documents", require("./routes/documents").default);
+  app.use("/api/documents", documentsRouter);
 
   // AI Shipping Recommendations
   app.post("/api/shipping/recommendations", isAuthenticated, async (req, res) => {
@@ -3364,6 +3365,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register shipment item routes (QR/barcode scanning has been removed)
   setupShipmentItemRoutes(app);
   console.log("Shipment item routes registered");
+  
+  // Register document generation routes
+  app.use("/api/documents", documentsRouter);
+  console.log("Document generation routes registered");
   
   // Register AI recommendation routes
   // Setup Firebase Google Authentication routes
