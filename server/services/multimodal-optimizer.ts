@@ -224,7 +224,19 @@ Please provide a comprehensive optimization analysis including:
 7. Confidence score (0-100)
 8. Key insights and recommendations
 
-Format your response as a JSON object matching the OptimizationResult interface.`;
+IMPORTANT: Respond ONLY with a valid JSON object matching this exact structure:
+{
+  "recommendedRoute": [{"mode": "road", "provider": "Provider Name", "route": "Origin → Destination", "estimatedCost": 1200, "transitTime": 24, "carbonFootprint": 45, "reliability": 85, "weatherImpact": 3}],
+  "alternatives": [[{"mode": "rail", "provider": "Rail Provider", "route": "Origin → Destination", "estimatedCost": 950, "transitTime": 36, "carbonFootprint": 25, "reliability": 90, "weatherImpact": 2}]],
+  "costAnalysis": {"total": 1200, "breakdown": {"transportation": 800, "fuel": 200, "handling": 100, "insurance": 100}, "savings": 300},
+  "timeAnalysis": {"total": 24, "breakdown": {"pickup": 2, "transit": 20, "delivery": 2}},
+  "environmentalImpact": {"totalCO2": 45, "offsetCost": 15, "ecoRating": "Good"},
+  "riskAssessment": {"weather": 3, "airQuality": 2, "overall": 2},
+  "confidenceScore": 85,
+  "aiInsights": ["Route optimized for balanced cost and time efficiency", "Weather conditions are favorable for transportation", "Multi-modal option could reduce costs by 15%"]
+}
+
+Do NOT include markdown formatting or code blocks. Return only the JSON object.`;
 
       const response = await anthropic.messages.create({
         model: 'claude-3-7-sonnet-20250219', // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
@@ -239,8 +251,22 @@ Format your response as a JSON object matching the OptimizationResult interface.
       let optimizationResult: OptimizationResult;
       
       try {
-        optimizationResult = JSON.parse(aiResponse);
-      } catch {
+        // Try to extract JSON from AI response if it contains markdown code blocks
+        let cleanResponse = aiResponse;
+        if (aiResponse.includes('```json')) {
+          const match = aiResponse.match(/```json\s*([\s\S]*?)\s*```/);
+          if (match) {
+            cleanResponse = match[1];
+          }
+        }
+        optimizationResult = JSON.parse(cleanResponse);
+        
+        // Validate the parsed result has required properties
+        if (!optimizationResult.recommendedRoute || !optimizationResult.costAnalysis) {
+          throw new Error('Invalid optimization result structure');
+        }
+      } catch (error) {
+        console.log('AI response parsing failed, using structured fallback:', error);
         // Fallback structured response if JSON parsing fails
         optimizationResult = {
           recommendedRoute: [{
