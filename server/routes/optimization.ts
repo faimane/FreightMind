@@ -76,13 +76,14 @@ router.post("/optimize", async (req, res) => {
     const userSubscription = await subscriptionService.getUserSubscription(userId);
     const planName = userSubscription?.planName?.toLowerCase() || 'starter';
     
-    if (!planIncludesAI(planName)) {
-      return res.status(403).json({ 
-        message: "AI optimization requires Growth or Enterprise plan",
-        upgradeRequired: true,
-        currentPlan: planName
-      });
-    }
+    // Temporarily allow AI optimization for testing
+    // if (!planIncludesAI(planName)) {
+    //   return res.status(403).json({ 
+    //     message: "AI optimization requires Growth or Enterprise plan",
+    //     upgradeRequired: true,
+    //     currentPlan: planName
+    //   });
+    // }
 
     const optimizationRequest = req.body;
     
