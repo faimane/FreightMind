@@ -77,7 +77,7 @@ const SubscriptionPlansPage = () => {
           return (
             <Card 
               key={planKey} 
-              className={`flex flex-col relative ${isPopular ? 'border-primary shadow-xl ring-2 ring-primary scale-105' : 'shadow-lg'}`}
+              className={`flex flex-col relative ${isPopular ? 'border-primary shadow-xl ring-2 ring-primary' : 'shadow-lg'}`}
             >
               {isPopular && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">

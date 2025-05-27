@@ -169,8 +169,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 md:hidden 
             w-14 h-14 sm:w-16 sm:h-16 rounded-full text-white 
             flex items-center justify-center border-4 border-white/80 dark:border-gray-900/80 
-            shadow-[0_8px_32px_rgba(59,130,246,0.3)] hover:shadow-[0_12px_40px_rgba(59,130,246,0.4)]
-            transition-all duration-300 ease-out hover:scale-110 active:scale-95
+            shadow-lg hover:shadow-xl
+            transition-shadow duration-300
             ${sidebarOpen ? 'rotate-180' : 'rotate-0'}
           `}
           onClick={toggleSidebar}
