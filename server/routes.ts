@@ -4097,7 +4097,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
+  // Register optimization routes
+  const { optimizationRoutes } = await import('./routes/optimization');
+  app.use('/api/optimization', isAuthenticated, optimizationRoutes);
+  
   logger.info("[ai] AI Recommendations service initialized");
+  logger.info("[optimization] Multi-modal optimization routes registered");
   logger.info("[payments] Payment and subscription services initialized");
   logger.info("[plaid] Bank account payment services initialized");
   console.log("[websocket] WebSocket server initialized");
