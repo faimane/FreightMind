@@ -133,22 +133,20 @@ export default function Dashboard() {
         
         {/* AI Recommendations - Enhanced with staggered animation */}
         <Link href="/shipping-recommendations" className="block group animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: '400ms' }}>
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-gray-800 transition-all duration-300 hover:bg-white dark:hover:bg-gray-900 hover:shadow-2xl hover:scale-105 group-hover:border-blue-500/50 cursor-pointer relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            
-            <div className="flex items-start justify-between relative z-10">
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-800 cursor-pointer">
+            <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground group-hover:text-blue-600/70 transition-colors duration-200">
-                  {t('dashboard.ai_recommendations')}
+                <p className="text-sm font-medium text-muted-foreground">
+                  AI Recommendations
                 </p>
-                <h3 className="text-3xl font-bold mt-1 bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold mt-1 text-gray-900 dark:text-white">
                   8
                 </h3>
                 <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 flex items-center">
-                  <Zap className="h-3 w-3 mr-1 animate-pulse" /> {t('common.new_suggestions')}
+                  <Zap className="h-3 w-3 mr-1" /> New suggestions
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-blue-500/10 group-hover:bg-blue-500/20 group-hover:scale-110 transition-all duration-300 group-hover:rotate-12">
+              <div className="p-3 rounded-xl bg-blue-500/10">
                 <Zap className="h-6 w-6 text-blue-500" />
               </div>
             </div>
