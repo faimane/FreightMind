@@ -2801,6 +2801,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Document Generation Routes
+  app.use("/api/documents", require("./routes/documents").default);
+
   // AI Shipping Recommendations
   app.post("/api/shipping/recommendations", isAuthenticated, async (req, res) => {
     try {
