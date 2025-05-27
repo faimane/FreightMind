@@ -241,11 +241,6 @@
   
   .shipment-dot {
     @apply h-5 w-5 rounded-full bg-primary border-3 border-white shadow-lg cursor-pointer z-10 absolute;
-    transition: transform 0.2s ease;
-  }
-  
-  .shipment-dot:hover {
-    transform: scale(1.2);
   }
   
   .shipment-path {

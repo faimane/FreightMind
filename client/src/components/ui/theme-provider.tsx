@@ -90,11 +90,11 @@ export function ThemeToggle() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md">
           {theme === "light" ? (
-            <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+            <Sun className="h-[1.2rem] w-[1.2rem]" />
           ) : theme === "dark" ? (
-            <Moon className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+            <Moon className="h-[1.2rem] w-[1.2rem]" />
           ) : (
-            <Monitor className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all" />
+            <Monitor className="h-[1.2rem] w-[1.2rem]" />
           )}
           <span className="sr-only">{t('settings.toggle_theme')}</span>
         </Button>
