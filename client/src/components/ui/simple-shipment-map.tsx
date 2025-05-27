@@ -126,11 +126,16 @@ function SimpleShipmentMapInternal({
         await loadGoogleMapsApi(apiKey);
         console.log("Google Maps API loaded");
         
+        // Ensure Google Maps API is fully loaded before creating map
+        if (!window.google || !window.google.maps || !window.google.maps.Map) {
+          throw new Error('Google Maps API not fully loaded');
+        }
+
         // Create map centered on first shipment
         mapInstance = new google.maps.Map(mapContainer, {
           center: { lat: 0, lng: 0 },
           zoom: 2,
-          mapTypeId: google.maps.MapTypeId.ROADMAP,
+          mapTypeId: 'roadmap', // Use string instead of enum to avoid undefined reference
           fullscreenControl: true,
           mapTypeControl: false,
           streetViewControl: false,
