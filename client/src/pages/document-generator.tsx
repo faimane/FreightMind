@@ -50,6 +50,11 @@ export default function DocumentGenerator() {
   // Fetch available document types for selected shipment
   const { data: documentTypes = [], isLoading: docTypesLoading } = useQuery({
     queryKey: ['/api/documents/types', selectedShipment],
+    queryFn: async () => {
+      if (!selectedShipment) return { availableDocuments: [] };
+      const response = await apiRequest('GET', `/api/documents/types/${selectedShipment}`);
+      return response.json();
+    },
     enabled: !!selectedShipment,
     select: (data: any) => data.availableDocuments || []
   });
