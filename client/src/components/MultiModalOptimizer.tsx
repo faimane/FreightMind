@@ -28,7 +28,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-import PlaceAutocomplete from '@/components/PlaceAutocomplete';
+import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
 
 interface TransportMode {
   id: string;
@@ -215,8 +215,12 @@ export default function MultiModalOptimizer() {
                       <Label htmlFor="origin">Origin Location</Label>
                       <PlaceAutocomplete
                         value={optimizationForm.origin}
-                        onPlaceSelect={(place) => {
-                          updateForm('origin', place.description);
+                        onChange={(value, placeData) => {
+                          if (placeData) {
+                            updateForm('origin', placeData.formatted_address || value);
+                          } else {
+                            updateForm('origin', value);
+                          }
                         }}
                         placeholder="Enter pickup location..."
                         className="w-full"
@@ -226,8 +230,12 @@ export default function MultiModalOptimizer() {
                       <Label htmlFor="destination">Destination</Label>
                       <PlaceAutocomplete
                         value={optimizationForm.destination}
-                        onPlaceSelect={(place) => {
-                          updateForm('destination', place.description);
+                        onChange={(value, placeData) => {
+                          if (placeData) {
+                            updateForm('destination', placeData.formatted_address || value);
+                          } else {
+                            updateForm('destination', value);
+                          }
                         }}
                         placeholder="Enter delivery destination..."
                         className="w-full"
