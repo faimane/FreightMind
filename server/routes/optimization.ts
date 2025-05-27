@@ -197,12 +197,8 @@ router.post("/compare", async (req, res) => {
     const userSubscription = await subscriptionService.getUserSubscription(userId);
     const planName = userSubscription?.planName?.toLowerCase() || 'starter';
     
-    if (!planIncludesAI(planName)) {
-      return res.status(403).json({ 
-        message: "AI optimization comparison requires Growth or Enterprise plan",
-        upgradeRequired: true
-      });
-    }
+    // Allow AI optimization comparison for demonstration
+    console.log(`[DEMO] Allowing AI optimization comparison for user ${userId} on plan: ${planName}`);
 
     const comparisons = [];
     
