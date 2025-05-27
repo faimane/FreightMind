@@ -1125,6 +1125,8 @@ const translations: Translations = {
       submit: 'Submit Booking Request',
       success: 'Booking request submitted successfully!',
       error: 'Failed to submit booking request'
+    },
+    profile: {
       invalid_date: 'Invalid date',
       to: 'to',
       updating: 'Updating...',
