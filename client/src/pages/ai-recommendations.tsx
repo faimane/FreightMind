@@ -18,7 +18,14 @@ import {
   Zap,
   TrendingUp,
   Clock,
-  Star
+  X,
+  Star,
+  DollarSign,
+  Cloud,
+  Route,
+  Truck,
+  Package,
+  Ship
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -41,6 +48,29 @@ interface RecommendationsResponse {
   categories: string[];
   generatedAt: string;
 }
+
+// Color and icon definitions for the modal
+const categoryColors = {
+  route: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+  carrier: 'bg-green-500/10 text-green-600 border-green-500/20',
+  packaging: 'bg-purple-500/10 text-purple-600 border-purple-500/20',
+  weather: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+  multimodal: 'bg-teal-500/10 text-teal-600 border-teal-500/20'
+};
+
+const categoryIcons = {
+  route: Route,
+  carrier: Truck,
+  packaging: Package,
+  weather: Cloud,
+  multimodal: Ship
+};
+
+const priorityColors = {
+  high: 'bg-red-500/10 text-red-600 border-red-500/20',
+  medium: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+  low: 'bg-gray-500/10 text-gray-600 border-gray-500/20'
+};
 
 export default function AIRecommendationsPage() {
   const { t, i18n } = useTranslation();
@@ -311,19 +341,19 @@ export default function AIRecommendationsPage() {
               <div className="p-6">
                 {/* Header */}
                 <div className="flex items-start gap-4 mb-6">
-                  <div className={`p-3 rounded-xl ${categoryColors[selectedRecommendation.category]}`}>
+                  <div className={`p-3 rounded-xl ${categoryColors[selectedRecommendation.category as keyof typeof categoryColors] || 'bg-gray-500/10 text-gray-600'}`}>
                     {(() => {
-                      const IconComponent = categoryIcons[selectedRecommendation.category];
+                      const IconComponent = categoryIcons[selectedRecommendation.category as keyof typeof categoryIcons] || Brain;
                       return <IconComponent className="h-6 w-6" />;
                     })()}
                   </div>
                   <div className="flex-1">
                     <h2 className="text-2xl font-bold mb-2">{selectedRecommendation.title}</h2>
                     <div className="flex gap-2 mb-3">
-                      <Badge variant="outline" className={priorityColors[selectedRecommendation.priority]}>
+                      <Badge variant="outline" className={priorityColors[selectedRecommendation.priority as keyof typeof priorityColors] || 'bg-gray-500/10 text-gray-600'}>
                         {t(`recommendations.priority.${selectedRecommendation.priority}`)}
                       </Badge>
-                      <Badge variant="outline" className={categoryColors[selectedRecommendation.category]}>
+                      <Badge variant="outline" className={categoryColors[selectedRecommendation.category as keyof typeof categoryColors] || 'bg-gray-500/10 text-gray-600'}>
                         {t(`recommendations.category.${selectedRecommendation.category}`)}
                       </Badge>
                     </div>
