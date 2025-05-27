@@ -10,11 +10,11 @@ import { formatDate, formatCurrency } from './formatters';
 
 // Font configuration for multilingual support
 const fonts: TFontDictionary = {
-  Roboto: {
-    normal: 'node_modules/roboto-font/fonts/Roboto/roboto-regular-webfont.ttf',
-    bold: 'node_modules/roboto-font/fonts/Roboto/roboto-bold-webfont.ttf',
-    italics: 'node_modules/roboto-font/fonts/Roboto/roboto-italic-webfont.ttf',
-    bolditalics: 'node_modules/roboto-font/fonts/Roboto/roboto-bolditalic-webfont.ttf'
+  Helvetica: {
+    normal: 'Helvetica',
+    bold: 'Helvetica-Bold',
+    italics: 'Helvetica-Oblique',
+    bolditalics: 'Helvetica-BoldOblique'
   }
 };
 
@@ -57,7 +57,7 @@ export class PDFGenerator {
       pageSize: 'A4',
       pageMargins: [40, 60, 40, 60],
       defaultStyle: {
-        font: 'Roboto',
+        font: 'Helvetica',
         fontSize: 10,
         lineHeight: 1.3
       },
