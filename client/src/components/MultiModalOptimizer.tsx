@@ -418,7 +418,7 @@ export default function MultiModalOptimizer() {
 
         {/* Results Tab */}
         <TabsContent value="results" className="space-y-6">
-          {optimizeMutation.data ? (
+          {optimizeMutation.data && optimizeMutation.data.optimization ? (
             <Card className="backdrop-blur-xl bg-white/80 dark:bg-black/40 border-white/20">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
