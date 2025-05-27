@@ -4089,6 +4089,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Register optimization routes FIRST to prevent route conflicts
+  const { optimizationRoutes } = await import('./routes/optimization');
+  app.use('/api/optimization', optimizationRoutes);
+  
   // Register Plaid routes for bank account payments
   registerPlaidRoutes(app);
   
@@ -4097,9 +4101,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
-  // Register optimization routes with proper authentication
-  const { optimizationRoutes } = await import('./routes/optimization');
-  app.use('/api/optimization', optimizationRoutes);
   
   logger.info("[ai] AI Recommendations service initialized");
   logger.info("[optimization] Multi-modal optimization routes registered");
