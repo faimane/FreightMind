@@ -60,23 +60,20 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Active Shipments - Enhanced with dynamic effects */}
         <Link href="/shipments" className="block group animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: '100ms' }}>
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-gray-800 transition-all duration-300 hover:bg-white dark:hover:bg-gray-900 hover:shadow-2xl hover:scale-105 group-hover:border-primary/50 cursor-pointer relative overflow-hidden">
-            {/* Animated background gradient */}
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            
-            <div className="flex items-start justify-between relative z-10">
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-800 cursor-pointer">
+            <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground group-hover:text-primary/70 transition-colors duration-200">
-                  {t('dashboard.active_shipments')}
+                <p className="text-sm font-medium text-muted-foreground">
+                  Active Shipments
                 </p>
-                <h3 className="text-3xl font-bold mt-1 bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold mt-1 text-gray-900 dark:text-white">
                   32
                 </h3>
                 <p className="text-xs text-green-600 dark:text-green-400 mt-1 flex items-center">
-                  <TrendingUp className="h-3 w-3 mr-1 animate-pulse" /> +5% {t('common.from_last_week')}
+                  <TrendingUp className="h-3 w-3 mr-1" /> +5% From last week
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300 group-hover:rotate-12">
+              <div className="p-3 rounded-xl bg-primary/10">
                 <Package className="h-6 w-6 text-primary" />
               </div>
             </div>
@@ -85,22 +82,20 @@ export default function Dashboard() {
         
         {/* Total Carriers - Enhanced with staggered animation */}
         <Link href="/vehicle-management" className="block group animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: '200ms' }}>
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-gray-800 transition-all duration-300 hover:bg-white dark:hover:bg-gray-900 hover:shadow-2xl hover:scale-105 group-hover:border-secondary/50 cursor-pointer relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-secondary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            
-            <div className="flex items-start justify-between relative z-10">
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-800 cursor-pointer">
+            <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground group-hover:text-secondary/70 transition-colors duration-200">
-                  {t('dashboard.total_carriers')}
+                <p className="text-sm font-medium text-muted-foreground">
+                  Total Carriers
                 </p>
-                <h3 className="text-3xl font-bold mt-1 bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold mt-1 text-gray-900 dark:text-white">
                   12
                 </h3>
                 <p className="text-xs text-green-600 dark:text-green-400 mt-1 flex items-center">
-                  <TrendingUp className="h-3 w-3 mr-1 animate-pulse" /> +2 {t('common.new_carriers_added')}
+                  <TrendingUp className="h-3 w-3 mr-1" /> +2 New carriers added
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-secondary/10 group-hover:bg-secondary/20 group-hover:scale-110 transition-all duration-300 group-hover:rotate-12">
+              <div className="p-3 rounded-xl bg-secondary/10">
                 <Users className="h-6 w-6 text-secondary" />
               </div>
             </div>
@@ -109,22 +104,20 @@ export default function Dashboard() {
         
         {/* Warehouse Capacity - Enhanced with staggered animation */}
         <Link href="/warehouse" className="block group animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: '300ms' }}>
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-gray-800 transition-all duration-300 hover:bg-white dark:hover:bg-gray-900 hover:shadow-2xl hover:scale-105 group-hover:border-amber-500/50 cursor-pointer relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            
-            <div className="flex items-start justify-between relative z-10">
+          <div className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-800 cursor-pointer">
+            <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground group-hover:text-amber-600/70 transition-colors duration-200">
-                  {t('dashboard.warehouse_capacity')}
+                <p className="text-sm font-medium text-muted-foreground">
+                  Warehouse Capacity
                 </p>
-                <h3 className="text-3xl font-bold mt-1 bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold mt-1 text-gray-900 dark:text-white">
                   78%
                 </h3>
                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center">
-                  <TrendingUp className="h-3 w-3 mr-1 animate-pulse" /> +12% {t('common.from_last_month')}
+                  <TrendingUp className="h-3 w-3 mr-1" /> +12% From last month
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-amber-500/10 group-hover:bg-amber-500/20 group-hover:scale-110 transition-all duration-300 group-hover:rotate-12">
+              <div className="p-3 rounded-xl bg-amber-500/10">
                 <Shield className="h-6 w-6 text-amber-500" />
               </div>
             </div>

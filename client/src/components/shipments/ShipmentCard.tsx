@@ -103,7 +103,7 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
   };
   
   return (
-    <Card className="hover:shadow-lg transition-all border-gray-100 dark:border-gray-800 overflow-hidden group rounded-lg">
+    <Card className="border-gray-100 dark:border-gray-800 rounded-lg">
       <div className={`h-1.5 ${
         shipment.status === "delivered" ? "bg-gradient-to-r from-green-400 to-green-600" :
         shipment.status === "in_transit" ? "bg-gradient-to-r from-blue-400 to-blue-600" :
@@ -115,7 +115,7 @@ export default function ShipmentCard({ shipment }: ShipmentCardProps) {
         <div className="flex justify-between items-start">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold bg-gradient-to-br from-primary to-blue-600 bg-clip-text text-transparent group-hover:scale-105 transition-transform">
+              <h3 className="text-base font-semibold text-primary">
                 #{shipment.trackingNumber}
               </h3>
               <Badge variant="outline" className={`text-[10px] font-medium px-2 py-0.5 whitespace-nowrap ${
