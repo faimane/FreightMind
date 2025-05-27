@@ -3,8 +3,8 @@
  * Fetches real data from database for PDF generation
  */
 
-import { db } from '../../db';
-import { shipments, customers, vehicles, users } from '@shared/schema';
+import { db } from '../../../db';
+import { shipments, customers, users } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { DocumentData, DocumentType } from './documentTypes';
 import { generateDocumentId } from './formatters';
@@ -39,9 +39,8 @@ export class DocumentDataService {
     // Fetch consignee data (for now using customer, but can be extended)
     const consignee = await this.getConsigneeData(shipmentData) || shipper;
 
-    // Fetch vehicle and driver data
-    const vehicle = shipmentData.vehicle;
-    const driver = shipmentData.user; // Assuming user is the driver
+    // Fetch driver data (the user associated with the shipment)
+    const driver = shipmentData.user;
 
     // Build comprehensive document data
     const documentData: DocumentData = {
@@ -116,19 +115,13 @@ export class DocumentDataService {
       driver: driver ? {
         id: driver.id,
         name: driver.username,
-        licenseNumber: driver.licenseNumber || 'TBD',
-        phone: user.phone || undefined,
-        email: user.email || undefined
+        licenseNumber: 'TBD',
+        phone: driver.phone || undefined,
+        email: driver.email || undefined
       } : undefined,
 
-      // Vehicle information
-      vehicle: vehicle ? {
-        id: vehicle.id,
-        plateNumber: vehicle.plateNumber,
-        type: vehicle.type,
-        capacity: vehicle.capacity || undefined,
-        model: vehicle.model || undefined
-      } : undefined,
+      // Vehicle information - will be null since no vehicle table currently
+      vehicle: undefined,
 
       // Cargo details - build from shipment data
       cargo: [{
