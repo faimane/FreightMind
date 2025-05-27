@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SettingsPanel } from '@/components/settings-panel';
+import { ProfileSettings } from '@/components/profile/ProfileSettings';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Settings as SettingsIcon, User, Bell } from 'lucide-react';
@@ -50,18 +51,8 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="profile">
-          <div className="grid grid-cols-1 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('settings.profile')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-4">
-                  {t('settings.profile')}
-                </p>
-                {/* Profile settings would go here */}
-              </CardContent>
-            </Card>
+          <div className="space-y-6">
+            <ProfileSettings />
           </div>
         </TabsContent>
 

@@ -1,0 +1,52 @@
+Act as a senior full-stack developer and redesign the "Profile Settings" page in the FreightMind logistics app to include all relevant parameters across the app. The goal is to deliver a complete, responsive, and multilingual profile management interface.
+
+Requirements:
+
+1. 🔐 **User Profile Fields**:
+   - Full Name
+   - Company Name
+   - Business Type (dropdown: Importer, Exporter, Carrier, Broker, etc.)
+   - Email (readonly if verified)
+   - Phone Number (with country code picker)
+   - Preferred Language (from 8-language set)
+   - Time Zone (auto-detect + editable)
+   - Currency Preference
+   - Notification Preferences (checkboxes for Email, SMS, Push)
+   - Password Update (with secure password validation)
+   - Two-Factor Auth Toggle (if enabled in app)
+   - API Key Management (if user is admin or dev)
+   - Billing Info Summary (connect to Stripe or PayPal module)
+
+2. 🔄 **API Integration**:
+   - Load user data from `GET /api/user/profile`
+   - Save changes via `POST /api/user/update`
+   - Use optimistic UI updates with success/error notifications
+   - Password change should use secure route: `POST /api/user/change-password`
+
+3. 🌐 **Translation (i18n)**:
+   - All UI labels and tooltips must support translation into 8 languages
+   - Use existing app-wide language store
+   - Dynamic content should update based on selected language in real-time
+
+4. 📱 **Responsive UI**:
+   - Use TailwindCSS or equivalent utility framework
+   - Mobile-first: collapsible sections or tabbed navigation
+   - Desktop: form split into organized sections or grid layout
+
+5. 🛠 **Components**:
+   - Reusable `<InputField>`, `<SelectDropdown>`, `<ToggleSwitch>`, `<LanguageSelector>`, `<PasswordField>`, `<NotificationPreferences>`
+   - Submit button with loading state
+   - Alerts for success/error
+
+6. 🔐 **Security & UX**:
+   - Require re-authentication for sensitive changes (e.g. email/password)
+   - Auto-logout if token expired
+   - Save confirmation popup or inline success messages
+
+7. 📄 **Structure**:
+   - Page: `src/pages/ProfileSettings.jsx` (or `.tsx`)
+   - Logic in `src/api/user.js`
+   - Translations in `src/locales/`
+   - Responsive styling via classes or `src/styles/profile.css`
+
+Deliver a polished, user-friendly profile settings interface that integrates fully with FreightMind’s backend, is mobile-optimized, and ready for production.
