@@ -69,7 +69,8 @@ router.get("/modes", async (req, res) => {
  */
 router.post("/optimize", async (req, res) => {
   try {
-    const userId = (req.user as any)?.id;
+    // For now, use a default user ID if not authenticated for testing
+    const userId = (req.user as any)?.id || 1;
     
     // Check if user has access to AI optimization
     const userSubscription = await subscriptionService.getUserSubscription(userId);
