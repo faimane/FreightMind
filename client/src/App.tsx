@@ -110,6 +110,7 @@ const AdminDriverTrackingPage = withAppLayout(AdminDriverTracking);
 const ShipmentBookingPage = withAppLayout(ShipmentBooking);
 const MyBookingsPage = withAppLayout(MyBookings);
 const ShipmentBookingsFeedPage = withAppLayout(ShipmentBookingsFeed);
+const ShipmentMatchingPage = withAppLayout(ShipmentMatching);
 const MultiModalOptimizationPage = withAppLayout(MultiModalOptimization);
 const AIRecommendationsPage = withAppLayout(AIRecommendations);
 const DocumentGeneratorPage = withAppLayout(DocumentGenerator);
@@ -246,6 +247,11 @@ function Router() {
       <RoleProtectedRoute 
         path="/shipment-bookings-feed" 
         component={() => <SuspenseWrapper component={ShipmentBookingsFeedPage} />}
+        allowedRoles={['admin', 'warehouse_staff']}
+      />
+      <RoleProtectedRoute 
+        path="/shipment-matching" 
+        component={() => <SuspenseWrapper component={ShipmentMatchingPage} />}
         allowedRoles={['admin', 'warehouse_staff']}
       />
       <ProtectedRoute 
