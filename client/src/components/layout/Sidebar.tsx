@@ -51,6 +51,7 @@ export default function Sidebar() {
     if (path === "/shipment-booking" && location.startsWith("/shipment-booking")) return true;
     if (path === "/my-bookings" && location.startsWith("/my-bookings")) return true;
     if (path === "/shipment-bookings-feed" && location.startsWith("/shipment-bookings-feed")) return true;
+    if (path === "/shipment-matching" && location.startsWith("/shipment-matching")) return true;
 
     if (path === "/vehicle-management" && location.startsWith("/vehicle-management")) return true;
     // Vehicle export page has been removed
@@ -251,6 +252,23 @@ export default function Sidebar() {
                     <span className="text-xs sm:text-sm">{t("booking.shipment_bookings_feed", "Shipment Bookings Feed")}</span>
                     {isActive("/shipment-bookings-feed") && (
                       <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                    )}
+                </Link>
+              )}
+
+              {(user?.role === 'admin' || user?.role === 'warehouse_staff') && (
+                <Link href="/shipment-matching"
+                  className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all ${
+                    isActive("/shipment-matching") 
+                      ? "bg-gradient-to-r from-emerald-500/15 to-teal-500/5 text-emerald-600 font-medium shadow-sm border border-emerald-500/10" 
+                      : "text-foreground hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 dark:hover:from-emerald-900/20 dark:hover:to-teal-900/20"
+                  }`}>
+                    <div className={`p-1 rounded-lg ${isActive("/shipment-matching") ? "bg-gradient-to-br from-emerald-500/20 to-teal-600/20" : "bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30"}`}>
+                      <Brain className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
+                    </div>
+                    <span className="text-xs sm:text-sm">Smart Matching</span>
+                    {isActive("/shipment-matching") && (
+                      <div className="ml-auto w-1 sm:w-1.5 h-4 sm:h-5 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600" />
                     )}
                 </Link>
               )}
