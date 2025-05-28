@@ -292,7 +292,25 @@ const translations: Translations = {
       currency: 'Devise',
       estimated_delivery_time: 'Temps de livraison estimé',
       days: 'jours',
-      hours: 'heures'
+      hours: 'heures',
+      
+      // Additional booking translations
+      origin_placeholder: 'Entrez l\'adresse de ramassage',
+      destination_placeholder: 'Entrez l\'adresse de livraison',
+      scheduled_date: 'Date de ramassage',
+      select_date: 'Sélectionner une date',
+      select_type: 'Sélectionner le type',
+      type_standard: 'Standard',
+      type_express: 'Express',
+      type_overnight: 'Du jour au lendemain',
+      type_international: 'International',
+      type_heavy: 'Fret lourd',
+      dimensions_placeholder: 'ex: 30×20×15',
+      dimensions_description: 'Optionnel. Format: Longueur×Largeur×Hauteur',
+      value: 'Valeur estimée',
+      value_description: 'À des fins d\'assurance',
+      special_requirements_placeholder: 'Entrez toutes instructions ou exigences de manipulation spéciales...',
+      special_requirements_description: 'Optionnel. Inclure tous articles fragiles, exigences de température, etc.'
     },
     
     warehouse: {
@@ -1274,7 +1292,8 @@ const translations: Translations = {
       route_planner: 'Route Planner',
       demo: 'Demo',
       integrations: 'Integrations',
-      social_sharing: 'Social Sharing'
+      social_sharing: 'Social Sharing',
+      shipment_bookings_feed: 'Shipment Bookings Feed'
     },
     shipment: {
       tracking_number: 'Tracking Number',
