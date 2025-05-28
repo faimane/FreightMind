@@ -186,7 +186,7 @@ export default function FuturisticSidebar() {
   );
 
   return (
-    <aside className={`${isCollapsed ? 'w-20' : isMobile ? 'w-16' : 'w-80'} relative flex flex-col h-full transition-all duration-300 ease-in-out`}>
+    <aside className={`${isCollapsed ? 'w-20' : isMobile ? 'w-72' : 'w-80'} relative flex flex-col h-full transition-all duration-300 ease-in-out`}>
       
       {/* Animated background with glass effect */}
       <div className="absolute inset-0 bg-gradient-to-br from-navy-900/95 via-slate-900/98 to-navy-800/95 backdrop-blur-xl"></div>
