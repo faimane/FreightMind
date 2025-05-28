@@ -312,7 +312,29 @@ const translations: Translations = {
       special_requirements_placeholder: 'Entrez toutes instructions ou exigences de manipulation spéciales...',
       special_requirements_description: 'Optionnel. Inclure tous articles fragiles, exigences de température, etc.'
     },
-    
+    booking: {
+      shipment_bookings_feed: 'Flux des réservations d\'expéditions',
+      origin_placeholder: 'Entrez l\'adresse de ramassage',
+      destination_placeholder: 'Entrez l\'adresse de livraison',
+      scheduled_date: 'Date de ramassage',
+      select_date: 'Sélectionner une date',
+      shipment_type: 'Type d\'expédition',
+      select_type: 'Sélectionner le type',
+      type_standard: 'Standard',
+      type_express: 'Express',
+      type_overnight: 'Du jour au lendemain',
+      type_international: 'International',
+      type_heavy: 'Fret lourd',
+      weight: 'Poids (kg)',
+      dimensions: 'Dimensions (L×l×H cm)',
+      dimensions_placeholder: 'ex: 30×20×15',
+      dimensions_description: 'Optionnel. Format: Longueur×Largeur×Hauteur',
+      value: 'Valeur estimée',
+      value_description: 'À des fins d\'assurance',
+      special_requirements: 'Exigences spéciales',
+      special_requirements_placeholder: 'Entrez toutes instructions ou exigences de manipulation spéciales...',
+      special_requirements_description: 'Optionnel. Inclure tous articles fragiles, exigences de température, etc.'
+    },
     warehouse: {
       status: {
         good: 'Bon'
@@ -1294,6 +1316,29 @@ const translations: Translations = {
       integrations: 'Integrations',
       social_sharing: 'Social Sharing',
       shipment_bookings_feed: 'Shipment Bookings Feed'
+    },
+    booking: {
+      shipment_bookings_feed: 'Shipment Bookings Feed',
+      origin_placeholder: 'Enter pickup address',
+      destination_placeholder: 'Enter delivery address', 
+      scheduled_date: 'Pickup Date',
+      select_date: 'Select date',
+      shipment_type: 'Shipment Type',
+      select_type: 'Select type',
+      type_standard: 'Standard',
+      type_express: 'Express', 
+      type_overnight: 'Overnight',
+      type_international: 'International',
+      type_heavy: 'Heavy Freight',
+      weight: 'Weight (kg)',
+      dimensions: 'Dimensions (L×W×H cm)',
+      dimensions_placeholder: 'e.g., 30×20×15',
+      dimensions_description: 'Optional. Format: Length×Width×Height',
+      value: 'Estimated Value',
+      value_description: 'For insurance purposes',
+      special_requirements: 'Special Requirements',
+      special_requirements_placeholder: 'Enter any special handling instructions or requirements...',
+      special_requirements_description: 'Optional. Include any fragile items, temperature requirements, etc.'
     },
     shipment: {
       tracking_number: 'Tracking Number',
