@@ -1355,7 +1355,9 @@ const translations: Translations = {
       update: 'Update',
       status: 'Status',
       type: 'Type',
-      date: 'Date'
+      date: 'Date',
+      created: 'Created',
+      not_available: 'Not Available'
     },
     navigation: {
       home: 'Home',
@@ -1496,8 +1498,12 @@ const translations: Translations = {
         of: 'of',
         results: 'results',
         previous: 'Previous',
-        next: 'Next'
+        next: 'Next',
+        first: 'First',
+        last: 'Last'
       },
+      estimated_delivery: 'Estimated Delivery',
+      actual_delivery: 'Actual Delivery',
       map: {
         title: 'Shipment Map',
         description: 'Interactive map showing all shipment routes',
