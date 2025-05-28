@@ -9,7 +9,7 @@ import { lazy, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import AuthPage from "@/pages/auth-page";
 import AuthTest from "@/pages/auth-test";
-import AppLayout from "@/components/layout/AppLayout";
+import FuturisticLayout from "@/components/layout/FuturisticLayout";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { LanguageProvider } from "@/lib/language-context";
 
@@ -67,13 +67,13 @@ const LoadingFallback = () => (
   </div>
 );
 
-// HOC to wrap a component with the AppLayout
+// HOC to wrap a component with the FuturisticLayout
 function withAppLayout(Component: React.ComponentType<any>) {
-  return function WithAppLayoutComponent(props: any) {
+  return function WithFuturisticLayoutComponent(props: any) {
     return (
-      <AppLayout>
+      <FuturisticLayout>
         <Component {...props} />
-      </AppLayout>
+      </FuturisticLayout>
     );
   };
 }
