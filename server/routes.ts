@@ -96,6 +96,7 @@ import {
 import { wsService } from "./services/websocket";
 import recommendationsRouter from "./routes/recommendations";
 import demoRouter from "./routes/demo";
+import matchingRoutes from "./routes/matching";
 import { setupIntegrationRoutes } from "./routes/integration-routes";
 import setupHubSpotRoutes from "./routes/hubspot-routes";
 import setupSocialSharingRoutes from "./routes/social-sharing-routes";
@@ -4099,10 +4100,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register AI Recommendations routes
   app.use("/api/recommendations", isAuthenticated, recommendationsRouter);
   
+  // Register Smart Matching routes
+  app.use("/api/matching", isAuthenticated, matchingRoutes);
+  
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
   
   logger.info("[ai] AI Recommendations service initialized");
+  logger.info("[matching] Smart shipment matching system initialized");
   logger.info("[optimization] Multi-modal optimization routes registered");
   logger.info("[payments] Payment and subscription services initialized");
   logger.info("[plaid] Bank account payment services initialized");
