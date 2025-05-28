@@ -48,6 +48,7 @@ const Integrations = lazy(() => import("@/pages/integrations"));
 const SocialSharing = lazy(() => import("@/pages/social-sharing"));
 const DriverLocationConfig = lazy(() => import("@/pages/driver-location-config"));
 const DriverTracking = lazy(() => import("@/pages/driver-tracking"));
+const ShipmentMatching = lazy(() => import("@/pages/shipment-matching"));
 const AdminDriverTracking = lazy(() => import("@/pages/admin-driver-tracking"));
 const ShipmentBooking = lazy(() => import("@/pages/shipment-booking"));
 const MyBookings = lazy(() => import("@/pages/my-bookings"));
@@ -254,6 +255,10 @@ function Router() {
       <ProtectedRoute 
         path="/ai-recommendations" 
         component={() => <SuspenseWrapper component={AIRecommendationsPage} />}
+      />
+      <ProtectedRoute 
+        path="/shipment-matching" 
+        component={() => <SuspenseWrapper component={ShipmentMatching} />}
       />
       <ProtectedRoute 
         path="/document-generator" 
