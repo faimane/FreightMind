@@ -66,7 +66,7 @@ export default function ShipmentMatchingPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Fetch unassigned shipments
-  const { data: unassignedShipments = [], isLoading: loadingShipments } = useQuery({
+  const { data: shipmentsData, isLoading: loadingShipments } = useQuery({
     queryKey: ['/api/shipments', 'unassigned'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/shipments?status=pending&unassigned=true');
@@ -74,14 +74,18 @@ export default function ShipmentMatchingPage() {
     },
   });
 
+  const unassignedShipments = Array.isArray(shipmentsData) ? shipmentsData : shipmentsData?.shipments || [];
+
   // Fetch available vehicles
-  const { data: availableVehicles = [], isLoading: loadingVehicles } = useQuery({
+  const { data: vehiclesData, isLoading: loadingVehicles } = useQuery({
     queryKey: ['/api/vehicles', 'available'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/vehicles?available=true');
       return response.json();
     },
   });
+
+  const availableVehicles = Array.isArray(vehiclesData) ? vehiclesData : vehiclesData?.vehicles || [];
 
   // Match assignment mutation
   const assignShipmentMutation = useMutation({
