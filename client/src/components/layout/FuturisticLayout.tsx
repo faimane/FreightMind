@@ -17,7 +17,9 @@ export default function FuturisticLayout({ children }: FuturisticLayoutProps) {
       {/* Main Content Area */}
       <main className="flex-1 relative overflow-hidden">
         {/* Animated background pattern */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%2300BFFF" fill-opacity="0.03"%3E%3Cpath d="M20 20c0-11.046-8.954-20-20-20v40c11.046 0 20-8.954 20-20z"/%3E%3C/g%3E%3C/svg%3E')] opacity-50"></div>
+        <div className="absolute inset-0 opacity-50" style={{
+          backgroundImage: "url('data:image/svg+xml,%3Csvg width=\"40\" height=\"40\" viewBox=\"0 0 40 40\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cg fill=\"%2300BFFF\" fill-opacity=\"0.03\"%3E%3Cpath d=\"M20 20c0-11.046-8.954-20-20-20v40c11.046 0 20-8.954 20-20z\"/%3E%3C/g%3E%3C/svg%3E')"
+        }}></div>
         
         {/* Glass header bar */}
         <header className="sticky top-0 z-40 backdrop-blur-xl bg-slate-900/80 border-b border-white/10 px-6 py-4">
