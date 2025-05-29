@@ -514,12 +514,20 @@ export default function AuthPage() {
                         />
                         <Button 
                           type="submit" 
-                          className="w-full rounded-xl font-medium shadow-lg mt-2 bg-gradient-to-r from-primary/80 to-secondary/80 border-0 text-white/80 transition-all duration-200"
-                          disabled={true}
+                          className="w-full rounded-xl font-medium shadow-lg mt-2 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 border-0 text-white transition-all duration-200"
+                          disabled={registerMutation.isPending || isLoading}
                         >
-                          {t('auth.create_secure_account')}
+                          {registerMutation.isPending ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              {t('auth.creating_account')}
+                            </>
+                          ) : (
+                            <>
+                              <span className="mr-1">{t('auth.create_secure_account')}</span>
+                            </>
+                          )}
                         </Button>
-                        <p className="text-center text-xs text-muted-foreground">{t('auth.registration_disabled')}</p>
                       </form>
                     </Form>
                   </TabsContent>
