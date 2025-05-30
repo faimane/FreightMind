@@ -2,7 +2,7 @@
  * Core PDF Generator for FreightMind Logistics Documents
  */
 
-import PdfPrinter from 'pdfmake/src/printer';
+import PdfPrinter from 'pdfmake/src/printer.js';
 import { TDocumentDefinitions, TFontDictionary } from 'pdfmake/interfaces';
 import { DocumentData, DocumentType } from './documentTypes';
 import { getDocumentTranslations } from './translations';
