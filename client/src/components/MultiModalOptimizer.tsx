@@ -52,9 +52,9 @@ interface OptimizationRequest {
     height: number;
   };
   shipmentType: string;
-  urgency: 'low' | 'medium' | 'high';
+  urgency: string;
   preferences: {
-    priority: 'cheapest' | 'fastest' | 'eco-friendly' | 'balanced';
+    priority: string;
     allowMultiModal: boolean;
   };
   cargo: {
@@ -64,39 +64,33 @@ interface OptimizationRequest {
   };
 }
 
-const transportIcons = {
-  truck: Truck,
-  plane: Plane,
-  ship: Ship,
-  train: Train
-};
-
 export default function MultiModalOptimizer() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
   const [activeTab, setActiveTab] = useState('optimize');
   const [selectedMode, setSelectedMode] = useState<string | null>(null);
   const [showRouteDetails, setShowRouteDetails] = useState(false);
+  const [routeRecommendations, setRouteRecommendations] = useState<any>(null);
+
   const [optimizationForm, setOptimizationForm] = useState<OptimizationRequest>({
     origin: '',
     destination: '',
-    weight: 0,
-    dimensions: { length: 0, width: 0, height: 0 },
+    weight: 1000,
+    dimensions: { length: 100, width: 100, height: 100 },
     shipmentType: 'general',
     urgency: 'medium',
-    preferences: {
-      priority: 'balanced',
-      allowMultiModal: true
-    },
-    cargo: {
-      hazardous: false,
-      fragile: false,
-      temperature_controlled: false
-    }
+    preferences: { priority: 'balanced', allowMultiModal: true },
+    cargo: { hazardous: false, fragile: false, temperature_controlled: false }
   });
 
-  // Fetch available transportation modes
+  const transportIcons = {
+    truck: Truck,
+    plane: Plane,
+    ship: Ship,
+    train: Train
+  };
+
+  // Fetch transportation modes
   const { data: modesData } = useQuery({
     queryKey: ['/api/optimization/modes'],
     queryFn: async () => {
@@ -122,7 +116,7 @@ export default function MultiModalOptimizer() {
     },
     onSuccess: (data) => {
       toast({
-        title: "🎉 Optimization Complete!",
+        title: "Optimization Complete!",
         description: "Your multi-modal route has been optimized successfully.",
       });
       queryClient.invalidateQueries({ queryKey: ['/api/optimization/history'] });
@@ -148,8 +142,15 @@ export default function MultiModalOptimizer() {
     }));
   };
 
-  // State for route recommendations
-  const [routeRecommendations, setRouteRecommendations] = useState<any>(null);
+  const updateNestedForm = (section: string, field: string, value: any) => {
+    setOptimizationForm(prev => ({
+      ...prev,
+      [section]: {
+        ...(prev[section as keyof OptimizationRequest] as any),
+        [field]: value
+      }
+    }));
+  };
 
   // Function to fetch route recommendations for a specific transportation mode
   const fetchRouteRecommendations = async (modeId: string) => {
@@ -190,16 +191,6 @@ export default function MultiModalOptimizer() {
         variant: "destructive"
       });
     }
-  };
-
-  const updateNestedForm = (section: string, field: string, value: any) => {
-    setOptimizationForm(prev => ({
-      ...prev,
-      [section]: {
-        ...prev[section as keyof OptimizationRequest],
-        [field]: value
-      }
-    }));
   };
 
   return (
@@ -329,80 +320,49 @@ export default function MultiModalOptimizer() {
                     </div>
                   </div>
 
-                  {/* Preferences */}
+                  {/* Shipment Type & Urgency */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="priority">Optimization Priority</Label>
-                      <Select 
-                        value={optimizationForm.preferences.priority} 
-                        onValueChange={(value) => updateNestedForm('preferences', 'priority', value)}
-                      >
+                      <Label>Shipment Type</Label>
+                      <Select value={optimizationForm.shipmentType} onValueChange={(value) => updateForm('shipmentType', value)}>
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue placeholder="Select shipment type" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="cheapest">💰 Cheapest Cost</SelectItem>
-                          <SelectItem value="fastest">⚡ Fastest Delivery</SelectItem>
-                          <SelectItem value="eco-friendly">🌱 Eco-Friendly</SelectItem>
-                          <SelectItem value="balanced">⚖️ Balanced</SelectItem>
+                          <SelectItem value="general">General Cargo</SelectItem>
+                          <SelectItem value="fragile">Fragile Items</SelectItem>
+                          <SelectItem value="hazardous">Hazardous Materials</SelectItem>
+                          <SelectItem value="perishable">Perishable Goods</SelectItem>
+                          <SelectItem value="oversized">Oversized Cargo</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="urgency">Urgency Level</Label>
-                      <Select 
-                        value={optimizationForm.urgency} 
-                        onValueChange={(value) => updateForm('urgency', value)}
-                      >
+                      <Label>Urgency Level</Label>
+                      <Select value={optimizationForm.urgency} onValueChange={(value) => updateForm('urgency', value)}>
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue placeholder="Select urgency" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="low">🟢 Low - Standard</SelectItem>
-                          <SelectItem value="medium">🟡 Medium - Priority</SelectItem>
-                          <SelectItem value="high">🔴 High - Express</SelectItem>
+                          <SelectItem value="low">Standard (5-7 days)</SelectItem>
+                          <SelectItem value="medium">Express (2-3 days)</SelectItem>
+                          <SelectItem value="high">Urgent (Next day)</SelectItem>
+                          <SelectItem value="critical">Critical (Same day)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
 
-                  {/* Cargo Requirements */}
-                  <div className="space-y-3">
-                    <Label>Cargo Requirements</Label>
-                    <div className="flex flex-wrap gap-3">
-                      <Button
-                        variant={optimizationForm.cargo.hazardous ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => updateNestedForm('cargo', 'hazardous', !optimizationForm.cargo.hazardous)}
-                      >
-                        ⚠️ Hazardous
-                      </Button>
-                      <Button
-                        variant={optimizationForm.cargo.fragile ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => updateNestedForm('cargo', 'fragile', !optimizationForm.cargo.fragile)}
-                      >
-                        📦 Fragile
-                      </Button>
-                      <Button
-                        variant={optimizationForm.cargo.temperature_controlled ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => updateNestedForm('cargo', 'temperature_controlled', !optimizationForm.cargo.temperature_controlled)}
-                      >
-                        🌡️ Temperature Controlled
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Optimize Button */}
+                  {/* Optimization Button */}
                   <Button 
                     onClick={handleOptimize}
                     disabled={optimizeMutation.isPending || !optimizationForm.origin || !optimizationForm.destination}
-                    className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white"
+                    size="lg"
                   >
                     {optimizeMutation.isPending ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                        <div className="animate-spin h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
                         Optimizing Route...
                       </>
                     ) : (
@@ -532,102 +492,6 @@ export default function MultiModalOptimizer() {
                             </div>
                           </div>
                         )}
-                                      <Badge variant="secondary">Recommended</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      Dallas Intermodal → Alliance TX → Calgary Intermodal
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Transit: 3-4 days</span>
-                                      <span>Terminals: 2</span>
-                                      <span>Cost: $800-1,100</span>
-                                    </div>
-                                  </div>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Canadian National Route</h6>
-                                      <Badge variant="outline">Alternative</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      Fort Worth → Winnipeg → Calgary
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Transit: 4-5 days</span>
-                                      <span>Terminals: 3</span>
-                                      <span>Cost: $750-950</span>
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-
-                              {mode.id === 'air' && (
-                                <>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Direct Air Freight</h6>
-                                      <Badge variant="secondary">Fastest</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      DFW → YYC Calgary International
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Flight: 3-4 hours</span>
-                                      <span>Total: 1-2 days</span>
-                                      <span>Cost: $2,800-3,200</span>
-                                    </div>
-                                  </div>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Hub Connection</h6>
-                                      <Badge variant="outline">Economy</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      DFW → Denver Hub → YYC Calgary
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Flight: 6-8 hours</span>
-                                      <span>Total: 2-3 days</span>
-                                      <span>Cost: $2,200-2,600</span>
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-
-                              {mode.id === 'multimodal' && (
-                                <>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Road + Rail Combination</h6>
-                                      <Badge variant="secondary">Best Value</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      Road to Dallas → Rail to Calgary → Local Delivery
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Total: 4-6 days</span>
-                                      <span>Modes: 3</span>
-                                      <span>Cost: $950-1,200</span>
-                                    </div>
-                                  </div>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Express Multimodal</h6>
-                                      <Badge variant="outline">Premium</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      Express Pickup → Air to Calgary → Express Delivery
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Total: 1-2 days</span>
-                                      <span>Modes: 2</span>
-                                      <span>Cost: $3,200-3,800</span>
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -639,140 +503,101 @@ export default function MultiModalOptimizer() {
 
         {/* Results Tab */}
         <TabsContent value="results" className="space-y-6">
-          {optimizeMutation.data && optimizeMutation.data.optimization ? (
-            <Card className="backdrop-blur-xl bg-white/80 dark:bg-black/40 border-white/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-green-600" />
-                  Optimization Results
-                </CardTitle>
-                <CardDescription>
-                  AI-powered recommendations with real-time data integration
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  {/* Recommended Route */}
-                  <div className="p-4 rounded-lg bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border border-green-200 dark:border-green-800">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-semibold text-green-800 dark:text-green-300">
-                        🏆 Recommended Route
-                      </h3>
-                      <Badge variant="secondary" className="bg-green-100 text-green-800">
-                        {optimizeMutation.data.optimization?.confidenceScore || 85}% Confidence
-                      </Badge>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-green-600" />
-                        <span className="font-medium">
-                          ${optimizeMutation.data.optimization?.costAnalysis?.total || 'Calculating...'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-blue-600" />
-                        <span className="font-medium">
-                          {optimizeMutation.data.optimization?.timeAnalysis?.total || 'Calculating...'}h
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Leaf className="h-4 w-4 text-green-600" />
-                        <span className="font-medium">
-                          {optimizeMutation.data.optimization?.environmentalImpact?.totalCO2 || 'Calculating...'}kg CO₂
-                        </span>
-                      </div>
-                    </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Optimization Results</CardTitle>
+              <CardDescription>
+                AI-powered route optimization results
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {optimizeMutation.data ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+                    <h3 className="font-semibold text-green-800 dark:text-green-200">Optimization Complete!</h3>
+                    <p className="text-green-600 dark:text-green-300">
+                      Your route has been optimized successfully.
+                    </p>
                   </div>
-
-                  {/* AI Insights */}
-                  <div>
-                    <h4 className="font-semibold mb-2">AI Insights</h4>
-                    <div className="space-y-2">
-                      {optimizeMutation.data.optimization?.aiInsights?.length > 0 ? (
-                        optimizeMutation.data.optimization.aiInsights.map((insight: string, index: number) => (
-                          <div key={index} className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
-                            <TrendingUp className="h-4 w-4 text-blue-600 mt-0.5" />
-                            <span className="text-sm">{insight}</span>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
-                          <TrendingUp className="h-4 w-4 text-blue-600 mt-0.5" />
-                          <span className="text-sm">AI analysis completed successfully. Recommendations optimized for your freight requirements.</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <pre className="bg-muted p-4 rounded-lg text-sm overflow-auto">
+                    {JSON.stringify(optimizeMutation.data, null, 2)}
+                  </pre>
                 </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="backdrop-blur-xl bg-white/80 dark:bg-black/40 border-white/20">
-              <CardContent className="p-8 text-center">
-                <Route className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Optimization Results</h3>
-                <p className="text-muted-foreground">
-                  Run an optimization to see AI-powered route recommendations here.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <div className="text-center text-muted-foreground">
+                  Run an optimization to see results here
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Compare Tab */}
         <TabsContent value="compare" className="space-y-6">
-          <Card className="backdrop-blur-xl bg-white/80 dark:bg-black/40 border-white/20">
-            <CardContent className="p-8 text-center">
-              <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Route Comparison</h3>
-              <p className="text-muted-foreground mb-4">
-                Compare multiple optimization scenarios side by side.
-              </p>
-              <Button variant="outline">
-                Start Comparison
-              </Button>
+          <Card>
+            <CardHeader>
+              <CardTitle>Route Comparison</CardTitle>
+              <CardDescription>
+                Compare multiple optimization scenarios
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center text-muted-foreground">
+                Route comparison feature coming soon
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* History Tab */}
         <TabsContent value="history" className="space-y-6">
-          <Card className="backdrop-blur-xl bg-white/80 dark:bg-black/40 border-white/20">
+          <Card>
             <CardHeader>
               <CardTitle>Optimization History</CardTitle>
               <CardDescription>
-                Your previous optimization results and saved routes
+                Your previous optimization results
               </CardDescription>
             </CardHeader>
             <CardContent>
               {historyData?.history?.length > 0 ? (
                 <div className="space-y-4">
                   {historyData.history.map((item: any) => (
-                    <div key={item.id} className="p-4 rounded-lg border border-border/50 hover:border-border transition-colors">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">
-                          {item.origin} → {item.destination}
-                        </h4>
-                        <Badge variant="outline">
-                          {item.status === 'completed' ? '✅' : '🟡'} {item.status}
+                    <div key={item.id} className="p-4 rounded-lg border">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-medium">{item.origin} → {item.destination}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            Optimized {new Date(item.optimizedAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Badge variant={item.status === 'completed' ? 'default' : 'secondary'}>
+                          {item.status}
                         </Badge>
                       </div>
-                      <div className="grid grid-cols-3 gap-4 text-sm text-muted-foreground">
-                        <span>Cost: ${item.estimatedCost}</span>
-                        <span>Time: {item.estimatedTime}h</span>
-                        <span>Mode: {item.recommendedMode}</span>
+                      <div className="grid grid-cols-4 gap-4 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Mode:</span><br />
+                          {item.recommendedMode}
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Cost:</span><br />
+                          ${item.estimatedCost}
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Time:</span><br />
+                          {item.estimatedTime}h
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">CO₂ Saved:</span><br />
+                          {item.carbonSaved}kg
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8">
-                  <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No History Yet</h3>
-                  <p className="text-muted-foreground">
-                    Your optimization history will appear here.
-                  </p>
+                <div className="text-center text-muted-foreground">
+                  No optimization history found
                 </div>
               )}
             </CardContent>
