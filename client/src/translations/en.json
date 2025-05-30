@@ -55,6 +55,7 @@
     "location": "Location",
     "status": "Status",
     "shipments": "Shipments",
+    "search_customers": "Search customers...",
     "more": "More",
     "less": "Less",
     "all": "All",
@@ -465,7 +466,9 @@
     "inactive": "Inactive",
     "add_customer": "Add Customer",
     "add_customer_description": "Create a new customer profile",
-    "create_customer": "Create Customer"
+    "create_customer": "Create Customer",
+    "title": "Customer Management",
+    "subtitle": "Manage your customer relationships and track shipment activity"
   },
   "settings": {
     "settings": "Settings",
@@ -690,5 +693,8 @@
       "active_description": "Manage and view your active customer relationships",
       "inactive_description": "View inactive customers and reactivate as needed"
     }
+  },
+  "actions": {
+    "add_customer": "Add Customer"
   }
 }
