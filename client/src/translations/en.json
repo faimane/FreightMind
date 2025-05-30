@@ -64,6 +64,8 @@
     "view_details": "View details",
     "showing_items": "Showing {{start}} to {{end}} of {{total}} items",
     "loading_shipments": "Loading shipments...",
+    "created": "Created",
+    "not_available": "Not available",
     "more": "More",
     "less": "Less",
     "all": "All",
@@ -371,6 +373,18 @@
     "no_shipments_found": "No shipments found",
     "analysis_status": {
       "at_risk": "At Risk"
+    },
+    "estimated_delivery": "Estimated Delivery",
+    "actual_delivery": "Actual Delivery",
+    "pagination": {
+      "showing": "Showing",
+      "to": "to",
+      "of": "of",
+      "results": "results",
+      "previous": "Previous",
+      "next": "Next",
+      "first": "First",
+      "last": "Last"
     },
     "shipment_pickup": "Shipment Pickup",
     "package_received": "Package Received",
