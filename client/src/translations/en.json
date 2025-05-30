@@ -47,6 +47,14 @@
     "customers": "Customers",
     "active_customers": "Active Customers",
     "inactive_customers": "Inactive Customers",
+    "all_customers": "All Customers",
+    "inactive": "Inactive",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "location": "Location",
+    "status": "Status",
+    "shipments": "Shipments",
     "more": "More",
     "less": "Less",
     "all": "All",
@@ -454,7 +462,10 @@
     "delete_customer_success": "Customer deleted successfully",
     "customer_not_found": "Customer not found",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "add_customer": "Add Customer",
+    "add_customer_description": "Create a new customer profile",
+    "create_customer": "Create Customer"
   },
   "settings": {
     "settings": "Settings",
@@ -597,7 +608,22 @@
     "reject_proposal": "Reject",
     "accept_proposal": "Accept",
     "confirm_cancel": "Confirm Cancellation",
-    "confirm_cancel_description": "Are you sure you want to cancel this booking request? This action cannot be undone."
+    "confirm_cancel_description": "Are you sure you want to cancel this booking request? This action cannot be undone.",
+    "select_type": "Select type",
+    "type_standard": "Standard",
+    "type_express": "Express",
+    "type_overnight": "Overnight",
+    "type_international": "International",
+    "type_heavy": "Heavy Freight",
+    "weight": "Weight (kg)",
+    "dimensions": "Dimensions (L×W×H cm)",
+    "dimensions_placeholder": "e.g., 30×20×15",
+    "dimensions_description": "Optional. Format: Length×Width×Height",
+    "value": "Estimated Value",
+    "value_description": "For insurance purposes",
+    "special_requirements": "Special Requirements",
+    "special_requirements_placeholder": "Enter any special handling instructions or requirements...",
+    "special_requirements_description": "Optional. Include any fragile items, temperature requirements, etc."
   },
   "navigation": {
     "main_menu": "Main Menu",
@@ -660,6 +686,7 @@
   },
   "pages": {
     "customers": {
+      "description": "Manage your customer relationships and track their shipment activity",
       "active_description": "Manage and view your active customer relationships",
       "inactive_description": "View inactive customers and reactivate as needed"
     }
