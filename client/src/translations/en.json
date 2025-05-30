@@ -41,6 +41,12 @@
     "last_page": "Last",
     "page": "Page",
     "of": "of",
+    "actions": "Actions",
+    "active": "Active",
+    "showing": "Showing",
+    "customers": "Customers",
+    "active_customers": "Active Customers",
+    "inactive_customers": "Inactive Customers",
     "more": "More",
     "less": "Less",
     "all": "All",
@@ -418,6 +424,8 @@
     "customers": "Customers",
     "new_customer": "New Customer",
     "edit_customer": "Edit Customer",
+    "view_customer": "View Customer",
+    "delete_customer": "Delete Customer",
     "customer_details": "Customer Details",
     "customer_id": "Customer ID",
     "name": "Name",
@@ -648,6 +656,12 @@
     "footer": {
       "copyright": "© 2024 FreightMind. All rights reserved.",
       "tagline": "Smart Logistics for the Modern World"
+    }
+  },
+  "pages": {
+    "customers": {
+      "active_description": "Manage and view your active customer relationships",
+      "inactive_description": "View inactive customers and reactivate as needed"
     }
   }
 }
