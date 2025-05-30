@@ -56,6 +56,7 @@
     "status": "Status",
     "shipments": "Shipments",
     "search_customers": "Search customers...",
+    "delete_warning": "This action cannot be undone. Are you sure you want to delete this item?",
     "more": "More",
     "less": "Less",
     "all": "All",
@@ -468,7 +469,10 @@
     "add_customer_description": "Create a new customer profile",
     "create_customer": "Create Customer",
     "title": "Customer Management",
-    "subtitle": "Manage your customer relationships and track shipment activity"
+    "subtitle": "Manage your customer relationships and track shipment activity",
+    "customer_info": "Customer Information",
+    "close": "Close",
+    "delete_confirmation": "Delete Customer Confirmation"
   },
   "settings": {
     "settings": "Settings",
