@@ -148,6 +148,9 @@ export default function MultiModalOptimizer() {
     }));
   };
 
+  // State for route recommendations
+  const [routeRecommendations, setRouteRecommendations] = useState<any>(null);
+
   // Function to fetch route recommendations for a specific transportation mode
   const fetchRouteRecommendations = async (modeId: string) => {
     if (!optimizationForm.origin || !optimizationForm.destination) {
@@ -160,26 +163,32 @@ export default function MultiModalOptimizer() {
     }
 
     try {
-      const response = await fetch('/api/optimization/routes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: modeId,
-          origin: optimizationForm.origin,
-          destination: optimizationForm.destination,
-          weight: optimizationForm.weight,
-          shipmentType: optimizationForm.shipmentType
-        })
+      const response = await apiRequest('POST', '/api/optimization/routes', {
+        mode: modeId,
+        origin: optimizationForm.origin,
+        destination: optimizationForm.destination,
+        weight: optimizationForm.weight,
+        shipmentType: optimizationForm.shipmentType
       });
 
-      if (response.ok) {
-        const routeData = await response.json();
+      const routeData = await response.json();
+      
+      if (routeData.success) {
+        setRouteRecommendations(routeData);
         setSelectedMode(modeId);
         setShowRouteDetails(true);
-        return routeData;
+        toast({
+          title: "Route Options Available",
+          description: `Found ${routeData.routes.length} route options for ${routeData.mode} transportation`,
+        });
       }
     } catch (error) {
       console.error('Error fetching route recommendations:', error);
+      toast({
+        title: "Error Loading Routes",
+        description: "Unable to load route recommendations. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -459,7 +468,7 @@ export default function MultiModalOptimizer() {
                         </div>
 
                         {/* Route Recommendations Panel */}
-                        {isSelected && showRouteDetails && (
+                        {isSelected && showRouteDetails && routeRecommendations && (
                           <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-border/30">
                             <div className="flex items-center justify-between mb-3">
                               <h5 className="font-semibold flex items-center gap-2">
@@ -472,52 +481,57 @@ export default function MultiModalOptimizer() {
                                 onClick={() => {
                                   setSelectedMode(null);
                                   setShowRouteDetails(false);
+                                  setRouteRecommendations(null);
                                 }}
                               >
                                 ✕
                               </Button>
                             </div>
                             
-                            {/* Route recommendations will be populated based on the mode */}
+                            {/* Dynamic Route recommendations based on API response */}
                             <div className="space-y-3">
-                              {mode.id === 'road' && (
-                                <>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Interstate Highway Route</h6>
+                              {routeRecommendations.routes?.map((route: any, index: number) => (
+                                <div key={route.id || index} className="p-3 rounded border bg-background">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <h6 className="font-medium">{route.name}</h6>
+                                    {route.recommended && (
                                       <Badge variant="secondary">Recommended</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      {optimizationForm.origin} → I-35 → I-10 → {optimizationForm.destination}
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Distance: 1,247 miles</span>
-                                      <span>Time: 18-22 hours</span>
-                                      <span>Cost: $1,200-1,500</span>
-                                    </div>
+                                    )}
                                   </div>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">Scenic Route</h6>
-                                      <Badge variant="outline">Alternative</Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
-                                      {optimizationForm.origin} → US-287 → US-83 → {optimizationForm.destination}
-                                    </p>
-                                    <div className="grid grid-cols-3 gap-4 text-xs">
-                                      <span>Distance: 1,356 miles</span>
-                                      <span>Time: 20-24 hours</span>
-                                      <span>Cost: $1,100-1,350</span>
-                                    </div>
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    {route.description}
+                                  </p>
+                                  <div className="grid grid-cols-3 gap-4 text-xs">
+                                    <span>Distance: {route.distance}</span>
+                                    <span>Time: {route.estimatedTime}</span>
+                                    <span>Cost: {route.estimatedCost}</span>
                                   </div>
-                                </>
-                              )}
-
-                              {mode.id === 'rail' && (
-                                <>
-                                  <div className="p-3 rounded border bg-background">
-                                    <div className="flex items-center justify-between mb-2">
-                                      <h6 className="font-medium">BNSF Intermodal Route</h6>
+                                  {/* Additional route-specific information */}
+                                  {route.capacity && (
+                                    <div className="mt-2 text-xs text-muted-foreground">
+                                      Capacity: {route.capacity}
+                                    </div>
+                                  )}
+                                  {route.schedule && (
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Schedule: {route.schedule}
+                                    </div>
+                                  )}
+                                  {route.fuelEfficiency && (
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Fuel Efficiency: {route.fuelEfficiency}
+                                    </div>
+                                  )}
+                                  {route.tollCosts && (
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Toll Costs: {route.tollCosts}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                                       <Badge variant="secondary">Recommended</Badge>
                                     </div>
                                     <p className="text-sm text-muted-foreground mb-2">
