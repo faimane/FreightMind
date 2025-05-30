@@ -158,6 +158,152 @@ router.get("/history", async (req, res) => {
 });
 
 /**
+ * Get detailed route recommendations for a specific transportation mode
+ */
+router.post("/routes", async (req, res) => {
+  try {
+    const { mode, origin, destination, weight, shipmentType } = req.body;
+    
+    if (!mode || !origin || !destination) {
+      return res.status(400).json({ message: "Missing required parameters" });
+    }
+
+    // Generate route recommendations based on transportation mode
+    const routes = [];
+
+    switch (mode) {
+      case 'road':
+        routes.push(
+          {
+            id: 'highway',
+            name: 'Interstate Highway Route',
+            description: `${origin} → Interstate System → ${destination}`,
+            distance: '1,247 miles',
+            estimatedTime: '18-22 hours',
+            estimatedCost: '$1,200-1,500',
+            fuelEfficiency: '6.5 MPG',
+            tollCosts: '$45-65',
+            recommended: true
+          },
+          {
+            id: 'scenic',
+            name: 'Scenic Route',
+            description: `${origin} → State Highways → ${destination}`,
+            distance: '1,380 miles',
+            estimatedTime: '22-26 hours',
+            estimatedCost: '$1,100-1,350',
+            fuelEfficiency: '5.8 MPG',
+            tollCosts: '$15-25',
+            recommended: false
+          }
+        );
+        break;
+
+      case 'rail':
+        routes.push(
+          {
+            id: 'freight_express',
+            name: 'Freight Express Service',
+            description: `${origin} Rail Terminal → Main Line → ${destination} Terminal`,
+            distance: '1,156 miles',
+            estimatedTime: '48-72 hours',
+            estimatedCost: '$800-1,200',
+            capacity: 'Up to 50 tons',
+            schedule: 'Daily departures',
+            recommended: true
+          },
+          {
+            id: 'intermodal',
+            name: 'Intermodal Service',
+            description: `${origin} → Rail Hub → ${destination}`,
+            distance: '1,201 miles',
+            estimatedTime: '72-96 hours',
+            estimatedCost: '$650-950',
+            capacity: 'Container loads',
+            schedule: '3x weekly',
+            recommended: false
+          }
+        );
+        break;
+
+      case 'air':
+        routes.push(
+          {
+            id: 'cargo_direct',
+            name: 'Direct Cargo Flight',
+            description: `${origin} Airport → Direct → ${destination} Airport`,
+            distance: '972 miles',
+            estimatedTime: '4-6 hours',
+            estimatedCost: '$2,500-3,500',
+            capacity: 'Up to 10 tons',
+            frequency: 'Multiple daily',
+            recommended: true
+          },
+          {
+            id: 'cargo_connecting',
+            name: 'Connecting Flight',
+            description: `${origin} → Hub Airport → ${destination}`,
+            distance: '1,125 miles',
+            estimatedTime: '8-12 hours',
+            estimatedCost: '$2,200-3,000',
+            capacity: 'Up to 8 tons',
+            frequency: 'Daily',
+            recommended: false
+          }
+        );
+        break;
+
+      case 'maritime':
+        routes.push(
+          {
+            id: 'coastal',
+            name: 'Coastal Shipping',
+            description: `${origin} Port → Coastal Route → ${destination} Port`,
+            distance: '1,456 nautical miles',
+            estimatedTime: '5-7 days',
+            estimatedCost: '$400-700',
+            capacity: 'Container loads',
+            schedule: 'Weekly service',
+            recommended: true
+          },
+          {
+            id: 'inland_waterway',
+            name: 'Inland Waterway',
+            description: `${origin} → River/Canal System → ${destination}`,
+            distance: '1,678 nautical miles',
+            estimatedTime: '8-12 days',
+            estimatedCost: '$300-500',
+            capacity: 'Barge loads',
+            schedule: 'As needed',
+            recommended: false
+          }
+        );
+        break;
+
+      default:
+        return res.status(400).json({ message: "Invalid transportation mode" });
+    }
+
+    res.json({
+      success: true,
+      mode,
+      routes,
+      metadata: {
+        origin,
+        destination,
+        weight,
+        shipmentType,
+        generatedAt: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    console.error("Route recommendations error:", error);
+    res.status(500).json({ message: "Error generating route recommendations" });
+  }
+});
+
+/**
  * Save optimization result to user's bookmarks
  */
 router.post("/save", async (req, res) => {
