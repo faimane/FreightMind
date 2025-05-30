@@ -392,12 +392,11 @@ export default function MultiModalOptimizer() {
                     return (
                       <div key={mode.id}>
                         <div 
-                          className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                          className={`p-4 rounded-lg border transition-all ${
                             isSelected 
                               ? 'border-primary bg-primary/5 shadow-sm' 
                               : 'border-border/50 hover:border-border hover:shadow-sm'
                           }`}
-                          onClick={() => fetchRouteRecommendations(mode.id)}
                         >
                           <div className="flex items-center gap-3 mb-2">
                             <div className="p-2 rounded-lg bg-primary/10">
@@ -410,7 +409,12 @@ export default function MultiModalOptimizer() {
                             {mode.ecoFriendly && (
                               <Leaf className="h-4 w-4 text-green-600" />
                             )}
-                            <Button variant="ghost" size="sm" className="ml-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="ml-2"
+                              onClick={() => fetchRouteRecommendations(mode.id)}
+                            >
                               View Routes
                             </Button>
                           </div>
