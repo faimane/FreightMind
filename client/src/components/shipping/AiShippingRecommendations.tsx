@@ -33,7 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
+import PlaceAutocomplete from '@/components/ui/place-autocomplete';
 import {
   Select,
   SelectContent,
