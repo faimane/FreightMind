@@ -40,14 +40,15 @@ function PlaceAutocomplete({
       }
 
       try {
-        const service = new google.maps.places.AutocompleteService();
+        // Use the new AutocompleteSuggestion API
         const request = {
           input,
-          types: ['geocode', 'establishment'],
+          includeQueryPredictions: true,
         };
 
-        const predictions = await new Promise<google.maps.places.AutocompletePrediction[]>(
-          (resolve, reject) => {
+        const { suggestions: predictions } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+        
+        const predictionResults = predictions || [];
             service.getPlacePredictions(request, (results, status) => {
               if (status === google.maps.places.PlacesServiceStatus.OK && results) {
                 resolve(results);
