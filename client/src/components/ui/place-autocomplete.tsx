@@ -40,15 +40,14 @@ function PlaceAutocomplete({
       }
 
       try {
-        // Use the new AutocompleteSuggestion API
+        const service = new google.maps.places.AutocompleteService();
         const request = {
           input,
-          includeQueryPredictions: true,
+          types: ['geocode', 'establishment'],
         };
 
-        const { suggestions: predictions } = await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
-        
-        const predictionResults = predictions || [];
+        const predictions = await new Promise<google.maps.places.AutocompletePrediction[]>(
+          (resolve, reject) => {
             service.getPlacePredictions(request, (results, status) => {
               if (status === google.maps.places.PlacesServiceStatus.OK && results) {
                 resolve(results);
@@ -70,173 +69,112 @@ function PlaceAutocomplete({
     [isLoaded]
   );
 
-  // Debounce the fetchSuggestions function
+  // Debounced input change handler
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (isFocused && inputValue.length >= 3) {
+    if (isFocused && inputValue) {
+      const timeoutId = setTimeout(() => {
         fetchSuggestions(inputValue);
-      }
-    }, 300);
-
-    return () => clearTimeout(timeoutId);
+      }, 300);
+      return () => clearTimeout(timeoutId);
+    }
   }, [inputValue, fetchSuggestions, isFocused]);
 
   // Handle keyboard navigation
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (!isShowingSuggestions) return;
 
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex((prevIndex) => 
-        prevIndex < suggestions.length - 1 ? prevIndex + 1 : prevIndex
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex((prevIndex) => (prevIndex > 0 ? prevIndex - 1 : 0));
-    } else if (e.key === "Enter" && selectedIndex >= 0) {
-      e.preventDefault();
-      handleSuggestionClick(suggestions[selectedIndex]);
-    } else if (e.key === "Escape") {
-      setIsShowingSuggestions(false);
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSelectedIndex(prevIndex => 
+          prevIndex < suggestions.length - 1 ? prevIndex + 1 : 0
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSelectedIndex(prevIndex => 
+          prevIndex > 0 ? prevIndex - 1 : suggestions.length - 1
+        );
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (selectedIndex >= 0 && suggestions[selectedIndex]) {
+          setInputValue(suggestions[selectedIndex]);
+          onChange(suggestions[selectedIndex]);
+          setIsShowingSuggestions(false);
+        }
+        break;
+      case 'Escape':
+        setIsShowingSuggestions(false);
+        setSelectedIndex(-1);
+        setIsFocused(false);
+        break;
     }
-  };
+  }, [isShowingSuggestions, selectedIndex, suggestions, onChange]);
 
-  // Handle selection of a suggestion
-  const handleSuggestionClick = (suggestion: string) => {
-    // First update the input value and trigger the onChange
+  // Initialize autocomplete when Google Maps is loaded
+  useEffect(() => {
+    if (isLoaded && inputRef.current) {
+      // Additional setup can be done here if needed
+    }
+  }, [isLoaded]);
+
+  // Handle suggestion click
+  const handleSuggestionClick = useCallback((suggestion: string) => {
     setInputValue(suggestion);
     onChange(suggestion);
-    
-    // Make sure the value persists in the DOM immediately
-    if (inputRef.current) {
-      inputRef.current.value = suggestion;
-    }
-    
-    // Immediately hide suggestions
     setIsShowingSuggestions(false);
     setSelectedIndex(-1);
-    setIsFocused(false); // Make sure focus state is also reset
-    
-    // Get place details if needed
-    if (isLoaded && google?.maps?.places && inputRef.current) {
-      try {
-        const placesService = new google.maps.places.PlacesService(
-          document.createElement('div')
-        );
-        
-        placesService.findPlaceFromQuery({
-          query: suggestion,
-          fields: ['formatted_address', 'geometry', 'name', 'place_id'],
-        }, (results, status) => {
-          if (status === google.maps.places.PlacesServiceStatus.OK && results && results.length > 0) {
-            // Update again with the full place result
-            onChange(suggestion, results[0]);
-          }
-        });
-      } catch (error) {
-        console.error("Error getting place details:", error);
-      }
+    if (inputRef.current) {
+      inputRef.current.focus();
     }
-    
-    // Schedule blur after a tiny delay to ensure value is committed
-    setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.blur();
-      }
-    }, 50);
-  };
+  }, [onChange]);
 
-  // Handle focus events
-  const handleFocus = () => {
+  // Handle input focus
+  const handleFocus = useCallback(() => {
     setIsFocused(true);
-    if (inputValue.length >= 3) {
+    if (inputValue && suggestions.length > 0) {
       setIsShowingSuggestions(true);
     }
-  };
+  }, [inputValue, suggestions.length]);
 
-  // Handle blur events
-  const handleBlur = (e: React.FocusEvent) => {
-    // Check if the related target is within our component or suggestions list
-    if (
-      suggestionsRef.current && 
-      e.relatedTarget && 
-      (suggestionsRef.current.contains(e.relatedTarget as Node) || 
-       inputRef.current?.contains(e.relatedTarget as Node))
-    ) {
-      return; // Don't hide suggestions if focusing within component
-    }
-    
-    // Use a timeout to allow for click events on suggestions to complete
+  // Handle input blur (with delay to allow suggestion clicks)
+  const handleBlur = useCallback(() => {
     setTimeout(() => {
-      setIsFocused(false);
-      setIsShowingSuggestions(false);
-      onChange(inputValue);
+      if (!suggestionsRef.current?.contains(document.activeElement) && 
+          !inputRef.current?.contains(document.activeElement)) {
+        setIsFocused(false);
+        setIsShowingSuggestions(false);
+        onChange(inputValue);
+      }
     }, 150);
-  };
+  }, [inputValue, onChange]);
 
-  // Handle manual input changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle input change
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    
+    setSelectedIndex(-1);
     if (newValue.length >= 3) {
       setIsShowingSuggestions(true);
     } else {
       setIsShowingSuggestions(false);
     }
-    
-    if (!newValue) {
-      onChange(newValue, undefined);
-    }
-  };
+  }, []);
 
-  // Apply global styles for Google's PAC container
-  useEffect(() => {
-    if (isLoaded) {
-      // Add custom styling for the PAC container for proper z-index
-      const styleElement = document.createElement('style');
-      styleElement.innerHTML = `
-        .pac-container {
-          z-index: 10000 !important;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
-          border-radius: 0.375rem !important;
-          margin-top: 4px !important;
-          font-family: inherit !important;
-          display: none !important;
-        }
-      `;
-      document.head.appendChild(styleElement);
-      
-      return () => {
-        document.head.removeChild(styleElement);
-      };
-    }
-  }, [isLoaded]);
-
-  // Keep input value in sync with external value
+  // Sync with external value changes
   useEffect(() => {
     if (value !== inputValue) {
-      setInputValue(value);
+      setInputValue(value || "");
     }
-  }, [value]);
+  }, [value, inputValue]);
 
-  // Fallback if Google Maps API fails to load
   if (loadError) {
-    console.error("Error loading Google Maps API:", loadError);
-    return (
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value, undefined)}
-        placeholder={placeholder}
-        className={className}
-        disabled={disabled}
-        required={required}
-      />
-    );
+    return <div className="text-red-500">Error loading Google Maps: {loadError.message}</div>;
   }
 
   return (
-    <div className="relative" style={{ zIndex: 100 }}>
+    <div className="relative">
       <Input
         ref={inputRef}
         type="text"
@@ -249,50 +187,36 @@ function PlaceAutocomplete({
         className={cn(className)}
         disabled={disabled || !isLoaded}
         required={required}
-        style={{ position: "relative" }}
-        data-testid="place-autocomplete-input"
       />
       
       {!isLoaded && (
-        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+          <Loader2 className="h-4 w-4 animate-spin" />
         </div>
       )}
-      
-      {/* Custom suggestions dropdown */}
+
       {isShowingSuggestions && suggestions.length > 0 && (
-        <div 
+        <div
           ref={suggestionsRef}
-          className="absolute z-50 mt-1 w-full bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 max-h-60 overflow-auto"
-          style={{ zIndex: 9999 }}
+          className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto"
         >
-          <ul className="py-1" role="listbox">
-            {suggestions.map((suggestion, index) => (
-              <li
-                key={index}
-                role="option"
-                aria-selected={selectedIndex === index}
-                className={cn(
-                  "px-3 py-2 cursor-pointer text-sm",
-                  selectedIndex === index
-                    ? "bg-primary/10 text-primary"
-                    : "hover:bg-muted/50"
-                )}
-                onMouseDown={(e) => {
-                  e.preventDefault(); // Prevent input blur before click
-                  handleSuggestionClick(suggestion);
-                }}
-                onMouseEnter={() => setSelectedIndex(index)}
-              >
-                {suggestion}
-              </li>
-            ))}
-          </ul>
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={index}
+              className={cn(
+                "px-4 py-2 cursor-pointer hover:bg-gray-100",
+                selectedIndex === index && "bg-gray-100"
+              )}
+              onClick={() => handleSuggestionClick(suggestion)}
+              onMouseEnter={() => setSelectedIndex(index)}
+            >
+              {suggestion}
+            </div>
+          ))}
         </div>
       )}
     </div>
   );
 }
 
-// Export the component
-export { PlaceAutocomplete };
+export default PlaceAutocomplete;
