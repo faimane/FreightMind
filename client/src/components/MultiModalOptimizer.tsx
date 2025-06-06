@@ -154,9 +154,6 @@ export default function MultiModalOptimizer() {
 
   // Function to fetch route recommendations for a specific transportation mode
   const fetchRouteRecommendations = async (modeId: string) => {
-    console.log('fetchRouteRecommendations called with modeId:', modeId);
-    console.log('Current form data:', { origin: optimizationForm.origin, destination: optimizationForm.destination });
-    
     if (!optimizationForm.origin || !optimizationForm.destination) {
       toast({
         title: "Missing Information",
@@ -167,7 +164,6 @@ export default function MultiModalOptimizer() {
     }
 
     try {
-      console.log('Making API request to /api/optimization/routes');
       const response = await apiRequest('POST', '/api/optimization/routes', {
         mode: modeId,
         origin: optimizationForm.origin,
@@ -177,20 +173,15 @@ export default function MultiModalOptimizer() {
       });
 
       const routeData = await response.json();
-      console.log('Received route data:', routeData);
       
       if (routeData.success) {
-        console.log('Setting route recommendations...');
         setRouteRecommendations(routeData);
         setSelectedMode(modeId);
         setShowRouteDetails(true);
-        console.log('State updated - selectedMode:', modeId, 'showRouteDetails:', true);
         toast({
           title: "Route Options Available",
           description: `Found ${routeData.routes.length} route options for ${routeData.mode} transportation`,
         });
-      } else {
-        console.log('Route data unsuccessful:', routeData);
       }
     } catch (error) {
       console.error('Error fetching route recommendations:', error);
@@ -441,16 +432,6 @@ export default function MultiModalOptimizer() {
                         </div>
 
                         {/* Route Recommendations Panel */}
-                        {(() => {
-                          console.log('Rendering route panel conditions:', {
-                            isSelected,
-                            showRouteDetails,
-                            hasRouteRecommendations: !!routeRecommendations,
-                            selectedMode,
-                            modeId: mode.id
-                          });
-                          return null;
-                        })()}
                         {isSelected && showRouteDetails && routeRecommendations && (
                           <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-border/30">
                             <div className="flex items-center justify-between mb-3">
