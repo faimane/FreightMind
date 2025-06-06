@@ -28,7 +28,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-import { PlaceAutocomplete } from '@/components/ui/place-autocomplete';
+import PlaceAutocomplete from '@/components/ui/place-autocomplete';
 
 interface TransportMode {
   id: string;
@@ -54,13 +54,37 @@ interface OptimizationRequest {
   shipmentType: string;
   urgency: string;
   preferences: {
-    priority: string;
+    priority: 'cost' | 'time' | 'eco';
     allowMultiModal: boolean;
   };
   cargo: {
     hazardous: boolean;
     fragile: boolean;
     temperature_controlled: boolean;
+  };
+}
+
+interface RouteRecommendation {
+  id: string;
+  name: string;
+  description: string;
+  distance: string;
+  estimatedTime: string;
+  estimatedCost: string;
+  recommended: boolean;
+  [key: string]: string | boolean;
+}
+
+interface RouteRecommendationsResponse {
+  success: boolean;
+  mode: string;
+  routes: RouteRecommendation[];
+  metadata: {
+    origin: string;
+    destination: string;
+    weight: number;
+    shipmentType: string;
+    generatedAt: string;
   };
 }
 
