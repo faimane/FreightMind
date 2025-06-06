@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useLanguage } from "@/lib/language-context";
 import { useToast } from "@/hooks/use-toast";
