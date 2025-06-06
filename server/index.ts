@@ -10,7 +10,7 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
+      scriptSrc: ["'self'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
       connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "wss:", "ws:"],

@@ -94,7 +94,7 @@ export default function MultiModalOptimizer() {
   const [activeTab, setActiveTab] = useState('optimize');
   const [selectedMode, setSelectedMode] = useState<string | null>(null);
   const [showRouteDetails, setShowRouteDetails] = useState(false);
-  const [routeRecommendations, setRouteRecommendations] = useState<any>(null);
+  const [routeRecommendations, setRouteRecommendations] = useState<RouteRecommendationsResponse | null>(null);
 
   const [optimizationForm, setOptimizationForm] = useState<OptimizationRequest>({
     origin: '',
@@ -103,7 +103,7 @@ export default function MultiModalOptimizer() {
     dimensions: { length: 100, width: 100, height: 100 },
     shipmentType: 'general',
     urgency: 'medium',
-    preferences: { priority: 'balanced', allowMultiModal: true },
+    preferences: { priority: 'cost', allowMultiModal: true },
     cargo: { hazardous: false, fragile: false, temperature_controlled: false }
   });
 
@@ -276,7 +276,7 @@ export default function MultiModalOptimizer() {
                       <Label htmlFor="origin">Origin Location</Label>
                       <PlaceAutocomplete
                         value={optimizationForm.origin}
-                        onChange={(value, placeData) => {
+                        onChange={(value: string, placeData?: google.maps.places.PlaceResult) => {
                           if (placeData) {
                             updateForm('origin', placeData.formatted_address || value);
                           } else {
@@ -291,7 +291,7 @@ export default function MultiModalOptimizer() {
                       <Label htmlFor="destination">Destination</Label>
                       <PlaceAutocomplete
                         value={optimizationForm.destination}
-                        onChange={(value, placeData) => {
+                        onChange={(value: string, placeData?: google.maps.places.PlaceResult) => {
                           if (placeData) {
                             updateForm('destination', placeData.formatted_address || value);
                           } else {
