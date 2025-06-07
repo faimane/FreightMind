@@ -1,6 +1,9 @@
-import React from "react";
+import React, { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import SimpleApp from "./SimpleApp";
+import App from "./App-minimal";
 
-const root = createRoot(document.getElementById("root")!);
-root.render(React.createElement(SimpleApp));
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
