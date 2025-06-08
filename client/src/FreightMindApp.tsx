@@ -545,10 +545,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
               
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">Live Updates</p>
-                <p className="text-xs text-green-600 flex items-center">
+                <div className="text-xs text-green-600 flex items-center">
                   <div className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></div>
                   Connected
-                </p>
+                </div>
               </div>
             </div>
           </div>
