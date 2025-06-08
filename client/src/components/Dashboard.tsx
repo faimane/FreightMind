@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ interface RecentActivity {
 }
 
 export function Dashboard() {
+  const { t } = useTranslation();
   const [timeRange, setTimeRange] = useState<'24h' | '7d' | '30d' | '90d'>('7d');
 
   // Fetch dashboard analytics
@@ -141,10 +143,10 @@ export function Dashboard() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-            FreightMind Dashboard
+            {t('dashboard.title')}
           </h1>
           <p className="text-gray-600 mt-1">
-            Real-time logistics performance overview
+            {t('dashboard.overview')}
           </p>
         </div>
         
