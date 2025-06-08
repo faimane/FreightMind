@@ -169,7 +169,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Fetch shipments data
-  const { data: shipments = [], isLoading: shipmentsLoading } = useQuery({
+  const { data: shipmentsData, isLoading: shipmentsLoading } = useQuery({
     queryKey: ['/api/shipments'],
     queryFn: async () => {
       const response = await fetch('/api/shipments', { credentials: 'include' });
@@ -177,6 +177,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       return response.json();
     },
   });
+
+  // Ensure shipments is always an array
+  const shipments = Array.isArray(shipmentsData) ? shipmentsData : 
+                   (shipmentsData?.shipments && Array.isArray(shipmentsData.shipments)) ? shipmentsData.shipments : [];
 
   // Fetch analytics data
   const { data: analytics = {} } = useQuery({
