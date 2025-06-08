@@ -5,30 +5,50 @@
 @tailwind utilities;
 
 :root {
-  /* FreightMind 2025 Design System */
-  --fm-primary: #2563eb;
-  --fm-primary-600: #1d4ed8;
-  --fm-primary-700: #1e40af;
-  --fm-primary-50: #eff6ff;
-  --fm-primary-100: #dbeafe;
+  /* FreightMind Professional Design System */
+  --fm-primary: #0E2C54;
+  --fm-primary-50: #F0F4F8;
+  --fm-primary-100: #E1E9F1;
+  --fm-primary-200: #C3D3E3;
+  --fm-primary-300: #A5BDD5;
+  --fm-primary-400: #87A7C7;
+  --fm-primary-500: #6991B9;
+  --fm-primary-600: #4B7BAB;
+  --fm-primary-700: #2D659D;
+  --fm-primary-800: #0F4F8F;
+  --fm-primary-900: #0E2C54;
   
-  /* Gradient Colors */
-  --fm-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --fm-gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  --fm-gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  --fm-gradient-warning: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+  --fm-secondary: #24A8AF;
+  --fm-secondary-50: #F0FAFB;
+  --fm-secondary-100: #E1F5F7;
+  --fm-secondary-200: #C3EBEF;
+  --fm-secondary-300: #A5E1E7;
+  --fm-secondary-400: #87D7DF;
+  --fm-secondary-500: #69CDD7;
+  --fm-secondary-600: #4BC3CF;
+  --fm-secondary-700: #2DB9C7;
+  --fm-secondary-800: #0FAFBF;
+  --fm-secondary-900: #24A8AF;
   
-  /* Neutral Colors */
-  --fm-gray-50: #f8fafc;
-  --fm-gray-100: #f1f5f9;
-  --fm-gray-200: #e2e8f0;
-  --fm-gray-300: #cbd5e1;
-  --fm-gray-400: #94a3b8;
-  --fm-gray-500: #64748b;
+  /* Professional Gradient Colors */
+  --fm-gradient-primary: linear-gradient(135deg, #0E2C54 0%, #24A8AF 100%);
+  --fm-gradient-secondary: linear-gradient(135deg, #24A8AF 0%, #0E2C54 100%);
+  --fm-gradient-success: linear-gradient(135deg, #059669 0%, #10B981 100%);
+  --fm-gradient-warning: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
+  --fm-gradient-danger: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
+  --fm-gradient-info: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  
+  /* Professional Neutral Colors */
+  --fm-gray-50: #F5F7FA;
+  --fm-gray-100: #EDF2F7;
+  --fm-gray-200: #E2E8F0;
+  --fm-gray-300: #CBD5E1;
+  --fm-gray-400: #94A3B8;
+  --fm-gray-500: #64748B;
   --fm-gray-600: #475569;
   --fm-gray-700: #334155;
-  --fm-gray-800: #1e293b;
-  --fm-gray-900: #0f172a;
+  --fm-gray-800: #1E293B;
+  --fm-gray-900: #0F172A;
   
   /* Shadows */
   --fm-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -62,19 +82,23 @@
 
 /* Dark Mode Variables */
 .dark {
-  --fm-gray-50: #0f172a;
-  --fm-gray-100: #1e293b;
-  --fm-gray-200: #334155;
-  --fm-gray-300: #475569;
-  --fm-gray-400: #64748b;
-  --fm-gray-500: #94a3b8;
-  --fm-gray-600: #cbd5e1;
-  --fm-gray-700: #e2e8f0;
-  --fm-gray-800: #f1f5f9;
-  --fm-gray-900: #f8fafc;
+  --fm-gray-50: #121212;
+  --fm-gray-100: #1A1A1A;
+  --fm-gray-200: #2A2A2A;
+  --fm-gray-300: #3A3A3A;
+  --fm-gray-400: #5A5A5A;
+  --fm-gray-500: #7A7A7A;
+  --fm-gray-600: #9A9A9A;
+  --fm-gray-700: #BABABA;
+  --fm-gray-800: #DADADA;
+  --fm-gray-900: #FAFAFA;
   
-  --fm-glass-bg: rgba(0, 0, 0, 0.2);
+  --fm-glass-bg: rgba(0, 0, 0, 0.3);
   --fm-glass-border: rgba(255, 255, 255, 0.1);
+  
+  /* Dark mode specific gradients */
+  --fm-gradient-primary: linear-gradient(135deg, #0E2C54 0%, #24A8AF 100%);
+  --fm-gradient-secondary: linear-gradient(135deg, #24A8AF 0%, #0E2C54 100%);
 }
 
 /* Base Styles */
