@@ -1,0 +1,495 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { Calendar, Clock, Package, Truck, Ship, Plane, MapPin, DollarSign } from 'lucide-react';
+
+interface BookingRequest {
+  id?: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  pickupAddress: string;
+  deliveryAddress: string;
+  shipmentType: 'standard' | 'express' | 'overnight' | 'freight';
+  transportMode: 'road' | 'rail' | 'sea' | 'air';
+  packageType: string;
+  weight: number;
+  dimensions: string;
+  description: string;
+  declaredValue: number;
+  pickupDate: string;
+  deliveryDate: string;
+  specialInstructions?: string;
+  status: 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
+  estimatedCost: number;
+  createdAt?: Date;
+}
+
+export function BookingSystem() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'create' | 'list' | 'feed'>('create');
+  
+  const [bookingForm, setBookingForm] = useState<BookingRequest>({
+    customerName: '',
+    customerEmail: '',
+    customerPhone: '',
+    pickupAddress: '',
+    deliveryAddress: '',
+    shipmentType: 'standard',
+    transportMode: 'road',
+    packageType: '',
+    weight: 0,
+    dimensions: '',
+    description: '',
+    declaredValue: 0,
+    pickupDate: '',
+    deliveryDate: '',
+    specialInstructions: '',
+    status: 'pending',
+    estimatedCost: 0
+  });
+
+  // Fetch booking requests
+  const { data: bookings = [], isLoading } = useQuery({
+    queryKey: ['/api/bookings'],
+    queryFn: async () => {
+      const response = await fetch('/api/bookings', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch bookings');
+      return response.json();
+    },
+  });
+
+  // Create booking mutation
+  const createBookingMutation = useMutation({
+    mutationFn: async (booking: BookingRequest) => {
+      return apiRequest('POST', '/api/bookings', booking);
+    },
+    onSuccess: () => {
+      toast({
+        title: t('notifications.bookingCreated', 'Booking created successfully'),
+        description: t('notifications.bookingCreatedDesc', 'Your booking request has been submitted.')
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
+      setBookingForm({
+        customerName: '',
+        customerEmail: '',
+        customerPhone: '',
+        pickupAddress: '',
+        deliveryAddress: '',
+        shipmentType: 'standard',
+        transportMode: 'road',
+        packageType: '',
+        weight: 0,
+        dimensions: '',
+        description: '',
+        declaredValue: 0,
+        pickupDate: '',
+        deliveryDate: '',
+        specialInstructions: '',
+        status: 'pending',
+        estimatedCost: 0
+      });
+    },
+    onError: () => {
+      toast({
+        title: t('common.error'),
+        description: t('notifications.bookingFailed', 'Failed to create booking'),
+        variant: 'destructive'
+      });
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Calculate estimated cost based on weight, distance, and transport mode
+    const baseCost = bookingForm.weight * 2.5;
+    const modeCost = {
+      road: 1.0,
+      rail: 0.8,
+      sea: 0.6,
+      air: 2.5
+    }[bookingForm.transportMode];
+    const typeCost = {
+      standard: 1.0,
+      express: 1.5,
+      overnight: 2.0,
+      freight: 0.8
+    }[bookingForm.shipmentType];
+    
+    const estimatedCost = Math.round(baseCost * modeCost * typeCost);
+    
+    createBookingMutation.mutate({
+      ...bookingForm,
+      estimatedCost
+    });
+  };
+
+  const getTransportIcon = (mode: string) => {
+    switch (mode) {
+      case 'road': return <Truck className="w-4 h-4" />;
+      case 'rail': return <Truck className="w-4 h-4" />;
+      case 'sea': return <Ship className="w-4 h-4" />;
+      case 'air': return <Plane className="w-4 h-4" />;
+      default: return <Package className="w-4 h-4" />;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'confirmed': return 'bg-blue-100 text-blue-800';
+      case 'in_progress': return 'bg-green-100 text-green-800';
+      case 'completed': return 'bg-emerald-100 text-emerald-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="border-b border-gray-200 pb-4">
+        <h1 className="text-2xl font-bold text-gray-900">{t('booking.title', 'Booking Management')}</h1>
+        <p className="text-gray-600 mt-1">{t('booking.subtitle', 'Create and manage shipping bookings')}</p>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+        <button
+          onClick={() => setActiveTab('create')}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'create'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          {t('booking.createBooking', 'Create Booking')}
+        </button>
+        <button
+          onClick={() => setActiveTab('list')}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'list'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          {t('booking.bookingList', 'Booking List')}
+        </button>
+        <button
+          onClick={() => setActiveTab('feed')}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === 'feed'
+              ? 'bg-white text-blue-600 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          {t('booking.activityFeed', 'Activity Feed')}
+        </button>
+      </div>
+
+      {/* Create Booking Form */}
+      {activeTab === 'create' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('booking.newBooking', 'New Booking Request')}</CardTitle>
+            <CardDescription>{t('booking.newBookingDesc', 'Fill in the details to create a new booking')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Customer Information */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="customerName">{t('customers.contact', 'Contact Person')}</Label>
+                  <Input
+                    id="customerName"
+                    value={bookingForm.customerName}
+                    onChange={(e) => setBookingForm({...bookingForm, customerName: e.target.value})}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="customerEmail">{t('customers.email', 'Email')}</Label>
+                  <Input
+                    id="customerEmail"
+                    type="email"
+                    value={bookingForm.customerEmail}
+                    onChange={(e) => setBookingForm({...bookingForm, customerEmail: e.target.value})}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="customerPhone">{t('customers.phone', 'Phone')}</Label>
+                  <Input
+                    id="customerPhone"
+                    value={bookingForm.customerPhone}
+                    onChange={(e) => setBookingForm({...bookingForm, customerPhone: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Addresses */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="pickupAddress">{t('booking.pickupAddress', 'Pickup Address')}</Label>
+                  <Textarea
+                    id="pickupAddress"
+                    value={bookingForm.pickupAddress}
+                    onChange={(e) => setBookingForm({...bookingForm, pickupAddress: e.target.value})}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="deliveryAddress">{t('booking.deliveryAddress', 'Delivery Address')}</Label>
+                  <Textarea
+                    id="deliveryAddress"
+                    value={bookingForm.deliveryAddress}
+                    onChange={(e) => setBookingForm({...bookingForm, deliveryAddress: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Shipment Details */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                  <Label htmlFor="shipmentType">{t('booking.shipmentType', 'Service Type')}</Label>
+                  <Select
+                    value={bookingForm.shipmentType}
+                    onValueChange={(value) => setBookingForm({...bookingForm, shipmentType: value as any})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="standard">{t('booking.standard', 'Standard')}</SelectItem>
+                      <SelectItem value="express">{t('booking.express', 'Express')}</SelectItem>
+                      <SelectItem value="overnight">{t('booking.overnight', 'Overnight')}</SelectItem>
+                      <SelectItem value="freight">{t('booking.freight', 'Freight')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="transportMode">{t('booking.transportMode', 'Transport Mode')}</Label>
+                  <Select
+                    value={bookingForm.transportMode}
+                    onValueChange={(value) => setBookingForm({...bookingForm, transportMode: value as any})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="road">{t('booking.road', 'Road')}</SelectItem>
+                      <SelectItem value="rail">{t('booking.rail', 'Rail')}</SelectItem>
+                      <SelectItem value="sea">{t('booking.sea', 'Sea')}</SelectItem>
+                      <SelectItem value="air">{t('booking.air', 'Air')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="weight">{t('shipments.details.weight', 'Weight (kg)')}</Label>
+                  <Input
+                    id="weight"
+                    type="number"
+                    value={bookingForm.weight}
+                    onChange={(e) => setBookingForm({...bookingForm, weight: parseFloat(e.target.value)})}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="declaredValue">{t('booking.declaredValue', 'Declared Value ($)')}</Label>
+                  <Input
+                    id="declaredValue"
+                    type="number"
+                    value={bookingForm.declaredValue}
+                    onChange={(e) => setBookingForm({...bookingForm, declaredValue: parseFloat(e.target.value)})}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Package Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="packageType">{t('booking.packageType', 'Package Type')}</Label>
+                  <Input
+                    id="packageType"
+                    value={bookingForm.packageType}
+                    onChange={(e) => setBookingForm({...bookingForm, packageType: e.target.value})}
+                    placeholder={t('booking.packageTypePlaceholder', 'e.g., Box, Pallet, Envelope')}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="dimensions">{t('shipments.details.dimensions', 'Dimensions (L x W x H cm)')}</Label>
+                  <Input
+                    id="dimensions"
+                    value={bookingForm.dimensions}
+                    onChange={(e) => setBookingForm({...bookingForm, dimensions: e.target.value})}
+                    placeholder="50 x 40 x 30"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="pickupDate">{t('booking.pickupDate', 'Pickup Date')}</Label>
+                  <Input
+                    id="pickupDate"
+                    type="date"
+                    value={bookingForm.pickupDate}
+                    onChange={(e) => setBookingForm({...bookingForm, pickupDate: e.target.value})}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="deliveryDate">{t('booking.deliveryDate', 'Preferred Delivery Date')}</Label>
+                  <Input
+                    id="deliveryDate"
+                    type="date"
+                    value={bookingForm.deliveryDate}
+                    onChange={(e) => setBookingForm({...bookingForm, deliveryDate: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Description and Instructions */}
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="description">{t('booking.description', 'Package Description')}</Label>
+                  <Textarea
+                    id="description"
+                    value={bookingForm.description}
+                    onChange={(e) => setBookingForm({...bookingForm, description: e.target.value})}
+                    placeholder={t('booking.descriptionPlaceholder', 'Describe the contents and any special requirements')}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="specialInstructions">{t('booking.specialInstructions', 'Special Instructions')}</Label>
+                  <Textarea
+                    id="specialInstructions"
+                    value={bookingForm.specialInstructions}
+                    onChange={(e) => setBookingForm({...bookingForm, specialInstructions: e.target.value})}
+                    placeholder={t('booking.instructionsPlaceholder', 'Any special handling instructions')}
+                  />
+                </div>
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full"
+                disabled={createBookingMutation.isPending}
+              >
+                {createBookingMutation.isPending ? t('common.loading') : t('booking.submitBooking', 'Submit Booking Request')}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Booking List */}
+      {activeTab === 'list' && (
+        <div className="space-y-4">
+          {isLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-gray-600">{t('common.loading')}</p>
+            </div>
+          ) : bookings.length === 0 ? (
+            <div className="text-center py-8">
+              <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">{t('booking.noBookings', 'No bookings yet')}</h3>
+              <p className="text-gray-600">{t('booking.noBookingsDesc', 'Create your first booking to get started')}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {bookings.map((booking: BookingRequest) => (
+                <Card key={booking.id} className="hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{booking.customerName}</CardTitle>
+                      <Badge className={getStatusColor(booking.status)}>
+                        {t(`booking.status.${booking.status}`, booking.status)}
+                      </Badge>
+                    </div>
+                    <CardDescription>{booking.customerEmail}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600 truncate">{booking.pickupAddress}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600 truncate">{booking.deliveryAddress}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        {getTransportIcon(booking.transportMode)}
+                        <span className="text-sm text-gray-600">{t(`booking.${booking.transportMode}`, booking.transportMode)}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <DollarSign className="w-4 h-4 text-green-600" />
+                        <span className="font-medium text-green-600">${booking.estimatedCost}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Calendar className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">{booking.pickupDate}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Activity Feed */}
+      {activeTab === 'feed' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('booking.activityFeed', 'Recent Activity')}</CardTitle>
+            <CardDescription>{t('booking.activityDesc', 'Latest booking updates and notifications')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {bookings.slice(0, 10).map((booking: BookingRequest) => (
+                <div key={booking.id} className="flex items-start space-x-3 p-3 border border-gray-100 rounded-lg">
+                  <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
+                  <div className="flex-1">
+                    <p className="text-sm">
+                      <span className="font-medium">{booking.customerName}</span> {t('booking.submitted', 'submitted a new booking request')}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'Recently'}
+                    </p>
+                  </div>
+                  <Badge className={getStatusColor(booking.status)}>
+                    {t(`booking.status.${booking.status}`, booking.status)}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

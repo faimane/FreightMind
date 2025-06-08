@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "shipments": "Zendingen",
+    "customers": "Klanten",
+    "fleet": "Vlootbeheer",
+    "warehouses": "Magazijnen",
+    "analytics": "Analytics",
+    "recommendations": "AI Aanbevelingen",
+    "billing": "Facturering",
+    "settings": "Instellingen",
+    "profile": "Profiel"
+  },
+  "dashboard": {
+    "title": "FreightMind Dashboard",
+    "welcome": "Welkom terug",
+    "overview": "Bedrijfsoverzicht",
+    "totalShipments": "Totale Zendingen",
+    "activeRoutes": "Actieve Routes",
+    "revenue": "Maandelijkse Omzet",
+    "customerSatisfaction": "Klanttevredenheid",
+    "recentActivity": "Recente Activiteit",
+    "quickActions": "Snelle Acties",
+    "createShipment": "Zending Maken",
+    "viewAnalytics": "Analytics Bekijken",
+    "manageFleet": "Vloot Beheren"
+  },
+  "shipments": {
+    "title": "Zendingbeheer",
+    "create": "Nieuwe Zending Maken",
+    "track": "Zending Volgen",
+    "status": {
+      "pending": "In afwachting",
+      "inTransit": "Onderweg",
+      "delivered": "Afgeleverd",
+      "cancelled": "Geannuleerd"
+    },
+    "priority": {
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "high": "Hoog",
+      "urgent": "Urgent"
+    },
+    "details": {
+      "trackingNumber": "Volgnummer",
+      "origin": "Herkomst",
+      "destination": "Bestemming",
+      "estimatedDelivery": "Geschatte Levering",
+      "actualDelivery": "Werkelijke Levering",
+      "carrier": "Vervoerder",
+      "weight": "Gewicht",
+      "dimensions": "Afmetingen"
+    }
+  },
+  "customers": {
+    "title": "Klantenbeheer",
+    "addNew": "Nieuwe Klant Toevoegen",
+    "details": "Klantgegevens",
+    "company": "Bedrijf",
+    "contact": "Contactpersoon",
+    "email": "E-mail",
+    "phone": "Telefoon",
+    "address": "Adres",
+    "totalShipments": "Totale Zendingen",
+    "lastOrder": "Laatste Bestelling"
+  },
+  "fleet": {
+    "title": "Vlootbeheer",
+    "vehicles": "Voertuigen",
+    "drivers": "Chauffeurs",
+    "routes": "Routes",
+    "maintenance": "Onderhoud",
+    "addVehicle": "Voertuig Toevoegen",
+    "addDriver": "Chauffeur Toevoegen",
+    "vehicleStatus": {
+      "active": "Actief",
+      "maintenance": "In Onderhoud",
+      "inactive": "Inactief"
+    },
+    "driverStatus": {
+      "available": "Beschikbaar",
+      "onRoute": "Onderweg",
+      "offline": "Offline"
+    }
+  },
+  "warehouses": {
+    "title": "Magazijnbeheer",
+    "inventory": "Voorraad",
+    "capacity": "Capaciteit",
+    "utilization": "Benutting",
+    "addWarehouse": "Magazijn Toevoegen",
+    "location": "Locatie",
+    "totalCapacity": "Totale Capaciteit",
+    "usedSpace": "Gebruikte Ruimte",
+    "availableSpace": "Beschikbare Ruimte"
+  },
+  "ai": {
+    "title": "AI Aanbevelingen",
+    "routeOptimization": "Route Optimalisatie",
+    "costSavings": "Kostenbesparing",
+    "deliveryPrediction": "Leveringsvoorspelling",
+    "recommendations": "Slimme Aanbevelingen",
+    "optimizeRoute": "Route Optimaliseren",
+    "predictDelivery": "Levertijd Voorspellen",
+    "suggestCarrier": "Beste Vervoerder Voorstellen"
+  },
+  "billing": {
+    "title": "Facturering & Betalingen",
+    "subscription": "Abonnement",
+    "currentPlan": "Huidig Plan",
+    "paymentMethods": "Betaalmethoden",
+    "invoices": "Facturen",
+    "usage": "Gebruik",
+    "upgrade": "Plan Upgraden",
+    "addPaymentMethod": "Betaalmethode Toevoegen",
+    "downloadInvoice": "Factuur Downloaden"
+  },
+  "common": {
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "view": "Bekijken",
+    "add": "Toevoegen",
+    "update": "Bijwerken",
+    "search": "Zoeken",
+    "filter": "Filteren",
+    "export": "Exporteren",
+    "import": "Importeren",
+    "loading": "Laden...",
+    "error": "Fout",
+    "success": "Succes",
+    "confirm": "Bevestigen",
+    "yes": "Ja",
+    "no": "Nee"
+  },
+  "forms": {
+    "required": "Dit veld is verplicht",
+    "invalidEmail": "Ongeldig e-mailadres",
+    "invalidPhone": "Ongeldig telefoonnummer",
+    "passwordTooShort": "Wachtwoord moet minimaal 8 tekens bevatten",
+    "passwordsDontMatch": "Wachtwoorden komen niet overeen"
+  },
+  "notifications": {
+    "shipmentCreated": "Zending succesvol aangemaakt",
+    "shipmentUpdated": "Zending succesvol bijgewerkt",
+    "customerAdded": "Klant succesvol toegevoegd",
+    "paymentProcessed": "Betaling succesvol verwerkt",
+    "settingsSaved": "Instellingen succesvol opgeslagen"
+  }
+}
