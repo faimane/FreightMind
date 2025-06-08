@@ -1,0 +1,1027 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+
+interface Vehicle {
+  id: number;
+  vehicleId: string;
+  licensePlate: string;
+  make: string;
+  model: string;
+  year: number;
+  type: 'truck' | 'van' | 'trailer' | 'container';
+  capacity: number;
+  fuelType: 'diesel' | 'petrol' | 'electric' | 'hybrid';
+  status: 'active' | 'maintenance' | 'out_of_service' | 'available';
+  currentLocation?: string;
+  latitude?: number;
+  longitude?: number;
+  driverId?: number;
+  lastMaintenanceDate?: string;
+  nextMaintenanceDate?: string;
+  mileage: number;
+  fuelEfficiency: number;
+  insuranceExpiry?: string;
+  registrationExpiry?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface Driver {
+  id: number;
+  driverId: string;
+  name: string;
+  email: string;
+  phone: string;
+  licenseNumber: string;
+  licenseClass: string;
+  licenseExpiry: string;
+  dateOfBirth: string;
+  address: string;
+  status: 'active' | 'inactive' | 'on_leave' | 'suspended';
+  currentVehicleId?: number;
+  totalMiles: number;
+  safetyScore: number;
+  performanceRating: number;
+  medicalCertExpiry?: string;
+  emergencyContact: string;
+  emergencyPhone: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface MaintenanceRecord {
+  id: number;
+  vehicleId: number;
+  type: 'routine' | 'repair' | 'inspection' | 'emergency';
+  description: string;
+  cost: number;
+  performedBy: string;
+  performedDate: string;
+  nextServiceDate?: string;
+  partsReplaced?: string;
+  laborHours: number;
+  status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+  createdAt?: string;
+}
+
+interface FleetAnalytics {
+  totalVehicles: number;
+  activeVehicles: number;
+  maintenanceVehicles: number;
+  availableVehicles: number;
+  totalDrivers: number;
+  activeDrivers: number;
+  avgFuelEfficiency: number;
+  totalMaintenanceCost: number;
+  utilizationRate: number;
+  safetyScore: number;
+}
+
+export function FleetManagement() {
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking'>('overview');
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
+  const [showVehicleForm, setShowVehicleForm] = useState(false);
+  const [showDriverForm, setShowDriverForm] = useState(false);
+  const [showMaintenanceForm, setShowMaintenanceForm] = useState(false);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch fleet data
+  const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
+    queryKey: ['/api/fleet/vehicles'],
+    queryFn: () => apiRequest('GET', '/api/fleet/vehicles').then(res => res.json())
+  });
+
+  const { data: drivers = [], isLoading: driversLoading } = useQuery({
+    queryKey: ['/api/fleet/drivers'],
+    queryFn: () => apiRequest('GET', '/api/fleet/drivers').then(res => res.json())
+  });
+
+  const { data: maintenance = [], isLoading: maintenanceLoading } = useQuery({
+    queryKey: ['/api/fleet/maintenance'],
+    queryFn: () => apiRequest('GET', '/api/fleet/maintenance').then(res => res.json())
+  });
+
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['/api/fleet/analytics'],
+    queryFn: () => apiRequest('GET', '/api/fleet/analytics').then(res => res.json())
+  });
+
+  // Vehicle form state
+  const [vehicleForm, setVehicleForm] = useState({
+    licensePlate: '',
+    make: '',
+    model: '',
+    year: new Date().getFullYear(),
+    type: 'truck' as Vehicle['type'],
+    capacity: 0,
+    fuelType: 'diesel' as Vehicle['fuelType'],
+    status: 'available' as Vehicle['status'],
+    mileage: 0,
+    fuelEfficiency: 0,
+    insuranceExpiry: '',
+    registrationExpiry: ''
+  });
+
+  // Driver form state
+  const [driverForm, setDriverForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    licenseNumber: '',
+    licenseClass: '',
+    licenseExpiry: '',
+    dateOfBirth: '',
+    address: '',
+    status: 'active' as Driver['status'],
+    medicalCertExpiry: '',
+    emergencyContact: '',
+    emergencyPhone: ''
+  });
+
+  // Maintenance form state
+  const [maintenanceForm, setMaintenanceForm] = useState({
+    vehicleId: 0,
+    type: 'routine' as MaintenanceRecord['type'],
+    description: '',
+    cost: 0,
+    performedBy: '',
+    performedDate: '',
+    nextServiceDate: '',
+    partsReplaced: '',
+    laborHours: 0
+  });
+
+  // Create vehicle mutation
+  const createVehicleMutation = useMutation({
+    mutationFn: (data: typeof vehicleForm) => apiRequest('POST', '/api/fleet/vehicles', data),
+    onSuccess: () => {
+      toast({
+        title: 'Vehicle Added',
+        description: 'Vehicle has been successfully added to the fleet.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/fleet/vehicles'] });
+      setShowVehicleForm(false);
+      setVehicleForm({
+        licensePlate: '',
+        make: '',
+        model: '',
+        year: new Date().getFullYear(),
+        type: 'truck',
+        capacity: 0,
+        fuelType: 'diesel',
+        status: 'available',
+        mileage: 0,
+        fuelEfficiency: 0,
+        insuranceExpiry: '',
+        registrationExpiry: ''
+      });
+    }
+  });
+
+  // Create driver mutation
+  const createDriverMutation = useMutation({
+    mutationFn: (data: typeof driverForm) => apiRequest('POST', '/api/fleet/drivers', data),
+    onSuccess: () => {
+      toast({
+        title: 'Driver Added',
+        description: 'Driver has been successfully added to the fleet.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/fleet/drivers'] });
+      setShowDriverForm(false);
+      setDriverForm({
+        name: '',
+        email: '',
+        phone: '',
+        licenseNumber: '',
+        licenseClass: '',
+        licenseExpiry: '',
+        dateOfBirth: '',
+        address: '',
+        status: 'active',
+        medicalCertExpiry: '',
+        emergencyContact: '',
+        emergencyPhone: ''
+      });
+    }
+  });
+
+  // Create maintenance mutation
+  const createMaintenanceMutation = useMutation({
+    mutationFn: (data: typeof maintenanceForm) => apiRequest('POST', '/api/fleet/maintenance', data),
+    onSuccess: () => {
+      toast({
+        title: 'Maintenance Scheduled',
+        description: 'Maintenance record has been created successfully.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/fleet/maintenance'] });
+      setShowMaintenanceForm(false);
+      setMaintenanceForm({
+        vehicleId: 0,
+        type: 'routine',
+        description: '',
+        cost: 0,
+        performedBy: '',
+        performedDate: '',
+        nextServiceDate: '',
+        partsReplaced: '',
+        laborHours: 0
+      });
+    }
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+      case 'available':
+        return 'bg-green-100 text-green-800';
+      case 'maintenance':
+      case 'in_progress':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'out_of_service':
+      case 'suspended':
+        return 'bg-red-100 text-red-800';
+      case 'on_leave':
+      case 'inactive':
+        return 'bg-gray-100 text-gray-800';
+      default:
+        return 'bg-blue-100 text-blue-800';
+    }
+  };
+
+  const getVehicleIcon = (type: string) => {
+    switch (type) {
+      case 'truck':
+        return (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM21 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1-1V9H9a1 1 0 00-1 1v3a1 1 0 001 1h3a1 1 0 001-1V10a1 1 0 011-1h3a1 1 0 011 1v6a1 1 0 01-1 1h-1" />
+          </svg>
+        );
+      case 'van':
+        return (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 17a2 2 0 11-4 0 2 2 0 014 0zM20 17a2 2 0 11-4 0 2 2 0 014 0zM5 9h14l-2-7H7l-2 7zM5 9v8a1 1 0 001 1h1m12 0h1a1 1 0 001-1V9m-2 0V7" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Navigation */}
+      <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+        {[
+          { id: 'overview', name: 'Fleet Overview', icon: '📊' },
+          { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
+          { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
+          { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
+          { id: 'tracking', name: 'GPS Tracking', icon: '📍' }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id as any)}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <span>{tab.icon}</span>
+            <span>{tab.name}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Fleet Overview */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-blue-100 text-sm font-medium">Total Vehicles</p>
+                    <p className="text-3xl font-bold">{analytics?.totalVehicles || 0}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-blue-400/20 rounded-lg flex items-center justify-center">
+                    🚛
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-green-500 to-green-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-green-100 text-sm font-medium">Active Vehicles</p>
+                    <p className="text-3xl font-bold">{analytics?.activeVehicles || 0}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-green-400/20 rounded-lg flex items-center justify-center">
+                    ✅
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-purple-500 to-purple-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-purple-100 text-sm font-medium">Total Drivers</p>
+                    <p className="text-3xl font-bold">{analytics?.totalDrivers || 0}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-purple-400/20 rounded-lg flex items-center justify-center">
+                    👨‍💼
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-r from-orange-500 to-orange-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-orange-100 text-sm font-medium">Utilization Rate</p>
+                    <p className="text-3xl font-bold">{analytics?.utilizationRate || 0}%</p>
+                  </div>
+                  <div className="w-12 h-12 bg-orange-400/20 rounded-lg flex items-center justify-center">
+                    📈
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Performance Metrics */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Fleet Performance</CardTitle>
+                <CardDescription>Key performance indicators</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span>Average Fuel Efficiency</span>
+                    <span className="font-semibold">{analytics?.avgFuelEfficiency || 0} L/100km</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Safety Score</span>
+                    <span className="font-semibold">{analytics?.safetyScore || 0}/100</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span>Maintenance Cost (Monthly)</span>
+                    <span className="font-semibold">${(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Maintenance</CardTitle>
+                <CardDescription>Latest maintenance activities</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {maintenance.slice(0, 5).map((record: MaintenanceRecord) => (
+                    <div key={record.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{record.description}</p>
+                        <p className="text-xs text-gray-500">Vehicle ID: {record.vehicleId}</p>
+                      </div>
+                      <Badge className={getStatusColor(record.status)}>
+                        {record.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Vehicles Tab */}
+      {activeTab === 'vehicles' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Vehicle Management</h2>
+            <Button onClick={() => setShowVehicleForm(true)}>
+              Add Vehicle
+            </Button>
+          </div>
+
+          {/* Vehicle Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {vehicles.map((vehicle: Vehicle) => (
+              <Card key={vehicle.id} className="hover:shadow-lg transition-shadow cursor-pointer"
+                    onClick={() => setSelectedVehicle(vehicle)}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      {getVehicleIcon(vehicle.type)}
+                      <div>
+                        <h3 className="font-semibold">{vehicle.make} {vehicle.model}</h3>
+                        <p className="text-sm text-gray-500">{vehicle.licensePlate}</p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(vehicle.status)}>
+                      {vehicle.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>Capacity:</span>
+                      <span>{vehicle.capacity} tons</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Mileage:</span>
+                      <span>{vehicle.mileage.toLocaleString()} km</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Fuel Efficiency:</span>
+                      <span>{vehicle.fuelEfficiency} L/100km</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Add Vehicle Form */}
+          {showVehicleForm && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Add New Vehicle</CardTitle>
+                <CardDescription>Register a new vehicle to the fleet</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  createVehicleMutation.mutate(vehicleForm);
+                }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="licensePlate">License Plate</Label>
+                    <Input
+                      id="licensePlate"
+                      value={vehicleForm.licensePlate}
+                      onChange={(e) => setVehicleForm({...vehicleForm, licensePlate: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="make">Make</Label>
+                    <Input
+                      id="make"
+                      value={vehicleForm.make}
+                      onChange={(e) => setVehicleForm({...vehicleForm, make: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="model">Model</Label>
+                    <Input
+                      id="model"
+                      value={vehicleForm.model}
+                      onChange={(e) => setVehicleForm({...vehicleForm, model: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="year">Year</Label>
+                    <Input
+                      id="year"
+                      type="number"
+                      value={vehicleForm.year}
+                      onChange={(e) => setVehicleForm({...vehicleForm, year: parseInt(e.target.value)})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="type">Vehicle Type</Label>
+                    <select
+                      id="type"
+                      value={vehicleForm.type}
+                      onChange={(e) => setVehicleForm({...vehicleForm, type: e.target.value as Vehicle['type']})}
+                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="truck">Truck</option>
+                      <option value="van">Van</option>
+                      <option value="trailer">Trailer</option>
+                      <option value="container">Container</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="capacity">Capacity (tons)</Label>
+                    <Input
+                      id="capacity"
+                      type="number"
+                      step="0.1"
+                      value={vehicleForm.capacity}
+                      onChange={(e) => setVehicleForm({...vehicleForm, capacity: parseFloat(e.target.value)})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="fuelType">Fuel Type</Label>
+                    <select
+                      id="fuelType"
+                      value={vehicleForm.fuelType}
+                      onChange={(e) => setVehicleForm({...vehicleForm, fuelType: e.target.value as Vehicle['fuelType']})}
+                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="diesel">Diesel</option>
+                      <option value="petrol">Petrol</option>
+                      <option value="electric">Electric</option>
+                      <option value="hybrid">Hybrid</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="mileage">Current Mileage (km)</Label>
+                    <Input
+                      id="mileage"
+                      type="number"
+                      value={vehicleForm.mileage}
+                      onChange={(e) => setVehicleForm({...vehicleForm, mileage: parseInt(e.target.value)})}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="md:col-span-2 flex justify-end space-x-3">
+                    <Button type="button" variant="outline" onClick={() => setShowVehicleForm(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={createVehicleMutation.isPending}>
+                      {createVehicleMutation.isPending ? 'Adding...' : 'Add Vehicle'}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Drivers Tab */}
+      {activeTab === 'drivers' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Driver Management</h2>
+            <Button onClick={() => setShowDriverForm(true)}>
+              Add Driver
+            </Button>
+          </div>
+
+          {/* Driver Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {drivers.map((driver: Driver) => (
+              <Card key={driver.id} className="hover:shadow-lg transition-shadow cursor-pointer"
+                    onClick={() => setSelectedDriver(driver)}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                        <span className="text-blue-600 font-semibold">
+                          {driver.name.split(' ').map(n => n[0]).join('')}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">{driver.name}</h3>
+                        <p className="text-sm text-gray-500">{driver.licenseClass} License</p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(driver.status)}>
+                      {driver.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span>License #:</span>
+                      <span>{driver.licenseNumber}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Total Miles:</span>
+                      <span>{driver.totalMiles.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Safety Score:</span>
+                      <span>{driver.safetyScore}/100</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Performance:</span>
+                      <span>{driver.performanceRating}/5 ⭐</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Add Driver Form */}
+          {showDriverForm && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Add New Driver</CardTitle>
+                <CardDescription>Register a new driver to the fleet</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  createDriverMutation.mutate(driverForm);
+                }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="driverName">Full Name</Label>
+                    <Input
+                      id="driverName"
+                      value={driverForm.name}
+                      onChange={(e) => setDriverForm({...driverForm, name: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="driverEmail">Email</Label>
+                    <Input
+                      id="driverEmail"
+                      type="email"
+                      value={driverForm.email}
+                      onChange={(e) => setDriverForm({...driverForm, email: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="driverPhone">Phone</Label>
+                    <Input
+                      id="driverPhone"
+                      value={driverForm.phone}
+                      onChange={(e) => setDriverForm({...driverForm, phone: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="licenseNumber">License Number</Label>
+                    <Input
+                      id="licenseNumber"
+                      value={driverForm.licenseNumber}
+                      onChange={(e) => setDriverForm({...driverForm, licenseNumber: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="licenseClass">License Class</Label>
+                    <Input
+                      id="licenseClass"
+                      value={driverForm.licenseClass}
+                      onChange={(e) => setDriverForm({...driverForm, licenseClass: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="licenseExpiry">License Expiry</Label>
+                    <Input
+                      id="licenseExpiry"
+                      type="date"
+                      value={driverForm.licenseExpiry}
+                      onChange={(e) => setDriverForm({...driverForm, licenseExpiry: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                    <Input
+                      id="dateOfBirth"
+                      type="date"
+                      value={driverForm.dateOfBirth}
+                      onChange={(e) => setDriverForm({...driverForm, dateOfBirth: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="emergencyContact">Emergency Contact</Label>
+                    <Input
+                      id="emergencyContact"
+                      value={driverForm.emergencyContact}
+                      onChange={(e) => setDriverForm({...driverForm, emergencyContact: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label htmlFor="driverAddress">Address</Label>
+                    <Textarea
+                      id="driverAddress"
+                      value={driverForm.address}
+                      onChange={(e) => setDriverForm({...driverForm, address: e.target.value})}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="md:col-span-2 flex justify-end space-x-3">
+                    <Button type="button" variant="outline" onClick={() => setShowDriverForm(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={createDriverMutation.isPending}>
+                      {createDriverMutation.isPending ? 'Adding...' : 'Add Driver'}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Maintenance Tab */}
+      {activeTab === 'maintenance' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Maintenance Management</h2>
+            <Button onClick={() => setShowMaintenanceForm(true)}>
+              Schedule Maintenance
+            </Button>
+          </div>
+
+          {/* Maintenance Records */}
+          <div className="space-y-4">
+            {maintenance.map((record: MaintenanceRecord) => (
+              <Card key={record.id}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-4">
+                      <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                        🔧
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">{record.description}</h3>
+                        <p className="text-sm text-gray-500">Vehicle ID: {record.vehicleId} • {record.type}</p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(record.status)}>
+                      {record.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-500">Performed By:</span>
+                      <p className="font-medium">{record.performedBy}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Date:</span>
+                      <p className="font-medium">{new Date(record.performedDate).toLocaleDateString()}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Cost:</span>
+                      <p className="font-medium">${record.cost.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">Labor Hours:</span>
+                      <p className="font-medium">{record.laborHours}h</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Schedule Maintenance Form */}
+          {showMaintenanceForm && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Schedule Maintenance</CardTitle>
+                <CardDescription>Create a new maintenance record</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  createMaintenanceMutation.mutate(maintenanceForm);
+                }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="maintenanceVehicleId">Vehicle</Label>
+                    <select
+                      id="maintenanceVehicleId"
+                      value={maintenanceForm.vehicleId}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, vehicleId: parseInt(e.target.value)})}
+                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
+                      required
+                    >
+                      <option value={0}>Select Vehicle</option>
+                      {vehicles.map((vehicle: Vehicle) => (
+                        <option key={vehicle.id} value={vehicle.id}>
+                          {vehicle.licensePlate} - {vehicle.make} {vehicle.model}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="maintenanceType">Type</Label>
+                    <select
+                      id="maintenanceType"
+                      value={maintenanceForm.type}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, type: e.target.value as MaintenanceRecord['type']})}
+                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="routine">Routine</option>
+                      <option value="repair">Repair</option>
+                      <option value="inspection">Inspection</option>
+                      <option value="emergency">Emergency</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label htmlFor="maintenanceDescription">Description</Label>
+                    <Textarea
+                      id="maintenanceDescription"
+                      value={maintenanceForm.description}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, description: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="maintenanceCost">Cost ($)</Label>
+                    <Input
+                      id="maintenanceCost"
+                      type="number"
+                      step="0.01"
+                      value={maintenanceForm.cost}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, cost: parseFloat(e.target.value)})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="performedBy">Performed By</Label>
+                    <Input
+                      id="performedBy"
+                      value={maintenanceForm.performedBy}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, performedBy: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="performedDate">Date</Label>
+                    <Input
+                      id="performedDate"
+                      type="date"
+                      value={maintenanceForm.performedDate}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, performedDate: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="laborHours">Labor Hours</Label>
+                    <Input
+                      id="laborHours"
+                      type="number"
+                      step="0.5"
+                      value={maintenanceForm.laborHours}
+                      onChange={(e) => setMaintenanceForm({...maintenanceForm, laborHours: parseFloat(e.target.value)})}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="md:col-span-2 flex justify-end space-x-3">
+                    <Button type="button" variant="outline" onClick={() => setShowMaintenanceForm(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={createMaintenanceMutation.isPending}>
+                      {createMaintenanceMutation.isPending ? 'Creating...' : 'Schedule Maintenance'}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* GPS Tracking Tab */}
+      {activeTab === 'tracking' && (
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold">Real-Time GPS Tracking</h2>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Live Vehicle Status */}
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Live Vehicle Locations</CardTitle>
+                  <CardDescription>Real-time GPS tracking of active vehicles</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-96 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        📍
+                      </div>
+                      <h3 className="text-lg font-semibold mb-2">Interactive Map</h3>
+                      <p className="text-gray-600 max-w-sm">
+                        Real-time vehicle locations would be displayed here with an integrated mapping service.
+                        Vehicles are tracked via GPS with 30-second update intervals.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Vehicle Status List */}
+            <div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Vehicle Status</CardTitle>
+                  <CardDescription>Current status of all vehicles</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {vehicles.slice(0, 8).map((vehicle: Vehicle) => (
+                      <div key={vehicle.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                        <div className={`w-3 h-3 rounded-full ${
+                          vehicle.status === 'active' ? 'bg-green-500' :
+                          vehicle.status === 'maintenance' ? 'bg-yellow-500' :
+                          'bg-gray-500'
+                        }`}></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{vehicle.licensePlate}</p>
+                          <p className="text-xs text-gray-500">
+                            {vehicle.currentLocation || 'Location updating...'}
+                          </p>
+                        </div>
+                        <Badge className={`text-xs ${getStatusColor(vehicle.status)}`}>
+                          {vehicle.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Tracking Analytics */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-600 text-sm">Vehicles Moving</p>
+                    <p className="text-2xl font-bold">{vehicles.filter((v: Vehicle) => v.status === 'active').length}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    🚚
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-600 text-sm">Average Speed</p>
+                    <p className="text-2xl font-bold">65 km/h</p>
+                  </div>
+                  <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    ⚡
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-600 text-sm">Routes Optimized</p>
+                    <p className="text-2xl font-bold">24</p>
+                  </div>
+                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    🗺️
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
