@@ -1,5 +1,5 @@
 import React from 'react';
-import { QueryClient, QueryClientProvider, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 
 const queryClient = new QueryClient({
@@ -41,14 +41,7 @@ interface Customer {
   createdAt?: string;
 }
 
-interface Vehicle {
-  id: number;
-  licensePlate: string;
-  type: string;
-  status: string;
-  driverName?: string;
-  currentLocation?: string;
-}
+
 
 // Authentication Hook
 function useAuth() {
