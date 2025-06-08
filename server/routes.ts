@@ -4845,6 +4845,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== FREIGHTMIND BOOKING SYSTEM API =====
+  
+  // Get all bookings
+  app.get("/api/bookings", isAuthenticated, async (req, res) => {
+    try {
+      const bookings = await storage.getAllShipments();
+      res.json(bookings);
+    } catch (error: any) {
+      logger.error("Error fetching bookings", { error: error.message });
+      res.status(500).json({ message: "Error fetching bookings" });
+    }
+  });
+
+  // Create new booking
+  app.post("/api/bookings", isAuthenticated, async (req, res) => {
+    try {
+      const bookingData = req.body;
+      
+      // Generate tracking number
+      const trackingNumber = `FM${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      
+      // Create shipment from booking data
+      const shipmentData = {
+        trackingNumber,
+        origin: bookingData.pickupAddress,
+        destination: bookingData.deliveryAddress,
+        status: 'pending',
+        shipmentType: bookingData.shipmentType,
+        weight: bookingData.weight,
+        dimensions: bookingData.dimensions,
+        estimatedDelivery: new Date(bookingData.deliveryDate),
+        cost: bookingData.estimatedCost
+      };
+      
+      const newShipment = await storage.createShipment(shipmentData);
+      res.status(201).json(newShipment);
+    } catch (error: any) {
+      logger.error("Error creating booking", { error: error.message });
+      res.status(500).json({ message: "Error creating booking" });
+    }
+  });
+
   // Register optimization routes FIRST to prevent route conflicts
   const { optimizationRoutes } = await import('./routes/optimization');
   app.use('/api/optimization', optimizationRoutes);
