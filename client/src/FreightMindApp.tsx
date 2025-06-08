@@ -2,6 +2,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { BookingSystem } from './components/BookingSystem';
+import { FleetManagement } from './components/FleetManagement';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1410,8 +1411,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             <BookingSystem />
           )}
 
+          {/* Fleet Management */}
+          {activeTab === 'fleet' && (
+            <FleetManagement />
+          )}
+
           {/* Other tabs content */}
-          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && (
+          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && activeTab !== 'fleet' && (
             <div className="fm-card p-8 text-center fm-animate-fade-up">
               <div className="w-20 h-20 bg-gradient-to-r from-slate-100 to-slate-200 rounded-3xl flex items-center justify-center mx-auto mb-6">
                 {activeTab === 'shipments' && (

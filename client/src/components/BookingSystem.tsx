@@ -266,37 +266,31 @@ export function BookingSystem() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <Label htmlFor="shipmentType">{t('booking.shipmentType', 'Service Type')}</Label>
-                  <Select
+                  <select
+                    id="shipmentType"
                     value={bookingForm.shipmentType}
-                    onValueChange={(value) => setBookingForm({...bookingForm, shipmentType: value as any})}
+                    onChange={(e) => setBookingForm({...bookingForm, shipmentType: e.target.value as any})}
+                    className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm ring-offset-background focus:border-blue-500 focus:ring-blue-500"
                   >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="standard">{t('booking.standard', 'Standard')}</SelectItem>
-                      <SelectItem value="express">{t('booking.express', 'Express')}</SelectItem>
-                      <SelectItem value="overnight">{t('booking.overnight', 'Overnight')}</SelectItem>
-                      <SelectItem value="freight">{t('booking.freight', 'Freight')}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <option value="standard">{t('booking.standard', 'Standard')}</option>
+                    <option value="express">{t('booking.express', 'Express')}</option>
+                    <option value="overnight">{t('booking.overnight', 'Overnight')}</option>
+                    <option value="freight">{t('booking.freight', 'Freight')}</option>
+                  </select>
                 </div>
                 <div>
                   <Label htmlFor="transportMode">{t('booking.transportMode', 'Transport Mode')}</Label>
-                  <Select
+                  <select
+                    id="transportMode"
                     value={bookingForm.transportMode}
-                    onValueChange={(value) => setBookingForm({...bookingForm, transportMode: value as any})}
+                    onChange={(e) => setBookingForm({...bookingForm, transportMode: e.target.value as any})}
+                    className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm ring-offset-background focus:border-blue-500 focus:ring-blue-500"
                   >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="road">{t('booking.road', 'Road')}</SelectItem>
-                      <SelectItem value="rail">{t('booking.rail', 'Rail')}</SelectItem>
-                      <SelectItem value="sea">{t('booking.sea', 'Sea')}</SelectItem>
-                      <SelectItem value="air">{t('booking.air', 'Air')}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <option value="road">{t('booking.road', 'Road')}</option>
+                    <option value="rail">{t('booking.rail', 'Rail')}</option>
+                    <option value="sea">{t('booking.sea', 'Sea')}</option>
+                    <option value="air">{t('booking.air', 'Air')}</option>
+                  </select>
                 </div>
                 <div>
                   <Label htmlFor="weight">{t('shipments.details.weight', 'Weight (kg)')}</Label>
