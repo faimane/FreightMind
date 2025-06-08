@@ -1,0 +1,133 @@
+Act as an expert Product Designer + UI/UX expert specialized in logistics SaaS apps.
+I want you to redesign my app FreightMind, an AI-powered logistics and freight management platform (web & mobile).
+The design should follow the latest 2025 design trends and UX best practices in SaaS and logistics.
+
+App Scope:
+✅ Dashboard
+✅ Shipment Management
+✅ AI Recommendations
+✅ Booking Module
+✅ Booking Feed / Shipment Feed
+✅ Warehouse Management
+✅ Multilingual Support (8 languages)
+✅ Payment Integration (PayPal + Stripe)
+✅ Mobile First + Desktop optimized
+✅ Real-Time Tracking (Map integrated: Google Maps or Mapbox)
+✅ Driver & Vehicle Management
+✅ User Profile / Company Settings
+✅ Notification Center
+✅ Document Generation Module (Invoices, B/L, POD, etc.)
+
+Design Expectations:
+🎨 Visual Style
+
+Futuristic, premium, clean design
+
+Minimalist, but with rich data visualizations
+
+Light mode & Dark mode support
+
+Soft shadows, rounded corners (2xl), elegant card design
+
+Micro-interactions for engagement (button hover, cards, etc.)
+
+📊 Dashboard
+
+Key metrics with charts & graphs (modern data visualization style)
+
+AI insights displayed with clear visual hierarchy
+
+Widgets with interactive elements
+
+🚚 Shipment / Booking Page
+
+Timeline-based view of shipments
+
+Advanced filters & search
+
+Intuitive card-based listing
+
+Map embedded in each shipment detail
+
+⚙️ Warehouse & Vehicle Management
+
+Clear inventory display
+
+Modern table design with inline editing
+
+Tagging system and categories
+
+💬 AI Recommendations Page
+
+Recommendation cards with translated text
+
+Action buttons directly from recommendation
+
+Explanation of recommendations (why it's suggested)
+
+🗂 Documents Page
+
+Document templates with preview mode
+
+One-click export (PDF, print)
+
+Professional document styling
+
+🧭 Navigation & Structure
+
+Left sidebar for main navigation
+
+Top bar for notifications & profile
+
+Breadcrumbs on each module for context
+
+Responsive menu on mobile
+
+🖼 Typography & Icons
+
+Use modern, readable typography (Inter, Roboto, SF Pro)
+
+Premium icon set (Lucide, Material Icons or similar)
+
+🗺 Map Integration
+
+Clean integration of map views
+
+Real-time marker animations for tracking
+
+Cluster markers for warehouse & vehicle overview
+
+📱 Mobile Responsiveness
+
+Mobile-first design with collapsible elements
+
+Quick action buttons optimized for mobile use
+
+Finger-friendly UI elements
+
+🛠 Developer-Friendly
+
+Modular components (easy to maintain and extend)
+
+Consistent Design System + Component Library
+
+Accessible (WCAG 2.1 AA compliance)
+
+Deliverables:
+✅ Figma design system
+✅ Component Library
+✅ Full UI Kit for FreightMind
+✅ Complete screens: desktop + mobile
+✅ Exportable assets
+✅ Style guide (colors, fonts, shadows, spacing)
+
+Design Trend Inspirations (2025):
+Stripe Dashboard
+
+Flexport
+
+Linear.app
+
+Vercel Dashboard
+
+Apple Business Manager
