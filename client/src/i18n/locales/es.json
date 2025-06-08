@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Panel de Control",
+    "shipments": "Envíos",
+    "customers": "Clientes",
+    "fleet": "Gestión de Flota",
+    "warehouses": "Almacenes",
+    "analytics": "Análisis",
+    "recommendations": "Recomendaciones IA",
+    "billing": "Facturación",
+    "settings": "Configuración",
+    "profile": "Perfil"
+  },
+  "dashboard": {
+    "title": "Panel FreightMind",
+    "welcome": "Bienvenido de nuevo",
+    "overview": "Resumen del Negocio",
+    "totalShipments": "Total de Envíos",
+    "activeRoutes": "Rutas Activas",
+    "revenue": "Ingresos Mensuales",
+    "customerSatisfaction": "Satisfacción del Cliente",
+    "recentActivity": "Actividad Reciente",
+    "quickActions": "Acciones Rápidas",
+    "createShipment": "Crear Envío",
+    "viewAnalytics": "Ver Análisis",
+    "manageFleet": "Gestionar Flota"
+  },
+  "shipments": {
+    "title": "Gestión de Envíos",
+    "create": "Crear Nuevo Envío",
+    "track": "Rastrear Envío",
+    "status": {
+      "pending": "Pendiente",
+      "inTransit": "En Tránsito",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
+    },
+    "priority": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta",
+      "urgent": "Urgente"
+    },
+    "details": {
+      "trackingNumber": "Número de Seguimiento",
+      "origin": "Origen",
+      "destination": "Destino",
+      "estimatedDelivery": "Entrega Estimada",
+      "actualDelivery": "Entrega Real",
+      "carrier": "Transportista",
+      "weight": "Peso",
+      "dimensions": "Dimensiones"
+    }
+  },
+  "customers": {
+    "title": "Gestión de Clientes",
+    "addNew": "Agregar Nuevo Cliente",
+    "details": "Detalles del Cliente",
+    "company": "Empresa",
+    "contact": "Persona de Contacto",
+    "email": "Correo Electrónico",
+    "phone": "Teléfono",
+    "address": "Dirección",
+    "totalShipments": "Total de Envíos",
+    "lastOrder": "Último Pedido"
+  },
+  "fleet": {
+    "title": "Gestión de Flota",
+    "vehicles": "Vehículos",
+    "drivers": "Conductores",
+    "routes": "Rutas",
+    "maintenance": "Mantenimiento",
+    "addVehicle": "Agregar Vehículo",
+    "addDriver": "Agregar Conductor",
+    "vehicleStatus": {
+      "active": "Activo",
+      "maintenance": "En Mantenimiento",
+      "inactive": "Inactivo"
+    },
+    "driverStatus": {
+      "available": "Disponible",
+      "onRoute": "En Ruta",
+      "offline": "Desconectado"
+    }
+  },
+  "warehouses": {
+    "title": "Gestión de Almacenes",
+    "inventory": "Inventario",
+    "capacity": "Capacidad",
+    "utilization": "Utilización",
+    "addWarehouse": "Agregar Almacén",
+    "location": "Ubicación",
+    "totalCapacity": "Capacidad Total",
+    "usedSpace": "Espacio Usado",
+    "availableSpace": "Espacio Disponible"
+  },
+  "ai": {
+    "title": "Recomendaciones IA",
+    "routeOptimization": "Optimización de Rutas",
+    "costSavings": "Ahorro de Costos",
+    "deliveryPrediction": "Predicción de Entrega",
+    "recommendations": "Recomendaciones Inteligentes",
+    "optimizeRoute": "Optimizar Ruta",
+    "predictDelivery": "Predecir Tiempo de Entrega",
+    "suggestCarrier": "Sugerir Mejor Transportista"
+  },
+  "billing": {
+    "title": "Facturación y Pagos",
+    "subscription": "Suscripción",
+    "currentPlan": "Plan Actual",
+    "paymentMethods": "Métodos de Pago",
+    "invoices": "Facturas",
+    "usage": "Uso",
+    "upgrade": "Actualizar Plan",
+    "addPaymentMethod": "Agregar Método de Pago",
+    "downloadInvoice": "Descargar Factura"
+  },
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "view": "Ver",
+    "add": "Agregar",
+    "update": "Actualizar",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "export": "Exportar",
+    "import": "Importar",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "confirm": "Confirmar",
+    "yes": "Sí",
+    "no": "No"
+  },
+  "forms": {
+    "required": "Este campo es obligatorio",
+    "invalidEmail": "Dirección de correo inválida",
+    "invalidPhone": "Número de teléfono inválido",
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+    "passwordsDontMatch": "Las contraseñas no coinciden"
+  },
+  "notifications": {
+    "shipmentCreated": "Envío creado exitosamente",
+    "shipmentUpdated": "Envío actualizado exitosamente",
+    "customerAdded": "Cliente agregado exitosamente",
+    "paymentProcessed": "Pago procesado exitosamente",
+    "settingsSaved": "Configuración guardada exitosamente"
+  }
+}
