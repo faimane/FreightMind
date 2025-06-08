@@ -1,0 +1,87 @@
+Act as a world-class Product Designer specialized in SaaS, AI-driven logistics platforms, and professional enterprise apps.
+I want you to design a premium, futuristic, professional-grade UI/UX for FreightMind, an AI-powered logistics and freight management app (web + mobile).
+
+1️⃣ App Identity:
+App name: FreightMind
+
+Slogan: AI-driven Smart Logistics
+
+Target Users: Logistics companies, freight operators, drivers, warehouses, corporate customers
+
+Tone: Professional, futuristic, high-trust, clean, minimalist, scalable
+
+2️⃣ Style Guidelines:
+Design Style: Neo-minimalist, AI-enhanced, professional SaaS look
+
+Visual Identity:
+
+Primary Color → #0E2C54 (deep blue)
+
+Secondary Color → #24A8AF (teal/cyan)
+
+Background → light mode: #F5F7FA, dark mode: #121212
+
+Accent Colors → you suggest based on palette
+
+Typography → Inter / SF Pro / Poppins (clean, readable, premium)
+
+Icon Set → Lucide Icons / Material Icons
+
+Shadows: subtle soft shadows (2xl cards/buttons)
+
+Corners: large radius (rounded-xl/2xl)
+
+Microinteractions: buttons, cards, maps
+
+Layout: grid-based, modular
+
+3️⃣ Components to Include:
+✅ Sidebar navigation (left)
+✅ Top bar (notifications, profile, language selector)
+✅ Dashboard widgets (AI insights, KPIs, graphs)
+✅ Shipment Management → Kanban view + Timeline view + Map integration
+✅ Booking Feed → real-time updates with filters
+✅ AI Recommendations Page → AI-generated recommendations in card format with explanations
+✅ Warehouse Management → inventory, assets, search/filter
+✅ Vehicle Management → cards for each vehicle, driver assignment
+✅ Real-time Tracking → Map with animated shipment markers
+✅ User Profile & Company Settings → modern settings panel with toggles
+✅ Document Generation → template preview & export (PDF, print)
+✅ Notification Center → clean and actionable
+✅ Multilingual Support → language selector with flags
+
+4️⃣ UX Goals:
+Speed: fast navigation with optimized hierarchy
+
+Mobile-first: responsive components for both desktop & mobile
+
+Clean hierarchy: key actions stand out
+
+AI transparency: show how AI recommendations work
+
+Real-time data → use visual indicators
+
+Accessibility → follow WCAG 2.1 AA
+
+5️⃣ Inspirations:
+Stripe Dashboard
+
+Flexport
+
+Linear.app
+
+Vercel Dashboard
+
+Notion (modular components)
+
+6️⃣ Output:
+→ Full UI kit
+→ Component Library with states/variants
+→ Responsive → desktop + tablet + mobile
+→ Design system → colors, fonts, spacing
+→ Full screen mockups for each module
+→ Exportable for React + Tailwind implementation
+
+Final Note:
+The design must position FreightMind as a world-class, AI-driven logistics SaaS platform, capable of competing with Flexport and FleetOps in both user experience and visual design.
+It should be beautiful, functional, and scalable.
