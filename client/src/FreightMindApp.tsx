@@ -789,6 +789,15 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* AI Recommendations Page */}
           {activeTab === 'ai' && (
+            <AIRecommendations />
+          )}
+
+          {activeTab === 'recommendations' && (
+            <AIRecommendations />
+          )}
+
+          {/* Legacy AI Page for backward compatibility */}
+          {activeTab === 'legacy-ai' && (
             <div className="space-y-8 fm-animate-fade-up">
               {/* AI Insights Header */}
               <div className="fm-card p-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-0">

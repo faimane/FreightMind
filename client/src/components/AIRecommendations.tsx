@@ -29,7 +29,8 @@ import {
   Calendar,
   Users,
   Star,
-  ArrowRight
+  ArrowRight,
+  Eye
 } from 'lucide-react';
 
 interface RouteOptimization {

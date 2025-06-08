@@ -10,6 +10,7 @@ import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
 import { registerPlaidRoutes } from "./routes/plaid";
 import { registerFleetRoutes } from "./routes/fleet-routes";
+import { registerAIRoutes } from "./routes/ai-routes";
 import documentsRouter from "./routes/documents";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
