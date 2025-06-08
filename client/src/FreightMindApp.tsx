@@ -2,6 +2,8 @@ import React from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { BookingSystem } from './components/BookingSystem';
+import { useTranslation } from 'react-i18next';
+import { useToast } from '@/hooks/use-toast';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -517,16 +519,18 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold text-gray-900 capitalize">{activeTab}</h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <div className="text-sm text-gray-500 mt-1">
                 {activeTab === 'dashboard' && 'Overview of your logistics operations'}
                 {activeTab === 'shipments' && 'Manage and track all shipments'}
+                {activeTab === 'booking' && 'Create and manage shipment bookings'}
                 {activeTab === 'customers' && 'Customer relationship management'}
                 {activeTab === 'analytics' && 'Business intelligence and reports'}
                 {activeTab === 'fleet' && 'Vehicle and driver management'}
-                {activeTab === 'ai' && 'AI-powered insights and recommendations'}
-                {activeTab === 'warehouse' && 'Inventory and warehouse operations'}
+                {activeTab === 'warehouses' && 'Inventory and warehouse operations'}
+                {activeTab === 'recommendations' && 'AI-powered insights and recommendations'}
+                {activeTab === 'billing' && 'Subscription and payment management'}
                 {activeTab === 'documents' && 'Document generation and management'}
-              </p>
+              </div>
             </div>
             
             <div className="flex items-center space-x-4">
@@ -1401,8 +1405,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           )}
 
+          {/* Booking System */}
+          {activeTab === 'booking' && (
+            <BookingSystem />
+          )}
+
           {/* Other tabs content */}
-          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && (
+          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && (
             <div className="fm-card p-8 text-center fm-animate-fade-up">
               <div className="w-20 h-20 bg-gradient-to-r from-slate-100 to-slate-200 rounded-3xl flex items-center justify-center mx-auto mb-6">
                 {activeTab === 'shipments' && (
