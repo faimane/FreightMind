@@ -4901,6 +4901,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register Smart Matching routes
   app.use("/api/matching", isAuthenticated, matchingRoutes);
   
+  // Register Fleet Management routes
+  registerFleetRoutes(app);
+  
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
   
@@ -4909,6 +4912,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   logger.info("[optimization] Multi-modal optimization routes registered");
   logger.info("[payments] Payment and subscription services initialized");
   logger.info("[plaid] Bank account payment services initialized");
+  logger.info("[fleet] Fleet management system initialized");
   console.log("[websocket] WebSocket server initialized");
   
   return httpServer;
