@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { useState, useEffect } from 'react';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
+import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -556,9 +557,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         </header>
 
         {/* Dashboard Content */}
-        <main className="flex-1 p-6 overflow-auto">
+        <main className="flex-1 overflow-auto">
           {activeTab === 'dashboard' && (
-            <div className="space-y-8 fm-animate-fade-up">
+            <EnhancedDashboard />
+          )}
+          
+          {activeTab === 'legacy-dashboard' && (
+            <div className="space-y-8 fm-animate-fade-up p-6">
               {/* Professional Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {/* Total Shipments Card */}
