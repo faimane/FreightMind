@@ -1,7 +1,8 @@
 /**
  * Script to apply comprehensive fleet management schema to the database
  */
-const { Pool } = require('pg');
+import pkg from 'pg';
+const { Pool } = pkg;
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -270,7 +271,13 @@ async function applyFleetSchema() {
 }
 
 // Run the migration if this file is executed directly
-if (require.main === module) {
+import { fileURLToPath } from 'url';
+import path from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+if (import.meta.url === `file://${process.argv[1]}`) {
   applyFleetSchema()
     .then(() => {
       console.log('Fleet schema migration completed successfully');
@@ -282,4 +289,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { applyFleetSchema };
+export { applyFleetSchema };

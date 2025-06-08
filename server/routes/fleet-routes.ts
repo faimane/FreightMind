@@ -294,7 +294,7 @@ export function registerFleetRoutes(app: Express) {
           (SELECT COALESCE(AVG(safety_score), 100) FROM drivers) as safety_score
       `);
 
-      const data = analytics.rows[0];
+      const data = analytics.rows[0] as any;
       const utilizationRate = data.total_vehicles > 0 
         ? Math.round((data.active_vehicles / data.total_vehicles) * 100)
         : 0;
