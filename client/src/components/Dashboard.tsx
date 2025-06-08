@@ -241,7 +241,7 @@ export function Dashboard() {
           </div>
           <div className="card-secondary">
             <span className={getMetricChangeColor(metrics?.customerGrowth || 0)}>
-              {metrics?.customerGrowth > 0 ? '+' : ''}{metrics?.customerGrowth || 0}% from last period
+              {(metrics?.customerGrowth || 0) > 0 ? '+' : ''}{(metrics?.customerGrowth || 0)}% from last period
             </span>
           </div>
         </div>
