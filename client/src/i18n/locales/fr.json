@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Tableau de bord",
+    "shipments": "Expéditions",
+    "customers": "Clients",
+    "fleet": "Gestion de flotte",
+    "warehouses": "Entrepôts",
+    "analytics": "Analyses",
+    "recommendations": "Recommandations IA",
+    "billing": "Facturation",
+    "settings": "Paramètres",
+    "profile": "Profil"
+  },
+  "dashboard": {
+    "title": "Tableau de bord FreightMind",
+    "welcome": "Bon retour",
+    "overview": "Aperçu commercial",
+    "totalShipments": "Total des expéditions",
+    "activeRoutes": "Routes actives",
+    "revenue": "Revenus mensuels",
+    "customerSatisfaction": "Satisfaction client",
+    "recentActivity": "Activité récente",
+    "quickActions": "Actions rapides",
+    "createShipment": "Créer une expédition",
+    "viewAnalytics": "Voir les analyses",
+    "manageFleet": "Gérer la flotte"
+  },
+  "shipments": {
+    "title": "Gestion des expéditions",
+    "create": "Créer une nouvelle expédition",
+    "track": "Suivre l'expédition",
+    "status": {
+      "pending": "En attente",
+      "inTransit": "En transit",
+      "delivered": "Livré",
+      "cancelled": "Annulé"
+    },
+    "priority": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "urgent": "Urgent"
+    },
+    "details": {
+      "trackingNumber": "Numéro de suivi",
+      "origin": "Origine",
+      "destination": "Destination",
+      "estimatedDelivery": "Livraison estimée",
+      "actualDelivery": "Livraison réelle",
+      "carrier": "Transporteur",
+      "weight": "Poids",
+      "dimensions": "Dimensions"
+    }
+  },
+  "customers": {
+    "title": "Gestion des clients",
+    "addNew": "Ajouter un nouveau client",
+    "details": "Détails du client",
+    "company": "Entreprise",
+    "contact": "Personne de contact",
+    "email": "Email",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "totalShipments": "Total des expéditions",
+    "lastOrder": "Dernière commande"
+  },
+  "fleet": {
+    "title": "Gestion de flotte",
+    "vehicles": "Véhicules",
+    "drivers": "Conducteurs",
+    "routes": "Routes",
+    "maintenance": "Maintenance",
+    "addVehicle": "Ajouter un véhicule",
+    "addDriver": "Ajouter un conducteur",
+    "vehicleStatus": {
+      "active": "Actif",
+      "maintenance": "En maintenance",
+      "inactive": "Inactif"
+    },
+    "driverStatus": {
+      "available": "Disponible",
+      "onRoute": "En route",
+      "offline": "Hors ligne"
+    }
+  },
+  "warehouses": {
+    "title": "Gestion d'entrepôt",
+    "inventory": "Inventaire",
+    "capacity": "Capacité",
+    "utilization": "Utilisation",
+    "addWarehouse": "Ajouter un entrepôt",
+    "location": "Emplacement",
+    "totalCapacity": "Capacité totale",
+    "usedSpace": "Espace utilisé",
+    "availableSpace": "Espace disponible"
+  },
+  "ai": {
+    "title": "Recommandations IA",
+    "routeOptimization": "Optimisation des routes",
+    "costSavings": "Économies de coûts",
+    "deliveryPrediction": "Prédiction de livraison",
+    "recommendations": "Recommandations intelligentes",
+    "optimizeRoute": "Optimiser la route",
+    "predictDelivery": "Prédire le temps de livraison",
+    "suggestCarrier": "Suggérer le meilleur transporteur"
+  },
+  "billing": {
+    "title": "Facturation et paiements",
+    "subscription": "Abonnement",
+    "currentPlan": "Plan actuel",
+    "paymentMethods": "Moyens de paiement",
+    "invoices": "Factures",
+    "usage": "Utilisation",
+    "upgrade": "Mettre à niveau le plan",
+    "addPaymentMethod": "Ajouter un moyen de paiement",
+    "downloadInvoice": "Télécharger la facture"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "view": "Voir",
+    "add": "Ajouter",
+    "update": "Mettre à jour",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "export": "Exporter",
+    "import": "Importer",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "confirm": "Confirmer",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "forms": {
+    "required": "Ce champ est requis",
+    "invalidEmail": "Adresse email invalide",
+    "invalidPhone": "Numéro de téléphone invalide",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
+    "passwordsDontMatch": "Les mots de passe ne correspondent pas"
+  },
+  "notifications": {
+    "shipmentCreated": "Expédition créée avec succès",
+    "shipmentUpdated": "Expédition mise à jour avec succès",
+    "customerAdded": "Client ajouté avec succès",
+    "paymentProcessed": "Paiement traité avec succès",
+    "settingsSaved": "Paramètres enregistrés avec succès"
+  }
+}

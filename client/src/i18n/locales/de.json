@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "shipments": "Sendungen",
+    "customers": "Kunden",
+    "fleet": "Flottenmanagement",
+    "warehouses": "Lagerhäuser",
+    "analytics": "Analysen",
+    "recommendations": "KI-Empfehlungen",
+    "billing": "Abrechnung",
+    "settings": "Einstellungen",
+    "profile": "Profil"
+  },
+  "dashboard": {
+    "title": "FreightMind Dashboard",
+    "welcome": "Willkommen zurück",
+    "overview": "Geschäftsübersicht",
+    "totalShipments": "Gesamtsendungen",
+    "activeRoutes": "Aktive Routen",
+    "revenue": "Monatlicher Umsatz",
+    "customerSatisfaction": "Kundenzufriedenheit",
+    "recentActivity": "Letzte Aktivität",
+    "quickActions": "Schnellaktionen",
+    "createShipment": "Sendung erstellen",
+    "viewAnalytics": "Analysen anzeigen",
+    "manageFleet": "Flotte verwalten"
+  },
+  "shipments": {
+    "title": "Sendungsmanagement",
+    "create": "Neue Sendung erstellen",
+    "track": "Sendung verfolgen",
+    "status": {
+      "pending": "Ausstehend",
+      "inTransit": "Unterwegs",
+      "delivered": "Zugestellt",
+      "cancelled": "Storniert"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "details": {
+      "trackingNumber": "Sendungsnummer",
+      "origin": "Herkunft",
+      "destination": "Ziel",
+      "estimatedDelivery": "Geschätzte Lieferung",
+      "actualDelivery": "Tatsächliche Lieferung",
+      "carrier": "Spediteur",
+      "weight": "Gewicht",
+      "dimensions": "Abmessungen"
+    }
+  },
+  "customers": {
+    "title": "Kundenverwaltung",
+    "addNew": "Neuen Kunden hinzufügen",
+    "details": "Kundendetails",
+    "company": "Unternehmen",
+    "contact": "Ansprechpartner",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "address": "Adresse",
+    "totalShipments": "Gesamtsendungen",
+    "lastOrder": "Letzte Bestellung"
+  },
+  "fleet": {
+    "title": "Flottenmanagement",
+    "vehicles": "Fahrzeuge",
+    "drivers": "Fahrer",
+    "routes": "Routen",
+    "maintenance": "Wartung",
+    "addVehicle": "Fahrzeug hinzufügen",
+    "addDriver": "Fahrer hinzufügen",
+    "vehicleStatus": {
+      "active": "Aktiv",
+      "maintenance": "In Wartung",
+      "inactive": "Inaktiv"
+    },
+    "driverStatus": {
+      "available": "Verfügbar",
+      "onRoute": "Unterwegs",
+      "offline": "Offline"
+    }
+  },
+  "warehouses": {
+    "title": "Lagerverwaltung",
+    "inventory": "Inventar",
+    "capacity": "Kapazität",
+    "utilization": "Auslastung",
+    "addWarehouse": "Lager hinzufügen",
+    "location": "Standort",
+    "totalCapacity": "Gesamtkapazität",
+    "usedSpace": "Genutzter Platz",
+    "availableSpace": "Verfügbarer Platz"
+  },
+  "ai": {
+    "title": "KI-Empfehlungen",
+    "routeOptimization": "Routenoptimierung",
+    "costSavings": "Kosteneinsparungen",
+    "deliveryPrediction": "Liefervorhersage",
+    "recommendations": "Intelligente Empfehlungen",
+    "optimizeRoute": "Route optimieren",
+    "predictDelivery": "Lieferzeit vorhersagen",
+    "suggestCarrier": "Besten Spediteur vorschlagen"
+  },
+  "billing": {
+    "title": "Abrechnung & Zahlungen",
+    "subscription": "Abonnement",
+    "currentPlan": "Aktueller Plan",
+    "paymentMethods": "Zahlungsmethoden",
+    "invoices": "Rechnungen",
+    "usage": "Nutzung",
+    "upgrade": "Plan upgraden",
+    "addPaymentMethod": "Zahlungsmethode hinzufügen",
+    "downloadInvoice": "Rechnung herunterladen"
+  },
+  "common": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "view": "Anzeigen",
+    "add": "Hinzufügen",
+    "update": "Aktualisieren",
+    "search": "Suchen",
+    "filter": "Filtern",
+    "export": "Exportieren",
+    "import": "Importieren",
+    "loading": "Laden...",
+    "error": "Fehler",
+    "success": "Erfolg",
+    "confirm": "Bestätigen",
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "forms": {
+    "required": "Dieses Feld ist erforderlich",
+    "invalidEmail": "Ungültige E-Mail-Adresse",
+    "invalidPhone": "Ungültige Telefonnummer",
+    "passwordTooShort": "Passwort muss mindestens 8 Zeichen haben",
+    "passwordsDontMatch": "Passwörter stimmen nicht überein"
+  },
+  "notifications": {
+    "shipmentCreated": "Sendung erfolgreich erstellt",
+    "shipmentUpdated": "Sendung erfolgreich aktualisiert",
+    "customerAdded": "Kunde erfolgreich hinzugefügt",
+    "paymentProcessed": "Zahlung erfolgreich verarbeitet",
+    "settingsSaved": "Einstellungen erfolgreich gespeichert"
+  }
+}

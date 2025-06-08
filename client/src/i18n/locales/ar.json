@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "لوحة القيادة",
+    "shipments": "الشحنات",
+    "customers": "العملاء",
+    "fleet": "إدارة الأسطول",
+    "warehouses": "المستودعات",
+    "analytics": "التحليلات",
+    "recommendations": "توصيات الذكاء الاصطناعي",
+    "billing": "الفواتير",
+    "settings": "الإعدادات",
+    "profile": "الملف الشخصي"
+  },
+  "dashboard": {
+    "title": "لوحة قيادة FreightMind",
+    "welcome": "مرحباً بعودتك",
+    "overview": "نظرة عامة على الأعمال",
+    "totalShipments": "إجمالي الشحنات",
+    "activeRoutes": "الطرق النشطة",
+    "revenue": "الإيرادات الشهرية",
+    "customerSatisfaction": "رضا العملاء",
+    "recentActivity": "النشاط الأخير",
+    "quickActions": "إجراءات سريعة",
+    "createShipment": "إنشاء شحنة",
+    "viewAnalytics": "عرض التحليلات",
+    "manageFleet": "إدارة الأسطول"
+  },
+  "shipments": {
+    "title": "إدارة الشحنات",
+    "create": "إنشاء شحنة جديدة",
+    "track": "تتبع الشحنة",
+    "status": {
+      "pending": "في الانتظار",
+      "inTransit": "في الطريق",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغي"
+    },
+    "priority": {
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "عالي",
+      "urgent": "عاجل"
+    },
+    "details": {
+      "trackingNumber": "رقم التتبع",
+      "origin": "المنشأ",
+      "destination": "الوجهة",
+      "estimatedDelivery": "التسليم المقدر",
+      "actualDelivery": "التسليم الفعلي",
+      "carrier": "الناقل",
+      "weight": "الوزن",
+      "dimensions": "الأبعاد"
+    }
+  },
+  "customers": {
+    "title": "إدارة العملاء",
+    "addNew": "إضافة عميل جديد",
+    "details": "تفاصيل العميل",
+    "company": "الشركة",
+    "contact": "شخص الاتصال",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "address": "العنوان",
+    "totalShipments": "إجمالي الشحنات",
+    "lastOrder": "آخر طلب"
+  },
+  "fleet": {
+    "title": "إدارة الأسطول",
+    "vehicles": "المركبات",
+    "drivers": "السائقون",
+    "routes": "الطرق",
+    "maintenance": "الصيانة",
+    "addVehicle": "إضافة مركبة",
+    "addDriver": "إضافة سائق",
+    "vehicleStatus": {
+      "active": "نشط",
+      "maintenance": "في الصيانة",
+      "inactive": "غير نشط"
+    },
+    "driverStatus": {
+      "available": "متاح",
+      "onRoute": "في الطريق",
+      "offline": "غير متصل"
+    }
+  },
+  "warehouses": {
+    "title": "إدارة المستودعات",
+    "inventory": "المخزون",
+    "capacity": "السعة",
+    "utilization": "الاستخدام",
+    "addWarehouse": "إضافة مستودع",
+    "location": "الموقع",
+    "totalCapacity": "إجمالي السعة",
+    "usedSpace": "المساحة المستخدمة",
+    "availableSpace": "المساحة المتاحة"
+  },
+  "ai": {
+    "title": "توصيات الذكاء الاصطناعي",
+    "routeOptimization": "تحسين الطرق",
+    "costSavings": "توفير التكاليف",
+    "deliveryPrediction": "توقع التسليم",
+    "recommendations": "التوصيات الذكية",
+    "optimizeRoute": "تحسين الطريق",
+    "predictDelivery": "توقع وقت التسليم",
+    "suggestCarrier": "اقتراح أفضل ناقل"
+  },
+  "billing": {
+    "title": "الفواتير والمدفوعات",
+    "subscription": "الاشتراك",
+    "currentPlan": "الخطة الحالية",
+    "paymentMethods": "طرق الدفع",
+    "invoices": "الفواتير",
+    "usage": "الاستخدام",
+    "upgrade": "ترقية الخطة",
+    "addPaymentMethod": "إضافة طريقة دفع",
+    "downloadInvoice": "تحميل الفاتورة"
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "view": "عرض",
+    "add": "إضافة",
+    "update": "تحديث",
+    "search": "بحث",
+    "filter": "تصفية",
+    "export": "تصدير",
+    "import": "استيراد",
+    "loading": "جاري التحميل...",
+    "error": "خطأ",
+    "success": "نجح",
+    "confirm": "تأكيد",
+    "yes": "نعم",
+    "no": "لا"
+  },
+  "forms": {
+    "required": "هذا الحقل مطلوب",
+    "invalidEmail": "عنوان بريد إلكتروني غير صحيح",
+    "invalidPhone": "رقم هاتف غير صحيح",
+    "passwordTooShort": "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+    "passwordsDontMatch": "كلمات المرور غير متطابقة"
+  },
+  "notifications": {
+    "shipmentCreated": "تم إنشاء الشحنة بنجاح",
+    "shipmentUpdated": "تم تحديث الشحنة بنجاح",
+    "customerAdded": "تم إضافة العميل بنجاح",
+    "paymentProcessed": "تم معالجة الدفع بنجاح",
+    "settingsSaved": "تم حفظ الإعدادات بنجاح"
+  }
+}

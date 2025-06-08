@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "仪表板",
+    "shipments": "货运",
+    "customers": "客户",
+    "fleet": "车队管理",
+    "warehouses": "仓库",
+    "analytics": "分析",
+    "recommendations": "AI 推荐",
+    "billing": "计费",
+    "settings": "设置",
+    "profile": "个人资料"
+  },
+  "dashboard": {
+    "title": "FreightMind 仪表板",
+    "welcome": "欢迎回来",
+    "overview": "业务概览",
+    "totalShipments": "总货运量",
+    "activeRoutes": "活跃路线",
+    "revenue": "月收入",
+    "customerSatisfaction": "客户满意度",
+    "recentActivity": "最近活动",
+    "quickActions": "快速操作",
+    "createShipment": "创建货运",
+    "viewAnalytics": "查看分析",
+    "manageFleet": "管理车队"
+  },
+  "shipments": {
+    "title": "货运管理",
+    "create": "创建新货运",
+    "track": "追踪货运",
+    "status": {
+      "pending": "待处理",
+      "inTransit": "运输中",
+      "delivered": "已交付",
+      "cancelled": "已取消"
+    },
+    "priority": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "urgent": "紧急"
+    },
+    "details": {
+      "trackingNumber": "追踪号码",
+      "origin": "起点",
+      "destination": "目的地",
+      "estimatedDelivery": "预计交付",
+      "actualDelivery": "实际交付",
+      "carrier": "承运商",
+      "weight": "重量",
+      "dimensions": "尺寸"
+    }
+  },
+  "customers": {
+    "title": "客户管理",
+    "addNew": "添加新客户",
+    "details": "客户详情",
+    "company": "公司",
+    "contact": "联系人",
+    "email": "邮箱",
+    "phone": "电话",
+    "address": "地址",
+    "totalShipments": "总货运量",
+    "lastOrder": "最后订单"
+  },
+  "fleet": {
+    "title": "车队管理",
+    "vehicles": "车辆",
+    "drivers": "司机",
+    "routes": "路线",
+    "maintenance": "维护",
+    "addVehicle": "添加车辆",
+    "addDriver": "添加司机",
+    "vehicleStatus": {
+      "active": "活跃",
+      "maintenance": "维护中",
+      "inactive": "非活跃"
+    },
+    "driverStatus": {
+      "available": "可用",
+      "onRoute": "在途中",
+      "offline": "离线"
+    }
+  },
+  "warehouses": {
+    "title": "仓库管理",
+    "inventory": "库存",
+    "capacity": "容量",
+    "utilization": "利用率",
+    "addWarehouse": "添加仓库",
+    "location": "位置",
+    "totalCapacity": "总容量",
+    "usedSpace": "已用空间",
+    "availableSpace": "可用空间"
+  },
+  "ai": {
+    "title": "AI 推荐",
+    "routeOptimization": "路线优化",
+    "costSavings": "成本节约",
+    "deliveryPrediction": "交付预测",
+    "recommendations": "智能推荐",
+    "optimizeRoute": "优化路线",
+    "predictDelivery": "预测交付时间",
+    "suggestCarrier": "推荐最佳承运商"
+  },
+  "billing": {
+    "title": "计费和付款",
+    "subscription": "订阅",
+    "currentPlan": "当前计划",
+    "paymentMethods": "付款方式",
+    "invoices": "发票",
+    "usage": "使用情况",
+    "upgrade": "升级计划",
+    "addPaymentMethod": "添加付款方式",
+    "downloadInvoice": "下载发票"
+  },
+  "common": {
+    "save": "保存",
+    "cancel": "取消",
+    "edit": "编辑",
+    "delete": "删除",
+    "view": "查看",
+    "add": "添加",
+    "update": "更新",
+    "search": "搜索",
+    "filter": "筛选",
+    "export": "导出",
+    "import": "导入",
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功",
+    "confirm": "确认",
+    "yes": "是",
+    "no": "否"
+  },
+  "forms": {
+    "required": "此字段为必填项",
+    "invalidEmail": "无效的邮箱地址",
+    "invalidPhone": "无效的电话号码",
+    "passwordTooShort": "密码至少需要8个字符",
+    "passwordsDontMatch": "密码不匹配"
+  },
+  "notifications": {
+    "shipmentCreated": "货运创建成功",
+    "shipmentUpdated": "货运更新成功",
+    "customerAdded": "客户添加成功",
+    "paymentProcessed": "付款处理成功",
+    "settingsSaved": "设置保存成功"
+  }
+}

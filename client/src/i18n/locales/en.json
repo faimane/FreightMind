@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "shipments": "Shipments",
+    "customers": "Customers",
+    "fleet": "Fleet Management",
+    "warehouses": "Warehouses",
+    "analytics": "Analytics",
+    "recommendations": "AI Recommendations",
+    "billing": "Billing",
+    "settings": "Settings",
+    "profile": "Profile"
+  },
+  "dashboard": {
+    "title": "FreightMind Dashboard",
+    "welcome": "Welcome back",
+    "overview": "Business Overview",
+    "totalShipments": "Total Shipments",
+    "activeRoutes": "Active Routes",
+    "revenue": "Monthly Revenue",
+    "customerSatisfaction": "Customer Satisfaction",
+    "recentActivity": "Recent Activity",
+    "quickActions": "Quick Actions",
+    "createShipment": "Create Shipment",
+    "viewAnalytics": "View Analytics",
+    "manageFleet": "Manage Fleet"
+  },
+  "shipments": {
+    "title": "Shipment Management",
+    "create": "Create New Shipment",
+    "track": "Track Shipment",
+    "status": {
+      "pending": "Pending",
+      "inTransit": "In Transit",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "details": {
+      "trackingNumber": "Tracking Number",
+      "origin": "Origin",
+      "destination": "Destination",
+      "estimatedDelivery": "Estimated Delivery",
+      "actualDelivery": "Actual Delivery",
+      "carrier": "Carrier",
+      "weight": "Weight",
+      "dimensions": "Dimensions"
+    }
+  },
+  "customers": {
+    "title": "Customer Management",
+    "addNew": "Add New Customer",
+    "details": "Customer Details",
+    "company": "Company",
+    "contact": "Contact Person",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "totalShipments": "Total Shipments",
+    "lastOrder": "Last Order"
+  },
+  "fleet": {
+    "title": "Fleet Management",
+    "vehicles": "Vehicles",
+    "drivers": "Drivers",
+    "routes": "Routes",
+    "maintenance": "Maintenance",
+    "addVehicle": "Add Vehicle",
+    "addDriver": "Add Driver",
+    "vehicleStatus": {
+      "active": "Active",
+      "maintenance": "In Maintenance",
+      "inactive": "Inactive"
+    },
+    "driverStatus": {
+      "available": "Available",
+      "onRoute": "On Route",
+      "offline": "Offline"
+    }
+  },
+  "warehouses": {
+    "title": "Warehouse Management",
+    "inventory": "Inventory",
+    "capacity": "Capacity",
+    "utilization": "Utilization",
+    "addWarehouse": "Add Warehouse",
+    "location": "Location",
+    "totalCapacity": "Total Capacity",
+    "usedSpace": "Used Space",
+    "availableSpace": "Available Space"
+  },
+  "ai": {
+    "title": "AI Recommendations",
+    "routeOptimization": "Route Optimization",
+    "costSavings": "Cost Savings",
+    "deliveryPrediction": "Delivery Prediction",
+    "recommendations": "Smart Recommendations",
+    "optimizeRoute": "Optimize Route",
+    "predictDelivery": "Predict Delivery Time",
+    "suggestCarrier": "Suggest Best Carrier"
+  },
+  "billing": {
+    "title": "Billing & Payments",
+    "subscription": "Subscription",
+    "currentPlan": "Current Plan",
+    "paymentMethods": "Payment Methods",
+    "invoices": "Invoices",
+    "usage": "Usage",
+    "upgrade": "Upgrade Plan",
+    "addPaymentMethod": "Add Payment Method",
+    "downloadInvoice": "Download Invoice"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "view": "View",
+    "add": "Add",
+    "update": "Update",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "import": "Import",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "forms": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email address",
+    "invalidPhone": "Invalid phone number",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordsDontMatch": "Passwords don't match"
+  },
+  "notifications": {
+    "shipmentCreated": "Shipment created successfully",
+    "shipmentUpdated": "Shipment updated successfully",
+    "customerAdded": "Customer added successfully",
+    "paymentProcessed": "Payment processed successfully",
+    "settingsSaved": "Settings saved successfully"
+  }
+}
