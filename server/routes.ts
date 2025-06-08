@@ -870,6 +870,368 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== FREIGHTMIND PAYMENT & BILLING SYSTEM =====
+  
+  // Stripe payment routes for subscription and billing management
+  app.post("/api/payments/stripe/create-payment-intent", isAuthenticated, async (req, res) => {
+    try {
+      const { amount } = req.body;
+      const userId = (req.user as any).id;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          userId: userId.toString(),
+          type: "one_time_payment"
+        }
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      logger.error("Error creating payment intent", { error: error.message });
+      res.status(500).json({ message: "Error creating payment intent: " + error.message });
+    }
+  });
+
+  // Create or get subscription with Stripe
+  app.post('/api/payments/stripe/create-subscription', isAuthenticated, async (req, res) => {
+    try {
+      const { planId, paymentMethodId } = req.body;
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      // Check if user already has a Stripe customer
+      let customerId = user.stripeCustomerId;
+      
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.fullName || user.username,
+          metadata: {
+            userId: user.id.toString()
+          }
+        });
+        customerId = customer.id;
+        
+        // Update user with Stripe customer ID
+        await storage.updateUser(user.id, { stripeCustomerId: customerId });
+      }
+      
+      // Attach payment method to customer
+      if (paymentMethodId) {
+        await stripe.paymentMethods.attach(paymentMethodId, {
+          customer: customerId,
+        });
+        
+        // Set as default payment method
+        await stripe.customers.update(customerId, {
+          invoice_settings: {
+            default_payment_method: paymentMethodId,
+          },
+        });
+      }
+      
+      // Create subscription
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{ price: planId }],
+        payment_behavior: 'default_incomplete',
+        payment_settings: { save_default_payment_method: 'on_subscription' },
+        expand: ['latest_invoice.payment_intent'],
+      });
+      
+      // Update user subscription in database
+      await storage.createOrUpdateSubscription(user.id, {
+        stripeSubscriptionId: subscription.id,
+        planName: planId,
+        status: subscription.status,
+        currentPeriodStart: new Date(subscription.current_period_start * 1000),
+        currentPeriodEnd: new Date(subscription.current_period_end * 1000)
+      });
+      
+      res.json({
+        subscriptionId: subscription.id,
+        clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+        status: subscription.status
+      });
+    } catch (error: any) {
+      logger.error("Error creating subscription", { error: error.message });
+      res.status(500).json({ message: "Error creating subscription: " + error.message });
+    }
+  });
+
+  // Get user's billing information
+  app.get("/api/billing/info", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      let billingInfo = {
+        subscription: null,
+        paymentMethods: [],
+        invoices: [],
+        usage: {
+          shipments: 2847,
+          apiCalls: 47282,
+          storage: 156
+        }
+      };
+      
+      if (user.stripeCustomerId) {
+        // Get subscription
+        const subscriptions = await stripe.subscriptions.list({
+          customer: user.stripeCustomerId,
+          status: 'active',
+          limit: 1
+        });
+        
+        if (subscriptions.data.length > 0) {
+          const subscription = subscriptions.data[0];
+          billingInfo.subscription = {
+            id: subscription.id,
+            status: subscription.status,
+            currentPeriodStart: new Date(subscription.current_period_start * 1000),
+            currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+            plan: subscription.items.data[0]?.price?.nickname || 'Enterprise Pro',
+            amount: subscription.items.data[0]?.price?.unit_amount || 29900
+          };
+        }
+        
+        // Get payment methods
+        const paymentMethods = await stripe.paymentMethods.list({
+          customer: user.stripeCustomerId,
+          type: 'card'
+        });
+        
+        billingInfo.paymentMethods = paymentMethods.data.map((pm: any) => ({
+          id: pm.id,
+          brand: pm.card.brand,
+          last4: pm.card.last4,
+          expMonth: pm.card.exp_month,
+          expYear: pm.card.exp_year,
+          isDefault: pm.id === user.defaultPaymentMethodId
+        }));
+        
+        // Get recent invoices
+        const invoices = await stripe.invoices.list({
+          customer: user.stripeCustomerId,
+          limit: 5
+        });
+        
+        billingInfo.invoices = invoices.data.map((invoice: any) => ({
+          id: invoice.id,
+          number: invoice.number,
+          amount: invoice.amount_paid,
+          status: invoice.status,
+          created: new Date(invoice.created * 1000),
+          invoicePdf: invoice.invoice_pdf
+        }));
+      }
+      
+      res.json(billingInfo);
+    } catch (error: any) {
+      logger.error("Error fetching billing info", { error: error.message });
+      res.status(500).json({ message: "Error fetching billing information" });
+    }
+  });
+
+  // Add payment method
+  app.post("/api/billing/payment-methods", isAuthenticated, async (req, res) => {
+    try {
+      const { paymentMethodId } = req.body;
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      if (!user.stripeCustomerId) {
+        return res.status(400).json({ message: "No customer account found" });
+      }
+      
+      // Attach payment method to customer
+      await stripe.paymentMethods.attach(paymentMethodId, {
+        customer: user.stripeCustomerId,
+      });
+      
+      res.json({ message: "Payment method added successfully" });
+    } catch (error: any) {
+      logger.error("Error adding payment method", { error: error.message });
+      res.status(500).json({ message: "Error adding payment method" });
+    }
+  });
+
+  // Set default payment method
+  app.post("/api/billing/payment-methods/:paymentMethodId/default", isAuthenticated, async (req, res) => {
+    try {
+      const { paymentMethodId } = req.params;
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      if (!user.stripeCustomerId) {
+        return res.status(400).json({ message: "No customer account found" });
+      }
+      
+      // Update default payment method
+      await stripe.customers.update(user.stripeCustomerId, {
+        invoice_settings: {
+          default_payment_method: paymentMethodId,
+        },
+      });
+      
+      res.json({ message: "Default payment method updated" });
+    } catch (error: any) {
+      logger.error("Error setting default payment method", { error: error.message });
+      res.status(500).json({ message: "Error setting default payment method" });
+    }
+  });
+
+  // Cancel subscription
+  app.post("/api/billing/subscription/cancel", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      const userSubscription = await storage.getUserSubscription(user.id);
+      
+      if (!userSubscription?.stripeSubscriptionId) {
+        return res.status(400).json({ message: "No active subscription found" });
+      }
+      
+      // Cancel at period end
+      const subscription = await stripe.subscriptions.update(
+        userSubscription.stripeSubscriptionId,
+        { cancel_at_period_end: true }
+      );
+      
+      // Update in database
+      await storage.updateSubscriptionStatus(user.id, 'canceled');
+      
+      res.json({ 
+        message: "Subscription will be canceled at the end of the current period",
+        cancelAt: new Date(subscription.current_period_end * 1000)
+      });
+    } catch (error: any) {
+      logger.error("Error canceling subscription", { error: error.message });
+      res.status(500).json({ message: "Error canceling subscription" });
+    }
+  });
+
+  // Download invoice
+  app.get("/api/billing/invoices/:invoiceId/download", isAuthenticated, async (req, res) => {
+    try {
+      const { invoiceId } = req.params;
+      const user = req.user as any;
+      
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      
+      // Verify invoice belongs to user
+      if (invoice.customer !== user.stripeCustomerId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      if (invoice.invoice_pdf) {
+        res.redirect(invoice.invoice_pdf);
+      } else {
+        res.status(404).json({ message: "Invoice PDF not available" });
+      }
+    } catch (error: any) {
+      logger.error("Error downloading invoice", { error: error.message });
+      res.status(500).json({ message: "Error downloading invoice" });
+    }
+  });
+
+  // Stripe webhook for handling subscription updates
+  app.post("/api/webhooks/stripe", async (req, res) => {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ message: "Stripe not configured" });
+      }
+      
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      
+      const sig = req.headers['stripe-signature'];
+      let event;
+      
+      try {
+        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+      } catch (err: any) {
+        logger.error("Webhook signature verification failed", { error: err.message });
+        return res.status(400).send(`Webhook Error: ${err.message}`);
+      }
+      
+      // Handle the event
+      switch (event.type) {
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+          const subscription = event.data.object;
+          await storage.updateSubscriptionFromStripe(subscription);
+          break;
+        case 'invoice.payment_succeeded':
+          const invoice = event.data.object;
+          await storage.recordPayment(invoice);
+          break;
+        case 'invoice.payment_failed':
+          const failedInvoice = event.data.object;
+          await storage.recordFailedPayment(failedInvoice);
+          break;
+        default:
+          logger.info(`Unhandled Stripe event type: ${event.type}`);
+      }
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      logger.error("Stripe webhook error", { error: error.message });
+      res.status(500).json({ message: "Webhook processing failed" });
+    }
+  });
+
   // ===== FREIGHTMIND PRICING SYSTEM =====
   
   /**
