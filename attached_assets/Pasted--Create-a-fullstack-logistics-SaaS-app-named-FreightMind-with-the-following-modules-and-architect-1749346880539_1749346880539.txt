@@ -1,0 +1,80 @@
+# Create a fullstack logistics SaaS app named "FreightMind" with the following modules and architecture:
+
+## 1️⃣ Frontend
+- Framework: React + Vite (or Next.js if SSR needed)
+- i18n multilanguage support (English, French, Arabic, German, Spanish, Chinese, Turkish, Dutch)
+- Responsive professional UI (modern logistics design trend 2025)
+- Pages:
+  - Dashboard (KPIs, shipment status)
+  - Shipments (list, create, update, track)
+  - AI Recommendations (card-based view)
+  - Booking page
+  - Booking Feed (recent activity, timeline)
+  - Warehouse Management
+  - Vehicle & Driver Management
+  - User Profile & Settings
+  - Payment (Stripe + PayPal integration page)
+- Components:
+  - ShipmentCard
+  - VehicleMap
+  - DriverTimeline
+  - AI RecommendationCard
+  - DocumentGenerator UI (B/L, invoices, CMR, AWB)
+  - Live Map with shipment tracking
+- Styling: Tailwind CSS + component library (Shadcn/UI)
+
+## 2️⃣ Backend
+- Node.js + Express
+- API-first design (REST or GraphQL)
+- JWT-based user authentication
+- Role-based access control (Admin, Dispatcher, Driver)
+- WebSocket for real-time updates
+- External API Integrations:
+  - Google Maps / Mapbox
+  - MarineTraffic
+  - RailInc / OpenRailwayMap API
+  - AviationStack
+- AI module for shipment optimization (Python microservice or JS-based):
+  - Optimize route based on AQI, fuel prices, distance
+  - Predict delivery time
+  - Recommend best shipment slots
+
+## 3️⃣ Database
+- PostgreSQL or MongoDB (based on preference)
+- Schema:
+  - Users
+  - Shipments
+  - Vehicles
+  - Drivers
+  - Warehouses
+  - Bookings
+  - Payments
+  - AuditLogs
+  - AIRecommendations
+
+## 4️⃣ Other Features
+- Multilingual i18n middleware (i18next or similar)
+- Auto document generation (PDFKit):
+  - Bill of Lading (B/L)
+  - Commercial Invoice
+  - Packing List
+  - Freight Invoice
+  - Delivery Order
+  - POD
+  - CMR, Air Waybill, Sea Waybill
+- Stripe & PayPal subscription management
+- GDPR + CCPA compliance features
+- Analytics dashboard (export to PDF/CSV)
+
+## 5️⃣ DevOps
+- Environment: Replit
+- Files to generate:
+  - .replit
+  - replit.nix or replit.yaml
+  - Dockerfile (optional if moving to AWS)
+- Auto deploy pipeline enabled
+- ESLint + Prettier pre-configured
+- Testing: Jest for backend + React Testing Library for frontend
+
+# Output the full scaffold ready to be deployed and iterated.
+
