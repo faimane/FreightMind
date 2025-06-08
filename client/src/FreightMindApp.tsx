@@ -290,6 +290,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     },
   });
 
+  const { data: billingInfo } = useQuery({
+    queryKey: ['/api/billing/info'],
+    queryFn: async () => {
+      const response = await fetch('/api/billing/info', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch billing info');
+      return response.json();
+    },
+    enabled: activeTab === 'billing'
+  });
+
   const navigationItems = [
     { 
       id: 'dashboard', 
@@ -370,6 +380,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         </svg>
       ),
       gradient: 'from-amber-600 to-amber-700'
+    },
+    { 
+      id: 'billing', 
+      name: 'Billing & Payments', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+      ),
+      gradient: 'from-cyan-600 to-cyan-700'
     },
   ];
 
@@ -996,8 +1016,382 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           )}
 
+          {/* Billing & Payments Page */}
+          {activeTab === 'billing' && (
+            <div className="space-y-8 fm-animate-fade-up">
+              {/* Billing Overview Header */}
+              <div className="fm-card p-6 bg-gradient-to-r from-cyan-600 to-blue-600 text-white border-0">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-2xl font-bold mb-2">Billing & Payment Center</h3>
+                    <p className="text-cyan-100 mb-4">Manage subscriptions, invoices, and payment methods for your FreightMind account</p>
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2 bg-white/20 px-3 py-1 rounded-full">
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium">Payments Active</span>
+                      </div>
+                      <div className="text-sm text-cyan-200">Next billing: Jan 15, 2025</div>
+                    </div>
+                  </div>
+                  <div className="w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                    <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              {/* Billing Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="fm-card p-6 bg-gradient-to-br from-green-600 to-green-700 text-white border-0">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-green-100 text-sm font-semibold uppercase tracking-wide">Current Plan</p>
+                      <p className="text-2xl font-bold mt-2">{billingInfo?.subscription?.plan || 'Enterprise Pro'}</p>
+                      <p className="text-green-200 text-xs mt-2">
+                        ${billingInfo?.subscription?.amount ? (billingInfo.subscription.amount / 100).toFixed(0) : '299'}/month
+                      </p>
+                    </div>
+                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="fm-card p-6 bg-gradient-to-br from-blue-600 to-blue-700 text-white border-0">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-blue-100 text-sm font-semibold uppercase tracking-wide">Monthly Usage</p>
+                      <p className="text-2xl font-bold mt-2">{billingInfo?.usage?.shipments?.toLocaleString() || '2,847'}</p>
+                      <p className="text-blue-200 text-xs mt-2">of 5,000 shipments</p>
+                    </div>
+                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="fm-card p-6 bg-gradient-to-br from-purple-600 to-purple-700 text-white border-0">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-purple-100 text-sm font-semibold uppercase tracking-wide">Outstanding</p>
+                      <p className="text-2xl font-bold mt-2">$0.00</p>
+                      <p className="text-purple-200 text-xs mt-2">All payments current</p>
+                    </div>
+                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="fm-card p-6 bg-gradient-to-br from-orange-600 to-orange-700 text-white border-0">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-orange-100 text-sm font-semibold uppercase tracking-wide">Next Billing</p>
+                      <p className="text-2xl font-bold mt-2">
+                        ${billingInfo?.subscription?.amount ? (billingInfo.subscription.amount / 100).toFixed(0) : '299'}.00
+                      </p>
+                      <p className="text-orange-200 text-xs mt-2">
+                        {billingInfo?.subscription?.currentPeriodEnd 
+                          ? new Date(billingInfo.subscription.currentPeriodEnd).toLocaleDateString()
+                          : 'Jan 15, 2025'
+                        }
+                      </p>
+                    </div>
+                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Billing Content */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Payment Methods */}
+                <div className="lg:col-span-2 space-y-6">
+                  <div className="fm-card p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
+                      <button className="fm-btn fm-btn-primary text-sm">
+                        Add Payment Method
+                      </button>
+                    </div>
+
+                    <div className="space-y-4">
+                      {billingInfo?.paymentMethods && billingInfo.paymentMethods.length > 0 ? (
+                        billingInfo.paymentMethods.map((pm: any, index: number) => (
+                          <div key={pm.id} className={`border border-gray-200 rounded-xl p-4 ${pm.isDefault ? 'bg-blue-50/50' : ''}`}>
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-4">
+                                <div className={`w-12 h-8 bg-gradient-to-r ${
+                                  pm.brand === 'visa' ? 'from-blue-600 to-blue-700' :
+                                  pm.brand === 'mastercard' ? 'from-orange-500 to-red-500' :
+                                  pm.brand === 'amex' ? 'from-green-600 to-green-700' :
+                                  'from-gray-600 to-gray-700'
+                                } rounded flex items-center justify-center`}>
+                                  <span className="text-white text-xs font-bold">
+                                    {pm.brand === 'visa' ? 'VISA' :
+                                     pm.brand === 'mastercard' ? 'MC' :
+                                     pm.brand === 'amex' ? 'AMEX' :
+                                     pm.brand.toUpperCase().slice(0, 4)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <p className="font-medium text-gray-900">•••• •••• •••• {pm.last4}</p>
+                                  <p className="text-sm text-gray-500">
+                                    Expires {pm.expMonth.toString().padStart(2, '0')}/{pm.expYear.toString().slice(-2)}
+                                    {pm.isDefault ? ' • Primary' : ' • Backup'}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                {pm.isDefault ? (
+                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">Default</span>
+                                ) : (
+                                  <button className="text-blue-600 text-sm font-medium hover:text-blue-700">Set as Default</button>
+                                )}
+                                <button className="text-gray-400 hover:text-gray-600">
+                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8">
+                          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                          </div>
+                          <h4 className="text-lg font-medium text-gray-900 mb-2">No payment methods</h4>
+                          <p className="text-gray-500 mb-4">Add a payment method to manage your subscription billing.</p>
+                          <button className="fm-btn fm-btn-primary">
+                            Add First Payment Method
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Recent Invoices */}
+                  <div className="fm-card p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold text-gray-900">Recent Invoices</h3>
+                      <button className="text-blue-600 text-sm font-medium hover:text-blue-700">View All</button>
+                    </div>
+
+                    <div className="space-y-4">
+                      {billingInfo?.invoices && billingInfo.invoices.length > 0 ? (
+                        billingInfo.invoices.map((invoice: any) => (
+                          <div key={invoice.id} className="flex items-center justify-between p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
+                            <div className="flex items-center space-x-4">
+                              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                              </div>
+                              <div>
+                                <p className="font-medium text-gray-900">{invoice.number || `INV-${invoice.id.slice(-8)}`}</p>
+                                <p className="text-sm text-gray-500">{new Date(invoice.created).toLocaleDateString()}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                              <div className="text-right">
+                                <p className="font-semibold text-gray-900">${(invoice.amount / 100).toFixed(2)}</p>
+                                <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                                  invoice.status === 'paid' ? 'bg-green-100 text-green-700' : 
+                                  invoice.status === 'open' ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-gray-100 text-gray-700'
+                                }`}>
+                                  {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                                </span>
+                              </div>
+                              <button 
+                                onClick={() => window.open(`/api/billing/invoices/${invoice.id}/download`, '_blank')}
+                                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
+                                title="Download Invoice"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8">
+                          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                          <h4 className="text-lg font-medium text-gray-900 mb-2">No invoices yet</h4>
+                          <p className="text-gray-500">Your billing history will appear here once you have transactions.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Subscription Details & Quick Actions */}
+                <div className="space-y-6">
+                  {/* Current Subscription */}
+                  <div className="fm-card p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Subscription</h3>
+                    
+                    <div className="space-y-4">
+                      <div className="text-center p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-100">
+                        <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                        </div>
+                        <h4 className="font-bold text-gray-900 mb-1">Enterprise Pro</h4>
+                        <p className="text-2xl font-bold text-blue-600 mb-2">$299<span className="text-sm text-gray-500">/month</span></p>
+                        <p className="text-sm text-gray-600">Unlimited shipments, advanced AI, priority support</p>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="flex items-center text-sm">
+                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Unlimited shipments</span>
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Advanced AI recommendations</span>
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">24/7 priority support</span>
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Custom integrations</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-gray-100">
+                        <button className="w-full fm-btn fm-btn-secondary text-sm mb-2">
+                          Manage Subscription
+                        </button>
+                        <button className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium">
+                          View All Plans
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Usage This Month */}
+                  <div className="fm-card p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Usage This Month</h3>
+                    
+                    <div className="space-y-4">
+                      <div>
+                        <div className="flex justify-between text-sm mb-2">
+                          <span className="text-gray-600">Shipments Processed</span>
+                          <span className="font-medium">2,847 / 5,000</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-2 rounded-full" style={{width: '56.94%'}}></div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-sm mb-2">
+                          <span className="text-gray-600">API Calls</span>
+                          <span className="font-medium">47,282 / 100,000</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-gradient-to-r from-green-500 to-emerald-500 h-2 rounded-full" style={{width: '47.28%'}}></div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-sm mb-2">
+                          <span className="text-gray-600">Storage Used</span>
+                          <span className="font-medium">156 GB / 1 TB</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full" style={{width: '15.6%'}}></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Actions */}
+                  <div className="fm-card p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                    
+                    <div className="space-y-3">
+                      <button className="w-full flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors group">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                          <span className="font-medium text-gray-900">Download Invoice</span>
+                        </div>
+                        <svg className="w-4 h-4 text-gray-400 group-hover:text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+
+                      <button className="w-full flex items-center justify-between p-3 bg-green-50 hover:bg-green-100 rounded-lg transition-colors group">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                          <span className="font-medium text-gray-900">Usage Report</span>
+                        </div>
+                        <svg className="w-4 h-4 text-gray-400 group-hover:text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+
+                      <button className="w-full flex items-center justify-between p-3 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors group">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
+                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                          </div>
+                          <span className="font-medium text-gray-900">Billing Support</span>
+                        </div>
+                        <svg className="w-4 h-4 text-gray-400 group-hover:text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Other tabs content */}
-          {activeTab !== 'dashboard' && activeTab !== 'ai' && (
+          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && (
             <div className="fm-card p-8 text-center fm-animate-fade-up">
               <div className="w-20 h-20 bg-gradient-to-r from-slate-100 to-slate-200 rounded-3xl flex items-center justify-center mx-auto mb-6">
                 {activeTab === 'shipments' && (
