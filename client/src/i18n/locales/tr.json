@@ -1,0 +1,151 @@
+{
+  "navigation": {
+    "dashboard": "Gösterge Paneli",
+    "shipments": "Sevkiyatlar",
+    "customers": "Müşteriler",
+    "fleet": "Filo Yönetimi",
+    "warehouses": "Depolar",
+    "analytics": "Analitik",
+    "recommendations": "AI Öneriler",
+    "billing": "Faturalandırma",
+    "settings": "Ayarlar",
+    "profile": "Profil"
+  },
+  "dashboard": {
+    "title": "FreightMind Gösterge Paneli",
+    "welcome": "Tekrar hoş geldiniz",
+    "overview": "İş Genel Bakış",
+    "totalShipments": "Toplam Sevkiyat",
+    "activeRoutes": "Aktif Rotalar",
+    "revenue": "Aylık Gelir",
+    "customerSatisfaction": "Müşteri Memnuniyeti",
+    "recentActivity": "Son Aktivite",
+    "quickActions": "Hızlı İşlemler",
+    "createShipment": "Sevkiyat Oluştur",
+    "viewAnalytics": "Analitikleri Görüntüle",
+    "manageFleet": "Filoyu Yönet"
+  },
+  "shipments": {
+    "title": "Sevkiyat Yönetimi",
+    "create": "Yeni Sevkiyat Oluştur",
+    "track": "Sevkiyat Takibi",
+    "status": {
+      "pending": "Beklemede",
+      "inTransit": "Yolda",
+      "delivered": "Teslim Edildi",
+      "cancelled": "İptal Edildi"
+    },
+    "priority": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek",
+      "urgent": "Acil"
+    },
+    "details": {
+      "trackingNumber": "Takip Numarası",
+      "origin": "Başlangıç",
+      "destination": "Hedef",
+      "estimatedDelivery": "Tahmini Teslimat",
+      "actualDelivery": "Gerçek Teslimat",
+      "carrier": "Taşıyıcı",
+      "weight": "Ağırlık",
+      "dimensions": "Boyutlar"
+    }
+  },
+  "customers": {
+    "title": "Müşteri Yönetimi",
+    "addNew": "Yeni Müşteri Ekle",
+    "details": "Müşteri Detayları",
+    "company": "Şirket",
+    "contact": "İletişim Kişisi",
+    "email": "E-posta",
+    "phone": "Telefon",
+    "address": "Adres",
+    "totalShipments": "Toplam Sevkiyat",
+    "lastOrder": "Son Sipariş"
+  },
+  "fleet": {
+    "title": "Filo Yönetimi",
+    "vehicles": "Araçlar",
+    "drivers": "Sürücüler",
+    "routes": "Rotalar",
+    "maintenance": "Bakım",
+    "addVehicle": "Araç Ekle",
+    "addDriver": "Sürücü Ekle",
+    "vehicleStatus": {
+      "active": "Aktif",
+      "maintenance": "Bakımda",
+      "inactive": "Pasif"
+    },
+    "driverStatus": {
+      "available": "Müsait",
+      "onRoute": "Yolda",
+      "offline": "Çevrimdışı"
+    }
+  },
+  "warehouses": {
+    "title": "Depo Yönetimi",
+    "inventory": "Envanter",
+    "capacity": "Kapasite",
+    "utilization": "Kullanım",
+    "addWarehouse": "Depo Ekle",
+    "location": "Konum",
+    "totalCapacity": "Toplam Kapasite",
+    "usedSpace": "Kullanılan Alan",
+    "availableSpace": "Boş Alan"
+  },
+  "ai": {
+    "title": "AI Öneriler",
+    "routeOptimization": "Rota Optimizasyonu",
+    "costSavings": "Maliyet Tasarrufu",
+    "deliveryPrediction": "Teslimat Tahmini",
+    "recommendations": "Akıllı Öneriler",
+    "optimizeRoute": "Rotayı Optimize Et",
+    "predictDelivery": "Teslimat Süresini Tahmin Et",
+    "suggestCarrier": "En İyi Taşıyıcıyı Öner"
+  },
+  "billing": {
+    "title": "Faturalandırma ve Ödemeler",
+    "subscription": "Abonelik",
+    "currentPlan": "Mevcut Plan",
+    "paymentMethods": "Ödeme Yöntemleri",
+    "invoices": "Faturalar",
+    "usage": "Kullanım",
+    "upgrade": "Planı Yükselt",
+    "addPaymentMethod": "Ödeme Yöntemi Ekle",
+    "downloadInvoice": "Fatura İndir"
+  },
+  "common": {
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "view": "Görüntüle",
+    "add": "Ekle",
+    "update": "Güncelle",
+    "search": "Ara",
+    "filter": "Filtrele",
+    "export": "Dışa Aktar",
+    "import": "İçe Aktar",
+    "loading": "Yükleniyor...",
+    "error": "Hata",
+    "success": "Başarılı",
+    "confirm": "Onayla",
+    "yes": "Evet",
+    "no": "Hayır"
+  },
+  "forms": {
+    "required": "Bu alan gereklidir",
+    "invalidEmail": "Geçersiz e-posta adresi",
+    "invalidPhone": "Geçersiz telefon numarası",
+    "passwordTooShort": "Şifre en az 8 karakter olmalıdır",
+    "passwordsDontMatch": "Şifreler eşleşmiyor"
+  },
+  "notifications": {
+    "shipmentCreated": "Sevkiyat başarıyla oluşturuldu",
+    "shipmentUpdated": "Sevkiyat başarıyla güncellendi",
+    "customerAdded": "Müşteri başarıyla eklendi",
+    "paymentProcessed": "Ödeme başarıyla işlendi",
+    "settingsSaved": "Ayarlar başarıyla kaydedildi"
+  }
+}

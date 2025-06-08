@@ -1232,6 +1232,399 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== FREIGHTMIND DOCUMENT GENERATION SYSTEM =====
+  
+  // Generate Bill of Lading
+  app.get("/api/documents/bill-of-lading/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      
+      // Get shipment data
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      // Generate simple HTML document for Bill of Lading
+      const billOfLadingHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Bill of Lading - ${shipment.trackingNumber}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 40px; }
+            .header { text-align: center; border-bottom: 2px solid #0E2C54; padding-bottom: 20px; }
+            .content { margin: 20px 0; }
+            .section { margin: 20px 0; }
+            .label { font-weight: bold; color: #0E2C54; }
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #0E2C54; color: white; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>FreightMind Logistics</h1>
+            <h2>BILL OF LADING</h2>
+            <p>Document #: ${shipment.trackingNumber}</p>
+            <p>Issue Date: ${new Date().toLocaleDateString()}</p>
+          </div>
+          
+          <div class="content">
+            <div class="section">
+              <div style="display: flex; justify-content: space-between;">
+                <div style="width: 45%;">
+                  <h3 class="label">SHIPPER:</h3>
+                  <p>FreightMind Logistics<br>
+                  ${shipment.origin}<br>
+                  Phone: +1-555-0123<br>
+                  Email: shipping@freightmind.com</p>
+                </div>
+                <div style="width: 45%;">
+                  <h3 class="label">CONSIGNEE:</h3>
+                  <p>Customer<br>
+                  ${shipment.destination}<br>
+                  Phone: +1-555-0456<br>
+                  Email: customer@example.com</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="section">
+              <h3 class="label">TRANSPORT DETAILS:</h3>
+              <p><span class="label">Port of Loading:</span> ${shipment.origin}</p>
+              <p><span class="label">Port of Discharge:</span> ${shipment.destination}</p>
+              <p><span class="label">Loading Date:</span> ${shipment.createdAt.toLocaleDateString()}</p>
+            </div>
+            
+            <table>
+              <tr>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Weight (kg)</th>
+                <th>Value (USD)</th>
+              </tr>
+              <tr>
+                <td>General Cargo</td>
+                <td>1</td>
+                <td>${shipment.weight || 10}</td>
+                <td>$1,000.00</td>
+              </tr>
+            </table>
+            
+            <div class="section">
+              <p><span class="label">Total Weight:</span> ${shipment.weight || 10} kg</p>
+              <p><span class="label">Incoterms:</span> CIF</p>
+            </div>
+            
+            <div class="section" style="margin-top: 60px;">
+              <p>Carrier Signature: ________________________</p>
+              <p>Date: ____________</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+      
+      res.setHeader('Content-Type', 'text/html');
+      res.setHeader('Content-Disposition', `inline; filename=BOL-${shipment.trackingNumber}.html`);
+      res.send(billOfLadingHtml);
+    } catch (error: any) {
+      logger.error("Error generating Bill of Lading", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
+  // Generate Commercial Invoice
+  app.get("/api/documents/commercial-invoice/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const documentData = {
+        shipmentId: shipment.id.toString(),
+        trackingNumber: shipment.trackingNumber,
+        shipper: {
+          name: shipment.senderName || 'FreightMind Logistics',
+          address: shipment.originAddress || 'Main Office',
+          city: shipment.originCity || 'New York',
+          country: shipment.originCountry || 'USA',
+          phone: '+1-555-0123',
+          email: 'shipping@freightmind.com'
+        },
+        consignee: {
+          name: shipment.recipientName || 'Customer',
+          address: shipment.destinationAddress || 'Delivery Address',
+          city: shipment.destinationCity || 'Los Angeles',
+          country: shipment.destinationCountry || 'USA',
+          phone: shipment.recipientPhone || '+1-555-0456',
+          email: shipment.recipientEmail || 'customer@example.com'
+        },
+        items: [{
+          description: shipment.description || 'General Cargo',
+          quantity: 1,
+          weight: shipment.weight || 10,
+          value: shipment.declaredValue || 1000,
+          hsCode: '9999.99.99'
+        }],
+        totalWeight: shipment.weight || 10,
+        totalValue: shipment.declaredValue || 1000,
+        currency: 'USD',
+        incoterms: 'CIF',
+        portOfLoading: shipment.originCity || 'New York',
+        portOfDischarge: shipment.destinationCity || 'Los Angeles',
+        freightCharges: 150,
+        insurance: 25,
+        otherCharges: 10,
+        issueDate: shipment.createdAt,
+        loadingDate: shipment.createdAt,
+        estimatedDelivery: shipment.estimatedDelivery || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        carrierName: 'FreightMind Logistics',
+        carrierAddress: '123 Shipping Lane, New York, NY 10001, USA'
+      };
+      
+      await documentGenerator.generateCommercialInvoice(documentData, res);
+    } catch (error: any) {
+      logger.error("Error generating Commercial Invoice", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
+  // Generate CMR Document
+  app.get("/api/documents/cmr/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const documentData = {
+        shipmentId: shipment.id.toString(),
+        trackingNumber: shipment.trackingNumber,
+        shipper: {
+          name: shipment.senderName || 'FreightMind Logistics',
+          address: shipment.originAddress || 'Main Office',
+          city: shipment.originCity || 'Berlin',
+          country: shipment.originCountry || 'Germany',
+          phone: '+49-30-12345678',
+          email: 'shipping@freightmind.com'
+        },
+        consignee: {
+          name: shipment.recipientName || 'Customer',
+          address: shipment.destinationAddress || 'Delivery Address',
+          city: shipment.destinationCity || 'Paris',
+          country: shipment.destinationCountry || 'France',
+          phone: shipment.recipientPhone || '+33-1-12345678',
+          email: shipment.recipientEmail || 'customer@example.com'
+        },
+        items: [{
+          description: shipment.description || 'General Cargo',
+          quantity: 1,
+          weight: shipment.weight || 10,
+          value: shipment.declaredValue || 1000,
+          hsCode: '9999.99.99'
+        }],
+        totalWeight: shipment.weight || 10,
+        totalValue: shipment.declaredValue || 1000,
+        currency: 'EUR',
+        incoterms: 'DAP',
+        portOfLoading: shipment.originCity || 'Berlin',
+        portOfDischarge: shipment.destinationCity || 'Paris',
+        freightCharges: 120,
+        insurance: 20,
+        otherCharges: 8,
+        issueDate: shipment.createdAt,
+        loadingDate: shipment.createdAt,
+        estimatedDelivery: shipment.estimatedDelivery || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+        carrierName: 'FreightMind Logistics',
+        carrierAddress: 'Hauptstraße 123, 10115 Berlin, Germany'
+      };
+      
+      await documentGenerator.generateCMR(documentData, res);
+    } catch (error: any) {
+      logger.error("Error generating CMR", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
+  // Generate Air Waybill
+  app.get("/api/documents/air-waybill/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const documentData = {
+        shipmentId: shipment.id.toString(),
+        trackingNumber: shipment.trackingNumber,
+        shipper: {
+          name: shipment.senderName || 'FreightMind Logistics',
+          address: shipment.originAddress || 'Main Office',
+          city: shipment.originCity || 'New York',
+          country: shipment.originCountry || 'USA',
+          phone: '+1-555-0123',
+          email: 'shipping@freightmind.com'
+        },
+        consignee: {
+          name: shipment.recipientName || 'Customer',
+          address: shipment.destinationAddress || 'Delivery Address',
+          city: shipment.destinationCity || 'London',
+          country: shipment.destinationCountry || 'UK',
+          phone: shipment.recipientPhone || '+44-20-12345678',
+          email: shipment.recipientEmail || 'customer@example.com'
+        },
+        items: [{
+          description: shipment.description || 'General Cargo',
+          quantity: 1,
+          weight: shipment.weight || 10,
+          value: shipment.declaredValue || 1000,
+          hsCode: '9999.99.99'
+        }],
+        totalWeight: shipment.weight || 10,
+        totalValue: shipment.declaredValue || 1000,
+        currency: 'USD',
+        incoterms: 'CIP',
+        portOfLoading: 'JFK Airport, New York',
+        portOfDischarge: 'Heathrow Airport, London',
+        freightCharges: 250,
+        insurance: 35,
+        otherCharges: 15,
+        issueDate: shipment.createdAt,
+        loadingDate: shipment.createdAt,
+        estimatedDelivery: shipment.estimatedDelivery || new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        carrierName: 'FreightMind Air Cargo',
+        carrierAddress: 'JFK Airport, Terminal 4, New York, NY 11430, USA'
+      };
+      
+      await documentGenerator.generateAirWaybill(documentData, res);
+    } catch (error: any) {
+      logger.error("Error generating Air Waybill", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
+  // Generate Packing List
+  app.get("/api/documents/packing-list/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const documentData = {
+        shipmentId: shipment.id.toString(),
+        trackingNumber: shipment.trackingNumber,
+        shipper: {
+          name: shipment.senderName || 'FreightMind Logistics',
+          address: shipment.originAddress || 'Main Office',
+          city: shipment.originCity || 'New York',
+          country: shipment.originCountry || 'USA',
+          phone: '+1-555-0123',
+          email: 'shipping@freightmind.com'
+        },
+        consignee: {
+          name: shipment.recipientName || 'Customer',
+          address: shipment.destinationAddress || 'Delivery Address',
+          city: shipment.destinationCity || 'Los Angeles',
+          country: shipment.destinationCountry || 'USA',
+          phone: shipment.recipientPhone || '+1-555-0456',
+          email: shipment.recipientEmail || 'customer@example.com'
+        },
+        items: [{
+          description: shipment.description || 'General Cargo',
+          quantity: 1,
+          weight: shipment.weight || 10,
+          value: shipment.declaredValue || 1000,
+          hsCode: '9999.99.99'
+        }],
+        totalWeight: shipment.weight || 10,
+        totalValue: shipment.declaredValue || 1000,
+        currency: 'USD',
+        incoterms: 'CIF',
+        portOfLoading: shipment.originCity || 'New York',
+        portOfDischarge: shipment.destinationCity || 'Los Angeles',
+        freightCharges: 150,
+        insurance: 25,
+        otherCharges: 10,
+        issueDate: shipment.createdAt,
+        loadingDate: shipment.createdAt,
+        estimatedDelivery: shipment.estimatedDelivery || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        carrierName: 'FreightMind Logistics',
+        carrierAddress: '123 Shipping Lane, New York, NY 10001, USA'
+      };
+      
+      await documentGenerator.generatePackingList(documentData, res);
+    } catch (error: any) {
+      logger.error("Error generating Packing List", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
+  // Generate Delivery Order
+  app.get("/api/documents/delivery-order/:shipmentId", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId } = req.params;
+      const shipment = await storage.getShipmentById(parseInt(shipmentId));
+      if (!shipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      
+      const documentData = {
+        shipmentId: shipment.id.toString(),
+        trackingNumber: shipment.trackingNumber,
+        shipper: {
+          name: shipment.senderName || 'FreightMind Logistics',
+          address: shipment.originAddress || 'Main Office',
+          city: shipment.originCity || 'New York',
+          country: shipment.originCountry || 'USA',
+          phone: '+1-555-0123',
+          email: 'shipping@freightmind.com'
+        },
+        consignee: {
+          name: shipment.recipientName || 'Customer',
+          address: shipment.destinationAddress || 'Delivery Address',
+          city: shipment.destinationCity || 'Los Angeles',
+          country: shipment.destinationCountry || 'USA',
+          phone: shipment.recipientPhone || '+1-555-0456',
+          email: shipment.recipientEmail || 'customer@example.com'
+        },
+        items: [{
+          description: shipment.description || 'General Cargo',
+          quantity: 1,
+          weight: shipment.weight || 10,
+          value: shipment.declaredValue || 1000,
+          hsCode: '9999.99.99'
+        }],
+        totalWeight: shipment.weight || 10,
+        totalValue: shipment.declaredValue || 1000,
+        currency: 'USD',
+        incoterms: 'CIF',
+        portOfLoading: shipment.originCity || 'New York',
+        portOfDischarge: shipment.destinationCity || 'Los Angeles',
+        freightCharges: 150,
+        insurance: 25,
+        otherCharges: 10,
+        issueDate: shipment.createdAt,
+        loadingDate: shipment.createdAt,
+        estimatedDelivery: shipment.estimatedDelivery || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        carrierName: 'FreightMind Logistics',
+        carrierAddress: '123 Shipping Lane, New York, NY 10001, USA'
+      };
+      
+      await documentGenerator.generateDeliveryOrder(documentData, res);
+    } catch (error: any) {
+      logger.error("Error generating Delivery Order", { error: error.message });
+      res.status(500).json({ message: "Error generating document" });
+    }
+  });
+
   // ===== FREIGHTMIND PRICING SYSTEM =====
   
   /**
