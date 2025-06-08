@@ -41,8 +41,6 @@ interface Customer {
   createdAt?: string;
 }
 
-
-
 // Authentication Hook
 function useAuth() {
   const [user, setUser] = useState<User | null>(null);
