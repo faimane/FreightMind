@@ -449,30 +449,30 @@ export function BookingSystem() {
                         {t(`booking.status.${booking.status}`, booking.status)}
                       </Badge>
                     </div>
-                    <CardDescription>{booking.customerEmail}</CardDescription>
+                    <CardDescription>{booking.contactEmail}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.pickupAddress}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.origin}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.deliveryAddress}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.destination}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        {getTransportIcon(booking.transportMode)}
-                        <span className="text-sm text-gray-600">{t(`booking.${booking.transportMode}`, booking.transportMode)}</span>
+                        <Truck className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-600">{t(`booking.${booking.requestedShipmentType}`, booking.requestedShipmentType)}</span>
                       </div>
                       <div className="flex items-center space-x-1">
                         <DollarSign className="w-4 h-4 text-green-600" />
-                        <span className="font-medium text-green-600">${booking.estimatedCost}</span>
+                        <span className="font-medium text-green-600">${booking.estimatedValue || 0}</span>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600">{booking.pickupDate}</span>
+                      <span className="text-sm text-gray-600">{booking.requestedPickupDate || 'TBD'}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -496,7 +496,7 @@ export function BookingSystem() {
                   <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
                   <div className="flex-1">
                     <p className="text-sm">
-                      <span className="font-medium">{booking.customerName}</span> {t('booking.submitted', 'submitted a new booking request')}
+                      <span className="font-medium">{booking.contactName}</span> {t('booking.submitted', 'submitted a new booking request')}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'Recently'}
