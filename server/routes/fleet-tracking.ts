@@ -6,7 +6,7 @@ const router = Router();
 // Get real-time vehicle locations for map tracking
 router.get('/locations', async (req, res) => {
   try {
-    const vehicles = await storage.getAllVehicles();
+    const vehicles = await storage.getVehicles();
     
     // Generate realistic tracking data for demo purposes
     const vehicleLocations = vehicles.map((vehicle: any) => {
