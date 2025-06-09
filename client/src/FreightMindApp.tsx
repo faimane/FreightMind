@@ -540,6 +540,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'dashboard' && t('navigation.dashboard')}
                 {activeTab === 'shipments' && t('navigation.shipments')}
                 {activeTab === 'booking' && 'Booking'}
+                {activeTab === 'booking-feed' && 'Booking Feed'}
                 {activeTab === 'customers' && t('navigation.customers')}
                 {activeTab === 'analytics' && t('navigation.analytics')}
                 {activeTab === 'fleet' && t('navigation.fleet')}
@@ -552,6 +553,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'dashboard' && t('dashboard.overview')}
                 {activeTab === 'shipments' && t('shipments.title')}
                 {activeTab === 'booking' && 'Create and manage shipment bookings'}
+                {activeTab === 'booking-feed' && 'Social media-style booking feed with comments and sharing'}
                 {activeTab === 'customers' && t('customers.title')}
                 {activeTab === 'analytics' && 'Business intelligence and reports'}
                 {activeTab === 'fleet' && t('fleet.title')}
@@ -1445,6 +1447,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {/* Booking System */}
           {activeTab === 'booking' && (
             <BookingsPage />
+          )}
+
+          {/* Booking Feed - Social Media Style */}
+          {activeTab === 'booking-feed' && (
+            <BookingFeedPage />
           )}
 
           {/* Fleet Management */}
