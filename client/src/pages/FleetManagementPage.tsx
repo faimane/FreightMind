@@ -82,7 +82,7 @@ export default function FleetManagementPage() {
   });
 
   const filteredVehicles = vehicles.filter((vehicle: Vehicle) => {
-    const matchesSearch = vehicle.vehicleNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = vehicle.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (vehicle.driverName?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
     const matchesStatus = statusFilter === 'all' || vehicle.status === statusFilter;
     return matchesSearch && matchesStatus;

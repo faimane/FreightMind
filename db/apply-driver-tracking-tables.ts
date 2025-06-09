@@ -1,151 +1,133 @@
 /**
  * Script to apply driver location tracking tables to the database
  */
-
-import { pool } from './index';
+import { db } from './index.js';
+import { sql } from 'drizzle-orm';
 
 /**
  * Apply all driver location tracking tables
  */
 async function applyDriverTrackingTables() {
   try {
-    console.log('Applying driver location tracking tables...');
-    
-    // Check if driver_locations table already exists
-    const checkLocationsTableQuery = `
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public' 
-        AND table_name = 'driver_locations'
+    console.log('Creating driver tracking tables...');
+
+    // Create driver_profiles table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "driver_profiles" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "user_id" integer REFERENCES "users"("id"),
+        "driver_license_number" varchar(50) NOT NULL,
+        "phone_number" varchar(20) NOT NULL UNIQUE,
+        "vehicle_id" integer REFERENCES "vehicles"("id"),
+        "status" varchar(20) DEFAULT 'offline' NOT NULL,
+        "is_active" boolean DEFAULT true NOT NULL,
+        "last_location_update" timestamp,
+        "registration_code" varchar(8) UNIQUE,
+        "registration_code_expiry" timestamp,
+        "device_id" varchar(255),
+        "fcm_token" varchar(255),
+        "created_at" timestamp DEFAULT now() NOT NULL,
+        "updated_at" timestamp DEFAULT now() NOT NULL
       );
-    `;
-    
-    const locationsResult = await pool.query(checkLocationsTableQuery);
-    const locationsTableExists = locationsResult.rows[0].exists;
-    
-    if (!locationsTableExists) {
-      console.log('Creating driver_locations table...');
-      
-      const createLocationsTableQuery = `
-        CREATE TABLE driver_locations (
-          id SERIAL PRIMARY KEY,
-          driver_id INTEGER NOT NULL REFERENCES users(id),
-          latitude DOUBLE PRECISION,
-          longitude DOUBLE PRECISION,
-          accuracy INTEGER,
-          raw_data JSONB,
-          source VARCHAR(20) NOT NULL DEFAULT 'api',
-          confidence VARCHAR(20) NOT NULL DEFAULT 'low',
-          timestamp TIMESTAMP NOT NULL DEFAULT NOW()
-        );
-        
-        CREATE INDEX idx_driver_locations_driver_id ON driver_locations(driver_id);
-        CREATE INDEX idx_driver_locations_timestamp ON driver_locations(timestamp);
-      `;
-      
-      await pool.query(createLocationsTableQuery);
-      console.log('Created driver_locations table');
-    } else {
-      console.log('driver_locations table already exists');
-    }
-    
-    // Check if driver_devices table already exists
-    const checkDevicesTableQuery = `
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public' 
-        AND table_name = 'driver_devices'
+    `);
+
+    // Create driver_location_history table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "driver_location_history" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "driver_id" integer REFERENCES "driver_profiles"("id") NOT NULL,
+        "latitude" decimal(10,8) NOT NULL,
+        "longitude" decimal(11,8) NOT NULL,
+        "accuracy" decimal(8,2),
+        "speed" decimal(8,2),
+        "heading" decimal(5,2),
+        "altitude" decimal(8,2),
+        "battery_level" integer,
+        "timestamp" timestamp NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
       );
-    `;
-    
-    const devicesResult = await pool.query(checkDevicesTableQuery);
-    const devicesTableExists = devicesResult.rows[0].exists;
-    
-    if (!devicesTableExists) {
-      console.log('Creating driver_devices table...');
-      
-      const createDevicesTableQuery = `
-        CREATE TABLE driver_devices (
-          id SERIAL PRIMARY KEY,
-          driver_id INTEGER NOT NULL REFERENCES users(id),
-          device_id VARCHAR(255) NOT NULL,
-          device_name VARCHAR(255) NOT NULL,
-          device_type VARCHAR(50) NOT NULL,
-          browser_name VARCHAR(100),
-          os_name VARCHAR(100) NOT NULL,
-          is_location_tracking_enabled BOOLEAN NOT NULL DEFAULT FALSE,
-          last_active_at TIMESTAMP NOT NULL DEFAULT NOW(),
-          created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-        );
-        
-        CREATE INDEX idx_driver_devices_driver_id ON driver_devices(driver_id);
-        CREATE UNIQUE INDEX idx_driver_devices_driver_device ON driver_devices(driver_id, device_id);
-      `;
-      
-      await pool.query(createDevicesTableQuery);
-      console.log('Created driver_devices table');
-    } else {
-      console.log('driver_devices table already exists');
-    }
-    
-    // Check if driver_location_events table already exists
-    const checkEventsTableQuery = `
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public' 
-        AND table_name = 'driver_location_events'
+    `);
+
+    // Create driver_shifts table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "driver_shifts" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "driver_id" integer REFERENCES "driver_profiles"("id") NOT NULL,
+        "vehicle_id" integer REFERENCES "vehicles"("id"),
+        "shift_start" timestamp NOT NULL,
+        "shift_end" timestamp,
+        "total_distance" decimal(10,2),
+        "total_duration" integer,
+        "status" varchar(20) DEFAULT 'active' NOT NULL,
+        "notes" text,
+        "created_at" timestamp DEFAULT now() NOT NULL,
+        "updated_at" timestamp DEFAULT now() NOT NULL
       );
-    `;
-    
-    const eventsResult = await pool.query(checkEventsTableQuery);
-    const eventsTableExists = eventsResult.rows[0].exists;
-    
-    if (!eventsTableExists) {
-      console.log('Creating driver_location_events table...');
-      
-      const createEventsTableQuery = `
-        CREATE TABLE driver_location_events (
-          id SERIAL PRIMARY KEY,
-          driver_id INTEGER NOT NULL REFERENCES users(id),
-          shipment_id INTEGER REFERENCES shipments(id),
-          event_type VARCHAR(50) NOT NULL,
-          event_data JSONB,
-          processed BOOLEAN NOT NULL DEFAULT FALSE,
-          created_at TIMESTAMP NOT NULL DEFAULT NOW()
-        );
-        
-        CREATE INDEX idx_driver_location_events_driver_id ON driver_location_events(driver_id);
-        CREATE INDEX idx_driver_location_events_shipment_id ON driver_location_events(shipment_id);
-        CREATE INDEX idx_driver_location_events_type ON driver_location_events(event_type);
-      `;
-      
-      await pool.query(createEventsTableQuery);
-      console.log('Created driver_location_events table');
-    } else {
-      console.log('driver_location_events table already exists');
-    }
-    
-    console.log('Driver location tracking tables applied successfully');
-    return true;
+    `);
+
+    // Create driver_sessions table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "driver_sessions" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "driver_id" integer REFERENCES "driver_profiles"("id") NOT NULL,
+        "session_token" varchar(255) UNIQUE NOT NULL,
+        "device_info" text,
+        "app_version" varchar(20),
+        "login_time" timestamp NOT NULL,
+        "last_activity" timestamp NOT NULL,
+        "logout_time" timestamp,
+        "ip_address" varchar(45),
+        "is_active" boolean DEFAULT true NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+    `);
+
+    // Create driver_notifications table
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS "driver_notifications" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "driver_id" integer REFERENCES "driver_profiles"("id") NOT NULL,
+        "type" varchar(50) NOT NULL,
+        "title" varchar(255) NOT NULL,
+        "message" text NOT NULL,
+        "priority" varchar(20) DEFAULT 'normal' NOT NULL,
+        "is_read" boolean DEFAULT false NOT NULL,
+        "read_at" timestamp,
+        "action_required" boolean DEFAULT false NOT NULL,
+        "action_data" text,
+        "expires_at" timestamp,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+    `);
+
+    // Create indexes for performance
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_profiles_phone" ON "driver_profiles"("phone_number");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_profiles_status" ON "driver_profiles"("status");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_location_timestamp" ON "driver_location_history"("timestamp");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_location_driver_id" ON "driver_location_history"("driver_id");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_shifts_status" ON "driver_shifts"("status");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_sessions_token" ON "driver_sessions"("session_token");`);
+    await db.execute(sql`CREATE INDEX IF NOT EXISTS "idx_driver_notifications_read" ON "driver_notifications"("is_read");`);
+
+    console.log('Driver tracking tables created successfully!');
+
   } catch (error) {
-    console.error('Error applying driver location tracking tables:', error);
-    return false;
+    console.error('Error creating driver tracking tables:', error);
+    throw error;
   }
 }
 
-// Run the migration
-applyDriverTrackingTables()
-  .then(success => {
-    if (success) {
-      console.log('All driver tracking tables created successfully');
+// Run the migration if this file is executed directly
+if (import.meta.url === `file://${process.argv[1]}`) {
+  applyDriverTrackingTables()
+    .then(() => {
+      console.log('Migration completed successfully');
       process.exit(0);
-    } else {
-      console.error('Failed to create driver tracking tables');
+    })
+    .catch((error) => {
+      console.error('Migration failed:', error);
       process.exit(1);
-    }
-  })
-  .catch(error => {
-    console.error('Unexpected error while creating driver tracking tables:', error);
-    process.exit(1);
-  });
+    });
+}
+
+export { applyDriverTrackingTables };
