@@ -4259,7 +4259,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register shipment booking and proposal routes
   app.use("/api", shipmentBookingRoutes);
+  app.use(bookingProposalsRoutes);
   logger.info("[booking-system] Shipment booking system routes registered");
+  logger.info("[booking-proposals] Booking proposals routes registered");
   
   logger.info("[hubspot] HubSpot integration routes registered");
   
