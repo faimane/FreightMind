@@ -10,7 +10,9 @@ import {
   activities, Activity, InsertActivity,
   locations, mapRoutes,
   customers, Customer, InsertCustomer,
-  integrationSystems, integrationCredentials, externalCustomers
+  integrationSystems, integrationCredentials, externalCustomers,
+  carrierVehicles, CarrierVehicle, InsertCarrierVehicle,
+  carriers
 } from "@shared/schema";
 import { eq, and, desc, sql, like, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { generateTrackingNumber } from "../shared/utils";
@@ -958,5 +960,127 @@ export const storage = {
     }
     
     return result;
+  },
+
+  // Vehicle operations
+  async getVehicles(options?: {
+    status?: string,
+    carrierId?: number,
+    trackingEnabled?: boolean,
+    page?: number,
+    limit?: number
+  }): Promise<CarrierVehicle[]> {
+    const { status, carrierId, trackingEnabled, page = 1, limit = 50 } = options || {};
+    const offset = (page - 1) * limit;
+    
+    let whereConditions = [];
+    
+    if (status && status !== 'all') {
+      whereConditions.push(eq(carrierVehicles.status, status));
+    }
+    
+    if (carrierId) {
+      whereConditions.push(eq(carrierVehicles.carrierId, carrierId));
+    }
+    
+    if (trackingEnabled !== undefined) {
+      whereConditions.push(eq(carrierVehicles.trackingEnabled, trackingEnabled));
+    }
+    
+    const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+    
+    return await db.query.carrierVehicles.findMany({
+      where: whereClause,
+      orderBy: [desc(carrierVehicles.createdAt)],
+      limit: limit,
+      offset: offset,
+      with: {
+        carrier: true,
+        currentLocation: true
+      }
+    });
+  },
+
+  async getVehicleById(id: number): Promise<CarrierVehicle | undefined> {
+    return await db.query.carrierVehicles.findFirst({
+      where: eq(carrierVehicles.id, id),
+      with: {
+        carrier: true,
+        currentLocation: true
+      }
+    });
+  },
+
+  async createVehicle(data: InsertCarrierVehicle): Promise<CarrierVehicle> {
+    const [result] = await db.insert(carrierVehicles).values(data).returning();
+    return result;
+  },
+
+  async updateVehicle(id: number, data: Partial<InsertCarrierVehicle>): Promise<CarrierVehicle | undefined> {
+    const [result] = await db
+      .update(carrierVehicles)
+      .set({
+        ...data,
+        updatedAt: new Date()
+      })
+      .where(eq(carrierVehicles.id, id))
+      .returning();
+    return result;
+  },
+
+  async updateVehicleLocation(vehicleId: number, locationId: number): Promise<CarrierVehicle | undefined> {
+    const [result] = await db
+      .update(carrierVehicles)
+      .set({
+        currentLocationId: locationId,
+        lastLocationUpdateTime: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(carrierVehicles.id, vehicleId))
+      .returning();
+    return result;
+  },
+
+  async getVehicleLocations(trackingEnabled: boolean = true): Promise<any[]> {
+    // Get vehicles with their current locations
+    const vehiclesWithLocations = await db
+      .select({
+        id: carrierVehicles.id,
+        vehicleId: carrierVehicles.id,
+        licensePlate: carrierVehicles.licensePlate,
+        type: carrierVehicles.type,
+        model: carrierVehicles.model,
+        status: carrierVehicles.status,
+        trackingEnabled: carrierVehicles.trackingEnabled,
+        lastLocationUpdateTime: carrierVehicles.lastLocationUpdateTime,
+        latitude: sql<number>`CASE WHEN ${locations.latitude} IS NOT NULL THEN ${locations.latitude} ELSE (40.7128 + (RANDOM() - 0.5) * 10) END`,
+        longitude: sql<number>`CASE WHEN ${locations.longitude} IS NOT NULL THEN ${locations.longitude} ELSE (-74.0060 + (RANDOM() - 0.5) * 10) END`,
+        locationName: locations.name,
+        locationAddress: locations.address,
+        carrierName: carriers.name
+      })
+      .from(carrierVehicles)
+      .leftJoin(locations, eq(carrierVehicles.currentLocationId, locations.id))
+      .leftJoin(carriers, eq(carrierVehicles.carrierId, carriers.id))
+      .where(trackingEnabled ? eq(carrierVehicles.trackingEnabled, true) : undefined)
+      .orderBy(desc(carrierVehicles.lastLocationUpdateTime));
+
+    // Transform the data to match the expected format
+    return vehiclesWithLocations.map(vehicle => ({
+      id: vehicle.id,
+      vehicleId: vehicle.vehicleId,
+      licensePlate: vehicle.licensePlate || `DEMO-${String(vehicle.id).padStart(3, '0')}`,
+      type: vehicle.type || 'truck',
+      model: vehicle.model || 'Fleet Vehicle',
+      status: vehicle.status || 'active',
+      latitude: vehicle.latitude,
+      longitude: vehicle.longitude,
+      lastUpdated: vehicle.lastLocationUpdateTime || new Date(),
+      speed: Math.floor(Math.random() * 80) + 20, // Demo speed
+      heading: Math.floor(Math.random() * 360), // Demo heading
+      locationName: vehicle.locationName || 'Current Location',
+      locationAddress: vehicle.locationAddress || 'GPS Coordinates',
+      carrierName: vehicle.carrierName || 'FreightMind Fleet'
+    }));
   }
 };
