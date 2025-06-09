@@ -125,11 +125,17 @@ export const driverShiftInsertSchema = createInsertSchema(driverShifts);
 export const driverSessionInsertSchema = createInsertSchema(driverSessions);
 export const driverNotificationInsertSchema = createInsertSchema(driverNotifications);
 
-export type DriverProfile = z.infer<ReturnType<typeof createSelectSchema<typeof driverProfiles>>>;
-export type DriverLocation = z.infer<ReturnType<typeof createSelectSchema<typeof driverLocationHistory>>>;
-export type DriverShift = z.infer<ReturnType<typeof createSelectSchema<typeof driverShifts>>>;
-export type DriverSession = z.infer<ReturnType<typeof createSelectSchema<typeof driverSessions>>>;
-export type DriverNotification = z.infer<ReturnType<typeof createSelectSchema<typeof driverNotifications>>>;
+const driverProfileSelectSchema = createSelectSchema(driverProfiles);
+const driverLocationSelectSchema = createSelectSchema(driverLocationHistory);
+const driverShiftSelectSchema = createSelectSchema(driverShifts);
+const driverSessionSelectSchema = createSelectSchema(driverSessions);
+const driverNotificationSelectSchema = createSelectSchema(driverNotifications);
+
+export type DriverProfile = z.infer<typeof driverProfileSelectSchema>;
+export type DriverLocation = z.infer<typeof driverLocationSelectSchema>;
+export type DriverShift = z.infer<typeof driverShiftSelectSchema>;
+export type DriverSession = z.infer<typeof driverSessionSelectSchema>;
+export type DriverNotification = z.infer<typeof driverNotificationSelectSchema>;
 
 // Note: Import references for users and vehicles tables
 // These should be imported from the main schema file
