@@ -10,6 +10,7 @@ import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
 import { registerPlaidRoutes } from "./routes/plaid";
 import { registerFleetRoutes } from "./routes/fleet-routes";
+import { fleetTrackingRouter } from "./routes/fleet-tracking";
 import { registerAIRoutes } from "./routes/ai-routes";
 import documentsRouter from "./routes/documents";
 import * as stripeService from './services/stripe';
@@ -4908,6 +4909,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register Fleet Management routes
   registerFleetRoutes(app);
+  
+  // Register Fleet Tracking routes
+  app.use("/api/fleet/tracking", isAuthenticated, fleetTrackingRouter);
   
   // Register AI-powered Logistics routes
   registerAIRoutes(app);
