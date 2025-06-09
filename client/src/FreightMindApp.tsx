@@ -1478,6 +1478,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             <FleetManagementPage />
           )}
 
+          {/* Driver Management */}
+          {activeTab === 'drivers' && (
+            <DriverManagementPage />
+          )}
+
           {/* Other tabs content */}
           {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && activeTab !== 'fleet' && (
             <div className="fm-card p-8 text-center fm-animate-fade-up">
