@@ -8,6 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { 
   Package, 
   Truck, 
@@ -26,7 +33,8 @@ import {
   Users,
   Building,
   Phone,
-  Mail
+  Mail,
+  Plus
 } from 'lucide-react';
 
 interface Shipment {
@@ -69,6 +77,40 @@ interface KanbanColumn {
   icon: React.ReactNode;
 }
 
+// Form validation schema for new shipments
+const newShipmentSchema = z.object({
+  reference: z.string().optional(),
+  customerName: z.string().min(2, "Customer name must be at least 2 characters"),
+  customerEmail: z.string().email("Invalid email address").optional(),
+  customerPhone: z.string().optional(),
+  
+  // Origin details
+  origin: z.string().min(3, "Origin is required"),
+  originAddress: z.string().min(5, "Origin address is required"),
+  originCity: z.string().min(2, "Origin city is required"),
+  originCountry: z.string().min(2, "Origin country is required"),
+  
+  // Destination details
+  destination: z.string().min(3, "Destination is required"),
+  destinationAddress: z.string().min(5, "Destination address is required"),
+  destinationCity: z.string().min(2, "Destination city is required"),
+  destinationCountry: z.string().min(2, "Destination country is required"),
+  
+  // Shipment details
+  weight: z.coerce.number().min(0.1, "Weight must be greater than 0"),
+  dimensions: z.string().optional(),
+  description: z.string().optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'),
+  shipmentType: z.string().default('standard'),
+  declaredValue: z.coerce.number().min(0, "Declared value must be positive").optional(),
+  
+  // Delivery preferences
+  estimatedDelivery: z.string().optional(),
+  specialInstructions: z.string().optional(),
+});
+
+type NewShipmentFormData = z.infer<typeof newShipmentSchema>;
+
 export function AdvancedShipmentTracking() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -79,6 +121,18 @@ export function AdvancedShipmentTracking() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
+  const [isNewShipmentDialogOpen, setIsNewShipmentDialogOpen] = useState(false);
+
+  // Form for new shipment
+  const newShipmentForm = useForm<NewShipmentFormData>({
+    resolver: zodResolver(newShipmentSchema),
+    defaultValues: {
+      priority: 'medium',
+      shipmentType: 'standard',
+      weight: 0,
+      declaredValue: 0,
+    },
+  });
 
   // Fetch shipments with enhanced data
   const { data: shipments = [], isLoading, refetch } = useQuery({
