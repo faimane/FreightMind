@@ -61,27 +61,47 @@ export function BookingSystem() {
     estimatedCost: 0
   });
 
-  // Fetch booking requests
-  const { data: bookings = [], isLoading } = useQuery({
-    queryKey: ['/api/bookings'],
+  // Fetch booking requests from the correct endpoint
+  const { data: bookingsData, isLoading } = useQuery({
+    queryKey: ['/api/shipment-bookings'],
     queryFn: async () => {
-      const response = await fetch('/api/bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
   });
 
+  // Extract bookings array from API response
+  const bookings = Array.isArray(bookingsData) ? bookingsData : 
+                   bookingsData?.data || bookingsData?.bookings || [];
+
   // Create booking mutation
   const createBookingMutation = useMutation({
     mutationFn: async (booking: BookingRequest) => {
-      return apiRequest('POST', '/api/bookings', booking);
+      // Map form data to backend schema
+      const bookingData = {
+        origin: booking.pickupAddress,
+        destination: booking.deliveryAddress,
+        requestedShipmentType: booking.shipmentType,
+        weight: booking.weight,
+        dimensions: booking.dimensions,
+        items: booking.description,
+        specialRequirements: booking.specialInstructions,
+        requestedPickupDate: booking.pickupDate,
+        requestedDeliveryDate: booking.deliveryDate,
+        estimatedValue: booking.declaredValue,
+        contactName: booking.customerName,
+        contactPhone: booking.customerPhone,
+        contactEmail: booking.customerEmail
+      };
+      return apiRequest('POST', '/api/shipment-bookings', bookingData);
     },
     onSuccess: () => {
       toast({
         title: t('notifications.bookingCreated', 'Booking created successfully'),
         description: t('notifications.bookingCreatedDesc', 'Your booking request has been submitted.')
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       setBookingForm({
         customerName: '',
         customerEmail: '',
