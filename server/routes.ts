@@ -4905,6 +4905,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register Fleet Management routes
   registerFleetRoutes(app);
   
+  // Register AI-powered Logistics routes
+  registerAIRoutes(app);
+  
   logger.info("[driver-location] Driver location tracking services initialized");
   logger.info("[api] Customers and Routes APIs initialized");
   
