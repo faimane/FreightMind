@@ -13,6 +13,7 @@ import { registerFleetRoutes } from "./routes/fleet-routes";
 import { fleetTrackingRouter } from "./routes/fleet-tracking";
 import { registerAIRoutes } from "./routes/ai-routes";
 import documentsRouter from "./routes/documents";
+import analyticsRouter from "./routes/analytics-routes";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
@@ -4918,6 +4919,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register AI-powered Logistics routes
   registerAIRoutes(app);
+  
+  // Register Advanced Analytics routes
+  app.use("/api/analytics", analyticsRouter);
   
   // Register Shipment Booking routes
   app.use("/api", shipmentBookingRoutes);
