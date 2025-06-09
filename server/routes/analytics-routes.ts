@@ -10,12 +10,12 @@ router.get('/advanced', async (req, res) => {
     const userId = req.session?.userId;
     
     // Get shipments and related data
-    const shipments = await storage.getAllShipments();
+    const shipmentsResult = await storage.getAllShipments();
+    const shipments = shipmentsResult.shipments;
 
     // Get customers, vehicles, and other data
     const customers = await storage.getAllCustomers();
     const vehicles = await storage.getVehicles();
-    const activities = await storage.getRecentActivities();
 
     // Calculate date ranges
     const now = new Date();
@@ -44,26 +44,26 @@ router.get('/advanced', async (req, res) => {
         previousStartDate = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
     }
 
-    const currentPeriodShipments = shipments.filter(s => new Date(s.createdAt) >= startDate);
-    const previousPeriodShipments = shipments.filter(s => 
+    const currentPeriodShipments = shipments.filter((s: any) => new Date(s.createdAt) >= startDate);
+    const previousPeriodShipments = shipments.filter((s: any) => 
       new Date(s.createdAt) >= previousStartDate && new Date(s.createdAt) < startDate
     );
 
     // Calculate KPIs with real data
-    const totalRevenue = currentPeriodShipments.reduce((sum, s) => sum + (s.totalCost || 150), 0);
-    const previousRevenue = previousPeriodShipments.reduce((sum, s) => sum + (s.totalCost || 150), 0);
+    const totalRevenue = currentPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 150), 0);
+    const previousRevenue = previousPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 150), 0);
     const revenueChange = previousRevenue > 0 ? ((totalRevenue - previousRevenue) / previousRevenue) * 100 : 0;
 
     const totalShipments = currentPeriodShipments.length;
     const previousShipments = previousPeriodShipments.length;
     const shipmentChange = previousShipments > 0 ? ((totalShipments - previousShipments) / previousShipments) * 100 : 0;
 
-    const activeCustomers = new Set(currentPeriodShipments.map(s => s.userId)).size;
-    const previousActiveCustomers = new Set(previousPeriodShipments.map(s => s.userId)).size;
+    const activeCustomers = new Set(currentPeriodShipments.map((s: any) => s.userId)).size;
+    const previousActiveCustomers = new Set(previousPeriodShipments.map((s: any) => s.userId)).size;
     const customerChange = previousActiveCustomers > 0 ? ((activeCustomers - previousActiveCustomers) / previousActiveCustomers) * 100 : 0;
 
-    const onTimeDeliveries = currentPeriodShipments.filter(s => s.status === 'delivered').length;
-    const totalDeliveries = currentPeriodShipments.filter(s => s.status === 'delivered' || s.status === 'delayed').length;
+    const onTimeDeliveries = currentPeriodShipments.filter((s: any) => s.status === 'delivered').length;
+    const totalDeliveries = currentPeriodShipments.filter((s: any) => s.status === 'delivered' || s.status === 'delayed').length;
     const onTimeRate = totalDeliveries > 0 ? (onTimeDeliveries / totalDeliveries) * 100 : 95;
 
     // Generate KPI data
@@ -239,7 +239,8 @@ router.get('/kpis', async (req, res) => {
     const range = (req.query.range as string) || "30d";
     const userId = req.session?.userId;
     
-    const shipments = await storage.getAllShipments();
+    const shipmentsResult = await storage.getAllShipments();
+    const shipments = shipmentsResult.shipments;
     const customers = await storage.getAllCustomers();
     const vehicles = await storage.getVehicles();
 
@@ -296,7 +297,8 @@ router.get('/trends', async (req, res) => {
     const range = req.query.range as string || '30d';
     const userId = req.session?.userId;
     
-    const shipments = await storage.getAllShipments();
+    const shipmentsResult = await storage.getAllShipments();
+    const shipments = shipmentsResult.shipments;
 
     const days = parseInt(range.replace('d', ''));
     const now = new Date();
@@ -311,13 +313,13 @@ router.get('/trends', async (req, res) => {
       let value = 0;
       switch (metric) {
         case 'revenue':
-          value = dayShipments.reduce((sum, s) => sum + (s.totalCost || 150), 0);
+          value = dayShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 150), 0);
           break;
         case 'shipments':
           value = dayShipments.length;
           break;
         case 'customers':
-          value = new Set(dayShipments.map(s => s.userId)).size;
+          value = new Set(dayShipments.map((s: any) => s.userId)).size;
           break;
         default:
           value = dayShipments.length;
