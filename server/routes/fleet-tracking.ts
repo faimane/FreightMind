@@ -81,7 +81,7 @@ router.get('/locations', async (req, res) => {
 // Get active routes for vehicles
 router.get('/routes', async (req, res) => {
   try {
-    const vehicles = await storage.getAllVehicles();
+    const vehicles = await storage.getVehicles();
     const activeVehicles = vehicles.filter((v: any) => v.status === 'active');
     
     const routes = activeVehicles.map((vehicle: any, index: number) => {
@@ -188,7 +188,7 @@ router.get('/:vehicleId/history', async (req, res) => {
 // Get fleet analytics for tracking dashboard
 router.get('/analytics', async (req, res) => {
   try {
-    const vehicles = await storage.getAllVehicles();
+    const vehicles = await storage.getVehicles();
     
     const analytics = {
       totalVehicles: vehicles.length,
