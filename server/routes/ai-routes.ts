@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { getShippingRecommendations, getShipmentAnalysis, getWarehouseOptimization } from "../anthropic";
 import { db } from "../../db";
-import { shipments, vehicles, customers } from "../../shared/schema";
+import { shipments, customers } from "../../shared/schema";
 import { eq, desc, and, gte, sql } from "drizzle-orm";
 
 interface RouteOptimization {
@@ -64,7 +64,7 @@ export function registerAIRoutes(app: Express) {
       const optimizations: RouteOptimization[] = [];
 
       for (const shipment of recentShipments.slice(0, 5)) {
-        if (shipment.originAddress && shipment.destinationAddress) {
+        if (shipment.origin && shipment.destination) {
           // Simulate route optimization calculations
           const baseDistance = Math.random() * 500 + 100; // 100-600 km
           const baseDuration = baseDistance / 80; // ~80 km/h average
@@ -83,8 +83,8 @@ export function registerAIRoutes(app: Express) {
 
           optimizations.push({
             id: `opt_${shipment.id}`,
-            origin: shipment.originAddress,
-            destination: shipment.destinationAddress,
+            origin: shipment.origin,
+            destination: shipment.destination,
             currentRoute: {
               distance: Math.round(baseDistance),
               duration: Math.round(baseDuration * 100) / 100,
