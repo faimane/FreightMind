@@ -348,7 +348,8 @@ router.get('/dashboard', async (req, res) => {
     // Get shipments and related data
     const shipmentsResult = await storage.getAllShipments();
     const shipments = shipmentsResult.shipments;
-    const customers = await storage.getAllCustomers();
+    const customersData = await storage.getAllCustomers();
+    const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
     const vehicles = await storage.getVehicles();
 
     // Calculate basic metrics
@@ -380,11 +381,12 @@ router.get('/recent-activities', async (req, res) => {
     // Get recent shipments and activities
     const shipmentsResult = await storage.getAllShipments();
     const shipments = shipmentsResult.shipments;
-    const customers = await storage.getAllCustomers();
+    const customersData = await storage.getAllCustomers();
+    const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
 
     // Generate recent activities based on actual data
     const activities = shipments.slice(0, 10).map((shipment: any, index: number) => {
-      const customer = customers.find(c => c.id === shipment.userId);
+      const customer = customers.find((c: any) => c.id === shipment.userId);
       const activityTypes = ['shipment', 'payment', 'customer', 'alert'];
       const type = activityTypes[index % activityTypes.length];
       
