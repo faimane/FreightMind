@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
@@ -1434,7 +1433,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* Booking System */}
           {activeTab === 'booking' && (
-            <BookingsPage />
+            <BookingSystem />
           )}
 
           {/* Fleet Management */}
@@ -1567,7 +1566,9 @@ function FreightMindApp() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <FreightMindApp />
+      <div className="app-wrapper">
+        <FreightMindApp />
+      </div>
     </QueryClientProvider>
   );
 }

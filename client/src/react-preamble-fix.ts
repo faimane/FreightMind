@@ -1,10 +1,9 @@
 // React Preamble Fix for Vite Plugin Detection
 // This ensures proper React fast refresh and plugin compatibility
 
-// Ensure React global is available for JSX transformation
-import React from 'react';
+import * as React from 'react';
 
-// Make React available globally for the Vite plugin
+// Ensure React is available globally for proper hook context
 if (typeof window !== 'undefined') {
   (window as any).React = React;
 }
@@ -19,4 +18,4 @@ if (typeof globalThis !== 'undefined') {
   globalThis.__vite_plugin_react_preamble_installed__ = true;
 }
 
-export {};
+export default React;
