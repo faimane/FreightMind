@@ -53,6 +53,7 @@ export default function BookingsPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('bookings');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -86,7 +87,19 @@ export default function BookingsPage() {
     },
   });
 
+  // Fetch proposals
+  const { data: proposalsData, isLoading: proposalsLoading } = useQuery({
+    queryKey: ['/api/booking-proposals'],
+    queryFn: async () => {
+      const response = await fetch('/api/booking-proposals', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch proposals');
+      return response.json();
+    },
+    enabled: activeTab === 'proposals'
+  });
+
   const bookings = Array.isArray(bookingsData) ? bookingsData : bookingsData?.data || [];
+  const proposals = Array.isArray(proposalsData) ? proposalsData : proposalsData?.data || [];
 
   // Filter bookings based on search and status
   const filteredBookings = bookings.filter((booking: Booking) => {
@@ -170,6 +183,53 @@ export default function BookingsPage() {
         title: "Error",
         description: "Failed to delete booking",
         variant: "destructive",
+      });
+    },
+  });
+
+  // Accept proposal mutation
+  const acceptProposalMutation = useMutation({
+    mutationFn: async (proposalId: number) => {
+      const response = await apiRequest('POST', `/api/booking-proposals/${proposalId}/accept`);
+      if (!response.ok) throw new Error('Failed to accept proposal');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      toast({
+        title: "Success",
+        description: "Proposal accepted successfully"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to accept proposal",
+        variant: "destructive"
+      });
+    },
+  });
+
+  // Reject proposal mutation
+  const rejectProposalMutation = useMutation({
+    mutationFn: async (proposalId: number) => {
+      const response = await apiRequest('POST', `/api/booking-proposals/${proposalId}/reject`);
+      if (!response.ok) throw new Error('Failed to reject proposal');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
+      toast({
+        title: "Success",
+        description: "Proposal rejected"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to reject proposal",
+        variant: "destructive"
       });
     },
   });
@@ -280,36 +340,81 @@ export default function BookingsPage() {
         </Button>
       </div>
 
-      {/* Search and Filters */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                placeholder="Search bookings..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+      {/* Tabs Navigation */}
+      <div className="border-b border-gray-200">
+        <nav className="-mb-px flex space-x-8">
+          <button
+            onClick={() => setActiveTab('bookings')}
+            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+              activeTab === 'bookings'
+                ? 'border-[#0E2C54] text-[#0E2C54]'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            <div className="flex items-center space-x-2">
+              <Package className="w-4 h-4" />
+              <span>Bookings Management</span>
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                activeTab === 'bookings' ? 'bg-[#0E2C54] text-white' : 'bg-gray-100 text-gray-800'
+              }`}>
+                {filteredBookings.length}
+              </span>
             </div>
-            <div className="relative">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="all">All Status</option>
-                <option value="pending">Pending</option>
-                <option value="active">Active</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+          </button>
+          <button
+            onClick={() => setActiveTab('proposals')}
+            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+              activeTab === 'proposals'
+                ? 'border-[#24A8AF] text-[#24A8AF]'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            <div className="flex items-center space-x-2">
+              <FileText className="w-4 h-4" />
+              <span>Proposals</span>
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                activeTab === 'proposals' ? 'bg-[#24A8AF] text-white' : 'bg-gray-100 text-gray-800'
+              }`}>
+                {proposals.length}
+              </span>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </button>
+        </nav>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'bookings' && (
+        <>
+          {/* Search and Filters */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex gap-4">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    placeholder="Search bookings..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="relative">
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="all">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
       {/* Create/Edit Form */}
       {showCreateForm && (
