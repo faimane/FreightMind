@@ -1,0 +1,488 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import {
+  MapPin,
+  Calendar,
+  Package,
+  DollarSign,
+  Truck,
+  MessageCircle,
+  Heart,
+  Share2,
+  ThumbsUp,
+  Filter,
+  Search,
+  ChevronDown,
+  Facebook,
+  Linkedin,
+  Twitter,
+  Eye,
+  Clock,
+  User
+} from 'lucide-react';
+
+interface Booking {
+  id: number;
+  userId: number;
+  origin: string;
+  destination: string;
+  requestedShipmentType: string;
+  weight?: number;
+  dimensions?: string;
+  items?: string;
+  specialRequirements?: string;
+  requestedPickupDate?: string;
+  requestedDeliveryDate?: string;
+  status: string;
+  estimatedValue?: number;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  budgetRange?: string;
+  createdAt: string;
+  updatedAt: string;
+  proposals?: any[];
+  comments?: Comment[];
+  likes?: number;
+  views?: number;
+}
+
+interface Comment {
+  id: number;
+  bookingId: number;
+  userId: number;
+  userName: string;
+  content: string;
+  createdAt: string;
+}
+
+export default function BookingFeedPage() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [showComments, setShowComments] = useState<{ [key: number]: boolean }>({});
+  const [newComment, setNewComment] = useState<{ [key: number]: string }>({});
+
+  // Fetch all bookings
+  const { data: bookingsData, isLoading } = useQuery({
+    queryKey: ['/api/shipment-bookings'],
+    queryFn: async () => {
+      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch bookings');
+      return response.json();
+    },
+  });
+
+  const bookings = Array.isArray(bookingsData) ? bookingsData : bookingsData?.data || [];
+
+  // Filter bookings based on search and status
+  const filteredBookings = bookings.filter((booking: Booking) => {
+    const matchesSearch = searchTerm === '' || 
+      booking.origin.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.destination.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.requestedShipmentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.contactName?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || booking.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  // Like booking mutation
+  const likeMutation = useMutation({
+    mutationFn: async (bookingId: number) => {
+      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`);
+      if (!response.ok) throw new Error('Failed to like booking');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      toast({
+        title: "Success",
+        description: "Booking liked successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to like booking",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Comment mutation
+  const commentMutation = useMutation({
+    mutationFn: async ({ bookingId, content }: { bookingId: number; content: string }) => {
+      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, {
+        content
+      });
+      if (!response.ok) throw new Error('Failed to add comment');
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      setNewComment(prev => ({ ...prev, [variables.bookingId]: '' }));
+      toast({
+        title: "Success",
+        description: "Comment added successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add comment",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLike = (bookingId: number) => {
+    likeMutation.mutate(bookingId);
+  };
+
+  const handleComment = (bookingId: number) => {
+    const content = newComment[bookingId]?.trim();
+    if (!content) return;
+    
+    commentMutation.mutate({ bookingId, content });
+  };
+
+  const toggleComments = (bookingId: number) => {
+    setShowComments(prev => ({ ...prev, [bookingId]: !prev[bookingId] }));
+  };
+
+  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'twitter') => {
+    const url = `${window.location.origin}/bookings/${booking.id}`;
+    const text = `Check out this shipping booking: ${booking.origin} → ${booking.destination}`;
+    
+    let shareUrl = '';
+    switch (platform) {
+      case 'facebook':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+        break;
+      case 'linkedin':
+        shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+        break;
+      case 'twitter':
+        shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+        break;
+    }
+    
+    window.open(shareUrl, '_blank', 'width=600,height=400');
+    
+    toast({
+      title: "Shared",
+      description: `Booking shared on ${platform}!`,
+    });
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'active':
+        return 'bg-blue-100 text-blue-800';
+      case 'completed':
+        return 'bg-green-100 text-green-800';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Booking Feed</h1>
+              <p className="text-gray-600">Latest shipping bookings and updates</p>
+            </div>
+            <Badge variant="outline" className="px-3 py-1">
+              {filteredBookings.length} {filteredBookings.length === 1 ? 'booking' : 'bookings'}
+            </Badge>
+          </div>
+          
+          {/* Search and Filters */}
+          <div className="flex gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                placeholder="Search bookings..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="relative">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto px-4 py-6">
+        {isLoading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-6">
+                  <div className="space-y-3">
+                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                    <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : filteredBookings.length === 0 ? (
+          <Card className="text-center py-12">
+            <CardContent>
+              <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No bookings found</h3>
+              <p className="text-gray-600">Try adjusting your search or filter criteria.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-6">
+            {filteredBookings.map((booking: Booking) => (
+              <Card key={booking.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Avatar>
+                        <AvatarFallback>
+                          {booking.contactName ? booking.contactName.substring(0, 2).toUpperCase() : 'BK'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h3 className="font-semibold text-gray-900">
+                          {booking.contactName || 'Anonymous User'}
+                        </h3>
+                        <p className="text-sm text-gray-500 flex items-center">
+                          <Clock className="w-4 h-4 mr-1" />
+                          {formatDate(booking.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className={getStatusColor(booking.status)}>
+                      {booking.status}
+                    </Badge>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="pt-0">
+                  {/* Route Information */}
+                  <div className="flex items-center justify-between mb-4 p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium">{booking.origin}</span>
+                    </div>
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                      <Truck className="w-5 h-5 text-gray-400 mx-2" />
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-5 h-5 text-green-600" />
+                      <span className="font-medium">{booking.destination}</span>
+                    </div>
+                  </div>
+
+                  {/* Shipment Details */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <div className="flex items-center space-x-2">
+                      <Package className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">{booking.requestedShipmentType}</span>
+                    </div>
+                    {booking.weight && (
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm text-gray-600">{booking.weight} kg</span>
+                      </div>
+                    )}
+                    {booking.estimatedValue && (
+                      <div className="flex items-center space-x-2">
+                        <DollarSign className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-600">${booking.estimatedValue}</span>
+                      </div>
+                    )}
+                    {booking.requestedPickupDate && (
+                      <div className="flex items-center space-x-2">
+                        <Calendar className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-600">
+                          {new Date(booking.requestedPickupDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Special Requirements */}
+                  {booking.specialRequirements && (
+                    <div className="mb-4">
+                      <p className="text-sm text-gray-700">
+                        <strong>Special Requirements:</strong> {booking.specialRequirements}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Social Actions */}
+                  <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <div className="flex items-center space-x-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleLike(booking.id)}
+                        className="flex items-center space-x-1 text-gray-600 hover:text-red-600"
+                      >
+                        <Heart className="w-4 h-4" />
+                        <span>{booking.likes || 0}</span>
+                      </Button>
+                      
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleComments(booking.id)}
+                        className="flex items-center space-x-1 text-gray-600 hover:text-blue-600"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>{booking.comments?.length || 0}</span>
+                      </Button>
+                      
+                      <div className="flex items-center space-x-1 text-gray-600">
+                        <Eye className="w-4 h-4" />
+                        <span>{booking.views || 0}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'facebook')}
+                        className="text-gray-600 hover:text-blue-600"
+                      >
+                        <Facebook className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'linkedin')}
+                        className="text-gray-600 hover:text-blue-700"
+                      >
+                        <Linkedin className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'twitter')}
+                        className="text-gray-600 hover:text-blue-400"
+                      >
+                        <Twitter className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Comments Section */}
+                  {showComments[booking.id] && (
+                    <div className="mt-4 pt-4 border-t border-gray-200">
+                      {/* Add Comment */}
+                      <div className="flex space-x-3 mb-4">
+                        <Avatar className="w-8 h-8">
+                          <AvatarFallback>
+                            <User className="w-4 h-4" />
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <Textarea
+                            placeholder="Write a comment..."
+                            value={newComment[booking.id] || ''}
+                            onChange={(e) => setNewComment(prev => ({ 
+                              ...prev, 
+                              [booking.id]: e.target.value 
+                            }))}
+                            className="min-h-[60px] resize-none"
+                          />
+                          <div className="flex justify-end mt-2">
+                            <Button
+                              size="sm"
+                              onClick={() => handleComment(booking.id)}
+                              disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
+                            >
+                              {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Comments List */}
+                      <div className="space-y-3">
+                        {booking.comments?.map((comment) => (
+                          <div key={comment.id} className="flex space-x-3">
+                            <Avatar className="w-8 h-8">
+                              <AvatarFallback>
+                                {comment.userName.substring(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="bg-gray-100 rounded-lg p-3">
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="font-medium text-sm">{comment.userName}</span>
+                                  <span className="text-xs text-gray-500">
+                                    {formatDate(comment.createdAt)}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-gray-700">{comment.content}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
