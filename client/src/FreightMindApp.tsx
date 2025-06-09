@@ -4,10 +4,10 @@ import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
+import BookingsPage from './pages/BookingsPage';
 import { CustomersPage } from './components/CustomersPage';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { LanguageSelector } from './components/LanguageSelector';
-import BookingsPage from './pages/BookingsPage';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1433,7 +1433,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* Booking System */}
           {activeTab === 'booking' && (
-            <BookingSystem />
+            <BookingsPage />
           )}
 
           {/* Fleet Management */}
