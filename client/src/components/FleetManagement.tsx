@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { AddressInput } from '@/components/ui/address-input';
+import { FleetMapTracking } from '@/components/FleetMapTracking';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { 
@@ -409,7 +410,7 @@ export function FleetManagement() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span>Maintenance Cost (Monthly)</span>
-                    <span className="font-semibold">${(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
+                    <span className="font-semibold">${Number(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
                   </div>
                 </div>
               </CardContent>
@@ -477,7 +478,7 @@ export function FleetManagement() {
                     </div>
                     <div className="flex justify-between">
                       <span>Mileage:</span>
-                      <span>{vehicle.mileage.toLocaleString()} km</span>
+                      <span>{Number(vehicle.mileage || 0).toLocaleString()} km</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Fuel Efficiency:</span>
@@ -643,7 +644,7 @@ export function FleetManagement() {
                     </div>
                     <div className="flex justify-between">
                       <span>Total Miles:</span>
-                      <span>{driver.totalMiles.toLocaleString()}</span>
+                      <span>{Number(driver.totalMiles || 0).toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Safety Score:</span>
@@ -812,7 +813,7 @@ export function FleetManagement() {
                     </div>
                     <div>
                       <span className="text-gray-500">Cost:</span>
-                      <p className="font-medium">${record.cost.toLocaleString()}</p>
+                      <p className="font-medium">${Number(record.cost || 0).toLocaleString()}</p>
                     </div>
                     <div>
                       <span className="text-gray-500">Labor Hours:</span>
