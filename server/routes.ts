@@ -4916,7 +4916,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register AI-powered Logistics routes
   registerAIRoutes(app);
   
+  // Register Shipment Booking routes
+  app.use("/api", shipmentBookingRoutes);
+  
   logger.info("[driver-location] Driver location tracking services initialized");
+  logger.info("[booking] Shipment booking system initialized");
   logger.info("[api] Customers and Routes APIs initialized");
   
   logger.info("[ai] AI Recommendations service initialized");
