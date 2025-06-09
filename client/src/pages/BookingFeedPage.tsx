@@ -29,9 +29,9 @@ import {
   Linkedin,
   Twitter,
   Eye,
+  Send,
   Clock,
   User,
-  Send,
   FileText
 } from 'lucide-react';
 
@@ -470,6 +470,132 @@ export default function BookingFeedPage() {
                     </div>
 
                     <div className="flex items-center space-x-2">
+                      <Dialog open={proposalDialogOpen[booking.id]} onOpenChange={(open) => {
+                        if (open) {
+                          openProposalDialog(booking.id);
+                        } else {
+                          closeProposalDialog(booking.id);
+                        }
+                      }}>
+                        <DialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-green-600 border-green-600 hover:bg-green-50"
+                          >
+                            <Send className="w-4 h-4 mr-1" />
+                            Submit Proposal
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[500px]">
+                          <DialogHeader>
+                            <DialogTitle>Submit Proposal</DialogTitle>
+                            <DialogDescription>
+                              Submit your proposal for this booking: {booking.origin} → {booking.destination}
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="carrierName" className="text-right">
+                                Company Name *
+                              </Label>
+                              <Input
+                                id="carrierName"
+                                value={proposalForm.carrierName}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, carrierName: e.target.value }))}
+                                className="col-span-3"
+                                placeholder="Your company name"
+                              />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="carrierEmail" className="text-right">
+                                Email *
+                              </Label>
+                              <Input
+                                id="carrierEmail"
+                                type="email"
+                                value={proposalForm.carrierEmail}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, carrierEmail: e.target.value }))}
+                                className="col-span-3"
+                                placeholder="contact@yourcompany.com"
+                              />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="quotedPrice" className="text-right">
+                                Quoted Price *
+                              </Label>
+                              <Input
+                                id="quotedPrice"
+                                type="number"
+                                value={proposalForm.quotedPrice}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, quotedPrice: e.target.value }))}
+                                className="col-span-3"
+                                placeholder="2500"
+                              />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="estimatedDays" className="text-right">
+                                Delivery Days *
+                              </Label>
+                              <Input
+                                id="estimatedDays"
+                                type="number"
+                                value={proposalForm.estimatedDays}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, estimatedDays: e.target.value }))}
+                                className="col-span-3"
+                                placeholder="3"
+                              />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="serviceType" className="text-right">
+                                Service Type
+                              </Label>
+                              <Select
+                                value={proposalForm.serviceType}
+                                onValueChange={(value) => setProposalForm(prev => ({ ...prev, serviceType: value }))}
+                              >
+                                <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Select service type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="standard">Standard</SelectItem>
+                                  <SelectItem value="express">Express</SelectItem>
+                                  <SelectItem value="overnight">Overnight</SelectItem>
+                                  <SelectItem value="economy">Economy</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="notes" className="text-right">
+                                Notes
+                              </Label>
+                              <Textarea
+                                id="notes"
+                                value={proposalForm.notes}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, notes: e.target.value }))}
+                                className="col-span-3"
+                                placeholder="Additional information about your proposal..."
+                                rows={3}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex justify-end space-x-2">
+                            <Button
+                              variant="outline"
+                              onClick={() => closeProposalDialog(booking.id)}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={() => handleProposalSubmit(booking.id)}
+                              disabled={proposalMutation.isPending}
+                            >
+                              {proposalMutation.isPending ? 'Submitting...' : 'Submit Proposal'}
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+
                       <Button
                         variant="ghost"
                         size="sm"
