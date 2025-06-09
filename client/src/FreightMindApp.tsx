@@ -6,7 +6,7 @@ import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
-import { CustomersPage } from './components/CustomersPage';
+import { CustomersPageModern } from './components/CustomersPageModern';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { LanguageSelector } from './components/LanguageSelector';
 import { useTranslation } from 'react-i18next';
@@ -809,7 +809,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* Customer Management */}
           {activeTab === 'customers' && (
-            <CustomersPage />
+            <CustomersPageModern />
           )}
 
           {/* AI Recommendations Page */}
