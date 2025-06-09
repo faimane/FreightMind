@@ -54,10 +54,12 @@ export function CustomersPage() {
   });
 
   // Fetch customers
-  const { data: customers = [], isLoading } = useQuery({
+  const { data: customersResponse, isLoading } = useQuery({
     queryKey: ['/api/customers'],
     queryFn: () => apiRequest('GET', '/api/customers').then(res => res.json()),
   });
+
+  const customers = customersResponse?.data || [];
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
