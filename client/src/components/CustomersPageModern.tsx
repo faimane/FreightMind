@@ -29,7 +29,9 @@ import {
   Trash2,
   FileSpreadsheet,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Package,
+  DollarSign
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
