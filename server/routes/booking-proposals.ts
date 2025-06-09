@@ -4,6 +4,45 @@ import { eq, and, desc } from 'drizzle-orm';
 
 const router = Router();
 
+// Create a new proposal
+router.post('/api/booking-proposals', async (req, res) => {
+  try {
+    const { bookingId, carrierName, carrierEmail, quotedPrice, estimatedDays, serviceType, notes } = req.body;
+    
+    // Validate required fields
+    if (!bookingId || !carrierName || !carrierEmail || !quotedPrice || !estimatedDays) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    // In a real application, this would save to the database
+    // For now, we'll return a success response with the created proposal
+    const newProposal = {
+      id: Date.now(), // Simple ID generation for demo
+      bookingId: parseInt(bookingId),
+      carrierName,
+      carrierEmail,
+      quotedPrice: parseFloat(quotedPrice),
+      estimatedDays: parseInt(estimatedDays),
+      serviceType: serviceType || 'Standard',
+      notes: notes || '',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    console.log('New proposal created:', newProposal);
+    
+    res.status(201).json({ 
+      success: true, 
+      message: 'Proposal created successfully',
+      data: newProposal 
+    });
+  } catch (error) {
+    console.error('Error creating proposal:', error);
+    res.status(500).json({ error: 'Failed to create proposal' });
+  }
+});
+
 // Get all proposals for the current user's bookings
 router.get('/api/booking-proposals', async (req, res) => {
   try {
