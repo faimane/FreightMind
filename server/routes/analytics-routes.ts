@@ -10,16 +10,11 @@ router.get('/advanced', async (req, res) => {
     const userId = req.session?.userId;
     
     // Get shipments and related data
-    let shipments;
-    if (userId) {
-      shipments = await storage.getShipmentsByUserId(userId);
-    } else {
-      shipments = await storage.getAllShipments();
-    }
+    const shipments = await storage.getAllShipments();
 
     // Get customers, vehicles, and other data
     const customers = await storage.getAllCustomers();
-    const vehicles = await storage.getAllVehicles();
+    const vehicles = await storage.getVehicles();
     const activities = await storage.getRecentActivities();
 
     // Calculate date ranges
@@ -244,15 +239,9 @@ router.get('/kpis', async (req, res) => {
     const range = (req.query.range as string) || "30d";
     const userId = req.session?.userId;
     
-    let shipments;
-    if (userId) {
-      shipments = await storage.getShipmentsByUserId(userId);
-    } else {
-      shipments = await storage.getAllShipments();
-    }
-
+    const shipments = await storage.getAllShipments();
     const customers = await storage.getAllCustomers();
-    const vehicles = await storage.getAllVehicles();
+    const vehicles = await storage.getVehicles();
 
     // Calculate date range
     const now = new Date();
@@ -307,12 +296,7 @@ router.get('/trends', async (req, res) => {
     const range = req.query.range as string || '30d';
     const userId = req.session?.userId;
     
-    let shipments;
-    if (userId) {
-      shipments = await storage.getShipmentsByUserId(userId);
-    } else {
-      shipments = await storage.getAllShipments();
-    }
+    const shipments = await storage.getAllShipments();
 
     const days = parseInt(range.replace('d', ''));
     const now = new Date();
