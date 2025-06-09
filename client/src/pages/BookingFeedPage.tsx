@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import {
@@ -27,7 +30,9 @@ import {
   Twitter,
   Eye,
   Clock,
-  User
+  User,
+  Send,
+  FileText
 } from 'lucide-react';
 
 interface Booking {
@@ -73,6 +78,15 @@ export default function BookingFeedPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showComments, setShowComments] = useState<{ [key: number]: boolean }>({});
   const [newComment, setNewComment] = useState<{ [key: number]: string }>({});
+  const [proposalDialogOpen, setProposalDialogOpen] = useState<{ [key: number]: boolean }>({});
+  const [proposalForm, setProposalForm] = useState({
+    carrierName: '',
+    carrierEmail: '',
+    quotedPrice: '',
+    estimatedDays: '',
+    serviceType: '',
+    notes: ''
+  });
 
   // Fetch all bookings
   const { data: bookingsData, isLoading } = useQuery({
@@ -148,6 +162,41 @@ export default function BookingFeedPage() {
     },
   });
 
+  // Proposal creation mutation
+  const proposalMutation = useMutation({
+    mutationFn: async ({ bookingId, proposalData }: { bookingId: number; proposalData: any }) => {
+      const response = await apiRequest('POST', '/api/booking-proposals', { 
+        ...proposalData, 
+        bookingId 
+      });
+      if (!response.ok) throw new Error('Failed to create proposal');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
+      setProposalDialogOpen({});
+      setProposalForm({
+        carrierName: '',
+        carrierEmail: '',
+        quotedPrice: '',
+        estimatedDays: '',
+        serviceType: '',
+        notes: ''
+      });
+      toast({
+        title: "Proposal Submitted",
+        description: "Your proposal has been submitted successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit proposal",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLike = (bookingId: number) => {
     likeMutation.mutate(bookingId);
   };
@@ -161,6 +210,34 @@ export default function BookingFeedPage() {
 
   const toggleComments = (bookingId: number) => {
     setShowComments(prev => ({ ...prev, [bookingId]: !prev[bookingId] }));
+  };
+
+  const handleProposalSubmit = (bookingId: number) => {
+    if (!proposalForm.carrierName || !proposalForm.carrierEmail || !proposalForm.quotedPrice || !proposalForm.estimatedDays) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    proposalMutation.mutate({ 
+      bookingId, 
+      proposalData: {
+        ...proposalForm,
+        quotedPrice: parseFloat(proposalForm.quotedPrice),
+        estimatedDays: parseInt(proposalForm.estimatedDays)
+      }
+    });
+  };
+
+  const openProposalDialog = (bookingId: number) => {
+    setProposalDialogOpen(prev => ({ ...prev, [bookingId]: true }));
+  };
+
+  const closeProposalDialog = (bookingId: number) => {
+    setProposalDialogOpen(prev => ({ ...prev, [bookingId]: false }));
   };
 
   const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'twitter') => {
