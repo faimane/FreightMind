@@ -1,0 +1,586 @@
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  LineChart, 
+  Line, 
+  AreaChart, 
+  Area, 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend, 
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  Package, 
+  Users, 
+  DollarSign, 
+  Truck, 
+  Clock, 
+  Target,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Calendar,
+  Filter,
+  Download,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle,
+  Activity,
+  Zap
+} from 'lucide-react';
+
+interface KPIMetric {
+  id: string;
+  title: string;
+  value: number;
+  previousValue: number;
+  change: number;
+  changeType: 'increase' | 'decrease';
+  unit: string;
+  target?: number;
+  icon: React.ReactNode;
+  color: string;
+  description: string;
+}
+
+interface ChartData {
+  name: string;
+  value: number;
+  previous?: number;
+  date: string;
+  category?: string;
+}
+
+interface AnalyticsData {
+  kpis: KPIMetric[];
+  revenueData: ChartData[];
+  shipmentData: ChartData[];
+  customerData: ChartData[];
+  performanceData: ChartData[];
+  regionalData: ChartData[];
+  operationalEfficiency: {
+    onTimeDelivery: number;
+    customerSatisfaction: number;
+    fuelEfficiency: number;
+    vehicleUtilization: number;
+  };
+  predictiveInsights: {
+    revenueForcast: number;
+    demandPrediction: string;
+    riskFactors: string[];
+    recommendations: string[];
+  };
+}
+
+const COLORS = ['#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4'];
+
+export function AnalyticsDashboard() {
+  const { t } = useTranslation();
+  const [timeRange, setTimeRange] = useState('7d');
+  const [selectedKPI, setSelectedKPI] = useState('all');
+  const [chartType, setChartType] = useState('line');
+
+  const { data: analyticsData, isLoading, refetch } = useQuery<AnalyticsData>({
+    queryKey: ['/api/analytics/advanced', timeRange],
+    refetchInterval: 300000, // Refresh every 5 minutes
+  });
+
+  const formatValue = (value: number, unit: string) => {
+    if (unit === 'currency') {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(value);
+    }
+    if (unit === 'percentage') {
+      return `${value.toFixed(1)}%`;
+    }
+    if (value >= 1000000) {
+      return `${(value / 1000000).toFixed(1)}M`;
+    }
+    if (value >= 1000) {
+      return `${(value / 1000).toFixed(1)}K`;
+    }
+    return value.toString();
+  };
+
+  const getChangeIcon = (changeType: 'increase' | 'decrease') => {
+    return changeType === 'increase' ? 
+      <TrendingUp className="w-4 h-4 text-green-600" /> : 
+      <TrendingDown className="w-4 h-4 text-red-600" />;
+  };
+
+  const filteredKPIs = useMemo(() => {
+    if (!analyticsData?.kpis) return [];
+    if (selectedKPI === 'all') return analyticsData.kpis;
+    return analyticsData.kpis.filter(kpi => kpi.id === selectedKPI);
+  }, [analyticsData?.kpis, selectedKPI]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full"></div>
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Loading Analytics</h3>
+          <p className="text-gray-600">Fetching your business intelligence data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Business Intelligence</h1>
+          <p className="text-gray-600 mt-1">Comprehensive analytics and performance insights</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Select value={timeRange} onValueChange={setTimeRange}>
+            <SelectTrigger className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="24h">Last 24h</SelectItem>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="90d">Last 90 days</SelectItem>
+              <SelectItem value="1y">Last year</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" onClick={() => refetch()} size="sm">
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Refresh
+          </Button>
+          <Button variant="outline" size="sm">
+            <Download className="w-4 h-4 mr-2" />
+            Export
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {analyticsData?.kpis?.map((kpi) => (
+          <Card key={kpi.id} className="relative overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-gray-600">
+                {kpi.title}
+              </CardTitle>
+              <div className={`p-2 rounded-lg ${kpi.color}`}>
+                {kpi.icon}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-gray-900 mb-1">
+                {formatValue(kpi.value, kpi.unit)}
+              </div>
+              <div className="flex items-center space-x-2">
+                {getChangeIcon(kpi.changeType)}
+                <span className={`text-sm font-medium ${
+                  kpi.changeType === 'increase' ? 'text-green-600' : 'text-red-600'
+                }`}>
+                  {Math.abs(kpi.change).toFixed(1)}%
+                </span>
+                <span className="text-sm text-gray-500">vs previous period</span>
+              </div>
+              {kpi.target && (
+                <div className="mt-2">
+                  <div className="flex justify-between items-center text-xs text-gray-500 mb-1">
+                    <span>Progress to target</span>
+                    <span>{((kpi.value / kpi.target) * 100).toFixed(0)}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                    <div 
+                      className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                      style={{ width: `${Math.min((kpi.value / kpi.target) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Main Analytics Tabs */}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="revenue">Revenue</TabsTrigger>
+          <TabsTrigger value="operations">Operations</TabsTrigger>
+          <TabsTrigger value="customers">Customers</TabsTrigger>
+          <TabsTrigger value="predictive">Predictive</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Revenue Trend Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5" />
+                  Revenue Trend
+                </CardTitle>
+                <CardDescription>Monthly revenue performance over time</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={analyticsData?.revenueData || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                    <Area 
+                      type="monotone" 
+                      dataKey="value" 
+                      stroke="#0EA5E9" 
+                      fill="#0EA5E9" 
+                      fillOpacity={0.3}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Shipment Status Distribution */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <PieChartIcon className="w-5 h-5" />
+                  Shipment Distribution
+                </CardTitle>
+                <CardDescription>Current shipment status breakdown</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.shipmentData || []}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {analyticsData?.shipmentData?.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Operational Efficiency Metrics */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5" />
+                Operational Efficiency
+              </CardTitle>
+              <CardDescription>Key performance indicators for operational excellence</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-600 mb-2">
+                    {analyticsData?.operationalEfficiency?.onTimeDelivery?.toFixed(1) || '0'}%
+                  </div>
+                  <div className="text-sm text-gray-600">On-Time Delivery</div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div 
+                      className="bg-green-500 h-2 rounded-full"
+                      style={{ width: `${analyticsData?.operationalEfficiency?.onTimeDelivery || 0}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-blue-600 mb-2">
+                    {analyticsData?.operationalEfficiency?.customerSatisfaction?.toFixed(1) || '0'}%
+                  </div>
+                  <div className="text-sm text-gray-600">Customer Satisfaction</div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div 
+                      className="bg-blue-500 h-2 rounded-full"
+                      style={{ width: `${analyticsData?.operationalEfficiency?.customerSatisfaction || 0}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-yellow-600 mb-2">
+                    {analyticsData?.operationalEfficiency?.fuelEfficiency?.toFixed(1) || '0'}%
+                  </div>
+                  <div className="text-sm text-gray-600">Fuel Efficiency</div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div 
+                      className="bg-yellow-500 h-2 rounded-full"
+                      style={{ width: `${analyticsData?.operationalEfficiency?.fuelEfficiency || 0}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-purple-600 mb-2">
+                    {analyticsData?.operationalEfficiency?.vehicleUtilization?.toFixed(1) || '0'}%
+                  </div>
+                  <div className="text-sm text-gray-600">Vehicle Utilization</div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div 
+                      className="bg-purple-500 h-2 rounded-full"
+                      style={{ width: `${analyticsData?.operationalEfficiency?.vehicleUtilization || 0}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Revenue Tab */}
+        <TabsContent value="revenue" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Revenue Analytics</CardTitle>
+                <CardDescription>Detailed revenue breakdown and trends</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={400}>
+                  <LineChart data={analyticsData?.revenueData || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                    <Legend />
+                    <Line 
+                      type="monotone" 
+                      dataKey="value" 
+                      stroke="#0EA5E9" 
+                      strokeWidth={3}
+                      name="Current Period"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="previous" 
+                      stroke="#94A3B8" 
+                      strokeWidth={2}
+                      strokeDasharray="5 5"
+                      name="Previous Period"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Revenue Insights</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                  <div>
+                    <div className="text-sm text-green-700">Top Revenue Day</div>
+                    <div className="font-semibold">This Month</div>
+                  </div>
+                  <div className="text-2xl font-bold text-green-600">$12.5K</div>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                  <div>
+                    <div className="text-sm text-blue-700">Average Daily</div>
+                    <div className="font-semibold">Revenue</div>
+                  </div>
+                  <div className="text-2xl font-bold text-blue-600">$8.2K</div>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                  <div>
+                    <div className="text-sm text-purple-700">Projected</div>
+                    <div className="font-semibold">Monthly Target</div>
+                  </div>
+                  <div className="text-2xl font-bold text-purple-600">$245K</div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Operations Tab */}
+        <TabsContent value="operations" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Fleet Performance</CardTitle>
+                <CardDescription>Vehicle utilization and efficiency metrics</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={analyticsData?.performanceData || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#0EA5E9" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Regional Performance</CardTitle>
+                <CardDescription>Performance breakdown by region</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.regionalData || []}
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                      label={({ name, value }) => `${name}: ${value}`}
+                    >
+                      {analyticsData?.regionalData?.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Customers Tab */}
+        <TabsContent value="customers" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Customer Analytics</CardTitle>
+              <CardDescription>Customer acquisition and retention insights</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={400}>
+                <AreaChart data={analyticsData?.customerData || []}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Area 
+                    type="monotone" 
+                    dataKey="value" 
+                    stroke="#10B981" 
+                    fill="#10B981" 
+                    fillOpacity={0.3}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Predictive Tab */}
+        <TabsContent value="predictive" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Zap className="w-5 h-5" />
+                  AI Insights & Predictions
+                </CardTitle>
+                <CardDescription>Machine learning-powered business insights</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-blue-50 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <TrendingUp className="w-5 h-5 text-blue-600" />
+                    <span className="font-semibold text-blue-900">Revenue Forecast</span>
+                  </div>
+                  <div className="text-2xl font-bold text-blue-600 mb-1">
+                    ${analyticsData?.predictiveInsights?.revenueForcast?.toLocaleString() || '0'}
+                  </div>
+                  <div className="text-sm text-blue-700">Projected next month revenue</div>
+                </div>
+                
+                <div className="p-4 bg-green-50 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Target className="w-5 h-5 text-green-600" />
+                    <span className="font-semibold text-green-900">Demand Prediction</span>
+                  </div>
+                  <div className="text-lg font-bold text-green-600 mb-1">
+                    {analyticsData?.predictiveInsights?.demandPrediction || 'Stable'}
+                  </div>
+                  <div className="text-sm text-green-700">Expected demand trend</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5" />
+                  Risk Analysis & Recommendations
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-red-900 mb-2">Risk Factors</h4>
+                  <div className="space-y-2">
+                    {analyticsData?.predictiveInsights?.riskFactors?.map((risk, index) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-red-50 rounded text-sm">
+                        <AlertTriangle className="w-4 h-4 text-red-500" />
+                        <span className="text-red-700">{risk}</span>
+                      </div>
+                    )) || (
+                      <div className="text-sm text-gray-500">No current risk factors identified</div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold text-green-900 mb-2">Recommendations</h4>
+                  <div className="space-y-2">
+                    {analyticsData?.predictiveInsights?.recommendations?.map((rec, index) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-green-50 rounded text-sm">
+                        <CheckCircle className="w-4 h-4 text-green-500" />
+                        <span className="text-green-700">{rec}</span>
+                      </div>
+                    )) || (
+                      <div className="text-sm text-gray-500">No recommendations available</div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
