@@ -5,6 +5,7 @@ import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
+import { CustomersPage } from './components/CustomersPage';
 import { LanguageSelector } from './components/LanguageSelector';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';

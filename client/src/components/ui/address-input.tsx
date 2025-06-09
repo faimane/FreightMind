@@ -1,0 +1,283 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { MapPin, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface AddressSuggestion {
+  place_id: string;
+  description: string;
+  structured_formatting?: {
+    main_text: string;
+    secondary_text: string;
+  };
+}
+
+interface AddressDetails {
+  formatted_address: string;
+  geometry: {
+    location: {
+      lat: number;
+      lng: number;
+    };
+  };
+  address_components: Array<{
+    long_name: string;
+    short_name: string;
+    types: string[];
+  }>;
+}
+
+interface AddressInputProps {
+  value?: string;
+  onChange: (address: string, details?: AddressDetails) => void;
+  placeholder?: string;
+  label?: string;
+  required?: boolean;
+  className?: string;
+  country?: string;
+}
+
+export function AddressInput({
+  value = '',
+  onChange,
+  placeholder = "Enter address...",
+  label,
+  required = false,
+  className,
+  country = 'US'
+}: AddressInputProps) {
+  const [inputValue, setInputValue] = useState(value);
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  
+  const inputRef = useRef<HTMLInputElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<NodeJS.Timeout>();
+
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  const getAddressSuggestions = async (query: string) => {
+    if (!query || query.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Using a mock API for address suggestions - in production, use Google Places API
+      const mockSuggestions: AddressSuggestion[] = [
+        {
+          place_id: `${query}_1`,
+          description: `${query} Street, New York, NY, USA`,
+          structured_formatting: {
+            main_text: `${query} Street`,
+            secondary_text: 'New York, NY, USA'
+          }
+        },
+        {
+          place_id: `${query}_2`,
+          description: `${query} Avenue, Los Angeles, CA, USA`,
+          structured_formatting: {
+            main_text: `${query} Avenue`,
+            secondary_text: 'Los Angeles, CA, USA'
+          }
+        },
+        {
+          place_id: `${query}_3`,
+          description: `${query} Road, Chicago, IL, USA`,
+          structured_formatting: {
+            main_text: `${query} Road`,
+            secondary_text: 'Chicago, IL, USA'
+          }
+        }
+      ];
+
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 300));
+      setSuggestions(mockSuggestions);
+    } catch (error) {
+      console.error('Error fetching address suggestions:', error);
+      setSuggestions([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getPlaceDetails = async (placeId: string): Promise<AddressDetails | null> => {
+    try {
+      // Mock place details - in production, use Google Places Details API
+      const mockDetails: AddressDetails = {
+        formatted_address: suggestions.find(s => s.place_id === placeId)?.description || inputValue,
+        geometry: {
+          location: {
+            lat: 40.7128 + Math.random() * 0.1,
+            lng: -74.0060 + Math.random() * 0.1
+          }
+        },
+        address_components: [
+          { long_name: "123", short_name: "123", types: ["street_number"] },
+          { long_name: inputValue.split(' ')[0] || "Main", short_name: inputValue.split(' ')[0] || "Main", types: ["route"] },
+          { long_name: "New York", short_name: "NYC", types: ["locality"] },
+          { long_name: "New York", short_name: "NY", types: ["administrative_area_level_1"] },
+          { long_name: "United States", short_name: "US", types: ["country"] }
+        ]
+      };
+
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return mockDetails;
+    } catch (error) {
+      console.error('Error fetching place details:', error);
+      return null;
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setInputValue(newValue);
+    setSelectedIndex(-1);
+    setShowSuggestions(true);
+
+    // Debounce the API call
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(() => {
+      getAddressSuggestions(newValue);
+    }, 300);
+  };
+
+  const handleSuggestionClick = async (suggestion: AddressSuggestion) => {
+    setInputValue(suggestion.description);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    
+    const details = await getPlaceDetails(suggestion.place_id);
+    onChange(suggestion.description, details || undefined);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSelectedIndex(prev => 
+          prev < suggestions.length - 1 ? prev + 1 : 0
+        );
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSelectedIndex(prev => 
+          prev > 0 ? prev - 1 : suggestions.length - 1
+        );
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (selectedIndex >= 0) {
+          handleSuggestionClick(suggestions[selectedIndex]);
+        }
+        break;
+      case 'Escape':
+        setShowSuggestions(false);
+        setSelectedIndex(-1);
+        break;
+    }
+  };
+
+  const handleBlur = () => {
+    // Delay hiding suggestions to allow for click events
+    setTimeout(() => {
+      setShowSuggestions(false);
+      setSelectedIndex(-1);
+    }, 200);
+  };
+
+  const handleFocus = () => {
+    if (suggestions.length > 0) {
+      setShowSuggestions(true);
+    }
+  };
+
+  return (
+    <div className="relative w-full">
+      {label && (
+        <Label htmlFor={`address-input-${label}`} className="mb-2 block">
+          {label}
+          {required && <span className="text-red-500 ml-1">*</span>}
+        </Label>
+      )}
+      
+      <div className="relative">
+        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+          <MapPin className="h-4 w-4" />
+        </div>
+        
+        <Input
+          ref={inputRef}
+          id={`address-input-${label}`}
+          type="text"
+          value={inputValue}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          onFocus={handleFocus}
+          placeholder={placeholder}
+          className={cn("pl-10 pr-10", className)}
+          autoComplete="address-line1"
+        />
+        
+        {isLoading && (
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+          </div>
+        )}
+      </div>
+
+      {/* Suggestions Dropdown */}
+      {showSuggestions && suggestions.length > 0 && (
+        <div
+          ref={suggestionsRef}
+          className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
+        >
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={suggestion.place_id}
+              className={cn(
+                "px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0",
+                "hover:bg-gray-50 transition-colors duration-150",
+                selectedIndex === index && "bg-blue-50 text-blue-900"
+              )}
+              onClick={() => handleSuggestionClick(suggestion)}
+            >
+              <div className="flex items-start space-x-3">
+                <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  {suggestion.structured_formatting ? (
+                    <>
+                      <div className="font-medium text-gray-900 truncate">
+                        {suggestion.structured_formatting.main_text}
+                      </div>
+                      <div className="text-sm text-gray-500 truncate">
+                        {suggestion.structured_formatting.secondary_text}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="font-medium text-gray-900">
+                      {suggestion.description}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

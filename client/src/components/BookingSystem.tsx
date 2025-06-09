@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { AddressInput } from '@/components/ui/address-input';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Clock, Package, Truck, Ship, Plane, MapPin, DollarSign } from 'lucide-react';
 
@@ -240,26 +241,32 @@ export function BookingSystem() {
                 </div>
               </div>
 
-              {/* Addresses */}
+              {/* Addresses with Geolocation */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="pickupAddress">{t('booking.pickupAddress', 'Pickup Address')}</Label>
-                  <Textarea
-                    id="pickupAddress"
-                    value={bookingForm.pickupAddress}
-                    onChange={(e) => setBookingForm({...bookingForm, pickupAddress: e.target.value})}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="deliveryAddress">{t('booking.deliveryAddress', 'Delivery Address')}</Label>
-                  <Textarea
-                    id="deliveryAddress"
-                    value={bookingForm.deliveryAddress}
-                    onChange={(e) => setBookingForm({...bookingForm, deliveryAddress: e.target.value})}
-                    required
-                  />
-                </div>
+                <AddressInput
+                  label={t('booking.pickupAddress', 'Pickup Address')}
+                  value={bookingForm.pickupAddress}
+                  onChange={(address, details) => {
+                    setBookingForm({...bookingForm, pickupAddress: address});
+                    if (details) {
+                      console.log('Pickup location:', details.geometry.location);
+                    }
+                  }}
+                  placeholder={t('booking.pickupAddressPlaceholder', 'Enter pickup address')}
+                  required
+                />
+                <AddressInput
+                  label={t('booking.deliveryAddress', 'Delivery Address')}
+                  value={bookingForm.deliveryAddress}
+                  onChange={(address, details) => {
+                    setBookingForm({...bookingForm, deliveryAddress: address});
+                    if (details) {
+                      console.log('Delivery location:', details.geometry.location);
+                    }
+                  }}
+                  placeholder={t('booking.deliveryAddressPlaceholder', 'Enter delivery address')}
+                  required
+                />
               </div>
 
               {/* Shipment Details */}
