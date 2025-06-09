@@ -4899,6 +4899,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register AI Recommendations routes
   app.use("/api/recommendations", isAuthenticated, recommendationsRouter);
   
+  // Register Enhanced Shipment Tracking routes
+  const { shipmentTrackingRouter } = await import('./routes/shipment-tracking');
+  app.use("/api/shipments", isAuthenticated, shipmentTrackingRouter);
+  
   // Register Smart Matching routes
   app.use("/api/matching", isAuthenticated, matchingRoutes);
   
