@@ -108,7 +108,7 @@ interface FleetAnalytics {
 }
 
 export function FleetManagement() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test'>('overview');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -939,6 +939,11 @@ export function FleetManagement() {
       {/* GPS Tracking Tab */}
       {activeTab === 'tracking' && (
         <FleetMapTracking />
+      )}
+
+      {/* Fleet Tracking Test Tab */}
+      {activeTab === 'test' && (
+        <FleetTrackingTest />
       )}
     </div>
   );
