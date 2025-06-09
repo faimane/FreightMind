@@ -277,6 +277,27 @@ export const shipments = pgTable("shipments", {
   weight: real("weight"), // in kg
   dimensions: text("dimensions"), // stored as JSON string "length,width,height"
   notes: text("notes"),
+  
+  // Customer information fields
+  customerName: text("customer_name"),
+  customerEmail: text("customer_email"),
+  customerPhone: text("customer_phone"),
+  reference: text("reference"),
+  
+  // Detailed address fields
+  originAddress: text("origin_address"),
+  originCity: text("origin_city"),
+  originCountry: text("origin_country"),
+  destinationAddress: text("destination_address"),
+  destinationCity: text("destination_city"),
+  destinationCountry: text("destination_country"),
+  
+  // Additional shipment fields
+  description: text("description"),
+  declaredValue: real("declared_value"),
+  priority: text("priority").default("medium"), // low, medium, high, urgent
+  specialInstructions: text("special_instructions"),
+  
   userId: integer("user_id").references(() => users.id).notNull(), // shipment creator/owner
   customerId: integer("customer_id").references(() => customers.id), // customer reference
   originWarehouseId: integer("origin_warehouse_id").references(() => warehouses.id),

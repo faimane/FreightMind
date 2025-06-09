@@ -162,6 +162,428 @@ export function AdvancedShipmentTracking() {
     },
   });
 
+  // Create new shipment mutation
+  const createShipmentMutation = useMutation({
+    mutationFn: (data: NewShipmentFormData) =>
+      apiRequest('POST', '/api/shipments', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      setIsNewShipmentDialogOpen(false);
+      newShipmentForm.reset();
+      toast({
+        title: 'Shipment Created',
+        description: 'New shipment has been created successfully.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: 'Failed to create shipment. Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const onSubmitNewShipment = (data: NewShipmentFormData) => {
+    createShipmentMutation.mutate(data);
+  };
+
+  // New Shipment Form Component
+  const NewShipmentForm = () => (
+    <Form {...newShipmentForm}>
+      <form onSubmit={newShipmentForm.handleSubmit(onSubmitNewShipment)} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Customer Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Customer Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={newShipmentForm.control}
+                name="customerName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Name *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter customer name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="customerEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="customer@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="customerPhone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Phone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+1 (555) 123-4567" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="reference"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reference Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Optional reference" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Origin Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Origin Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={newShipmentForm.control}
+                name="origin"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Origin Location *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Origin city/location" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="originAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Origin Address *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Full pickup address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={newShipmentForm.control}
+                  name="originCity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="City" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newShipmentForm.control}
+                  name="originCountry"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Country *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Country" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Destination Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Destination Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={newShipmentForm.control}
+                name="destination"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Destination Location *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Destination city/location" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="destinationAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Destination Address *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Full delivery address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={newShipmentForm.control}
+                  name="destinationCity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="City" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newShipmentForm.control}
+                  name="destinationCountry"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Country *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Country" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Shipment Details */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Shipment Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={newShipmentForm.control}
+                  name="weight"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Weight (kg) *</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.1" min="0.1" placeholder="0.0" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newShipmentForm.control}
+                  name="dimensions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Dimensions (LxWxH)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., 30x20x15 cm" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={newShipmentForm.control}
+                  name="priority"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Priority</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select priority" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newShipmentForm.control}
+                  name="shipmentType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Shipment Type</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="standard">Standard</SelectItem>
+                          <SelectItem value="express">Express</SelectItem>
+                          <SelectItem value="overnight">Overnight</SelectItem>
+                          <SelectItem value="international">International</SelectItem>
+                          <SelectItem value="fragile">Fragile</SelectItem>
+                          <SelectItem value="hazardous">Hazardous</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="declaredValue"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Declared Value (USD)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.01" min="0" placeholder="0.00" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newShipmentForm.control}
+                name="estimatedDelivery"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Estimated Delivery</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Additional Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Additional Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={newShipmentForm.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Package Description</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Describe the contents, special handling requirements, etc."
+                      className="min-h-[100px]"
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={newShipmentForm.control}
+              name="specialInstructions"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Special Instructions</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Any special delivery instructions or requirements"
+                      className="min-h-[80px]"
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Form Actions */}
+        <div className="flex justify-end space-x-4">
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={() => setIsNewShipmentDialogOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button 
+            type="submit" 
+            disabled={createShipmentMutation.isPending}
+          >
+            {createShipmentMutation.isPending ? (
+              <>
+                <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Package className="h-4 w-4 mr-2" />
+                Create Shipment
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+
   // Kanban columns configuration
   const kanbanColumns: KanbanColumn[] = [
     {
@@ -486,10 +908,30 @@ export function AdvancedShipmentTracking() {
           <h1 className="text-3xl font-bold text-gray-900">Advanced Shipment Tracking</h1>
           <p className="text-gray-600 mt-2">Real-time shipment monitoring and management</p>
         </div>
-        <Button onClick={() => refetch()}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
+        <div className="flex gap-3">
+          <Dialog open={isNewShipmentDialogOpen} onOpenChange={setIsNewShipmentDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Shipment
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Create New Shipment</DialogTitle>
+                <DialogDescription>
+                  Fill in the details below to create a new shipment for tracking.
+                </DialogDescription>
+              </DialogHeader>
+              <NewShipmentForm />
+            </DialogContent>
+          </Dialog>
+          
+          <Button variant="outline" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
