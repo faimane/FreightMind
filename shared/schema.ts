@@ -1116,6 +1116,111 @@ export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
   }),
 }));
 
+// Driver profiles for mobile app users
+export const driverProfiles = pgTable('driver_profiles', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id),
+  driverLicenseNumber: text('driver_license_number').notNull(),
+  phoneNumber: text('phone_number').notNull().unique(),
+  vehicleId: integer('vehicle_id').references(() => vehicles.id),
+  status: text('status').notNull().default('offline'), // offline, online, driving, break
+  isActive: boolean('is_active').notNull().default(true),
+  lastLocationUpdate: timestamp('last_location_update'),
+  registrationCode: text('registration_code').unique(), // For mobile app pairing
+  registrationCodeExpiry: timestamp('registration_code_expiry'),
+  deviceId: text('device_id'), // Mobile device identifier
+  fcmToken: text('fcm_token'), // For push notifications
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull()
+});
+
+// Real-time driver location tracking
+export const driverLocationHistory = pgTable('driver_location_history', {
+  id: serial('id').primaryKey(),
+  driverId: integer('driver_id').references(() => driverProfiles.id).notNull(),
+  latitude: decimal('latitude', { precision: 10, scale: 8 }).notNull(),
+  longitude: decimal('longitude', { precision: 11, scale: 8 }).notNull(),
+  accuracy: decimal('accuracy', { precision: 8, scale: 2 }), // GPS accuracy in meters
+  speed: decimal('speed', { precision: 8, scale: 2 }), // Speed in km/h
+  heading: decimal('heading', { precision: 5, scale: 2 }), // Direction in degrees
+  altitude: decimal('altitude', { precision: 8, scale: 2 }), // Altitude in meters
+  batteryLevel: integer('battery_level'), // Device battery percentage
+  timestamp: timestamp('timestamp').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+// Driver duty status and shift management
+export const driverShifts = pgTable('driver_shifts', {
+  id: serial('id').primaryKey(),
+  driverId: integer('driver_id').references(() => driverProfiles.id).notNull(),
+  vehicleId: integer('vehicle_id').references(() => vehicles.id),
+  shiftStart: timestamp('shift_start').notNull(),
+  shiftEnd: timestamp('shift_end'),
+  totalDistance: decimal('total_distance', { precision: 10, scale: 2 }), // km
+  totalDuration: integer('total_duration'), // minutes
+  status: text('status').notNull().default('active'), // active, completed, interrupted
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull()
+});
+
+// Mobile app sessions for security and analytics
+export const driverSessions = pgTable('driver_sessions', {
+  id: serial('id').primaryKey(),
+  driverId: integer('driver_id').references(() => driverProfiles.id).notNull(),
+  sessionToken: text('session_token').notNull().unique(),
+  deviceInfo: text('device_info'), // JSON with device details
+  appVersion: text('app_version'),
+  loginTime: timestamp('login_time').notNull(),
+  lastActivity: timestamp('last_activity').notNull(),
+  logoutTime: timestamp('logout_time'),
+  ipAddress: text('ip_address'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+// Driver notifications and alerts
+export const driverNotifications = pgTable('driver_notifications', {
+  id: serial('id').primaryKey(),
+  driverId: integer('driver_id').references(() => driverProfiles.id).notNull(),
+  type: text('type').notNull(), // route_update, emergency, system, delivery
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  priority: text('priority').notNull().default('normal'), // low, normal, high, urgent
+  isRead: boolean('is_read').notNull().default(false),
+  readAt: timestamp('read_at'),
+  actionRequired: boolean('action_required').notNull().default(false),
+  actionData: text('action_data'), // JSON with action details
+  expiresAt: timestamp('expires_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+// Vehicles table
+export const vehicles = pgTable('vehicles', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  type: text('type').notNull(), // truck, van, car, etc.
+  plateNumber: text('plate_number').notNull().unique(),
+  capacity: real('capacity'), // in cubic meters or tons
+  maxWeight: real('max_weight'), // maximum weight capacity
+  status: text('status').notNull().default('available'), // available, in_use, maintenance, retired
+  fuelLevel: real('fuel_level'), // current fuel level percentage
+  nextMaintenance: timestamp('next_maintenance'), // next scheduled maintenance
+  trackingEnabled: boolean('tracking_enabled').notNull().default(false),
+  metadata: json('metadata'), // additional vehicle data
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull()
+});
+
+export const insertVehicleSchema = createInsertSchema(vehicles, {
+  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
+  type: (schema) => schema.min(2, "Type must be specified"),
+  plateNumber: (schema) => schema.min(2, "Plate number must be specified"),
+});
+
+export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
+export type Vehicle = typeof vehicles.$inferSelect;
+
 export const usersRelations = relations(users, ({ many, one }) => ({
   shipments: many(shipments),
   devices: many(devices),
@@ -1128,7 +1233,38 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   managedVehicles: many(carrierVehicles, { relationName: "adminUser" }),
   vehicleAssignments: many(shipmentVehicleAssignments, { relationName: "assignedByUser" }),
   integrationCredentials: many(integrationCredentials),
-  subscriptions: many(userSubscriptions)
+  subscriptions: many(userSubscriptions),
+  driverProfile: one(driverProfiles, {
+    fields: [users.id],
+    references: [driverProfiles.userId]
+  })
+}));
+
+// Driver tracking relations
+export const driverProfilesRelations = relations(driverProfiles, ({ one, many }) => ({
+  user: one(users, { fields: [driverProfiles.userId], references: [users.id] }),
+  vehicle: one(vehicles, { fields: [driverProfiles.vehicleId], references: [vehicles.id] }),
+  locationHistory: many(driverLocationHistory),
+  shifts: many(driverShifts),
+  sessions: many(driverSessions),
+  notifications: many(driverNotifications)
+}));
+
+export const driverLocationHistoryRelations = relations(driverLocationHistory, ({ one }) => ({
+  driver: one(driverProfiles, { fields: [driverLocationHistory.driverId], references: [driverProfiles.id] })
+}));
+
+export const driverShiftsRelations = relations(driverShifts, ({ one }) => ({
+  driver: one(driverProfiles, { fields: [driverShifts.driverId], references: [driverProfiles.id] }),
+  vehicle: one(vehicles, { fields: [driverShifts.vehicleId], references: [vehicles.id] })
+}));
+
+export const driverSessionsRelations = relations(driverSessions, ({ one }) => ({
+  driver: one(driverProfiles, { fields: [driverSessions.driverId], references: [driverProfiles.id] })
+}));
+
+export const driverNotificationsRelations = relations(driverNotifications, ({ one }) => ({
+  driver: one(driverProfiles, { fields: [driverNotifications.driverId], references: [driverProfiles.id] })
 }));
 
 export const warehousesRelations = relations(warehouses, ({ many }) => ({
