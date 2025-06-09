@@ -9,6 +9,7 @@ import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
+import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import { LanguageSelector } from './components/LanguageSelector';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -820,6 +821,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {activeTab === 'recommendations' && (
             <AIRecommendations />
+          )}
+
+          {/* Analytics Dashboard */}
+          {activeTab === 'analytics' && (
+            <AnalyticsDashboard />
           )}
 
           {/* Legacy AI Page for backward compatibility */}

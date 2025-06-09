@@ -262,7 +262,7 @@ export function AnalyticsDashboard() {
           <p className="text-gray-600 mt-1">Comprehensive analytics and performance insights</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select value={timeRange} onValueChange={(value) => setTimeRange(value as '7d' | '30d' | '90d')}>
+          <Select value={timeRange} onValueChange={(value: string) => setTimeRange(value as '7d' | '30d' | '90d')}>
             <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
