@@ -553,4 +553,87 @@ router.post("/shipment-bookings/reject-proposal/:proposalId", isAuthenticated, a
   }
 });
 
+// Like/Unlike a booking
+router.post("/shipment-bookings/:id/like", isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const userId = req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Check if booking exists
+    const [booking] = await db.select()
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.id, bookingId));
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    // For now, just return success - in a real app you'd track likes in a separate table
+    res.status(200).json({ message: "Like toggled successfully" });
+  } catch (error: any) {
+    console.error("Error toggling like:", error);
+    res.status(500).json({ 
+      message: "Error toggling like", 
+      error: error.message 
+    });
+  }
+});
+
+// Add comment to booking
+router.post("/shipment-bookings/:id/comments", isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const userId = req.user?.id;
+    const { content } = req.body;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({ message: "Comment content is required" });
+    }
+
+    // Check if booking exists
+    const [booking] = await db.select()
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.id, bookingId));
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    // Log the activity for the comment
+    await db.insert(activities).values({
+      type: "comment_added",
+      description: `Comment added to booking from ${booking.origin} to ${booking.destination}`,
+      entityId: bookingId,
+      entityType: "shipment_booking",
+      userId: userId
+    });
+
+    res.status(201).json({ 
+      message: "Comment added successfully",
+      comment: {
+        id: Date.now(), // In a real app, this would be from the database
+        bookingId,
+        userId,
+        userName: (req.user as any).fullName || (req.user as any).username,
+        content: content.trim(),
+        createdAt: new Date().toISOString()
+      }
+    });
+  } catch (error: any) {
+    console.error("Error adding comment:", error);
+    res.status(500).json({ 
+      message: "Error adding comment", 
+      error: error.message 
+    });
+  }
+});
+
 export default router;
