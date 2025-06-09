@@ -4280,6 +4280,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register driver location API routes
   registerDriverLocationRoutes(app);
   
+  // Register driver mobile API routes
+  registerDriverMobileRoutes(app);
+  
   // Register customers and routes APIs
   // Utiliser le middleware unifié hasRole au lieu de isAdmin
   registerCustomerRoutes(app, isAuthenticated, (req, res, next) => hasRole(['admin'])(req, res, next));
