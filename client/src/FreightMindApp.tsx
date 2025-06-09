@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
+import FleetManagementPage from './pages/FleetManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import BookingsPage from './pages/BookingsPage';
@@ -1456,7 +1457,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* Fleet Management */}
           {activeTab === 'fleet' && (
-            <FleetManagement />
+            <FleetManagementPage />
           )}
 
           {/* Other tabs content */}
