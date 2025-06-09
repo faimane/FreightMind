@@ -408,15 +408,14 @@ router.get('/recent-activities', async (req, res) => {
 
       return {
         id: shipment.id,
-        type,
-        description,
+        type: type === 'shipment' ? 'shipment_created' : 
+              type === 'payment' ? 'delivery_completed' : 
+              type === 'customer' ? 'customer_added' : 'vehicle_maintenance',
+        title: description.split(':')[0],
+        description: description,
         timestamp: shipment.createdAt || new Date().toISOString(),
-        user: customer?.name || 'System',
-        metadata: {
-          shipmentId: shipment.id,
-          amount: shipment.totalCost || 150,
-          status: shipment.status
-        }
+        status: shipment.status === 'delivered' ? 'success' : 
+                shipment.status === 'delayed' ? 'warning' : 'info'
       };
     });
 

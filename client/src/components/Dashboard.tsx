@@ -92,7 +92,7 @@ export function Dashboard() {
         ];
       }
       const data = await response.json();
-      return data as RecentActivity[];
+      return data.activities || data;
     },
   });
 
