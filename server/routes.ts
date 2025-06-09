@@ -113,7 +113,6 @@ import { registerCustomerRoutes } from "./routes/customer-routes";
 import { registerRoutesRoutes } from "./routes/routes-routes";
 import shipmentBookingRoutes from "./routes/shipment-bookings";
 import bookingProposalsRoutes from "./routes/booking-proposals";
-import { registerAIRoutes } from "./routes/ai-routes";
 
 const PgSession = pgSessionStore(session);
 
@@ -4917,6 +4916,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register AI-powered Logistics routes
   registerAIRoutes(app);
+  
+  // Register Driver Mobile API routes
+  registerDriverMobileRoutes(app);
   
   // Register Advanced Analytics routes
   app.use("/api/analytics", analyticsRouter);
