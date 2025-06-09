@@ -98,8 +98,33 @@ export function AnalyticsDashboard() {
 
   const { data: analyticsData, isLoading, refetch } = useQuery<AnalyticsData>({
     queryKey: ['/api/analytics/advanced', timeRange],
+    queryFn: async () => {
+      const response = await fetch(`/api/analytics/advanced?range=${timeRange}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch analytics data');
+      const data = await response.json();
+      
+      // Transform icon strings to components
+      const transformedKpis = data.kpis?.map((kpi: any) => ({
+        ...kpi,
+        icon: getIconComponent(kpi.icon)
+      })) || [];
+      
+      return { ...data, kpis: transformedKpis };
+    },
     refetchInterval: 300000, // Refresh every 5 minutes
   });
+
+  const getIconComponent = (iconName: string) => {
+    switch (iconName) {
+      case 'DollarSign': return <DollarSign className="w-4 h-4" />;
+      case 'Package': return <Package className="w-4 h-4" />;
+      case 'Users': return <Users className="w-4 h-4" />;
+      case 'Clock': return <Clock className="w-4 h-4" />;
+      default: return <BarChart3 className="w-4 h-4" />;
+    }
+  };
 
   const formatValue = (value: number, unit: string) => {
     if (unit === 'currency') {
@@ -157,7 +182,7 @@ export function AnalyticsDashboard() {
           <p className="text-gray-600 mt-1">Comprehensive analytics and performance insights</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select value={timeRange} onValueChange={setTimeRange}>
+          <Select value={timeRange} onValueChange={(value) => setTimeRange(value as '7d' | '30d' | '90d')}>
             <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
@@ -166,7 +191,6 @@ export function AnalyticsDashboard() {
               <SelectItem value="7d">Last 7 days</SelectItem>
               <SelectItem value="30d">Last 30 days</SelectItem>
               <SelectItem value="90d">Last 90 days</SelectItem>
-              <SelectItem value="1y">Last year</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => refetch()} size="sm">
