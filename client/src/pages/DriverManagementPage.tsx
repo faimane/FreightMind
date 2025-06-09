@@ -81,18 +81,21 @@ export default function DriverManagementPage() {
   // Fetch driver profiles
   const { data: drivers = [], isLoading: driversLoading, refetch: refetchDrivers } = useQuery({
     queryKey: ['/api/driver/profiles'],
+    queryFn: () => apiRequest('GET', '/api/driver/profiles').then(res => res.json()),
     refetchInterval: 30000 // Refresh every 30 seconds
   });
 
   // Fetch driver locations
   const { data: locations = [], isLoading: locationsLoading } = useQuery({
     queryKey: ['/api/driver/locations'],
+    queryFn: () => apiRequest('GET', '/api/driver/locations').then(res => res.json()),
     refetchInterval: 10000 // Refresh every 10 seconds for real-time tracking
   });
 
   // Fetch active shifts
   const { data: shifts = [], isLoading: shiftsLoading } = useQuery({
     queryKey: ['/api/driver/shifts/active'],
+    queryFn: () => apiRequest('GET', '/api/driver/shifts/active').then(res => res.json()),
     refetchInterval: 60000 // Refresh every minute
   });
 
