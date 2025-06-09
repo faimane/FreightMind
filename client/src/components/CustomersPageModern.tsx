@@ -137,15 +137,19 @@ export function CustomersPageModern() {
       queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
       toast({
         title: 'Import Completed',
-        description: `${result.success} customers imported successfully`,
+        description: `${result?.success || 0} customers imported successfully`,
       });
+      setIsImporting(false);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Import error:', error);
       toast({
         title: 'Import Failed',
         description: 'Failed to import customers',
         variant: 'destructive',
       });
+      setIsImporting(false);
+      setImportProgress(0);
     },
   });
 
@@ -171,6 +175,8 @@ export function CustomersPageModern() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Reset states
+    setImportResult(null);
     setIsImporting(true);
     setImportProgress(0);
 
@@ -182,6 +188,16 @@ export function CustomersPageModern() {
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+        if (!jsonData || jsonData.length === 0) {
+          toast({
+            title: 'Empty File',
+            description: 'The uploaded file contains no data',
+            variant: 'destructive',
+          });
+          setIsImporting(false);
+          return;
+        }
 
         // Process and validate data
         const validCustomers: CustomerFormData[] = [];
@@ -226,30 +242,55 @@ export function CustomersPageModern() {
           setImportProgress(((index + 1) / jsonData.length) * 50);
         });
 
-        if (validCustomers.length > 0) {
-          // Submit valid customers
-          bulkImportMutation.mutate(validCustomers);
-        }
-
-        setImportResult({
-          success: validCustomers.length,
+        // Set preliminary results
+        const preliminaryResult = {
+          success: 0,
           errors,
           total: jsonData.length
-        });
+        };
+        setImportResult(preliminaryResult);
+
+        if (validCustomers.length > 0) {
+          // Submit valid customers
+          setImportProgress(75);
+          bulkImportMutation.mutate(validCustomers);
+        } else {
+          toast({
+            title: 'No Valid Data',
+            description: 'No valid customer records found in the file',
+            variant: 'destructive',
+          });
+          setIsImporting(false);
+          setImportProgress(0);
+        }
 
       } catch (error) {
+        console.error('File processing error:', error);
         toast({
           title: 'File Processing Error',
-          description: 'Failed to process the uploaded file',
+          description: 'Failed to process the uploaded file. Please check the file format.',
           variant: 'destructive',
         });
-      } finally {
         setIsImporting(false);
-        setImportProgress(100);
+        setImportProgress(0);
+        setImportResult(null);
       }
     };
 
+    reader.onerror = () => {
+      toast({
+        title: 'File Read Error',
+        description: 'Failed to read the uploaded file',
+        variant: 'destructive',
+      });
+      setIsImporting(false);
+      setImportProgress(0);
+    };
+
     reader.readAsArrayBuffer(file);
+    
+    // Clear the file input
+    event.target.value = '';
   };
 
   const downloadTemplate = () => {
@@ -321,8 +362,18 @@ export function CustomersPageModern() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Customers</h1>
-          <p className="text-gray-600 mt-1">Manage your customer database</p>
+          <h1 className="text-3xl font-bold text-gray-900">Customer Management</h1>
+          <p className="text-gray-600 mt-1">Manage your customer database with advanced tools</p>
+          <div className="flex items-center gap-4 mt-2">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Users className="w-4 h-4" />
+              <span>{customers.length} total customers</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Users className="w-4 h-4" />
+              <span>{customers.filter((c: Customer) => c.status === 'active').length} active</span>
+            </div>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -348,66 +399,147 @@ export function CustomersPageModern() {
                 Import
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
-                <DialogTitle>Import Customers</DialogTitle>
+                <DialogTitle className="flex items-center gap-2">
+                  <Upload className="w-5 h-5" />
+                  Import Customers
+                </DialogTitle>
                 <DialogDescription>
-                  Upload an Excel file to import multiple customers at once
+                  Upload an Excel file to import multiple customers at once. Download the template first for the correct format.
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                  <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-sm text-gray-600 mb-2">
-                    Drop your Excel file here or click to browse
-                  </p>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".xlsx,.xls,.csv"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isImporting}
-                  >
-                    Choose File
-                  </Button>
-                </div>
-                
-                {isImporting && (
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Processing...</span>
-                      <span>{importProgress}%</span>
+              <div className="space-y-6">
+                {/* Template Download Section */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <FileSpreadsheet className="w-5 h-5 text-blue-600 mt-0.5" />
+                    <div className="flex-1">
+                      <h4 className="font-medium text-blue-900 mb-1">Excel Template</h4>
+                      <p className="text-sm text-blue-700 mb-3">
+                        Download the template to see the required columns and format
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={downloadTemplate}
+                        className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Download Template
+                      </Button>
                     </div>
-                    <Progress value={importProgress} />
                   </div>
-                )}
+                </div>
 
-                {importResult && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-green-600">
-                      <CheckCircle className="w-4 h-4" />
-                      <span>{importResult.success} customers imported successfully</span>
-                    </div>
-                    {importResult.errors.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-amber-600">
-                          <AlertCircle className="w-4 h-4" />
-                          <span>{importResult.errors.length} errors found</span>
+                {/* File Upload Section */}
+                <div className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                  isImporting 
+                    ? 'border-blue-300 bg-blue-50' 
+                    : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                }`}>
+                  {isImporting ? (
+                    <div className="space-y-4">
+                      <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                        <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full"></div>
+                      </div>
+                      <div>
+                        <p className="text-blue-900 font-medium">Processing your file...</p>
+                        <p className="text-sm text-blue-600 mt-1">Please wait while we import your customers</p>
+                      </div>
+                      <div className="max-w-xs mx-auto">
+                        <div className="flex justify-between text-sm text-blue-600 mb-1">
+                          <span>Progress</span>
+                          <span>{Math.round(importProgress)}%</span>
                         </div>
-                        <div className="max-h-32 overflow-y-auto text-xs text-gray-600 bg-gray-50 p-2 rounded">
+                        <Progress value={importProgress} className="h-2" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <Upload className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">Upload Customer Data</h3>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Drag and drop your Excel file here, or click to browse
+                      </p>
+                      <p className="text-xs text-gray-500 mb-4">
+                        Supported formats: .xlsx, .xls, .csv (Max 5MB)
+                      </p>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                      <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Choose File
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Results Section */}
+                {importResult && !isImporting && (
+                  <div className="space-y-4 border border-gray-200 rounded-lg p-4 bg-gray-50">
+                    <h4 className="font-medium text-gray-900 flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-green-600" />
+                      Import Results
+                    </h4>
+                    
+                    <div className="grid grid-cols-3 gap-4 text-center">
+                      <div className="bg-white rounded-lg p-3 border">
+                        <div className="text-2xl font-bold text-blue-600">{importResult.total}</div>
+                        <div className="text-xs text-gray-600">Total Records</div>
+                      </div>
+                      <div className="bg-white rounded-lg p-3 border">
+                        <div className="text-2xl font-bold text-green-600">{importResult.success}</div>
+                        <div className="text-xs text-gray-600">Imported</div>
+                      </div>
+                      <div className="bg-white rounded-lg p-3 border">
+                        <div className="text-2xl font-bold text-red-600">{importResult.errors?.length || 0}</div>
+                        <div className="text-xs text-gray-600">Errors</div>
+                      </div>
+                    </div>
+
+                    {importResult.errors && importResult.errors.length > 0 && (
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div className="flex items-center gap-2 text-red-800 mb-3">
+                          <AlertCircle className="w-4 h-4" />
+                          <span className="font-medium">Import Errors</span>
+                        </div>
+                        <div className="max-h-32 overflow-y-auto">
                           {importResult.errors.map((error, index) => (
-                            <div key={index}>
-                              Row {error.row}: {error.error}
+                            <div key={index} className="text-sm text-red-700 py-1 border-b border-red-200 last:border-b-0">
+                              <span className="font-medium">Row {error.row}:</span> {error.error}
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
+
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setImportResult(null);
+                          setImportProgress(0);
+                        }}
+                        className="flex-1"
+                      >
+                        Import Another File
+                      </Button>
+                      <Button
+                        onClick={() => setShowImportDialog(false)}
+                        className="flex-1"
+                      >
+                        Close
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -480,61 +612,116 @@ export function CustomersPageModern() {
 
       {/* Customer List */}
       {isLoading ? (
-        <div className="text-center py-12">
-          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto"></div>
-          <p className="mt-2 text-gray-600">Loading customers...</p>
+        <div className="text-center py-16">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full"></div>
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Loading Customers</h3>
+          <p className="text-gray-600">Please wait while we fetch your customer data...</p>
         </div>
+      ) : filteredCustomers.length === 0 ? (
+        <Card className="text-center py-16">
+          <CardContent>
+            <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No Customers Found</h3>
+            <p className="text-gray-600 mb-6">
+              {searchQuery || statusFilter !== 'all' || cityFilter !== 'all' 
+                ? 'No customers match your current filters. Try adjusting your search criteria.'
+                : 'Get started by adding your first customer or importing from Excel.'
+              }
+            </p>
+            <div className="flex justify-center gap-2">
+              <Button onClick={() => setShowCreateForm(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Add Customer
+              </Button>
+              <Button variant="outline" onClick={() => setShowImportDialog(true)}>
+                <Upload className="w-4 h-4 mr-2" />
+                Import from Excel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {paginatedCustomers.map((customer: Customer) => (
-            <Card key={customer.id} className="hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-3">
+            <Card key={customer.id} className="group hover:shadow-xl hover:shadow-blue-100/50 transition-all duration-300 border-l-4 border-l-blue-500 hover:border-l-blue-600 bg-gradient-to-br from-white to-gray-50/30">
+              <CardHeader className="pb-4">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg">{customer.name}</CardTitle>
-                  <Badge variant={customer.status === 'active' ? 'default' : 'secondary'}>
+                  <div className="flex-1 min-w-0">
+                    <CardTitle className="text-lg font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+                      {customer.name}
+                    </CardTitle>
+                    <p className="text-sm text-gray-600 mt-1 font-medium">{customer.customerId}</p>
+                  </div>
+                  <Badge 
+                    variant={customer.status === 'active' ? 'default' : 'secondary'}
+                    className={customer.status === 'active' 
+                      ? 'bg-green-100 text-green-800 border-green-200 shadow-sm' 
+                      : 'bg-gray-100 text-gray-600 border-gray-200'
+                    }
+                  >
                     {customer.status}
                   </Badge>
                 </div>
-                <CardDescription className="text-sm text-gray-600">
-                  {customer.customerId}
-                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 pt-0">
                 <div className="space-y-2">
                   {customer.company && (
                     <div className="flex items-center text-sm text-gray-600">
-                      <Building className="w-4 h-4 mr-2" />
-                      {customer.company}
+                      <Building className="w-4 h-4 mr-2 text-purple-500 flex-shrink-0" />
+                      <span className="truncate">{customer.company}</span>
                     </div>
                   )}
                   {customer.contactPerson && (
                     <div className="flex items-center text-sm text-gray-600">
-                      <Users className="w-4 h-4 mr-2" />
-                      {customer.contactPerson}
+                      <Users className="w-4 h-4 mr-2 text-blue-500 flex-shrink-0" />
+                      <span className="truncate">{customer.contactPerson}</span>
                     </div>
                   )}
                   <div className="flex items-center text-sm text-gray-600">
-                    <Mail className="w-4 h-4 mr-2" />
-                    {customer.email}
+                    <Mail className="w-4 h-4 mr-2 text-blue-500 flex-shrink-0" />
+                    <span className="truncate">{customer.email}</span>
                   </div>
                   {customer.phone && (
                     <div className="flex items-center text-sm text-gray-600">
-                      <Phone className="w-4 h-4 mr-2" />
-                      {customer.phone}
+                      <Phone className="w-4 h-4 mr-2 text-green-500 flex-shrink-0" />
+                      <span>{customer.phone}</span>
                     </div>
                   )}
                   {customer.address && (
                     <div className="flex items-center text-sm text-gray-600">
-                      <MapPin className="w-4 h-4 mr-2" />
-                      {customer.address}
+                      <MapPin className="w-4 h-4 mr-2 text-red-500 flex-shrink-0" />
+                      <span className="truncate">{customer.address}</span>
                     </div>
                   )}
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Shipments: {customer.shipmentCount || 0}</span>
-                  {customer.totalValue && (
-                    <span className="font-medium">${customer.totalValue.toLocaleString()}</span>
-                  )}
+                
+                <div className="border-t border-gray-100 pt-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="text-center p-2 bg-blue-50 rounded-lg">
+                      <div className="flex items-center justify-center gap-1 mb-1">
+                        <Package className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <div className="text-lg font-semibold text-blue-700">
+                        {customer.shipmentCount || 0}
+                      </div>
+                      <div className="text-xs text-blue-600">Shipments</div>
+                    </div>
+                    <div className="text-center p-2 bg-green-50 rounded-lg">
+                      <div className="flex items-center justify-center gap-1 mb-1">
+                        <DollarSign className="w-4 h-4 text-green-600" />
+                      </div>
+                      <div className="text-lg font-semibold text-green-700">
+                        ${customer.totalValue ? customer.totalValue.toLocaleString() : '0'}
+                      </div>
+                      <div className="text-xs text-green-600">Total Value</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-xs text-gray-400 text-center border-t border-gray-100 pt-2">
+                  Added {new Date(customer.createdAt).toLocaleDateString()}
                 </div>
               </CardContent>
             </Card>
