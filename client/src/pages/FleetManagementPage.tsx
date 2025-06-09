@@ -55,15 +55,30 @@ export default function FleetManagementPage() {
 
   const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
     queryKey: ['/api/fleet/vehicles'],
+    queryFn: async () => {
+      const response = await fetch('/api/fleet/vehicles', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch vehicles');
+      return response.json();
+    },
   });
 
   const { data: locations = [] } = useQuery({
     queryKey: ['/api/fleet/locations'],
+    queryFn: async () => {
+      const response = await fetch('/api/fleet/locations', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch locations');
+      return response.json();
+    },
     refetchInterval: 30000, // Refresh every 30 seconds for real-time tracking
   });
 
   const { data: fleetAnalytics = {} } = useQuery({
     queryKey: ['/api/fleet/analytics'],
+    queryFn: async () => {
+      const response = await fetch('/api/fleet/analytics', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch fleet analytics');
+      return response.json();
+    },
   });
 
   const filteredVehicles = vehicles.filter((vehicle: Vehicle) => {

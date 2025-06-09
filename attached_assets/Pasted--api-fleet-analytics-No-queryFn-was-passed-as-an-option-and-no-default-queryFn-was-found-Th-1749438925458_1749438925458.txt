@@ -1,0 +1,19 @@
+[["/api/fleet/analytics"]]: No queryFn was passed as an option, and no default queryFn was found. The queryFn parameter is only optional when using a default queryFn. More info here: https://tanstack.com/query/latest/docs/framework/react/guides/default-query-function
+[["/api/fleet/vehicles"]]: No queryFn was passed as an option, and no default queryFn was found. The queryFn parameter is only optional when using a default queryFn. More info here: https://tanstack.com/query/latest/docs/framework/react/guides/default-query-function
+[["/api/fleet/locations"]]: No queryFn was passed as an option, and no default queryFn was found. The queryFn parameter is only optional when using a default queryFn. More info here: https://tanstack.com/query/latest/docs/framework/react/guides/default-query-function
+[["/api/fleet/analytics"]]: No queryFn was passed as an option, and no default queryFn was found. The queryFn parameter is only optional when using a default queryFn. More info here: https://tanstack.com/query/latest/docs/framework/react/guides/default-query-function
+Warning: You provided a &#x60;value&#x60; prop to a form field without an &#x60;onChange&#x60; handler. This will render a read-only field. If the field should be mutable use &#x60;defaultValue&#x60;. Otherwise, set either &#x60;onChange&#x60; or &#x60;readOnly&#x60;.
+    at select
+    at _c (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/ui/select.tsx:20:11)
+    at div
+    at div
+    at div
+    at AnalyticsDashboard (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/analytics/AnalyticsDashboard.tsx:64:17)
+    at main
+    at div
+    at div
+    at Dashboard (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/FreightMindApp.tsx?v=JtRr_HEbogja16UguQ7b2:433:22)
+    at FreightMindApp (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/FreightMindApp.tsx?v=JtRr_HEbogja16UguQ7b2:3534:46)
+    at div
+    at QueryClientProvider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=05e4037f:2879:3)
+    at App
