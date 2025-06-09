@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import FleetManagementPage from './pages/FleetManagementPage';
+import DriverManagementPage from './pages/DriverManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import BookingsPage from './pages/BookingsPage';
@@ -556,6 +557,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'customers' && t('navigation.customers')}
                 {activeTab === 'analytics' && t('navigation.analytics')}
                 {activeTab === 'fleet' && t('navigation.fleet')}
+                {activeTab === 'drivers' && 'Driver Management'}
                 {activeTab === 'warehouses' && t('navigation.warehouses')}
                 {activeTab === 'recommendations' && t('navigation.recommendations')}
                 {activeTab === 'billing' && t('navigation.billing')}
