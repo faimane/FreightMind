@@ -6,6 +6,7 @@ import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import { CustomersPage } from './components/CustomersPage';
+import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { LanguageSelector } from './components/LanguageSelector';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -786,6 +787,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 )}
               </div>
             </div>
+          )}
+
+          {/* Advanced Shipment Tracking */}
+          {activeTab === 'shipments' && (
+            <AdvancedShipmentTracking />
           )}
 
           {/* Customer Management */}
