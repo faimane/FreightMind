@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import {
@@ -15,19 +14,16 @@ import {
   Package,
   DollarSign,
   Truck,
-  MessageCircle,
-  Heart,
-  Share2,
-  ThumbsUp,
-  Filter,
+  Plus,
   Search,
+  Filter,
   ChevronDown,
-  Facebook,
-  Linkedin,
-  Twitter,
-  Eye,
+  Edit,
+  Trash2,
   Clock,
-  User
+  User,
+  Phone,
+  Mail
 } from 'lucide-react';
 
 interface Booking {
@@ -51,18 +47,6 @@ interface Booking {
   createdAt: string;
   updatedAt: string;
   proposals?: any[];
-  comments?: Comment[];
-  likes?: number;
-  views?: number;
-}
-
-interface Comment {
-  id: number;
-  bookingId: number;
-  userId: number;
-  userName: string;
-  content: string;
-  createdAt: string;
 }
 
 export default function BookingsPage() {
@@ -71,8 +55,26 @@ export default function BookingsPage() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [showComments, setShowComments] = useState<{ [key: number]: boolean }>({});
-  const [newComment, setNewComment] = useState<{ [key: number]: string }>({});
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
+  
+  // Form state for creating/editing bookings
+  const [formData, setFormData] = useState({
+    origin: '',
+    destination: '',
+    requestedShipmentType: '',
+    weight: '',
+    dimensions: '',
+    items: '',
+    specialRequirements: '',
+    requestedPickupDate: '',
+    requestedDeliveryDate: '',
+    estimatedValue: '',
+    contactName: '',
+    contactPhone: '',
+    contactEmail: '',
+    budgetRange: ''
+  });
 
   // Fetch all bookings
   const { data: bookingsData, isLoading } = useQuery({
@@ -88,118 +90,199 @@ export default function BookingsPage() {
 
   // Filter bookings based on search and status
   const filteredBookings = bookings.filter((booking: Booking) => {
-    const matchesSearch = 
+    const matchesSearch = searchTerm === '' || 
       booking.origin.toLowerCase().includes(searchTerm.toLowerCase()) ||
       booking.destination.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.contactName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.items?.toLowerCase().includes(searchTerm.toLowerCase());
+      booking.requestedShipmentType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.contactName?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === 'all' || booking.status === statusFilter;
     
     return matchesSearch && matchesStatus;
   });
 
-  // Like booking mutation
-  const likeMutation = useMutation({
-    mutationFn: async (bookingId: number) => {
-      return apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
+  // Create booking mutation
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest('POST', '/api/shipment-bookings', data);
+      if (!response.ok) throw new Error('Failed to create booking');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
-    }
+      setShowCreateForm(false);
+      resetForm();
+      toast({
+        title: "Success",
+        description: "Booking created successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create booking",
+        variant: "destructive",
+      });
+    },
   });
 
-  // Add comment mutation
-  const commentMutation = useMutation({
-    mutationFn: async ({ bookingId, content }: { bookingId: number; content: string }) => {
-      return apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, { content });
+  // Update booking mutation
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, ...data }: any) => {
+      const response = await apiRequest('PUT', `/api/shipment-bookings/${id}`, data);
+      if (!response.ok) throw new Error('Failed to update booking');
+      return response.json();
     },
-    onSuccess: (_, { bookingId }) => {
-      setNewComment({ ...newComment, [bookingId]: '' });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      setEditingBooking(null);
+      resetForm();
+      toast({
+        title: "Success",
+        description: "Booking updated successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update booking",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete booking mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest('DELETE', `/api/shipment-bookings/${id}`);
+      if (!response.ok) throw new Error('Failed to delete booking');
+      return response.json();
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       toast({
-        title: t('notifications.commentAdded', 'Comment added successfully'),
-        description: t('notifications.commentAddedDesc', 'Your comment has been posted.')
+        title: "Success",
+        description: "Booking deleted successfully!",
       });
-    }
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete booking",
+        variant: "destructive",
+      });
+    },
   });
 
-  const handleLike = (bookingId: number) => {
-    likeMutation.mutate(bookingId);
-  };
-
-  const handleComment = (bookingId: number) => {
-    if (newComment[bookingId]?.trim()) {
-      commentMutation.mutate({ bookingId, content: newComment[bookingId] });
-    }
-  };
-
-  const toggleComments = (bookingId: number) => {
-    setShowComments({
-      ...showComments,
-      [bookingId]: !showComments[bookingId]
+  const resetForm = () => {
+    setFormData({
+      origin: '',
+      destination: '',
+      requestedShipmentType: '',
+      weight: '',
+      dimensions: '',
+      items: '',
+      specialRequirements: '',
+      requestedPickupDate: '',
+      requestedDeliveryDate: '',
+      estimatedValue: '',
+      contactName: '',
+      contactPhone: '',
+      contactEmail: '',
+      budgetRange: ''
     });
   };
 
-  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'twitter') => {
-    const url = `${window.location.origin}/bookings/${booking.id}`;
-    const text = `Check out this shipping booking from ${booking.origin} to ${booking.destination}`;
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     
-    let shareUrl = '';
-    
-    switch (platform) {
-      case 'facebook':
-        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-        break;
-      case 'linkedin':
-        shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
-        break;
-      case 'twitter':
-        shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-        break;
+    const submitData = {
+      ...formData,
+      weight: formData.weight ? parseFloat(formData.weight) : undefined,
+      estimatedValue: formData.estimatedValue ? parseFloat(formData.estimatedValue) : undefined,
+    };
+
+    if (editingBooking) {
+      updateMutation.mutate({ id: editingBooking.id, ...submitData });
+    } else {
+      createMutation.mutate(submitData);
     }
-    
-    window.open(shareUrl, '_blank', 'width=600,height=400');
+  };
+
+  const handleEdit = (booking: Booking) => {
+    setEditingBooking(booking);
+    setFormData({
+      origin: booking.origin,
+      destination: booking.destination,
+      requestedShipmentType: booking.requestedShipmentType,
+      weight: booking.weight?.toString() || '',
+      dimensions: booking.dimensions || '',
+      items: booking.items || '',
+      specialRequirements: booking.specialRequirements || '',
+      requestedPickupDate: booking.requestedPickupDate || '',
+      requestedDeliveryDate: booking.requestedDeliveryDate || '',
+      estimatedValue: booking.estimatedValue?.toString() || '',
+      contactName: booking.contactName || '',
+      contactPhone: booking.contactPhone || '',
+      contactEmail: booking.contactEmail || '',
+      budgetRange: booking.budgetRange || ''
+    });
+    setShowCreateForm(true);
+  };
+
+  const handleDelete = (id: number) => {
+    if (window.confirm('Are you sure you want to delete this booking?')) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-300';
-      case 'approved': return 'bg-green-100 text-green-800 border-green-300';
-      case 'rejected': return 'bg-red-100 text-red-800 border-red-300';
-      case 'converted': return 'bg-blue-100 text-blue-800 border-blue-300';
-      default: return 'bg-gray-100 text-gray-800 border-gray-300';
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'active':
+        return 'bg-blue-100 text-blue-800';
+      case 'completed':
+        return 'bg-green-100 text-green-800';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
-  const formatTimeAgo = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
-    if (diffInSeconds < 60) return 'Just now';
-    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-    if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
-    return date.toLocaleDateString();
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Booking Feed</h1>
-              <p className="text-gray-600">Latest shipping bookings and updates</p>
-            </div>
-            <Badge variant="outline" className="px-3 py-1">
-              {filteredBookings.length} {filteredBookings.length === 1 ? 'booking' : 'bookings'}
-            </Badge>
-          </div>
-          
-          {/* Search and Filters */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Shipment Bookings</h1>
+          <p className="text-gray-600">Manage your shipping requests and bookings</p>
+        </div>
+        <Button
+          onClick={() => {
+            setShowCreateForm(true);
+            setEditingBooking(null);
+            resetForm();
+          }}
+          className="flex items-center space-x-2"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Booking</span>
+        </Button>
+      </div>
+
+      {/* Search and Filters */}
+      <Card>
+        <CardContent className="p-6">
           <div className="flex gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -218,18 +301,237 @@ export default function BookingsPage() {
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-                <option value="converted">Converted</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
               </select>
               <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
             </div>
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      {/* Create/Edit Form */}
+      {showCreateForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{editingBooking ? 'Edit Booking' : 'Create New Booking'}</CardTitle>
+            <CardDescription>
+              {editingBooking ? 'Update booking details' : 'Fill in the details for your shipment booking'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Route Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Origin
+                  </label>
+                  <Input
+                    required
+                    value={formData.origin}
+                    onChange={(e) => setFormData(prev => ({ ...prev, origin: e.target.value }))}
+                    placeholder="e.g., New York, NY"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Destination
+                  </label>
+                  <Input
+                    required
+                    value={formData.destination}
+                    onChange={(e) => setFormData(prev => ({ ...prev, destination: e.target.value }))}
+                    placeholder="e.g., Los Angeles, CA"
+                  />
+                </div>
+              </div>
+
+              {/* Shipment Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Shipment Type
+                  </label>
+                  <select
+                    required
+                    value={formData.requestedShipmentType}
+                    onChange={(e) => setFormData(prev => ({ ...prev, requestedShipmentType: e.target.value }))}
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select shipment type</option>
+                    <option value="standard">Standard</option>
+                    <option value="express">Express</option>
+                    <option value="overnight">Overnight</option>
+                    <option value="freight">Freight</option>
+                    <option value="international">International</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Weight (kg)
+                  </label>
+                  <Input
+                    type="number"
+                    value={formData.weight}
+                    onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
+                    placeholder="0.0"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Dimensions
+                  </label>
+                  <Input
+                    value={formData.dimensions}
+                    onChange={(e) => setFormData(prev => ({ ...prev, dimensions: e.target.value }))}
+                    placeholder="L x W x H (cm)"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Estimated Value ($)
+                  </label>
+                  <Input
+                    type="number"
+                    value={formData.estimatedValue}
+                    onChange={(e) => setFormData(prev => ({ ...prev, estimatedValue: e.target.value }))}
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Pickup Date
+                  </label>
+                  <Input
+                    type="date"
+                    value={formData.requestedPickupDate}
+                    onChange={(e) => setFormData(prev => ({ ...prev, requestedPickupDate: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Delivery Date
+                  </label>
+                  <Input
+                    type="date"
+                    value={formData.requestedDeliveryDate}
+                    onChange={(e) => setFormData(prev => ({ ...prev, requestedDeliveryDate: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Contact Name
+                  </label>
+                  <Input
+                    value={formData.contactName}
+                    onChange={(e) => setFormData(prev => ({ ...prev, contactName: e.target.value }))}
+                    placeholder="Full name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Phone
+                  </label>
+                  <Input
+                    type="tel"
+                    value={formData.contactPhone}
+                    onChange={(e) => setFormData(prev => ({ ...prev, contactPhone: e.target.value }))}
+                    placeholder="+1 (555) 123-4567"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Email
+                  </label>
+                  <Input
+                    type="email"
+                    value={formData.contactEmail}
+                    onChange={(e) => setFormData(prev => ({ ...prev, contactEmail: e.target.value }))}
+                    placeholder="email@example.com"
+                  />
+                </div>
+              </div>
+
+              {/* Additional Details */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Items Description
+                  </label>
+                  <Textarea
+                    value={formData.items}
+                    onChange={(e) => setFormData(prev => ({ ...prev, items: e.target.value }))}
+                    placeholder="Describe the items being shipped..."
+                    rows={3}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Special Requirements
+                  </label>
+                  <Textarea
+                    value={formData.specialRequirements}
+                    onChange={(e) => setFormData(prev => ({ ...prev, specialRequirements: e.target.value }))}
+                    placeholder="Any special handling requirements..."
+                    rows={3}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Budget Range
+                  </label>
+                  <Input
+                    value={formData.budgetRange}
+                    onChange={(e) => setFormData(prev => ({ ...prev, budgetRange: e.target.value }))}
+                    placeholder="e.g., $100-$200"
+                  />
+                </div>
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex justify-end space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setShowCreateForm(false);
+                    setEditingBooking(null);
+                    resetForm();
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                >
+                  {createMutation.isPending || updateMutation.isPending
+                    ? 'Saving...'
+                    : editingBooking
+                    ? 'Update Booking'
+                    : 'Create Booking'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Bookings List */}
+      <div className="grid gap-6">
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -249,215 +551,125 @@ export default function BookingsPage() {
             <CardContent>
               <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No bookings found</h3>
-              <p className="text-gray-600">Try adjusting your search or filter criteria.</p>
+              <p className="text-gray-600 mb-4">
+                {searchTerm || statusFilter !== 'all' 
+                  ? 'Try adjusting your search or filter criteria.'
+                  : 'Create your first booking to get started.'}
+              </p>
+              {!searchTerm && statusFilter === 'all' && (
+                <Button onClick={() => setShowCreateForm(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create First Booking
+                </Button>
+              )}
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
-            {filteredBookings.map((booking: Booking) => (
-              <Card key={booking.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <Avatar>
-                        <AvatarFallback>
-                          {booking.contactName?.charAt(0) || <User className="w-4 h-4" />}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <h3 className="font-semibold text-gray-900">{booking.contactName || 'Anonymous'}</h3>
-                          <Badge className={getStatusColor(booking.status)}>
-                            {booking.status}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center space-x-2 text-sm text-gray-500">
-                          <Clock className="w-3 h-3" />
-                          <span>{formatTimeAgo(booking.createdAt)}</span>
-                          <span>•</span>
-                          <Eye className="w-3 h-3" />
-                          <span>{booking.views || 0} views</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="space-y-4">
-                  {/* Route Information */}
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="w-4 h-4 text-blue-600" />
-                        <span className="text-sm font-medium text-gray-900">Route</span>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
+          filteredBookings.map((booking: Booking) => (
+            <Card key={booking.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-lg">
+                      {booking.origin} → {booking.destination}
+                    </CardTitle>
+                    <CardDescription className="flex items-center space-x-4 mt-2">
+                      <span className="flex items-center">
+                        <Package className="w-4 h-4 mr-1" />
                         {booking.requestedShipmentType}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex-1">
-                        <p className="text-sm text-gray-600">From</p>
-                        <p className="font-medium text-gray-900 truncate">{booking.origin}</p>
-                      </div>
-                      <div className="flex-shrink-0">
-                        <Truck className="w-5 h-5 text-gray-400" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm text-gray-600">To</p>
-                        <p className="font-medium text-gray-900 truncate">{booking.destination}</p>
-                      </div>
-                    </div>
+                      </span>
+                      <span className="flex items-center">
+                        <Clock className="w-4 h-4 mr-1" />
+                        {formatDate(booking.createdAt)}
+                      </span>
+                    </CardDescription>
                   </div>
-
-                  {/* Shipment Details */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {booking.weight && (
-                      <div className="flex items-center space-x-2">
-                        <Package className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-600">{booking.weight} kg</span>
-                      </div>
-                    )}
-                    {booking.estimatedValue && (
-                      <div className="flex items-center space-x-2">
-                        <DollarSign className="w-4 h-4 text-green-600" />
-                        <span className="text-sm text-gray-600">${booking.estimatedValue}</span>
-                      </div>
-                    )}
-                    {booking.requestedPickupDate && (
-                      <div className="flex items-center space-x-2">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-600">
-                          {new Date(booking.requestedPickupDate).toLocaleDateString()}
-                        </span>
-                      </div>
-                    )}
+                  <div className="flex items-center space-x-2">
+                    <Badge className={getStatusColor(booking.status)}>
+                      {booking.status}
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEdit(booking)}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(booking.id)}
+                      className="text-red-600 hover:text-red-800"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
+                </div>
+              </CardHeader>
 
-                  {/* Items Description */}
-                  {booking.items && (
-                    <div className="bg-blue-50 rounded-lg p-3">
-                      <p className="text-sm text-gray-700">{booking.items}</p>
-                    </div>
-                  )}
-
-                  {/* Special Requirements */}
-                  {booking.specialRequirements && (
-                    <div className="bg-yellow-50 border-l-4 border-yellow-400 p-3">
-                      <p className="text-sm text-yellow-800">
-                        <strong>Special Requirements:</strong> {booking.specialRequirements}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Engagement Actions */}
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                    <div className="flex items-center space-x-4">
-                      <button
-                        onClick={() => handleLike(booking.id)}
-                        className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 transition-colors"
-                      >
-                        <ThumbsUp className="w-4 h-4" />
-                        <span className="text-sm">{booking.likes || 0}</span>
-                      </button>
-                      
-                      <button
-                        onClick={() => toggleComments(booking.id)}
-                        className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        <span className="text-sm">{booking.comments?.length || 0}</span>
-                      </button>
-                    </div>
-
-                    {/* Social Share Buttons */}
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  {booking.weight && (
                     <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleShare(booking, 'facebook')}
-                        className="p-2 text-gray-600 hover:text-blue-600 transition-colors"
-                        title="Share on Facebook"
-                      >
-                        <Facebook className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleShare(booking, 'linkedin')}
-                        className="p-2 text-gray-600 hover:text-blue-700 transition-colors"
-                        title="Share on LinkedIn"
-                      >
-                        <Linkedin className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleShare(booking, 'twitter')}
-                        className="p-2 text-gray-600 hover:text-blue-400 transition-colors"
-                        title="Share on X (Twitter)"
-                      >
-                        <Twitter className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Comments Section */}
-                  {showComments[booking.id] && (
-                    <div className="mt-4 space-y-4 border-t border-gray-100 pt-4">
-                      {/* Add Comment */}
-                      <div className="flex space-x-3">
-                        <Avatar className="w-8 h-8">
-                          <AvatarFallback>
-                            <User className="w-4 h-4" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <Textarea
-                            placeholder="Add a comment..."
-                            value={newComment[booking.id] || ''}
-                            onChange={(e) => setNewComment({
-                              ...newComment,
-                              [booking.id]: e.target.value
-                            })}
-                            className="resize-none"
-                            rows={2}
-                          />
-                          <div className="mt-2 flex justify-end">
-                            <Button
-                              size="sm"
-                              onClick={() => handleComment(booking.id)}
-                              disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
-                            >
-                              Post Comment
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Existing Comments */}
-                      <div className="space-y-3">
-                        {booking.comments?.map((comment) => (
-                          <div key={comment.id} className="flex space-x-3">
-                            <Avatar className="w-8 h-8">
-                              <AvatarFallback>
-                                {comment.userName?.charAt(0) || <User className="w-4 h-4" />}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 bg-gray-50 rounded-lg p-3">
-                              <div className="flex items-center space-x-2 mb-1">
-                                <span className="font-medium text-sm text-gray-900">
-                                  {comment.userName}
-                                </span>
-                                <span className="text-xs text-gray-500">
-                                  {formatTimeAgo(comment.createdAt)}
-                                </span>
-                              </div>
-                              <p className="text-sm text-gray-700">{comment.content}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      <Package className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">{booking.weight} kg</span>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  {booking.estimatedValue && (
+                    <div className="flex items-center space-x-2">
+                      <DollarSign className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">${booking.estimatedValue}</span>
+                    </div>
+                  )}
+                  {booking.requestedPickupDate && (
+                    <div className="flex items-center space-x-2">
+                      <Calendar className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">
+                        {formatDate(booking.requestedPickupDate)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {booking.contactName && (
+                  <div className="flex items-center space-x-4 text-sm text-gray-600 mb-2">
+                    <div className="flex items-center space-x-1">
+                      <User className="w-4 h-4" />
+                      <span>{booking.contactName}</span>
+                    </div>
+                    {booking.contactPhone && (
+                      <div className="flex items-center space-x-1">
+                        <Phone className="w-4 h-4" />
+                        <span>{booking.contactPhone}</span>
+                      </div>
+                    )}
+                    {booking.contactEmail && (
+                      <div className="flex items-center space-x-1">
+                        <Mail className="w-4 h-4" />
+                        <span>{booking.contactEmail}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {booking.specialRequirements && (
+                  <div className="mt-3 p-3 bg-gray-50 rounded-md">
+                    <p className="text-sm text-gray-700">
+                      <strong>Special Requirements:</strong> {booking.specialRequirements}
+                    </p>
+                  </div>
+                )}
+
+                {booking.proposals && booking.proposals.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-gray-200">
+                    <p className="text-sm font-medium text-gray-900">
+                      {booking.proposals.length} Proposal{booking.proposals.length !== 1 ? 's' : ''} Received
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))
         )}
       </div>
     </div>

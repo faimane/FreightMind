@@ -5,6 +5,7 @@ import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import BookingsPage from './pages/BookingsPage';
+import BookingFeedPage from './pages/BookingFeedPage';
 import { CustomersPage } from './components/CustomersPage';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { LanguageSelector } from './components/LanguageSelector';
@@ -340,6 +341,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         </svg>
       ),
       gradient: 'from-purple-600 to-purple-700'
+    },
+    { 
+      id: 'booking-feed', 
+      name: 'Booking Feed', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+        </svg>
+      ),
+      gradient: 'from-pink-600 to-pink-700'
     },
     { 
       id: 'customers', 
