@@ -550,20 +550,17 @@ export default function BookingFeedPage() {
                               <Label htmlFor="serviceType" className="text-right">
                                 Service Type
                               </Label>
-                              <Select
+                              <select
                                 value={proposalForm.serviceType}
-                                onValueChange={(value) => setProposalForm(prev => ({ ...prev, serviceType: value }))}
+                                onChange={(e) => setProposalForm(prev => ({ ...prev, serviceType: e.target.value }))}
+                                className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                               >
-                                <SelectTrigger className="col-span-3">
-                                  <SelectValue placeholder="Select service type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="standard">Standard</SelectItem>
-                                  <SelectItem value="express">Express</SelectItem>
-                                  <SelectItem value="overnight">Overnight</SelectItem>
-                                  <SelectItem value="economy">Economy</SelectItem>
-                                </SelectContent>
-                              </Select>
+                                <option value="">Select service type</option>
+                                <option value="standard">Standard</option>
+                                <option value="express">Express</option>
+                                <option value="overnight">Overnight</option>
+                                <option value="economy">Economy</option>
+                              </select>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                               <Label htmlFor="notes" className="text-right">
