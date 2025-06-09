@@ -12,6 +12,7 @@ import { registerPlaidRoutes } from "./routes/plaid";
 import { registerFleetRoutes } from "./routes/fleet-routes";
 import { fleetTrackingRouter } from "./routes/fleet-tracking";
 import { registerAIRoutes } from "./routes/ai-routes";
+import { registerDriverMobileRoutes } from "./routes/driver-mobile-routes";
 import documentsRouter from "./routes/documents";
 import analyticsRouter from "./routes/analytics-routes";
 import * as stripeService from './services/stripe';
