@@ -23,7 +23,10 @@ import {
   Clock,
   User,
   Phone,
-  Mail
+  Mail,
+  FileText,
+  Check,
+  X
 } from 'lucide-react';
 
 interface Booking {
@@ -777,6 +780,123 @@ export default function BookingsPage() {
           ))
         )}
       </div>
+        </>
+      )}
+
+      {/* Proposals Tab */}
+      {activeTab === 'proposals' && (
+        <div className="space-y-6">
+          {proposalsLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0E2C54]"></div>
+            </div>
+          ) : proposals.length === 0 ? (
+            <Card>
+              <CardContent className="p-12 text-center">
+                <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Proposals Yet</h3>
+                <p className="text-gray-500">
+                  Proposals from carriers will appear here once they respond to your booking requests.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {proposals.map((proposal: any) => (
+                <Card key={proposal.id} className="overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-4 mb-4">
+                          <div className="h-12 w-12 bg-[#24A8AF] rounded-full flex items-center justify-center text-white font-semibold">
+                            {proposal.carrierName?.charAt(0) || 'C'}
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              {proposal.carrierName || 'Carrier'}
+                            </h3>
+                            <p className="text-sm text-gray-500">
+                              Proposal for: {proposal.bookingOrigin} → {proposal.bookingDestination}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                          <div className="bg-gray-50 p-3 rounded-md">
+                            <div className="text-sm font-medium text-gray-700">Quoted Price</div>
+                            <div className="text-lg font-bold text-[#0E2C54]">
+                              ${proposal.quotedPrice?.toLocaleString() || 'N/A'}
+                            </div>
+                          </div>
+                          <div className="bg-gray-50 p-3 rounded-md">
+                            <div className="text-sm font-medium text-gray-700">Estimated Transit</div>
+                            <div className="text-lg font-bold text-[#24A8AF]">
+                              {proposal.estimatedDays || 'N/A'} days
+                            </div>
+                          </div>
+                          <div className="bg-gray-50 p-3 rounded-md">
+                            <div className="text-sm font-medium text-gray-700">Service Type</div>
+                            <div className="text-lg font-bold text-gray-900">
+                              {proposal.serviceType || 'Standard'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {proposal.notes && (
+                          <div className="mb-4 p-3 bg-blue-50 rounded-md">
+                            <p className="text-sm text-gray-700">
+                              <strong>Carrier Notes:</strong> {proposal.notes}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm text-gray-500">
+                            Submitted {formatDate(proposal.createdAt)}
+                          </div>
+                          <div className="flex space-x-3">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => rejectProposalMutation.mutate(proposal.id)}
+                              disabled={rejectProposalMutation.isPending}
+                              className="border-red-300 text-red-700 hover:bg-red-50"
+                            >
+                              {rejectProposalMutation.isPending ? (
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                              ) : (
+                                <>
+                                  <X className="w-4 h-4 mr-1" />
+                                  Reject
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => acceptProposalMutation.mutate(proposal.id)}
+                              disabled={acceptProposalMutation.isPending}
+                              className="bg-[#24A8AF] hover:bg-[#1e8c94]"
+                            >
+                              {acceptProposalMutation.isPending ? (
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              ) : (
+                                <>
+                                  <Check className="w-4 h-4 mr-1" />
+                                  Accept
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
