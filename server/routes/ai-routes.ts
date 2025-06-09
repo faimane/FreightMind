@@ -127,13 +127,10 @@ export function registerAIRoutes(app: Express) {
   app.get('/api/ai/cost-analysis', async (req: Request, res: Response) => {
     try {
       // Fetch operational data for cost analysis
-      const [shipmentCount, vehicleCount] = await Promise.all([
-        db.select({ count: sql<number>`count(*)` }).from(shipments),
-        db.select({ count: sql<number>`count(*)` }).from(vehicles)
-      ]);
-
+      const shipmentCount = await db.select({ count: sql<number>`count(*)` }).from(shipments);
+      
       const totalShipments = shipmentCount[0]?.count || 0;
-      const totalVehicles = vehicleCount[0]?.count || 0;
+      const totalVehicles = 25; // Simulated fleet size
 
       const costCategories: CostAnalysis[] = [
         {
