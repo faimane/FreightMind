@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { AddressInput } from '@/components/ui/address-input';
 import { FleetMapTracking } from '@/components/FleetMapTracking';
+import FleetTrackingTest from '@/components/FleetTrackingTest';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { 
@@ -312,7 +313,8 @@ export function FleetManagement() {
           { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
           { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
           { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
-          { id: 'tracking', name: 'GPS Tracking', icon: '📍' }
+          { id: 'tracking', name: 'GPS Tracking', icon: '📍' },
+          { id: 'test', name: 'Tracking Test', icon: '🧪' }
         ].map((tab) => (
           <button
             key={tab.id}
