@@ -505,4 +505,96 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: Middleware
       return res.status(500).json({ message: 'Failed to delete customer' });
     }
   });
+
+  /**
+   * @route POST /api/customers/bulk-import
+   * @desc Bulk import customers from Excel
+   * @access Protected
+   */
+  app.post("/api/customers/bulk-import", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { customers: customersData } = req.body;
+      
+      if (!customersData || !Array.isArray(customersData)) {
+        return res.status(400).json({ message: "Invalid customers data" });
+      }
+
+      const results = {
+        success: 0,
+        errors: [],
+        total: customersData.length
+      };
+
+      for (let i = 0; i < customersData.length; i++) {
+        try {
+          const customerData = customersData[i];
+          
+          // Check if email already exists
+          const existingUser = await db.query.users.findFirst({
+            where: eq(users.email, customerData.email)
+          });
+
+          if (existingUser) {
+            (results.errors as any[]).push({
+              row: i + 2,
+              error: 'Email already exists',
+              data: customerData
+            });
+            continue;
+          }
+
+          // Generate unique username
+          const baseUsername = customerData.email.split('@')[0];
+          let username = baseUsername;
+          let counter = 1;
+          
+          while (await db.query.users.findFirst({ where: eq(users.username, username) })) {
+            username = `${baseUsername}${counter}`;
+            counter++;
+          }
+
+          // Create user account
+          const [newUser] = await db.insert(users).values({
+            username,
+            email: customerData.email,
+            password: 'temp123', // Temporary password - should be reset
+            fullName: customerData.name,
+            role: 'customer',
+            companyName: customerData.company || null,
+            phoneNumber: customerData.phone || null,
+            emailVerified: false,
+            isDeleted: false
+          }).returning();
+
+          // Create external customer record
+          await db.insert(externalCustomers).values({
+            userId: newUser.id,
+            externalId: `CUST-${String(newUser.id).padStart(4, '0')}`,
+            name: customerData.name,
+            email: customerData.email,
+            phone: customerData.phone || '',
+            address: customerData.address || '',
+            city: customerData.city || '',
+            country: customerData.country || '',
+            contactPerson: customerData.contactPerson || '',
+            isActive: true
+          });
+
+          results.success++;
+          
+        } catch (error) {
+          (results.errors as any[]).push({
+            row: i + 2,
+            error: `Failed to create customer: ${(error as Error).message}`,
+            data: customersData[i]
+          });
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      logger.error("Error in bulk customer import:", error);
+      res.status(500).json({ message: "Error processing bulk import" });
+    }
+  });
 }

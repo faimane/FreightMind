@@ -1,0 +1,62 @@
+Act as a full-stack expert and FreightMind app UX designer.
+
+Goal:
+Improve the existing Customer Page of FreightMind to have the following modern features:
+
+✅ Professional, responsive Customer List page
+✅ Card-based or Table view with:
+    - Customer Name
+    - Contact Person
+    - Phone
+    - Email
+    - Address
+    - Total Shipments
+✅ Add search bar + filters (by city, active status, etc.)
+✅ Add pagination (if > 50 customers)
+✅ Responsive for mobile, tablet, desktop
+
+New Feature → Add "Bulk Import Customers" via Excel (.xlsx):
+
+✅ Add Import button at top-right:
+    - On click, open modal or upload area
+    - User selects Excel file (.xlsx or .csv)
+✅ Backend processes file:
+    - Parse Excel rows
+    - Map columns:
+        - Name
+        - Contact Person
+        - Phone
+        - Email
+        - Address
+        - City
+        - Country
+    - Validate rows (show errors for invalid rows)
+    - Import valid customers into database (MongoDB / Supabase / Postgres)
+✅ Show Import Summary:
+    - X customers imported
+    - Y errors (with download of error report)
+
+UX Requirements:
+✅ Show Import progress (spinner or %)
+✅ Do not block UI during import
+✅ After import, refresh customer list automatically
+
+Optional (bonus):
+✅ Add "Export Customers to Excel" button → allow export current customer list
+
+Technical Requirements:
+✅ Use React + modern hooks for frontend
+✅ Use React Hook Form for validation (if form is used)
+✅ Use SheetJS (xlsx) or PapaParse for parsing Excel/CSV
+✅ Use existing FreightMind API structure for POST /customers/bulk-import
+✅ Do not break existing Customer API or app core logic
+
+Output:
+✅ List concrete improvements for current Customer Page
+✅ List components to add
+✅ Example React code snippets for Import feature
+✅ Example backend API handler for /customers/bulk-import
+✅ Example Excel template to provide to users (columns + sample rows)
+✅ Step-by-step guide to implement
+
+Do not output unnecessary unrelated features — focus strictly on improving Customer Page and Excel Import.
