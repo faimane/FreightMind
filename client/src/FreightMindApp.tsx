@@ -788,6 +788,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           )}
 
+          {/* Customer Management */}
+          {activeTab === 'customers' && (
+            <CustomersPage />
+          )}
+
           {/* AI Recommendations Page */}
           {activeTab === 'ai' && (
             <AIRecommendations />
