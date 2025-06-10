@@ -360,24 +360,24 @@ export function CustomersPageModern() {
   const paginatedCustomers = filteredCustomers.slice(startIndex, startIndex + itemsPerPage);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Customer Management</h1>
-          <p className="text-gray-600 mt-1">Manage your customer database with advanced tools</p>
-          <div className="flex items-center gap-4 mt-2">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Users className="w-4 h-4" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">Customer Management</h1>
+          <p className="text-sm lg:text-base text-gray-600 mt-1">Manage your customer database with advanced tools</p>
+          <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
+            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
+              <Users className="w-3 h-3 lg:w-4 lg:h-4" />
               <span>{customers.length} total customers</span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Users className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
+              <CheckCircle className="w-3 h-3 lg:w-4 lg:h-4" />
               <span>{customers.filter((c: Customer) => c.status === 'active').length} active</span>
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
             onClick={downloadTemplate}
@@ -556,7 +556,7 @@ export function CustomersPageModern() {
 
       {/* Search and Filters */}
       <Card>
-        <CardContent className="p-6">
+        <CardContent className="p-4 lg:p-6">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-1">
               <div className="relative">
@@ -565,38 +565,41 @@ export function CustomersPageModern() {
                   placeholder="Search customers..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 text-sm lg:text-base"
                 />
               </div>
             </div>
-            <div className="flex gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm"
-              >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-              <select
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm"
-              >
-                <option value="all">All Cities</option>
-                {uniqueCities.map((city) => (
-                  <option key={city} value={city}>{city}</option>
-                ))}
-              </select>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-[140px] text-sm">
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={cityFilter} onValueChange={setCityFilter}>
+                <SelectTrigger className="w-full sm:w-[140px] text-sm">
+                  <SelectValue placeholder="All Cities" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Cities</SelectItem>
+                  {uniqueCities.map((city) => (
+                    <SelectItem key={String(city)} value={String(city)}>{String(city)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <div className="flex border border-gray-300 rounded-md">
                 <Button
                   variant={viewMode === 'grid' ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setViewMode('grid')}
-                  className="rounded-r-none"
+                  className="rounded-r-none px-2 lg:px-3"
                 >
-                  <Grid className="w-4 h-4" />
+                  <Grid className="w-3 h-3 lg:w-4 lg:h-4" />
+                  <span className="ml-1 hidden sm:inline">Grid</span>
                 </Button>
                 <Button
                   variant={viewMode === 'table' ? 'default' : 'ghost'}
