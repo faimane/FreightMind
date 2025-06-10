@@ -570,27 +570,25 @@ export function CustomersPageModern() {
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-[140px] text-sm">
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={cityFilter} onValueChange={setCityFilter}>
-                <SelectTrigger className="w-full sm:w-[140px] text-sm">
-                  <SelectValue placeholder="All Cities" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Cities</SelectItem>
-                  {uniqueCities.map((city) => (
-                    <SelectItem key={String(city)} value={String(city)}>{String(city)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+              <select
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+                className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="all">All Cities</option>
+                {uniqueCities.map((city) => (
+                  <option key={String(city)} value={String(city)}>{String(city)}</option>
+                ))}
+              </select>
               <div className="flex border border-gray-300 rounded-md">
                 <Button
                   variant={viewMode === 'grid' ? 'default' : 'ghost'}

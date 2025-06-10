@@ -343,7 +343,7 @@ export function Dashboard() {
                   ))}
                 </div>
               ) : (
-                activities.slice(0, 10).map((activity) => (
+                activities.slice(0, 10).map((activity: RecentActivity) => (
                   <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
                     <div className={`p-2 rounded-full ${getActivityColor(activity.status)}`}>
                       {getActivityIcon(activity.type)}
