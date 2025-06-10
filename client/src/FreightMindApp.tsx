@@ -461,20 +461,56 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
+      {/* Mobile Header */}
+      <div className="lg:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 fm-gradient-primary rounded-lg flex items-center justify-center shadow-md">
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">FreightMind</h1>
+          </div>
+        </div>
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          className="p-2 rounded-lg hover:bg-gray-100 transition-colors lg:hidden"
+        >
+          <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Sidebar Overlay for Mobile */}
+      {sidebarOpen && (
+        <div 
+          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <div className={`${sidebarOpen ? 'w-72' : 'w-20'} transition-all duration-300 bg-white border-r border-gray-200 flex flex-col shadow-lg`}>
+      <div className={`
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} 
+        ${sidebarOpen ? 'w-72' : 'lg:w-20'} 
+        transition-all duration-300 bg-white border-r border-gray-200 flex flex-col shadow-lg
+        fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto
+        lg:flex
+      `}>
         {/* Sidebar Header */}
-        <div className="p-6 border-b border-gray-100">
+        <div className="p-4 lg:p-6 border-b border-gray-100">
           <div className="flex items-center justify-between">
-            <div className={`flex items-center space-x-3 ${!sidebarOpen && 'justify-center'}`}>
+            <div className={`flex items-center space-x-3 ${!sidebarOpen && 'lg:justify-center'}`}>
               <div className="w-10 h-10 fm-gradient-primary rounded-xl flex items-center justify-center shadow-lg">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
-              {sidebarOpen && (
-                <div>
+              {(sidebarOpen || window.innerWidth >= 1024) && (
+                <div className="lg:block">
                   <h1 className="text-xl font-bold text-gray-900">FreightMind</h1>
                   <p className="text-xs text-gray-500">Logistics Platform</p>
                 </div>
@@ -482,7 +518,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-100 transition-colors hidden lg:block"
             >
               <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -492,22 +528,29 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-2">
+        <nav className="flex-1 p-2 lg:p-4 space-y-1 lg:space-y-2 overflow-y-auto">
           {navigationItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-left transition-all duration-200 group ${
+              onClick={() => {
+                setActiveTab(item.id);
+                // Close sidebar on mobile after selection
+                if (window.innerWidth < 1024) {
+                  setSidebarOpen(false);
+                }
+              }}
+              className={`w-full flex items-center space-x-3 px-3 lg:px-4 py-3 rounded-xl text-left transition-all duration-200 group ${
                 activeTab === item.id
                   ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
                   : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               }`}
+              title={!sidebarOpen ? item.name : undefined}
             >
               <span className="flex-shrink-0">{item.icon}</span>
-              {sidebarOpen && (
-                <span className="font-medium">{item.name}</span>
+              {(sidebarOpen || window.innerWidth >= 1024) && (
+                <span className="font-medium text-sm lg:text-base">{item.name}</span>
               )}
-              {activeTab === item.id && sidebarOpen && (
+              {activeTab === item.id && (sidebarOpen || window.innerWidth >= 1024) && (
                 <div className="ml-auto">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
                 </div>
@@ -544,12 +587,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 px-6 py-4">
+        <header className="bg-white border-b border-gray-200 px-4 lg:px-6 py-3 lg:py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 capitalize">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg lg:text-2xl font-bold text-gray-900 capitalize truncate">
                 {activeTab === 'dashboard' && t('navigation.dashboard')}
                 {activeTab === 'shipments' && t('navigation.shipments')}
                 {activeTab === 'booking' && 'Booking'}
@@ -563,7 +606,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'billing' && t('navigation.billing')}
                 {activeTab === 'documents' && 'Documents'}
               </h2>
-              <div className="text-sm text-gray-500 mt-1">
+              <div className="text-xs lg:text-sm text-gray-500 mt-1 hidden sm:block">
                 {activeTab === 'dashboard' && t('dashboard.overview')}
                 {activeTab === 'shipments' && t('shipments.title')}
                 {activeTab === 'booking' && 'Create and manage shipment bookings'}
@@ -578,24 +621,24 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
               </div>
             </div>
             
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 lg:space-x-4 ml-4">
               <LanguageSelector />
             </div>
           </div>
         </header>
 
         {/* Dashboard Content */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto bg-gray-50">
           {activeTab === 'dashboard' && (
             <EnhancedDashboard />
           )}
           
           {activeTab === 'legacy-dashboard' && (
-            <div className="space-y-8 fm-animate-fade-up p-6">
+            <div className="space-y-4 lg:space-y-8 fm-animate-fade-up p-4 lg:p-6">
               {/* Professional Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {/* Total Shipments Card */}
-                <div className="fm-card p-6 bg-gradient-to-br from-slate-700 to-slate-800 text-white border-0 hover:shadow-2xl transition-all duration-300">
+                <div className="fm-card p-4 lg:p-6 bg-gradient-to-br from-slate-700 to-slate-800 text-white border-0 hover:shadow-2xl transition-all duration-300">
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="flex items-center space-x-2 mb-2">

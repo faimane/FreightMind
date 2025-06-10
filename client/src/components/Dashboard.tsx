@@ -123,14 +123,16 @@ export function Dashboard() {
 
   if (metricsLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="p-4 lg:p-6 space-y-4 lg:space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="card animate-pulse">
-              <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
-              <div className="h-8 bg-gray-200 rounded w-1/2 mb-2"></div>
-              <div className="h-3 bg-gray-200 rounded w-full"></div>
-            </div>
+            <Card key={i} className="animate-pulse">
+              <CardContent className="p-4 lg:p-6">
+                <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
+                <div className="h-8 bg-gray-200 rounded w-1/2 mb-2"></div>
+                <div className="h-3 bg-gray-200 rounded w-full"></div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       </div>
@@ -138,67 +140,84 @@ export function Dashboard() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6 bg-gray-50 min-h-screen">
+    <div className="p-4 lg:p-6 space-y-4 lg:space-y-6 bg-gray-50 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 truncate">
             {t('dashboard.title')}
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-sm lg:text-base text-gray-600 mt-1">
             {t('dashboard.overview')}
           </p>
         </div>
         
         {/* Time Range Selector */}
-        <div className="flex gap-2 bg-white rounded-lg p-1 shadow-sm border">
+        <div className="flex gap-1 lg:gap-2 bg-white rounded-lg p-1 shadow-sm border">
           {(['24h', '7d', '30d', '90d'] as const).map((range) => (
             <Button
               key={range}
               variant={timeRange === range ? "default" : "ghost"}
               size="sm"
               onClick={() => setTimeRange(range)}
-              className={`text-xs ${timeRange === range ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
+              className={`text-xs px-2 lg:px-3 ${timeRange === range ? 'bg-blue-600 text-white' : 'text-gray-600'}`}
             >
-              {range === '24h' ? '24 Hours' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : '90 Days'}
+              <span className="hidden sm:inline">
+                {range === '24h' ? '24 Hours' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : '90 Days'}
+              </span>
+              <span className="sm:hidden">
+                {range}
+              </span>
             </Button>
           ))}
         </div>
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
         {/* Total Shipments */}
-        <div className="card">
-          <div className="card-title">
-            <Package className="w-4 h-4 text-blue-600" />
-            Total Shipments
-          </div>
-          <div className="card-value">
-            {metrics?.totalShipments?.toLocaleString() || '0'}
-          </div>
-          <div className="card-secondary">
-            <span className={getMetricChangeColor(12)}>
-              +12% from last period
-            </span>
-          </div>
-        </div>
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-blue-50 rounded-lg">
+                  <Package className="w-4 h-4 text-blue-600" />
+                </div>
+                <span className="text-sm font-medium text-gray-600">Total Shipments</span>
+              </div>
+            </div>
+            <div className="text-2xl lg:text-3xl font-bold text-gray-900 mb-1">
+              {metrics?.totalShipments?.toLocaleString() || '0'}
+            </div>
+            <div className="flex items-center space-x-1 text-sm">
+              <TrendingUp className="w-3 h-3 text-green-500" />
+              <span className="text-green-600 font-medium">+12%</span>
+              <span className="text-gray-500">from last period</span>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Active Shipments */}
-        <div className="card">
-          <div className="card-title">
-            <Activity className="w-4 h-4 text-green-600" />
-            Active Shipments
-          </div>
-          <div className="card-value">
-            {metrics?.activeShipments?.toLocaleString() || '0'}
-          </div>
-          <div className="card-secondary">
-            <span className={getMetricChangeColor(8)}>
-              +8% from last period
-            </span>
-          </div>
-        </div>
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-green-50 rounded-lg">
+                  <Activity className="w-4 h-4 text-green-600" />
+                </div>
+                <span className="text-sm font-medium text-gray-600">Active Shipments</span>
+              </div>
+            </div>
+            <div className="text-2xl lg:text-3xl font-bold text-gray-900 mb-1">
+              {metrics?.activeShipments?.toLocaleString() || '0'}
+            </div>
+            <div className="flex items-center space-x-1 text-sm">
+              <TrendingUp className="w-3 h-3 text-green-500" />
+              <span className="text-green-600 font-medium">+8%</span>
+              <span className="text-gray-500">from last period</span>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Revenue */}
         <div className="card">
