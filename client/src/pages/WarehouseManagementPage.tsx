@@ -820,7 +820,7 @@ export default function WarehouseManagementPage() {
                     className="w-full sm:w-[160px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
                   >
                     <option value="all">All Warehouses</option>
-                    {warehouses.map((warehouse) => (
+                    {warehouses.map((warehouse: string) => (
                       <option key={warehouse} value={warehouse}>{warehouse}</option>
                     ))}
                   </select>
@@ -1114,7 +1114,7 @@ export default function WarehouseManagementPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {spaceOptimization?.recommendations?.map((rec, index) => (
+                  {spaceOptimization?.recommendations?.map((rec: any, index: number) => (
                     <div key={index} className="border-l-4 border-blue-500 pl-4">
                       <h4 className="font-medium text-gray-900 capitalize">{rec.type}</h4>
                       <p className="text-sm text-gray-600 mb-1">{rec.description}</p>
