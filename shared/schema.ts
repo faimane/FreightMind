@@ -130,49 +130,30 @@ export const insertMapRouteSchema = createInsertSchema(mapRoutes);
 export type InsertMapRoute = z.infer<typeof insertMapRouteSchema>;
 export type MapRoute = typeof mapRoutes.$inferSelect;
 
-// Inventory Items
+// Inventory Items - matching actual database structure
 export const inventoryItems = pgTable("inventory_items", {
   id: serial("id").primaryKey(),
-  sku: text("sku").notNull().unique(),
   name: text("name").notNull(),
   description: text("description"),
-  category: text("category").notNull(),
+  category: text("category"),
   quantity: integer("quantity").notNull().default(0),
-  currentStock: integer("current_stock").notNull().default(0),
-  minimumStock: integer("minimum_stock").notNull().default(0),
-  maximumStock: integer("maximum_stock").notNull().default(0),
-  reorderPoint: integer("reorder_point").notNull().default(0),
-  reorderQuantity: integer("reorder_quantity").notNull().default(0),
-  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull().default("0"),
-  totalValue: decimal("total_value", { precision: 10, scale: 2 }).notNull().default("0"),
   unitWeight: real("unit_weight"), // in kg
   dimensions: text("dimensions"), // stored as JSON string "length,width,height"
-  location: json("location"), // warehouse zone, aisle, shelf, bin
-  barcode: text("barcode"),
-  qrCode: text("qr_code"),
-  supplier: text("supplier"),
-  lastRestocked: timestamp("last_restocked"),
-  expirationDate: timestamp("expiration_date"),
-  status: text("status").notNull().default("in_stock"), // in_stock, low_stock, out_of_stock, discontinued
   warehouseId: integer("warehouse_id").references(() => warehouses.id).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => {
   return {
     // Add indexes for frequently queried fields
-    skuIdx: index("idx_inventory_items_sku").on(table.sku),
     warehouseIdIdx: index("idx_inventory_items_warehouse_id").on(table.warehouseId),
     categoryIdx: index("idx_inventory_items_category").on(table.category),
     nameIdx: index("idx_inventory_items_name").on(table.name),
-    statusIdx: index("idx_inventory_items_status").on(table.status),
-    barcodeIdx: index("idx_inventory_items_barcode").on(table.barcode),
   };
 });
 
 export const insertInventoryItemSchema = createInsertSchema(inventoryItems, {
-  sku: (schema) => schema.min(1, "SKU is required"),
   name: (schema) => schema.min(2, "Name must be at least 2 characters"),
-  category: (schema) => schema.min(2, "Category must be specified"),
+  category: (schema) => schema.optional(),
 });
 
 export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
