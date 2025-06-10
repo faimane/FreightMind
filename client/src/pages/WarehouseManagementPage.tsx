@@ -1,0 +1,1607 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Html5QrcodeScanner } from 'html5-qrcode';
+import { 
+  Package, 
+  Warehouse, 
+  QrCode, 
+  Search, 
+  Plus, 
+  Edit, 
+  Trash2, 
+  AlertTriangle, 
+  CheckCircle, 
+  BarChart3, 
+  TrendingUp, 
+  TrendingDown, 
+  MapPin, 
+  RefreshCw, 
+  Download, 
+  Upload, 
+  Eye, 
+  Filter,
+  Grid,
+  List,
+  Scan,
+  ShoppingCart,
+  Box,
+  Building,
+  Navigation,
+  Zap,
+  Target,
+  Activity
+} from 'lucide-react';
+
+interface InventoryItem {
+  id: number;
+  sku: string;
+  name: string;
+  description?: string;
+  category: string;
+  currentStock: number;
+  minimumStock: number;
+  maximumStock: number;
+  reorderPoint: number;
+  reorderQuantity: number;
+  unitPrice: number;
+  totalValue: number;
+  location: {
+    warehouse: string;
+    zone: string;
+    aisle: string;
+    shelf: string;
+    bin: string;
+  };
+  barcode?: string;
+  qrCode?: string;
+  supplier?: string;
+  lastRestocked: string;
+  expirationDate?: string;
+  status: 'in_stock' | 'low_stock' | 'out_of_stock' | 'discontinued';
+  dimensions?: {
+    length: number;
+    width: number;
+    height: number;
+    weight: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Warehouse {
+  id: number;
+  name: string;
+  location: string;
+  totalCapacity: number;
+  usedCapacity: number;
+  zones: WarehouseZone[];
+  manager?: string;
+  contact?: string;
+  status: 'active' | 'inactive' | 'maintenance';
+}
+
+interface WarehouseZone {
+  id: number;
+  name: string;
+  type: 'receiving' | 'storage' | 'picking' | 'shipping' | 'returns';
+  capacity: number;
+  currentLoad: number;
+  aisles: number;
+  shelves: number;
+  bins: number;
+  temperature?: number;
+  humidity?: number;
+}
+
+interface StockMovement {
+  id: number;
+  itemId: number;
+  type: 'in' | 'out' | 'transfer' | 'adjustment';
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  reason: string;
+  performedBy: string;
+  timestamp: string;
+  batchNumber?: string;
+  documentNumber?: string;
+}
+
+interface ReorderAlert {
+  id: number;
+  itemId: number;
+  itemName: string;
+  currentStock: number;
+  reorderPoint: number;
+  suggestedQuantity: number;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  estimatedDepletion: string;
+  supplier?: string;
+  createdAt: string;
+}
+
+interface SpaceOptimization {
+  warehouseId: number;
+  totalItems: number;
+  utilizationRate: number;
+  recommendations: {
+    type: 'relocate' | 'consolidate' | 'expand' | 'reorganize';
+    description: string;
+    impact: string;
+    priority: number;
+  }[];
+  inefficiencies: {
+    zone: string;
+    issue: string;
+    severity: 'low' | 'medium' | 'high';
+  }[];
+}
+
+export default function WarehouseManagementPage() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const scannerRef = useRef<HTMLDivElement>(null);
+  
+  const [activeTab, setActiveTab] = useState('inventory');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedWarehouse, setSelectedWarehouse] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [stockFilter, setStockFilter] = useState('all');
+  const [showScanner, setShowScanner] = useState(false);
+  const [showAddItem, setShowAddItem] = useState(false);
+  const [showStockAdjustment, setShowStockAdjustment] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [scanResult, setScanResult] = useState<string>('');
+  
+  const [newItem, setNewItem] = useState({
+    sku: '',
+    name: '',
+    description: '',
+    category: '',
+    currentStock: 0,
+    minimumStock: 0,
+    maximumStock: 0,
+    reorderPoint: 0,
+    reorderQuantity: 0,
+    unitPrice: 0,
+    warehouse: '',
+    zone: '',
+    aisle: '',
+    shelf: '',
+    bin: '',
+    barcode: '',
+    supplier: '',
+    expirationDate: '',
+    dimensions: {
+      length: 0,
+      width: 0,
+      height: 0,
+      weight: 0
+    }
+  });
+
+  const [stockAdjustment, setStockAdjustment] = useState({
+    itemId: 0,
+    type: 'adjustment' as 'in' | 'out' | 'adjustment',
+    quantity: 0,
+    reason: '',
+    batchNumber: '',
+    documentNumber: ''
+  });
+
+  // Fetch inventory data
+  const { data: inventoryData, isLoading: inventoryLoading } = useQuery({
+    queryKey: ['/api/inventory'],
+    queryFn: async () => {
+      const response = await fetch('/api/inventory', { credentials: 'include' });
+      if (!response.ok) {
+        // Return mock data for development
+        return {
+          items: [
+            {
+              id: 1,
+              sku: 'WHM-001',
+              name: 'Industrial Packaging Boxes',
+              description: 'Heavy-duty corrugated boxes for shipping',
+              category: 'Packaging',
+              currentStock: 2500,
+              minimumStock: 500,
+              maximumStock: 5000,
+              reorderPoint: 750,
+              reorderQuantity: 1000,
+              unitPrice: 2.50,
+              totalValue: 6250.00,
+              location: {
+                warehouse: 'Main Warehouse',
+                zone: 'A',
+                aisle: '1',
+                shelf: '3',
+                bin: 'B12'
+              },
+              barcode: '123456789012',
+              supplier: 'PackagingCorp Ltd.',
+              lastRestocked: '2024-01-15T10:30:00Z',
+              status: 'in_stock' as const,
+              dimensions: {
+                length: 40,
+                width: 30,
+                height: 25,
+                weight: 0.8
+              },
+              createdAt: '2024-01-01T00:00:00Z',
+              updatedAt: '2024-01-15T10:30:00Z'
+            },
+            {
+              id: 2,
+              sku: 'WHM-002',
+              name: 'Shipping Labels',
+              description: 'Adhesive shipping labels - thermal print',
+              category: 'Labels',
+              currentStock: 150,
+              minimumStock: 200,
+              maximumStock: 2000,
+              reorderPoint: 200,
+              reorderQuantity: 500,
+              unitPrice: 0.05,
+              totalValue: 7.50,
+              location: {
+                warehouse: 'Main Warehouse',
+                zone: 'B',
+                aisle: '2',
+                shelf: '1',
+                bin: 'C05'
+              },
+              barcode: '123456789013',
+              supplier: 'LabelMaster Inc.',
+              lastRestocked: '2024-01-10T08:15:00Z',
+              status: 'low_stock' as const,
+              dimensions: {
+                length: 10,
+                width: 15,
+                height: 2,
+                weight: 0.1
+              },
+              createdAt: '2024-01-01T00:00:00Z',
+              updatedAt: '2024-01-10T08:15:00Z'
+            },
+            {
+              id: 3,
+              sku: 'WHM-003',
+              name: 'Bubble Wrap Rolls',
+              description: 'Protective bubble wrap for fragile items',
+              category: 'Protective Materials',
+              currentStock: 0,
+              minimumStock: 25,
+              maximumStock: 200,
+              reorderPoint: 30,
+              reorderQuantity: 50,
+              unitPrice: 15.00,
+              totalValue: 0.00,
+              location: {
+                warehouse: 'Main Warehouse',
+                zone: 'A',
+                aisle: '3',
+                shelf: '2',
+                bin: 'A18'
+              },
+              barcode: '123456789014',
+              supplier: 'ProtectPack Solutions',
+              lastRestocked: '2023-12-20T14:45:00Z',
+              status: 'out_of_stock' as const,
+              dimensions: {
+                length: 120,
+                width: 60,
+                height: 60,
+                weight: 12.5
+              },
+              createdAt: '2024-01-01T00:00:00Z',
+              updatedAt: '2023-12-20T14:45:00Z'
+            }
+          ] as InventoryItem[]
+        };
+      }
+      return response.json();
+    },
+  });
+
+  // Fetch warehouses data
+  const { data: warehousesData } = useQuery({
+    queryKey: ['/api/warehouses'],
+    queryFn: async () => {
+      const response = await fetch('/api/warehouses', { credentials: 'include' });
+      if (!response.ok) {
+        return {
+          warehouses: [
+            {
+              id: 1,
+              name: 'Main Warehouse',
+              location: 'Berlin, Germany',
+              totalCapacity: 10000,
+              usedCapacity: 7500,
+              zones: [
+                {
+                  id: 1,
+                  name: 'Zone A - Storage',
+                  type: 'storage' as const,
+                  capacity: 3000,
+                  currentLoad: 2200,
+                  aisles: 10,
+                  shelves: 80,
+                  bins: 320,
+                  temperature: 20,
+                  humidity: 45
+                },
+                {
+                  id: 2,
+                  name: 'Zone B - Receiving',
+                  type: 'receiving' as const,
+                  capacity: 2000,
+                  currentLoad: 1500,
+                  aisles: 5,
+                  shelves: 30,
+                  bins: 120,
+                  temperature: 18,
+                  humidity: 50
+                }
+              ],
+              manager: 'Hans Mueller',
+              contact: '+49 30 12345678',
+              status: 'active' as const
+            }
+          ] as Warehouse[]
+        };
+      }
+      return response.json();
+    },
+  });
+
+  // Fetch reorder alerts
+  const { data: reorderAlerts } = useQuery({
+    queryKey: ['/api/inventory/reorder-alerts'],
+    queryFn: async () => {
+      const response = await fetch('/api/inventory/reorder-alerts', { credentials: 'include' });
+      if (!response.ok) {
+        return {
+          alerts: [
+            {
+              id: 1,
+              itemId: 2,
+              itemName: 'Shipping Labels',
+              currentStock: 150,
+              reorderPoint: 200,
+              suggestedQuantity: 500,
+              priority: 'high' as const,
+              estimatedDepletion: '2024-01-25',
+              supplier: 'LabelMaster Inc.',
+              createdAt: '2024-01-20T09:00:00Z'
+            },
+            {
+              id: 2,
+              itemId: 3,
+              itemName: 'Bubble Wrap Rolls',
+              currentStock: 0,
+              reorderPoint: 30,
+              suggestedQuantity: 50,
+              priority: 'critical' as const,
+              estimatedDepletion: '2024-01-21',
+              supplier: 'ProtectPack Solutions',
+              createdAt: '2024-01-20T09:00:00Z'
+            }
+          ] as ReorderAlert[]
+        };
+      }
+      return response.json();
+    },
+  });
+
+  // Fetch space optimization data
+  const { data: spaceOptimization } = useQuery({
+    queryKey: ['/api/warehouse/optimization'],
+    queryFn: async () => {
+      const response = await fetch('/api/warehouse/optimization', { credentials: 'include' });
+      if (!response.ok) {
+        return {
+          warehouseId: 1,
+          totalItems: 2650,
+          utilizationRate: 75,
+          recommendations: [
+            {
+              type: 'consolidate' as const,
+              description: 'Consolidate slow-moving items in Zone C to free up premium space',
+              impact: 'Increase space efficiency by 15%',
+              priority: 1
+            },
+            {
+              type: 'relocate' as const,
+              description: 'Move frequently picked items closer to shipping zone',
+              impact: 'Reduce picking time by 20%',
+              priority: 2
+            }
+          ],
+          inefficiencies: [
+            {
+              zone: 'Zone A',
+              issue: 'Items stored too high causing picker safety concerns',
+              severity: 'medium' as const
+            }
+          ]
+        } as SpaceOptimization;
+      }
+      return response.json();
+    },
+  });
+
+  // Initialize barcode scanner
+  useEffect(() => {
+    if (showScanner && scannerRef.current) {
+      const scanner = new Html5QrcodeScanner(
+        "barcode-scanner",
+        {
+          fps: 10,
+          qrbox: {
+            width: 250,
+            height: 250,
+          },
+        },
+        false
+      );
+
+      scanner.render(
+        (decodedText) => {
+          setScanResult(decodedText);
+          setShowScanner(false);
+          scanner.clear();
+          
+          // Find item by barcode
+          const item = inventoryData?.items?.find((item: InventoryItem) => 
+            item.barcode === decodedText || item.qrCode === decodedText
+          );
+          
+          if (item) {
+            setSelectedItem(item);
+            toast({
+              title: 'Item Found',
+              description: `Found: ${item.name} (${item.sku})`,
+            });
+          } else {
+            toast({
+              title: 'Item Not Found',
+              description: 'No item found with this barcode',
+              variant: 'destructive',
+            });
+          }
+        },
+        (error) => {
+          console.warn('Scanner error:', error);
+        }
+      );
+
+      return () => {
+        scanner.clear().catch(console.error);
+      };
+    }
+  }, [showScanner, inventoryData?.items, toast]);
+
+  // Add new item mutation
+  const addItemMutation = useMutation({
+    mutationFn: async (itemData: typeof newItem) => {
+      const response = await apiRequest('/api/inventory', 'POST', itemData);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/inventory'] });
+      setShowAddItem(false);
+      setNewItem({
+        sku: '',
+        name: '',
+        description: '',
+        category: '',
+        currentStock: 0,
+        minimumStock: 0,
+        maximumStock: 0,
+        reorderPoint: 0,
+        reorderQuantity: 0,
+        unitPrice: 0,
+        warehouse: '',
+        zone: '',
+        aisle: '',
+        shelf: '',
+        bin: '',
+        barcode: '',
+        supplier: '',
+        expirationDate: '',
+        dimensions: {
+          length: 0,
+          width: 0,
+          height: 0,
+          weight: 0
+        }
+      });
+      toast({
+        title: 'Success',
+        description: 'Item added successfully',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to add item',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Stock adjustment mutation
+  const stockAdjustmentMutation = useMutation({
+    mutationFn: async (adjustmentData: typeof stockAdjustment) => {
+      const response = await apiRequest('/api/inventory/stock-movement', 'POST', adjustmentData);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/inventory'] });
+      setShowStockAdjustment(false);
+      setStockAdjustment({
+        itemId: 0,
+        type: 'adjustment',
+        quantity: 0,
+        reason: '',
+        batchNumber: '',
+        documentNumber: ''
+      });
+      toast({
+        title: 'Success',
+        description: 'Stock adjusted successfully',
+      });
+    },
+  });
+
+  // Auto-reorder mutation
+  const autoReorderMutation = useMutation({
+    mutationFn: async (alertId: number) => {
+      const response = await apiRequest(`/api/inventory/auto-reorder/${alertId}`, 'POST');
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/inventory/reorder-alerts'] });
+      toast({
+        title: 'Success',
+        description: 'Reorder initiated successfully',
+      });
+    },
+  });
+
+  // Filter inventory items
+  const filteredItems = inventoryData?.items?.filter((item: InventoryItem) => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         item.sku.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesWarehouse = selectedWarehouse === 'all' || item.location.warehouse === selectedWarehouse;
+    const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
+    const matchesStock = stockFilter === 'all' || item.status === stockFilter;
+    
+    return matchesSearch && matchesWarehouse && matchesCategory && matchesStock;
+  }) || [];
+
+  // Get unique categories and warehouses for filters
+  const categories = Array.from(new Set(inventoryData?.items?.map((item: InventoryItem) => item.category) || []));
+  const warehouses = warehousesData?.warehouses?.map((w: Warehouse) => w.name) || [];
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'in_stock':
+        return <Badge className="bg-green-100 text-green-800">In Stock</Badge>;
+      case 'low_stock':
+        return <Badge className="bg-yellow-100 text-yellow-800">Low Stock</Badge>;
+      case 'out_of_stock':
+        return <Badge className="bg-red-100 text-red-800">Out of Stock</Badge>;
+      case 'discontinued':
+        return <Badge className="bg-gray-100 text-gray-800">Discontinued</Badge>;
+      default:
+        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
+    }
+  };
+
+  const getPriorityBadge = (priority: string) => {
+    switch (priority) {
+      case 'critical':
+        return <Badge className="bg-red-500 text-white">Critical</Badge>;
+      case 'high':
+        return <Badge className="bg-orange-500 text-white">High</Badge>;
+      case 'medium':
+        return <Badge className="bg-yellow-500 text-white">Medium</Badge>;
+      case 'low':
+        return <Badge className="bg-green-500 text-white">Low</Badge>;
+      default:
+        return <Badge>{priority}</Badge>;
+    }
+  };
+
+  if (inventoryLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">
+            Advanced Warehouse Management
+          </h1>
+          <p className="text-sm lg:text-base text-gray-600 mt-1">
+            Intelligent inventory control with AI-powered optimization
+          </p>
+          <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
+            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
+              <Package className="w-3 h-3 lg:w-4 lg:h-4" />
+              <span>{inventoryData?.items?.length || 0} total items</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
+              <AlertTriangle className="w-3 h-3 lg:w-4 lg:h-4" />
+              <span>{reorderAlerts?.alerts?.length || 0} alerts</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            onClick={() => setShowScanner(true)}
+            className="flex items-center gap-2"
+          >
+            <QrCode className="w-4 h-4" />
+            <span className="hidden sm:inline">Scan</span>
+          </Button>
+          <Button
+            onClick={() => setShowAddItem(true)}
+            className="flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Add Item</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Items</p>
+                <p className="text-2xl lg:text-3xl font-bold text-gray-900">
+                  {inventoryData?.items?.length || 0}
+                </p>
+              </div>
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <Package className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="flex items-center text-sm text-green-600">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                <span>+5.2% from last month</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Low Stock Items</p>
+                <p className="text-2xl lg:text-3xl font-bold text-orange-600">
+                  {inventoryData?.items?.filter((item: InventoryItem) => item.status === 'low_stock').length || 0}
+                </p>
+              </div>
+              <div className="p-3 bg-orange-50 rounded-lg">
+                <AlertTriangle className="w-6 h-6 text-orange-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="flex items-center text-sm text-orange-600">
+                <AlertTriangle className="w-4 h-4 mr-1" />
+                <span>Requires attention</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Warehouse Utilization</p>
+                <p className="text-2xl lg:text-3xl font-bold text-green-600">
+                  {spaceOptimization?.utilizationRate || 0}%
+                </p>
+              </div>
+              <div className="p-3 bg-green-50 rounded-lg">
+                <Warehouse className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <Progress value={spaceOptimization?.utilizationRate || 0} className="h-2" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="p-4 lg:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Value</p>
+                <p className="text-2xl lg:text-3xl font-bold text-purple-600">
+                  ${inventoryData?.items?.reduce((sum: number, item: InventoryItem) => sum + item.totalValue, 0).toLocaleString() || '0'}
+                </p>
+              </div>
+              <div className="p-3 bg-purple-50 rounded-lg">
+                <BarChart3 className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="flex items-center text-sm text-green-600">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                <span>+12.3% from last month</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="border-b border-gray-200">
+        <nav className="-mb-px flex space-x-8 overflow-x-auto">
+          {[
+            { id: 'inventory', name: 'Inventory', icon: Package },
+            { id: 'reorder', name: 'Reorder Alerts', icon: AlertTriangle },
+            { id: 'optimization', name: 'Space Optimization', icon: Target },
+            { id: 'movements', name: 'Stock Movements', icon: Activity }
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 py-2 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="hidden sm:inline">{tab.name}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Inventory Tab */}
+      {activeTab === 'inventory' && (
+        <div className="space-y-4 lg:space-y-6">
+          {/* Filters */}
+          <Card>
+            <CardContent className="p-4 lg:p-6">
+              <div className="flex flex-col lg:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder="Search items by name or SKU..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10 text-sm lg:text-base"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <select
+                    value={selectedWarehouse}
+                    onChange={(e) => setSelectedWarehouse(e.target.value)}
+                    className="w-full sm:w-[160px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+                  >
+                    <option value="all">All Warehouses</option>
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse} value={warehouse}>{warehouse}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full sm:w-[160px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map((category) => (
+                      <option key={category} value={category}>{category}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={stockFilter}
+                    onChange={(e) => setStockFilter(e.target.value)}
+                    className="w-full sm:w-[160px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+                  >
+                    <option value="all">All Stock Levels</option>
+                    <option value="in_stock">In Stock</option>
+                    <option value="low_stock">Low Stock</option>
+                    <option value="out_of_stock">Out of Stock</option>
+                  </select>
+                  <div className="flex border border-gray-300 rounded-md">
+                    <Button
+                      variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('grid')}
+                      className="rounded-r-none px-2 lg:px-3"
+                    >
+                      <Grid className="w-3 h-3 lg:w-4 lg:h-4" />
+                    </Button>
+                    <Button
+                      variant={viewMode === 'table' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('table')}
+                      className="rounded-l-none px-2 lg:px-3"
+                    >
+                      <List className="w-3 h-3 lg:w-4 lg:h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Inventory Items */}
+          {viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
+              {filteredItems.map((item: InventoryItem) => (
+                <Card key={item.id} className="hover:shadow-lg transition-shadow cursor-pointer">
+                  <CardContent className="p-4 lg:p-6">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 mb-1 text-sm lg:text-base">
+                          {item.name}
+                        </h3>
+                        <p className="text-xs lg:text-sm text-gray-500">SKU: {item.sku}</p>
+                      </div>
+                      {getStatusBadge(item.status)}
+                    </div>
+                    
+                    <div className="space-y-2 mb-4">
+                      <div className="flex justify-between text-xs lg:text-sm">
+                        <span className="text-gray-600">Stock:</span>
+                        <span className="font-medium">{item.currentStock}</span>
+                      </div>
+                      <div className="flex justify-between text-xs lg:text-sm">
+                        <span className="text-gray-600">Location:</span>
+                        <span className="font-medium">{item.location.zone}-{item.location.aisle}-{item.location.shelf}</span>
+                      </div>
+                      <div className="flex justify-between text-xs lg:text-sm">
+                        <span className="text-gray-600">Value:</span>
+                        <span className="font-medium">${item.totalValue.toFixed(2)}</span>
+                      </div>
+                    </div>
+                    
+                    <Progress 
+                      value={(item.currentStock / item.maximumStock) * 100} 
+                      className="h-2 mb-3" 
+                    />
+                    
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={() => setSelectedItem(item)}
+                        className="flex-1"
+                      >
+                        <Eye className="w-3 h-3 lg:w-4 lg:h-4 mr-1" />
+                        <span className="text-xs lg:text-sm">View</span>
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        onClick={() => {
+                          setStockAdjustment({ ...stockAdjustment, itemId: item.id });
+                          setShowStockAdjustment(true);
+                        }}
+                        className="flex-1"
+                      >
+                        <Edit className="w-3 h-3 lg:w-4 lg:h-4 mr-1" />
+                        <span className="text-xs lg:text-sm">Adjust</span>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Item
+                        </th>
+                        <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Stock
+                        </th>
+                        <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Location
+                        </th>
+                        <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Value
+                        </th>
+                        <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {filteredItems.map((item: InventoryItem) => (
+                        <tr key={item.id} className="hover:bg-gray-50">
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                              <div className="text-sm text-gray-500">SKU: {item.sku}</div>
+                            </div>
+                          </td>
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900">{item.currentStock}</div>
+                            <div className="text-sm text-gray-500">Min: {item.minimumStock}</div>
+                          </td>
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900">{item.location.warehouse}</div>
+                            <div className="text-sm text-gray-500">{item.location.zone}-{item.location.aisle}-{item.location.shelf}</div>
+                          </td>
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ${item.totalValue.toFixed(2)}
+                          </td>
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
+                            {getStatusBadge(item.status)}
+                          </td>
+                          <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex gap-2 justify-end">
+                              <Button size="sm" variant="outline" onClick={() => setSelectedItem(item)}>
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                onClick={() => {
+                                  setStockAdjustment({ ...stockAdjustment, itemId: item.id });
+                                  setShowStockAdjustment(true);
+                                }}
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Reorder Alerts Tab */}
+      {activeTab === 'reorder' && (
+        <div className="space-y-4 lg:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-orange-600" />
+                Reorder Alerts & Automated Procurement
+              </CardTitle>
+              <CardDescription>
+                AI-powered stock level monitoring with automated reordering capabilities
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {reorderAlerts?.alerts?.map((alert: ReorderAlert) => (
+                  <div key={alert.id} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-3">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900">{alert.itemName}</h3>
+                        <p className="text-sm text-gray-600">
+                          Current Stock: {alert.currentStock} | Reorder Point: {alert.reorderPoint}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          Estimated depletion: {new Date(alert.estimatedDepletion).toLocaleDateString()}
+                        </p>
+                        {alert.supplier && (
+                          <p className="text-sm text-gray-500">Supplier: {alert.supplier}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {getPriorityBadge(alert.priority)}
+                        <Button
+                          size="sm"
+                          onClick={() => autoReorderMutation.mutate(alert.id)}
+                          disabled={autoReorderMutation.isPending}
+                          className="flex items-center gap-2"
+                        >
+                          <ShoppingCart className="w-4 h-4" />
+                          Auto Reorder ({alert.suggestedQuantity})
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {(!reorderAlerts?.alerts || reorderAlerts.alerts.length === 0) && (
+                  <div className="text-center py-8">
+                    <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">All Stock Levels Optimal</h3>
+                    <p className="text-gray-600">No reorder alerts at this time. All items are properly stocked.</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Space Optimization Tab */}
+      {activeTab === 'optimization' && (
+        <div className="space-y-4 lg:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="w-5 h-5 text-blue-600" />
+                  Space Utilization
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="text-center">
+                    <div className="text-4xl font-bold text-blue-600 mb-2">
+                      {spaceOptimization?.utilizationRate}%
+                    </div>
+                    <p className="text-gray-600">Overall warehouse utilization</p>
+                  </div>
+                  
+                  <Progress value={spaceOptimization?.utilizationRate} className="h-4" />
+                  
+                  <div className="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                      <div className="text-2xl font-bold text-gray-900">
+                        {spaceOptimization?.totalItems.toLocaleString()}
+                      </div>
+                      <p className="text-sm text-gray-600">Total Items</p>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-green-600">
+                        {warehousesData?.warehouses?.[0]?.usedCapacity || 0}
+                      </div>
+                      <p className="text-sm text-gray-600">Space Used (m²)</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-yellow-600" />
+                  Optimization Recommendations
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {spaceOptimization?.recommendations?.map((rec, index) => (
+                    <div key={index} className="border-l-4 border-blue-500 pl-4">
+                      <h4 className="font-medium text-gray-900 capitalize">{rec.type}</h4>
+                      <p className="text-sm text-gray-600 mb-1">{rec.description}</p>
+                      <p className="text-sm text-green-600 font-medium">{rec.impact}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Warehouse Zones</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {warehousesData?.warehouses?.[0]?.zones?.map((zone: WarehouseZone) => (
+                  <div key={zone.id} className="border rounded-lg p-4">
+                    <h3 className="font-semibold text-gray-900 mb-2">{zone.name}</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Capacity:</span>
+                        <span>{zone.currentLoad}/{zone.capacity}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Utilization:</span>
+                        <span>{Math.round((zone.currentLoad / zone.capacity) * 100)}%</span>
+                      </div>
+                      <Progress value={(zone.currentLoad / zone.capacity) * 100} className="h-2" />
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Aisles:</span>
+                        <span>{zone.aisles}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Bins:</span>
+                        <span>{zone.bins}</span>
+                      </div>
+                      {zone.temperature && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Temperature:</span>
+                          <span>{zone.temperature}°C</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Stock Movements Tab */}
+      {activeTab === 'movements' && (
+        <div className="space-y-4 lg:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5 text-gray-600" />
+                Recent Stock Movements
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8">
+                <Activity className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Stock Movement History</h3>
+                <p className="text-gray-600 mb-4">Track all inventory movements and adjustments</p>
+                <Button onClick={() => setShowStockAdjustment(true)} className="flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Record Movement
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Barcode Scanner Dialog */}
+      <Dialog open={showScanner} onOpenChange={setShowScanner}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Scan className="w-5 h-5" />
+              Barcode Scanner
+            </DialogTitle>
+            <DialogDescription>
+              Position the barcode or QR code within the scanner area
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div id="barcode-scanner" ref={scannerRef} className="w-full"></div>
+            {scanResult && (
+              <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-sm font-medium text-green-800">Scanned: {scanResult}</p>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Item Dialog */}
+      <Dialog open={showAddItem} onOpenChange={setShowAddItem}>
+        <DialogContent className="sm:max-w-2xl max-h-screen overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="w-5 h-5" />
+              Add New Inventory Item
+            </DialogTitle>
+            <DialogDescription>
+              Create a new item in your warehouse inventory system
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
+            <div>
+              <Label htmlFor="sku">SKU *</Label>
+              <Input
+                id="sku"
+                value={newItem.sku}
+                onChange={(e) => setNewItem({...newItem, sku: e.target.value})}
+                placeholder="Enter SKU"
+              />
+            </div>
+            <div>
+              <Label htmlFor="name">Name *</Label>
+              <Input
+                id="name"
+                value={newItem.name}
+                onChange={(e) => setNewItem({...newItem, name: e.target.value})}
+                placeholder="Enter item name"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                value={newItem.description}
+                onChange={(e) => setNewItem({...newItem, description: e.target.value})}
+                placeholder="Enter item description"
+              />
+            </div>
+            <div>
+              <Label htmlFor="category">Category</Label>
+              <Input
+                id="category"
+                value={newItem.category}
+                onChange={(e) => setNewItem({...newItem, category: e.target.value})}
+                placeholder="Enter category"
+              />
+            </div>
+            <div>
+              <Label htmlFor="currentStock">Current Stock</Label>
+              <Input
+                id="currentStock"
+                type="number"
+                value={newItem.currentStock}
+                onChange={(e) => setNewItem({...newItem, currentStock: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="minimumStock">Minimum Stock</Label>
+              <Input
+                id="minimumStock"
+                type="number"
+                value={newItem.minimumStock}
+                onChange={(e) => setNewItem({...newItem, minimumStock: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="maximumStock">Maximum Stock</Label>
+              <Input
+                id="maximumStock"
+                type="number"
+                value={newItem.maximumStock}
+                onChange={(e) => setNewItem({...newItem, maximumStock: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="reorderPoint">Reorder Point</Label>
+              <Input
+                id="reorderPoint"
+                type="number"
+                value={newItem.reorderPoint}
+                onChange={(e) => setNewItem({...newItem, reorderPoint: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="reorderQuantity">Reorder Quantity</Label>
+              <Input
+                id="reorderQuantity"
+                type="number"
+                value={newItem.reorderQuantity}
+                onChange={(e) => setNewItem({...newItem, reorderQuantity: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="unitPrice">Unit Price</Label>
+              <Input
+                id="unitPrice"
+                type="number"
+                step="0.01"
+                value={newItem.unitPrice}
+                onChange={(e) => setNewItem({...newItem, unitPrice: parseFloat(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="barcode">Barcode</Label>
+              <Input
+                id="barcode"
+                value={newItem.barcode}
+                onChange={(e) => setNewItem({...newItem, barcode: e.target.value})}
+                placeholder="Enter barcode"
+              />
+            </div>
+            <div>
+              <Label htmlFor="supplier">Supplier</Label>
+              <Input
+                id="supplier"
+                value={newItem.supplier}
+                onChange={(e) => setNewItem({...newItem, supplier: e.target.value})}
+                placeholder="Enter supplier name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="warehouse">Warehouse</Label>
+              <select
+                id="warehouse"
+                value={newItem.warehouse}
+                onChange={(e) => setNewItem({...newItem, warehouse: e.target.value})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="">Select warehouse</option>
+                {warehouses.map((warehouse) => (
+                  <option key={warehouse} value={warehouse}>{warehouse}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="zone">Zone</Label>
+              <Input
+                id="zone"
+                value={newItem.zone}
+                onChange={(e) => setNewItem({...newItem, zone: e.target.value})}
+                placeholder="Enter zone"
+              />
+            </div>
+            <div>
+              <Label htmlFor="aisle">Aisle</Label>
+              <Input
+                id="aisle"
+                value={newItem.aisle}
+                onChange={(e) => setNewItem({...newItem, aisle: e.target.value})}
+                placeholder="Enter aisle"
+              />
+            </div>
+            <div>
+              <Label htmlFor="shelf">Shelf</Label>
+              <Input
+                id="shelf"
+                value={newItem.shelf}
+                onChange={(e) => setNewItem({...newItem, shelf: e.target.value})}
+                placeholder="Enter shelf"
+              />
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setShowAddItem(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => addItemMutation.mutate(newItem)}
+              disabled={addItemMutation.isPending}
+            >
+              {addItemMutation.isPending ? 'Adding...' : 'Add Item'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Stock Adjustment Dialog */}
+      <Dialog open={showStockAdjustment} onOpenChange={setShowStockAdjustment}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="w-5 h-5" />
+              Stock Adjustment
+            </DialogTitle>
+            <DialogDescription>
+              Record stock movement or adjustment
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="adjustmentType">Movement Type</Label>
+              <select
+                id="adjustmentType"
+                value={stockAdjustment.type}
+                onChange={(e) => setStockAdjustment({...stockAdjustment, type: e.target.value as any})}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="in">Stock In</option>
+                <option value="out">Stock Out</option>
+                <option value="adjustment">Adjustment</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="quantity">Quantity</Label>
+              <Input
+                id="quantity"
+                type="number"
+                value={stockAdjustment.quantity}
+                onChange={(e) => setStockAdjustment({...stockAdjustment, quantity: parseInt(e.target.value) || 0})}
+              />
+            </div>
+            <div>
+              <Label htmlFor="reason">Reason</Label>
+              <Textarea
+                id="reason"
+                value={stockAdjustment.reason}
+                onChange={(e) => setStockAdjustment({...stockAdjustment, reason: e.target.value})}
+                placeholder="Enter reason for adjustment"
+              />
+            </div>
+            <div>
+              <Label htmlFor="batchNumber">Batch Number (Optional)</Label>
+              <Input
+                id="batchNumber"
+                value={stockAdjustment.batchNumber}
+                onChange={(e) => setStockAdjustment({...stockAdjustment, batchNumber: e.target.value})}
+                placeholder="Enter batch number"
+              />
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setShowStockAdjustment(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => stockAdjustmentMutation.mutate(stockAdjustment)}
+              disabled={stockAdjustmentMutation.isPending}
+            >
+              {stockAdjustmentMutation.isPending ? 'Recording...' : 'Record Movement'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Item Details Dialog */}
+      {selectedItem && (
+        <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
+          <DialogContent className="sm:max-w-2xl max-h-screen overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Package className="w-5 h-5" />
+                {selectedItem.name}
+              </DialogTitle>
+              <DialogDescription>
+                SKU: {selectedItem.sku} | {getStatusBadge(selectedItem.status)}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Stock Information</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Current Stock:</span>
+                      <span className="font-medium">{selectedItem.currentStock}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Minimum Stock:</span>
+                      <span>{selectedItem.minimumStock}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Maximum Stock:</span>
+                      <span>{selectedItem.maximumStock}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Reorder Point:</span>
+                      <span>{selectedItem.reorderPoint}</span>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Location Details</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Warehouse:</span>
+                      <span className="font-medium">{selectedItem.location.warehouse}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Zone:</span>
+                      <span>{selectedItem.location.zone}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Aisle:</span>
+                      <span>{selectedItem.location.aisle}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Shelf:</span>
+                      <span>{selectedItem.location.shelf}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {selectedItem.description && (
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Description</h4>
+                  <p className="text-sm text-gray-600">{selectedItem.description}</p>
+                </div>
+              )}
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Financial Information</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Unit Price:</span>
+                      <span className="font-medium">${selectedItem.unitPrice.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Value:</span>
+                      <span className="font-medium">${selectedItem.totalValue.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+                {selectedItem.dimensions && (
+                  <div>
+                    <h4 className="font-medium text-gray-900 mb-2">Dimensions</h4>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">L x W x H:</span>
+                        <span>{selectedItem.dimensions.length} x {selectedItem.dimensions.width} x {selectedItem.dimensions.height} cm</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Weight:</span>
+                        <span>{selectedItem.dimensions.weight} kg</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">Additional Information</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  {selectedItem.supplier && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Supplier:</span>
+                      <span>{selectedItem.supplier}</span>
+                    </div>
+                  )}
+                  {selectedItem.barcode && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Barcode:</span>
+                      <span className="font-mono">{selectedItem.barcode}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Last Restocked:</span>
+                    <span>{new Date(selectedItem.lastRestocked).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Category:</span>
+                    <span>{selectedItem.category}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setSelectedItem(null)}>
+                Close
+              </Button>
+              <Button 
+                onClick={() => {
+                  setStockAdjustment({ ...stockAdjustment, itemId: selectedItem.id });
+                  setSelectedItem(null);
+                  setShowStockAdjustment(true);
+                }}
+              >
+                Adjust Stock
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
