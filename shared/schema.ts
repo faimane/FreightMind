@@ -64,18 +64,8 @@ export const warehouses = pgTable("warehouses", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: text("location").notNull(),
-  address: text("address"),
-  city: text("city"),
-  state: text("state"),
-  country: text("country"),
-  postalCode: text("postal_code"),
   capacity: real("capacity").notNull(), // in cubic meters
   usedSpace: real("used_space").notNull().default(0), // in cubic meters
-  totalCapacity: integer("total_capacity").notNull().default(0),
-  manager: text("manager"),
-  contact: text("contact"),
-  status: text("status").notNull().default("active"), // active, inactive, maintenance
-  metadata: json("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
