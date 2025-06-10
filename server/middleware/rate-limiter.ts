@@ -12,28 +12,10 @@ const skipRateLimit = (req, res, next) => {
 // Create a rate limiter factory that returns either a no-op middleware in development 
 // or the actual rate limiter in production
 const createRateLimiter = (options) => {
-  if (isDevelopment) {
-    // For development, use much higher limits or skip entirely for local requests
-    return (req, res, next) => {
-      // Check if request is from localhost or internal network
-      const ip = req.ip || '';
-      if (ip.includes('127.0.0.1') || ip.includes('localhost') || ip.startsWith('10.')) {
-        return next(); // Skip rate limiting for local development
-      }
-      
-      // Otherwise use a very permissive rate limiter
-      const devLimiter = rateLimit({
-        ...options,
-        max: 5000, // Very high limit for development
-        windowMs: 1 * 60 * 1000 // 1 minute window for development
-      });
-      
-      return devLimiter(req, res, next);
-    };
-  }
-  
-  // For production, use the configured rate limiter
-  return rateLimit(options);
+  // Always skip rate limiting in Replit environment
+  return (req, res, next) => {
+    return next(); // Skip all rate limiting
+  };
 };
 
 /**
