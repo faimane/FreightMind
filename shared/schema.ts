@@ -64,8 +64,18 @@ export const warehouses = pgTable("warehouses", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: text("location").notNull(),
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  country: text("country"),
+  postalCode: text("postal_code"),
   capacity: real("capacity").notNull(), // in cubic meters
   usedSpace: real("used_space").notNull().default(0), // in cubic meters
+  totalCapacity: integer("total_capacity").notNull().default(0),
+  manager: text("manager"),
+  contact: text("contact"),
+  status: text("status").notNull().default("active"), // active, inactive, maintenance
+  metadata: json("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -73,7 +83,6 @@ export const warehouses = pgTable("warehouses", {
 export const insertWarehouseSchema = createInsertSchema(warehouses, {
   name: (schema) => schema.min(2, "Name must be at least 2 characters"),
   location: (schema) => schema.min(2, "Location must be at least 2 characters"),
-  capacity: (schema) => schema.positive("Capacity must be a positive number"),
 });
 
 export type InsertWarehouse = z.infer<typeof insertWarehouseSchema>;
@@ -134,27 +143,46 @@ export type MapRoute = typeof mapRoutes.$inferSelect;
 // Inventory Items
 export const inventoryItems = pgTable("inventory_items", {
   id: serial("id").primaryKey(),
+  sku: text("sku").notNull().unique(),
   name: text("name").notNull(),
   description: text("description"),
-  category: text("category"),
+  category: text("category").notNull(),
   quantity: integer("quantity").notNull().default(0),
+  currentStock: integer("current_stock").notNull().default(0),
+  minimumStock: integer("minimum_stock").notNull().default(0),
+  maximumStock: integer("maximum_stock").notNull().default(0),
+  reorderPoint: integer("reorder_point").notNull().default(0),
+  reorderQuantity: integer("reorder_quantity").notNull().default(0),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull().default("0"),
+  totalValue: decimal("total_value", { precision: 10, scale: 2 }).notNull().default("0"),
   unitWeight: real("unit_weight"), // in kg
   dimensions: text("dimensions"), // stored as JSON string "length,width,height"
+  location: json("location"), // warehouse zone, aisle, shelf, bin
+  barcode: text("barcode"),
+  qrCode: text("qr_code"),
+  supplier: text("supplier"),
+  lastRestocked: timestamp("last_restocked"),
+  expirationDate: timestamp("expiration_date"),
+  status: text("status").notNull().default("in_stock"), // in_stock, low_stock, out_of_stock, discontinued
   warehouseId: integer("warehouse_id").references(() => warehouses.id).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => {
   return {
     // Add indexes for frequently queried fields
+    skuIdx: index("idx_inventory_items_sku").on(table.sku),
     warehouseIdIdx: index("idx_inventory_items_warehouse_id").on(table.warehouseId),
     categoryIdx: index("idx_inventory_items_category").on(table.category),
     nameIdx: index("idx_inventory_items_name").on(table.name),
+    statusIdx: index("idx_inventory_items_status").on(table.status),
+    barcodeIdx: index("idx_inventory_items_barcode").on(table.barcode),
   };
 });
 
 export const insertInventoryItemSchema = createInsertSchema(inventoryItems, {
+  sku: (schema) => schema.min(1, "SKU is required"),
   name: (schema) => schema.min(2, "Name must be at least 2 characters"),
-  quantity: (schema) => schema.nonnegative("Quantity must not be negative"),
+  category: (schema) => schema.min(2, "Category must be specified"),
 });
 
 export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
@@ -1220,6 +1248,40 @@ export const insertVehicleSchema = createInsertSchema(vehicles, {
 
 export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
 export type Vehicle = typeof vehicles.$inferSelect;
+
+// Stock Movements table
+export const stockMovements = pgTable("stock_movements", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").references(() => inventoryItems.id).notNull(),
+  type: text("type").notNull(), // in, out, transfer, adjustment
+  quantity: integer("quantity").notNull(),
+  previousStock: integer("previous_stock").notNull(),
+  newStock: integer("new_stock").notNull(),
+  reason: text("reason").notNull(),
+  performedBy: text("performed_by").notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  batchNumber: text("batch_number"),
+  documentNumber: text("document_number"),
+  notes: text("notes"),
+}, (table) => {
+  return {
+    itemIdIdx: index("idx_stock_movements_item_id").on(table.itemId),
+    typeIdx: index("idx_stock_movements_type").on(table.type),
+    timestampIdx: index("idx_stock_movements_timestamp").on(table.timestamp),
+  };
+});
+
+export const insertStockMovementSchema = createInsertSchema(stockMovements, {
+  type: (schema) => schema.refine(
+    val => ['in', 'out', 'transfer', 'adjustment'].includes(val),
+    "Type must be one of: in, out, transfer, adjustment"
+  ),
+  reason: (schema) => schema.min(2, "Reason must be specified"),
+  performedBy: (schema) => schema.min(2, "Performed by must be specified"),
+});
+
+export type InsertStockMovement = z.infer<typeof insertStockMovementSchema>;
+export type StockMovement = typeof stockMovements.$inferSelect;
 
 export const usersRelations = relations(users, ({ many, one }) => ({
   shipments: many(shipments),
