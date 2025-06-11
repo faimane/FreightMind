@@ -849,6 +849,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get subscription plans
+  app.get("/api/billing/plans", async (req, res) => {
+    try {
+      const plans = await billingService.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  // Get user subscription usage
+  app.get("/api/billing/subscription", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const usage = await billingService.getUserSubscriptionUsage(userId);
+      res.json(usage);
+    } catch (error) {
+      console.error("Error fetching subscription usage:", error);
+      res.status(500).json({ message: "Failed to fetch subscription usage" });
+    }
+  });
+
   // Track shipment usage (middleware for shipment creation)
   app.post("/api/billing/track-shipment", isAuthenticated, async (req, res) => {
     try {

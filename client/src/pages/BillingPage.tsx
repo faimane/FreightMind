@@ -200,11 +200,19 @@ export default function BillingPage() {
   // Fetch subscription plans
   const { data: plans = [] } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/billing/plans'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/billing/plans');
+      return response.json();
+    }
   });
 
   // Fetch current subscription usage
   const { data: usage, isLoading: usageLoading } = useQuery<SubscriptionUsage>({
     queryKey: ['/api/billing/subscription'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/billing/subscription');
+      return response.json();
+    }
   });
 
   // Subscribe to plan mutation
