@@ -12,7 +12,8 @@ import {
   customers, Customer, InsertCustomer,
   integrationSystems, integrationCredentials, externalCustomers,
   carrierVehicles, CarrierVehicle, InsertCarrierVehicle,
-  carriers
+  carriers,
+  subscriptionPlans, userSubscriptions, subscriptionUsage, extraShipmentPurchases
 } from "@shared/schema";
 import { eq, and, desc, sql, like, gte, lte, or, ne, inArray } from "drizzle-orm";
 import { generateTrackingNumber } from "../shared/utils";
@@ -1082,5 +1083,93 @@ export const storage = {
       locationAddress: vehicle.locationAddress || 'GPS Coordinates',
       carrierName: vehicle.carrierName || 'FreightMind Fleet'
     }));
+  },
+
+  // Subscription management methods
+  async getSubscriptionPlans() {
+    return await db.query.subscriptionPlans.findMany({
+      where: eq(subscriptionPlans.isActive, true),
+      orderBy: [subscriptionPlans.monthlyPrice]
+    });
+  },
+
+  async getUserSubscription(userId: number) {
+    return await db.query.userSubscriptions.findFirst({
+      where: eq(userSubscriptions.userId, userId),
+      with: {
+        plan: true
+      }
+    });
+  },
+
+  async createUserSubscription(data: any) {
+    const [subscription] = await db.insert(userSubscriptions)
+      .values(data)
+      .returning();
+    return subscription;
+  },
+
+  async updateUserSubscription(userId: number, updates: any) {
+    const [updated] = await db.update(userSubscriptions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(userSubscriptions.userId, userId))
+      .returning();
+    return updated;
+  },
+
+  async getSubscriptionUsage(userId: number, month: number, year: number) {
+    return await db.query.subscriptionUsage.findFirst({
+      where: and(
+        eq(subscriptionUsage.userId, userId),
+        eq(subscriptionUsage.month, month),
+        eq(subscriptionUsage.year, year)
+      )
+    });
+  },
+
+  async createSubscriptionUsage(data: any) {
+    const [usage] = await db.insert(subscriptionUsage)
+      .values(data)
+      .returning();
+    return usage;
+  },
+
+  async updateSubscriptionUsage(userId: number, month: number, year: number, updates: any) {
+    const [updated] = await db.update(subscriptionUsage)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(
+        eq(subscriptionUsage.userId, userId),
+        eq(subscriptionUsage.month, month),
+        eq(subscriptionUsage.year, year)
+      ))
+      .returning();
+    return updated;
+  },
+
+  async createExtraShipmentPurchase(data: any) {
+    const [purchase] = await db.insert(extraShipmentPurchases)
+      .values(data)
+      .returning();
+    return purchase;
+  },
+
+  async updateStripeCustomerId(userId: number, customerId: string) {
+    const [updated] = await db.update(users)
+      .set({ stripeCustomerId: customerId, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  },
+
+  async updateUserStripeInfo(userId: number, stripeInfo: { customerId: string; subscriptionId: string }) {
+    const [updated] = await db.update(users)
+      .set({ 
+        stripeCustomerId: stripeInfo.customerId,
+        stripeSubscriptionId: stripeInfo.subscriptionId,
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
   }
 };
