@@ -75,27 +75,9 @@ export const userUsage = pgTable("user_usage", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Extra Shipment Purchases
-export const extraShipmentPurchases = pgTable("extra_shipment_purchases", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id).notNull(),
-  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
-  quantity: integer("quantity").notNull(), // Number of shipments purchased (usually 10)
-  pricePerShipment: decimal("price_per_shipment", { precision: 10, scale: 2 }).notNull(),
-  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
-  status: text("status").notNull().default("pending"), // pending, completed, failed
-  month: integer("month").notNull(),
-  year: integer("year").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
-
 export const insertUserUsageSchema = createInsertSchema(userUsage);
-export const insertExtraShipmentPurchaseSchema = createInsertSchema(extraShipmentPurchases);
 
 export type UserUsage = typeof userUsage.$inferSelect;
-export type ExtraShipmentPurchase = typeof extraShipmentPurchases.$inferSelect;
 
 // Warehouses
 export const warehouses = pgTable("warehouses", {
@@ -1897,3 +1879,5 @@ export const extraShipmentPurchases = pgTable("extra_shipment_purchases", {
 export const insertExtraShipmentPurchaseSchema = createInsertSchema(extraShipmentPurchases);
 export type InsertExtraShipmentPurchase = z.infer<typeof insertExtraShipmentPurchaseSchema>;
 export type ExtraShipmentPurchase = typeof extraShipmentPurchases.$inferSelect;
+
+
