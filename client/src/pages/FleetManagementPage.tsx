@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { 
   Truck, 
   MapPin, 
@@ -18,9 +20,20 @@ import {
   Settings,
   Plus,
   Search,
-  Filter
+  Filter,
+  X
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  VEHICLE_BRANDS, 
+  FUEL_TYPES, 
+  VEHICLE_STATUSES, 
+  VEHICLE_TYPES,
+  getBrandsByVehicleType,
+  getModelsByBrand,
+  getAllBrands
+} from '@/../../shared/vehicle-data';
 
 interface Vehicle {
   id: number;
@@ -52,6 +65,31 @@ export default function FleetManagementPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showMap, setShowMap] = useState(false);
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [vehicleCategory, setVehicleCategory] = useState<'trucks' | 'vans'>('trucks');
+  const [selectedBrand, setSelectedBrand] = useState<string>('');
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Vehicle form state
+  const [vehicleForm, setVehicleForm] = useState({
+    licensePlate: '',
+    brand: '',
+    model: '',
+    year: new Date().getFullYear(),
+    vehicleType: '',
+    fuelType: 'Diesel',
+    status: 'Available',
+    capacity: '',
+    mileage: '',
+    vin: '',
+    registrationDate: '',
+    insuranceExpiry: '',
+    lastMaintenanceDate: '',
+    nextMaintenanceDate: ''
+  });
 
   const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
     queryKey: ['/api/fleet/vehicles'],
@@ -80,6 +118,71 @@ export default function FleetManagementPage() {
       return response.json();
     },
   });
+
+  // Create vehicle mutation
+  const createVehicleMutation = useMutation({
+    mutationFn: async (vehicleData: any) => {
+      const response = await fetch('/api/fleet/vehicles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(vehicleData)
+      });
+      if (!response.ok) throw new Error('Failed to create vehicle');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Vehicle Added',
+        description: 'Vehicle has been successfully added to the fleet.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/fleet/vehicles'] });
+      setShowAddVehicle(false);
+      resetForm();
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: 'Failed to add vehicle. Please try again.',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // Handle brand selection and update available models
+  useEffect(() => {
+    if (selectedBrand) {
+      const models = getModelsByBrand(vehicleCategory, selectedBrand);
+      setAvailableModels(models);
+      setVehicleForm(prev => ({ ...prev, brand: selectedBrand, model: '' }));
+    }
+  }, [selectedBrand, vehicleCategory]);
+
+  const resetForm = () => {
+    setVehicleForm({
+      licensePlate: '',
+      brand: '',
+      model: '',
+      year: new Date().getFullYear(),
+      vehicleType: '',
+      fuelType: 'Diesel',
+      status: 'Available',
+      capacity: '',
+      mileage: '',
+      vin: '',
+      registrationDate: '',
+      insuranceExpiry: '',
+      lastMaintenanceDate: '',
+      nextMaintenanceDate: ''
+    });
+    setSelectedBrand('');
+    setAvailableModels([]);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createVehicleMutation.mutate(vehicleForm);
+  };
 
   const filteredVehicles = vehicles.filter((vehicle: Vehicle) => {
     const matchesSearch = vehicle.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -124,10 +227,224 @@ export default function FleetManagementPage() {
               <MapPin className="h-4 w-4" />
               {showMap ? 'Hide Map' : 'Show Map'}
             </Button>
-            <Button className="flex items-center gap-2">
-              <Plus className="h-4 w-4" />
-              Add Vehicle
-            </Button>
+            <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
+              <DialogTrigger asChild>
+                <Button className="flex items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  Add Vehicle
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Add New Vehicle</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Vehicle Category Selection */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Vehicle Category</Label>
+                      <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans') => setVehicleCategory(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="trucks">Trucks</SelectItem>
+                          <SelectItem value="vans">Vans</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Vehicle Type</Label>
+                      <Select value={vehicleForm.vehicleType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, vehicleType: value }))}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select vehicle type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {VEHICLE_TYPES.map(type => (
+                            <SelectItem key={type} value={type}>{type}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Brand and Model Selection */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Brand</Label>
+                      <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select brand" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getBrandsByVehicleType(vehicleCategory).map(brand => (
+                            <SelectItem key={brand} value={brand}>{brand}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Model</Label>
+                      <Select 
+                        value={vehicleForm.model} 
+                        onValueChange={(value) => setVehicleForm(prev => ({ ...prev, model: value }))}
+                        disabled={!selectedBrand}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select model" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableModels.map(model => (
+                            <SelectItem key={model} value={model}>{model}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Basic Information */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="licensePlate">License Plate *</Label>
+                      <Input
+                        id="licensePlate"
+                        value={vehicleForm.licensePlate}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, licensePlate: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="year">Year</Label>
+                      <Input
+                        id="year"
+                        type="number"
+                        min="1990"
+                        max={new Date().getFullYear() + 1}
+                        value={vehicleForm.year}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, year: parseInt(e.target.value) }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="vin">VIN Number</Label>
+                      <Input
+                        id="vin"
+                        value={vehicleForm.vin}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, vin: e.target.value }))}
+                        placeholder="17-character VIN"
+                        maxLength={17}
+                      />
+                    </div>
+                    <div>
+                      <Label>Fuel Type</Label>
+                      <Select value={vehicleForm.fuelType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, fuelType: value }))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {FUEL_TYPES.map(fuel => (
+                            <SelectItem key={fuel} value={fuel}>{fuel}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Specifications */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="capacity">Capacity (tons)</Label>
+                      <Input
+                        id="capacity"
+                        type="number"
+                        step="0.1"
+                        value={vehicleForm.capacity}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, capacity: e.target.value }))}
+                        placeholder="0.0"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="mileage">Current Mileage</Label>
+                      <Input
+                        id="mileage"
+                        type="number"
+                        value={vehicleForm.mileage}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, mileage: e.target.value }))}
+                        placeholder="0"
+                      />
+                    </div>
+                    <div>
+                      <Label>Status</Label>
+                      <Select value={vehicleForm.status} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, status: value }))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {VEHICLE_STATUSES.map(status => (
+                            <SelectItem key={status} value={status}>{status}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Important Dates */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="registrationDate">Registration Date</Label>
+                      <Input
+                        id="registrationDate"
+                        type="date"
+                        value={vehicleForm.registrationDate}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, registrationDate: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="insuranceExpiry">Insurance Expiry</Label>
+                      <Input
+                        id="insuranceExpiry"
+                        type="date"
+                        value={vehicleForm.insuranceExpiry}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, insuranceExpiry: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="lastMaintenanceDate">Last Maintenance</Label>
+                      <Input
+                        id="lastMaintenanceDate"
+                        type="date"
+                        value={vehicleForm.lastMaintenanceDate}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, lastMaintenanceDate: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="nextMaintenanceDate">Next Maintenance</Label>
+                      <Input
+                        id="nextMaintenanceDate"
+                        type="date"
+                        value={vehicleForm.nextMaintenanceDate}
+                        onChange={(e) => setVehicleForm(prev => ({ ...prev, nextMaintenanceDate: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Form Actions */}
+                  <div className="flex justify-end gap-3 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setShowAddVehicle(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={createVehicleMutation.isPending}>
+                      {createVehicleMutation.isPending ? 'Adding Vehicle...' : 'Add Vehicle'}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
