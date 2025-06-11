@@ -458,6 +458,270 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Document Management APIs
+  
+  // Get all documents
+  app.get("/api/documents", isAuthenticated, async (req, res) => {
+    try {
+      // For now, return demo documents as the database schema would need to be extended
+      const demoDocuments = [
+        {
+          id: "doc-001",
+          templateId: "bol",
+          documentNumber: "BOL-2024-001",
+          type: "Bill of Lading",
+          status: "generated",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          shipper: {
+            name: "FreightMind Logistics",
+            address: "123 Shipping Lane",
+            city: "New York",
+            country: "USA",
+            phone: "+1-555-0123",
+            email: "shipping@freightmind.com"
+          },
+          consignee: {
+            name: "Global Import Co.",
+            address: "456 Trade Street",
+            city: "Los Angeles",
+            country: "USA", 
+            phone: "+1-555-0456",
+            email: "imports@globalimport.com"
+          },
+          items: [
+            {
+              description: "Electronic Components",
+              quantity: 100,
+              weight: 250.5,
+              value: 15000,
+              hsCode: "8542.31"
+            }
+          ],
+          totalWeight: 250.5,
+          totalValue: 15000,
+          currency: "USD"
+        },
+        {
+          id: "doc-002", 
+          templateId: "ci",
+          documentNumber: "CI-2024-002",
+          type: "Commercial Invoice",
+          status: "draft",
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+          updatedAt: new Date(Date.now() - 86400000).toISOString(),
+          shipper: {
+            name: "Tech Manufacturing Ltd",
+            address: "789 Factory Road",
+            city: "Chicago",
+            country: "USA",
+            phone: "+1-555-0789",
+            email: "sales@techmanuf.com"
+          },
+          consignee: {
+            name: "European Electronics",
+            address: "321 Commerce Blvd",
+            city: "Hamburg",
+            country: "Germany",
+            phone: "+49-40-123456",
+            email: "purchasing@euroelec.de"
+          },
+          items: [
+            {
+              description: "Smartphone Displays",
+              quantity: 500,
+              weight: 125.0,
+              value: 75000,
+              hsCode: "8528.59"
+            }
+          ],
+          totalWeight: 125.0,
+          totalValue: 75000,
+          currency: "EUR"
+        }
+      ];
+      
+      res.json(demoDocuments);
+    } catch (error) {
+      logger.error("Error fetching documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  // Create new document
+  app.post("/api/documents", isAuthenticated, async (req, res) => {
+    try {
+      const documentData = req.body;
+      
+      // Validate required fields
+      if (!documentData.templateId || !documentData.shipper?.name || !documentData.consignee?.name) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      // Generate document ID and number
+      const documentId = `doc-${Date.now()}`;
+      const documentNumber = `${documentData.templateId.toUpperCase()}-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+      
+      const newDocument = {
+        id: documentId,
+        documentNumber,
+        ...documentData,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      
+      // In a real implementation, save to database
+      logger.info("Document created", {
+        documentId,
+        documentNumber,
+        userId: (req.user as any).id,
+        type: documentData.templateId
+      });
+      
+      res.status(201).json(newDocument);
+    } catch (error) {
+      logger.error("Error creating document:", error);
+      res.status(500).json({ message: "Failed to create document" });
+    }
+  });
+
+  // Generate document PDF
+  app.post("/api/documents/:id/generate", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { type } = req.body;
+      
+      // Mock document data for PDF generation
+      const documentData = {
+        shipmentId: id,
+        trackingNumber: `TRK${Date.now()}`,
+        shipper: {
+          name: "FreightMind Logistics",
+          address: "123 Shipping Lane",
+          city: "New York",
+          country: "USA",
+          phone: "+1-555-0123",
+          email: "shipping@freightmind.com"
+        },
+        consignee: {
+          name: "Global Import Co.",
+          address: "456 Trade Street", 
+          city: "Los Angeles",
+          country: "USA",
+          phone: "+1-555-0456",
+          email: "imports@globalimport.com"
+        },
+        items: [
+          {
+            description: "Electronic Components",
+            quantity: 100,
+            weight: 250.5,
+            value: 15000,
+            hsCode: "8542.31"
+          }
+        ],
+        totalWeight: 250.5,
+        totalValue: 15000,
+        currency: "USD",
+        incoterms: "FOB",
+        portOfLoading: "New York",
+        portOfDischarge: "Los Angeles",
+        vesselVoyage: "MV CARGO SHIP / V001",
+        containerNumber: "CONT1234567",
+        sealNumber: "SEAL789456",
+        freightCharges: 2500,
+        insurance: 150,
+        otherCharges: 350,
+        issueDate: new Date(),
+        loadingDate: new Date(Date.now() + 86400000),
+        estimatedDelivery: new Date(Date.now() + 604800000),
+        carrierName: "FreightMind Shipping Lines",
+        carrierAddress: "123 Shipping Lane, New York, USA"
+      };
+
+      // Import document generator
+      const { documentGenerator } = await import('./document-generator');
+      
+      // Generate PDF based on type
+      switch (type) {
+        case 'bill_of_lading':
+          await documentGenerator.generateBillOfLading(documentData, res);
+          break;
+        case 'commercial_invoice':
+          await documentGenerator.generateCommercialInvoice(documentData, res);
+          break;
+        case 'packing_list':
+          await documentGenerator.generatePackingList(documentData, res);
+          break;
+        case 'delivery_order':
+          await documentGenerator.generateDeliveryOrder(documentData, res);
+          break;
+        case 'cmr':
+          await documentGenerator.generateCMR(documentData, res);
+          break;
+        case 'air_waybill':
+          await documentGenerator.generateAirWaybill(documentData, res);
+          break;
+        default:
+          return res.status(400).json({ message: "Invalid document type" });
+      }
+      
+      logger.info("Document PDF generated", {
+        documentId: id,
+        type,
+        userId: (req.user as any).id
+      });
+      
+    } catch (error) {
+      logger.error("Error generating document PDF:", error);
+      res.status(500).json({ message: "Failed to generate document PDF" });
+    }
+  });
+
+  // Update document
+  app.put("/api/documents/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updateData = req.body;
+      
+      // In a real implementation, update in database
+      const updatedDocument = {
+        id,
+        ...updateData,
+        updatedAt: new Date().toISOString()
+      };
+      
+      logger.info("Document updated", {
+        documentId: id,
+        userId: (req.user as any).id
+      });
+      
+      res.json(updatedDocument);
+    } catch (error) {
+      logger.error("Error updating document:", error);
+      res.status(500).json({ message: "Failed to update document" });
+    }
+  });
+
+  // Delete document
+  app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // In a real implementation, delete from database
+      logger.info("Document deleted", {
+        documentId: id,
+        userId: (req.user as any).id
+      });
+      
+      res.json({ message: "Document deleted successfully" });
+    } catch (error) {
+      logger.error("Error deleting document:", error);
+      res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
   // Register other route modules
   setupAuthRoutes(app);
   registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);

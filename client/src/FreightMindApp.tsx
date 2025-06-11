@@ -13,6 +13,7 @@ import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking'
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
+import DocumentManagementPage from './pages/DocumentManagementPage';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1532,8 +1533,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             <WarehouseManagementPage />
           )}
 
+          {/* Document Management */}
+          {activeTab === 'documents' && (
+            <DocumentManagementPage />
+          )}
+
           {/* Other tabs content */}
-          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && activeTab !== 'fleet' && activeTab !== 'warehouse' && (
+          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && activeTab !== 'fleet' && activeTab !== 'warehouse' && activeTab !== 'documents' && (
             <div className="fm-card p-8 text-center fm-animate-fade-up">
               <div className="w-20 h-20 bg-gradient-to-r from-slate-100 to-slate-200 rounded-3xl flex items-center justify-center mx-auto mb-6">
                 {activeTab === 'shipments' && (
