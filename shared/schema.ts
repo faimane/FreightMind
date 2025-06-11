@@ -1852,3 +1852,48 @@ export const paymentTransactions = pgTable("payment_transactions", {
 export const insertPaymentTransactionSchema = createInsertSchema(paymentTransactions);
 export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
 export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+
+// Subscription Usage Tracking
+export const subscriptionUsage = pgTable("subscription_usage", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  month: integer("month").notNull(), // 1-12
+  year: integer("year").notNull(),
+  shipmentsUsed: integer("shipments_used").notNull().default(0),
+  extraShipmentsUsed: integer("extra_shipments_used").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_subscription_usage_user_id").on(table.userId),
+    monthYearIdx: index("idx_subscription_usage_month_year").on(table.month, table.year),
+  };
+});
+
+export const insertSubscriptionUsageSchema = createInsertSchema(subscriptionUsage);
+export type InsertSubscriptionUsage = z.infer<typeof insertSubscriptionUsageSchema>;
+export type SubscriptionUsage = typeof subscriptionUsage.$inferSelect;
+
+// Extra Shipment Purchases
+export const extraShipmentPurchases = pgTable("extra_shipment_purchases", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  quantity: integer("quantity").notNull(), // Number of extra shipments purchased
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(), // Amount paid
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").notNull(), // pending, completed, failed
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  month: integer("month").notNull(), // Month when purchased
+  year: integer("year").notNull(), // Year when purchased
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("idx_extra_shipment_purchases_user_id").on(table.userId),
+    statusIdx: index("idx_extra_shipment_purchases_status").on(table.status),
+  };
+});
+
+export const insertExtraShipmentPurchaseSchema = createInsertSchema(extraShipmentPurchases);
+export type InsertExtraShipmentPurchase = z.infer<typeof insertExtraShipmentPurchaseSchema>;
+export type ExtraShipmentPurchase = typeof extraShipmentPurchases.$inferSelect;
