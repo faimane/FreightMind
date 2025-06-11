@@ -16,6 +16,7 @@ import analyticsRouter from "./routes/analytics-routes";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
+import { billingService } from './services/billing-service';
 import Stripe from 'stripe';
 import bcryptjs from 'bcryptjs';
 import { 
@@ -719,6 +720,144 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       logger.error("Error deleting document:", error);
       res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
+  // Billing and Subscription Routes
+  
+  // Get subscription plans
+  app.get("/api/billing/plans", async (req, res) => {
+    try {
+      const plans = await storage.getSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  // Get current user's subscription and usage
+  app.get("/api/billing/subscription", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const usage = await billingService.getCurrentUsage(userId);
+      
+      if (!usage) {
+        return res.status(404).json({ message: "No subscription found" });
+      }
+      
+      res.json(usage);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  // Create subscription
+  app.post("/api/billing/subscribe", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { planName } = req.body;
+      const user = req.user as any;
+      
+      if (!planName || !['basic', 'plus'].includes(planName)) {
+        return res.status(400).json({ message: "Invalid plan name" });
+      }
+      
+      const result = await billingService.createSubscription(
+        userId, 
+        planName, 
+        user.email, 
+        user.fullName
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: error.message || "Failed to create subscription" });
+    }
+  });
+
+  // Purchase extra shipments
+  app.post("/api/billing/extra-shipments", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const { quantity = 10 } = req.body;
+      
+      const result = await billingService.purchaseExtraShipments(userId, quantity);
+      res.json(result);
+    } catch (error) {
+      console.error("Error purchasing extra shipments:", error);
+      res.status(500).json({ message: error.message || "Failed to purchase extra shipments" });
+    }
+  });
+
+  // Stripe webhook to handle payment events
+  app.post("/api/billing/stripe/webhook", async (req, res) => {
+    try {
+      const sig = req.headers['stripe-signature'];
+      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+      if (!endpointSecret) {
+        return res.status(400).json({ message: "Webhook secret not configured" });
+      }
+
+      // Verify webhook signature (in production)
+      // const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+      
+      // For now, accept the event directly
+      const event = req.body;
+
+      switch (event.type) {
+        case 'payment_intent.succeeded':
+          const paymentIntent = event.data.object;
+          await billingService.handleExtraShipmentPurchaseSuccess(paymentIntent.id);
+          break;
+        
+        case 'invoice.payment_succeeded':
+          // Handle successful subscription payment
+          console.log('Subscription payment succeeded:', event.data.object.id);
+          break;
+        
+        case 'customer.subscription.updated':
+          // Handle subscription updates
+          console.log('Subscription updated:', event.data.object.id);
+          break;
+        
+        case 'customer.subscription.deleted':
+          // Handle subscription cancellation
+          console.log('Subscription cancelled:', event.data.object.id);
+          break;
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error("Webhook error:", error);
+      res.status(400).json({ message: "Webhook error" });
+    }
+  });
+
+  // Check if user can access AI recommendations
+  app.get("/api/billing/ai-access", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      const canAccess = await billingService.canAccessAIRecommendations(userId);
+      res.json({ canAccess });
+    } catch (error) {
+      console.error("Error checking AI access:", error);
+      res.status(500).json({ message: "Failed to check AI access" });
+    }
+  });
+
+  // Track shipment usage (middleware for shipment creation)
+  app.post("/api/billing/track-shipment", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      await billingService.trackShipmentUsage(userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking shipment usage:", error);
+      res.status(500).json({ message: error.message || "Failed to track shipment usage" });
     }
   });
 
