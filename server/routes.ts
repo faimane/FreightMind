@@ -311,6 +311,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Create new inventory item with barcode/QR code generation
+  app.post("/api/inventory", isAuthenticated, async (req, res) => {
+    try {
+      const itemData = req.body;
+      
+      // Generate barcode and QR code if not provided
+      if (!itemData.barcode) {
+        const timestamp = Date.now();
+        const randomId = Math.floor(Math.random() * 10000);
+        itemData.barcode = `BC${timestamp.toString().slice(-6)}${randomId.toString().padStart(4, '0')}`;
+      }
+      
+      if (!itemData.qrCode) {
+        const timestamp = Date.now();
+        const randomId = Math.floor(Math.random() * 10000);
+        itemData.qrCode = `QR${timestamp.toString().slice(-6)}${randomId.toString().padStart(4, '0')}`;
+      }
+      
+      // Find warehouse ID based on warehouse name
+      let warehouseId = itemData.warehouseId;
+      if (!warehouseId && itemData.warehouse) {
+        const warehouse = await db.query.warehouses.findFirst({
+          where: eq(warehouses.name, itemData.warehouse)
+        });
+        warehouseId = warehouse?.id || 1;
+      }
+      
+      // Prepare item data for database insertion
+      const newItemData = {
+        name: itemData.name,
+        description: itemData.description || null,
+        category: itemData.category || null,
+        quantity: itemData.currentStock || itemData.quantity || 0,
+        unitWeight: itemData.dimensions?.weight || null,
+        dimensions: itemData.dimensions ? `${itemData.dimensions.length},${itemData.dimensions.width},${itemData.dimensions.height}` : null,
+        warehouseId: warehouseId || 1
+      };
+      
+      const [newItem] = await db.insert(inventoryItems).values(newItemData).returning();
+      
+      // Return the created item with generated codes
+      const response = {
+        ...newItem,
+        barcode: itemData.barcode,
+        qrCode: itemData.qrCode,
+        sku: `SKU${newItem.id.toString().padStart(4, '0')}`,
+        currentStock: newItem.quantity,
+        status: newItem.quantity > 10 ? 'in_stock' : newItem.quantity > 0 ? 'low_stock' : 'out_of_stock'
+      };
+      
+      logger.info("New inventory item created", {
+        itemId: newItem.id,
+        barcode: itemData.barcode,
+        qrCode: itemData.qrCode,
+        userId: (req.user as any).id
+      });
+      
+      res.status(201).json(response);
+    } catch (error) {
+      logger.error("Error creating inventory item:", error);
+      res.status(500).json({ message: "Failed to create inventory item" });
+    }
+  });
+
   app.post("/api/barcode-lookup", isAuthenticated, async (req, res) => {
     try {
       const { barcode } = req.body;

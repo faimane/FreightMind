@@ -184,6 +184,7 @@ export default function WarehouseManagementPage() {
     shelf: '',
     bin: '',
     barcode: '',
+    qrCode: '',
     supplier: '',
     expirationDate: '',
     dimensions: {
@@ -478,11 +479,20 @@ export default function WarehouseManagementPage() {
               description: `Found: ${item.name} (${item.sku})`,
             });
           } else {
-            toast({
-              title: 'Item Not Found',
-              description: 'No item found with this barcode',
-              variant: 'destructive',
-            });
+            // If no item found and Add Item dialog is open, populate the barcode field
+            if (showAddItem) {
+              setNewItem({...newItem, barcode: decodedText});
+              toast({
+                title: 'Barcode Scanned',
+                description: 'Barcode added to new item form',
+              });
+            } else {
+              toast({
+                title: 'Item Not Found',
+                description: 'No item found with this barcode. You can add it as a new item.',
+                variant: 'destructive',
+              });
+            }
           }
         },
         (error) => {
@@ -522,6 +532,7 @@ export default function WarehouseManagementPage() {
         shelf: '',
         bin: '',
         barcode: '',
+        qrCode: '',
         supplier: '',
         expirationDate: '',
         dimensions: {
@@ -1320,14 +1331,65 @@ export default function WarehouseManagementPage() {
                 onChange={(e) => setNewItem({...newItem, unitPrice: parseFloat(e.target.value) || 0})}
               />
             </div>
-            <div>
-              <Label htmlFor="barcode">Barcode</Label>
-              <Input
-                id="barcode"
-                value={newItem.barcode}
-                onChange={(e) => setNewItem({...newItem, barcode: e.target.value})}
-                placeholder="Enter barcode"
-              />
+            <div className="sm:col-span-2">
+              <Label htmlFor="barcode">Barcode & QR Code</Label>
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <Input
+                    id="barcode"
+                    value={newItem.barcode}
+                    onChange={(e) => setNewItem({...newItem, barcode: e.target.value})}
+                    placeholder="Enter barcode manually"
+                    className="flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const timestamp = Date.now();
+                      const randomId = Math.floor(Math.random() * 10000);
+                      const generatedBarcode = `BC${timestamp.toString().slice(-6)}${randomId.toString().padStart(4, '0')}`;
+                      const generatedQRCode = `QR${timestamp.toString().slice(-6)}${randomId.toString().padStart(4, '0')}`;
+                      setNewItem({
+                        ...newItem, 
+                        barcode: generatedBarcode,
+                        qrCode: generatedQRCode
+                      });
+                    }}
+                  >
+                    Generate
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowScanner(true)}
+                  >
+                    <QrCode className="w-4 h-4" />
+                    Scan
+                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="QR Code (auto-generated)"
+                    value={newItem.qrCode || ''}
+                    onChange={(e) => setNewItem({...newItem, qrCode: e.target.value})}
+                    className="flex-1"
+                  />
+                </div>
+                {newItem.barcode && (
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      <strong>Barcode:</strong> {newItem.barcode}
+                      {newItem.qrCode && (
+                        <>
+                          <br />
+                          <strong>QR Code:</strong> {newItem.qrCode}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
             <div>
               <Label htmlFor="supplier">Supplier</Label>
