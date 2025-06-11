@@ -14,6 +14,7 @@ import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
+import BillingPage from './pages/BillingPage';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1536,6 +1537,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {/* Document Management */}
           {activeTab === 'documents' && (
             <DocumentManagementPage />
+          )}
+
+          {/* Billing & Subscriptions */}
+          {activeTab === 'billing' && (
+            <BillingPage />
           )}
 
           {/* Other tabs content */}
