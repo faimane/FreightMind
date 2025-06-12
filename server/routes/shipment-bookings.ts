@@ -320,6 +320,14 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
       proposalData.expiresAt = expiresAt;
     }
 
+    // Ensure dates are in correct format for database
+    if (proposalData.estimatedDeliveryDate instanceof Date) {
+      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0];
+    }
+    if (proposalData.estimatedPickupDate instanceof Date) {
+      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0];
+    }
+
     // Create the proposal
     const [newProposal] = await db.insert(shipmentProposals)
       .values([proposalData])
@@ -429,14 +437,14 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
     }
     
     const [newShipment] = await db.insert(shipments)
-      .values([{
+      .values({
         trackingNumber,
         origin: booking.origin,
         destination: booking.destination,
         originLocationId: booking.originLocationId,
         destinationLocationId: booking.destinationLocationId,
         status: 'pending',
-        estimatedDelivery,
+        estimatedDelivery: estimatedDelivery,
         shipmentType: proposal.proposedShipmentType,
         weight: booking.weight,
         dimensions: booking.dimensions,
@@ -448,7 +456,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         customerEmail: booking.contactEmail,
         customerPhone: booking.contactPhone,
         scheduledDate,
-      }])
+      })
       .returning();
 
     // Log the activity
