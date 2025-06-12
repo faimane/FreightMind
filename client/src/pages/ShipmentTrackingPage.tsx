@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+// import { Separator } from '@/components/ui/separator';
 import { MapPin, Truck, Clock, Package } from 'lucide-react';
 
 export default function ShipmentTrackingPage() {
@@ -15,6 +15,13 @@ export default function ShipmentTrackingPage() {
   // Fetch shipment details
   const { data: shipmentData, isLoading: shipmentLoading } = useQuery({
     queryKey: ['/api/shipments'],
+    queryFn: async () => {
+      const response = await fetch('/api/shipments');
+      if (!response.ok) {
+        throw new Error('Failed to fetch shipments');
+      }
+      return response.json();
+    },
     enabled: !!trackingNumber
   });
 
