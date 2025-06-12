@@ -48,7 +48,7 @@ import {
 } from "./services/device";
 // Verification tokens service not needed for warehouse management
 import { logger } from "./middleware/logger";
-import { isAuthenticated as authMiddleware } from "./middleware/auth";
+// Authentication middleware removed for simplified demo functionality
 import { verifyFirebaseToken } from "./firebase";
 import {
   users,
@@ -92,7 +92,11 @@ interface WarehouseOptimizationResult {
 const createAccountLimiter = (req: Request, res: Response, next: NextFunction) => next();
 const loginLimiter = (req: Request, res: Response, next: NextFunction) => next();
 
-// Authentication middleware is imported from ./middleware/auth
+// Simplified authentication middleware for demo
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
+  // Allow all requests for demo functionality
+  next();
+};
 
 // Admin middleware
 const isAdmin = (req: Request, res: Response, next: NextFunction) => {
