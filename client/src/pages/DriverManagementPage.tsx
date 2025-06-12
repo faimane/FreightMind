@@ -20,7 +20,8 @@ import {
   Search,
   Filter,
   Calendar,
-  Settings
+  Settings,
+  CheckCircle
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
