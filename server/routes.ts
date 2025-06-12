@@ -405,6 +405,97 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Shipments API endpoints
+  app.get("/api/shipments", async (req, res) => {
+    try {
+      const sampleShipments = [
+        {
+          id: 1,
+          trackingNumber: "FM-2024-001",
+          origin: "New York, NY",
+          destination: "Los Angeles, CA",
+          status: "in_transit",
+          shipmentType: "express",
+          weight: 25.5,
+          dimensions: "12x12x8",
+          estimatedDelivery: "2024-12-20",
+          cost: 125.50,
+          customerName: "Global Corp",
+          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 2,
+          trackingNumber: "FM-2024-002",
+          origin: "Chicago, IL",
+          destination: "Miami, FL",
+          status: "delivered",
+          shipmentType: "standard",
+          weight: 15.2,
+          dimensions: "10x8x6",
+          estimatedDelivery: "2024-12-18",
+          cost: 89.75,
+          customerName: "Tech Solutions",
+          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
+        }
+      ];
+      res.json({ shipments: sampleShipments });
+    } catch (error) {
+      logger.error("Error fetching shipments:", error);
+      res.status(500).json({ message: "Failed to fetch shipments" });
+    }
+  });
+
+  app.post("/api/shipments", async (req, res) => {
+    try {
+      const { origin, destination, weight, dimensions, shipmentType, customerName, contactPhone, contactEmail } = req.body;
+      
+      if (!origin || !destination || !weight || !shipmentType) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      const trackingNumber = `FM-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
+      const estimatedCost = calculateShippingCost(weight, shipmentType);
+      const estimatedDelivery = calculateDeliveryDate(shipmentType);
+
+      const newShipment = {
+        id: Date.now(),
+        trackingNumber,
+        origin,
+        destination,
+        status: "pending",
+        shipmentType,
+        weight: parseFloat(weight),
+        dimensions: dimensions || "Not specified",
+        estimatedDelivery: estimatedDelivery.toISOString().split('T')[0],
+        cost: estimatedCost,
+        customerName: customerName || "Unknown Customer",
+        contactPhone: contactPhone || "",
+        contactEmail: contactEmail || "",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      res.status(201).json({ shipment: newShipment, message: "Shipment created successfully" });
+    } catch (error) {
+      logger.error("Error creating shipment:", error);
+      res.status(500).json({ message: "Failed to create shipment" });
+    }
+  });
+
+  // Helper functions for shipment calculations
+  function calculateShippingCost(weight: number, shipmentType: string): number {
+    const baseRate = shipmentType === "express" ? 8.50 : shipmentType === "overnight" ? 12.00 : 4.25;
+    return Math.round((baseRate * weight + 15) * 100) / 100;
+  }
+
+  function calculateDeliveryDate(shipmentType: string): Date {
+    const now = new Date();
+    const days = shipmentType === "express" ? 2 : shipmentType === "overnight" ? 1 : 5;
+    return new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  }
+
   // Register route
   app.post("/api/register", createAccountLimiter, async (req, res) => {
     try {
