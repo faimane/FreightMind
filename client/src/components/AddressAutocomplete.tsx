@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin } from 'lucide-react';
+import { loadGoogleMapsAPI } from '@/lib/googleMaps';
 
 interface AddressAutocompleteProps {
   id?: string;
@@ -27,47 +28,39 @@ export function AddressAutocomplete({
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const initializeAutocomplete = () => {
-      if (!window.google?.maps?.places || !inputRef.current) {
-        return;
+    const initializeAutocomplete = async () => {
+      try {
+        await loadGoogleMapsAPI();
+        
+        if (!inputRef.current || !window.google?.maps?.places) {
+          return;
+        }
+
+        // Create autocomplete instance
+        autocompleteRef.current = new window.google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            types: ['address'],
+            componentRestrictions: { country: ['us', 'ca', 'mx'] }, // North America
+            fields: ['formatted_address', 'geometry', 'name', 'place_id']
+          }
+        );
+
+        // Handle place selection
+        autocompleteRef.current.addListener('place_changed', () => {
+          const place = autocompleteRef.current?.getPlace();
+          if (place?.formatted_address) {
+            onChange(place.formatted_address);
+          }
+        });
+
+        setIsLoaded(true);
+      } catch (error) {
+        console.error('Failed to initialize Google Maps autocomplete:', error);
       }
-
-      // Create autocomplete instance
-      autocompleteRef.current = new window.google.maps.places.Autocomplete(
-        inputRef.current,
-        {
-          types: ['address'],
-          componentRestrictions: { country: ['us', 'ca', 'mx'] }, // North America
-          fields: ['formatted_address', 'geometry', 'name', 'place_id']
-        }
-      );
-
-      // Handle place selection
-      autocompleteRef.current.addListener('place_changed', () => {
-        const place = autocompleteRef.current?.getPlace();
-        if (place?.formatted_address) {
-          onChange(place.formatted_address);
-        }
-      });
-
-      setIsLoaded(true);
     };
 
-    // Check if Google Maps is already loaded
-    if (window.google?.maps?.places) {
-      initializeAutocomplete();
-    } else {
-      // Load Google Maps Places API if not already loaded
-      const checkGoogleMaps = setInterval(() => {
-        if (window.google?.maps?.places) {
-          clearInterval(checkGoogleMaps);
-          initializeAutocomplete();
-        }
-      }, 100);
-
-      // Clean up interval after 10 seconds to prevent infinite checking
-      setTimeout(() => clearInterval(checkGoogleMaps), 10000);
-    }
+    initializeAutocomplete();
 
     return () => {
       if (autocompleteRef.current) {
