@@ -117,6 +117,61 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
 
+  // Driver Location Routes - MUST be first to avoid conflicts
+  app.get("/api/driver/locations", async (req, res) => {
+    try {
+      const locations = await db.query.driverLocationUpdates.findMany({
+        orderBy: desc(driverLocationUpdates.timestamp),
+        limit: 100
+      });
+      res.json(locations);
+    } catch (error) {
+      console.error("Error fetching driver locations:", error);
+      res.status(500).json({ message: "Failed to fetch driver locations" });
+    }
+  });
+
+  // Create driver location update
+  app.post("/api/driver/location", async (req, res) => {
+    try {
+      const { userId, latitude, longitude, heading, speed, accuracy } = req.body;
+      
+      const locationUpdate = await db.insert(driverLocationUpdates).values({
+        userId,
+        vehicleId: null, // Allow null for demo
+        latitude,
+        longitude,
+        heading,
+        speed,
+        accuracy,
+        timestamp: new Date()
+      }).returning();
+
+      res.json(locationUpdate[0]);
+    } catch (error) {
+      console.error("Error creating driver location:", error);
+      res.status(500).json({ message: "Failed to create driver location" });
+    }
+  });
+
+  // Get driver locations for a specific shipment
+  app.get("/api/shipments/:id/driver-location", async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      
+      // Get recent driver locations (last 10 updates)
+      const locations = await db.query.driverLocationUpdates.findMany({
+        orderBy: desc(driverLocationUpdates.timestamp),
+        limit: 10
+      });
+
+      res.json(locations);
+    } catch (error) {
+      console.error("Error fetching shipment driver locations:", error);
+      res.status(500).json({ message: "Failed to fetch driver locations" });
+    }
+  });
+
   // Basic health check
   app.get("/api/health", (req, res) => {
     res.json({ status: "OK", timestamp: new Date().toISOString() });
@@ -1064,61 +1119,6 @@ export function registerRoutes(app: Express): Server {
   app.get("/setup", loadPaypalDefault);
   app.post("/order", createPaypalOrder);
   app.post("/order/:orderID/capture", capturePaypalOrder);
-
-  // Driver Location Routes
-  app.get("/api/driver/locations", async (req, res) => {
-    try {
-      const locations = await db.query.driverLocationUpdates.findMany({
-        orderBy: desc(driverLocationUpdates.timestamp),
-        limit: 100
-      });
-      res.json(locations);
-    } catch (error) {
-      console.error("Error fetching driver locations:", error);
-      res.status(500).json({ message: "Failed to fetch driver locations" });
-    }
-  });
-
-  // Create driver location update
-  app.post("/api/driver/location", async (req, res) => {
-    try {
-      const { userId, latitude, longitude, heading, speed, accuracy } = req.body;
-      
-      const locationUpdate = await db.insert(driverLocationUpdates).values({
-        userId,
-        vehicleId: null, // Allow null for demo
-        latitude,
-        longitude,
-        heading,
-        speed,
-        accuracy,
-        timestamp: new Date()
-      }).returning();
-
-      res.json(locationUpdate[0]);
-    } catch (error) {
-      console.error("Error creating driver location:", error);
-      res.status(500).json({ message: "Failed to create driver location" });
-    }
-  });
-
-  // Get driver locations for a specific shipment
-  app.get("/api/shipments/:id/driver-location", async (req, res) => {
-    try {
-      const shipmentId = parseInt(req.params.id);
-      
-      // Get recent driver locations (last 10 updates)
-      const locations = await db.query.driverLocationUpdates.findMany({
-        orderBy: desc(driverLocationUpdates.timestamp),
-        limit: 10
-      });
-
-      res.json(locations);
-    } catch (error) {
-      console.error("Error fetching shipment driver locations:", error);
-      res.status(500).json({ message: "Failed to fetch driver locations" });
-    }
-  });
 
   return httpServer;
 }
