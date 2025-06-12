@@ -76,6 +76,13 @@ export default function DriverManagementPage() {
   });
   const [showGenerateForm, setShowGenerateForm] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<GenerateCodeResponse | null>(null);
+  const [showDeviceForm, setShowDeviceForm] = useState(false);
+  const [deviceForm, setDeviceForm] = useState({
+    registrationCode: '',
+    deviceId: '',
+    deviceName: '',
+    deviceType: 'mobile'
+  });
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -99,6 +106,13 @@ export default function DriverManagementPage() {
     queryKey: ['/api/driver/shifts/active'],
     queryFn: () => apiRequest('GET', '/api/driver/shifts/active').then(res => res.json()),
     refetchInterval: 60000 // Refresh every minute
+  });
+
+  // Fetch registered devices
+  const { data: devices = [], isLoading: devicesLoading } = useQuery({
+    queryKey: ['/api/driver/devices'],
+    queryFn: () => apiRequest('GET', '/api/driver/devices').then(res => res.json()).then(data => data.devices),
+    refetchInterval: 30000 // Refresh every 30 seconds
   });
 
   // Generate registration code mutation
@@ -143,6 +157,30 @@ export default function DriverManagementPage() {
       toast({
         title: "Error",
         description: "Failed to update driver status",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Device registration mutation
+  const registerDeviceMutation = useMutation({
+    mutationFn: async (data: { registrationCode: string; deviceId: string; deviceName: string; deviceType: string }) => {
+      const response = await apiRequest('POST', '/api/driver/register-device', data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Device Registered",
+        description: `Device ${data.device.deviceName} registered successfully`,
+      });
+      setShowDeviceForm(false);
+      setDeviceForm({ registrationCode: '', deviceId: '', deviceName: '', deviceType: 'mobile' });
+      queryClient.invalidateQueries({ queryKey: ['/api/driver/devices'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Registration Failed",
+        description: error.message || "Failed to register device",
         variant: "destructive",
       });
     }
@@ -195,6 +233,18 @@ export default function DriverManagementPage() {
     generateCodeMutation.mutate(generateCodeForm);
   };
 
+  const handleRegisterDevice = () => {
+    if (!deviceForm.registrationCode || !deviceForm.deviceId || !deviceForm.deviceName) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+    registerDeviceMutation.mutate(deviceForm);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -202,13 +252,23 @@ export default function DriverManagementPage() {
           <h1 className="text-3xl font-bold text-gray-900">Driver Management</h1>
           <p className="text-gray-600 mt-2">Manage mobile driver registrations and live tracking</p>
         </div>
-        <Button 
-          onClick={() => setShowGenerateForm(true)}
-          className="bg-[#0E2C54] hover:bg-[#0E2C54]/90"
-        >
-          <UserPlus className="h-4 w-4 mr-2" />
-          Generate Driver Code
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            onClick={() => setShowGenerateForm(true)}
+            className="bg-[#0E2C54] hover:bg-[#0E2C54]/90"
+          >
+            <UserPlus className="h-4 w-4 mr-2" />
+            Generate Driver Code
+          </Button>
+          <Button 
+            onClick={() => setShowDeviceForm(true)}
+            variant="outline"
+            className="border-[#0E2C54] text-[#0E2C54] hover:bg-[#0E2C54] hover:text-white"
+          >
+            <Smartphone className="h-4 w-4 mr-2" />
+            Register Device
+          </Button>
+        </div>
       </div>
 
       {/* Generated Code Display */}
@@ -248,6 +308,80 @@ export default function DriverManagementPage() {
                   Dismiss
                 </Button>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Device Registration Form */}
+      {showDeviceForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Smartphone className="h-5 w-5 mr-2" />
+              Register Mobile Device
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Registration Code</label>
+                <Input
+                  placeholder="Enter 6-digit code"
+                  value={deviceForm.registrationCode}
+                  onChange={(e) => setDeviceForm(prev => ({ ...prev, registrationCode: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Device Name</label>
+                <Input
+                  placeholder="e.g., John's iPhone"
+                  value={deviceForm.deviceName}
+                  onChange={(e) => setDeviceForm(prev => ({ ...prev, deviceName: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Device ID</label>
+                <Input
+                  placeholder="Unique device identifier"
+                  value={deviceForm.deviceId}
+                  onChange={(e) => setDeviceForm(prev => ({ ...prev, deviceId: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Device Type</label>
+                <select 
+                  value={deviceForm.deviceType} 
+                  onChange={(e) => setDeviceForm(prev => ({ ...prev, deviceType: e.target.value }))}
+                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                  <option value="mobile">Mobile Phone</option>
+                  <option value="tablet">Tablet</option>
+                  <option value="gps_tracker">GPS Tracker</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex space-x-2">
+              <Button 
+                onClick={handleRegisterDevice}
+                disabled={registerDeviceMutation.isPending}
+                className="bg-[#0E2C54] hover:bg-[#0E2C54]/90"
+              >
+                {registerDeviceMutation.isPending ? (
+                  <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Smartphone className="h-4 w-4 mr-2" />
+                )}
+                Register Device
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => setShowDeviceForm(false)}
+              >
+                Cancel
+              </Button>
             </div>
           </CardContent>
         </Card>
