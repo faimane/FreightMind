@@ -8,6 +8,7 @@ import { createServer, Server } from "http";
 import session from "express-session";
 import bcryptjs from "bcryptjs";
 import Stripe from "stripe";
+import driverLocationRouter from "./driver-location";
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -21,6 +22,31 @@ if (process.env.STRIPE_SECRET_KEY) {
 }
 
 export function registerRoutes(app: Express): Server {
+  // Driver Location Routes
+  app.use("/api/driver", driverLocationRouter);
+  
+  // Get driver locations for a specific shipment
+  app.get("/api/shipments/:id/driver-location", async (req, res) => {
+    try {
+      const { db } = await import("../../db");
+      const { driverLocationUpdates } = await import("../../shared/schema");
+      const { desc } = await import("drizzle-orm");
+      
+      const shipmentId = parseInt(req.params.id);
+      
+      // Get recent driver locations (last 10 updates)
+      const locations = await db.query.driverLocationUpdates.findMany({
+        orderBy: desc(driverLocationUpdates.timestamp),
+        limit: 10
+      });
+
+      res.json(locations);
+    } catch (error) {
+      console.error("Error fetching shipment driver locations:", error);
+      res.status(500).json({ message: "Failed to fetch driver locations" });
+    }
+  });
+
   // Set up session
   app.use(session({
     secret: process.env.SESSION_SECRET || 'dev-secret-do-not-use-in-production',
