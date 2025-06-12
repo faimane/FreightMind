@@ -1160,6 +1160,139 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Driver management endpoints
+  app.get("/api/driver/profiles", async (req, res) => {
+    try {
+      const drivers = [
+        {
+          id: 1,
+          phoneNumber: "+1-555-0123",
+          driverLicenseNumber: "DL123456789",
+          status: "online",
+          vehicleId: 1,
+          lastLocationUpdate: new Date().toISOString(),
+          deviceId: "device_001",
+          isActive: true,
+          createdAt: "2024-01-15T08:00:00Z",
+          name: "John Smith",
+          email: "john.smith@freightmind.com"
+        },
+        {
+          id: 2,
+          phoneNumber: "+1-555-0124",
+          driverLicenseNumber: "DL987654321",
+          status: "driving",
+          vehicleId: 2,
+          lastLocationUpdate: new Date(Date.now() - 300000).toISOString(),
+          deviceId: "device_002",
+          isActive: true,
+          createdAt: "2024-01-20T09:00:00Z",
+          name: "Sarah Johnson",
+          email: "sarah.johnson@freightmind.com"
+        },
+        {
+          id: 3,
+          phoneNumber: "+1-555-0125",
+          driverLicenseNumber: "DL456789123",
+          status: "break",
+          vehicleId: 3,
+          lastLocationUpdate: new Date(Date.now() - 1800000).toISOString(),
+          deviceId: "device_003",
+          isActive: true,
+          createdAt: "2024-02-01T07:30:00Z",
+          name: "Mike Davis",
+          email: "mike.davis@freightmind.com"
+        }
+      ];
+      
+      res.json(drivers);
+    } catch (error) {
+      log(`Error fetching driver profiles: ${error}`);
+      res.status(500).json({ message: "Failed to fetch driver profiles" });
+    }
+  });
+
+  app.get("/api/driver/shifts/active", async (req, res) => {
+    try {
+      const shifts = [
+        {
+          id: 1,
+          driverId: 1,
+          vehicleId: 1,
+          shiftStart: "2024-06-12T06:00:00Z",
+          shiftEnd: null,
+          totalDistance: 185.5,
+          totalDuration: 420, // minutes
+          status: "active",
+          deliveries: 3,
+          currentLocation: "Highway I-95, Mile 245"
+        },
+        {
+          id: 2,
+          driverId: 2,
+          vehicleId: 2,
+          shiftStart: "2024-06-12T07:00:00Z",
+          shiftEnd: null,
+          totalDistance: 142.8,
+          totalDuration: 380,
+          status: "active",
+          deliveries: 2,
+          currentLocation: "Route 66, Mile 128"
+        },
+        {
+          id: 3,
+          driverId: 3,
+          vehicleId: 3,
+          shiftStart: "2024-06-12T08:00:00Z",
+          shiftEnd: null,
+          totalDistance: 89.2,
+          totalDuration: 240,
+          status: "active",
+          deliveries: 1,
+          currentLocation: "Main Street Distribution Center"
+        }
+      ];
+      
+      res.json(shifts);
+    } catch (error) {
+      log(`Error fetching active shifts: ${error}`);
+      res.status(500).json({ message: "Failed to fetch active shifts" });
+    }
+  });
+
+  app.post("/api/driver/generate-code", async (req, res) => {
+    try {
+      const { phoneNumber, driverLicenseNumber } = req.body;
+      
+      if (!phoneNumber || !driverLicenseNumber) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number and driver license number are required"
+        });
+      }
+      
+      // Generate a 6-digit registration code
+      const registrationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
+      
+      // In production, this would be stored in database and sent via SMS
+      const response = {
+        success: true,
+        registrationCode,
+        expiresAt: expiresAt.toISOString(),
+        message: `Registration code ${registrationCode} generated for ${phoneNumber}. Code expires in 24 hours.`
+      };
+      
+      res.json(response);
+    } catch (error) {
+      log(`Error generating registration code: ${error}`);
+      res.status(500).json({
+        success: false,
+        message: "Failed to generate registration code"
+      });
+    }
+  });
+
   // Temporary authentication middleware for booking routes
   const tempAuth = (req: any, res: any, next: any) => {
     req.isAuthenticated = () => true;
