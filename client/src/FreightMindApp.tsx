@@ -401,6 +401,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
+  // Debug logging
+  useEffect(() => {
+    console.log('Dashboard mounted, activeTab:', activeTab);
+  }, [activeTab]);
+
   // Fetch data with proper error handling
   const { data: shipmentsResponse, isLoading: shipmentsLoading, error: shipmentsError } = useQuery({
     queryKey: ['/api/shipments'],
@@ -683,7 +688,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
-              {(sidebarOpen || window.innerWidth >= 1024) && (
+              {sidebarOpen && (
                 <div className="lg:block">
                   <h1 className="text-xl font-bold text-gray-900">FreightMind</h1>
                   <p className="text-xs text-gray-500">Logistics Platform</p>
@@ -709,7 +714,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
               onClick={() => {
                 setActiveTab(item.id);
                 // Close sidebar on mobile after selection
-                if (window.innerWidth < 1024) {
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                   setSidebarOpen(false);
                 }
               }}
@@ -927,8 +932,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Create Shipment');
-                    setActiveTab('shipments');
+                    try {
+                      console.log('Quick Action clicked: Create Shipment');
+                      setActiveTab('shipments');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -947,8 +956,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Add Customer');
-                    setActiveTab('customers');
+                    try {
+                      console.log('Quick Action clicked: Add Customer');
+                      setActiveTab('customers');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -967,8 +980,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: AI Insights');
-                    setActiveTab('recommendations');
+                    try {
+                      console.log('Quick Action clicked: AI Insights');
+                      setActiveTab('recommendations');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -987,8 +1004,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Live Tracking');
-                    setActiveTab('tracking');
+                    try {
+                      console.log('Quick Action clicked: Live Tracking');
+                      setActiveTab('tracking');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -1008,8 +1029,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: New Booking');
-                    setActiveTab('booking');
+                    try {
+                      console.log('Quick Action clicked: New Booking');
+                      setActiveTab('booking');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
