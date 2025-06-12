@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import { db } from '@db';
-import { subscriptionPlans, userSubscriptions, userUsage, extraShipmentPurchases } from '@shared/schema.ts';
+import { subscriptionPlans, userSubscriptions } from '@shared/schema.ts';
 import { eq, and } from 'drizzle-orm';
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -8,7 +8,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2023-10-16',
+  apiVersion: '2024-06-20',
 });
 
 export class BillingService {
