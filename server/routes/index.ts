@@ -47,6 +47,24 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Request current driver location for a shipment
+  app.post("/api/shipments/:id/request-location", async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.id);
+      
+      // In a real implementation, this would send a request to the driver's device
+      // For demo purposes, return success
+      res.json({ 
+        message: "Location request sent to driver",
+        shipmentId,
+        requestedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error requesting driver location:", error);
+      res.status(500).json({ message: "Failed to request driver location" });
+    }
+  });
+
   // Set up session
   app.use(session({
     secret: process.env.SESSION_SECRET || 'dev-secret-do-not-use-in-production',

@@ -40,8 +40,22 @@ export function DriverLocationTracker({
 
       if (response.ok) {
         const data = await response.json();
-        if (data.location) {
-          setDriverLocation(data.location);
+        // API returns array of locations, get the most recent one
+        if (Array.isArray(data) && data.length > 0) {
+          const latestLocation = data[0]; // First item is most recent due to DESC ordering
+          setDriverLocation({
+            id: latestLocation.id,
+            driverId: latestLocation.userId,
+            shipmentId: shipmentId,
+            latitude: latestLocation.latitude,
+            longitude: latestLocation.longitude,
+            heading: latestLocation.heading,
+            speed: latestLocation.speed,
+            accuracy: latestLocation.accuracy,
+            timestamp: latestLocation.timestamp,
+            driverName: 'Driver', // Default name
+            vehicleInfo: 'Vehicle Info'
+          });
           setLastUpdate(new Date());
           setIsTracking(true);
         } else {
