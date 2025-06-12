@@ -10,6 +10,7 @@ import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
+import ProposalsPage from './pages/ProposalsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
@@ -509,6 +510,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       gradient: 'from-pink-600 to-pink-700'
     },
     { 
+      id: 'proposals', 
+      name: 'Proposals', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      ),
+      gradient: 'from-violet-600 to-violet-700'
+    },
+    { 
       id: 'customers', 
       name: t('navigation.customers'), 
       icon: (
@@ -760,6 +771,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'shipments' && t('navigation.shipments')}
                 {activeTab === 'booking' && 'Booking'}
                 {activeTab === 'booking-feed' && 'Booking Feed'}
+                {activeTab === 'proposals' && 'Proposals'}
                 {activeTab === 'tracking' && 'Live Tracking'}
                 {activeTab === 'customers' && t('navigation.customers')}
                 {activeTab === 'analytics' && t('navigation.analytics')}
@@ -1309,6 +1321,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {activeTab === 'booking-feed' && (
             <div className="fm-animate-fade-up">
               <BookingFeedPage />
+            </div>
+          )}
+
+          {/* Proposals Page */}
+          {activeTab === 'proposals' && (
+            <div className="fm-animate-fade-up">
+              <ProposalsPage />
             </div>
           )}
 
