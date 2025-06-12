@@ -1,0 +1,36 @@
+The above error occurred in the <Elements2> component:
+
+    at Elements2 (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@stripe_react-stripe-js.js?v=89a5b03e:284:28)
+    at StripeCheckout (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/StripeCheckout.tsx:95:42)
+    at div
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-DSXYR42J.js?v=89a5b03e:125:13
+    at Presence (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-ZC6U7ISU.js?v=89a5b03e:24:11)
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=89a5b03e:380:13
+    at _c5 (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/ui/tabs.tsx:72:12)
+    at div
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-DSXYR42J.js?v=89a5b03e:125:13
+    at Provider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-PLT6GTVM.js?v=89a5b03e:38:15)
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tabs.js?v=89a5b03e:258:7
+    at div
+    at div
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-DSXYR42J.js?v=89a5b03e:125:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-FROUEGRA.js?v=89a5b03e:57:7
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-Z7JUZCUR.js?v=89a5b03e:43:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-Z7JUZCUR.js?v=89a5b03e:20:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-DSXYR42J.js?v=89a5b03e:125:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-FROUEGRA.js?v=89a5b03e:256:5
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=89a5b03e:231:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=89a5b03e:154:58
+    at Presence (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-ZC6U7ISU.js?v=89a5b03e:24:11)
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=89a5b03e:145:64
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-Z7JUZCUR.js?v=89a5b03e:43:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-Z7JUZCUR.js?v=89a5b03e:20:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-DSXYR42J.js?v=89a5b03e:125:13
+    at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-FROUEGRA.js?v=89a5b03e:459:22
+    at Presence (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-ZC6U7ISU.js?v=89a5b03e:24:11)
+    at Provider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-PLT6GTVM.js?v=89a5b03e:38:15)
+    at DialogPortal (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=89a5b03e:107:11)
+    at _c3 (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/components/ui/dialog.tsx:51:12)
+    at Provider (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-PLT6GTVM.js?v=89a5b03e:38:15)
+    at Dialog…
+Invalid value for elements(): clientSecret should be a client secret of the form ${id}_secret_${secret}. You specified: pi_demo_1749694322957_secret_demo1m70jr.

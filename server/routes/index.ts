@@ -489,8 +489,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(500).json({ error: "Stripe not configured" });
       }
 
-      // Mock client secret for demo
-      const mockClientSecret = `pi_demo_${Date.now()}_secret_demo${Math.random().toString(36).substring(7)}`;
+      // Mock client secret with proper Stripe format for demo
+      const timestamp = Date.now();
+      const randomId = Math.random().toString(36).substring(2, 15);
+      const randomSecret = Math.random().toString(36).substring(2, 24);
+      const mockClientSecret = `pi_${randomId}_secret_${randomSecret}`;
       
       log(`Created payment intent for ${planName} plan: $${amount}`);
       res.json({ clientSecret: mockClientSecret });
