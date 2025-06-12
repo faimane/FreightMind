@@ -763,7 +763,16 @@ export function registerRoutes(app: Express): Server {
               currency_code: currency,
               value: amount
             }
-          }]
+          }],
+          application_context: {
+            return_url: "https://your-domain.com/paypal/success",
+            cancel_url: "https://your-domain.com/paypal/cancel",
+            brand_name: "FreightMind",
+            locale: "en-US",
+            landing_page: "LOGIN",
+            shipping_preference: "NO_SHIPPING",
+            user_action: "PAY_NOW"
+          }
         })
       });
 
@@ -776,13 +785,18 @@ export function registerRoutes(app: Express): Server {
 
       const orderData = await orderResponse.json();
       log(`PayPal production order created: ${orderData.id}`);
+      log(`PayPal response links: ${JSON.stringify(orderData.links)}`);
+      
+      // Find the approval URL from PayPal response
+      const approvalUrl = orderData.links?.find((link: any) => link.rel === 'approve')?.href;
       
       res.json({ 
         success: true,
         orderId: orderData.id,
         amount: amount,
         currency: currency,
-        status: orderData.status
+        status: orderData.status,
+        approvalUrl: approvalUrl
       });
     } catch (error: any) {
       log(`PayPal production order error: ${error.message}`);
