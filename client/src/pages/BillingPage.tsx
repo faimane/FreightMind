@@ -95,20 +95,55 @@ export default function BillingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-900/20">
+    <div className="min-h-screen bg-white dark:bg-gray-900">
       <div className="container mx-auto px-6 py-12">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center mb-6">
-            <div className="p-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full">
-              <CreditCard className="w-10 h-10 text-white" />
+        {/* Billing Dashboard Header */}
+        <div className="mb-12">
+          <div className="flex items-center mb-8">
+            <div className="p-3 bg-blue-600 rounded-lg mr-4">
+              <CreditCard className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+                Billing Dashboard
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400 mt-1">
+                Manage your subscription and billing preferences
+              </p>
             </div>
           </div>
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent dark:from-white dark:to-blue-400 mb-4">
-            Choose Your Plan
-          </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Select the perfect plan for your logistics needs and start optimizing your operations today
+
+          {/* Current Plan Status */}
+          <Card className="mb-8 border-blue-200 dark:border-blue-800">
+            <CardHeader className="bg-blue-50 dark:bg-blue-900/20">
+              <CardTitle className="text-blue-900 dark:text-blue-100">Current Plan Status</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-gray-900 dark:text-white">Professional</div>
+                  <div className="text-gray-600 dark:text-gray-400">Current Plan</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">$69</div>
+                  <div className="text-gray-600 dark:text-gray-400">Monthly</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">1,753</div>
+                  <div className="text-gray-600 dark:text-gray-400">Shipments Used</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Plans Section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+            Available Plans
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-8">
+            Choose the perfect plan for your logistics needs and scale as you grow
           </p>
         </div>
 
@@ -123,51 +158,51 @@ export default function BillingPage() {
             return (
               <Card 
                 key={plan.id} 
-                className={`relative transition-all duration-300 hover:shadow-2xl ${
+                className={`relative transition-all duration-300 hover:shadow-xl bg-white dark:bg-gray-800 ${
                   isPopular 
-                    ? 'border-2 border-purple-500 shadow-xl scale-105' 
-                    : 'border border-gray-200 dark:border-gray-700'
-                } ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+                    ? 'border-2 border-blue-500 shadow-lg scale-105' 
+                    : 'border border-gray-300 dark:border-gray-600'
+                } ${isSelected ? 'ring-2 ring-blue-400' : ''}`}
               >
                 {isPopular && (
-                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-1">
+                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                    <Badge className="bg-blue-600 text-white px-4 py-1 font-semibold">
                       Most Popular
                     </Badge>
                   </div>
                 )}
 
-                <CardHeader className="text-center pb-4">
-                  <div className="flex justify-center mb-4">
-                    <div className={`p-3 rounded-full ${
+                <CardHeader className="text-center pb-6">
+                  <div className="flex justify-center mb-6">
+                    <div className={`p-4 rounded-full ${
                       isPopular 
-                        ? 'bg-gradient-to-r from-purple-500 to-pink-500' 
-                        : 'bg-gradient-to-r from-blue-500 to-cyan-500'
+                        ? 'bg-blue-600' 
+                        : 'bg-gray-600'
                     }`}>
                       <IconComponent className="w-8 h-8 text-white" />
                     </div>
                   </div>
                   
-                  <CardTitle className="text-2xl font-bold mb-2">
+                  <CardTitle className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">
                     {plan.name}
                   </CardTitle>
                   
                   <div className="mb-4">
-                    <span className="text-4xl font-bold">${plan.price}</span>
-                    <span className="text-gray-500 dark:text-gray-400">/month</span>
+                    <span className="text-5xl font-bold text-gray-900 dark:text-white">${plan.price}</span>
+                    <span className="text-lg text-gray-600 dark:text-gray-400 ml-1">/month</span>
                   </div>
                   
-                  <p className="text-gray-600 dark:text-gray-300">
+                  <p className="text-gray-700 dark:text-gray-300 text-base">
                     {plan.description}
                   </p>
                 </CardHeader>
 
-                <CardContent>
-                  <ul className="space-y-3 mb-8">
+                <CardContent className="pt-0">
+                  <ul className="space-y-4 mb-8">
                     {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-center">
-                        <CheckCircle className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" />
-                        <span className="text-gray-700 dark:text-gray-300">{feature}</span>
+                      <li key={index} className="flex items-start">
+                        <CheckCircle className="w-5 h-5 text-green-600 mr-3 flex-shrink-0 mt-0.5" />
+                        <span className="text-gray-800 dark:text-gray-200 text-sm font-medium">{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -175,10 +210,10 @@ export default function BillingPage() {
                   <Button 
                     onClick={() => handleSelectPlan(plan.id)}
                     disabled={isLoading}
-                    className={`w-full py-3 text-lg font-semibold transition-all duration-300 ${
+                    className={`w-full py-4 text-base font-semibold transition-all duration-300 ${
                       isPopular
-                        ? 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105'
-                        : 'bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white'
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
+                        : 'bg-gray-800 hover:bg-gray-900 text-white dark:bg-gray-700 dark:hover:bg-gray-600'
                     }`}
                   >
                     {isLoading ? (
@@ -187,7 +222,7 @@ export default function BillingPage() {
                         Processing...
                       </div>
                     ) : (
-                      `Get Started with ${plan.name}`
+                      `Select ${plan.name} Plan`
                     )}
                   </Button>
                 </CardContent>
@@ -197,9 +232,12 @@ export default function BillingPage() {
         </div>
 
         {/* Footer */}
-        <div className="text-center mt-12">
-          <p className="text-gray-600 dark:text-gray-400">
-            All plans include 30-day money-back guarantee. Cancel anytime.
+        <div className="text-center mt-12 p-6 bg-gray-50 dark:bg-gray-800 rounded-lg">
+          <p className="text-gray-800 dark:text-gray-200 text-base font-medium">
+            All plans include 30-day money-back guarantee • Cancel anytime • No setup fees
+          </p>
+          <p className="text-gray-600 dark:text-gray-400 text-sm mt-2">
+            Questions? Contact our support team for personalized assistance
           </p>
         </div>
       </div>
