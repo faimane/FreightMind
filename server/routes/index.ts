@@ -717,6 +717,79 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // PayPal production payment endpoint
+  app.post("/api/paypal/create-order", async (req: Request, res: Response) => {
+    try {
+      const { amount, currency, intent } = req.body;
+      
+      log(`PayPal production payment request: $${amount} ${currency}`);
+      
+      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
+        return res.status(500).json({ error: "PayPal not configured" });
+      }
+
+      // Get PayPal access token - Production
+      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+      
+      const tokenResponse = await fetch('https://api-m.paypal.com/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials'
+      });
+
+      if (!tokenResponse.ok) {
+        log(`PayPal production token error: ${tokenResponse.status} ${tokenResponse.statusText}`);
+        const errorText = await tokenResponse.text();
+        log(`PayPal token error details: ${errorText}`);
+        return res.status(500).json({ error: "PayPal authentication failed" });
+      }
+
+      const tokenData = await tokenResponse.json();
+      
+      // Create PayPal order - Production
+      const orderResponse = await fetch('https://api-m.paypal.com/v2/checkout/orders', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          intent: intent.toUpperCase(),
+          purchase_units: [{
+            amount: {
+              currency_code: currency,
+              value: amount
+            }
+          }]
+        })
+      });
+
+      if (!orderResponse.ok) {
+        log(`PayPal production order error: ${orderResponse.status} ${orderResponse.statusText}`);
+        const errorText = await orderResponse.text();
+        log(`PayPal order error details: ${errorText}`);
+        return res.status(500).json({ error: "PayPal order creation failed" });
+      }
+
+      const orderData = await orderResponse.json();
+      log(`PayPal production order created: ${orderData.id}`);
+      
+      res.json({ 
+        success: true,
+        orderId: orderData.id,
+        amount: amount,
+        currency: currency,
+        status: orderData.status
+      });
+    } catch (error: any) {
+      log(`PayPal production order error: ${error.message}`);
+      res.status(500).json({ error: "Failed to process PayPal payment" });
+    }
+  });
+
   // 404 handler for API routes
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });
