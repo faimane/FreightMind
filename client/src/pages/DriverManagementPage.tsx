@@ -646,6 +646,71 @@ export default function DriverManagementPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Registered Devices Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Smartphone className="h-5 w-5 mr-2" />
+            Registered Devices
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {devicesLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <RefreshCw className="h-6 w-6 animate-spin" />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {devices.map((device: any) => (
+                <div key={device.id} className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="p-2 bg-blue-100 rounded-lg">
+                        <Smartphone className="h-6 w-6 text-blue-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">{device.deviceName}</h3>
+                        <p className="text-sm text-gray-600">ID: {device.deviceId}</p>
+                        <p className="text-sm text-gray-600">Type: {device.deviceType}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Badge 
+                        className={device.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
+                      >
+                        {device.status}
+                      </Badge>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Registered: {new Date(device.registeredAt).toLocaleDateString()}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Last active: {new Date(device.lastActiveAt).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 pt-3 border-t text-sm text-gray-600">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="font-medium">Phone:</span> {device.phoneNumber}
+                      </div>
+                      <div>
+                        <span className="font-medium">License:</span> {device.driverLicenseNumber}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {devices.length === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  No devices registered yet. Use the "Register Device" button to add a device.
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
