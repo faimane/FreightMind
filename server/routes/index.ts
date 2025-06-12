@@ -518,9 +518,24 @@ export function registerRoutes(app: Express): Server {
         return res.status(500).json({ error: "PayPal not configured" });
       }
 
-      // Simple client token generation for demo
-      const clientToken = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:demo-token`).toString('base64');
-      res.json({ clientToken });
+      // Generate proper PayPal access token
+      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+      
+      const response = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials&response_type=client_token&intent=sdk_init'
+      });
+
+      if (!response.ok) {
+        throw new Error(`PayPal API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      res.json({ clientToken: data.access_token });
     } catch (error: any) {
       log(`PayPal setup error: ${error.message}`);
       res.status(500).json({ error: "Failed to generate PayPal client token" });
@@ -536,9 +551,44 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
-      // For demo purposes, return a mock order ID
-      const orderId = `DEMO_ORDER_${Date.now()}`;
-      res.json({ id: orderId });
+      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
+        return res.status(500).json({ error: "PayPal not configured" });
+      }
+
+      // Get PayPal access token
+      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+      
+      const tokenResponse = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials'
+      });
+
+      const tokenData = await tokenResponse.json();
+      
+      // Create PayPal order
+      const orderResponse = await fetch('https://api-m.sandbox.paypal.com/v2/checkout/orders', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          intent: intent,
+          purchase_units: [{
+            amount: {
+              currency_code: currency,
+              value: amount
+            }
+          }]
+        })
+      });
+
+      const orderData = await orderResponse.json();
+      res.json({ id: orderData.id });
     } catch (error: any) {
       log(`PayPal order creation error: ${error.message}`);
       res.status(500).json({ error: "Failed to create PayPal order" });
@@ -550,15 +600,36 @@ export function registerRoutes(app: Express): Server {
     try {
       const { orderID } = req.params;
       
-      // For demo purposes, return success
-      res.json({ 
-        id: orderID,
-        status: "COMPLETED",
-        payer: {
-          email_address: "demo@paypal.com",
-          name: { given_name: "Demo", surname: "User" }
+      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
+        return res.status(500).json({ error: "PayPal not configured" });
+      }
+
+      // Get PayPal access token
+      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+      
+      const tokenResponse = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials'
+      });
+
+      const tokenData = await tokenResponse.json();
+      
+      // Capture PayPal order
+      const captureResponse = await fetch(`https://api-m.sandbox.paypal.com/v2/checkout/orders/${orderID}/capture`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+          'Content-Type': 'application/json',
         }
       });
+
+      const captureData = await captureResponse.json();
+      log(`PayPal order captured: ${orderID}`);
+      res.json(captureData);
     } catch (error: any) {
       log(`PayPal order capture error: ${error.message}`);
       res.status(500).json({ error: "Failed to capture PayPal order" });
