@@ -29,16 +29,32 @@ const queryClient = new QueryClient({
   },
 });
 
-// Initialize Firebase
+// Initialize Firebase with proper error handling
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const googleProvider = new GoogleAuthProvider();
+// Debug Firebase config
+console.log('Firebase Config:', {
+  apiKey: firebaseConfig.apiKey ? 'Set' : 'Missing',
+  authDomain: firebaseConfig.authDomain,
+  projectId: firebaseConfig.projectId
+});
+
+let app: any, auth: any, googleProvider: any;
+
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  googleProvider = new GoogleAuthProvider();
+  googleProvider.addScope('email');
+  googleProvider.addScope('profile');
+  console.log('Firebase initialized successfully');
+} catch (error) {
+  console.error('Firebase initialization error:', error);
+}
 
 interface User {
   id: number;
@@ -140,10 +156,18 @@ function useAuth() {
 
   const loginWithGoogle = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
+      if (!auth || !googleProvider) {
+        throw new Error('Firebase not properly initialized');
+      }
+      
+      const result = await signInWithPopup(auth, googleProvider);
+      console.log('Google sign-in successful:', result.user.email);
       // Firebase auth state change will handle the rest
-    } catch (error) {
+    } catch (error: any) {
       console.error('Google sign-in error:', error);
+      if (error.code === 'auth/internal-error') {
+        throw new Error('Google authentication configuration error. Please check Firebase settings.');
+      }
       throw error;
     }
   };
@@ -1247,6 +1271,41 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           )}
 
+          {/* Booking Management Page */}
+          {activeTab === 'booking' && (
+            <div className="fm-animate-fade-up">
+              <BookingSystem />
+            </div>
+          )}
+
+          {/* Booking Feed Page */}
+          {activeTab === 'booking-feed' && (
+            <div className="fm-animate-fade-up">
+              <BookingFeedPage />
+            </div>
+          )}
+
+          {/* Fleet Management Page */}
+          {activeTab === 'fleet' && (
+            <div className="fm-animate-fade-up">
+              <FleetManagementPage />
+            </div>
+          )}
+
+          {/* Driver Management Page */}
+          {activeTab === 'drivers' && (
+            <div className="fm-animate-fade-up">
+              <DriverManagementPage />
+            </div>
+          )}
+
+          {/* Document Management Page */}
+          {activeTab === 'documents' && (
+            <div className="fm-animate-fade-up">
+              <DocumentManagementPage />
+            </div>
+          )}
+
           {/* Billing & Payments Page */}
           {activeTab === 'billing' && (
             <BillingPage />
@@ -1254,29 +1313,15 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
           {/* Warehouse Management Page */}
           {activeTab === 'warehouse' && (
-            <div className="space-y-8 fm-animate-fade-up">
-              <div className="text-center">
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-                  Warehouse Management
-                </h1>
-                <p className="text-lg text-gray-600 dark:text-gray-400">
-                  Manage your warehouse operations and inventory
-                </p>
-              </div>
+            <div className="fm-animate-fade-up">
+              <WarehouseManagementPage />
             </div>
           )}
 
           {/* Analytics & Reports Page */}
           {activeTab === 'analytics' && (
             <div className="space-y-8 fm-animate-fade-up">
-              <div className="text-center">
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-                  Analytics & Reports
-                </h1>
-                <p className="text-lg text-gray-600 dark:text-gray-400">
-                  View detailed analytics and generate reports
-                </p>
-              </div>
+              <AnalyticsDashboard />
             </div>
           )}
 
