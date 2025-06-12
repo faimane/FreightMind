@@ -72,8 +72,11 @@ export default function BillingPage() {
   const { toast } = useToast();
 
   const handleSelectPlan = (plan: typeof plans[0]) => {
+    console.log('Plan selected:', plan);
+    console.log('Setting modal to true');
     setSelectedPlan(plan);
     setShowPaymentModal(true);
+    console.log('Modal state should be:', true);
   };
 
   const handlePaymentSuccess = () => {
@@ -101,6 +104,18 @@ export default function BillingPage() {
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             Select the perfect plan for your logistics needs and start optimizing your operations today
           </p>
+          
+          {/* Test Button */}
+          <Button 
+            onClick={() => {
+              console.log('Test button clicked');
+              setShowPaymentModal(true);
+              setSelectedPlan(plans[0]);
+            }}
+            className="mt-4 bg-red-500 hover:bg-red-600"
+          >
+            Test Modal (Debug)
+          </Button>
         </div>
 
         {/* Pricing Cards */}
