@@ -1260,6 +1260,9 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Store for temporary registration codes (in production, use database)
+  const registrationCodes = new Map();
+
   app.post("/api/driver/generate-code", async (req, res) => {
     try {
       const { phoneNumber, driverLicenseNumber } = req.body;
@@ -1275,7 +1278,14 @@ export function registerRoutes(app: Express): Server {
       const registrationCode = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
       
-      // In production, this would be stored in database and sent via SMS
+      // Store the registration code temporarily
+      registrationCodes.set(registrationCode, {
+        phoneNumber,
+        driverLicenseNumber,
+        expiresAt,
+        used: false
+      });
+      
       const response = {
         success: true,
         registrationCode,
@@ -1290,6 +1300,109 @@ export function registerRoutes(app: Express): Server {
         success: false,
         message: "Failed to generate registration code"
       });
+    }
+  });
+
+  // Device registration endpoint
+  app.post("/api/driver/register-device", async (req, res) => {
+    try {
+      const { registrationCode, deviceId, deviceName, deviceType } = req.body;
+      
+      if (!registrationCode || !deviceId || !deviceName) {
+        return res.status(400).json({
+          success: false,
+          message: "Registration code, device ID, and device name are required"
+        });
+      }
+      
+      // Check if registration code exists and is valid
+      const codeData = registrationCodes.get(registrationCode);
+      if (!codeData) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid registration code"
+        });
+      }
+      
+      if (codeData.used) {
+        return res.status(400).json({
+          success: false,
+          message: "Registration code has already been used"
+        });
+      }
+      
+      if (new Date() > new Date(codeData.expiresAt)) {
+        return res.status(400).json({
+          success: false,
+          message: "Registration code has expired"
+        });
+      }
+      
+      // Mark code as used
+      codeData.used = true;
+      registrationCodes.set(registrationCode, codeData);
+      
+      // Create device record (in production, store in database)
+      const deviceRecord = {
+        id: Date.now(),
+        deviceId,
+        deviceName,
+        deviceType: deviceType || 'mobile',
+        phoneNumber: codeData.phoneNumber,
+        driverLicenseNumber: codeData.driverLicenseNumber,
+        registeredAt: new Date().toISOString(),
+        status: 'active',
+        lastActiveAt: new Date().toISOString()
+      };
+      
+      res.json({
+        success: true,
+        message: "Device registered successfully",
+        device: deviceRecord
+      });
+      
+    } catch (error) {
+      log(`Error registering device: ${error}`);
+      res.status(500).json({
+        success: false,
+        message: "Failed to register device"
+      });
+    }
+  });
+
+  // Get registered devices
+  app.get("/api/driver/devices", async (req, res) => {
+    try {
+      // In production, fetch from database
+      const devices = [
+        {
+          id: 1,
+          deviceId: "device_12345",
+          deviceName: "John's iPhone",
+          deviceType: "mobile",
+          phoneNumber: "+1-555-0123",
+          driverLicenseNumber: "DL123456789",
+          registeredAt: "2024-06-12T08:00:00Z",
+          status: "active",
+          lastActiveAt: new Date().toISOString()
+        },
+        {
+          id: 2,
+          deviceId: "device_67890",
+          deviceName: "Sarah's Android",
+          deviceType: "mobile",
+          phoneNumber: "+1-555-0124",
+          driverLicenseNumber: "DL987654321",
+          registeredAt: "2024-06-11T15:30:00Z",
+          status: "active",
+          lastActiveAt: new Date(Date.now() - 1800000).toISOString()
+        }
+      ];
+      
+      res.json({ devices });
+    } catch (error) {
+      log(`Error fetching devices: ${error}`);
+      res.status(500).json({ message: "Failed to fetch devices" });
     }
   });
 
