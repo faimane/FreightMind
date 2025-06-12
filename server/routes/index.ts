@@ -433,6 +433,196 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Inventory reorder alerts endpoint
+  app.get("/api/inventory/reorder-alerts", async (req, res) => {
+    try {
+      const alerts = [
+        {
+          id: 1,
+          itemId: 2,
+          itemName: "Packaging Materials",
+          currentStock: 8,
+          reorderPoint: 15,
+          suggestedQuantity: 100,
+          priority: 'high',
+          estimatedDepletion: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+          supplier: "PackagingCorp",
+          createdAt: new Date().toISOString()
+        }
+      ];
+      
+      res.json({ alerts });
+    } catch (error) {
+      log(`Error fetching reorder alerts: ${error}`);
+      res.status(500).json({ message: "Failed to fetch reorder alerts" });
+    }
+  });
+
+  // Warehouse optimization endpoint
+  app.get("/api/warehouse/optimization", async (req, res) => {
+    try {
+      const optimization = {
+        warehouseId: 1,
+        totalItems: 158,
+        utilizationRate: 75,
+        recommendations: [
+          {
+            type: 'reorganize',
+            description: 'Optimize high-frequency item placement near picking areas',
+            impact: 'Reduce picking time by 15-20%',
+            priority: 1
+          },
+          {
+            type: 'automate',
+            description: 'Implement automated reorder points for critical items',
+            impact: 'Prevent stockouts and reduce manual monitoring by 80%',
+            priority: 2
+          }
+        ],
+        inefficiencies: [
+          {
+            zone: 'Zone A',
+            issue: 'Slow-moving items occupying prime locations',
+            severity: 'medium'
+          },
+          {
+            zone: 'Storage',
+            issue: '1 item below reorder point',
+            severity: 'high'
+          }
+        ],
+        confidenceScore: 0.87
+      };
+      
+      res.json(optimization);
+    } catch (error) {
+      log(`Error fetching warehouse optimization: ${error}`);
+      res.status(500).json({ message: "Failed to fetch warehouse optimization" });
+    }
+  });
+
+  // AI endpoints for various insights
+  app.get("/api/ai/cost-analysis", async (req, res) => {
+    try {
+      const costAnalysis = {
+        totalOperationalCost: 45780.50,
+        breakdown: {
+          storage: 18200.00,
+          labor: 15650.00,
+          equipment: 7800.00,
+          utilities: 4130.50
+        },
+        trends: {
+          thisMonth: 45780.50,
+          lastMonth: 43210.00,
+          percentChange: 5.9
+        },
+        recommendations: [
+          {
+            category: 'Storage',
+            suggestion: 'Optimize warehouse layout to reduce storage costs by 12%',
+            potentialSavings: 2184.00
+          },
+          {
+            category: 'Labor',
+            suggestion: 'Implement automated picking systems in high-volume zones',
+            potentialSavings: 3130.00
+          }
+        ]
+      };
+      
+      res.json(costAnalysis);
+    } catch (error) {
+      log(`Error fetching cost analysis: ${error}`);
+      res.status(500).json({ message: "Failed to fetch cost analysis" });
+    }
+  });
+
+  app.get("/api/ai/route-optimization", async (req, res) => {
+    try {
+      const routeOptimization = {
+        totalRoutes: 24,
+        optimizedRoutes: 21,
+        efficiency: 87.5,
+        fuelSavings: {
+          dailySavings: 245.50,
+          monthlySavings: 7365.00,
+          co2Reduction: 1.2
+        },
+        recommendations: [
+          {
+            route: 'NYC-Boston',
+            currentDistance: 215,
+            optimizedDistance: 198,
+            timeSaved: 25,
+            fuelSaved: 12.5
+          },
+          {
+            route: 'LA-Seattle',
+            currentDistance: 1135,
+            optimizedDistance: 1089,
+            timeSaved: 45,
+            fuelSaved: 28.0
+          }
+        ]
+      };
+      
+      res.json(routeOptimization);
+    } catch (error) {
+      log(`Error fetching route optimization: ${error}`);
+      res.status(500).json({ message: "Failed to fetch route optimization" });
+    }
+  });
+
+  app.get("/api/ai/predictive-insights", async (req, res) => {
+    try {
+      const insights = {
+        demandForecast: {
+          nextMonth: {
+            totalShipments: 1450,
+            peakDays: ['2024-01-15', '2024-01-22'],
+            expectedGrowth: 12.5
+          },
+          seasonalTrends: {
+            q1: 'High demand expected for electronics',
+            q2: 'Moderate growth in all categories',
+            q3: 'Peak season preparation',
+            q4: 'Holiday surge expected'
+          }
+        },
+        inventoryPredictions: [
+          {
+            item: 'Electronic Components',
+            currentStock: 150,
+            predictedDepletion: '2024-02-15',
+            suggestedReorder: '2024-02-01',
+            confidence: 0.92
+          },
+          {
+            item: 'Packaging Materials',
+            currentStock: 8,
+            predictedDepletion: '2024-01-18',
+            suggestedReorder: 'Immediate',
+            confidence: 0.98
+          }
+        ],
+        riskFactors: [
+          {
+            factor: 'Weather disruptions',
+            probability: 0.35,
+            impact: 'Medium',
+            mitigation: 'Increase buffer stock by 15%'
+          }
+        ]
+      };
+      
+      res.json(insights);
+    } catch (error) {
+      log(`Error fetching predictive insights: ${error}`);
+      res.status(500).json({ message: "Failed to fetch predictive insights" });
+    }
+  });
+
   // Shipments routes with demo data
   app.get("/api/shipments", async (req, res) => {
     try {
