@@ -10,10 +10,10 @@ app.set('trust proxy', true);
 
 // Apply security headers using Helmet
 app.use(helmet({
-  contentSecurityPolicy: {
+  contentSecurityPolicy: process.env.NODE_ENV === 'development' ? false : {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
       connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "wss:", "ws:"],
@@ -23,18 +23,11 @@ app.use(helmet({
       frameSrc: ["'self'", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
     },
   },
-  // For development, you might want to disable HSTS until you're ready for production
-  // In production, you should enable it with a longer max-age
   hsts: process.env.NODE_ENV === 'production' ? undefined : false,
-  // Allow iframe embedding for same origin only
   frameguard: { action: 'sameorigin' },
-  // Prevent browser from trying to sniff the MIME type
   noSniff: true,
-  // Prevent clickjacking
   xssFilter: true,
-  // Don't expose that we're using Express
   hidePoweredBy: true,
-  // Only allow HTTPS
   referrerPolicy: { policy: 'same-origin' },
 }));
 
