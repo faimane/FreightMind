@@ -116,7 +116,7 @@ export default function ShipmentTrackingPage() {
                   </Badge>
                 </div>
 
-                <Separator />
+                <div className="border-t border-gray-200 my-4"></div>
 
                 <div>
                   <p className="text-sm text-gray-600">Origin</p>
@@ -128,7 +128,7 @@ export default function ShipmentTrackingPage() {
                   <p className="font-medium">{shipment.destinationAddress || 'Los Angeles, CA'}</p>
                 </div>
 
-                <Separator />
+                <div className="border-t border-gray-200 my-4"></div>
 
                 <div>
                   <p className="text-sm text-gray-600">Estimated Delivery</p>
