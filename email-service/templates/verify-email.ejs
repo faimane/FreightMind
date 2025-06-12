@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your FreightMind Account</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2563eb;
+            margin-bottom: 10px;
+        }
+        .title {
+            font-size: 24px;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+        .verification-code {
+            background: #f3f4f6;
+            border: 2px dashed #d1d5db;
+            padding: 20px;
+            text-align: center;
+            margin: 25px 0;
+            border-radius: 8px;
+        }
+        .code {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2563eb;
+            letter-spacing: 4px;
+            font-family: 'Courier New', monospace;
+        }
+        .button {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 14px 28px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .button:hover {
+            background: #1d4ed8;
+        }
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 14px;
+            color: #6b7280;
+            text-align: center;
+        }
+        .warning {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">FreightMind</div>
+            <h1 class="title">Verify Your Account</h1>
+            <p>Welcome to the future of logistics management!</p>
+        </div>
+
+        <p>Hello <strong><%= firstName %> <%= lastName %></strong>,</p>
+        
+        <p>Thank you for joining FreightMind! To complete your account setup and start managing your logistics operations, please verify your email address.</p>
+
+        <div class="verification-code">
+            <p style="margin: 0 0 10px 0; font-weight: 600;">Your verification code:</p>
+            <div class="code"><%= verificationCode %></div>
+        </div>
+
+        <p>You can also click the button below to verify your account directly:</p>
+        
+        <div style="text-align: center;">
+            <a href="<%= verificationUrl %>" class="button">Verify My Account</a>
+        </div>
+
+        <div class="warning">
+            <strong>Security Notice:</strong> This verification code will expire in 24 hours. If you didn't create a FreightMind account, please ignore this email.
+        </div>
+
+        <p>Once verified, you'll have access to:</p>
+        <ul>
+            <li>Advanced shipment tracking and management</li>
+            <li>Real-time fleet monitoring</li>
+            <li>AI-powered route optimization</li>
+            <li>Comprehensive analytics dashboard</li>
+            <li>Seamless carrier integration</li>
+        </ul>
+
+        <p>If you have any questions or need assistance, our support team is here to help.</p>
+
+        <p>Best regards,<br>
+        The FreightMind Team</p>
+
+        <div class="footer">
+            <p>&copy; <%= currentYear %> FreightMind. All rights reserved.</p>
+            <p>This email was sent to verify your account. If you received this in error, please ignore it.</p>
+        </div>
+    </div>
+</body>
+</html>
