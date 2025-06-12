@@ -7,7 +7,7 @@ import { relations } from "drizzle-orm";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  password: text("password"), // Allow null for Firebase users
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
   role: text("role").notNull().default("user"), // admin, warehouse_staff, driver, user
@@ -45,7 +45,7 @@ export const users = pgTable("users", {
 // Base schema using Drizzle
 const baseInsertUserSchema = createInsertSchema(users, {
   username: (schema) => schema.min(3, "Username must be at least 3 characters"),
-  password: (schema) => schema.min(6, "Password must be at least 6 characters"),
+  password: (schema) => schema.min(6, "Password must be at least 6 characters").optional(),
   email: (schema) => schema.email("Must provide a valid email"),
   fullName: (schema) => schema.min(2, "Full name must be at least 2 characters"),
 });
