@@ -607,8 +607,8 @@ export default function WarehouseManagementPage() {
   }) || [];
 
   // Get unique categories and warehouses for filters
-  const categories = Array.from(new Set(inventoryData?.items?.map((item: InventoryItem) => item.category) || []));
-  const warehouses = warehousesData?.warehouses?.map((w: Warehouse) => w.name) || [];
+  const categories: string[] = Array.from(new Set(inventoryData?.items?.map((item: InventoryItem) => item.category) || []));
+  const warehouses: string[] = warehousesData?.warehouses?.map((w: Warehouse) => w.name) || [];
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -841,7 +841,7 @@ export default function WarehouseManagementPage() {
                     className="w-full sm:w-[160px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
                   >
                     <option value="all">All Categories</option>
-                    {categories.map((category) => (
+                    {categories.map((category: string) => (
                       <option key={category} value={category}>{category}</option>
                     ))}
                   </select>
@@ -1413,7 +1413,7 @@ export default function WarehouseManagementPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
               >
                 <option value="">Select warehouse</option>
-                {warehouses.map((warehouse) => (
+                {warehouses.map((warehouse: string) => (
                   <option key={warehouse} value={warehouse}>{warehouse}</option>
                 ))}
               </select>

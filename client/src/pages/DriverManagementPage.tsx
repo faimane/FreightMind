@@ -41,12 +41,17 @@ interface DriverProfile {
 
 interface DriverLocation {
   id: number;
-  driverId: number;
   userId: number;
+  vehicleId?: number | null;
   latitude: number;
   longitude: number;
-  speed?: number;
+  accuracy?: number;
+  altitude?: number | null;
   heading?: number;
+  speed?: number;
+  locationSource?: string;
+  deviceId?: string | null;
+  notes?: string | null;
   batteryLevel?: number;
   timestamp: string;
 }
@@ -234,7 +239,7 @@ export default function DriverManagementPage() {
   };
 
   const getLocationForDriver = (driverId: number) => {
-    return locations.find((loc: DriverLocation) => loc.driverId === driverId);
+    return locations.find((loc: DriverLocation) => loc.userId === driverId);
   };
 
   const getActiveShiftForDriver = (driverId: number) => {
