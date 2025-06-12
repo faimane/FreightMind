@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { 
   MapPin, 
   Truck, 
@@ -413,24 +414,22 @@ export default function ImprovedShipmentPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="origin">Origin *</Label>
-                  <Input
-                    id="origin"
-                    placeholder="e.g., New York, NY"
-                    value={formData.origin}
-                    onChange={(e) => setFormData({ ...formData, origin: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="destination">Destination *</Label>
-                  <Input
-                    id="destination"
-                    placeholder="e.g., Los Angeles, CA"
-                    value={formData.destination}
-                    onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-                  />
-                </div>
+                <AddressAutocomplete
+                  id="origin"
+                  label="Origin"
+                  placeholder="e.g., New York, NY"
+                  value={formData.origin}
+                  onChange={(value) => setFormData({ ...formData, origin: value })}
+                  required
+                />
+                <AddressAutocomplete
+                  id="destination"
+                  label="Destination"
+                  placeholder="e.g., Los Angeles, CA"
+                  value={formData.destination}
+                  onChange={(value) => setFormData({ ...formData, destination: value })}
+                  required
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
