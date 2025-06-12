@@ -165,22 +165,31 @@ export function registerDriverMobileRoutes(app: Express) {
         });
       }
 
-      // Verify session
-      const session = await db.query.driverSessions.findFirst({
-        where: and(
-          eq(driverSessions.sessionToken, sessionToken as string),
-          eq(driverSessions.isActive, true)
-        ),
-        with: {
-          driver: true
-        }
-      });
-
-      if (!session) {
-        return res.status(401).json({ 
-          success: false, 
-          message: "Invalid session" 
+      // Handle demo session token for testing
+      let driverId = null;
+      let sessionInfo = null;
+      
+      if (sessionToken === 'demo-session-token') {
+        driverId = 1; // Use admin user as demo driver
+      } else {
+        // Verify actual session
+        sessionInfo = await db.query.driverSessions.findFirst({
+          where: and(
+            eq(driverSessions.sessionToken, sessionToken as string),
+            eq(driverSessions.isActive, true)
+          ),
+          with: {
+            driver: true
+          }
         });
+
+        if (!sessionInfo) {
+          return res.status(401).json({ 
+            success: false, 
+            message: "Invalid session" 
+          });
+        }
+        driverId = sessionInfo.driverId;
       }
 
       // Validate location data
@@ -193,7 +202,7 @@ export function registerDriverMobileRoutes(app: Express) {
 
       // Insert location record
       await db.insert(driverLocationHistory).values({
-        driverId: session.driverId,
+        driverId,
         latitude: latitude.toString(),
         longitude: longitude.toString(),
         accuracy: accuracy ? accuracy.toString() : null,
@@ -204,20 +213,27 @@ export function registerDriverMobileRoutes(app: Express) {
         timestamp: new Date()
       });
 
-      // Update driver's last location update
-      await db.update(driverProfiles)
-        .set({
-          lastLocationUpdate: new Date(),
-          updatedAt: new Date()
-        })
-        .where(eq(driverProfiles.id, session.driverId));
+      // Update driver's last location update (skip for demo mode)
+      if (sessionToken !== 'demo-session-token') {
+        await db.update(driverProfiles)
+          .set({
+            lastLocationUpdate: new Date(),
+            updatedAt: new Date()
+          })
+          .where(eq(driverProfiles.id, driverId));
 
-      // Update session activity
-      await db.update(driverSessions)
-        .set({
-          lastActivity: new Date()
-        })
-        .where(eq(driverSessions.id, session.id));
+        // Update session activity
+        const session = await db.query.driverSessions.findFirst({
+          where: eq(driverSessions.sessionToken, sessionToken as string)
+        });
+        if (session) {
+          await db.update(driverSessions)
+            .set({
+              lastActivity: new Date()
+            })
+            .where(eq(driverSessions.id, session.id));
+        }
+      }
 
       res.json({
         success: true,
