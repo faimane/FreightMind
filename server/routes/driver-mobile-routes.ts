@@ -2,15 +2,9 @@ import type { Express } from "express";
 import { db } from "@db";
 import { eq, and, desc, gte, lte } from "drizzle-orm";
 import { 
-  driverProfiles, 
-  driverLocationHistory, 
-  driverShifts, 
-  driverSessions,
-  driverNotifications,
-  driverProfileInsertSchema,
-  driverLocationInsertSchema
-} from "../../shared/driver-tracking-schema";
-import { users, vehicles } from "../../shared/schema";
+  users, 
+  driverLocationUpdates
+} from "../../shared/schema";
 
 export function registerDriverMobileRoutes(app: Express) {
   // Generate registration code for driver to pair mobile app
@@ -214,7 +208,7 @@ export function registerDriverMobileRoutes(app: Express) {
       });
 
       // Update driver's last location update (skip for demo mode)
-      if (sessionToken !== 'demo-session-token') {
+      if (sessionToken !== 'demo-session-token' && sessionInfo) {
         await db.update(driverProfiles)
           .set({
             lastLocationUpdate: new Date(),
@@ -223,16 +217,11 @@ export function registerDriverMobileRoutes(app: Express) {
           .where(eq(driverProfiles.id, driverId));
 
         // Update session activity
-        const session = await db.query.driverSessions.findFirst({
-          where: eq(driverSessions.sessionToken, sessionToken as string)
-        });
-        if (session) {
-          await db.update(driverSessions)
-            .set({
-              lastActivity: new Date()
-            })
-            .where(eq(driverSessions.id, session.id));
-        }
+        await db.update(driverSessions)
+          .set({
+            lastActivity: new Date()
+          })
+          .where(eq(driverSessions.id, sessionInfo.id));
       }
 
       res.json({
