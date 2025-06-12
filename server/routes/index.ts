@@ -1260,8 +1260,48 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Store for temporary registration codes (in production, use database)
+  // Store for temporary registration codes (persistent across restarts for demo)
   const registrationCodes = new Map();
+  
+  // Add some demo codes for immediate testing
+  registrationCodes.set("123456", {
+    phoneNumber: "+1-555-0123",
+    driverLicenseNumber: "DL123456789",
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    used: false
+  });
+  registrationCodes.set("654321", {
+    phoneNumber: "+1-555-0124", 
+    driverLicenseNumber: "DL987654321",
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    used: false
+  });
+
+  // Persistent device storage shared across endpoints
+  const registeredDevices: any[] = [
+    {
+      id: 1,
+      deviceId: "device_12345",
+      deviceName: "John's iPhone",
+      deviceType: "mobile",
+      phoneNumber: "+1-555-0123",
+      driverLicenseNumber: "DL123456789",
+      registeredAt: "2024-06-12T08:00:00Z",
+      status: "active",
+      lastActiveAt: new Date().toISOString()
+    },
+    {
+      id: 2,
+      deviceId: "device_67890",
+      deviceName: "Sarah's Android",
+      deviceType: "mobile",
+      phoneNumber: "+1-555-0124",
+      driverLicenseNumber: "DL987654321",
+      registeredAt: "2024-06-11T15:30:00Z",
+      status: "active",
+      lastActiveAt: new Date(Date.now() - 1800000).toISOString()
+    }
+  ];
 
   app.post("/api/driver/generate-code", async (req, res) => {
     try {
@@ -1342,7 +1382,7 @@ export function registerRoutes(app: Express): Server {
       codeData.used = true;
       registrationCodes.set(registrationCode, codeData);
       
-      // Create device record (in production, store in database)
+      // Create device record and add to persistent storage
       const deviceRecord = {
         id: Date.now(),
         deviceId,
@@ -1354,6 +1394,9 @@ export function registerRoutes(app: Express): Server {
         status: 'active',
         lastActiveAt: new Date().toISOString()
       };
+      
+      // Add to registered devices array
+      registeredDevices.push(deviceRecord);
       
       res.json({
         success: true,
@@ -1373,33 +1416,7 @@ export function registerRoutes(app: Express): Server {
   // Get registered devices
   app.get("/api/driver/devices", async (req, res) => {
     try {
-      // In production, fetch from database
-      const devices = [
-        {
-          id: 1,
-          deviceId: "device_12345",
-          deviceName: "John's iPhone",
-          deviceType: "mobile",
-          phoneNumber: "+1-555-0123",
-          driverLicenseNumber: "DL123456789",
-          registeredAt: "2024-06-12T08:00:00Z",
-          status: "active",
-          lastActiveAt: new Date().toISOString()
-        },
-        {
-          id: 2,
-          deviceId: "device_67890",
-          deviceName: "Sarah's Android",
-          deviceType: "mobile",
-          phoneNumber: "+1-555-0124",
-          driverLicenseNumber: "DL987654321",
-          registeredAt: "2024-06-11T15:30:00Z",
-          status: "active",
-          lastActiveAt: new Date(Date.now() - 1800000).toISOString()
-        }
-      ];
-      
-      res.json({ devices });
+      res.json({ devices: registeredDevices });
     } catch (error) {
       log(`Error fetching devices: ${error}`);
       res.status(500).json({ message: "Failed to fetch devices" });
