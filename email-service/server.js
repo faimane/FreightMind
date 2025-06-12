@@ -6,6 +6,8 @@ const dotenv = require('dotenv');
 const path = require('path');
 const winston = require('winston');
 const Joi = require('joi');
+const rateLimit = require('express-rate-limit');
+const fs = require('fs').promises;
 
 // Load environment variables
 dotenv.config();
@@ -17,6 +19,58 @@ const { logger } = require('./utils/logger');
 // Initialize Express app
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Email suppression list (in-memory - replace with database in production)
+const suppressionList = new Map();
+
+// Rate limiting configurations
+const verifyEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 verification emails per 15 minutes per IP
+  message: {
+    error: 'Too many verification email requests. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const shipmentProposalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // 20 proposal emails per 15 minutes per IP
+  message: {
+    error: 'Too many shipment proposal requests. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // 100 requests per 15 minutes per IP
+  message: {
+    error: 'Too many requests. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Helper function to check suppression list
+function isEmailSuppressed(email) {
+  return suppressionList.has(email.toLowerCase());
+}
+
+// Helper function to add email to suppression list
+function suppressEmail(email, reason, timestamp = new Date()) {
+  suppressionList.set(email.toLowerCase(), {
+    reason,
+    timestamp,
+    source: 'sns_notification'
+  });
+  logger.warn(`Email suppressed: ${email}`, { reason, timestamp });
+}
 
 // Security middleware
 app.use(helmet());
@@ -30,6 +84,9 @@ app.use(cors({
 // Body parser middleware
 app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ extended: true }));
+
+// Apply general rate limiting to all routes
+app.use(generalLimiter);
 
 // Request logging middleware
 app.use((req, res, next) => {
@@ -84,7 +141,7 @@ app.get('/health', (req, res) => {
 });
 
 // Email verification endpoint
-app.post('/email/verify', async (req, res) => {
+app.post('/email/verify', verifyEmailLimiter, async (req, res) => {
   try {
     // Validate request body
     const { error, value } = verifyEmailSchema.validate(req.body);
@@ -94,6 +151,16 @@ app.post('/email/verify', async (req, res) => {
         success: false,
         error: 'Invalid request data',
         details: error.details
+      });
+    }
+
+    // Check if email is suppressed
+    if (isEmailSuppressed(value.email)) {
+      logger.warn(`Attempted to send email to suppressed address: ${value.email}`);
+      return res.status(400).json({
+        success: false,
+        error: 'Cannot send email to this address',
+        code: 'EMAIL_SUPPRESSED'
       });
     }
 
@@ -132,7 +199,7 @@ app.post('/email/verify', async (req, res) => {
 });
 
 // Shipment proposal email endpoint
-app.post('/email/shipment-proposal', async (req, res) => {
+app.post('/email/shipment-proposal', shipmentProposalLimiter, async (req, res) => {
   try {
     // Validate request body
     const { error, value } = shipmentProposalSchema.validate(req.body);

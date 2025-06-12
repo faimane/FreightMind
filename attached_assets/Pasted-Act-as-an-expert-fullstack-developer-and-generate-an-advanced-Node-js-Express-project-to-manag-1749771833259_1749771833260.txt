@@ -1,0 +1,67 @@
+Act as an expert fullstack developer and generate an **advanced** Node.js + Express project to manage email sending with AWS SES v3 SDK.
+
+The project must be **production-grade** and ready to run in Replit and deploy on AWS.
+
+Enhance the following features:
+
+✅ Setup AWS SDK v3 with SESv2Client integration  
+✅ .env file to store AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, EMAIL_FROM_ADDRESS, REDIS_URL  
+
+✅ API routes:
+- POST /email/verify → sends email verification email using EJS template  
+- POST /email/shipment-proposal → sends shipment proposal email using EJS template  
+
+✅ Email templates in /templates folder, using EJS  
+- verify-email.ejs  
+- shipment-proposal.ejs  
+
+✅ Queue support:
+- Use BullMQ with Redis (URL in .env)  
+- Background worker that processes email sending jobs  
+- Retry failed email jobs with exponential backoff (recommended: 5 retries max)  
+
+✅ Rate limiting:
+- Add express-rate-limit middleware to limit API calls per IP (prevent API abuse)  
+- Configure /email/verify and /email/shipment-proposal routes with different rate limits (example: verify → stricter)  
+
+✅ Bounce and Complaint Handling:
+- Include POST /sns/bounce-complaint endpoint to receive SES SNS notifications  
+- Log all bounces and complaints to /logs/bounce-complaint.log  
+- Add a suppression list (in-memory Map or JSON) — suppress emails from known bounces/complaints  
+
+✅ Logging:
+- Log all sent emails to console and to /logs/email.log  
+- Log bounces and complaints to /logs/bounce-complaint.log  
+
+✅ Project structure:
+
+/templates/verify-email.ejs  
+/templates/shipment-proposal.ejs  
+/queues/emailQueue.js  
+/logs/email.log  
+/logs/bounce-complaint.log  
+/server.js  
+/.env  
+/README.md  
+
+✅ README.md:
+- Explain clearly how to configure the project  
+- Explain API routes with example JSON payloads  
+- Explain how to set up the SNS subscription in AWS SES for bounces and complaints  
+
+✅ Notes:
+- Do not include real AWS keys in .env — use placeholders  
+- Project must be fully safe to run in Replit  
+- Must be production-grade, scalable, and easy to maintain  
+
+✅ Goal:
+Provide a fully professional, advanced email backend template for my FreightMind app:
+- Email verification  
+- Shipment proposals  
+- Bounce/complaint handling  
+- Logs  
+- Rate limiting  
+- Queue/retry system  
+
+Ready to deploy to AWS later.
+
