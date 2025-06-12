@@ -9,6 +9,7 @@ import session from "express-session";
 import bcryptjs from "bcryptjs";
 import Stripe from "stripe";
 import driverLocationRouter from "./driver-location";
+import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -24,6 +25,9 @@ if (process.env.STRIPE_SECRET_KEY) {
 export function registerRoutes(app: Express): Server {
   // Driver Location Routes
   app.use("/api/driver", driverLocationRouter);
+  
+  // Driver Mobile App Routes
+  registerDriverMobileRoutes(app);
   
   // Get driver locations for a specific shipment
   app.get("/api/shipments/:id/driver-location", async (req, res) => {
