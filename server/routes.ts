@@ -16,6 +16,7 @@ import analyticsRouter from "./routes/analytics-routes";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
+import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from './paypal';
 import { reliableBillingService } from './services/billing-service-fixed';
 import Stripe from 'stripe';
 import bcryptjs from 'bcryptjs';
@@ -101,12 +102,49 @@ const isAdmin = (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16",
+});
+
 export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
 
   // Basic health check
   app.get("/api/health", (req, res) => {
     res.json({ status: "OK", timestamp: new Date().toISOString() });
+  });
+
+  // PayPal Routes
+  app.get("/setup", loadPaypalDefault);
+  app.post("/order", createPaypalOrder);
+  app.post("/order/:orderID/capture", capturePaypalOrder);
+
+  // Stripe Routes
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      const { amount, planName } = req.body;
+      
+      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          planName: planName || "Unknown Plan"
+        }
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Stripe payment intent error:", error);
+      res.status(500).json({ error: "Failed to create payment intent: " + error.message });
+    }
   });
 
   // User session route - simplified for demo access
