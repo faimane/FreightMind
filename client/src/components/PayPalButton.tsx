@@ -127,6 +127,13 @@ export default function PayPalButton({
     }
   };
 
-  return <div id="paypal-button"></div>;
+  return (
+    <div className="space-y-4">
+      <div id="paypal-button" className="min-h-[50px]"></div>
+      <div className="text-sm text-gray-600 text-center">
+        Secure PayPal checkout
+      </div>
+    </div>
+  );
 }
 // <END_EXACT_CODE>
