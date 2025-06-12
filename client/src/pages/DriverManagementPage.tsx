@@ -74,6 +74,7 @@ export default function DriverManagementPage() {
     driverLicenseNumber: ''
   });
   const [showGenerateForm, setShowGenerateForm] = useState(false);
+  const [generatedCode, setGeneratedCode] = useState<GenerateCodeResponse | null>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -106,9 +107,10 @@ export default function DriverManagementPage() {
       return response.json() as Promise<GenerateCodeResponse>;
     },
     onSuccess: (data) => {
+      setGeneratedCode(data);
       toast({
         title: "Registration Code Generated",
-        description: `Code: ${data.registrationCode} (expires in 30 minutes)`,
+        description: `Code: ${data.registrationCode} (expires in 24 hours)`,
       });
       setShowGenerateForm(false);
       setGenerateCodeForm({ phoneNumber: '', driverLicenseNumber: '' });
@@ -207,6 +209,48 @@ export default function DriverManagementPage() {
           Generate Driver Code
         </Button>
       </div>
+
+      {/* Generated Code Display */}
+      {generatedCode && (
+        <Card className="border-green-200 bg-green-50">
+          <CardHeader>
+            <CardTitle className="flex items-center text-green-800">
+              <CheckCircle className="h-5 w-5 mr-2" />
+              Registration Code Generated Successfully
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-white p-4 rounded-lg border border-green-200">
+              <div className="text-center">
+                <div className="text-3xl font-mono font-bold text-green-700 mb-2">
+                  {generatedCode.registrationCode}
+                </div>
+                <p className="text-sm text-gray-600 mb-2">
+                  Expires: {new Date(generatedCode.expiresAt).toLocaleString()}
+                </p>
+                <p className="text-sm text-green-600">
+                  {generatedCode.message}
+                </p>
+              </div>
+              <div className="mt-4 flex justify-center space-x-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigator.clipboard.writeText(generatedCode.registrationCode)}
+                  className="text-green-700 border-green-300"
+                >
+                  Copy Code
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setGeneratedCode(null)}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Generate Registration Code Form */}
       {showGenerateForm && (
