@@ -52,18 +52,20 @@ export default function DriverMobileApp() {
   // Send location update to server
   const sendLocationUpdate = async (location: any) => {
     try {
-      const response = await fetch('/api/driver/location', {
+      const response = await fetch('/api/driver/update-location', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'sessionToken': 'demo-session-token' // Demo token for testing
         },
         body: JSON.stringify({
-          userId: 1, // Admin user for demo
           latitude: location.latitude,
           longitude: location.longitude,
-          heading: location.heading,
+          accuracy: location.accuracy,
           speed: location.speed,
-          accuracy: location.accuracy
+          heading: location.heading,
+          altitude: location.altitude || null,
+          batteryLevel: null // Battery API not widely supported
         })
       });
 
@@ -71,7 +73,8 @@ export default function DriverMobileApp() {
         setLastUpdate(new Date());
         console.log('Location updated successfully');
       } else {
-        console.error('Failed to update location');
+        const errorData = await response.json();
+        console.error('Failed to update location:', errorData.message || 'Unknown error');
       }
     } catch (error) {
       console.error('Error sending location:', error);
