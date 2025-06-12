@@ -102,6 +102,7 @@ export default function BillingPage() {
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
             Choose Your Plan
           </h1>
+          <div className="text-xs text-gray-500">Updated: v2.1</div>
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             Select the perfect plan for your logistics needs and start optimizing your operations today
           </p>
@@ -210,11 +211,11 @@ export default function BillingPage() {
                   </div>
                 </div>
 
-                {/* Payment Options */}
+                {/* Payment Options - Updated */}
                 <Tabs defaultValue="stripe" className="w-full">
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="stripe">Credit Card</TabsTrigger>
-                    <TabsTrigger value="paypal">PayPal</TabsTrigger>
+                    <TabsTrigger value="stripe">💳 Credit Card</TabsTrigger>
+                    <TabsTrigger value="paypal">🅿️ PayPal</TabsTrigger>
                   </TabsList>
                   
                   <TabsContent value="stripe" className="space-y-4">
