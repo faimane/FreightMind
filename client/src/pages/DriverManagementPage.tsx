@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,8 @@ import {
   Filter,
   Calendar,
   Settings,
-  CheckCircle
+  CheckCircle,
+  Map
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -66,7 +68,22 @@ interface GenerateCodeResponse {
   message: string;
 }
 
+const mapContainerStyle = {
+  width: '100%',
+  height: '500px'
+};
+
+const center = {
+  lat: 40.7128,
+  lng: -74.0060
+};
+
 export default function DriverManagementPage() {
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
+  });
+
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
@@ -83,9 +100,21 @@ export default function DriverManagementPage() {
     deviceName: '',
     deviceType: 'mobile'
   });
+  const [selectedLocation, setSelectedLocation] = useState<DriverLocation | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const mapRef = useRef<google.maps.Map | null>(null);
+
+  const onLoad = useCallback((map: google.maps.Map) => {
+    mapRef.current = map;
+  }, []);
+
+  const onUnmount = useCallback(() => {
+    mapRef.current = null;
+  }, []);
 
   // Fetch driver profiles
   const { data: drivers = [], isLoading: driversLoading, refetch: refetchDrivers } = useQuery({
@@ -527,22 +556,40 @@ export default function DriverManagementPage() {
         </Card>
       </div>
 
-      {/* Driver List */}
+      {/* Driver List/Map View */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>Active Drivers</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                refetchDrivers();
-                queryClient.invalidateQueries({ queryKey: ['/api/driver/locations'] });
-              }}
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
-            </Button>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+              >
+                <User className="h-4 w-4 mr-1" />
+                List
+              </Button>
+              <Button
+                variant={viewMode === 'map' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('map')}
+              >
+                <Map className="h-4 w-4 mr-1" />
+                Map
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  refetchDrivers();
+                  queryClient.invalidateQueries({ queryKey: ['/api/driver/locations'] });
+                }}
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+            </div>
           </CardTitle>
         </CardHeader>
         <CardContent>
