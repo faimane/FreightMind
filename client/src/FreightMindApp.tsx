@@ -1138,104 +1138,144 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {/* Billing & Payments Page */}
           {activeTab === 'billing' && (
             <div className="space-y-8 fm-animate-fade-up">
-              {/* Billing Overview Header */}
-              <div className="fm-card p-6 bg-gradient-to-r from-cyan-600 to-blue-600 text-white border-0">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-2xl font-bold mb-2">Billing & Payment Center</h3>
-                    <p className="text-cyan-100 mb-4">Manage subscriptions, invoices, and payment methods for your FreightMind account</p>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-2 bg-white/20 px-3 py-1 rounded-full">
-                        <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                        <span className="text-sm font-medium">Payments Active</span>
-                      </div>
-                      <div className="text-sm text-cyan-200">Next billing: Jan 15, 2025</div>
-                    </div>
-                  </div>
-                  <div className="w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+              {/* Header */}
+              <div className="text-center">
+                <div className="flex items-center justify-center mb-6">
+                  <div className="p-4 bg-blue-600 rounded-lg">
                     <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                     </svg>
                   </div>
                 </div>
+                <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
+                  Choose Your Plan
+                </h1>
+                <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                  Select the perfect plan for your logistics needs and start optimizing your operations today
+                </p>
               </div>
 
-              {/* Billing Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div className="fm-card p-6 bg-gradient-to-br from-green-600 to-green-700 text-white border-0">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-green-100 text-sm font-semibold uppercase tracking-wide">Current Plan</p>
-                      <p className="text-2xl font-bold mt-2">{billingInfo?.subscription?.plan || 'Enterprise Pro'}</p>
-                      <p className="text-green-200 text-xs mt-2">
-                        ${billingInfo?.subscription?.amount ? (billingInfo.subscription.amount / 100).toFixed(0) : '299'}/month
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
+              {/* Pricing Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                {[
+                  {
+                    id: 'starter',
+                    name: 'Starter',
+                    price: 39,
+                    description: 'Perfect for small businesses',
+                    features: [
+                      'Up to 500 shipments/month',
+                      'Basic tracking',
+                      'Email support',
+                      'Standard dashboard'
+                    ],
+                    popular: false
+                  },
+                  {
+                    id: 'professional',
+                    name: 'Professional',
+                    price: 69,
+                    description: 'Best for growing companies',
+                    features: [
+                      'Up to 2000 shipments/month',
+                      'Advanced tracking & analytics',
+                      'Priority support',
+                      'AI recommendations',
+                      'Custom reports'
+                    ],
+                    popular: true
+                  },
+                  {
+                    id: 'unlimited',
+                    name: 'Unlimited',
+                    price: 299,
+                    description: 'For enterprise operations',
+                    features: [
+                      'Unlimited shipments',
+                      'Full analytics suite',
+                      'Dedicated support',
+                      'Advanced AI features',
+                      'Custom integrations',
+                      'White-label options'
+                    ],
+                    popular: false
+                  }
+                ].map((plan) => {
+                  const isPopular = plan.popular;
+                  
+                  return (
+                    <div 
+                      key={plan.id} 
+                      className={`relative transition-all duration-300 hover:shadow-xl bg-white dark:bg-gray-800 border rounded-lg p-6 ${
+                        isPopular 
+                          ? 'border-2 border-blue-500 shadow-lg scale-105' 
+                          : 'border border-gray-300 dark:border-gray-600'
+                      }`}
+                    >
+                      {isPopular && (
+                        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                          <span className="bg-blue-600 text-white px-4 py-1 font-semibold rounded">
+                            Most Popular
+                          </span>
+                        </div>
+                      )}
 
-                <div className="fm-card p-6 bg-gradient-to-br from-blue-600 to-blue-700 text-white border-0">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-blue-100 text-sm font-semibold uppercase tracking-wide">Monthly Usage</p>
-                      <p className="text-2xl font-bold mt-2">{billingInfo?.usage?.shipments?.toLocaleString() || '2,847'}</p>
-                      <p className="text-blue-200 text-xs mt-2">of 5,000 shipments</p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
+                      <div className="text-center pb-6">
+                        <div className="flex justify-center mb-6">
+                          <div className={`p-4 rounded-full ${
+                            isPopular 
+                              ? 'bg-blue-600' 
+                              : 'bg-gray-600'
+                          }`}>
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                          </div>
+                        </div>
+                        
+                        <h3 className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">
+                          {plan.name}
+                        </h3>
+                        
+                        <div className="mb-4">
+                          <span className="text-5xl font-bold text-gray-900 dark:text-white">${plan.price}</span>
+                          <span className="text-lg text-gray-600 dark:text-gray-400 ml-1">/month</span>
+                        </div>
+                        
+                        <p className="text-gray-700 dark:text-gray-300 text-base">
+                          {plan.description}
+                        </p>
+                      </div>
 
-                <div className="fm-card p-6 bg-gradient-to-br from-purple-600 to-purple-700 text-white border-0">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-purple-100 text-sm font-semibold uppercase tracking-wide">Outstanding</p>
-                      <p className="text-2xl font-bold mt-2">$0.00</p>
-                      <p className="text-purple-200 text-xs mt-2">All payments current</p>
-                    </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
+                      <div className="pt-0">
+                        <ul className="space-y-4 mb-8">
+                          {plan.features.map((feature, index) => (
+                            <li key={index} className="flex items-start">
+                              <svg className="w-5 h-5 text-green-600 mr-3 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                              </svg>
+                              <span className="text-gray-800 dark:text-gray-200 text-sm font-medium">{feature}</span>
+                            </li>
+                          ))}
+                        </ul>
 
-                <div className="fm-card p-6 bg-gradient-to-br from-orange-600 to-orange-700 text-white border-0">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-orange-100 text-sm font-semibold uppercase tracking-wide">Next Billing</p>
-                      <p className="text-2xl font-bold mt-2">
-                        ${billingInfo?.subscription?.amount ? (billingInfo.subscription.amount / 100).toFixed(0) : '299'}.00
-                      </p>
-                      <p className="text-orange-200 text-xs mt-2">
-                        {billingInfo?.subscription?.currentPeriodEnd 
-                          ? new Date(billingInfo.subscription.currentPeriodEnd).toLocaleDateString()
-                          : 'Jan 15, 2025'
-                        }
-                      </p>
+                        <button 
+                          className={`w-full py-4 text-base font-semibold transition-all duration-300 rounded ${
+                            isPopular
+                              ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
+                              : 'bg-gray-800 hover:bg-gray-900 text-white dark:bg-gray-700 dark:hover:bg-gray-600'
+                          }`}
+                        >
+                          Select {plan.name} Plan
+                        </button>
+                      </div>
                     </div>
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
 
-              {/* Main Billing Content */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Payment Methods */}
-                <div className="lg:col-span-2 space-y-6">
+            </div>
+          )}
                   <div className="fm-card p-6">
                     <div className="flex items-center justify-between mb-6">
                       <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
