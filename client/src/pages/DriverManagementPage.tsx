@@ -42,6 +42,7 @@ interface DriverProfile {
 interface DriverLocation {
   id: number;
   driverId: number;
+  userId: number;
   latitude: number;
   longitude: number;
   speed?: number;
