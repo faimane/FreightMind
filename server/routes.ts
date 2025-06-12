@@ -59,7 +59,10 @@ import {
   warehouses,
   stockMovements,
   deviceVerificationTokens,
-  type User
+  driverLocationUpdates,
+  insertDriverLocationUpdateSchema,
+  type User,
+  type DriverLocationUpdate
 } from "../shared/schema";
 import { eq, and, or, desc, asc, like, isNull, inArray, count, sum } from "drizzle-orm";
 
@@ -263,6 +266,88 @@ export function registerRoutes(app: Express): Server {
       }
       res.json({ message: "Logout successful" });
     });
+  });
+
+  // Driver location tracking endpoints
+  app.get("/api/shipments/:shipmentId/driver-location", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.shipmentId);
+      
+      // Query the latest driver location for this shipment
+      const locations = await db.select()
+        .from(driverLocationUpdates)
+        .leftJoin(users, eq(driverLocationUpdates.userId, users.id))
+        .leftJoin(vehicles, eq(driverLocationUpdates.vehicleId, vehicles.id))
+        .where(eq(driverLocationUpdates.vehicleId, shipmentId)) // Using vehicleId as shipment reference
+        .orderBy(desc(driverLocationUpdates.timestamp))
+        .limit(1);
+
+      if (!locations.length) {
+        return res.status(404).json({ message: "No location data found for this shipment" });
+      }
+
+      const location = locations[0];
+      
+      res.json({
+        location: {
+          id: location.driver_location_updates.id,
+          driverId: location.driver_location_updates.userId,
+          shipmentId: shipmentId,
+          latitude: location.driver_location_updates.latitude,
+          longitude: location.driver_location_updates.longitude,
+          heading: location.driver_location_updates.heading,
+          speed: location.driver_location_updates.speed,
+          accuracy: location.driver_location_updates.accuracy,
+          timestamp: location.driver_location_updates.timestamp.toISOString(),
+          driverName: location.users?.fullName || 'Unknown Driver',
+          vehicleInfo: location.vehicles?.make ? `${location.vehicles.make} ${location.vehicles.model}` : 'Unknown Vehicle'
+        }
+      });
+    } catch (error) {
+      logger.error("Error fetching driver location:", error);
+      res.status(500).json({ message: "Failed to fetch driver location" });
+    }
+  });
+
+  app.post("/api/shipments/:shipmentId/request-location", isAuthenticated, async (req, res) => {
+    try {
+      const shipmentId = parseInt(req.params.shipmentId);
+      
+      // In a real implementation, this would send a push notification to the driver's mobile app
+      // For now, we'll just return success
+      res.json({ message: "Location request sent to driver" });
+    } catch (error) {
+      logger.error("Error requesting driver location:", error);
+      res.status(500).json({ message: "Failed to request driver location" });
+    }
+  });
+
+  // Mobile driver app endpoint to update location
+  app.post("/api/driver/location", async (req, res) => {
+    try {
+      const { userId, vehicleId, latitude, longitude, heading, speed, accuracy } = req.body;
+
+      if (!userId || !latitude || !longitude) {
+        return res.status(400).json({ message: "Missing required location data" });
+      }
+
+      // Insert new location record
+      const [locationRecord] = await db.insert(driverLocationUpdates).values({
+        userId: parseInt(userId),
+        vehicleId: vehicleId ? parseInt(vehicleId) : null,
+        latitude: parseFloat(latitude),
+        longitude: parseFloat(longitude),
+        heading: heading ? parseFloat(heading) : null,
+        speed: speed ? parseFloat(speed) : null,
+        accuracy: accuracy ? parseFloat(accuracy) : null,
+        timestamp: new Date()
+      }).returning();
+
+      res.json({ success: true, locationId: locationRecord.id });
+    } catch (error) {
+      logger.error("Error updating driver location:", error);
+      res.status(500).json({ message: "Failed to update location" });
+    }
   });
 
   // Register route
