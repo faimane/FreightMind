@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, Globe, Check } from 'lucide-react';
@@ -23,14 +22,24 @@ const languages: Language[] = [
 ];
 
 export function LanguageSelector() {
-  const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [currentLang, setCurrentLang] = useState('en');
   
-  const currentLanguage = languages.find(lang => lang.code === i18n.language) || languages[0];
+  useEffect(() => {
+    // Load language preference from localStorage on mount
+    const savedLang = localStorage.getItem('preferredLanguage');
+    if (savedLang) {
+      setCurrentLang(savedLang);
+    }
+  }, []);
+  
+  const currentLanguage = languages.find(lang => lang.code === currentLang) || languages[0];
 
   const handleLanguageChange = (languageCode: string) => {
-    i18n.changeLanguage(languageCode);
+    setCurrentLang(languageCode);
     setIsOpen(false);
+    // Store language preference in localStorage
+    localStorage.setItem('preferredLanguage', languageCode);
   };
 
   return (
