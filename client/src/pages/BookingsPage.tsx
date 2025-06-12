@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import {
   MapPin,
   Calendar,
@@ -432,28 +433,22 @@ export default function BookingsPage() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Route Information */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Origin
-                  </label>
-                  <Input
-                    required
-                    value={formData.origin}
-                    onChange={(e) => setFormData(prev => ({ ...prev, origin: e.target.value }))}
-                    placeholder="e.g., New York, NY"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Destination
-                  </label>
-                  <Input
-                    required
-                    value={formData.destination}
-                    onChange={(e) => setFormData(prev => ({ ...prev, destination: e.target.value }))}
-                    placeholder="e.g., Los Angeles, CA"
-                  />
-                </div>
+                <AddressAutocomplete
+                  id="origin"
+                  label="Origin"
+                  placeholder="e.g., New York, NY"
+                  value={formData.origin}
+                  onChange={(value) => setFormData(prev => ({ ...prev, origin: value }))}
+                  required
+                />
+                <AddressAutocomplete
+                  id="destination"
+                  label="Destination"
+                  placeholder="e.g., Los Angeles, CA"
+                  value={formData.destination}
+                  onChange={(value) => setFormData(prev => ({ ...prev, destination: value }))}
+                  required
+                />
               </div>
 
               {/* Shipment Details */}
