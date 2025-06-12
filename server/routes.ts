@@ -16,7 +16,7 @@ import analyticsRouter from "./routes/analytics-routes";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
-import { billingService } from './services/billing-service';
+import { reliableBillingService } from './services/billing-service-fixed';
 import Stripe from 'stripe';
 import bcryptjs from 'bcryptjs';
 import { 
@@ -723,35 +723,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Billing and Subscription Routes
-  
-  // Get subscription plans
-  app.get("/api/billing/plans", async (req, res) => {
-    try {
-      const plans = await storage.getSubscriptionPlans();
-      res.json(plans);
-    } catch (error) {
-      console.error("Error fetching subscription plans:", error);
-      res.status(500).json({ message: "Failed to fetch subscription plans" });
-    }
-  });
-
-  // Get current user's subscription and usage
-  app.get("/api/billing/subscription", isAuthenticated, async (req, res) => {
-    try {
-      const userId = (req.user as any).id;
-      const usage = await billingService.getCurrentUsage(userId);
-      
-      if (!usage) {
-        return res.status(404).json({ message: "No subscription found" });
-      }
-      
-      res.json(usage);
-    } catch (error) {
-      console.error("Error fetching subscription:", error);
-      res.status(500).json({ message: "Failed to fetch subscription" });
-    }
-  });
+  // Removed duplicate billing routes - handled above in consolidated section
 
   // Create subscription
   app.post("/api/billing/subscribe", isAuthenticated, async (req, res) => {
@@ -837,11 +809,17 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Billing API Routes - Consolidated and Fixed
+  
   // Check if user can access AI recommendations
   app.get("/api/billing/ai-access", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any).id;
-      const canAccess = await billingService.canAccessAIRecommendations(userId);
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const canAccess = await reliableBillingService.canAccessAIRecommendations(userId);
       res.json({ canAccess });
     } catch (error) {
       console.error("Error checking AI access:", error);
@@ -852,19 +830,23 @@ export function registerRoutes(app: Express): Server {
   // Get subscription plans
   app.get("/api/billing/plans", async (req, res) => {
     try {
-      const plans = await billingService.getSubscriptionPlans();
-      res.json(plans);
+      const plans = await reliableBillingService.getSubscriptionPlans();
+      res.json(plans || []);
     } catch (error) {
       console.error("Error fetching subscription plans:", error);
       res.status(500).json({ message: "Failed to fetch subscription plans" });
     }
   });
 
-  // Get user subscription usage
+  // Get user subscription usage - Fixed to always return data
   app.get("/api/billing/subscription", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any).id;
-      const usage = await billingService.getUserSubscriptionUsage(userId);
+      const userId = (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const usage = await reliableBillingService.getUserSubscriptionUsage(userId);
       res.json(usage);
     } catch (error) {
       console.error("Error fetching subscription usage:", error);
