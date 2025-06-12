@@ -331,6 +331,89 @@ export class BillingService {
   }
 
   /**
+   * Get user subscription usage data
+   */
+  async getUserSubscriptionUsage(userId: number) {
+    const subscription = await db.query.userSubscriptions.findFirst({
+      where: eq(userSubscriptions.userId, userId),
+      with: { plan: true }
+    });
+
+    if (!subscription) {
+      // Return default basic plan data if no subscription exists
+      const basicPlan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.name, 'basic')
+      });
+
+      return {
+        plan: basicPlan || {
+          id: 1,
+          name: 'basic',
+          description: 'Perfect for small businesses getting started',
+          monthlyPrice: 39,
+          maxShipmentsPerMonth: 150,
+          includesAiRecommendations: false,
+          maxDrivers: 5,
+          maxWarehouses: 2,
+          isActive: true
+        },
+        shipmentsIncluded: 150,
+        shipmentsUsed: 0,
+        extraShipmentsPurchased: 0,
+        extraShipmentsUsed: 0,
+        totalAvailable: 150,
+        totalUsed: 0,
+        remaining: 150,
+        usagePercentage: 0,
+        warningNotificationSent: false
+      };
+    }
+
+    const currentMonth = new Date().getMonth() + 1;
+    const currentYear = new Date().getFullYear();
+
+    const usage = await db.query.userUsage.findFirst({
+      where: and(
+        eq(userUsage.userId, userId),
+        eq(userUsage.month, currentMonth),
+        eq(userUsage.year, currentYear)
+      )
+    });
+
+    const shipmentsIncluded = subscription.plan?.maxShipmentsPerMonth || 0;
+    const shipmentsUsed = usage?.shipmentsUsed || 0;
+    const extraShipmentsPurchased = usage?.extraShipmentsPurchased || 0;
+    const extraShipmentsUsed = usage?.extraShipmentsUsed || 0;
+    const totalAvailable = shipmentsIncluded + extraShipmentsPurchased;
+    const totalUsed = shipmentsUsed + extraShipmentsUsed;
+    const remaining = Math.max(0, totalAvailable - totalUsed);
+    const usagePercentage = totalAvailable > 0 ? (totalUsed / totalAvailable) * 100 : 0;
+
+    return {
+      plan: subscription.plan,
+      shipmentsIncluded,
+      shipmentsUsed,
+      extraShipmentsPurchased,
+      extraShipmentsUsed,
+      totalAvailable,
+      totalUsed,
+      remaining,
+      usagePercentage,
+      warningNotificationSent: usage?.warningNotificationSent || false
+    };
+  }
+
+  /**
+   * Get subscription plans
+   */
+  async getSubscriptionPlans() {
+    return await db.query.subscriptionPlans.findMany({
+      where: eq(subscriptionPlans.isActive, true),
+      orderBy: subscriptionPlans.monthlyPrice
+    });
+  }
+
+  /**
    * Check if user can access AI recommendations
    */
   async canAccessAIRecommendations(userId: number): Promise<boolean> {
