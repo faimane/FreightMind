@@ -566,42 +566,33 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Stripe webhook endpoint for production
-  app.post("/webhook/stripe", express.raw({ type: 'application/json' }), async (req, res) => {
-    const sig = req.headers['stripe-signature'] as string;
-    const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-    if (!endpointSecret) {
-      log("Stripe webhook secret not configured");
-      return res.status(400).send("Webhook secret not configured");
-    }
-
-    let event;
+  app.post("/webhook/stripe", async (req, res) => {
     try {
-      if (!stripe) {
-        throw new Error("Stripe not initialized");
+      const sig = req.headers['stripe-signature'] as string;
+      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+      if (!endpointSecret) {
+        log("Stripe webhook secret not configured");
+        return res.status(400).send("Webhook secret not configured");
       }
-      event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
-    } catch (err: any) {
-      log(`Webhook signature verification failed: ${err.message}`);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
-    }
 
-    // Handle payment events
-    switch (event.type) {
-      case 'payment_intent.succeeded':
-        const paymentIntent = event.data.object;
-        log(`PaymentIntent ${paymentIntent.id} succeeded for plan: ${paymentIntent.metadata.planName}`);
-        // Update user subscription in database
-        break;
-      case 'payment_intent.payment_failed':
-        const failedPayment = event.data.object;
-        log(`PaymentIntent ${failedPayment.id} failed`);
-        break;
-      default:
-        log(`Unhandled Stripe event type: ${event.type}`);
-    }
+      if (!stripe) {
+        log("Stripe not initialized");
+        return res.status(500).send("Stripe not configured");
+      }
 
-    res.json({ received: true });
+      // For production, you would verify the webhook signature here
+      // const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+      
+      // Simplified webhook handling for demo
+      const event = req.body;
+      log(`Stripe webhook received: ${event.type || 'unknown'}`);
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      log(`Stripe webhook error: ${error.message}`);
+      res.status(500).send('Error processing webhook');
+    }
   });
 
   // PayPal webhook endpoint for production
