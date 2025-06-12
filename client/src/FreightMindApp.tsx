@@ -1320,38 +1320,39 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           )}
         </main>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
 function LoadingScreen() {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading FreightMind...</p>
-        </div>
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600 dark:text-gray-400">Loading FreightMind...</p>
       </div>
-    );
+    </div>
+  );
+}
+
+function FreightMindApp() {
+  const { user, isLoading, login, logout } = useAuth();
+
+  if (isLoading) {
+    return <LoadingScreen />;
   }
 
-  function FreightMindApp() {
-    const { user, isLoading, login, logout } = useAuth();
-
-    if (isLoading) {
-      return <LoadingScreen />;
-    }
-
-    if (!user) {
-      return <LoginPage onLogin={login} />;
-    }
-
-    return <Dashboard user={user} onLogout={logout} />;
+  if (!user) {
+    return <LoginPage onLogin={login} />;
   }
 
-  export default function App() {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <FreightMindApp />
-      </QueryClientProvider>
-    );
-  }
+  return <Dashboard user={user} onLogout={logout} />;
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <FreightMindApp />
+    </QueryClientProvider>
+  );
+}
