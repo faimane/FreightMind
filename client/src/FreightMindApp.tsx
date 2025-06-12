@@ -17,6 +17,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BillingPage from './pages/BillingPage';
+import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -475,6 +476,17 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       gradient: 'from-blue-600 to-blue-700'
     },
     { 
+      id: 'tracking', 
+      name: 'Live Tracking', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      ),
+      gradient: 'from-green-600 to-green-700'
+    },
+    { 
       id: 'booking', 
       name: 'Booking', 
       icon: (
@@ -736,6 +748,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'shipments' && t('navigation.shipments')}
                 {activeTab === 'booking' && 'Booking'}
                 {activeTab === 'booking-feed' && 'Booking Feed'}
+                {activeTab === 'tracking' && 'Live Tracking'}
                 {activeTab === 'customers' && t('navigation.customers')}
                 {activeTab === 'analytics' && t('navigation.analytics')}
                 {activeTab === 'fleet' && t('navigation.fleet')}
@@ -750,6 +763,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'shipments' && t('shipments.title')}
                 {activeTab === 'booking' && 'Create and manage shipment bookings'}
                 {activeTab === 'booking-feed' && 'Social media-style booking feed with comments and sharing'}
+                {activeTab === 'tracking' && 'Real-time shipment and driver location tracking with Google Maps'}
                 {activeTab === 'customers' && t('customers.title')}
                 {activeTab === 'analytics' && 'Business intelligence and reports'}
                 {activeTab === 'fleet' && t('fleet.title')}
