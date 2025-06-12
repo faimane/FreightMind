@@ -3,14 +3,19 @@ import { useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import StripeCheckout from '@/components/StripeCheckout';
+import PayPalButton from '@/components/PayPalButton';
 import { 
   CreditCard, 
   CheckCircle, 
   Star,
   Crown,
-  Zap
+  Zap,
+  X
 } from 'lucide-react';
 
 const plans = [
@@ -62,36 +67,22 @@ const plans = [
 ];
 
 export default function BillingPage() {
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<typeof plans[0] | null>(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const { toast } = useToast();
 
-  const subscribeMutation = useMutation({
-    mutationFn: async (planId: string) => {
-      const response = await apiRequest('POST', '/api/billing/subscribe', { planId });
-      if (!response.ok) {
-        throw new Error('Failed to subscribe to plan');
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Subscription Successful",
-        description: "Your plan has been activated successfully!",
-      });
-      setSelectedPlan(null);
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Subscription Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
+  const handleSelectPlan = (plan: typeof plans[0]) => {
+    setSelectedPlan(plan);
+    setShowPaymentModal(true);
+  };
 
-  const handleSelectPlan = (planId: string) => {
-    setSelectedPlan(planId);
-    subscribeMutation.mutate(planId);
+  const handlePaymentSuccess = () => {
+    toast({
+      title: "Payment Successful",
+      description: `You have successfully subscribed to the ${selectedPlan?.name} plan!`,
+    });
+    setShowPaymentModal(false);
+    setSelectedPlan(null);
   };
 
   return (
@@ -117,8 +108,7 @@ export default function BillingPage() {
           {plans.map((plan) => {
             const IconComponent = plan.icon;
             const isPopular = plan.popular;
-            const isSelected = selectedPlan === plan.id;
-            const isLoading = subscribeMutation.isPending && selectedPlan === plan.id;
+            const isSelected = selectedPlan?.id === plan.id;
 
             return (
               <Card 
@@ -173,22 +163,14 @@ export default function BillingPage() {
                   </ul>
 
                   <Button 
-                    onClick={() => handleSelectPlan(plan.id)}
-                    disabled={isLoading}
+                    onClick={() => handleSelectPlan(plan)}
                     className={`w-full py-4 text-base font-semibold transition-all duration-300 ${
                       isPopular
                         ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
                         : 'bg-gray-800 hover:bg-gray-900 text-white dark:bg-gray-700 dark:hover:bg-gray-600'
                     }`}
                   >
-                    {isLoading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Processing...
-                      </div>
-                    ) : (
-                      `Select ${plan.name} Plan`
-                    )}
+                    Select {plan.name} Plan
                   </Button>
                 </CardContent>
               </Card>
@@ -196,7 +178,63 @@ export default function BillingPage() {
           })}
         </div>
 
+        {/* Payment Modal */}
+        <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center justify-between">
+                <span>Complete Your Purchase</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPaymentModal(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </DialogTitle>
+            </DialogHeader>
+            
+            {selectedPlan && (
+              <div className="space-y-6">
+                {/* Plan Summary */}
+                <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                  <h3 className="font-semibold text-lg">{selectedPlan.name} Plan</h3>
+                  <p className="text-gray-600 dark:text-gray-400">{selectedPlan.description}</p>
+                  <div className="mt-2">
+                    <span className="text-2xl font-bold">${selectedPlan.price}</span>
+                    <span className="text-gray-600 dark:text-gray-400">/month</span>
+                  </div>
+                </div>
 
+                {/* Payment Options */}
+                <Tabs defaultValue="stripe" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="stripe">Credit Card</TabsTrigger>
+                    <TabsTrigger value="paypal">PayPal</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="stripe" className="space-y-4">
+                    <StripeCheckout
+                      amount={selectedPlan.price}
+                      planName={selectedPlan.name}
+                      onSuccess={handlePaymentSuccess}
+                    />
+                  </TabsContent>
+                  
+                  <TabsContent value="paypal" className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                      <PayPalButton
+                        amount={selectedPlan.price.toString()}
+                        currency="USD"
+                        intent="CAPTURE"
+                      />
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
