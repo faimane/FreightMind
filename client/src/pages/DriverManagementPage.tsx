@@ -597,6 +597,87 @@ export default function DriverManagementPage() {
             <div className="flex items-center justify-center py-8">
               <RefreshCw className="h-6 w-6 animate-spin" />
             </div>
+          ) : viewMode === 'map' ? (
+            <div className="h-[600px] w-full">
+              {isLoaded ? (
+                <GoogleMap
+                  mapContainerStyle={mapContainerStyle}
+                  center={center}
+                  zoom={10}
+                  onLoad={onLoad}
+                  onUnmount={onUnmount}
+                  options={{
+                    zoomControl: true,
+                    streetViewControl: false,
+                    mapTypeControl: true,
+                    fullscreenControl: true,
+                  }}
+                >
+                  {locations
+                    .filter((location: DriverLocation) => 
+                      filteredDrivers.some((driver: DriverProfile) => driver.id === location.userId)
+                    )
+                    .map((location: DriverLocation) => {
+                      const driver = filteredDrivers.find((d: DriverProfile) => d.id === location.userId);
+                      if (!driver) return null;
+
+                      return (
+                        <Marker
+                          key={location.id}
+                          position={{
+                            lat: location.latitude,
+                            lng: location.longitude
+                          }}
+                          onClick={() => setSelectedLocation(location)}
+                          icon={{
+                            path: google.maps.SymbolPath.CIRCLE,
+                            scale: 8,
+                            fillColor: driver.status === 'driving' ? '#22c55e' : 
+                                     driver.status === 'online' ? '#3b82f6' :
+                                     driver.status === 'break' ? '#f59e0b' : '#ef4444',
+                            fillOpacity: 0.8,
+                            strokeWeight: 2,
+                            strokeColor: '#ffffff'
+                          }}
+                        />
+                      );
+                    })}
+
+                  {selectedLocation && (
+                    <InfoWindow
+                      position={{
+                        lat: selectedLocation.latitude,
+                        lng: selectedLocation.longitude
+                      }}
+                      onCloseClick={() => setSelectedLocation(null)}
+                    >
+                      <div className="p-2">
+                        <div className="font-semibold mb-2">
+                          Driver #{selectedLocation.userId}
+                        </div>
+                        <div className="text-sm space-y-1">
+                          <div>Location: {selectedLocation.latitude.toFixed(4)}, {selectedLocation.longitude.toFixed(4)}</div>
+                          {selectedLocation.speed !== undefined && (
+                            <div>Speed: {Math.round(selectedLocation.speed)} km/h</div>
+                          )}
+                          {selectedLocation.batteryLevel !== undefined && (
+                            <div>Battery: {selectedLocation.batteryLevel}%</div>
+                          )}
+                          <div>Last Update: {new Date(selectedLocation.timestamp).toLocaleString()}</div>
+                        </div>
+                      </div>
+                    </InfoWindow>
+                  )}
+                </GoogleMap>
+              ) : (
+                <div className="flex items-center justify-center h-full bg-gray-100 rounded">
+                  <div className="text-center">
+                    <Map className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                    <p className="text-gray-600">Loading Google Maps...</p>
+                  </div>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="space-y-4">
               {filteredDrivers.map((driver: DriverProfile) => {
