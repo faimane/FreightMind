@@ -39,6 +39,12 @@ export function registerRoutes(app: Express): Server {
 
   // User session route
   app.get("/api/user", (req, res) => {
+    // Check if user is authenticated via Google OAuth
+    if (req.session.user) {
+      return res.json(req.session.user);
+    }
+    
+    // Default admin user for demo purposes
     const adminUser = {
       id: 1,
       username: 'admin',
@@ -99,6 +105,122 @@ export function registerRoutes(app: Express): Server {
       }
       res.json({ message: "Logout successful" });
     });
+  });
+
+  // Google OAuth initiate route
+  app.post("/api/auth/google", (req, res) => {
+    // Generate Google OAuth URL
+    const googleClientId = process.env.GOOGLE_CLIENT_ID;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    
+    if (!googleClientId) {
+      return res.status(500).json({ 
+        message: "Google authentication not configured. Please provide GOOGLE_CLIENT_ID." 
+      });
+    }
+
+    const scope = encodeURIComponent('email profile');
+    const state = Math.random().toString(36).substring(2, 15);
+    
+    // Store state in session for verification
+    req.session.googleOAuthState = state;
+    
+    const googleOAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+      `client_id=${googleClientId}&` +
+      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+      `response_type=code&` +
+      `scope=${scope}&` +
+      `state=${state}`;
+
+    res.json({ redirectUrl: googleOAuthUrl });
+  });
+
+  // Google OAuth callback route
+  app.get("/api/auth/google/callback", async (req, res) => {
+    try {
+      const { code, state, error } = req.query;
+
+      if (error) {
+        return res.redirect('/?error=google_auth_denied');
+      }
+
+      if (!code || !state) {
+        return res.redirect('/?error=invalid_google_response');
+      }
+
+      // Verify state parameter
+      if (state !== req.session.googleOAuthState) {
+        return res.redirect('/?error=invalid_state');
+      }
+
+      // Exchange code for tokens
+      const googleClientId = process.env.GOOGLE_CLIENT_ID;
+      const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+      const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+
+      if (!googleClientId || !googleClientSecret) {
+        return res.redirect('/?error=google_config_missing');
+      }
+
+      const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          code: code as string,
+          client_id: googleClientId,
+          client_secret: googleClientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+      });
+
+      if (!tokenResponse.ok) {
+        return res.redirect('/?error=token_exchange_failed');
+      }
+
+      const tokenData = await tokenResponse.json();
+
+      // Get user info from Google
+      const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+        },
+      });
+
+      if (!userResponse.ok) {
+        return res.redirect('/?error=user_info_failed');
+      }
+
+      const userData = await userResponse.json();
+
+      // Create or update user in your system
+      const user = {
+        id: userData.id,
+        username: userData.email,
+        email: userData.email,
+        fullName: userData.name,
+        profileImageUrl: userData.picture,
+        role: 'user',
+        isActive: true,
+        isVerified: userData.verified_email,
+        provider: 'google'
+      };
+
+      // Store user in session
+      req.session.user = user;
+
+      // Clean up OAuth state
+      delete req.session.googleOAuthState;
+
+      // Redirect to dashboard
+      res.redirect('/');
+
+    } catch (error) {
+      log(`Google OAuth callback error: ${error}`);
+      res.redirect('/?error=google_auth_error');
+    }
   });
 
   // Register route
