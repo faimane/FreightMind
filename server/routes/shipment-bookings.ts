@@ -322,7 +322,7 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 
     // Create the proposal
     const [newProposal] = await db.insert(shipmentProposals)
-      .values(proposalData)
+      .values([proposalData])
       .returning();
 
     // Update booking status to "offered" if it's pending
@@ -352,7 +352,7 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 });
 
 // User accepting a proposal
-router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (req: Request, res: Response) => {
   try {
     const proposalId = Number(req.params.proposalId);
     const userId = req.user?.id;
@@ -429,7 +429,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
     }
     
     const [newShipment] = await db.insert(shipments)
-      .values({
+      .values([{
         trackingNumber,
         origin: booking.origin,
         destination: booking.destination,
@@ -444,11 +444,11 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
         userId: booking.userId,
         vehicleType: proposal.vehicleType,
         estimatedValue: booking.estimatedValue,
-        bookingId: booking.id,
-        proposalId: proposal.id,
-        price: proposal.proposedPrice,
+        customerName: booking.contactName,
+        customerEmail: booking.contactEmail,
+        customerPhone: booking.contactPhone,
         scheduledDate,
-      })
+      }])
       .returning();
 
     // Log the activity
@@ -474,7 +474,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", isAuthenticated, a
 });
 
 // User rejecting a proposal
-router.post("/shipment-bookings/reject-proposal/:proposalId", isAuthenticated, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/reject-proposal/:proposalId", tempAuth, async (req: Request, res: Response) => {
   try {
     const proposalId = Number(req.params.proposalId);
     const userId = req.user?.id;
@@ -559,7 +559,7 @@ router.post("/shipment-bookings/reject-proposal/:proposalId", isAuthenticated, a
 });
 
 // Like/Unlike a booking
-router.post("/shipment-bookings/:id/like", isAuthenticated, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/:id/like", tempAuth, async (req: Request, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;
@@ -589,7 +589,7 @@ router.post("/shipment-bookings/:id/like", isAuthenticated, async (req: Request,
 });
 
 // Add comment to booking
-router.post("/shipment-bookings/:id/comments", isAuthenticated, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/:id/comments", tempAuth, async (req: Request, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;
