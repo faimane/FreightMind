@@ -518,24 +518,27 @@ export function registerRoutes(app: Express): Server {
         return res.status(500).json({ error: "PayPal not configured" });
       }
 
-      // Generate proper PayPal access token
+      // Generate proper PayPal client token for SDK
       const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
       
-      const response = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
+      const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
         method: 'POST',
         headers: {
           'Authorization': `Basic ${auth}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'grant_type=client_credentials&response_type=client_token&intent=sdk_init'
+          'Accept': 'application/json',
+          'Accept-Language': 'en_US',
+        }
       });
 
       if (!response.ok) {
+        log(`PayPal API response: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        log(`PayPal API error body: ${errorText}`);
         throw new Error(`PayPal API error: ${response.status}`);
       }
 
       const data = await response.json();
-      res.json({ clientToken: data.access_token });
+      res.json({ clientToken: data.client_token });
     } catch (error: any) {
       log(`PayPal setup error: ${error.message}`);
       res.status(500).json({ error: "Failed to generate PayPal client token" });
