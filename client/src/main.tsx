@@ -1,12 +1,12 @@
 import './react-preamble-fix'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './FreightMindApp.tsx'
+import TestApp from './TestApp.tsx'
 import './index.css'
 import './i18n'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <TestApp />
   </StrictMode>,
 )
