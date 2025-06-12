@@ -1276,442 +1276,82 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
             </div>
           )}
-                  <div className="fm-card p-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
-                      <button className="fm-btn fm-btn-primary text-sm">
-                        Add Payment Method
-                      </button>
-                    </div>
 
-                    <div className="space-y-4">
-                      {billingInfo?.paymentMethods && billingInfo.paymentMethods.length > 0 ? (
-                        billingInfo.paymentMethods.map((pm: any, index: number) => (
-                          <div key={pm.id} className={`border border-gray-200 rounded-xl p-4 ${pm.isDefault ? 'bg-blue-50/50' : ''}`}>
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-4">
-                                <div className={`w-12 h-8 bg-gradient-to-r ${
-                                  pm.brand === 'visa' ? 'from-blue-600 to-blue-700' :
-                                  pm.brand === 'mastercard' ? 'from-orange-500 to-red-500' :
-                                  pm.brand === 'amex' ? 'from-green-600 to-green-700' :
-                                  'from-gray-600 to-gray-700'
-                                } rounded flex items-center justify-center`}>
-                                  <span className="text-white text-xs font-bold">
-                                    {pm.brand === 'visa' ? 'VISA' :
-                                     pm.brand === 'mastercard' ? 'MC' :
-                                     pm.brand === 'amex' ? 'AMEX' :
-                                     pm.brand.toUpperCase().slice(0, 4)}
-                                  </span>
-                                </div>
-                                <div>
-                                  <p className="font-medium text-gray-900">•••• •••• •••• {pm.last4}</p>
-                                  <p className="text-sm text-gray-500">
-                                    Expires {pm.expMonth.toString().padStart(2, '0')}/{pm.expYear.toString().slice(-2)}
-                                    {pm.isDefault ? ' • Primary' : ' • Backup'}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center space-x-2">
-                                {pm.isDefault ? (
-                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">Default</span>
-                                ) : (
-                                  <button className="text-blue-600 text-sm font-medium hover:text-blue-700">Set as Default</button>
-                                )}
-                                <button className="text-gray-400 hover:text-gray-600">
-                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                                  </svg>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-8">
-                          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                            </svg>
-                          </div>
-                          <h4 className="text-lg font-medium text-gray-900 mb-2">No payment methods</h4>
-                          <p className="text-gray-500 mb-4">Add a payment method to manage your subscription billing.</p>
-                          <button className="fm-btn fm-btn-primary">
-                            Add First Payment Method
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Recent Invoices */}
-                  <div className="fm-card p-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-lg font-semibold text-gray-900">Recent Invoices</h3>
-                      <button className="text-blue-600 text-sm font-medium hover:text-blue-700">View All</button>
-                    </div>
-
-                    <div className="space-y-4">
-                      {billingInfo?.invoices && billingInfo.invoices.length > 0 ? (
-                        billingInfo.invoices.map((invoice: any) => (
-                          <div key={invoice.id} className="flex items-center justify-between p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
-                            <div className="flex items-center space-x-4">
-                              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                                <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                              </div>
-                              <div>
-                                <p className="font-medium text-gray-900">{invoice.number || `INV-${invoice.id.slice(-8)}`}</p>
-                                <p className="text-sm text-gray-500">{new Date(invoice.created).toLocaleDateString()}</p>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <div className="text-right">
-                                <p className="font-semibold text-gray-900">${(invoice.amount / 100).toFixed(2)}</p>
-                                <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                                  invoice.status === 'paid' ? 'bg-green-100 text-green-700' : 
-                                  invoice.status === 'open' ? 'bg-yellow-100 text-yellow-700' :
-                                  'bg-gray-100 text-gray-700'
-                                }`}>
-                                  {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
-                                </span>
-                              </div>
-                              <button 
-                                onClick={() => window.open(`/api/billing/invoices/${invoice.id}/download`, '_blank')}
-                                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
-                                title="Download Invoice"
-                              >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-8">
-                          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                          </div>
-                          <h4 className="text-lg font-medium text-gray-900 mb-2">No invoices yet</h4>
-                          <p className="text-gray-500">Your billing history will appear here once you have transactions.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Subscription Details & Quick Actions */}
-                <div className="space-y-6">
-                  {/* Current Subscription */}
-                  <div className="fm-card p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Subscription</h3>
-                    
-                    <div className="space-y-4">
-                      <div className="text-center p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border border-blue-100">
-                        <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                          </svg>
-                        </div>
-                        <h4 className="font-bold text-gray-900 mb-1">Enterprise Pro</h4>
-                        <p className="text-2xl font-bold text-blue-600 mb-2">$299<span className="text-sm text-gray-500">/month</span></p>
-                        <p className="text-sm text-gray-600">Unlimited shipments, advanced AI, priority support</p>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="flex items-center text-sm">
-                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span className="text-gray-600">Unlimited shipments</span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span className="text-gray-600">Advanced AI recommendations</span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span className="text-gray-600">24/7 priority support</span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                          <svg className="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                          </svg>
-                          <span className="text-gray-600">Custom integrations</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-gray-100">
-                        <button className="w-full fm-btn fm-btn-secondary text-sm mb-2">
-                          Manage Subscription
-                        </button>
-                        <button className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium">
-                          View All Plans
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Usage This Month */}
-                  <div className="fm-card p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Usage This Month</h3>
-                    
-                    <div className="space-y-4">
-                      <div>
-                        <div className="flex justify-between text-sm mb-2">
-                          <span className="text-gray-600">Shipments Processed</span>
-                          <span className="font-medium">2,847 / 5,000</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-gradient-to-r from-blue-500 to-cyan-500 h-2 rounded-full" style={{width: '56.94%'}}></div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex justify-between text-sm mb-2">
-                          <span className="text-gray-600">API Calls</span>
-                          <span className="font-medium">47,282 / 100,000</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-gradient-to-r from-green-500 to-emerald-500 h-2 rounded-full" style={{width: '47.28%'}}></div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex justify-between text-sm mb-2">
-                          <span className="text-gray-600">Storage Used</span>
-                          <span className="font-medium">156 GB / 1 TB</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full" style={{width: '15.6%'}}></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick Actions */}
-                  <div className="fm-card p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-                    
-                    <div className="space-y-3">
-                      <button className="w-full flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors group">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                          </div>
-                          <span className="font-medium text-gray-900">Download Invoice</span>
-                        </div>
-                        <svg className="w-4 h-4 text-gray-400 group-hover:text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-
-                      <button className="w-full flex items-center justify-between p-3 bg-green-50 hover:bg-green-100 rounded-lg transition-colors group">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                          </div>
-                          <span className="font-medium text-gray-900">Usage Report</span>
-                        </div>
-                        <svg className="w-4 h-4 text-gray-400 group-hover:text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-
-                      <button className="w-full flex items-center justify-between p-3 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors group">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-                            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-                            </svg>
-                          </div>
-                          <span className="font-medium text-gray-900">Billing Support</span>
-                        </div>
-                        <svg className="w-4 h-4 text-gray-400 group-hover:text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
+          {/* Warehouse Management Page */}
+          {activeTab === 'warehouse' && (
+            <div className="space-y-8 fm-animate-fade-up">
+              <div className="text-center">
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                  Warehouse Management
+                </h1>
+                <p className="text-lg text-gray-600 dark:text-gray-400">
+                  Manage your warehouse operations and inventory
+                </p>
               </div>
             </div>
           )}
 
-          {/* Booking System */}
-          {activeTab === 'booking' && (
-            <BookingsPage />
-          )}
-
-          {/* Booking Feed - Social Media Style */}
-          {activeTab === 'booking-feed' && (
-            <BookingFeedPage />
-          )}
-
-          {/* Fleet Management */}
-          {activeTab === 'fleet' && (
-            <FleetManagementPage />
-          )}
-
-          {/* Driver Management */}
-          {activeTab === 'drivers' && (
-            <DriverManagementPage />
-          )}
-
-          {/* Warehouse Management */}
-          {activeTab === 'warehouse' && (
-            <WarehouseManagementPage />
-          )}
-
-          {/* Document Management */}
-          {activeTab === 'documents' && (
-            <DocumentManagementPage />
-          )}
-
-          {/* Billing & Subscriptions */}
-          {activeTab === 'billing' && (
-            <BillingPage />
-          )}
-
-          {/* Other tabs content */}
-          {activeTab !== 'dashboard' && activeTab !== 'ai' && activeTab !== 'billing' && activeTab !== 'booking' && activeTab !== 'fleet' && activeTab !== 'warehouse' && activeTab !== 'documents' && (
-            <div className="fm-card p-8 text-center fm-animate-fade-up">
-              <div className="w-20 h-20 bg-gradient-to-r from-slate-100 to-slate-200 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                {activeTab === 'shipments' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg>
-                )}
-                {activeTab === 'customers' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                )}
-                {activeTab === 'analytics' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                )}
-                {activeTab === 'fleet' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                  </svg>
-                )}
-                {activeTab === 'warehouse' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                  </svg>
-                )}
-                {activeTab === 'documents' && (
-                  <svg className="w-10 h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                )}
-              </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 capitalize">
-                {activeTab === 'fleet' ? 'Fleet Management' : 
-                 activeTab === 'ai' ? 'AI Recommendations' : 
-                 `${activeTab} Management`}
-              </h2>
-              <p className="text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-                {activeTab === 'shipments' && 'Advanced shipment tracking and management with real-time updates, Kanban views, timeline visualization, and integrated mapping for comprehensive logistics oversight.'}
-                {activeTab === 'customers' && 'Enterprise customer relationship management with communication tools, order history, account management, and integrated business intelligence for enhanced customer service.'}
-                {activeTab === 'analytics' && 'Professional business intelligence with interactive dashboards, KPI tracking, predictive analytics, and comprehensive reporting for data-driven decision making.'}
-                {activeTab === 'fleet' && 'Comprehensive vehicle and driver management with GPS tracking, maintenance scheduling, performance monitoring, and predictive analytics for optimal fleet operations.'}
-                {activeTab === 'warehouse' && 'Advanced inventory management, warehouse operations, stock level monitoring with barcode scanning, automated reordering, and space optimization algorithms.'}
-                {activeTab === 'documents' && 'Professional document generation and management for invoices, bills of lading, proof of delivery, customs forms, and automated compliance documentation.'}
-              </p>
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-8 max-w-lg mx-auto">
-                <div className="flex items-center justify-center space-x-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
-                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-blue-800 font-semibold">Enterprise Feature</p>
-                    <p className="text-blue-600 text-sm">Professional Grade Implementation</p>
-                  </div>
-                </div>
-                <p className="text-blue-700 text-sm leading-relaxed">
-                  Advanced {activeTab} features are being developed with enterprise-grade security, scalability, and performance optimization. Contact our development team for early access and custom implementation timelines.
+          {/* Analytics & Reports Page */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-8 fm-animate-fade-up">
+              <div className="text-center">
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                  Analytics & Reports
+                </h1>
+                <p className="text-lg text-gray-600 dark:text-gray-400">
+                  View detailed analytics and generate reports
                 </p>
-                <button className="mt-4 fm-btn fm-btn-primary text-sm">
-                  Request Early Access
-                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Settings Page */}
+          {activeTab === 'settings' && (
+            <div className="space-y-8 fm-animate-fade-up">
+              <div className="text-center">
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                  Settings
+                </h1>
+                <p className="text-lg text-gray-600 dark:text-gray-400">
+                  Manage your account settings and preferences
+                </p>
               </div>
             </div>
           )}
         </main>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
-// Loading Component
 function LoadingScreen() {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-      <div className="text-center fm-animate-scale-in">
-        <div className="w-24 h-24 mx-auto mb-8 relative">
-          <div className="w-24 h-24 fm-glass border border-white/30 rounded-3xl flex items-center justify-center shadow-2xl">
-            <div className="w-16 h-16 fm-gradient-primary rounded-2xl flex items-center justify-center shadow-lg animate-pulse">
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-          </div>
-          <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-400 rounded-full border-4 border-white animate-bounce"></div>
-        </div>
-        
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-purple-900 bg-clip-text text-transparent mb-4">
-          FreightMind
-        </h1>
-        <p className="text-gray-600 mb-6">Initializing smart logistics platform...</p>
-        
-        <div className="flex justify-center space-x-2">
-          <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
-          <div className="w-3 h-3 bg-blue-400 rounded-full animate-bounce delay-100"></div>
-          <div className="w-3 h-3 bg-blue-300 rounded-full animate-bounce delay-200"></div>
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading FreightMind...</p>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Main App Component
-function FreightMindApp() {
-  const { user, isLoading, login, logout } = useAuth();
-
-  if (isLoading) {
-    return <LoadingScreen />;
+    );
   }
 
-  if (!user) {
-    return <LoginPage onLogin={login} />;
+  function FreightMindApp() {
+    const { user, isLoading, login, logout } = useAuth();
+
+    if (isLoading) {
+      return <LoadingScreen />;
+    }
+
+    if (!user) {
+      return <LoginPage onLogin={login} />;
+    }
+
+    return <Dashboard user={user} onLogout={logout} />;
   }
 
-  return <Dashboard user={user} onLogout={logout} />;
-}
-
-// Root App with Providers
-export default function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <div className="app-wrapper">
+  export default function App() {
+    return (
+      <QueryClientProvider client={queryClient}>
         <FreightMindApp />
-      </div>
-    </QueryClientProvider>
-  );
-}
+      </QueryClientProvider>
+    );
+  }
