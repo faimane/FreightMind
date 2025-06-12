@@ -366,29 +366,7 @@ export function Dashboard() {
           </Card>
         </div>
 
-        {/* Performance Chart Placeholder */}
-        <div className="lg:col-span-2">
-          <Card className="h-full">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5" />
-                Performance Overview
-              </CardTitle>
-              <CardDescription>
-                Key performance indicators over time
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 rounded-lg">
-                <div className="text-center">
-                  <BarChart3 className="w-12 h-12 text-blue-400 mx-auto mb-4" />
-                  <p className="text-gray-600 font-medium">Performance Chart</p>
-                  <p className="text-sm text-gray-500">Integration with analytics engine pending</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+
       </div>
 
       {/* Quick Actions */}
