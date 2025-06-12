@@ -10,6 +10,7 @@ import bcryptjs from "bcryptjs";
 import Stripe from "stripe";
 import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
+import shipmentBookingRouter from "./shipment-bookings";
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -28,6 +29,9 @@ export function registerRoutes(app: Express): Server {
   
   // Driver Mobile App Routes
   registerDriverMobileRoutes(app);
+  
+  // Shipment Booking Routes
+  app.use("/api", shipmentBookingRouter);
   
   // Get driver locations for a specific shipment
   app.get("/api/shipments/:id/driver-location", async (req, res) => {
@@ -1555,88 +1559,7 @@ export function registerRoutes(app: Express): Server {
     next();
   };
 
-  // Booking routes
-  app.get("/api/shipment-bookings", tempAuth, async (req, res) => {
-    try {
-      // Return sample booking data for now
-      const sampleBookings = [
-        {
-          id: 1,
-          userId: 1,
-          origin: "New York, NY",
-          destination: "Los Angeles, CA",
-          requestedShipmentType: "express",
-          weight: 50,
-          dimensions: "12x12x12",
-          items: "Electronics",
-          specialRequirements: "Fragile handling required",
-          requestedPickupDate: "2024-12-15",
-          requestedDeliveryDate: "2024-12-18",
-          status: "pending",
-          estimatedValue: 2500,
-          contactName: "John Smith",
-          contactPhone: "+1-555-0123",
-          contactEmail: "john@example.com",
-          budgetRange: "$2000-3000",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          proposals: []
-        },
-        {
-          id: 2,
-          userId: 1,
-          origin: "Chicago, IL",
-          destination: "Miami, FL",
-          requestedShipmentType: "standard",
-          weight: 75,
-          dimensions: "24x18x10",
-          items: "Automotive parts",
-          specialRequirements: "Temperature controlled",
-          requestedPickupDate: "2024-12-16",
-          requestedDeliveryDate: "2024-12-20",
-          status: "offered",
-          estimatedValue: 1800,
-          contactName: "Sarah Johnson",
-          contactPhone: "+1-555-0456",
-          contactEmail: "sarah@example.com",
-          budgetRange: "$1500-2500",
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000).toISOString(),
-          proposals: []
-        }
-      ];
-      
-      res.json({ data: sampleBookings, pagination: { total: 2, page: 1, limit: 10, pages: 1 } });
-    } catch (error: any) {
-      res.status(500).json({ message: "Error fetching bookings", error: error.message });
-    }
-  });
 
-  app.post("/api/shipment-bookings", tempAuth, async (req, res) => {
-    try {
-      const newBooking = {
-        id: Date.now(),
-        userId: 1,
-        ...req.body,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        proposals: []
-      };
-      
-      res.status(201).json(newBooking);
-    } catch (error: any) {
-      res.status(500).json({ message: "Error creating booking", error: error.message });
-    }
-  });
-
-  app.post("/api/shipment-bookings/:id/like", tempAuth, async (req, res) => {
-    try {
-      res.json({ message: "Booking liked successfully" });
-    } catch (error: any) {
-      res.status(500).json({ message: "Error liking booking", error: error.message });
-    }
-  });
 
   // Booking proposals endpoint
   app.get("/api/booking-proposals", tempAuth, async (req, res) => {
