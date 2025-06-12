@@ -196,15 +196,7 @@ export default function BillingPage() {
           })}
         </div>
 
-        {/* Footer */}
-        <div className="text-center mt-12 p-6 bg-gray-50 dark:bg-gray-800 rounded-lg">
-          <p className="text-gray-800 dark:text-gray-200 text-base font-medium">
-            All plans include 30-day money-back guarantee • Cancel anytime • No setup fees
-          </p>
-          <p className="text-gray-600 dark:text-gray-400 text-sm mt-2">
-            Questions? Contact our support team for personalized assistance
-          </p>
-        </div>
+
       </div>
     </div>
   );
