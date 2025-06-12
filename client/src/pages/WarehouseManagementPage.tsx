@@ -901,7 +901,9 @@ export default function WarehouseManagementPage() {
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
                         <span className="text-gray-600">Location:</span>
-                        <span className="font-medium">{item.location.zone}-{item.location.aisle}-{item.location.shelf}</span>
+                        <span className="font-medium">
+                          {item.location ? `${item.location.zone}-${item.location.aisle}-${item.location.shelf}` : 'Not assigned'}
+                        </span>
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
                         <span className="text-gray-600">Value:</span>
@@ -981,8 +983,10 @@ export default function WarehouseManagementPage() {
                             <div className="text-sm text-gray-500">Min: {item.minimumStock}</div>
                           </td>
                           <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{item.location.warehouse}</div>
-                            <div className="text-sm text-gray-500">{item.location.zone}-{item.location.aisle}-{item.location.shelf}</div>
+                            <div className="text-sm text-gray-900">{item.location?.warehouse || 'Not assigned'}</div>
+                            <div className="text-sm text-gray-500">
+                              {item.location ? `${item.location.zone}-${item.location.aisle}-${item.location.shelf}` : 'No location'}
+                            </div>
                           </td>
                           <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             ${item.totalValue.toFixed(2)}
@@ -1565,19 +1569,19 @@ export default function WarehouseManagementPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Warehouse:</span>
-                      <span className="font-medium">{selectedItem.location.warehouse}</span>
+                      <span className="font-medium">{selectedItem.location?.warehouse || 'Not assigned'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Zone:</span>
-                      <span>{selectedItem.location.zone}</span>
+                      <span>{selectedItem.location?.zone || 'Not assigned'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Aisle:</span>
-                      <span>{selectedItem.location.aisle}</span>
+                      <span>{selectedItem.location?.aisle || 'Not assigned'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Shelf:</span>
-                      <span>{selectedItem.location.shelf}</span>
+                      <span>{selectedItem.location?.shelf || 'Not assigned'}</span>
                     </div>
                   </div>
                 </div>
