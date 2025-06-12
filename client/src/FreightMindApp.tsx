@@ -926,7 +926,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('shipments')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Create Shipment');
+                    setActiveTab('shipments');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -943,7 +946,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('customers')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Add Customer');
+                    setActiveTab('customers');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -960,7 +966,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('recommendations')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: AI Insights');
+                    setActiveTab('recommendations');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -977,7 +986,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('tracking')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Live Tracking');
+                    setActiveTab('tracking');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-red-500 to-red-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -995,7 +1007,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('booking')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: New Booking');
+                    setActiveTab('booking');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -1012,7 +1027,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('proposals')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Proposals');
+                    setActiveTab('proposals');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-amber-500 to-amber-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -1029,7 +1047,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('fleet')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Fleet');
+                    setActiveTab('fleet');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-teal-500 to-teal-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -1046,7 +1067,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
-                  onClick={() => setActiveTab('analytics')}
+                  onClick={() => {
+                    console.log('Quick Action clicked: Analytics');
+                    setActiveTab('analytics');
+                  }}
                 >
                   <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -1125,7 +1149,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                     <p className="text-gray-500 mb-4">Create your first shipment to get started with FreightMind.</p>
                     <button 
                       className="fm-btn fm-btn-primary"
-                      onClick={() => setActiveTab('shipments')}
+                      onClick={() => {
+                        console.log('Create First Shipment button clicked');
+                        setActiveTab('shipments');
+                      }}
                     >
                       Create First Shipment
                     </button>
