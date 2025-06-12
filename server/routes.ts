@@ -200,6 +200,60 @@ export function registerRoutes(app: Express): Server {
     return res.status(401).json({ message: "Invalid credentials" });
   });
 
+  // Firebase Authentication route for Google sign-in
+  app.post("/api/auth/firebase", async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: "Missing or invalid authorization header" });
+      }
+
+      const idToken = authHeader.split('Bearer ')[1];
+      const decodedToken = await verifyFirebaseToken(idToken);
+      
+      if (!decodedToken) {
+        return res.status(401).json({ message: "Invalid Firebase token" });
+      }
+
+      // Check if user exists or create new user
+      if (!decodedToken.email) {
+        return res.status(400).json({ message: "No email found in Firebase token" });
+      }
+
+      let user = await storage.getUserByEmail(decodedToken.email);
+      
+      if (!user) {
+        // Create new user from Firebase data
+        const newUser = await storage.createUser({
+          username: decodedToken.email.split('@')[0],
+          email: decodedToken.email,
+          fullName: decodedToken.name || decodedToken.email,
+          role: "user",
+          firebaseUid: decodedToken.uid,
+          password: null // No password for Firebase users
+        });
+        user = newUser;
+      } else if (!user.firebaseUid) {
+        // Update existing user with Firebase UID
+        user = await storage.updateUser(user.id, { firebaseUid: decodedToken.uid });
+      }
+
+      if (!user) {
+        return res.status(500).json({ message: "Failed to create or update user" });
+      }
+
+      // Set session
+      req.session.userId = user.id;
+      (req.session as any).userRole = user.role;
+
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      logger.error("Firebase authentication error:", error);
+      res.status(500).json({ message: "Authentication failed" });
+    }
+  });
+
   // Logout route
   app.post("/api/logout", (req, res) => {
     req.session.destroy((err) => {

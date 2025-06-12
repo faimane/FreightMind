@@ -40,6 +40,11 @@ export const storage = {
     return user;
   },
 
+  async updateUser(id: number, userData: any) {
+    const [user] = await db.update(users).set(userData).where(eq(users.id, id)).returning();
+    return user;
+  },
+
   async hashPassword(password: string) {
     return await bcryptjs.hash(password, 10);
   },
