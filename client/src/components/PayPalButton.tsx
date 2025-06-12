@@ -86,7 +86,7 @@ export default function PayPalButton({
           const script = document.createElement("script");
           script.src = "https://www.paypal.com/sdk/js?client-id=" + 
             (import.meta.env.VITE_PAYPAL_CLIENT_ID || "demo") + 
-            "&currency=USD";
+            "&currency=USD&intent=capture";
           script.async = true;
           script.onload = () => initPayPal();
           document.body.appendChild(script);
