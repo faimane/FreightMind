@@ -165,7 +165,7 @@ export default function BookingFeedPage() {
   // Proposal creation mutation
   const proposalMutation = useMutation({
     mutationFn: async ({ bookingId, proposalData }: { bookingId: number; proposalData: any }) => {
-      const response = await apiRequest('POST', '/api/booking-proposals', { 
+      const response = await apiRequest('POST', '/api/admin/shipment-proposals', { 
         ...proposalData, 
         bookingId 
       });
@@ -225,9 +225,13 @@ export default function BookingFeedPage() {
     proposalMutation.mutate({ 
       bookingId, 
       proposalData: {
-        ...proposalForm,
-        quotedPrice: parseFloat(proposalForm.quotedPrice),
-        estimatedDays: parseInt(proposalForm.estimatedDays)
+        proposedShipmentType: proposalForm.serviceType || 'standard',
+        proposedPrice: parseFloat(proposalForm.quotedPrice),
+        estimatedDeliveryDate: new Date(Date.now() + parseInt(proposalForm.estimatedDays) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        carrier: proposalForm.carrierName,
+        vehicleType: 'truck',
+        notes: proposalForm.notes,
+        createdByUserId: 1 // Admin user ID
       }
     });
   };
