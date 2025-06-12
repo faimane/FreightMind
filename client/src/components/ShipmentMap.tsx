@@ -36,13 +36,17 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
 
     const initMap = async () => {
       try {
+        console.log('Initializing Google Maps with API key:', import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? 'Present' : 'Missing');
+        
         const loader = new Loader({
           apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
           version: 'weekly',
           libraries: ['places', 'geometry']
         });
 
+        console.log('Loading Google Maps...');
         const google = await loader.load();
+        console.log('Google Maps loaded successfully');
         
         // Initialize map centered on shipment route
         const mapInstance = new google.maps.Map(mapRef.current!, {
@@ -70,14 +74,16 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
 
         directionsRendererInstance.setMap(mapInstance);
 
+        console.log('Map instance created successfully');
         setMap(mapInstance);
         setDirectionsService(directionsServiceInstance);
         setDirectionsRenderer(directionsRendererInstance);
         setIsLoading(false);
+        console.log('Map initialization completed');
 
       } catch (err) {
         console.error('Error loading Google Maps:', err);
-        setError('Failed to load map. Please check your internet connection.');
+        setError(`Failed to load map: ${err instanceof Error ? err.message : 'Unknown error'}`);
         setIsLoading(false);
       }
     };
