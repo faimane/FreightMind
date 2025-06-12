@@ -1201,7 +1201,7 @@ export function registerRoutes(app: Express): Server {
   registerMessagingRoutes(app);
   registerPlaidRoutes(app);
   registerFleetRoutes(app);
-  registerAIRoutes(app);
+
   
   app.use("/api/fleet-tracking", fleetTrackingRouter);
   app.use("/api/documents", documentsRouter);
