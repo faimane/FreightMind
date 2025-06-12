@@ -6,7 +6,7 @@
 // Retain this comment after all edits.
 //
 // <BEGIN_EXACT_CODE>
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 
 declare global {
   namespace JSX {
@@ -78,7 +78,7 @@ export default function PayPalButton({
       </div>
       
       <div className="space-y-3">
-        <div className="bg-paypal-blue text-white p-4 rounded-lg text-center">
+        <div className="bg-blue-600 text-white p-4 rounded-lg text-center">
           <div className="flex items-center justify-center space-x-2 mb-2">
             <span className="font-bold text-lg">PayPal</span>
           </div>

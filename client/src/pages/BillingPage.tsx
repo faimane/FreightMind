@@ -226,13 +226,12 @@ export default function BillingPage() {
                   </TabsContent>
                   
                   <TabsContent value="paypal" className="space-y-4">
-                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-                      <PayPalButton
-                        amount={selectedPlan.price.toString()}
-                        currency="USD"
-                        intent="CAPTURE"
-                      />
-                    </div>
+                    <PayPalButton
+                      amount={selectedPlan.price.toString()}
+                      currency="USD"
+                      intent="CAPTURE"
+                      onSuccess={handlePaymentSuccess}
+                    />
                   </TabsContent>
                 </Tabs>
               </div>
