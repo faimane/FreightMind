@@ -5,7 +5,7 @@ import { apiRequest } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AddressInput } from '@/components/ui/address-input';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -218,14 +218,12 @@ export function CustomersPage() {
               </div>
 
               {/* Address with Geolocation */}
-              <AddressInput
+              <AddressAutocomplete
+                id="address"
                 label={t('customers.address', 'Business Address')}
                 value={formData.address}
-                onChange={(address, details) => {
+                onChange={(address) => {
                   setFormData({...formData, address});
-                  if (details) {
-                    console.log('Customer location:', details.geometry.location);
-                  }
                 }}
                 placeholder={t('customers.addressPlaceholder', 'Enter business address')}
                 required
