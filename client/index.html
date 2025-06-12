@@ -35,9 +35,18 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <h1 style="color: red; font-family: Arial, sans-serif; padding: 20px;">
+        FreightMind Test - Basic HTML Working
+      </h1>
+      <p>If you see this, the server is working but React is not loading.</p>
+    </div>
+    <script>
+      console.log('Basic HTML loaded successfully');
+      setTimeout(() => {
+        console.log('Attempting to load React app...');
+      }, 1000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- This script injects a replit badge into the page, please feel free to remove this line -->
-    <script type="text/javascript" src="https://replit.com/public/js/replit-badge-v3.js"></script>
   </body>
 </html>
