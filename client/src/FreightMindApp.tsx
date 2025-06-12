@@ -548,6 +548,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       gradient: 'from-orange-600 to-orange-700'
     },
     { 
+      id: 'driver-mobile', 
+      name: 'Driver Mobile', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 18h.01M8 21h8a1 1 0 001-1V4a1 1 0 00-1-1H8a1 1 0 00-1 1v16a1 1 0 001 1z" />
+        </svg>
+      ),
+      gradient: 'from-cyan-600 to-cyan-700'
+    },
+    { 
       id: 'ai', 
       name: t('navigation.recommendations'), 
       icon: (
@@ -754,6 +764,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'analytics' && t('navigation.analytics')}
                 {activeTab === 'fleet' && t('navigation.fleet')}
                 {activeTab === 'drivers' && 'Driver Management'}
+                {activeTab === 'driver-mobile' && 'Driver Mobile App'}
                 {activeTab === 'warehouses' && t('navigation.warehouses')}
                 {activeTab === 'recommendations' && t('navigation.recommendations')}
                 {activeTab === 'billing' && t('navigation.billing')}
@@ -1318,6 +1329,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {activeTab === 'drivers' && (
             <div className="fm-animate-fade-up">
               <DriverManagementPage />
+            </div>
+          )}
+
+          {/* Driver Mobile App */}
+          {activeTab === 'driver-mobile' && (
+            <div className="fm-animate-fade-up">
+              <DriverMobileApp />
             </div>
           )}
 
