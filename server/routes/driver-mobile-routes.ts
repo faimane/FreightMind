@@ -10,9 +10,6 @@ export function registerDriverMobileRoutes(app: Express) {
   // Update driver location from mobile app
   app.post("/api/driver/update-location", async (req, res) => {
     try {
-      // Debug headers
-      console.log('Headers received:', req.headers);
-      
       const sessionToken = req.headers.sessiontoken || req.headers.authorization || req.headers['session-token'];
       const { 
         latitude, 
@@ -23,8 +20,6 @@ export function registerDriverMobileRoutes(app: Express) {
         altitude, 
         batteryLevel 
       } = req.body;
-
-      console.log('Session token:', sessionToken);
       
       if (!sessionToken) {
         return res.status(401).json({ 
