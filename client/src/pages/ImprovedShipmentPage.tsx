@@ -84,10 +84,11 @@ export default function ImprovedShipmentPage() {
     mutationFn: async (data: any) => {
       return apiRequest('POST', '/api/shipments', data);
     },
-    onSuccess: (response) => {
+    onSuccess: (response: any) => {
+      const shipment = response.shipment || response;
       toast({
         title: "Shipment Created Successfully",
-        description: `Tracking number: ${response.shipment.trackingNumber}`,
+        description: `Tracking number: ${shipment.trackingNumber}`,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
       setFormData({
@@ -101,7 +102,7 @@ export default function ImprovedShipmentPage() {
         contactEmail: ''
       });
       setShowCreateForm(false);
-      setTrackingNumber(response.shipment.trackingNumber);
+      setTrackingNumber(shipment.trackingNumber);
       setActiveTab('track');
     },
     onError: (error: any) => {
