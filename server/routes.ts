@@ -920,5 +920,10 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/documents", documentsRouter);
   app.use("/api/analytics", analyticsRouter);
 
+  // PayPal Integration Routes
+  app.get("/setup", loadPaypalDefault);
+  app.post("/order", createPaypalOrder);
+  app.post("/order/:orderID/capture", capturePaypalOrder);
+
   return httpServer;
 }
