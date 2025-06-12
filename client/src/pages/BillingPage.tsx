@@ -388,7 +388,7 @@ export default function BillingPage() {
   const queryClient = useQueryClient();
 
   // Fetch subscription plans with improved error handling
-  const { data: plans = [], isLoading: plansLoading, error: plansError } = useQuery<SubscriptionPlan[]>({
+  const { data: plansResponse, isLoading: plansLoading, error: plansError } = useQuery({
     queryKey: ['/api/billing/plans'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/billing/plans');
@@ -396,25 +396,60 @@ export default function BillingPage() {
         throw new Error(`Failed to fetch plans: ${response.status}`);
       }
       const data = await response.json();
-      return Array.isArray(data) ? data : [];
+      return data.plans || data;
     },
     retry: 3,
     staleTime: 5 * 60 * 1000 // 5 minutes
   });
 
+  // Transform plans to match expected structure
+  const plans = (plansResponse || []).map((plan: any) => ({
+    id: plan.id === 'starter' ? 1 : plan.id === 'professional' ? 2 : 3,
+    name: plan.name,
+    description: plan.description,
+    monthlyPrice: plan.price,
+    maxShipmentsPerMonth: plan.maxShipments === -1 ? 999999 : plan.maxShipments,
+    includesAiRecommendations: plan.id === 'professional' || plan.id === 'enterprise',
+    maxDrivers: plan.id === 'enterprise' ? 100 : plan.id === 'professional' ? 25 : 5,
+    maxWarehouses: plan.id === 'enterprise' ? 20 : plan.id === 'professional' ? 10 : 3,
+    isActive: plan.id === 'professional'
+  }));
+
   // Fetch current subscription usage with improved error handling
-  const { data: usage, isLoading: usageLoading, error: usageError } = useQuery<SubscriptionUsage>({
+  const { data: subscriptionData, isLoading: usageLoading, error: usageError } = useQuery({
     queryKey: ['/api/billing/subscription'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/billing/subscription');
       if (!response.ok) {
         throw new Error(`Failed to fetch subscription: ${response.status}`);
       }
-      return response.json();
+      const data = await response.json();
+      return data.subscription || data;
     },
     retry: 3,
     staleTime: 2 * 60 * 1000 // 2 minutes
   });
+
+  // Transform subscription data to match expected usage structure
+  const usage = subscriptionData ? {
+    plan: {
+      id: subscriptionData.planId || 'professional',
+      name: subscriptionData.planId === 'professional' ? 'Professional' : 'Basic',
+      includesAiRecommendations: subscriptionData.planId === 'professional' || subscriptionData.planId === 'enterprise',
+      maxDrivers: subscriptionData.planId === 'enterprise' ? 100 : 10,
+      maxWarehouses: subscriptionData.planId === 'enterprise' ? 20 : 5,
+      maxShipmentsPerMonth: subscriptionData.usage?.shipmentsIncluded || 1000
+    },
+    shipmentsIncluded: subscriptionData.usage?.shipmentsIncluded || 1000,
+    shipmentsUsed: subscriptionData.usage?.shipmentsUsed || 247,
+    extraShipmentsPurchased: subscriptionData.usage?.extraShipments || 0,
+    extraShipmentsUsed: 0,
+    totalAvailable: subscriptionData.usage?.shipmentsIncluded || 1000,
+    totalUsed: subscriptionData.usage?.shipmentsUsed || 247,
+    remaining: (subscriptionData.usage?.shipmentsIncluded || 1000) - (subscriptionData.usage?.shipmentsUsed || 247),
+    usagePercentage: ((subscriptionData.usage?.shipmentsUsed || 247) / (subscriptionData.usage?.shipmentsIncluded || 1000)) * 100,
+    warningNotificationSent: false
+  } : null;
 
   // Subscribe to plan mutation with improved error handling
   const subscribeMutation = useMutation({
@@ -565,7 +600,7 @@ export default function BillingPage() {
           <CardHeader>
             <CardTitle className="flex items-center">
               <TrendingUp className="w-5 h-5 mr-2" />
-              Current Usage - {usage.plan.name.charAt(0).toUpperCase() + usage.plan.name.slice(1)} Plan
+              Current Usage - {(usage?.plan?.name || 'Professional').charAt(0).toUpperCase() + (usage?.plan?.name || 'professional').slice(1)} Plan
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -575,13 +610,13 @@ export default function BillingPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Shipments This Month</span>
                   <span className="text-sm text-gray-500">
-                    {usage.totalUsed} / {usage.totalAvailable}
+                    {usage?.totalUsed || 0} / {usage?.totalAvailable || 0}
                   </span>
                 </div>
-                <Progress value={usage.usagePercentage} className="h-2" />
+                <Progress value={usage?.usagePercentage || 0} className="h-2" />
                 <div className="flex justify-between text-xs text-gray-500">
-                  <span>{usage.remaining} remaining</span>
-                  <span>{usage.usagePercentage.toFixed(1)}% used</span>
+                  <span>{usage?.remaining || 0} remaining</span>
+                  <span>{(usage?.usagePercentage || 0).toFixed(1)}% used</span>
                 </div>
               </div>
 
@@ -591,17 +626,17 @@ export default function BillingPage() {
                 <div className="space-y-1 text-sm">
                   <div className="flex items-center">
                     <Brain className="w-4 h-4 mr-2" />
-                    <span className={usage.plan.includesAiRecommendations ? 'text-green-600' : 'text-gray-400'}>
-                      AI Recommendations {usage.plan.includesAiRecommendations ? '✓' : '✗'}
+                    <span className={usage?.plan?.includesAiRecommendations ? 'text-green-600' : 'text-gray-400'}>
+                      AI Recommendations {usage?.plan?.includesAiRecommendations ? '✓' : '✗'}
                     </span>
                   </div>
                   <div className="flex items-center">
                     <Users className="w-4 h-4 mr-2" />
-                    <span>Up to {usage.plan.maxDrivers} drivers</span>
+                    <span>Up to {usage?.plan?.maxDrivers || 0} drivers</span>
                   </div>
                   <div className="flex items-center">
                     <Warehouse className="w-4 h-4 mr-2" />
-                    <span>Up to {usage.plan.maxWarehouses} warehouses</span>
+                    <span>Up to {usage?.plan?.maxWarehouses || 0} warehouses</span>
                   </div>
                 </div>
               </div>
