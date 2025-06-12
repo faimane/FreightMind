@@ -1025,9 +1025,9 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           )}
 
-          {/* Advanced Shipment Tracking */}
+          {/* Improved Shipment Management */}
           {activeTab === 'shipments' && (
-            <AdvancedShipmentTracking />
+            <ImprovedShipmentPage />
           )}
 
           {/* Customer Management */}
