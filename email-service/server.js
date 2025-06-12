@@ -212,6 +212,16 @@ app.post('/email/shipment-proposal', shipmentProposalLimiter, async (req, res) =
       });
     }
 
+    // Check if email is suppressed
+    if (isEmailSuppressed(value.customerEmail)) {
+      logger.warn(`Attempted to send email to suppressed address: ${value.customerEmail}`);
+      return res.status(400).json({
+        success: false,
+        error: 'Cannot send email to this address',
+        code: 'EMAIL_SUPPRESSED'
+      });
+    }
+
     // Add email to queue
     const job = await addEmailToQueue('shipment-proposal', {
       type: 'shipment-proposal',
@@ -304,6 +314,266 @@ app.get('/email/job/:jobId/status', async (req, res) => {
     });
   } catch (error) {
     logger.error('Error getting job status', { error: error.message });
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+// AWS SNS Bounce and Complaint Handling
+const crypto = require('crypto');
+
+// Create bounce/complaint logger
+const bounceComplaintLogger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.json()
+  ),
+  transports: [
+    new winston.transports.File({ 
+      filename: path.join(__dirname, 'logs', 'bounce-complaint.log'),
+      maxsize: 5242880, // 5MB
+      maxFiles: 5
+    }),
+    new winston.transports.Console()
+  ]
+});
+
+// SNS message validation
+function validateSNSMessage(headers, body) {
+  // Basic SNS message validation
+  const messageType = headers['x-amz-sns-message-type'];
+  if (!messageType) return false;
+  
+  try {
+    const message = JSON.parse(body);
+    return message.Type && message.MessageId && message.Timestamp;
+  } catch (error) {
+    return false;
+  }
+}
+
+// Process bounce notifications
+function processBounce(bounceData) {
+  const { bounce } = bounceData;
+  
+  if (bounce && bounce.bouncedRecipients) {
+    bounce.bouncedRecipients.forEach(recipient => {
+      const email = recipient.emailAddress;
+      const bounceType = bounce.bounceType;
+      const bounceSubType = bounce.bounceSubType;
+      
+      // Suppress permanent bounces and transient bounces with no retry
+      if (bounceType === 'Permanent' || 
+          (bounceType === 'Transient' && bounceSubType === 'General')) {
+        suppressEmail(email, `${bounceType} bounce: ${bounceSubType}`, new Date(bounce.timestamp));
+        
+        bounceComplaintLogger.warn('Email bounced and suppressed', {
+          email,
+          bounceType,
+          bounceSubType,
+          timestamp: bounce.timestamp,
+          diagnosticCode: recipient.diagnosticCode || 'N/A'
+        });
+      } else {
+        bounceComplaintLogger.info('Email bounce recorded (not suppressed)', {
+          email,
+          bounceType,
+          bounceSubType,
+          timestamp: bounce.timestamp
+        });
+      }
+    });
+  }
+}
+
+// Process complaint notifications
+function processComplaint(complaintData) {
+  const { complaint } = complaintData;
+  
+  if (complaint && complaint.complainedRecipients) {
+    complaint.complainedRecipients.forEach(recipient => {
+      const email = recipient.emailAddress;
+      const complaintType = complaint.complaintFeedbackType || 'abuse';
+      
+      // Always suppress emails with complaints
+      suppressEmail(email, `Complaint: ${complaintType}`, new Date(complaint.timestamp));
+      
+      bounceComplaintLogger.warn('Email complaint received and suppressed', {
+        email,
+        complaintType,
+        timestamp: complaint.timestamp,
+        userAgent: complaint.userAgent || 'N/A'
+      });
+    });
+  }
+}
+
+// SNS webhook endpoint for bounce and complaint handling
+app.post('/sns/bounce-complaint', async (req, res) => {
+  try {
+    // Validate SNS message format
+    if (!validateSNSMessage(req.headers, JSON.stringify(req.body))) {
+      logger.warn('Invalid SNS message received', { headers: req.headers });
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid SNS message format'
+      });
+    }
+
+    const snsMessage = req.body;
+    logger.info('SNS notification received', { 
+      type: snsMessage.Type,
+      messageId: snsMessage.MessageId 
+    });
+
+    // Handle subscription confirmation
+    if (snsMessage.Type === 'SubscriptionConfirmation') {
+      logger.info('SNS subscription confirmation received', {
+        topicArn: snsMessage.TopicArn,
+        subscribeURL: snsMessage.SubscribeURL
+      });
+      
+      // Log subscription details for manual confirmation
+      bounceComplaintLogger.info('SNS Subscription Confirmation', {
+        topicArn: snsMessage.TopicArn,
+        subscribeURL: snsMessage.SubscribeURL,
+        timestamp: new Date().toISOString()
+      });
+      
+      return res.status(200).json({
+        success: true,
+        message: 'Subscription confirmation logged'
+      });
+    }
+
+    // Handle notification messages
+    if (snsMessage.Type === 'Notification') {
+      const messageBody = JSON.parse(snsMessage.Message);
+      
+      // Process bounce notifications
+      if (messageBody.notificationType === 'Bounce') {
+        logger.info('Processing bounce notification', { 
+          messageId: messageBody.mail?.messageId 
+        });
+        processBounce(messageBody);
+      }
+      
+      // Process complaint notifications
+      else if (messageBody.notificationType === 'Complaint') {
+        logger.info('Processing complaint notification', { 
+          messageId: messageBody.mail?.messageId 
+        });
+        processComplaint(messageBody);
+      }
+      
+      // Process delivery notifications (optional logging)
+      else if (messageBody.notificationType === 'Delivery') {
+        logger.info('Delivery notification received', { 
+          messageId: messageBody.mail?.messageId,
+          recipients: messageBody.delivery?.recipients 
+        });
+      }
+      
+      else {
+        logger.warn('Unknown notification type', { 
+          notificationType: messageBody.notificationType 
+        });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'SNS notification processed'
+    });
+
+  } catch (error) {
+    logger.error('Error processing SNS notification', { 
+      error: error.message,
+      body: req.body 
+    });
+    
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process notification'
+    });
+  }
+});
+
+// Suppression list management endpoints
+app.get('/email/suppression-list', async (req, res) => {
+  try {
+    const suppressedEmails = Array.from(suppressionList.entries()).map(([email, data]) => ({
+      email,
+      reason: data.reason,
+      timestamp: data.timestamp,
+      source: data.source
+    }));
+    
+    res.json({
+      success: true,
+      suppressedEmails,
+      total: suppressedEmails.length
+    });
+  } catch (error) {
+    logger.error('Error retrieving suppression list', { error: error.message });
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+// Manual email suppression endpoint
+app.post('/email/suppress', async (req, res) => {
+  try {
+    const { email, reason } = req.body;
+    
+    if (!email || !reason) {
+      return res.status(400).json({
+        success: false,
+        error: 'Email and reason are required'
+      });
+    }
+    
+    suppressEmail(email, reason, new Date());
+    
+    res.json({
+      success: true,
+      message: `Email ${email} has been suppressed`
+    });
+  } catch (error) {
+    logger.error('Error suppressing email', { error: error.message });
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
+  }
+});
+
+// Remove email from suppression list
+app.delete('/email/suppress/:email', async (req, res) => {
+  try {
+    const email = req.params.email.toLowerCase();
+    
+    if (suppressionList.has(email)) {
+      suppressionList.delete(email);
+      logger.info(`Email removed from suppression list: ${email}`);
+      
+      res.json({
+        success: true,
+        message: `Email ${email} removed from suppression list`
+      });
+    } else {
+      res.status(404).json({
+        success: false,
+        error: 'Email not found in suppression list'
+      });
+    }
+  } catch (error) {
+    logger.error('Error removing email from suppression list', { error: error.message });
     res.status(500).json({
       success: false,
       error: 'Internal server error'

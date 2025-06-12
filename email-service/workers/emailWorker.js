@@ -207,6 +207,18 @@ const emailWorker = new Worker(
     });
 
     try {
+      // Log retry attempts for monitoring
+      if (job.attemptsMade > 0) {
+        logger.warn('Email job retry attempt', {
+          jobId: job.id,
+          type: job.name,
+          recipient: job.data.recipient,
+          attemptsMade: job.attemptsMade,
+          maxAttempts: job.opts.attempts,
+          nextRetryDelay: Math.pow(2, job.attemptsMade) * 2000 // Exponential backoff calculation
+        });
+      }
+
       let result;
       
       switch (job.name) {

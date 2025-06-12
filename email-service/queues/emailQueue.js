@@ -30,10 +30,10 @@ redisConnection.on('close', () => {
 const emailQueue = new Queue(process.env.EMAIL_QUEUE_NAME || 'email-queue', {
   connection: redisConnection,
   defaultJobOptions: {
-    attempts: parseInt(process.env.MAX_RETRY_ATTEMPTS) || 3,
+    attempts: parseInt(process.env.MAX_RETRY_ATTEMPTS) || 5, // 5 retries max as requested
     backoff: {
       type: 'exponential',
-      delay: 2000,
+      delay: 2000, // 2s, 4s, 8s, 16s, 32s progression
     },
     removeOnComplete: 100, // Keep last 100 completed jobs
     removeOnFail: 50,      // Keep last 50 failed jobs
