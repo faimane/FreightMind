@@ -97,53 +97,18 @@ export default function BillingPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
       <div className="container mx-auto px-6 py-12">
-        {/* Billing Dashboard Header */}
-        <div className="mb-12">
-          <div className="flex items-center mb-8">
-            <div className="p-3 bg-blue-600 rounded-lg mr-4">
-              <CreditCard className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Billing Dashboard
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                Manage your subscription and billing preferences
-              </p>
+        {/* Header */}
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center mb-6">
+            <div className="p-4 bg-blue-600 rounded-lg">
+              <CreditCard className="w-10 h-10 text-white" />
             </div>
           </div>
-
-          {/* Current Plan Status */}
-          <Card className="mb-8 border-blue-200 dark:border-blue-800">
-            <CardHeader className="bg-blue-50 dark:bg-blue-900/20">
-              <CardTitle className="text-blue-900 dark:text-blue-100">Current Plan Status</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-gray-900 dark:text-white">Professional</div>
-                  <div className="text-gray-600 dark:text-gray-400">Current Plan</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">$69</div>
-                  <div className="text-gray-600 dark:text-gray-400">Monthly</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">1,753</div>
-                  <div className="text-gray-600 dark:text-gray-400">Shipments Used</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Plans Section */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-            Available Plans
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-8">
-            Choose the perfect plan for your logistics needs and scale as you grow
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
+            Choose Your Plan
+          </h1>
+          <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            Select the perfect plan for your logistics needs and start optimizing your operations today
           </p>
         </div>
 
