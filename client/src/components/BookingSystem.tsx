@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { AddressInput } from '@/components/ui/address-input';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Clock, Package, Truck, Ship, Plane, MapPin, DollarSign } from 'lucide-react';
 
@@ -261,28 +261,24 @@ export function BookingSystem() {
                 </div>
               </div>
 
-              {/* Addresses with Geolocation */}
+              {/* Addresses with Google Maps Autocomplete */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <AddressInput
+                <AddressAutocomplete
+                  id="pickupAddress"
                   label={t('booking.pickupAddress', 'Pickup Address')}
                   value={bookingForm.pickupAddress}
-                  onChange={(address, details) => {
+                  onChange={(address) => {
                     setBookingForm({...bookingForm, pickupAddress: address});
-                    if (details) {
-                      console.log('Pickup location:', details.geometry.location);
-                    }
                   }}
                   placeholder={t('booking.pickupAddressPlaceholder', 'Enter pickup address')}
                   required
                 />
-                <AddressInput
+                <AddressAutocomplete
+                  id="deliveryAddress"
                   label={t('booking.deliveryAddress', 'Delivery Address')}
                   value={bookingForm.deliveryAddress}
-                  onChange={(address, details) => {
+                  onChange={(address) => {
                     setBookingForm({...bookingForm, deliveryAddress: address});
-                    if (details) {
-                      console.log('Delivery location:', details.geometry.location);
-                    }
                   }}
                   placeholder={t('booking.deliveryAddressPlaceholder', 'Enter delivery address')}
                   required
