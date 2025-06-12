@@ -469,6 +469,92 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Stripe payment intent endpoint
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      const { amount, planName } = req.body;
+      
+      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      // Initialize Stripe here to avoid import issues
+      const Stripe = require('stripe');
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          planName: planName || "Unknown Plan"
+        }
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      log(`Stripe payment intent error: ${error.message}`);
+      res.status(500).json({ error: "Failed to create payment intent: " + error.message });
+    }
+  });
+
+  // PayPal setup endpoint
+  app.get("/setup", async (req, res) => {
+    try {
+      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
+        return res.status(500).json({ error: "PayPal not configured" });
+      }
+
+      // Simple client token generation for demo
+      const clientToken = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:demo-token`).toString('base64');
+      res.json({ clientToken });
+    } catch (error: any) {
+      log(`PayPal setup error: ${error.message}`);
+      res.status(500).json({ error: "Failed to generate PayPal client token" });
+    }
+  });
+
+  // PayPal order creation endpoint
+  app.post("/order", async (req, res) => {
+    try {
+      const { amount, currency, intent } = req.body;
+      
+      if (!amount || !currency || !intent) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // For demo purposes, return a mock order ID
+      const orderId = `DEMO_ORDER_${Date.now()}`;
+      res.json({ id: orderId });
+    } catch (error: any) {
+      log(`PayPal order creation error: ${error.message}`);
+      res.status(500).json({ error: "Failed to create PayPal order" });
+    }
+  });
+
+  // PayPal order capture endpoint
+  app.post("/order/:orderID/capture", async (req, res) => {
+    try {
+      const { orderID } = req.params;
+      
+      // For demo purposes, return success
+      res.json({ 
+        id: orderID,
+        status: "COMPLETED",
+        payer: {
+          email_address: "demo@paypal.com",
+          name: { given_name: "Demo", surname: "User" }
+        }
+      });
+    } catch (error: any) {
+      log(`PayPal order capture error: ${error.message}`);
+      res.status(500).json({ error: "Failed to capture PayPal order" });
+    }
+  });
+
   // 404 handler for API routes
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });

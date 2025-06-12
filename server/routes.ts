@@ -118,12 +118,7 @@ export function registerRoutes(app: Express): Server {
     res.json({ status: "OK", timestamp: new Date().toISOString() });
   });
 
-  // PayPal Routes
-  app.get("/setup", loadPaypalDefault);
-  app.post("/order", createPaypalOrder);
-  app.post("/order/:orderID/capture", capturePaypalOrder);
-
-  // Stripe Routes
+  // Stripe Routes - Must be registered early
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
       const { amount, planName } = req.body;
@@ -146,6 +141,11 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ error: "Failed to create payment intent: " + error.message });
     }
   });
+
+  // PayPal Routes
+  app.get("/setup", loadPaypalDefault);
+  app.post("/order", createPaypalOrder);
+  app.post("/order/:orderID/capture", capturePaypalOrder);
 
   // User session route - simplified for demo access
   app.get("/api/user", (req, res) => {
