@@ -1232,24 +1232,24 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
               {/* Recent Shipments */}
               <div className="fm-card p-6">
-                    <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
+                <h3 className="text-lg font-semibold text-gray-900 mb-6">Recent Shipments</h3>
+                <div className="space-y-4">
+                  {shipments.slice(0, 5).map((shipment: Shipment) => (
+                    <div key={shipment.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                      <div>
+                        <p className="font-medium text-gray-900">{shipment.trackingNumber}</p>
+                        <p className="text-sm text-gray-500">{shipment.originAddress} → {shipment.destinationAddress}</p>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        shipment.status === 'delivered' ? 'bg-green-100 text-green-800' :
+                        shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' :
+                        shipment.status === 'delayed' ? 'bg-red-100 text-red-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {shipment.status.replace('_', ' ').toUpperCase()}
+                      </span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">23</p>
-                    <p className="text-sm text-gray-500">Active Models</p>
-                  </div>
-                  
-                  <div className="text-center">
-                    <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                      </svg>
-                    </div>
-                    <p className="text-2xl font-bold text-gray-900">1.2M</p>
-                    <p className="text-sm text-gray-500">Data Points</p>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
