@@ -387,36 +387,60 @@ export default function BillingPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch subscription plans
-  const { data: plans = [] } = useQuery<SubscriptionPlan[]>({
+  // Fetch subscription plans with improved error handling
+  const { data: plans = [], isLoading: plansLoading, error: plansError } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/billing/plans'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/billing/plans');
-      return response.json();
-    }
+      if (!response.ok) {
+        throw new Error(`Failed to fetch plans: ${response.status}`);
+      }
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
+    },
+    retry: 3,
+    staleTime: 5 * 60 * 1000 // 5 minutes
   });
 
-  // Fetch current subscription usage
-  const { data: usage, isLoading: usageLoading } = useQuery<SubscriptionUsage>({
+  // Fetch current subscription usage with improved error handling
+  const { data: usage, isLoading: usageLoading, error: usageError } = useQuery<SubscriptionUsage>({
     queryKey: ['/api/billing/subscription'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/billing/subscription');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch subscription: ${response.status}`);
+      }
       return response.json();
-    }
+    },
+    retry: 3,
+    staleTime: 2 * 60 * 1000 // 2 minutes
   });
 
-  // Subscribe to plan mutation
+  // Subscribe to plan mutation with improved error handling
   const subscribeMutation = useMutation({
     mutationFn: async (planName: string) => {
       const response = await apiRequest('POST', '/api/billing/subscribe', { planName });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP ${response.status}: Failed to create subscription`);
+      }
       return response.json();
     },
     onSuccess: (data) => {
-      setPaymentClientSecret(data.clientSecret);
-      setPaymentType('subscription');
-      setShowPayment(true);
+      if (data.clientSecret) {
+        setPaymentClientSecret(data.clientSecret);
+        setPaymentType('subscription');
+        setShowPayment(true);
+        toast({
+          title: "Subscription Created",
+          description: "Please complete your payment to activate the subscription.",
+        });
+      } else {
+        throw new Error("No payment client secret received");
+      }
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
+      console.error("Subscription error:", error);
       toast({
         title: "Subscription Error",
         description: error.message || "Failed to create subscription",
@@ -425,18 +449,31 @@ export default function BillingPage() {
     }
   });
 
-  // Purchase extra shipments mutation
+  // Purchase extra shipments mutation with improved error handling
   const extraShipmentsMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/billing/extra-shipments', { quantity: 10 });
+    mutationFn: async (quantity: number = 10) => {
+      const response = await apiRequest('POST', '/api/billing/extra-shipments', { quantity });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP ${response.status}: Failed to create payment`);
+      }
       return response.json();
     },
     onSuccess: (data) => {
-      setPaymentClientSecret(data.clientSecret);
-      setPaymentType('extra-shipments');
-      setShowPayment(true);
+      if (data.clientSecret) {
+        setPaymentClientSecret(data.clientSecret);
+        setPaymentType('extra-shipments');
+        setShowPayment(true);
+        toast({
+          title: "Extra Shipments",
+          description: `Ready to purchase ${data.quantity || 10} extra shipments for $${data.amount || 25}.`,
+        });
+      } else {
+        throw new Error("No payment client secret received");
+      }
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
+      console.error("Extra shipments error:", error);
       toast({
         title: "Purchase Error",
         description: error.message || "Failed to create payment",
@@ -451,15 +488,53 @@ export default function BillingPage() {
     queryClient.invalidateQueries({ queryKey: ['/api/billing/subscription'] });
   };
 
-  if (usageLoading) {
+  // Show loading state
+  if (usageLoading || plansLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-900/20">
+        <div className="p-6 space-y-8">
+          <div className="text-center space-y-4">
+            <div className="animate-pulse">
+              <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded w-1/3 mx-auto mb-4"></div>
+              <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-2/3 mx-auto"></div>
+            </div>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-64 bg-gray-200 rounded-lg"></div>
+              <div key={i} className="animate-pulse">
+                <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+              </div>
             ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if both requests fail
+  if (plansError || usageError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-900/20">
+        <div className="p-6 space-y-8">
+          <div className="text-center space-y-4">
+            <div className="p-3 bg-gradient-to-r from-red-500 to-orange-500 rounded-full w-fit mx-auto">
+              <AlertTriangle className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white">
+              Unable to Load Billing Information
+            </h1>
+            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+              We're experiencing issues loading your billing data. Please try refreshing the page.
+            </p>
+            <Button 
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: ['/api/billing/plans'] });
+                queryClient.invalidateQueries({ queryKey: ['/api/billing/subscription'] });
+              }}
+              className="mt-4"
+            >
+              Retry Loading
+            </Button>
           </div>
         </div>
       </div>
@@ -568,7 +643,7 @@ export default function BillingPage() {
             />
           ))}
           
-          <ExtraShipmentsCard onPurchase={() => extraShipmentsMutation.mutate()} />
+          <ExtraShipmentsCard onPurchase={() => extraShipmentsMutation.mutate(10)} />
         </div>
       </div>
 
