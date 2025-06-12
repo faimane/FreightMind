@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import FleetManagementPage from './pages/FleetManagementPage';
@@ -26,6 +28,17 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Initialize Firebase
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
 
 interface User {
   id: number;
@@ -57,28 +70,57 @@ interface Customer {
   createdAt?: string;
 }
 
-// Authentication Hook
+// Authentication Hook with Firebase
 function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    checkAuthStatus();
-  }, []);
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        try {
+          // Get Firebase ID token
+          const idToken = await firebaseUser.getIdToken();
+          
+          // Send token to backend for verification and user data
+          const response = await fetch('/api/auth/firebase', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${idToken}`
+            },
+            credentials: 'include',
+          });
 
-  const checkAuthStatus = async () => {
-    try {
-      const response = await fetch('/api/user', { credentials: 'include' });
-      if (response.ok) {
-        const userData = await response.json();
-        setUser(userData);
+          if (response.ok) {
+            const userData = await response.json();
+            setUser(userData);
+          } else {
+            setUser(null);
+          }
+        } catch (error) {
+          console.error('Firebase auth error:', error);
+          setUser(null);
+        }
+      } else {
+        // Check for regular auth session
+        try {
+          const response = await fetch('/api/user', { credentials: 'include' });
+          if (response.ok) {
+            const userData = await response.json();
+            setUser(userData);
+          } else {
+            setUser(null);
+          }
+        } catch (error) {
+          setUser(null);
+        }
       }
-    } catch (error) {
-      console.log('Authentication check failed');
-    } finally {
       setIsLoading(false);
-    }
-  };
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const login = async (username: string, password: string) => {
     const response = await fetch('/api/login', {
@@ -90,25 +132,45 @@ function useAuth() {
     
     if (response.ok) {
       const userData = await response.json();
-      setUser(userData);
+      setUser(userData.user || userData);
       return userData;
     }
     throw new Error('Login failed');
   };
 
-  const logout = async () => {
-    await fetch('/api/logout', { 
-      method: 'POST', 
-      credentials: 'include' 
-    });
-    setUser(null);
+  const loginWithGoogle = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      // Firebase auth state change will handle the rest
+    } catch (error) {
+      console.error('Google sign-in error:', error);
+      throw error;
+    }
   };
 
-  return { user, isLoading, login, logout };
+  const logout = async () => {
+    try {
+      // Sign out from Firebase
+      await signOut(auth);
+      // Clear backend session
+      await fetch('/api/logout', { 
+        method: 'POST', 
+        credentials: 'include' 
+      });
+      setUser(null);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
+  return { user, isLoading, login, loginWithGoogle, logout };
 }
 
 // Modern Login Component with 2025 Design
-function LoginPage({ onLogin }: { onLogin: (username: string, password: string) => Promise<void> }) {
+function LoginPage({ onLogin, onGoogleLogin }: { 
+  onLogin: (username: string, password: string) => Promise<void>;
+  onGoogleLogin: () => Promise<void>;
+}) {
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -133,19 +195,7 @@ function LoginPage({ onLogin }: { onLogin: (username: string, password: string) 
     setError('');
     
     try {
-      const response = await fetch('/api/auth/google', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.redirectUrl) {
-          window.location.href = data.redirectUrl;
-        }
-      } else {
-        throw new Error('Google authentication failed');
-      }
+      await onGoogleLogin();
     } catch (err) {
       setError('Google sign-in failed. Please try again.');
     } finally {
@@ -1261,14 +1311,14 @@ function LoadingScreen() {
 }
 
 function FreightMindApp() {
-  const { user, isLoading, login, logout } = useAuth();
+  const { user, isLoading, login, loginWithGoogle, logout } = useAuth();
 
   if (isLoading) {
     return <LoadingScreen />;
   }
 
   if (!user) {
-    return <LoginPage onLogin={login} />;
+    return <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />;
   }
 
   return <Dashboard user={user} onLogout={logout} />;

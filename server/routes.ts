@@ -48,6 +48,7 @@ import {
 } from "./services/device";
 // Verification tokens service not needed for warehouse management
 import { logger } from "./middleware/logger";
+import { verifyFirebaseToken } from "./firebase";
 import {
   users,
   shipments,
