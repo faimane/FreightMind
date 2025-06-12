@@ -84,9 +84,9 @@ export default function PayPalButton({
       try {
         if (!(window as any).paypal) {
           const script = document.createElement("script");
-          script.src = import.meta.env.PROD
-            ? "https://www.paypal.com/web-sdk/v6/core"
-            : "https://www.sandbox.paypal.com/web-sdk/v6/core";
+          script.src = "https://www.paypal.com/sdk/js?client-id=" + 
+            (import.meta.env.VITE_PAYPAL_CLIENT_ID || "demo") + 
+            "&currency=USD";
           script.async = true;
           script.onload = () => initPayPal();
           document.body.appendChild(script);
@@ -103,50 +103,30 @@ export default function PayPalButton({
 
   const initPayPal = async () => {
     try {
-      const clientToken: string = await fetch("/setup")
-        .then((res) => res.json())
-        .then((data) => {
-          return data.clientToken;
-        });
-      const sdkInstance = await (window as any).paypal.createInstance({
-        clientToken,
-        components: ["paypal-payments"],
-      });
-
-      const paypalCheckout = sdkInstance.createPayPalOneTimePaymentSession({
-        onApprove,
-        onCancel,
-        onError,
-      });
-
-      const onClick = async () => {
-        try {
-          const checkoutOptionsPromise = createOrder();
-          await paypalCheckout.start(
-            { paymentFlow: "auto" },
-            checkoutOptionsPromise,
-          );
-        } catch (e) {
-          console.error(e);
-        }
-      };
-
-      const paypalButton = document.getElementById("paypal-button");
-
-      if (paypalButton) {
-        paypalButton.addEventListener("click", onClick);
+      if ((window as any).paypal) {
+        (window as any).paypal.Buttons({
+          createOrder: async () => {
+            const orderData = await createOrder();
+            return orderData.orderId;
+          },
+          onApprove: async (data: any) => {
+            return await onApprove(data);
+          },
+          onCancel: onCancel,
+          onError: onError,
+          style: {
+            layout: 'vertical',
+            color: 'blue',
+            shape: 'rect',
+            label: 'paypal'
+          }
+        }).render('#paypal-button');
       }
-
-      return () => {
-        if (paypalButton) {
-          paypalButton.removeEventListener("click", onClick);
-        }
-      };
     } catch (e) {
-      console.error(e);
+      console.error("PayPal initialization error:", e);
     }
   };
 
-  return <paypal-button id="paypal-button"></paypal-button>;
+  return <div id="paypal-button"></div>;
 }
 // <END_EXACT_CODE>
