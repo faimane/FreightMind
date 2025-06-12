@@ -3,7 +3,7 @@
  * Configures all application routes
  */
 
-import { Express } from "express";
+import express, { Express } from "express";
 import { createServer, Server } from "http";
 import session from "express-session";
 import bcryptjs from "bcryptjs";
@@ -489,14 +489,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(500).json({ error: "Stripe not configured" });
       }
 
-      // Mock client secret with proper Stripe format for demo
-      const timestamp = Date.now();
-      const randomId = Math.random().toString(36).substring(2, 15);
-      const randomSecret = Math.random().toString(36).substring(2, 24);
-      const mockClientSecret = `pi_${randomId}_secret_${randomSecret}`;
+      // Create actual Stripe payment intent
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: "2023-10-16",
+      });
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(parseFloat(amount) * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          planName: planName,
+          userId: req.user?.id?.toString() || 'anonymous',
+        },
+      });
       
       log(`Created payment intent for ${planName} plan: $${amount}`);
-      res.json({ clientSecret: mockClientSecret });
+      res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error: any) {
       log(`Stripe payment intent error: ${error.message}`);
       res.status(500).json({ error: "Failed to create payment intent: " + error.message });
@@ -554,6 +562,71 @@ export function registerRoutes(app: Express): Server {
     } catch (error: any) {
       log(`PayPal order capture error: ${error.message}`);
       res.status(500).json({ error: "Failed to capture PayPal order" });
+    }
+  });
+
+  // Stripe webhook endpoint for production
+  app.post("/webhook/stripe", express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'] as string;
+    const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!endpointSecret) {
+      log("Stripe webhook secret not configured");
+      return res.status(400).send("Webhook secret not configured");
+    }
+
+    let event;
+    try {
+      if (!stripe) {
+        throw new Error("Stripe not initialized");
+      }
+      event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+    } catch (err: any) {
+      log(`Webhook signature verification failed: ${err.message}`);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    // Handle payment events
+    switch (event.type) {
+      case 'payment_intent.succeeded':
+        const paymentIntent = event.data.object;
+        log(`PaymentIntent ${paymentIntent.id} succeeded for plan: ${paymentIntent.metadata.planName}`);
+        // Update user subscription in database
+        break;
+      case 'payment_intent.payment_failed':
+        const failedPayment = event.data.object;
+        log(`PaymentIntent ${failedPayment.id} failed`);
+        break;
+      default:
+        log(`Unhandled Stripe event type: ${event.type}`);
+    }
+
+    res.json({ received: true });
+  });
+
+  // PayPal webhook endpoint for production
+  app.post("/webhook/paypal", async (req, res) => {
+    try {
+      const event = req.body;
+      log(`PayPal webhook received: ${event.event_type}`);
+      
+      switch (event.event_type) {
+        case 'PAYMENT.CAPTURE.COMPLETED':
+          const capture = event.resource;
+          log(`PayPal payment captured: ${capture.id}`);
+          // Update user subscription in database
+          break;
+        case 'PAYMENT.CAPTURE.DENIED':
+          log(`PayPal payment denied: ${event.resource.id}`);
+          break;
+        default:
+          log(`Unhandled PayPal event: ${event.event_type}`);
+      }
+
+      res.status(200).send('OK');
+    } catch (error: any) {
+      log(`PayPal webhook error: ${error.message}`);
+      res.status(500).send('Error processing webhook');
     }
   });
 

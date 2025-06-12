@@ -38,73 +38,115 @@ export default function PayPalButton({
   intent,
   onSuccess,
 }: PayPalDemoProps) {
-  const [clientToken, setClientToken] = useState("");
-  const [loading, setLoading] = useState(true);
+  const createOrder = async () => {
+    const orderPayload = {
+      amount: amount,
+      currency: currency,
+      intent: intent,
+    };
+    const response = await fetch("/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orderPayload),
+    });
+    const output = await response.json();
+    return { orderId: output.id };
+  };
+
+  const captureOrder = async (orderId: string) => {
+    const response = await fetch(`/order/${orderId}/capture`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = await response.json();
+    return data;
+  };
+
+  const onApprove = async (data: any) => {
+    console.log("onApprove", data);
+    const orderData = await captureOrder(data.orderId);
+    console.log("Capture result", orderData);
+    onSuccess?.();
+  };
+
+  const onCancel = async (data: any) => {
+    console.log("onCancel", data);
+  };
+
+  const onError = async (data: any) => {
+    console.log("onError", data);
+  };
 
   useEffect(() => {
-    // Fetch client token for demo
-    fetch("/setup")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.clientToken) {
-          setClientToken(data.clientToken);
+    const loadPayPalSDK = async () => {
+      try {
+        if (!(window as any).paypal) {
+          const script = document.createElement("script");
+          script.src = import.meta.env.PROD
+            ? "https://www.paypal.com/web-sdk/v6/core"
+            : "https://www.sandbox.paypal.com/web-sdk/v6/core";
+          script.async = true;
+          script.onload = () => initPayPal();
+          document.body.appendChild(script);
+        } else {
+          await initPayPal();
         }
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Error fetching PayPal token:", error);
-        setLoading(false);
-      });
+      } catch (e) {
+        console.error("Failed to load PayPal SDK", e);
+      }
+    };
+
+    loadPayPalSDK();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
-  }
+  const initPayPal = async () => {
+    try {
+      const clientToken: string = await fetch("/setup")
+        .then((res) => res.json())
+        .then((data) => {
+          return data.clientToken;
+        });
+      const sdkInstance = await (window as any).paypal.createInstance({
+        clientToken,
+        components: ["paypal-payments"],
+      });
 
-  // Demo PayPal interface
-  return (
-    <div className="space-y-4">
-      <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-        <p className="text-sm text-blue-800 mb-2">PayPal Payment Demo</p>
-        <p className="text-xs text-blue-600">Amount: {currency} {amount}</p>
-        <p className="text-xs text-blue-600">Intent: {intent}</p>
-        {clientToken && (
-          <p className="text-xs text-blue-600">Token: {clientToken.substring(0, 20)}...</p>
-        )}
-      </div>
-      
-      <div className="space-y-3">
-        <div className="bg-blue-600 text-white p-4 rounded-lg text-center">
-          <div className="flex items-center justify-center space-x-2 mb-2">
-            <span className="font-bold text-lg">PayPal</span>
-          </div>
-          <p className="text-sm opacity-90">Pay securely with your PayPal account</p>
-        </div>
-        
-        <button
-          onClick={() => {
-            // Simulate PayPal payment flow
-            setTimeout(() => {
-              onSuccess?.();
-              alert('Demo PayPal payment successful! In production, this would redirect to PayPal.');
-            }, 1000);
-          }}
-          className="w-full bg-yellow-400 hover:bg-yellow-500 text-black font-semibold py-3 px-4 rounded-lg transition-colors"
-        >
-          Pay with PayPal
-        </button>
-        
-        <div className="text-center">
-          <p className="text-xs text-gray-500">
-            Demo mode - Click to simulate PayPal payment
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+      const paypalCheckout = sdkInstance.createPayPalOneTimePaymentSession({
+        onApprove,
+        onCancel,
+        onError,
+      });
+
+      const onClick = async () => {
+        try {
+          const checkoutOptionsPromise = createOrder();
+          await paypalCheckout.start(
+            { paymentFlow: "auto" },
+            checkoutOptionsPromise,
+          );
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      const paypalButton = document.getElementById("paypal-button");
+
+      if (paypalButton) {
+        paypalButton.addEventListener("click", onClick);
+      }
+
+      return () => {
+        if (paypalButton) {
+          paypalButton.removeEventListener("click", onClick);
+        }
+      };
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return <paypal-button id="paypal-button"></paypal-button>;
 }
 // <END_EXACT_CODE>
