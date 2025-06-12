@@ -504,39 +504,35 @@ export function registerRoutes(app: Express): Server {
   // Shipments API endpoints
   app.get("/api/shipments", async (req, res) => {
     try {
-      const sampleShipments = [
-        {
-          id: 1,
-          trackingNumber: "FM-2024-001",
-          origin: "New York, NY",
-          destination: "Los Angeles, CA",
-          status: "in_transit",
-          shipmentType: "express",
-          weight: 25.5,
-          dimensions: "12x12x8",
-          estimatedDelivery: "2024-12-20",
-          cost: 125.50,
-          customerName: "Global Corp",
-          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: 2,
-          trackingNumber: "FM-2024-002",
-          origin: "Chicago, IL",
-          destination: "Miami, FL",
-          status: "delivered",
-          shipmentType: "standard",
-          weight: 15.2,
-          dimensions: "10x8x6",
-          estimatedDelivery: "2024-12-18",
-          cost: 89.75,
-          customerName: "Tech Solutions",
-          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-        }
-      ];
-      res.json({ shipments: sampleShipments });
+      const { db } = await import("../../db");
+      const { shipments } = await import("../../shared/schema");
+      const { desc } = await import("drizzle-orm");
+      
+      // Fetch shipments from database
+      const shipmentsData = await db.query.shipments.findMany({
+        orderBy: desc(shipments.createdAt),
+        limit: 100,
+        where: (shipments, { eq }) => eq(shipments.isDeleted, false)
+      });
+      
+      // Format shipments for frontend
+      const formattedShipments = shipmentsData.map(shipment => ({
+        id: shipment.id,
+        trackingNumber: shipment.trackingNumber,
+        origin: shipment.origin,
+        destination: shipment.destination,
+        status: shipment.status,
+        shipmentType: shipment.shipmentType,
+        weight: shipment.weight,
+        dimensions: shipment.dimensions,
+        estimatedDelivery: shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery).toISOString().split('T')[0] : null,
+        cost: shipment.estimatedValue || 0,
+        customerName: shipment.customerName || "Unknown Customer",
+        createdAt: shipment.createdAt.toISOString(),
+        updatedAt: shipment.updatedAt.toISOString()
+      }));
+      
+      res.json({ shipments: formattedShipments });
     } catch (error) {
       log(`Error fetching shipments: ${error}`);
       res.status(500).json({ message: "Failed to fetch shipments" });
@@ -551,29 +547,54 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
+      const { db } = await import("../../db");
+      const { shipments } = await import("../../shared/schema");
+
       const trackingNumber = `FM-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
       const estimatedCost = calculateShippingCost(weight, shipmentType);
       const estimatedDelivery = calculateDeliveryDate(shipmentType);
 
-      const newShipment = {
-        id: Date.now(),
+      // Prepare shipment data for database insertion
+      const shipmentData = {
         trackingNumber,
         origin,
         destination,
-        status: "pending",
+        status: "pending" as const,
         shipmentType,
         weight: parseFloat(weight),
         dimensions: dimensions || "Not specified",
-        estimatedDelivery: estimatedDelivery.toISOString().split('T')[0],
-        cost: estimatedCost,
+        estimatedDelivery,
+        estimatedValue: estimatedCost,
         customerName: customerName || "Unknown Customer",
-        contactPhone: contactPhone || "",
-        contactEmail: contactEmail || "",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        customerPhone: contactPhone || "",
+        customerEmail: contactEmail || "",
+        userId: 1, // Default admin user for demo
+        isDeleted: false
       };
 
-      res.status(201).json({ shipment: newShipment, message: "Shipment created successfully" });
+      // Insert shipment into database
+      const [createdShipment] = await db.insert(shipments).values(shipmentData).returning();
+
+      // Format response for frontend
+      const responseShipment = {
+        id: createdShipment.id,
+        trackingNumber: createdShipment.trackingNumber,
+        origin: createdShipment.origin,
+        destination: createdShipment.destination,
+        status: createdShipment.status,
+        shipmentType: createdShipment.shipmentType,
+        weight: createdShipment.weight,
+        dimensions: createdShipment.dimensions,
+        estimatedDelivery: createdShipment.estimatedDelivery ? new Date(createdShipment.estimatedDelivery).toISOString().split('T')[0] : null,
+        cost: createdShipment.estimatedValue,
+        customerName: createdShipment.customerName,
+        contactPhone: createdShipment.customerPhone,
+        contactEmail: createdShipment.customerEmail,
+        createdAt: createdShipment.createdAt.toISOString(),
+        updatedAt: createdShipment.updatedAt.toISOString()
+      };
+
+      res.status(201).json({ shipment: responseShipment, message: "Shipment created successfully" });
     } catch (error) {
       log(`Error creating shipment: ${error}`);
       res.status(500).json({ message: "Failed to create shipment" });
