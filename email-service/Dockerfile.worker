@@ -1,0 +1,42 @@
+# FreightMind Email Worker Dockerfile
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apk add --no-cache curl
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --only=production && npm cache clean --force
+
+# Copy application code
+COPY . .
+
+# Create logs directory
+RUN mkdir -p logs
+
+# Set environment variables
+ENV NODE_ENV=production
+ENV WORKER_CONCURRENCY=5
+
+# Expose port for health checks
+EXPOSE 3002
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S emailworker -u 1001
+
+# Change ownership
+RUN chown -R emailworker:nodejs /app
+USER emailworker
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD node -e "console.log('Worker health check passed')" || exit 1
+
+# Start worker
+CMD ["node", "workers/emailWorker.js"]

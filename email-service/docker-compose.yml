@@ -1,24 +1,37 @@
 version: '3.8'
 
 services:
-  # Redis for queue management
+  # Redis service for queue management with enterprise configuration
   redis:
     image: redis:7-alpine
+    container_name: freightmind-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - email_network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
 
-  # FreightMind Email Service
+  # FreightMind Email Service API with advanced features
   email-service:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: freightmind-email-service
     restart: unless-stopped
     ports:
       - "3001:3001"
@@ -26,47 +39,140 @@ services:
       - NODE_ENV=production
       - PORT=3001
       - REDIS_URL=redis://redis:6379
+      - EMAIL_QUEUE_NAME=freightmind-email-queue
+      - MAX_RETRY_ATTEMPTS=5
+      - RATE_LIMIT_WINDOW_MS=3600000
+      - RATE_LIMIT_MAX_REQUESTS=5
       - AWS_REGION=${AWS_REGION}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS}
-      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME}
-      - EMAIL_QUEUE_NAME=email-queue
-      - MAX_RETRY_ATTEMPTS=3
-      - EMAIL_RATE_LIMIT=100
+      - FROM_EMAIL=${FROM_EMAIL}
+      - FROM_NAME=${FROM_NAME}
+    volumes:
+      - ./logs:/app/logs
+      - ./templates:/app/templates:ro
     depends_on:
       redis:
         condition: service_healthy
-    volumes:
-      - ./logs:/app/logs
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })"]
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 10s
+      start_period: 40s
+    networks:
+      - email_network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
 
-  # Email Worker (separate process for processing email queue)
+  # Email Worker Service with scalability
   email-worker:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
     restart: unless-stopped
-    command: ["npm", "run", "worker"]
     environment:
       - NODE_ENV=production
       - REDIS_URL=redis://redis:6379
+      - EMAIL_QUEUE_NAME=freightmind-email-queue
+      - MAX_RETRY_ATTEMPTS=5
       - AWS_REGION=${AWS_REGION}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS}
-      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME}
-      - EMAIL_QUEUE_NAME=email-queue
-      - MAX_RETRY_ATTEMPTS=3
-      - EMAIL_RATE_LIMIT=100
+      - FROM_EMAIL=${FROM_EMAIL}
+      - FROM_NAME=${FROM_NAME}
+      - WORKER_CONCURRENCY=5
+    volumes:
+      - ./logs:/app/logs
+      - ./templates:/app/templates:ro
     depends_on:
       redis:
         condition: service_healthy
+    networks:
+      - email_network
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  # NGINX Load Balancer and SSL termination
+  nginx:
+    image: nginx:alpine
+    container_name: freightmind-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
     volumes:
-      - ./logs:/app/logs
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - email-service
+    networks:
+      - email_network
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.1'
+
+  # Monitoring with Prometheus (Optional - use with 'monitoring' profile)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: freightmind-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - email_network
+    profiles:
+      - monitoring
+
+  # Grafana Dashboard (Optional - use with 'monitoring' profile)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: freightmind-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - email_network
+    profiles:
+      - monitoring
 
 volumes:
   redis_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  email_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
