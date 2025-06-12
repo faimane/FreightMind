@@ -18,7 +18,15 @@ import {
   Zap,
   Users,
   Warehouse,
-  Brain
+  Brain,
+  Star,
+  Crown,
+  Sparkles,
+  ShieldCheck,
+  ArrowRight,
+  Truck,
+  BarChart3,
+  Settings
 } from 'lucide-react';
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
@@ -53,54 +61,198 @@ const PlanCard = ({ plan, isCurrentPlan, onSubscribe }: {
   isCurrentPlan: boolean;
   onSubscribe: (planName: string) => void;
 }) => {
+  const isPlusplan = plan.name.toLowerCase() === 'plus';
+  const isBasicPlan = plan.name.toLowerCase() === 'basic';
+
   const features = [
-    `${plan.maxShipmentsPerMonth} shipments/month`,
-    `Up to ${plan.maxDrivers} drivers`,
-    `Up to ${plan.maxWarehouses} warehouses`,
-    plan.includesAiRecommendations ? 'AI Recommendations' : 'Basic analytics',
-    'Real-time tracking',
-    'Document generation',
-    'Customer management'
+    {
+      icon: Package,
+      text: `${plan.maxShipmentsPerMonth} shipments per month`,
+      highlight: true
+    },
+    {
+      icon: Users,
+      text: `Up to ${plan.maxDrivers} drivers`,
+      highlight: false
+    },
+    {
+      icon: Warehouse,
+      text: `${plan.maxWarehouses} warehouse${plan.maxWarehouses > 1 ? 's' : ''}`,
+      highlight: false
+    },
+    {
+      icon: Brain,
+      text: plan.includesAiRecommendations ? 'AI-powered recommendations' : 'Basic recommendations',
+      highlight: plan.includesAiRecommendations
+    },
+    {
+      icon: Truck,
+      text: 'Real-time tracking & monitoring',
+      highlight: false
+    },
+    {
+      icon: BarChart3,
+      text: 'Advanced analytics dashboard',
+      highlight: isPlusplan
+    },
+    {
+      icon: Settings,
+      text: 'API integrations',
+      highlight: isPlusplan
+    },
+    {
+      icon: ShieldCheck,
+      text: '24/7 Premium support',
+      highlight: isPlusplan
+    }
   ];
 
   return (
-    <Card className={`relative ${isCurrentPlan ? 'ring-2 ring-blue-500' : ''}`}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-xl capitalize">{plan.name} Plan</CardTitle>
+    <Card className={`relative transition-all duration-300 hover:shadow-xl ${
+      isCurrentPlan 
+        ? 'ring-2 ring-blue-500 shadow-lg' 
+        : isPlusplan 
+          ? 'ring-2 ring-gradient-to-r from-purple-500 to-pink-500 shadow-lg transform hover:scale-105' 
+          : 'hover:shadow-md hover:scale-102'
+    } ${isPlusplan ? 'bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20' : ''}`}>
+      
+      {/* Premium Badge */}
+      {isPlusplan && (
+        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+          <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-1 text-sm font-semibold shadow-lg">
+            <Crown className="w-4 h-4 mr-1" />
+            Most Popular
+          </Badge>
+        </div>
+      )}
+
+      <CardHeader className="pb-4">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center space-x-2">
+            {isPlusplan ? (
+              <div className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div>
+            ) : (
+              <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                <Package className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+              </div>
+            )}
+            <CardTitle className={`text-2xl font-bold capitalize ${
+              isPlusplan ? 'bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent' : ''
+            }`}>
+              {plan.name} Plan
+            </CardTitle>
+          </div>
+          
           {isCurrentPlan && (
-            <Badge variant="default">Current Plan</Badge>
-          )}
-          {plan.name === 'plus' && (
-            <Badge variant="secondary" className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
-              Most Popular
+            <Badge variant="default" className="bg-green-500 text-white">
+              <CheckCircle className="w-3 h-3 mr-1" />
+              Active
             </Badge>
           )}
         </div>
-        <div className="flex items-baseline">
-          <span className="text-3xl font-bold">${plan.monthlyPrice}</span>
-          <span className="text-gray-500 ml-1">/month</span>
+
+        <div className="flex items-baseline mb-3">
+          <span className={`text-4xl font-bold ${
+            isPlusplan ? 'bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent' : ''
+          }`}>
+            ${plan.monthlyPrice}
+          </span>
+          <span className="text-gray-500 dark:text-gray-400 ml-2 text-lg">/month</span>
+          {isPlusplan && (
+            <div className="ml-auto">
+              <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                <Star className="w-3 h-3 mr-1" />
+                Best Value
+              </Badge>
+            </div>
+          )}
         </div>
-        <p className="text-gray-600">{plan.description}</p>
+
+        <p className="text-gray-600 dark:text-gray-300 text-lg leading-relaxed">
+          {plan.description}
+        </p>
       </CardHeader>
-      <CardContent>
-        <ul className="space-y-3 mb-6">
-          {features.map((feature, index) => (
-            <li key={index} className="flex items-center text-sm">
-              <CheckCircle className="w-4 h-4 text-green-500 mr-2 flex-shrink-0" />
-              {feature}
-            </li>
-          ))}
+
+      <CardContent className="pt-0">
+        <ul className="space-y-4 mb-8">
+          {features.map((feature, index) => {
+            const IconComponent = feature.icon;
+            const isIncluded = isPlusplan || !['Advanced analytics dashboard', 'API integrations', '24/7 Premium support'].includes(feature.text);
+            
+            return (
+              <li key={index} className={`flex items-center text-sm transition-all duration-200 ${
+                isIncluded ? '' : 'opacity-50'
+              }`}>
+                <div className={`p-1 rounded-full mr-3 ${
+                  feature.highlight && isIncluded
+                    ? 'bg-gradient-to-r from-green-400 to-blue-500'
+                    : isIncluded
+                      ? 'bg-green-100 dark:bg-green-900'
+                      : 'bg-gray-100 dark:bg-gray-800'
+                }`}>
+                  {isIncluded ? (
+                    <CheckCircle className={`w-4 h-4 ${
+                      feature.highlight ? 'text-white' : 'text-green-600 dark:text-green-400'
+                    }`} />
+                  ) : (
+                    <IconComponent className="w-4 h-4 text-gray-400" />
+                  )}
+                </div>
+                <span className={`flex-1 ${
+                  feature.highlight && isIncluded ? 'font-semibold' : ''
+                } ${isIncluded ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 line-through'}`}>
+                  {feature.text}
+                </span>
+                {feature.highlight && isIncluded && (
+                  <Badge variant="outline" className="ml-2 text-xs">
+                    Enhanced
+                  </Badge>
+                )}
+              </li>
+            );
+          })}
         </ul>
         
-        {!isCurrentPlan && (
+        {!isCurrentPlan ? (
           <Button 
             onClick={() => onSubscribe(plan.name)}
-            className="w-full"
-            variant={plan.name === 'plus' ? 'default' : 'outline'}
+            className={`w-full py-3 text-lg font-semibold transition-all duration-300 ${
+              isPlusplan 
+                ? 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105' 
+                : 'border-2 border-blue-500 text-blue-600 hover:bg-blue-500 hover:text-white'
+            }`}
+            variant={isPlusplan ? 'default' : 'outline'}
           >
-            Subscribe to {plan.name}
+            {isPlusplan ? (
+              <>
+                <Crown className="w-5 h-5 mr-2" />
+                Upgrade to {plan.name}
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </>
+            ) : (
+              <>
+                Get Started with {plan.name}
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            )}
           </Button>
+        ) : (
+          <Button 
+            variant="outline" 
+            className="w-full py-3 text-lg font-semibold border-green-500 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
+            disabled
+          >
+            <CheckCircle className="w-5 h-5 mr-2" />
+            Current Plan
+          </Button>
+        )}
+
+        {isPlusplan && !isCurrentPlan && (
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-3">
+            Includes everything in Basic plus premium features
+          </p>
         )}
       </CardContent>
     </Card>
@@ -108,21 +260,59 @@ const PlanCard = ({ plan, isCurrentPlan, onSubscribe }: {
 };
 
 const ExtraShipmentsCard = ({ onPurchase }: { onPurchase: () => void }) => (
-  <Card>
-    <CardHeader>
-      <CardTitle className="flex items-center">
-        <Package className="w-5 h-5 mr-2" />
-        Extra Shipments
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="text-center">
-        <div className="text-2xl font-bold mb-2">$5.00</div>
-        <div className="text-gray-500 mb-4">for 10 additional shipments</div>
-        <Button onClick={onPurchase} variant="outline" className="w-full">
-          Purchase Extra Shipments
-        </Button>
+  <Card className="transition-all duration-300 hover:shadow-lg border-2 border-dashed border-orange-300 hover:border-orange-500 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20">
+    <CardHeader className="text-center">
+      <div className="mx-auto mb-4 p-3 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full w-fit">
+        <Package className="w-8 h-8 text-white" />
       </div>
+      <CardTitle className="text-xl font-bold text-gray-900 dark:text-gray-100">
+        Need More Shipments?
+      </CardTitle>
+      <p className="text-gray-600 dark:text-gray-300">
+        Boost your monthly quota when you need it most
+      </p>
+    </CardHeader>
+    <CardContent className="text-center space-y-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-orange-200 dark:border-orange-800">
+        <div className="flex items-center justify-center space-x-2 mb-2">
+          <span className="text-3xl font-bold text-orange-600 dark:text-orange-400">$5.00</span>
+          <div className="text-sm text-gray-500 dark:text-gray-400">
+            <div>for</div>
+            <div className="font-semibold">10 shipments</div>
+          </div>
+        </div>
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          Perfect for seasonal peaks or unexpected demand
+        </p>
+      </div>
+      
+      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+        <div className="flex items-center justify-center space-x-2">
+          <CheckCircle className="w-4 h-4 text-green-500" />
+          <span>Instant activation</span>
+        </div>
+        <div className="flex items-center justify-center space-x-2">
+          <CheckCircle className="w-4 h-4 text-green-500" />
+          <span>No expiration date</span>
+        </div>
+        <div className="flex items-center justify-center space-x-2">
+          <CheckCircle className="w-4 h-4 text-green-500" />
+          <span>Same month usage</span>
+        </div>
+      </div>
+
+      <Button 
+        onClick={onPurchase} 
+        className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold py-3 text-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+      >
+        <CreditCard className="w-5 h-5 mr-2" />
+        Purchase Extra Shipments
+        <ArrowRight className="w-5 h-5 ml-2" />
+      </Button>
+      
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        Charged only when you exceed your plan limit
+      </p>
     </CardContent>
   </Card>
 );
@@ -277,13 +467,22 @@ export default function BillingPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Billing & Subscriptions</h1>
-          <p className="text-gray-600 mt-2">Manage your subscription and billing preferences</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-blue-900/20">
+      <div className="p-6 space-y-8">
+        {/* Hero Header */}
+        <div className="text-center space-y-4">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full">
+              <CreditCard className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-blue-600 bg-clip-text text-transparent dark:from-white dark:to-blue-400">
+              Billing & Subscriptions
+            </h1>
+          </div>
+          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            Choose the perfect plan for your logistics needs and scale as you grow
+          </p>
         </div>
-      </div>
 
       {/* Current Usage Section */}
       {usage && (
@@ -399,6 +598,7 @@ export default function BillingPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
