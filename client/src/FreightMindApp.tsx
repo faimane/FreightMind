@@ -1053,8 +1053,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Proposals');
-                    setActiveTab('proposals');
+                    try {
+                      console.log('Quick Action clicked: Proposals');
+                      setActiveTab('proposals');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -1073,8 +1077,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Fleet');
-                    setActiveTab('fleet');
+                    try {
+                      console.log('Quick Action clicked: Fleet');
+                      setActiveTab('fleet');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
@@ -1093,8 +1101,12 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <div 
                   className="fm-card p-6 hover:shadow-xl transition-all duration-300 cursor-pointer group"
                   onClick={() => {
-                    console.log('Quick Action clicked: Analytics');
-                    setActiveTab('analytics');
+                    try {
+                      console.log('Quick Action clicked: Analytics');
+                      setActiveTab('analytics');
+                    } catch (error) {
+                      console.error('Error in Quick Action:', error);
+                    }
                   }}
                 >
                   <div className="flex items-center space-x-4">
