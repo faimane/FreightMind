@@ -570,7 +570,21 @@ export function registerRoutes(app: Express): Server {
         body: 'grant_type=client_credentials'
       });
 
+      if (!tokenResponse.ok) {
+        log(`PayPal token error: ${tokenResponse.status} ${tokenResponse.statusText}`);
+        const errorText = await tokenResponse.text();
+        log(`PayPal token error body: ${errorText}`);
+        return res.status(500).json({ error: "PayPal authentication failed" });
+      }
+
       const tokenData = await tokenResponse.json();
+      
+      if (!tokenData.access_token) {
+        log(`PayPal token missing: ${JSON.stringify(tokenData)}`);
+        return res.status(500).json({ error: "PayPal token not received" });
+      }
+
+      log(`PayPal access token received successfully`);
       
       // Create PayPal order
       const orderResponse = await fetch('https://api-m.sandbox.paypal.com/v2/checkout/orders', {
@@ -590,7 +604,15 @@ export function registerRoutes(app: Express): Server {
         })
       });
 
+      if (!orderResponse.ok) {
+        log(`PayPal order error: ${orderResponse.status} ${orderResponse.statusText}`);
+        const errorText = await orderResponse.text();
+        log(`PayPal order error body: ${errorText}`);
+        return res.status(500).json({ error: "PayPal order creation failed" });
+      }
+
       const orderData = await orderResponse.json();
+      log(`PayPal order created: ${orderData.id}`);
       res.json({ id: orderData.id });
     } catch (error: any) {
       log(`PayPal order creation error: ${error.message}`);
