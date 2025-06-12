@@ -18,6 +18,7 @@ import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BillingPage from './pages/BillingPage';
 import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
+import DriverMobileApp from './pages/DriverMobileApp';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1296,6 +1297,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {activeTab === 'booking-feed' && (
             <div className="fm-animate-fade-up">
               <BookingFeedPage />
+            </div>
+          )}
+
+          {/* Shipment Tracking Page */}
+          {activeTab === 'tracking' && (
+            <div className="fm-animate-fade-up">
+              <ShipmentTrackingPage />
             </div>
           )}
 
