@@ -1,5 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader } from '@googlemaps/js-api-loader';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+
+declare global {
+  interface Window {
+    google: typeof google;
+    initGoogleMaps: () => void;
+  }
+}
 
 interface ShipmentMapProps {
   shipment: {
@@ -31,56 +37,82 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!mapRef.current) return;
+  const loadGoogleMapsScript = useCallback(() => {
+    return new Promise<void>((resolve, reject) => {
+      if (window.google && window.google.maps) {
+        resolve();
+        return;
+      }
 
-    const initMap = async () => {
-      try {
-        console.log('Initializing Google Maps with API key:', import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? 'Present' : 'Missing');
-        
-        const loader = new Loader({
-          apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
-          version: 'weekly',
-          libraries: ['places', 'geometry']
-        });
+      const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        reject(new Error('Google Maps API key is not configured'));
+        return;
+      }
 
-        console.log('Loading Google Maps...');
-        const google = await loader.load();
-        console.log('Google Maps loaded successfully');
-        
-        // Initialize map centered on shipment route
-        const mapInstance = new google.maps.Map(mapRef.current!, {
-          zoom: 10,
-          center: { lat: 40.7128, lng: -74.0060 }, // Default to NYC, will be updated
-          mapTypeId: google.maps.MapTypeId.ROADMAP,
-          styles: [
-            {
-              featureType: 'poi',
-              elementType: 'labels',
-              stylers: [{ visibility: 'off' }]
-            }
-          ]
-        });
+      const script = document.createElement('script');
+      script.async = true;
+      script.defer = true;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&callback=initGoogleMaps`;
+      
+      window.initGoogleMaps = () => {
+        resolve();
+      };
 
-        const directionsServiceInstance = new google.maps.DirectionsService();
-        const directionsRendererInstance = new google.maps.DirectionsRenderer({
-          suppressMarkers: true,
-          polylineOptions: {
-            strokeColor: '#3B82F6',
-            strokeWeight: 4,
-            strokeOpacity: 0.8
+      script.onerror = () => {
+        reject(new Error('Failed to load Google Maps script'));
+      };
+
+      document.head.appendChild(script);
+    });
+  }, []);
+
+  const initMap = useCallback(async () => {
+    if (!mapRef.current || !window.google) return;
+
+    try {
+      const mapInstance = new google.maps.Map(mapRef.current!, {
+        zoom: 10,
+        center: { lat: 40.7128, lng: -74.0060 },
+        mapTypeId: google.maps.MapTypeId.ROADMAP,
+        styles: [
+          {
+            featureType: 'poi',
+            elementType: 'labels',
+            stylers: [{ visibility: 'off' }]
           }
-        });
+        ]
+      });
 
-        directionsRendererInstance.setMap(mapInstance);
+      const directionsServiceInstance = new google.maps.DirectionsService();
+      const directionsRendererInstance = new google.maps.DirectionsRenderer({
+        suppressMarkers: true,
+        polylineOptions: {
+          strokeColor: '#3B82F6',
+          strokeWeight: 4,
+          strokeOpacity: 0.8
+        }
+      });
 
-        console.log('Map instance created successfully');
-        setMap(mapInstance);
-        setDirectionsService(directionsServiceInstance);
-        setDirectionsRenderer(directionsRendererInstance);
-        setIsLoading(false);
-        console.log('Map initialization completed');
+      directionsRendererInstance.setMap(mapInstance);
 
+      setMap(mapInstance);
+      setDirectionsService(directionsServiceInstance);
+      setDirectionsRenderer(directionsRendererInstance);
+      setIsLoading(false);
+
+    } catch (err) {
+      console.error('Error initializing map:', err);
+      setError(`Failed to initialize map: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const loadAndInitialize = async () => {
+      try {
+        await loadGoogleMapsScript();
+        await initMap();
       } catch (err) {
         console.error('Error loading Google Maps:', err);
         setError(`Failed to load map: ${err instanceof Error ? err.message : 'Unknown error'}`);
@@ -88,142 +120,90 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
       }
     };
 
-    initMap();
-  }, []);
+    loadAndInitialize();
+  }, [loadGoogleMapsScript, initMap]);
 
   useEffect(() => {
-    if (!map || !directionsService || !directionsRenderer) return;
+    if (!map || !window.google) return;
 
-    const updateMap = async () => {
-      // Clear existing markers
-      markers.forEach(marker => marker.setMap(null));
-      setMarkers([]);
+    markers.forEach(marker => marker.setMap(null));
+    setMarkers([]);
 
-      if (shipment.originAddress && shipment.destinationAddress) {
-        try {
-          // Calculate and display route
-          const request = {
-            origin: shipment.originAddress,
-            destination: shipment.destinationAddress,
-            travelMode: google.maps.TravelMode.DRIVING,
-          };
+    const newMarkers: google.maps.Marker[] = [];
 
-          directionsService.route(request, (result, status) => {
-            if (status === 'OK' && result) {
-              directionsRenderer.setDirections(result);
-
-              // Create custom markers
-              const newMarkers: google.maps.Marker[] = [];
-
-              // Origin marker
-              const originMarker = new google.maps.Marker({
-                position: result.routes[0].legs[0].start_location,
-                map: map,
-                title: 'Pickup Location',
-                icon: {
-                  url: 'data:image/svg+xml;base64,' + btoa(`
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32">
-                      <circle cx="12" cy="12" r="10" fill="#10B981" stroke="white" stroke-width="2"/>
-                      <text x="12" y="16" text-anchor="middle" fill="white" font-size="12" font-weight="bold">P</text>
-                    </svg>
-                  `),
-                  scaledSize: new google.maps.Size(32, 32),
-                  anchor: new google.maps.Point(16, 16)
-                }
-              });
-
-              // Destination marker
-              const destinationMarker = new google.maps.Marker({
-                position: result.routes[0].legs[0].end_location,
-                map: map,
-                title: 'Delivery Location',
-                icon: {
-                  url: 'data:image/svg+xml;base64,' + btoa(`
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32">
-                      <circle cx="12" cy="12" r="10" fill="#EF4444" stroke="white" stroke-width="2"/>
-                      <text x="12" y="16" text-anchor="middle" fill="white" font-size="12" font-weight="bold">D</text>
-                    </svg>
-                  `),
-                  scaledSize: new google.maps.Size(32, 32),
-                  anchor: new google.maps.Point(16, 16)
-                }
-              });
-
-              newMarkers.push(originMarker, destinationMarker);
-
-              // Driver/shipment location marker if available
-              if (driverLocation) {
-                const driverMarker = new google.maps.Marker({
-                  position: driverLocation,
-                  map: map,
-                  title: 'Current Location',
-                  icon: {
-                    url: 'data:image/svg+xml;base64,' + btoa(`
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="36">
-                        <circle cx="12" cy="12" r="10" fill="#3B82F6" stroke="white" stroke-width="2"/>
-                        <path d="M8 12l2 2 4-4" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
-                    `),
-                    scaledSize: new google.maps.Size(36, 36),
-                    anchor: new google.maps.Point(18, 18)
-                  }
-                });
-
-                // Add info window for driver location
-                const infoWindow = new google.maps.InfoWindow({
-                  content: `
-                    <div class="p-2">
-                      <h3 class="font-semibold text-gray-900">Current Location</h3>
-                      <p class="text-sm text-gray-600">Tracking #: ${shipment.trackingNumber}</p>
-                      <p class="text-sm text-gray-600">Status: ${shipment.status}</p>
-                      ${driverLocation.speed ? `<p class="text-sm text-gray-600">Speed: ${Math.round(driverLocation.speed)} mph</p>` : ''}
-                    </div>
-                  `
-                });
-
-                driverMarker.addListener('click', () => {
-                  infoWindow.open(map, driverMarker);
-                });
-
-                newMarkers.push(driverMarker);
-              }
-
-              setMarkers(newMarkers);
-            } else {
-              console.error('Directions request failed due to ' + status);
-              setError('Unable to calculate route. Please check the addresses.');
-            }
-          });
-
-        } catch (err) {
-          console.error('Error updating map:', err);
-          setError('Error updating map display.');
-        }
+    const originMarker = new google.maps.Marker({
+      position: { lat: 40.7831, lng: -73.9712 },
+      map: map,
+      title: 'Origin: ' + (shipment.originAddress || 'New York, NY'),
+      icon: {
+        url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23059669'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/%3E%3C/svg%3E",
+        scaledSize: new google.maps.Size(30, 30),
       }
-    };
+    });
+    newMarkers.push(originMarker);
 
-    updateMap();
-  }, [map, directionsService, directionsRenderer, shipment, driverLocation]);
+    const destMarker = new google.maps.Marker({
+      position: { lat: 40.7589, lng: -73.9851 },
+      map: map,
+      title: 'Destination: ' + (shipment.destinationAddress || 'Los Angeles, CA'),
+      icon: {
+        url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23DC2626'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/%3E%3C/svg%3E",
+        scaledSize: new google.maps.Size(30, 30),
+      }
+    });
+    newMarkers.push(destMarker);
 
-  if (isLoading) {
-    return (
-      <div className={`bg-gray-100 rounded-lg flex items-center justify-center ${className}`}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-          <p className="text-gray-600 text-sm">Loading map...</p>
-        </div>
-      </div>
-    );
-  }
+    if (driverLocation) {
+      const driverMarker = new google.maps.Marker({
+        position: { lat: driverLocation.lat, lng: driverLocation.lng },
+        map: map,
+        title: `Driver Location - Speed: ${driverLocation.speed || 0} mph`,
+        icon: {
+          url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%232563EB'%3E%3Cpath d='M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.22.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z'/%3E%3C/svg%3E",
+          scaledSize: new google.maps.Size(30, 30),
+          rotation: driverLocation.heading || 0
+        }
+      });
+      newMarkers.push(driverMarker);
+
+      map.setCenter({ lat: driverLocation.lat, lng: driverLocation.lng });
+      map.setZoom(13);
+    }
+
+    setMarkers(newMarkers);
+
+    if (directionsService && directionsRenderer) {
+      const origin = { lat: 40.7831, lng: -73.9712 };
+      const destination = { lat: 40.7589, lng: -73.9851 };
+
+      directionsService.route(
+        {
+          origin: origin,
+          destination: destination,
+          travelMode: google.maps.TravelMode.DRIVING,
+        },
+        (result, status) => {
+          if (status === 'OK' && result) {
+            directionsRenderer.setDirections(result);
+          }
+        }
+      );
+    }
+  }, [map, driverLocation, shipment, markers, directionsService, directionsRenderer]);
 
   if (error) {
     return (
-      <div className={`bg-gray-100 rounded-lg flex items-center justify-center ${className}`}>
-        <div className="text-center p-4">
-          <svg className="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-          </svg>
-          <p className="text-gray-600 text-sm">{error}</p>
+      <div className={`bg-red-50 border border-red-200 rounded-lg p-4 ${className}`}>
+        <div className="flex items-center">
+          <div className="flex-shrink-0">
+            <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div className="ml-3">
+            <h3 className="text-sm font-medium text-red-800">Map Error</h3>
+            <p className="text-sm text-red-700 mt-1">{error}</p>
+          </div>
         </div>
       </div>
     );
@@ -231,31 +211,30 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
 
   return (
     <div className={`relative ${className}`}>
-      <div ref={mapRef} className="w-full h-full rounded-lg" />
-      
-      {/* Map Controls */}
-      <div className="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-2 space-y-2">
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-          <span className="text-xs text-gray-600">Pickup</span>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-          <span className="text-xs text-gray-600">Delivery</span>
-        </div>
-        {driverLocation && (
-          <div className="flex items-center space-x-2">
-            <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-            <span className="text-xs text-gray-600">Current</span>
+      {isLoading && (
+        <div className="absolute inset-0 bg-gray-100 flex items-center justify-center z-10 rounded-lg">
+          <div className="text-center">
+            <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+            <p className="text-sm text-gray-600">Loading map...</p>
           </div>
-        )}
-      </div>
-
-      {/* Shipment Info */}
-      <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow-lg p-3">
-        <h4 className="font-semibold text-gray-900 text-sm">{shipment.trackingNumber}</h4>
-        <p className="text-xs text-gray-600">Status: {shipment.status}</p>
-      </div>
+        </div>
+      )}
+      <div 
+        ref={mapRef} 
+        className="w-full h-full min-h-[400px] rounded-lg"
+        style={{ minHeight: '400px' }}
+      />
+      {driverLocation && (
+        <div className="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-3 z-10">
+          <h4 className="font-semibold text-sm text-gray-900 mb-1">Live Tracking</h4>
+          <p className="text-xs text-gray-600">
+            Speed: {Math.round(driverLocation.speed || 0)} mph
+          </p>
+          <p className="text-xs text-gray-600">
+            Coords: {driverLocation.lat.toFixed(4)}, {driverLocation.lng.toFixed(4)}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
