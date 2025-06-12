@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { apiRequest } from '@/lib/queryClient';
 import StripeCheckout from '@/components/StripeCheckout';
 import PayPalButton from '@/components/PayPalButton';
 import { 
@@ -73,10 +71,8 @@ export default function BillingPage() {
 
   const handleSelectPlan = (plan: typeof plans[0]) => {
     console.log('Plan selected:', plan);
-    console.log('Setting modal to true');
     setSelectedPlan(plan);
     setShowPaymentModal(true);
-    console.log('Modal state should be:', true);
   };
 
   const handlePaymentSuccess = () => {
@@ -84,6 +80,11 @@ export default function BillingPage() {
       title: "Payment Successful",
       description: `You have successfully subscribed to the ${selectedPlan?.name} plan!`,
     });
+    setShowPaymentModal(false);
+    setSelectedPlan(null);
+  };
+
+  const closeModal = () => {
     setShowPaymentModal(false);
     setSelectedPlan(null);
   };
@@ -104,18 +105,6 @@ export default function BillingPage() {
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             Select the perfect plan for your logistics needs and start optimizing your operations today
           </p>
-          
-          {/* Test Button */}
-          <Button 
-            onClick={() => {
-              console.log('Test button clicked');
-              setShowPaymentModal(true);
-              setSelectedPlan(plans[0]);
-            }}
-            className="mt-4 bg-red-500 hover:bg-red-600"
-          >
-            Test Modal (Debug)
-          </Button>
         </div>
 
         {/* Pricing Cards */}
@@ -202,7 +191,7 @@ export default function BillingPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setShowPaymentModal(false)}
+                  onClick={closeModal}
                 >
                   <X className="h-4 w-4" />
                 </Button>
