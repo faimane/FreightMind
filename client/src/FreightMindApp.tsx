@@ -22,6 +22,7 @@ import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import LandingPage from './pages/LandingPage';
+import AuthPage from './pages/AuthPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -160,6 +161,22 @@ function useAuth() {
     throw new Error('Login failed');
   };
 
+  const signup = async (userData: { username: string; email: string; password: string; firstName: string; lastName: string }) => {
+    const response = await fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+      credentials: 'include',
+    });
+    
+    if (response.ok) {
+      const newUser = await response.json();
+      setUser(newUser.user || newUser);
+      return newUser;
+    }
+    throw new Error('Signup failed');
+  };
+
   const loginWithGoogle = async () => {
     try {
       if (!auth || !googleProvider) {
@@ -193,7 +210,7 @@ function useAuth() {
     }
   };
 
-  return { user, isLoading, login, loginWithGoogle, logout };
+  return { user, isLoading, login, signup, loginWithGoogle, logout };
 }
 
 // Modern Login Component with 2025 Design
