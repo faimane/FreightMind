@@ -148,6 +148,45 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Signup route
+  app.post("/api/signup", async (req, res) => {
+    try {
+      const { username, email, password, firstName, lastName } = req.body;
+
+      if (!username || !email || !password) {
+        return res.status(400).json({ message: "Username, email, and password are required" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcryptjs.hash(password, 10);
+
+      // For demo purposes, create a user object
+      const newUser = {
+        id: Math.floor(Math.random() * 10000) + 2, // Start from 2 to avoid conflicts with admin
+        username,
+        email,
+        firstName: firstName || '',
+        lastName: lastName || '',
+        fullName: `${firstName || ''} ${lastName || ''}`.trim(),
+        role: 'user',
+        isActive: true,
+        isVerified: false,
+        createdAt: new Date().toISOString()
+      };
+
+      // Store user in session
+      req.session.user = newUser;
+
+      res.status(201).json({
+        message: "User created successfully",
+        user: newUser
+      });
+    } catch (error) {
+      log(`Signup error: ${error}`);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Logout route
   app.post("/api/logout", (req, res) => {
     req.session.destroy((err) => {
