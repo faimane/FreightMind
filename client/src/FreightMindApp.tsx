@@ -157,8 +157,10 @@ function useAuth() {
       const userData = await response.json();
       setUser(userData.user || userData);
       return userData;
+    } else {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Login failed');
     }
-    throw new Error('Login failed');
   };
 
   const signup = async (userData: { username: string; email: string; password: string; firstName: string; lastName: string }) => {

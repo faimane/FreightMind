@@ -91,9 +91,9 @@ export function registerRoutes(app: Express): Server {
 
   // User session route
   app.get("/api/user", (req, res) => {
-    // Check if user is authenticated via Google OAuth
-    if (req.session.user) {
-      return res.json(req.session.user);
+    // Check if user is authenticated via session
+    if ((req.session as any).user) {
+      return res.json((req.session as any).user);
     }
     
     // Default admin user for demo purposes
@@ -132,6 +132,9 @@ export function registerRoutes(app: Express): Server {
           isActive: true,
           isVerified: true
         };
+
+        // Store user in session
+        (req.session as any).user = adminUser;
 
         return res.json({
           message: "Login successful",
