@@ -1380,7 +1380,7 @@ function LoadingScreen() {
 }
 
 function FreightMindApp() {
-  const { user, isLoading, login, loginWithGoogle, logout } = useAuth();
+  const { user, isLoading, login, signup, loginWithGoogle, logout } = useAuth();
   const [location] = useLocation();
 
   if (isLoading) {
@@ -1393,10 +1393,10 @@ function FreightMindApp() {
         {!user ? <LandingPage /> : <Dashboard user={user} onLogout={logout} />}
       </Route>
       <Route path="/login">
-        <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />
+        <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={loginWithGoogle} />
       </Route>
       <Route path="/dashboard">
-        {user ? <Dashboard user={user} onLogout={logout} /> : <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />}
+        {user ? <Dashboard user={user} onLogout={logout} /> : <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={loginWithGoogle} />}
       </Route>
       <Route>
         {!user ? <LandingPage /> : <Dashboard user={user} onLogout={logout} />}
