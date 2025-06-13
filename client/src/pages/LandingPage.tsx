@@ -29,33 +29,23 @@ const LandingPage = () => {
   const features = [
     {
       icon: <Brain className="w-8 h-8 text-blue-600" />,
-      title: "AI-Powered Shipment Recommendations",
-      description: "Get intelligent carrier suggestions based on cost, speed, and reliability using machine learning algorithms trained on millions of shipments."
-    },
-    {
-      icon: <Cloud className="w-8 h-8 text-blue-600" />,
-      title: "Weather-Aware Route Optimization",
-      description: "Avoid delays with real-time weather data integration that automatically adjusts routes to prevent weather-related shipping disruptions."
-    },
-    {
-      icon: <Clock className="w-8 h-8 text-blue-600" />,
-      title: "Traffic Delay Prediction",
-      description: "Predict and prevent delays with AI-powered traffic analysis that considers historical patterns, current conditions, and special events."
+      title: "Smart Route Planning",
+      description: "Optimize delivery routes with intelligent algorithms that consider traffic, weather, and operational constraints."
     },
     {
       icon: <Globe className="w-8 h-8 text-blue-600" />,
-      title: "Multimodal Freight Tracking",
-      description: "Track shipments across air, sea, rail, and road with unified visibility and automated status updates from all transportation modes."
+      title: "Real-Time Tracking",
+      description: "Monitor shipments across multiple transportation modes with live updates and delivery notifications."
     },
     {
       icon: <Zap className="w-8 h-8 text-blue-600" />,
-      title: "Automated Freight Planning",
-      description: "Streamline logistics operations with AI-driven planning that optimizes load distribution, carrier selection, and delivery schedules."
+      title: "Automated Workflows",
+      description: "Streamline operations with automated booking, scheduling, and reporting to reduce manual work."
     },
     {
-      icon: <MapPin className="w-8 h-8 text-blue-600" />,
-      title: "Real-Time AI Insights",
-      description: "Make data-driven decisions with intelligent analytics that provide actionable insights for cost reduction and efficiency improvements."
+      icon: <CheckCircle className="w-8 h-8 text-blue-600" />,
+      title: "Fleet Management",
+      description: "Manage vehicles, drivers, and maintenance schedules from a centralized dashboard."
     }
   ];
 
@@ -218,24 +208,24 @@ const LandingPage = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center">
               <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-                AI-Powered <span className="text-blue-600">Logistics</span><br />
-                <span className="text-blue-600">Optimization</span> Platform
+                Smart <span className="text-blue-600">Logistics</span><br />
+                <span className="text-blue-600">Management</span>
               </h1>
               <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
-                Reduce shipping costs by 30%, predict delays with 92% accuracy, and optimize freight operations with intelligent AI recommendations across all transportation modes.
+                Streamline your freight operations with intelligent tracking, route optimization, and automated logistics management.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <button 
                   onClick={() => setLocation('/login')}
                   className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg flex items-center gap-2"
                 >
-                  Start Free Trial <ArrowRight className="w-5 h-5" />
+                  Get Started <ArrowRight className="w-5 h-5" />
                 </button>
                 <button className="border-2 border-gray-300 text-gray-700 px-8 py-4 rounded-lg text-lg font-semibold hover:border-blue-600 hover:text-blue-600 transition-colors">
-                  Watch Demo
+                  Learn More
                 </button>
               </div>
-              <p className="mt-6 text-sm text-gray-500">No credit card required • 14-day free trial • Cancel anytime</p>
+              <p className="mt-6 text-sm text-gray-500">Free to start • No setup fees • Enterprise ready</p>
             </div>
           </div>
         </section>
