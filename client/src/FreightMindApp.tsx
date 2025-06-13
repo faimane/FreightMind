@@ -21,6 +21,8 @@ import BillingPage from './pages/BillingPage';
 import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
+import LandingPage from './pages/LandingPage';
+import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1362,16 +1364,28 @@ function LoadingScreen() {
 
 function FreightMindApp() {
   const { user, isLoading, login, loginWithGoogle, logout } = useAuth();
+  const [location] = useLocation();
 
   if (isLoading) {
     return <LoadingScreen />;
   }
 
-  if (!user) {
-    return <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />;
-  }
-
-  return <Dashboard user={user} onLogout={logout} />;
+  return (
+    <Switch>
+      <Route path="/">
+        {!user ? <LandingPage /> : <Dashboard user={user} onLogout={logout} />}
+      </Route>
+      <Route path="/login">
+        <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />
+      </Route>
+      <Route path="/dashboard">
+        {user ? <Dashboard user={user} onLogout={logout} /> : <LoginPage onLogin={login} onGoogleLogin={loginWithGoogle} />}
+      </Route>
+      <Route>
+        {!user ? <LandingPage /> : <Dashboard user={user} onLogout={logout} />}
+      </Route>
+    </Switch>
+  );
 }
 
 export default function App() {
