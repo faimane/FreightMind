@@ -174,7 +174,10 @@ const LandingPage = () => {
                   <a href="#testimonials" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Testimonials</a>
                   <a href="#faq" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">FAQ</a>
                   <a href="#contact" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Contact</a>
-                  <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                  <button 
+                    onClick={() => setLocation('/login')}
+                    className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                  >
                     Get Started
                   </button>
                 </div>
@@ -199,7 +202,10 @@ const LandingPage = () => {
                 <a href="#testimonials" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Testimonials</a>
                 <a href="#faq" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">FAQ</a>
                 <a href="#contact" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Contact</a>
-                <button className="w-full mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                <button 
+                  onClick={() => setLocation('/login')}
+                  className="w-full mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                >
                   Get Started
                 </button>
               </div>
@@ -219,7 +225,10 @@ const LandingPage = () => {
                 Reduce shipping costs by 30%, predict delays with 92% accuracy, and optimize freight operations with intelligent AI recommendations across all transportation modes.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                <button className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg flex items-center gap-2">
+                <button 
+                  onClick={() => setLocation('/login')}
+                  className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg flex items-center gap-2"
+                >
                   Start Free Trial <ArrowRight className="w-5 h-5" />
                 </button>
                 <button className="border-2 border-gray-300 text-gray-700 px-8 py-4 rounded-lg text-lg font-semibold hover:border-blue-600 hover:text-blue-600 transition-colors">
@@ -336,7 +345,10 @@ const LandingPage = () => {
               Join thousands of companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button className="bg-white text-blue-600 px-8 py-4 rounded-lg text-lg font-semibold hover:bg-gray-50 transition-colors shadow-lg flex items-center justify-center gap-2">
+              <button 
+                onClick={() => setLocation('/login')}
+                className="bg-white text-blue-600 px-8 py-4 rounded-lg text-lg font-semibold hover:bg-gray-50 transition-colors shadow-lg flex items-center justify-center gap-2"
+              >
                 Start Free Trial <ArrowRight className="w-5 h-5" />
               </button>
               <button className="border-2 border-white text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-white hover:text-blue-600 transition-colors">
