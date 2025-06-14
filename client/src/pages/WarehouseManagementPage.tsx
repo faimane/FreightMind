@@ -907,7 +907,7 @@ export default function WarehouseManagementPage() {
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
                         <span className="text-gray-600">Value:</span>
-                        <span className="font-medium">${item.totalValue.toFixed(2)}</span>
+                        <span className="font-medium">${(item.totalValue || 0).toFixed(2)}</span>
                       </div>
                     </div>
                     
@@ -989,7 +989,7 @@ export default function WarehouseManagementPage() {
                             </div>
                           </td>
                           <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            ${item.totalValue.toFixed(2)}
+                            ${(item.totalValue || 0).toFixed(2)}
                           </td>
                           <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
                             {getStatusBadge(item.status)}
