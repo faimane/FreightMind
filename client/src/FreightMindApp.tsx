@@ -226,35 +226,129 @@ function useAuth() {
   return { user, isLoading, login, signup, googleLogin, logout };
 }
 
-function NavigationTabs({ location, setLocation, t }: { location: string; setLocation: (path: string) => void; t: any }) {
-  const tabs = [
-    { path: '/dashboard', label: 'dashboard' },
-    { path: '/shipments', label: 'shipments' },
-    { path: '/bookings', label: 'bookings' },
-    { path: '/customers', label: 'customers' },
-    { path: '/fleet', label: 'fleet' },
-    { path: '/warehouses', label: 'warehouses' },
-    { path: '/analytics', label: 'analytics' },
+function Sidebar({ location, setLocation, user }: { location: string; setLocation: (path: string) => void; user: User }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const navigationItems = [
+    {
+      category: 'Overview',
+      items: [
+        { path: '/dashboard', label: 'Dashboard', icon: '📊' },
+        { path: '/analytics', label: 'Analytics', icon: '📈' },
+        { path: '/ai-recommendations', label: 'AI Insights', icon: '🧠' },
+      ]
+    },
+    {
+      category: 'Operations',
+      items: [
+        { path: '/shipments', label: 'Shipments', icon: '📦' },
+        { path: '/tracking', label: 'Tracking', icon: '🗺️' },
+        { path: '/bookings', label: 'Bookings', icon: '📋' },
+        { path: '/proposals', label: 'Proposals', icon: '💼' },
+        { path: '/customers', label: 'Customers', icon: '👥' },
+      ]
+    },
+    {
+      category: 'Fleet Management',
+      items: [
+        { path: '/fleet', label: 'Fleet Overview', icon: '🚛' },
+        { path: '/drivers', label: 'Drivers', icon: '👨‍💼' },
+        { path: '/driver-app', label: 'Driver Mobile', icon: '📱' },
+      ]
+    },
+    {
+      category: 'Warehouse',
+      items: [
+        { path: '/warehouses', label: 'Warehouses', icon: '🏭' },
+        { path: '/documents', label: 'Documents', icon: '📄' },
+      ]
+    },
+    {
+      category: 'Business',
+      items: [
+        { path: '/billing', label: 'Billing', icon: '💳' },
+        { path: '/api-integration', label: 'API Settings', icon: '⚙️' },
+      ]
+    }
   ];
 
   return (
-    <div className="border-b border-gray-200 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav className="-mb-px flex space-x-8 overflow-x-auto">
-          {tabs.map((tab) => (
-            <button
-              key={tab.path}
-              onClick={() => setLocation(tab.path)}
-              className={`whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium ${
-                location === tab.path
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-              }`}
-            >
-              {tab.label.charAt(0).toUpperCase() + tab.label.slice(1)}
-            </button>
-          ))}
-        </nav>
+    <div className={`bg-gray-900 text-white transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} min-h-screen flex flex-col`}>
+      {/* Sidebar Header */}
+      <div className="p-4 border-b border-gray-700">
+        <div className="flex items-center justify-between">
+          {!isCollapsed && (
+            <div>
+              <h1 className="text-xl font-bold text-blue-400">FreightMind</h1>
+              <p className="text-xs text-gray-400">Logistics Platform</p>
+            </div>
+          )}
+          <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="p-1 rounded hover:bg-gray-700 transition-colors"
+          >
+            {isCollapsed ? '→' : '←'}
+          </button>
+        </div>
+      </div>
+
+      {/* User Info */}
+      <div className="p-4 border-b border-gray-700">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-sm font-medium">
+            {user.username.charAt(0).toUpperCase()}
+          </div>
+          {!isCollapsed && (
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white truncate">
+                {user.fullName || user.username}
+              </p>
+              <p className="text-xs text-gray-400 truncate">
+                {user.role || 'User'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 p-4 space-y-6 overflow-y-auto">
+        {navigationItems.map((section) => (
+          <div key={section.category}>
+            {!isCollapsed && (
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+                {section.category}
+              </h3>
+            )}
+            <div className="space-y-1">
+              {section.items.map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => setLocation(item.path)}
+                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    location === item.path
+                      ? 'bg-blue-600 text-white'
+                      : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                  }`}
+                  title={isCollapsed ? item.label : undefined}
+                >
+                  <span className="text-lg">{item.icon}</span>
+                  {!isCollapsed && <span>{item.label}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-gray-700">
+        {!isCollapsed && (
+          <div className="text-xs text-gray-400 text-center">
+            <p>FreightMind v2.0</p>
+            <p>© 2024 All rights reserved</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -288,56 +382,63 @@ export function FreightMindApp() {
 
   // Main application for authenticated users
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <h1 className="text-xl font-semibold text-gray-900">FreightMind</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <LanguageSelector />
-              <span className="text-sm text-gray-600">
-                Welcome, {user.fullName || user.username}!
-              </span>
-              <button
-                onClick={logout}
-                className="text-sm text-red-600 hover:text-red-800"
-              >
-                Logout
-              </button>
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Sidebar */}
+      <Sidebar location={location} setLocation={setLocation} user={user} />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Header */}
+        <header className="bg-white shadow-sm border-b border-gray-200">
+          <div className="px-6 py-4">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center space-x-4">
+                <h2 className="text-lg font-semibold text-gray-900 capitalize">
+                  {location.replace('/', '') || 'Dashboard'}
+                </h2>
+              </div>
+              <div className="flex items-center space-x-4">
+                <LanguageSelector />
+                <div className="text-sm text-gray-600">
+                  Welcome, {user.fullName || user.username}!
+                </div>
+                <button
+                  onClick={logout}
+                  className="text-sm text-red-600 hover:text-red-800 font-medium"
+                >
+                  Logout
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Navigation Tabs */}
-      <NavigationTabs location={location} setLocation={setLocation} t={t} />
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <Switch>
-          <Route path="/dashboard" component={EnhancedDashboard} />
-          <Route path="/shipments" component={ImprovedShipmentPage} />
-          <Route path="/tracking" component={ShipmentTrackingPage} />
-          <Route path="/advanced-tracking" component={AdvancedShipmentTracking} />
-          <Route path="/bookings" component={BookingsPage} />
-          <Route path="/booking-feed" component={BookingFeedPage} />
-          <Route path="/proposals" component={ProposalsPage} />
-          <Route path="/customers" component={CustomersPageModern} />
-          <Route path="/fleet" component={FleetManagementPage} />
-          <Route path="/drivers" component={DriverManagementPage} />
-          <Route path="/warehouses" component={WarehouseManagementPage} />
-          <Route path="/documents" component={DocumentManagementPage} />
-          <Route path="/billing" component={BillingPage} />
-          <Route path="/analytics" component={AnalyticsDashboard} />
-          <Route path="/ai-recommendations" component={AIRecommendations} />
-          <Route path="/driver-app" component={DriverMobileApp} />
-          <Route path="/api-integration" component={FreightMindAPI} />
-          <Route path="/" component={EnhancedDashboard} />
-        </Switch>
-      </main>
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto bg-gray-50">
+          <div className="p-6">
+            <Switch>
+              <Route path="/dashboard" component={EnhancedDashboard} />
+              <Route path="/shipments" component={ImprovedShipmentPage} />
+              <Route path="/tracking" component={ShipmentTrackingPage} />
+              <Route path="/advanced-tracking" component={AdvancedShipmentTracking} />
+              <Route path="/bookings" component={BookingsPage} />
+              <Route path="/booking-feed" component={BookingFeedPage} />
+              <Route path="/proposals" component={ProposalsPage} />
+              <Route path="/customers" component={CustomersPageModern} />
+              <Route path="/fleet" component={FleetManagementPage} />
+              <Route path="/drivers" component={DriverManagementPage} />
+              <Route path="/warehouses" component={WarehouseManagementPage} />
+              <Route path="/documents" component={DocumentManagementPage} />
+              <Route path="/billing" component={BillingPage} />
+              <Route path="/analytics" component={AnalyticsDashboard} />
+              <Route path="/ai-recommendations" component={AIRecommendations} />
+              <Route path="/driver-app" component={DriverMobileApp} />
+              <Route path="/api-integration" component={FreightMindAPI} />
+              <Route path="/" component={EnhancedDashboard} />
+            </Switch>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
