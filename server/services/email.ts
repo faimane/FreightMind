@@ -3,7 +3,7 @@ import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 // Initialize AWS SES v2 client
 let sesClient: SESv2Client;
 
-const awsRegion = process.env.AWS_REGION === 'eu-east-1' ? 'eu-west-1' : process.env.AWS_REGION || 'us-east-1';
+const awsRegion = process.env.AWS_REGION === 'eu-east-1' ? 'eu-central-1' : process.env.AWS_REGION || 'eu-central-1';
 
 if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
   sesClient = new SESv2Client({
