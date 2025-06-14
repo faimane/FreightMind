@@ -17,7 +17,11 @@ import {
   ChevronUp
 } from 'lucide-react';
 
-const LandingPage = () => {
+interface LandingPageProps {
+  onLogin: () => void;
+}
+
+const LandingPage = ({ onLogin }: LandingPageProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [, setLocation] = useLocation();

@@ -8,9 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 
 interface AuthPageProps {
-  onLogin: (username: string, password: string) => Promise<void>;
-  onSignup: (userData: { username: string; email: string; password: string; firstName: string; lastName: string }) => Promise<void>;
-  onGoogleLogin: () => Promise<void>;
+  onLogin: (username: string, password: string) => Promise<any>;
+  onSignup: (userData: { username: string; email: string; password: string; firstName: string; lastName: string }) => Promise<any>;
+  onGoogleLogin: () => Promise<any>;
 }
 
 export default function AuthPage({ onLogin, onSignup, onGoogleLogin }: AuthPageProps) {
