@@ -18,7 +18,7 @@ if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
   });
 }
 
-const FROM_EMAIL = process.env.EMAIL_FROM || 'noreply@freightmind.com';
+const FROM_EMAIL = process.env.AWS_SES_FROM_EMAIL || 'noreply@freightmind.com';
 
 // Check if AWS SES is configured
 const isAWSSESConfigured = !!process.env.AWS_ACCESS_KEY_ID && !!process.env.AWS_SECRET_ACCESS_KEY;
