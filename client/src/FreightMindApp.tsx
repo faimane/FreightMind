@@ -21,6 +21,7 @@ import BillingPage from './pages/BillingPage';
 import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
+import EmailTestPage from './pages/EmailTestPage';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import FreightMindAPI from './components/FreightMindAPI';
@@ -268,6 +269,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       items: [
         { path: '/billing', label: 'Billing', icon: '💳' },
         { path: '/api-integration', label: 'API Settings', icon: '⚙️' },
+        { path: '/email-test', label: 'Email System', icon: '📧' },
       ]
     }
   ];
@@ -434,6 +436,7 @@ export function FreightMindApp() {
               <Route path="/ai-recommendations" component={AIRecommendations} />
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/api-integration" component={FreightMindAPI} />
+              <Route path="/email-test" component={EmailTestPage} />
               <Route path="/" component={EnhancedDashboard} />
             </Switch>
           </div>
