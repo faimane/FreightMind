@@ -297,6 +297,12 @@ export default function EmailTestPage() {
               Request production access in AWS Console to send to any email address.
             </p>
           </div>
+          
+          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-blue-800 text-sm">
+              <strong>Business Address:</strong> N Gould St Ste R, Sheridan, WY 82801 (Updated in all email templates)
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

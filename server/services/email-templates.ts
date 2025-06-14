@@ -109,7 +109,7 @@ export class EmailTemplates {
       </div>
       <div class="footer">
         © 2025 FreightMind. All rights reserved.<br />
-        123 Smart Logistics Ave, Dublin, Ireland
+        N Gould St Ste R, Sheridan, WY 82801
       </div>
     </div>
   </body>
@@ -124,7 +124,7 @@ ${verificationUrl}
 If you didn't create a FreightMind account, you can safely ignore this email.
 
 © 2025 FreightMind. All rights reserved.
-123 Smart Logistics Ave, Dublin, Ireland`;
+N Gould St Ste R, Sheridan, WY 82801`;
 
     return {
       subject: 'Verify your FreightMind account',
@@ -227,7 +227,7 @@ If you didn't create a FreightMind account, you can safely ignore this email.
       </div>
       <div class="footer">
         © 2025 FreightMind. All rights reserved.<br />
-        123 Smart Logistics Ave, Dublin, Ireland
+        N Gould St Ste R, Sheridan, WY 82801
       </div>
     </div>
   </body>
@@ -244,7 +244,7 @@ If you didn't request a password reset, you can safely ignore this email. Your p
 This reset link will expire in 1 hour for security reasons.
 
 © 2025 FreightMind. All rights reserved.
-123 Smart Logistics Ave, Dublin, Ireland`;
+N Gould St Ste R, Sheridan, WY 82801`;
 
     return {
       subject: 'Reset your FreightMind password',
@@ -357,7 +357,7 @@ This reset link will expire in 1 hour for security reasons.
       </div>
       <div class="footer">
         © 2025 FreightMind. All rights reserved.<br />
-        123 Smart Logistics Ave, Dublin, Ireland
+        N Gould St Ste R, Sheridan, WY 82801
       </div>
     </div>
   </body>
@@ -374,7 +374,7 @@ Track your shipment: ${trackingUrl}
 You can track your shipment in real-time using the FreightMind platform.
 
 © 2025 FreightMind. All rights reserved.
-123 Smart Logistics Ave, Dublin, Ireland`;
+N Gould St Ste R, Sheridan, WY 82801`;
 
     return {
       subject: `Shipment Update - ${data.shipmentTrackingNumber}`,
@@ -491,7 +491,7 @@ You can track your shipment in real-time using the FreightMind platform.
       </div>
       <div class="footer">
         © 2025 FreightMind. All rights reserved.<br />
-        123 Smart Logistics Ave, Dublin, Ireland
+        N Gould St Ste R, Sheridan, WY 82801
       </div>
     </div>
   </body>
@@ -513,7 +513,7 @@ Access your dashboard: ${dashboardUrl}
 If you have any questions, our support team is here to help at support@freightmind.co
 
 © 2025 FreightMind. All rights reserved.
-123 Smart Logistics Ave, Dublin, Ireland`;
+N Gould St Ste R, Sheridan, WY 82801`;
 
     return {
       subject: 'Welcome to FreightMind - Your Logistics Journey Begins!',
