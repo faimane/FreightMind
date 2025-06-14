@@ -23,6 +23,7 @@ import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
+import FreightMindAPI from './components/FreightMindAPI';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -635,6 +636,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       ),
       gradient: 'from-cyan-600 to-cyan-700'
     },
+    { 
+      id: 'external-api', 
+      name: 'External API', 
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+        </svg>
+      ),
+      gradient: 'from-blue-500 to-purple-600'
+    },
   ];
 
   const getStatusColor = (status: string) => {
@@ -808,6 +819,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'recommendations' && t('navigation.recommendations')}
                 {activeTab === 'billing' && t('navigation.billing')}
                 {activeTab === 'documents' && 'Documents'}
+                {activeTab === 'external-api' && 'External API Integration'}
               </h2>
               <div className="text-xs lg:text-sm text-gray-500 mt-1 hidden sm:block">
                 {activeTab === 'dashboard' && t('dashboard.overview')}
@@ -822,6 +834,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
                 {activeTab === 'recommendations' && t('ai.title')}
                 {activeTab === 'billing' && t('billing.title')}
                 {activeTab === 'documents' && 'Document generation and management'}
+                {activeTab === 'external-api' && 'Connect with external logistics services via AWS Lambda API'}
               </div>
             </div>
             
@@ -1335,6 +1348,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           {/* Billing & Payments Page */}
           {activeTab === 'billing' && (
             <BillingPage />
+          )}
+
+          {/* External API Integration */}
+          {activeTab === 'external-api' && (
+            <div className="fm-animate-fade-up">
+              <FreightMindAPI />
+            </div>
           )}
 
           {/* Warehouse Management Page */}
