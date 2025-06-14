@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import FleetManagementPage from './pages/FleetManagementPage';
@@ -35,6 +37,33 @@ const queryClient = new QueryClient({
   },
 });
 
+// Initialize Firebase with proper error handling
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+};
+
+// Debug Firebase config
+console.log('Firebase Config:', {
+  apiKey: firebaseConfig.apiKey ? 'Set' : 'Missing',
+  authDomain: firebaseConfig.authDomain,
+  projectId: firebaseConfig.projectId
+});
+
+let app: any, auth: any, googleProvider: any;
+
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  googleProvider = new GoogleAuthProvider();
+  googleProvider.addScope('email');
+  googleProvider.addScope('profile');
+  console.log('Firebase initialized successfully');
+} catch (error) {
+  console.error('Firebase initialization error:', error);
+}
+
 interface User {
   id: number;
   username: string;
@@ -65,44 +94,61 @@ interface Customer {
   createdAt?: string;
 }
 
-// Simple Authentication Hook
+// Authentication Hook with Firebase
 function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check for stored authentication
-    const storedUser = localStorage.getItem('freightmind_user');
-    if (storedUser) {
-      try {
-        const userData = JSON.parse(storedUser);
-        setUser(userData);
-      } catch (error) {
-        console.error('Error parsing stored user:', error);
-        localStorage.removeItem('freightmind_user');
-      }
+    if (!auth) {
+      setIsLoading(false);
+      return;
     }
-    
-    // Check for server session
-    fetch('/api/user', { credentials: 'include' })
-      .then(response => {
-        if (response.ok) {
-          return response.json();
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        // Check if user exists in backend or create/update
+        try {
+          const response = await fetch('/api/auth/firebase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              displayName: firebaseUser.displayName,
+              photoURL: firebaseUser.photoURL
+            }),
+            credentials: 'include',
+          });
+
+          if (response.ok) {
+            const userData = await response.json();
+            setUser(userData);
+          } else {
+            setUser(null);
+          }
+        } catch (error) {
+          console.error('Firebase auth error:', error);
+          setUser(null);
         }
-        throw new Error('Not authenticated');
-      })
-      .then(userData => {
-        setUser(userData);
-        localStorage.setItem('freightmind_user', JSON.stringify(userData));
-      })
-      .catch(() => {
-        // User not authenticated
-        setUser(null);
-        localStorage.removeItem('freightmind_user');
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+      } else {
+        // Check for regular auth session
+        try {
+          const response = await fetch('/api/user', { credentials: 'include' });
+          if (response.ok) {
+            const userData = await response.json();
+            setUser(userData);
+          } else {
+            setUser(null);
+          }
+        } catch (error) {
+          setUser(null);
+        }
+      }
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const login = async (username: string, password: string) => {
@@ -115,10 +161,8 @@ function useAuth() {
     
     if (response.ok) {
       const userData = await response.json();
-      const user = userData.user || userData;
-      setUser(user);
-      localStorage.setItem('freightmind_user', JSON.stringify(user));
-      return user;
+      setUser(userData.user || userData);
+      return userData;
     } else {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Login failed');
@@ -135,39 +179,94 @@ function useAuth() {
     
     if (response.ok) {
       const newUser = await response.json();
-      const user = newUser.user || newUser;
-      setUser(user);
-      localStorage.setItem('freightmind_user', JSON.stringify(user));
-      return user;
+      setUser(newUser.user || newUser);
+      return newUser;
     } else {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Signup failed');
     }
   };
 
+  const googleLogin = async () => {
+    if (!auth || !googleProvider) {
+      throw new Error('Firebase not initialized');
+    }
+    
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      // The onAuthStateChanged listener will handle the user update
+      return result.user;
+    } catch (error: any) {
+      console.error('Google login error:', error);
+      throw new Error(error.message || 'Google login failed');
+    }
+  };
+
   const logout = async () => {
+    try {
+      if (auth) {
+        await signOut(auth);
+      }
+    } catch (error) {
+      console.error('Firebase logout error:', error);
+    }
+    
     try {
       await fetch('/api/logout', {
         method: 'POST',
         credentials: 'include',
       });
     } catch (error) {
-      console.error('Logout error:', error);
+      console.error('Backend logout error:', error);
     }
+    
     setUser(null);
-    localStorage.removeItem('freightmind_user');
   };
 
-  return { user, isLoading, login, signup, logout };
+  return { user, isLoading, login, signup, googleLogin, logout };
+}
+
+function NavigationTabs({ location, setLocation, t }: { location: string; setLocation: (path: string) => void; t: any }) {
+  const tabs = [
+    { path: '/dashboard', label: 'dashboard' },
+    { path: '/shipments', label: 'shipments' },
+    { path: '/bookings', label: 'bookings' },
+    { path: '/customers', label: 'customers' },
+    { path: '/fleet', label: 'fleet' },
+    { path: '/warehouses', label: 'warehouses' },
+    { path: '/analytics', label: 'analytics' },
+  ];
+
+  return (
+    <div className="border-b border-gray-200 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav className="-mb-px flex space-x-8 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.path}
+              onClick={() => setLocation(tab.path)}
+              className={`whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium ${
+                location === tab.path
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+              }`}
+            >
+              {tab.label.charAt(0).toUpperCase() + tab.label.slice(1)}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
 }
 
 export function FreightMindApp() {
-  const { user, isLoading, login, signup, logout } = useAuth();
+  const { user, isLoading, login, signup, googleLogin, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
 
-  // Show authentication page if user is not logged in
+  // Show loading screen while checking authentication
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -179,18 +278,19 @@ export function FreightMindApp() {
     );
   }
 
+  // Show landing page for unauthenticated users at root
   if (!user) {
     if (location === '/') {
       return <LandingPage onLogin={() => setLocation('/auth')} />;
     }
-    return <AuthPage onLogin={login} onSignup={signup} />;
+    return <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={googleLogin} />;
   }
 
   // Main application for authenticated users
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
@@ -199,50 +299,21 @@ export function FreightMindApp() {
             <div className="flex items-center space-x-4">
               <LanguageSelector />
               <span className="text-sm text-gray-600">
-                {t('welcome')}, {user.fullName || user.username}!
+                Welcome, {user.fullName || user.username}!
               </span>
               <button
                 onClick={logout}
                 className="text-sm text-red-600 hover:text-red-800"
               >
-                {t('logout')}
+                Logout
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-8 overflow-x-auto">
-            <a href="#dashboard" onClick={() => setLocation('/dashboard')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/dashboard' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('dashboard')}
-            </a>
-            <a href="#shipments" onClick={() => setLocation('/shipments')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/shipments' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('shipments')}
-            </a>
-            <a href="#bookings" onClick={() => setLocation('/bookings')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/bookings' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('bookings')}
-            </a>
-            <a href="#customers" onClick={() => setLocation('/customers')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/customers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('customers')}
-            </a>
-            <a href="#fleet" onClick={() => setLocation('/fleet')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/fleet' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('fleet')}
-            </a>
-            <a href="#analytics" onClick={() => setLocation('/analytics')} 
-               className={`py-4 px-1 border-b-2 font-medium text-sm ${location === '/analytics' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              {t('analytics')}
-            </a>
-          </div>
-        </div>
-      </nav>
+      {/* Navigation Tabs */}
+      <NavigationTabs location={location} setLocation={setLocation} t={t} />
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
