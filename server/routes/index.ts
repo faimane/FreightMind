@@ -10,6 +10,7 @@ import bcryptjs from "bcryptjs";
 import Stripe from "stripe";
 import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
+import { registerFleetRoutes } from "./fleet-routes";
 import shipmentBookingRouter from "./shipment-bookings";
 
 // Simple logger function to avoid import issues
@@ -29,6 +30,9 @@ export function registerRoutes(app: Express): Server {
   
   // Driver Mobile App Routes
   registerDriverMobileRoutes(app);
+  
+  // Fleet Management Routes
+  registerFleetRoutes(app);
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
