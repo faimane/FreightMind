@@ -1,4 +1,5 @@
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { EmailTemplates, EmailTemplateData } from './email-templates';
 
 // Initialize AWS SES v2 client
 let sesClient: SESv2Client;
@@ -268,6 +269,78 @@ export async function sendShipmentStatusEmail(
     </div>
   `;
 
+  return sendEmail({ to: email, subject, text, html });
+}
+
+/**
+ * Enhanced FreightMind-branded email verification using professional templates
+ */
+export async function sendFreightMindVerificationEmail(
+  email: string, 
+  token: string, 
+  recipientName?: string
+): Promise<boolean> {
+  const verificationUrl = `${process.env.APP_URL || 'http://localhost:5000'}/auth/verify?token=${token}`;
+  
+  const emailData: EmailTemplateData = {
+    recipientName,
+    verificationToken: token,
+    verificationUrl
+  };
+  
+  const { subject, html, text } = EmailTemplates.generateVerificationEmail(emailData);
+  return sendEmail({ to: email, subject, text, html });
+}
+
+/**
+ * Enhanced FreightMind-branded password reset using professional templates
+ */
+export async function sendFreightMindPasswordResetEmail(
+  email: string, 
+  token: string, 
+  recipientName?: string
+): Promise<boolean> {
+  const resetUrl = `${process.env.APP_URL || 'http://localhost:5000'}/auth/reset-password?token=${token}`;
+  
+  const emailData: EmailTemplateData = {
+    recipientName,
+    resetToken: token,
+    resetUrl
+  };
+  
+  const { subject, html, text } = EmailTemplates.generatePasswordResetEmail(emailData);
+  return sendEmail({ to: email, subject, text, html });
+}
+
+/**
+ * Enhanced FreightMind-branded shipment notification using professional templates
+ */
+export async function sendFreightMindShipmentNotification(
+  email: string,
+  trackingNumber: string,
+  customerName?: string
+): Promise<boolean> {
+  const emailData: EmailTemplateData = {
+    customerName,
+    shipmentTrackingNumber: trackingNumber
+  };
+  
+  const { subject, html, text } = EmailTemplates.generateShipmentNotificationEmail(emailData);
+  return sendEmail({ to: email, subject, text, html });
+}
+
+/**
+ * Enhanced FreightMind-branded welcome email using professional templates
+ */
+export async function sendFreightMindWelcomeEmail(
+  email: string,
+  recipientName?: string
+): Promise<boolean> {
+  const emailData: EmailTemplateData = {
+    recipientName
+  };
+  
+  const { subject, html, text } = EmailTemplates.generateWelcomeEmail(emailData);
   return sendEmail({ to: email, subject, text, html });
 }
 

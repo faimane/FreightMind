@@ -11,6 +11,7 @@ import Stripe from "stripe";
 import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
+import { registerEmailTestRoutes } from "./email-test-routes";
 import shipmentBookingRouter from "./shipment-bookings";
 
 // Simple logger function to avoid import issues
@@ -33,6 +34,9 @@ export function registerRoutes(app: Express): Server {
   
   // Fleet Management Routes
   registerFleetRoutes(app);
+  
+  // Email Testing Routes
+  registerEmailTestRoutes(app);
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
