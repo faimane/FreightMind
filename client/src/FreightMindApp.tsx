@@ -19,13 +19,11 @@ import BillingPage from './pages/BillingPage';
 import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
-import EmailTestPage from './pages/EmailTestPage';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
-import FreightMindAPI from './components/FreightMindAPI';
 import GoogleCallbackPage from './pages/GoogleCallbackPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
@@ -220,8 +218,6 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Business',
       items: [
         { path: '/billing', label: 'Billing', icon: '💳' },
-        { path: '/api-integration', label: 'API Settings', icon: '⚙️' },
-        { path: '/email-test', label: 'Email System', icon: '📧' },
       ]
     }
   ];
@@ -406,8 +402,7 @@ export function FreightMindApp() {
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/ai-recommendations" component={AIRecommendations} />
               <Route path="/driver-app" component={DriverMobileApp} />
-              <Route path="/api-integration" component={FreightMindAPI} />
-              <Route path="/email-test" component={EmailTestPage} />
+
               <Route path="/" component={EnhancedDashboard} />
             </Switch>
           </div>
