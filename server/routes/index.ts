@@ -15,6 +15,7 @@ import { registerFleetRoutes } from "./fleet-routes";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import shipmentBookingRouter from "./shipment-bookings";
+import { getShippingRecommendations } from "../anthropic";
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
