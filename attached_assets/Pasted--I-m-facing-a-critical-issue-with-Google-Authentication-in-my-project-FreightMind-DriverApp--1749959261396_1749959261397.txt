@@ -1,0 +1,40 @@
+🚨 I’m facing a critical issue with Google Authentication in my project (FreightMind/DriverApp).
+
+Act as a fullstack expert and perform the following tasks step-by-step:
+
+✅ 1. Inspect the `firebaseConfig` to ensure it's correctly configured:
+- Check if `authDomain`, `projectId`, `appId`, and `apiKey` match the Firebase project.
+- Verify if the Firebase project has **Google Sign-In enabled** under Authentication > Sign-in method.
+
+✅ 2. Verify the Google Web Client ID:
+- Locate and insert the correct `clientId` from the Google Cloud Console (OAuth 2.0 credentials, Web App).
+- If missing, guide me to create it under https://console.cloud.google.com/apis/credentials
+
+✅ 3. Check for common frontend issues:
+- Confirm that `signInWithPopup(new GoogleAuthProvider())` is used properly.
+- Fix CORS errors, incorrect redirect URIs, or localhost origin mismatches.
+- Add `clientId` in `GoogleAuthProvider.setCustomParameters({ prompt: "select_account" })` if needed.
+
+✅ 4. Backend verification (if applicable):
+- If the app uses OAuth2 flow on the backend, check for missing `client_secret` or incorrect token exchange.
+- Ensure `/auth/callback` route is handling code properly and securely.
+
+✅ 5. Debugging:
+- Print detailed logs for:
+   - Firebase auth state
+   - Google sign-in result
+   - Errors from `signInWithPopup` or `signInWithRedirect`
+- Add error boundaries around the login flow
+
+✅ 6. Final test:
+- I want to test the app in both:
+  - Localhost (http://localhost:3000 or 8081)
+  - Production domain (e.g., https://freightmind.co)
+
+Provide code fixes, console.log injection for auth result and error objects, and confirm working flow for both local and production environments.
+
+📦 Frameworks used: Firebase JS SDK (v9 modular), Expo React Native (Driver App), Replit Dev Environment
+🌍 Firebase project ID: freighmind
+📲 Use Google Sign-In for email/pass login
+
+Make sure nothing is left unchecked. If any credential is missing (client ID or secret), tell me exactly where to fetch or recreate it.
