@@ -68,14 +68,17 @@ try {
   
   auth = getAuth(app);
   
-  // Only initialize Google provider if OAuth is properly configured
+  // Initialize Google provider with proper OAuth configuration
   try {
     googleProvider = new GoogleAuthProvider();
     googleProvider.addScope('email');
     googleProvider.addScope('profile');
+    googleProvider.setCustomParameters({
+      prompt: 'select_account'
+    });
     console.log('Firebase initialized successfully with Google Auth');
   } catch (error) {
-    console.warn('Google Auth provider not available - OAuth not configured');
+    console.error('Google Auth provider initialization failed:', error);
     googleProvider = null;
   }
 } catch (error) {
@@ -226,7 +229,7 @@ function useAuth() {
     }
     
     if (!googleProvider) {
-      throw new Error('Google authentication requires OAuth setup. Use admin login (admin/admin123) or configure Google OAuth in Firebase Console.');
+      throw new Error('Google authentication not available. Please try the admin login instead.');
     }
     
     try {
@@ -239,6 +242,27 @@ function useAuth() {
       
       const result = await signInWithPopup(auth, googleProvider);
       console.log('Google login successful:', result.user?.email);
+      
+      // Get the ID token and send it to our backend
+      const idToken = await result.user.getIdToken();
+      console.log('Sending Firebase token to backend...');
+      
+      const response = await fetch('/api/auth/firebase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to authenticate with backend');
+      }
+      
+      const userData = await response.json();
+      console.log('Backend authentication successful:', userData);
+      
       return result.user;
     } catch (error: any) {
       console.error('Google login error details:', {
