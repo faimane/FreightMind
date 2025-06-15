@@ -363,7 +363,6 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                 </p>
                 <div className="text-gray-300">
                   <p>Email: contact@freightmind.com</p>
-                  <p>Phone: +1 (555) 123-4567</p>
                 </div>
               </div>
               
@@ -372,8 +371,6 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                 <ul className="space-y-2 text-gray-300">
                   <li><a href="#features" className="hover:text-blue-400 transition-colors">Features</a></li>
                   <li><a href="#" className="hover:text-blue-400 transition-colors">Pricing</a></li>
-                  <li><a href="#" className="hover:text-blue-400 transition-colors">API Documentation</a></li>
-                  <li><a href="#" className="hover:text-blue-400 transition-colors">Integrations</a></li>
                 </ul>
               </div>
               
@@ -381,7 +378,6 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                 <h4 className="text-lg font-semibold mb-4">Company</h4>
                 <ul className="space-y-2 text-gray-300">
                   <li><a href="#" className="hover:text-blue-400 transition-colors">About Us</a></li>
-                  <li><a href="#" className="hover:text-blue-400 transition-colors">Careers</a></li>
                   <li><a href="/privacy" className="hover:text-blue-400 transition-colors">Privacy Policy</a></li>
                   <li><a href="/terms" className="hover:text-blue-400 transition-colors">Terms of Use</a></li>
                 </ul>
