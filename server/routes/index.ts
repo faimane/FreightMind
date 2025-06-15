@@ -1222,6 +1222,62 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // AI Recommendations endpoint with weather integration
+  app.post("/api/ai/recommendations", async (req, res) => {
+    try {
+      const { origin, destination, weight, dimensions, shipmentType, language } = req.body;
+      
+      if (!origin || !destination || !weight || !shipmentType) {
+        return res.status(400).json({ 
+          error: "Missing required fields: origin, destination, weight, shipmentType" 
+        });
+      }
+
+      const shippingData = {
+        origin,
+        destination,
+        weight: Number(weight),
+        dimensions: dimensions || null,
+        shipmentType,
+        language: language || 'en',
+        shipmentDate: new Date(),
+        routePreference: 'any' as const,
+        excludedShipmentTypes: [],
+        prevShipments: [
+          {
+            origin: "New York",
+            destination: "Chicago", 
+            cost: 150,
+            deliveryTime: 3,
+            issues: []
+          },
+          {
+            origin: "Los Angeles",
+            destination: "Seattle",
+            cost: 200,
+            deliveryTime: 4,
+            issues: ["Weather delay"]
+          }
+        ]
+      };
+
+      log(`Processing AI recommendations for ${origin} -> ${destination}`);
+      const recommendations = await getShippingRecommendations(shippingData);
+      
+      res.json({
+        success: true,
+        recommendations,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error: any) {
+      log(`AI recommendations error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to generate recommendations",
+        details: error.message 
+      });
+    }
+  });
+
   // Driver management endpoints
   app.get("/api/driver/profiles", async (req, res) => {
     try {
