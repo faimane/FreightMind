@@ -27,6 +27,11 @@ export function setupAuthRoutes(app: Express) {
     // Store state in session for verification
     (req.session as any).googleOAuthState = state;
     
+    console.log('Initiating Google OAuth with:');
+    console.log('- Client ID:', clientId.substring(0, 20) + '...');
+    console.log('- Redirect URI:', redirectUri);
+    console.log('- State:', state);
+    
     const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     googleAuthUrl.searchParams.set('client_id', clientId);
     googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
@@ -35,12 +40,14 @@ export function setupAuthRoutes(app: Express) {
     googleAuthUrl.searchParams.set('state', state);
     googleAuthUrl.searchParams.set('prompt', 'select_account');
 
+    console.log('Google Auth URL:', googleAuthUrl.toString());
     res.redirect(googleAuthUrl.toString());
   });
 
   // Handle Google OAuth callback
   app.get("/api/auth/google/callback", async (req, res) => {
     try {
+      console.log('Google OAuth callback received with query params:', req.query);
       const { code, state, error } = req.query;
       
       if (error) {
@@ -49,11 +56,15 @@ export function setupAuthRoutes(app: Express) {
       }
       
       if (!code || !state) {
+        console.error('Missing code or state:', { code: !!code, state: !!state });
         return res.redirect('/?error=missing_params');
       }
 
       // Verify state
-      if (state !== (req.session as any).googleOAuthState) {
+      const sessionState = (req.session as any).googleOAuthState;
+      console.log('State verification:', { received: state, stored: sessionState });
+      if (state !== sessionState) {
+        console.error('State mismatch - possible CSRF attack');
         return res.redirect('/?error=invalid_state');
       }
 
