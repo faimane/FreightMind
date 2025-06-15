@@ -24,6 +24,7 @@ import DriverMobileApp from './pages/DriverMobileApp';
 import EmailTestPage from './pages/EmailTestPage';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import ContactPage from './pages/ContactPage';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import FreightMindAPI from './components/FreightMindAPI';
@@ -413,6 +414,7 @@ export function FreightMindApp() {
         <Route path="/" component={() => <LandingPage onLogin={() => setLocation('/auth')} />} />
         <Route path="/terms" component={TermsOfUsePage} />
         <Route path="/privacy" component={PrivacyPolicyPage} />
+        <Route path="/contact" component={ContactPage} />
         <Route component={() => <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={googleLogin} />} />
       </Switch>
     );

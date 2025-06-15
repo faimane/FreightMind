@@ -167,7 +167,7 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                   <a href="#features" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Features</a>
                   <a href="#testimonials" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Testimonials</a>
                   <a href="#faq" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">FAQ</a>
-                  <a href="#contact" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Contact</a>
+                  <a href="/contact" className="text-gray-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Contact</a>
                   <button 
                     onClick={() => setLocation('/login')}
                     className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
@@ -195,7 +195,7 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                 <a href="#features" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Features</a>
                 <a href="#testimonials" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Testimonials</a>
                 <a href="#faq" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">FAQ</a>
-                <a href="#contact" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Contact</a>
+                <a href="/contact" className="block px-3 py-2 text-gray-600 hover:text-blue-600 font-medium">Contact</a>
                 <button 
                   onClick={() => setLocation('/login')}
                   className="w-full mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium"
