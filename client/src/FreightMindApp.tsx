@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
@@ -44,7 +44,7 @@ const queryClient = new QueryClient({
 // Initialize Firebase with proper error handling
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`).replace(/"/g, ''),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
 };
 
@@ -58,7 +58,9 @@ console.log('Firebase Config:', {
 let app: any, auth: any, googleProvider: any;
 
 try {
-  app = initializeApp(firebaseConfig);
+  // Check if Firebase app already exists to prevent duplicate initialization
+  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+  
   auth = getAuth(app);
   googleProvider = new GoogleAuthProvider();
   googleProvider.addScope('email');
@@ -212,11 +214,27 @@ function useAuth() {
     }
     
     try {
+      console.log('Starting Google login with config:', {
+        authDomain: firebaseConfig.authDomain,
+        projectId: firebaseConfig.projectId
+      });
+      
       const result = await signInWithPopup(auth, googleProvider);
+      console.log('Google login successful:', result.user?.email);
       // The onAuthStateChanged listener will handle the user update
       return result.user;
     } catch (error: any) {
       console.error('Google login error:', error);
+      
+      // Provide more specific error messages
+      if (error.code === 'auth/internal-error') {
+        throw new Error('Google OAuth not configured properly. Please check Firebase Console settings.');
+      } else if (error.code === 'auth/unauthorized-domain') {
+        throw new Error('Domain not authorized. Please add this domain to Firebase Auth settings.');
+      } else if (error.code === 'auth/operation-not-allowed') {
+        throw new Error('Google sign-in not enabled. Please enable it in Firebase Console.');
+      }
+      
       throw new Error(error.message || 'Google login failed');
     }
   };
