@@ -6,6 +6,7 @@ import FleetManagementPage from './pages/FleetManagementPage';
 import DriverManagementPage from './pages/DriverManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
+import { ContextualAIInsights } from './components/ContextualAIInsights';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
@@ -187,6 +188,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
         { path: '/dashboard', label: 'Dashboard', icon: '📊' },
         { path: '/analytics', label: 'Analytics', icon: '📈' },
         { path: '/ai-recommendations', label: 'AI Insights', icon: '🧠' },
+        { path: '/contextual-insights', label: 'AI Sights', icon: '🌤️' },
       ]
     },
     {
@@ -401,6 +403,7 @@ export function FreightMindApp() {
               <Route path="/billing" component={BillingPage} />
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/ai-recommendations" component={AIRecommendations} />
+              <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
