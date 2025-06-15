@@ -224,64 +224,34 @@ function useAuth() {
   };
 
   const googleLogin = async () => {
-    if (!auth) {
-      throw new Error('Firebase not initialized');
-    }
-    
-    if (!googleProvider) {
-      throw new Error('Google authentication not available. Please try the admin login instead.');
-    }
-    
     try {
-      console.log('Starting Google login with config:', {
-        authDomain: firebaseConfig.authDomain,
-        projectId: firebaseConfig.projectId,
-        currentDomain: window.location.hostname,
-        currentOrigin: window.location.origin
-      });
+      console.log('Starting direct Google OAuth login...');
       
-      const result = await signInWithPopup(auth, googleProvider);
-      console.log('Google login successful:', result.user?.email);
+      // Build Google OAuth URL
+      const clientId = '570391759429-v5d8qgfprr3q65a1nbu7h2m91lhv43vm.apps.googleusercontent.com'; // From GOOGLE_CLIENT_ID
+      const redirectUri = `${window.location.origin}/auth/google/callback`;
+      const scope = 'openid email profile';
+      const state = Math.random().toString(36).substring(7);
       
-      // Get the ID token and send it to our backend
-      const idToken = await result.user.getIdToken();
-      console.log('Sending Firebase token to backend...');
+      // Store state for verification
+      sessionStorage.setItem('google_oauth_state', state);
       
-      const response = await fetch('/api/auth/firebase', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ idToken }),
-      });
+      const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+        `client_id=${encodeURIComponent(clientId)}&` +
+        `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+        `scope=${encodeURIComponent(scope)}&` +
+        `response_type=code&` +
+        `state=${encodeURIComponent(state)}&` +
+        `prompt=select_account`;
       
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to authenticate with backend');
-      }
+      console.log('Redirecting to Google OAuth:', googleAuthUrl);
       
-      const userData = await response.json();
-      console.log('Backend authentication successful:', userData);
+      // Redirect to Google OAuth
+      window.location.href = googleAuthUrl;
       
-      return result.user;
     } catch (error: any) {
-      console.error('Google login error details:', {
-        code: error.code,
-        message: error.message,
-        customData: error.customData
-      });
-      
-      if (error.code === 'auth/internal-error') {
-        throw new Error('Google authentication configuration issue. Please check Firebase Console OAuth setup.');
-      } else if (error.code === 'auth/unauthorized-domain') {
-        throw new Error(`Domain not authorized in Firebase settings.`);
-      } else if (error.code === 'auth/operation-not-allowed') {
-        throw new Error('Google sign-in not enabled in Firebase Console.');
-      } else if (error.code === 'auth/popup-closed-by-user') {
-        throw new Error('Authentication cancelled.');
-      }
-      
-      throw new Error(error.message || 'Google authentication failed.');
+      console.error('Google OAuth redirect error:', error);
+      throw new Error('Failed to start Google authentication');
     }
   };
 

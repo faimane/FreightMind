@@ -13,7 +13,91 @@ import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
  */
 
 export function setupAuthRoutes(app: Express) {
-  // Firebase Google Auth integration
+  // Direct Google OAuth integration (more reliable than Firebase)
+  app.post("/api/auth/google/callback", async (req, res) => {
+    try {
+      const { code, state } = req.body;
+      
+      if (!code) {
+        return res.status(400).json({ message: "Authorization code is required" });
+      }
+
+      // Exchange code for access token
+      const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          client_id: process.env.GOOGLE_CLIENT_ID!,
+          client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+          code,
+          grant_type: 'authorization_code',
+          redirect_uri: `${req.protocol}://${req.get('host')}/auth/google/callback`,
+        }),
+      });
+
+      if (!tokenResponse.ok) {
+        const error = await tokenResponse.text();
+        console.error('Token exchange failed:', error);
+        return res.status(400).json({ message: 'Failed to exchange authorization code' });
+      }
+
+      const tokens = await tokenResponse.json();
+      
+      // Get user info from Google
+      const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: {
+          'Authorization': `Bearer ${tokens.access_token}`,
+        },
+      });
+
+      if (!userResponse.ok) {
+        return res.status(400).json({ message: 'Failed to get user information' });
+      }
+
+      const googleUser = await userResponse.json();
+      
+      // Check if user exists or create new user
+      let user = await db.query.users.findFirst({
+        where: eq(users.email, googleUser.email)
+      });
+
+      if (!user) {
+        // Create new user
+        const [newUser] = await db.insert(users).values({
+          email: googleUser.email,
+          username: googleUser.email,
+          fullName: googleUser.name,
+          role: 'user',
+          isDeleted: false,
+          firebaseUid: googleUser.id,
+          emailVerified: true,
+        }).returning();
+        user = newUser;
+        console.log('Created new Google user:', user.email);
+      }
+
+      // Set session
+      (req.session as any).user = user;
+      
+      res.json({
+        message: 'Authentication successful',
+        user: {
+          id: user.id,
+          email: user.email,
+          username: user.username,
+          fullName: user.fullName,
+          role: user.role,
+        }
+      });
+    } catch (error) {
+      console.error('Google OAuth error:', error);
+      res.status(500).json({ message: 'Authentication failed' });
+    }
+  });
+
+  // Firebase Google Auth integration (fallback)
   // Temporarily disabled rate limiter to fix existing rate limit issues
   app.post("/api/auth/firebase", async (req, res) => {
     try {
