@@ -13,13 +13,48 @@ import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
  */
 
 export function setupAuthRoutes(app: Express) {
-  // Direct Google OAuth integration (more reliable than Firebase)
-  app.post("/api/auth/google/callback", async (req, res) => {
+  // Initiate Google OAuth flow
+  app.get("/api/auth/google", (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return res.status(500).json({ message: "Google OAuth not configured" });
+    }
+
+    const redirectUri = `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    const scope = 'openid email profile';
+    const state = Math.random().toString(36).substring(7);
+    
+    // Store state in session for verification
+    req.session.googleOAuthState = state;
+    
+    const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    googleAuthUrl.searchParams.set('client_id', clientId);
+    googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
+    googleAuthUrl.searchParams.set('scope', scope);
+    googleAuthUrl.searchParams.set('response_type', 'code');
+    googleAuthUrl.searchParams.set('state', state);
+    googleAuthUrl.searchParams.set('prompt', 'select_account');
+
+    res.redirect(googleAuthUrl.toString());
+  });
+
+  // Handle Google OAuth callback
+  app.get("/api/auth/google/callback", async (req, res) => {
     try {
-      const { code, state } = req.body;
+      const { code, state, error } = req.query;
       
-      if (!code) {
-        return res.status(400).json({ message: "Authorization code is required" });
+      if (error) {
+        console.error('Google OAuth error:', error);
+        return res.redirect('/?error=oauth_failed');
+      }
+      
+      if (!code || !state) {
+        return res.redirect('/?error=missing_params');
+      }
+
+      // Verify state
+      if (state !== req.session.googleOAuthState) {
+        return res.redirect('/?error=invalid_state');
       }
 
       // Exchange code for access token
@@ -31,9 +66,9 @@ export function setupAuthRoutes(app: Express) {
         body: new URLSearchParams({
           client_id: process.env.GOOGLE_CLIENT_ID!,
           client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-          code,
+          code: code as string,
           grant_type: 'authorization_code',
-          redirect_uri: `${req.protocol}://${req.get('host')}/auth/google/callback`,
+          redirect_uri: `${req.protocol}://${req.get('host')}/api/auth/google/callback`,
         }),
       });
 

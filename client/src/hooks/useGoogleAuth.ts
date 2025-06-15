@@ -16,34 +16,9 @@ export function useGoogleAuth() {
     setError(null);
 
     try {
-      // Create OAuth URL for Google
-      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-      if (!clientId) {
-        throw new Error('Google OAuth not configured');
-      }
-
-      const redirectUri = `${window.location.origin}/auth/google/callback`;
-      const scope = 'openid email profile';
-      const responseType = 'code';
-      const state = Math.random().toString(36).substring(7);
-
-      // Store state for verification
-      sessionStorage.setItem('google_oauth_state', state);
-
-      const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      googleAuthUrl.searchParams.set('client_id', clientId);
-      googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
-      googleAuthUrl.searchParams.set('scope', scope);
-      googleAuthUrl.searchParams.set('response_type', responseType);
-      googleAuthUrl.searchParams.set('state', state);
-      googleAuthUrl.searchParams.set('prompt', 'select_account');
-
-      console.log('Redirecting to Google OAuth:', googleAuthUrl.toString());
-      
-      // Redirect to Google OAuth
-      window.location.href = googleAuthUrl.toString();
-      
-      return null; // Will redirect, so return null
+      // Use backend-driven OAuth flow
+      window.location.href = '/api/auth/google';
+      return null; // Won't reach here due to redirect
     } catch (err: any) {
       console.error('Google OAuth error:', err);
       setError(err.message);
