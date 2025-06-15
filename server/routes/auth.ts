@@ -17,7 +17,7 @@ export function setupAuthRoutes(app: Express) {
   // Temporarily disabled rate limiter to fix existing rate limit issues
   app.post("/api/auth/firebase", async (req, res) => {
     try {
-      console.log("Firebase auth endpoint called");
+      console.log("Firebase auth endpoint called with body:", req.body);
       const { idToken } = req.body;
       
       if (!idToken) {
@@ -116,8 +116,7 @@ export function setupAuthRoutes(app: Express) {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
-        isActive: user.isActive,
-        isVerified: user.isVerified,
+        companyName: user.companyName,
         firebaseUid: user.firebaseUid
       };
       
