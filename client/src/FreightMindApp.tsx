@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { BookingSystem } from './components/BookingSystem';
 import { FleetManagement } from './components/FleetManagement';
 import FleetManagementPage from './pages/FleetManagementPage';
@@ -42,51 +40,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// Initialize Firebase with proper error handling
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`).replace(/"/g, ''),
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "123456789",
-};
-
-// Debug Firebase config
-console.log('Firebase Config:', {
-  apiKey: firebaseConfig.apiKey ? 'Set' : 'Missing',
-  authDomain: firebaseConfig.authDomain,
-  projectId: firebaseConfig.projectId,
-  appId: firebaseConfig.appId ? 'Set' : 'Missing',
-  rawAppId: import.meta.env.VITE_FIREBASE_APP_ID
-});
-
-let app: any, auth: any, googleProvider: any;
-
-try {
-  // Check if Firebase app already exists to prevent duplicate initialization
-  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-  
-  auth = getAuth(app);
-  
-  // Initialize Google provider with proper OAuth configuration
-  try {
-    googleProvider = new GoogleAuthProvider();
-    googleProvider.addScope('email');
-    googleProvider.addScope('profile');
-    googleProvider.setCustomParameters({
-      prompt: 'select_account',
-      // Add the Google Client ID to ensure proper OAuth linking
-      client_id: '570391759429-v5d8qgfprr3q65a1nbu7h2m91lhv43vm.apps.googleusercontent.com'
-    });
-    console.log('Firebase initialized successfully with Google Auth');
-  } catch (error) {
-    console.error('Google Auth provider initialization failed:', error);
-    googleProvider = null;
-  }
-} catch (error) {
-  console.error('Firebase initialization error:', error);
-}
+// Firebase removed - using backend OAuth only
 
 interface User {
   id: number;
@@ -118,7 +72,7 @@ interface Customer {
   createdAt?: string;
 }
 
-// Authentication Hook with Firebase
+// Authentication Hook - Backend Only
 function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -130,47 +84,7 @@ function useAuth() {
       return;
     }
 
-    if (!auth) {
-      // Check for regular auth session only
-      checkBackendAuth();
-      return;
-    }
-
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      // Skip if logging out
-      if (isLoggingOut) {
-        return;
-      }
-
-      if (firebaseUser) {
-        // Get Firebase ID token and send to backend
-        try {
-          const idToken = await firebaseUser.getIdToken();
-          const response = await fetch('/api/auth/firebase', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken }),
-            credentials: 'include',
-          });
-
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-          } else {
-            setUser(null);
-          }
-        } catch (error) {
-          console.error('Firebase auth error:', error);
-          setUser(null);
-        }
-      } else {
-        // Check for regular auth session
-        await checkBackendAuth();
-      }
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
+    checkBackendAuth();
   }, [isLoggingOut]);
 
   const checkBackendAuth = async () => {
@@ -243,15 +157,6 @@ function useAuth() {
     // Set logging out state to prevent auth checks
     setIsLoggingOut(true);
     setUser(null);
-    
-    try {
-      // Sign out from Firebase
-      if (auth) {
-        await signOut(auth);
-      }
-    } catch (error) {
-      console.error('Firebase logout error:', error);
-    }
     
     try {
       // Clear backend session
