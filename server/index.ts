@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
 import { registerRoutes } from "./routes/index";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
@@ -33,6 +34,19 @@ app.use(helmet({
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
+
+// Configure session middleware once
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
+  resave: false,
+  saveUninitialized: false,
+  name: 'freightmind.sid',
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  }
+}));
 
 app.use((req, res, next) => {
   const start = Date.now();
