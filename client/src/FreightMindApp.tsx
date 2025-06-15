@@ -205,6 +205,9 @@ function useAuth() {
 
   const logout = async () => {
     try {
+      // Clear local state first
+      setUser(null);
+      
       // Sign out from Firebase
       if (auth) {
         await signOut(auth);
@@ -223,11 +226,12 @@ function useAuth() {
       console.error('Backend logout error:', error);
     }
     
-    // Clear local state
-    setUser(null);
+    // Clear all local storage and session storage
+    localStorage.clear();
+    sessionStorage.clear();
     
-    // Force page reload to clear any cached data and redirect to landing
-    window.location.href = '/';
+    // Force complete page reload to ensure clean state
+    window.location.reload();
   };
 
   return { user, isLoading, login, signup, googleLogin, logout };
