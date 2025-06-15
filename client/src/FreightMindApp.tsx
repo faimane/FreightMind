@@ -99,14 +99,26 @@ interface Customer {
 function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
+    // Skip auth check if currently logging out
+    if (isLoggingOut) {
+      return;
+    }
+
     if (!auth) {
-      setIsLoading(false);
+      // Check for regular auth session only
+      checkBackendAuth();
       return;
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // Skip if logging out
+      if (isLoggingOut) {
+        return;
+      }
+
       if (firebaseUser) {
         // Check if user exists in backend or create/update
         try {
@@ -134,23 +146,30 @@ function useAuth() {
         }
       } else {
         // Check for regular auth session
-        try {
-          const response = await fetch('/api/user', { credentials: 'include' });
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-          } else {
-            setUser(null);
-          }
-        } catch (error) {
-          setUser(null);
-        }
+        await checkBackendAuth();
       }
       setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isLoggingOut]);
+
+  const checkBackendAuth = async () => {
+    if (isLoggingOut) return;
+    
+    try {
+      const response = await fetch('/api/user', { credentials: 'include' });
+      if (response.ok) {
+        const userData = await response.json();
+        setUser(userData);
+      } else {
+        setUser(null);
+      }
+    } catch (error) {
+      setUser(null);
+    }
+    setIsLoading(false);
+  };
 
   const login = async (username: string, password: string) => {
     const response = await fetch('/api/login', {
@@ -204,10 +223,11 @@ function useAuth() {
   };
 
   const logout = async () => {
+    // Set logging out state to prevent auth checks
+    setIsLoggingOut(true);
+    setUser(null);
+    
     try {
-      // Clear local state first
-      setUser(null);
-      
       // Sign out from Firebase
       if (auth) {
         await signOut(auth);

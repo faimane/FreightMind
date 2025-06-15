@@ -200,13 +200,30 @@ export function registerRoutes(app: Express): Server {
 
   // Logout route
   app.post("/api/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        log(`Logout error: ${err}`);
-        return res.status(500).json({ message: "Could not log out" });
-      }
+    const sessionId = req.sessionID;
+    log(`Logout attempt for session ${sessionId}`);
+    
+    if (req.session) {
+      req.session.destroy((err) => {
+        if (err) {
+          log(`Logout error: ${err}`);
+          return res.status(500).json({ message: "Could not log out" });
+        }
+        
+        // Clear the session cookie
+        res.clearCookie('connect.sid');
+        res.clearCookie('freightmind.sid');
+        
+        log(`Successfully logged out and destroyed session ${sessionId}`);
+        res.json({ message: "Logout successful" });
+      });
+    } else {
+      // No session to destroy
+      res.clearCookie('connect.sid');
+      res.clearCookie('freightmind.sid');
+      log(`Logout successful (no session) ${sessionId}`);
       res.json({ message: "Logout successful" });
-    });
+    }
   });
 
   // Google OAuth initiate route
