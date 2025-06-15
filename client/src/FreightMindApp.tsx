@@ -46,13 +46,18 @@ const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`).replace(/"/g, ''),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "123456789",
 };
 
 // Debug Firebase config
 console.log('Firebase Config:', {
   apiKey: firebaseConfig.apiKey ? 'Set' : 'Missing',
   authDomain: firebaseConfig.authDomain,
-  projectId: firebaseConfig.projectId
+  projectId: firebaseConfig.projectId,
+  appId: firebaseConfig.appId ? 'Set' : 'Missing',
+  rawAppId: import.meta.env.VITE_FIREBASE_APP_ID
 });
 
 let app: any, auth: any, googleProvider: any;
@@ -243,14 +248,16 @@ function useAuth() {
       });
       
       if (error.code === 'auth/internal-error') {
-        throw new Error('Google OAuth requires Web Client ID configuration in Firebase Console. Use admin login instead.');
+        throw new Error('Google authentication configuration issue. Please check Firebase Console OAuth setup.');
       } else if (error.code === 'auth/unauthorized-domain') {
         throw new Error(`Domain not authorized in Firebase settings.`);
       } else if (error.code === 'auth/operation-not-allowed') {
         throw new Error('Google sign-in not enabled in Firebase Console.');
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        throw new Error('Authentication cancelled.');
       }
       
-      throw new Error('Google login failed. Use admin login (admin/admin123) instead.');
+      throw new Error(error.message || 'Google authentication failed.');
     }
   };
 
