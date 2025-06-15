@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 
 export default function GoogleCallbackPage() {
@@ -6,64 +6,30 @@ export default function GoogleCallbackPage() {
   const [status, setStatus] = useState('Processing authentication...');
 
   useEffect(() => {
-    const handleCallback = async () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const code = urlParams.get('code');
-        const state = urlParams.get('state');
-        const error = urlParams.get('error');
-
-        if (error) {
-          throw new Error(`Authentication failed: ${error}`);
-        }
-
-        if (!code || !state) {
-          throw new Error('Missing authorization code or state');
-        }
-
-        // Verify state
-        const storedState = sessionStorage.getItem('google_oauth_state');
-        if (state !== storedState) {
-          throw new Error('Invalid state parameter');
-        }
-
-        setStatus('Exchanging authorization code...');
-
-        // Exchange code for user info via backend
-        const response = await fetch('/api/auth/google/callback', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ code, state }),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || 'Authentication failed');
-        }
-
-        const userData = await response.json();
-        console.log('Google authentication successful:', userData.user);
-        
+    const handleCallback = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const success = urlParams.get('auth');
+      const error = urlParams.get('error');
+      
+      if (success === 'success') {
         setStatus('Authentication successful! Redirecting...');
         
-        // Clean up
-        sessionStorage.removeItem('google_oauth_state');
-        
-        // Redirect to home page
+        // Trigger a page reload to refresh user state
         setTimeout(() => {
-          setLocation('/');
+          window.location.href = '/';
         }, 1000);
-
-      } catch (error: any) {
-        console.error('Google callback error:', error);
-        setStatus(`Authentication failed: ${error.message}`);
+      } else if (error) {
+        setStatus(`Authentication failed: ${error}`);
         
         // Redirect back to login after error
         setTimeout(() => {
           setLocation('/');
         }, 3000);
+      } else {
+        // No clear success or error, redirect to home
+        setTimeout(() => {
+          setLocation('/');
+        }, 2000);
       }
     };
 
