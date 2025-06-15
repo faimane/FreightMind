@@ -33,7 +33,7 @@ export function setupAuthRoutes(app: Express) {
           client_secret: process.env.GOOGLE_CLIENT_SECRET!,
           code,
           grant_type: 'authorization_code',
-          redirect_uri: `${req.protocol}://${req.get('host')}/auth/google/callback`,
+          redirect_uri: `https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/auth/google/callback`,
         }),
       });
 
