@@ -123,17 +123,13 @@ function useAuth() {
       }
 
       if (firebaseUser) {
-        // Check if user exists in backend or create/update
+        // Get Firebase ID token and send to backend
         try {
+          const idToken = await firebaseUser.getIdToken();
           const response = await fetch('/api/auth/firebase', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              uid: firebaseUser.uid,
-              email: firebaseUser.email,
-              displayName: firebaseUser.displayName,
-              photoURL: firebaseUser.photoURL
-            }),
+            body: JSON.stringify({ idToken }),
             credentials: 'include',
           });
 
