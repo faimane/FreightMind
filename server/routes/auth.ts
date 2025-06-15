@@ -115,19 +115,16 @@ export function setupAuthRoutes(app: Express) {
       // Set session
       (req.session as any).user = user;
       
-      res.json({
-        message: 'Authentication successful',
-        user: {
-          id: user.id,
-          email: user.email,
-          username: user.username,
-          fullName: user.fullName,
-          role: user.role,
-        }
-      });
+      // Clear OAuth state
+      delete (req.session as any).googleOAuthState;
+      
+      console.log('User authenticated via Google:', user.email);
+      
+      // Redirect to dashboard after successful authentication
+      res.redirect('/?auth=success');
     } catch (error) {
       console.error('Google OAuth error:', error);
-      res.status(500).json({ message: 'Authentication failed' });
+      res.redirect('/?error=authentication_failed');
     }
   });
 
