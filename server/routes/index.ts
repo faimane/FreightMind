@@ -27,6 +27,18 @@ if (process.env.STRIPE_SECRET_KEY) {
 }
 
 export function registerRoutes(app: Express): Server {
+  // Configure session middleware
+  app.use(session({
+    secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+  }));
+
   // Driver Location Routes
   app.use("/api/driver", driverLocationRouter);
   
