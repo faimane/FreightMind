@@ -298,10 +298,8 @@ Provide recommendations in this specific format (examples):
 - "This route has had 2 previous late arrivals - add 1-day buffer to delivery estimate"
 - "High winds detected at destination - use reinforced packaging"
 - "Traffic congestion will add ${data.trafficData?.estimatedDelay || 0} minutes - adjust pickup time"
-4. Customs and border crossing requirements if international
-5. Urban density and delivery complexity in major cities
 
-As a logistics expert, consider industry best practices for this specific route and shipment type.
+Provide actionable recommendations that directly address the current weather, traffic, and historical patterns for this specific route.
 Take into account current fuel prices, carrier availability, and seasonal demand patterns.
 Consider known carrier performance data for reliability and on-time delivery statistics.
 Factor in specialized handling requirements based on the package characteristics.
@@ -340,7 +338,7 @@ It's very important that you only respond with valid JSON that matches the exact
     logger.info("Calling Anthropic API for shipping recommendations...");
     // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
-      model: 'claude-3-7-sonnet-20250219',
+      model: 'claude-sonnet-4-20250514',
       max_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
       system: `You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations.
