@@ -28,6 +28,7 @@ import ContactPage from './pages/ContactPage';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import FreightMindAPI from './components/FreightMindAPI';
+import GoogleCallbackPage from './pages/GoogleCallbackPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -445,6 +446,7 @@ export function FreightMindApp() {
         <Route path="/terms" component={TermsOfUsePage} />
         <Route path="/privacy" component={PrivacyPolicyPage} />
         <Route path="/contact" component={ContactPage} />
+        <Route path="/auth/google/callback" component={GoogleCallbackPage} />
         <Route component={() => <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={googleLogin} />} />
       </Switch>
     );

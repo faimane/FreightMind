@@ -70,7 +70,6 @@ export function setupAuthRoutes(app: Express) {
           username: googleUser.email,
           fullName: googleUser.name,
           role: 'user',
-          isDeleted: false,
           firebaseUid: googleUser.id,
           emailVerified: true,
         }).returning();
