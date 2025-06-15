@@ -62,10 +62,17 @@ try {
   app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
   
   auth = getAuth(app);
-  googleProvider = new GoogleAuthProvider();
-  googleProvider.addScope('email');
-  googleProvider.addScope('profile');
-  console.log('Firebase initialized successfully');
+  
+  // Only initialize Google provider if OAuth is properly configured
+  try {
+    googleProvider = new GoogleAuthProvider();
+    googleProvider.addScope('email');
+    googleProvider.addScope('profile');
+    console.log('Firebase initialized successfully with Google Auth');
+  } catch (error) {
+    console.warn('Google Auth provider not available - OAuth not configured');
+    googleProvider = null;
+  }
 } catch (error) {
   console.error('Firebase initialization error:', error);
 }
@@ -209,34 +216,41 @@ function useAuth() {
   };
 
   const googleLogin = async () => {
-    if (!auth || !googleProvider) {
+    if (!auth) {
       throw new Error('Firebase not initialized');
+    }
+    
+    if (!googleProvider) {
+      throw new Error('Google authentication requires OAuth setup. Use admin login (admin/admin123) or configure Google OAuth in Firebase Console.');
     }
     
     try {
       console.log('Starting Google login with config:', {
         authDomain: firebaseConfig.authDomain,
         projectId: firebaseConfig.projectId,
-        currentDomain: window.location.hostname
+        currentDomain: window.location.hostname,
+        currentOrigin: window.location.origin
       });
       
       const result = await signInWithPopup(auth, googleProvider);
       console.log('Google login successful:', result.user?.email);
-      // The onAuthStateChanged listener will handle the user update
       return result.user;
     } catch (error: any) {
-      console.error('Google login error:', error);
+      console.error('Google login error details:', {
+        code: error.code,
+        message: error.message,
+        customData: error.customData
+      });
       
-      // Provide more specific error messages
       if (error.code === 'auth/internal-error') {
-        throw new Error('Google OAuth not configured properly. Please check Firebase Console settings.');
+        throw new Error('Google OAuth requires Web Client ID configuration in Firebase Console. Use admin login instead.');
       } else if (error.code === 'auth/unauthorized-domain') {
-        throw new Error('Domain not authorized. Please add this domain to Firebase Auth settings.');
+        throw new Error(`Domain not authorized in Firebase settings.`);
       } else if (error.code === 'auth/operation-not-allowed') {
-        throw new Error('Google sign-in not enabled. Please enable it in Firebase Console.');
+        throw new Error('Google sign-in not enabled in Firebase Console.');
       }
       
-      throw new Error(error.message || 'Google login failed');
+      throw new Error('Google login failed. Use admin login (admin/admin123) instead.');
     }
   };
 
