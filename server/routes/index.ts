@@ -104,19 +104,8 @@ export function registerRoutes(app: Express): Server {
       return res.json((req.session as any).user);
     }
     
-    // Default admin user for demo purposes
-    const adminUser = {
-      id: 1,
-      username: 'admin',
-      email: 'admin@freightmind.com',
-      fullName: 'System Administrator',
-      role: 'admin',
-      companyName: 'FreightMind Systems',
-      isActive: true,
-      isVerified: true
-    };
-    
-    res.json(adminUser);
+    // Return 401 for unauthenticated requests
+    res.status(401).json({ message: "Not authenticated" });
   });
 
   // Login route
