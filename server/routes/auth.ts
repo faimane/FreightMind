@@ -25,7 +25,7 @@ export function setupAuthRoutes(app: Express) {
     const state = Math.random().toString(36).substring(7);
     
     // Store state in session for verification
-    req.session.googleOAuthState = state;
+    (req.session as any).googleOAuthState = state;
     
     const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     googleAuthUrl.searchParams.set('client_id', clientId);
@@ -53,7 +53,7 @@ export function setupAuthRoutes(app: Express) {
       }
 
       // Verify state
-      if (state !== req.session.googleOAuthState) {
+      if (state !== (req.session as any).googleOAuthState) {
         return res.redirect('/?error=invalid_state');
       }
 

@@ -75,7 +75,9 @@ try {
     googleProvider.addScope('email');
     googleProvider.addScope('profile');
     googleProvider.setCustomParameters({
-      prompt: 'select_account'
+      prompt: 'select_account',
+      // Add the Google Client ID to ensure proper OAuth linking
+      client_id: '570391759429-v5d8qgfprr3q65a1nbu7h2m91lhv43vm.apps.googleusercontent.com'
     });
     console.log('Firebase initialized successfully with Google Auth');
   } catch (error) {
@@ -226,77 +228,14 @@ function useAuth() {
 
   const googleLogin = async () => {
     try {
-      console.log('🔥 Starting Firebase Google Sign-In...');
+      console.log('Starting Google OAuth authentication...');
       
-      if (!auth || !googleProvider) {
-        console.error('❌ Firebase or Google provider not initialized');
-        throw new Error('Firebase or Google provider not initialized');
-      }
-
-      console.log('🔍 Firebase Auth State:', {
-        currentUser: auth.currentUser?.email || 'Not signed in',
-        providerConfigured: !!googleProvider,
-        authDomain: firebaseConfig.authDomain,
-        projectId: firebaseConfig.projectId
-      });
-
-      // Use Firebase popup sign-in
-      console.log('📱 Opening Google sign-in popup...');
-      const result = await signInWithPopup(auth, googleProvider);
+      // Use direct OAuth flow with backend handling
+      window.location.href = '/api/auth/google';
       
-      console.log('✅ Google sign-in successful:', {
-        uid: result.user.uid,
-        email: result.user.email,
-        displayName: result.user.displayName,
-        photoURL: result.user.photoURL
-      });
-
-      // Get Firebase ID token
-      console.log('🔑 Getting Firebase ID token...');
-      const idToken = await result.user.getIdToken();
-      console.log('📤 Sending ID token to backend for verification...');
-
-      // Send token to backend for verification and session creation
-      const response = await fetch('/api/auth/firebase', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ idToken }),
-        credentials: 'include',
-      });
-
-      if (response.ok) {
-        const userData = await response.json();
-        console.log('🎉 Backend authentication successful:', userData);
-        setUser(userData.user || userData);
-      } else {
-        const errorData = await response.json();
-        console.error('❌ Backend authentication failed:', errorData);
-        throw new Error(errorData.message || 'Backend authentication failed');
-      }
-
     } catch (error: any) {
-      console.error('💥 Google login error:', {
-        code: error.code,
-        message: error.message,
-        stack: error.stack
-      });
-      
-      // Handle specific Firebase errors with user-friendly messages
-      if (error.code === 'auth/popup-closed-by-user') {
-        console.log('ℹ️ User closed the popup');
-      } else if (error.code === 'auth/popup-blocked') {
-        console.error('🚫 Popup was blocked by browser - please allow popups and try again');
-        alert('Popup was blocked by your browser. Please allow popups for this site and try again.');
-      } else if (error.code === 'auth/network-request-failed') {
-        console.error('🌐 Network error - check your internet connection');
-        alert('Network error. Please check your internet connection and try again.');
-      } else {
-        console.error('🔥 Unexpected Firebase error during Google sign-in');
-        alert('Sign-in failed. Please try again.');
-      }
-      throw error;
+      console.error('Google login error:', error);
+      alert('Authentication failed. Please try again.');
     }
   };
 
