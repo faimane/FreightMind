@@ -22,6 +22,7 @@ import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import EmailTestPage from './pages/EmailTestPage';
+import TermsOfUsePage from './pages/TermsOfUsePage';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import FreightMindAPI from './components/FreightMindAPI';
@@ -406,10 +407,13 @@ export function FreightMindApp() {
 
   // Show landing page for unauthenticated users at root
   if (!user) {
-    if (location === '/') {
-      return <LandingPage onLogin={() => setLocation('/auth')} />;
-    }
-    return <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={googleLogin} />;
+    return (
+      <Switch>
+        <Route path="/" component={() => <LandingPage onLogin={() => setLocation('/auth')} />} />
+        <Route path="/terms" component={TermsOfUsePage} />
+        <Route component={() => <AuthPage onLogin={login} onSignup={signup} onGoogleLogin={googleLogin} />} />
+      </Switch>
+    );
   }
 
   // Main application for authenticated users
