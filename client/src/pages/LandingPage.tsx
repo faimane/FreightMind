@@ -383,7 +383,7 @@ const LandingPage = ({ onLogin }: LandingPageProps) => {
                   <li><a href="#" className="hover:text-blue-400 transition-colors">About Us</a></li>
                   <li><a href="#" className="hover:text-blue-400 transition-colors">Careers</a></li>
                   <li><a href="#" className="hover:text-blue-400 transition-colors">Privacy Policy</a></li>
-                  <li><a href="#" className="hover:text-blue-400 transition-colors">Terms of Service</a></li>
+                  <li><a href="/terms" className="hover:text-blue-400 transition-colors">Terms of Use</a></li>
                 </ul>
               </div>
             </div>

@@ -1,0 +1,84 @@
+Terms of Use for FreightMind
+
+Effective Date: June 15, 2025Operated by: US High-Tech Conception LLC ("USHTC LLC")Contact Email: support@freightmind.co
+
+1. Acceptance of Terms
+
+By accessing or using FreightMind (“Service”), you agree to be bound by these Terms of Use (“Terms”), as well as our Privacy Policy. If you do not agree to these Terms, do not use our Service.
+
+These Terms govern your use of all features of FreightMind, including web, mobile, and API-based services provided by USHTC LLC.
+
+2. Eligibility
+
+You must be at least 18 years old or the legal age of majority in your jurisdiction to use FreightMind. By using the Service, you represent and warrant that you meet this requirement.
+
+3. Account Registration and Security
+
+You are responsible for:
+
+Providing accurate and complete registration information
+
+Maintaining the confidentiality of your account credentials
+
+All activities under your account
+
+Notify us immediately at support@freightmind.co if you suspect unauthorized use.
+
+4. User Responsibilities
+
+You agree not to:
+
+Use FreightMind for any unlawful or fraudulent purpose
+
+Attempt to interfere with or compromise the system integrity or security
+
+Scrape, extract, or index the Service or its data without written consent
+
+Violate the intellectual property rights of others
+
+You are responsible for all content and actions made through your FreightMind account.
+
+5. Subscription and Billing
+
+FreightMind offers paid subscription plans. By subscribing, you agree to:
+
+Pay all applicable fees
+
+Allow recurring billing via the selected payment method (Stripe, PayPal)
+
+Notify us of billing discrepancies within 30 days
+
+We reserve the right to suspend or terminate access for non-payment.
+
+6. Intellectual Property
+
+All materials, trademarks, software, and content provided by FreightMind are owned by USHTC LLC or its licensors. You may not copy, reproduce, distribute, or create derivative works without our written consent.
+
+7. Termination
+
+We reserve the right to suspend or terminate your access to FreightMind at any time, with or without cause. You may also cancel your subscription or account at any time.
+
+8. Limitation of Liability
+
+FreightMind is provided “as is” and “as available.” To the maximum extent permitted by law:
+
+We disclaim all warranties (express or implied)
+
+We are not liable for any indirect, incidental, or consequential damages
+
+9. Indemnification
+
+You agree to indemnify, defend, and hold harmless USHTC LLC and its affiliates from any claims, damages, or liabilities arising from your use of the Service or violation of these Terms.
+
+10. Governing Law and Dispute Resolution
+
+These Terms are governed by the laws of the State of Wyoming, USA. Any disputes shall be resolved through binding arbitration or small claims court in Sheridan County, Wyoming.
+
+11. Changes to Terms
+
+We may revise these Terms at any time. We will notify you via email or app notice. Continued use of FreightMind after such updates constitutes acceptance of the changes.
+
+12. Contact Us
+
+US High-Tech Conception LLCN Gould St Ste R, Sheridan, WY 82801Email: support@freightmind.co
+
