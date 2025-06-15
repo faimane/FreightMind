@@ -1,550 +1,309 @@
 import axios from 'axios';
 import logger from './logger';
 
-const OPENWEATHERMAP_API_KEY = process.env.OPENWEATHERMAP_API_KEY;
-const WEATHER_API_BASE_URL = 'https://api.openweathermap.org/data/2.5';
-
-interface Coordinates {
-  lat: number;
-  lon: number;
-}
-
-interface WeatherCondition {
-  id: number;
-  main: string;
+export interface WeatherData {
+  location: string;
+  temperature: number;
   description: string;
-  icon: string;
-}
-
-interface WeatherData {
-  coord: Coordinates;
-  weather: WeatherCondition[];
-  base: string;
-  main: {
-    temp: number;
-    feels_like: number;
-    temp_min: number;
-    temp_max: number;
-    pressure: number;
-    humidity: number;
-    sea_level?: number;
-    grnd_level?: number;
-  };
+  humidity: number;
+  windSpeed: number;
   visibility: number;
-  wind: {
-    speed: number;
-    deg: number;
-    gust?: number;
-  };
-  rain?: {
-    '1h'?: number;
-    '3h'?: number;
-  };
-  snow?: {
-    '1h'?: number;
-    '3h'?: number;
-  };
-  clouds: {
-    all: number;
-  };
-  dt: number;
-  sys: {
-    type?: number;
-    id?: number;
-    country: string;
-    sunrise: number;
-    sunset: number;
-  };
-  timezone: number;
-  id: number;
-  name: string;
-  cod: number;
+  pressure: number;
+  uvIndex?: number;
+  alerts?: WeatherAlert[];
+  riskLevel: 'low' | 'medium' | 'high';
 }
 
-interface ForecastItem {
-  dt: number;
-  main: {
-    temp: number;
-    feels_like: number;
-    temp_min: number;
-    temp_max: number;
-    pressure: number;
-    sea_level: number;
-    grnd_level: number;
-    humidity: number;
-    temp_kf: number;
-  };
-  weather: WeatherCondition[];
-  clouds: {
-    all: number;
-  };
-  wind: {
-    speed: number;
-    deg: number;
-    gust: number;
-  };
-  visibility: number;
-  pop: number;
-  rain?: {
-    '3h': number;
-  };
-  snow?: {
-    '3h': number;
-  };
-  sys: {
-    pod: string;
-  };
-  dt_txt: string;
+export interface WeatherAlert {
+  event: string;
+  severity: string;
+  description: string;
+  start: string;
+  end: string;
 }
 
-interface ForecastData {
-  cod: string;
-  message: number;
-  cnt: number;
-  list: ForecastItem[];
-  city: {
-    id: number;
-    name: string;
-    coord: Coordinates;
-    country: string;
-    population: number;
-    timezone: number;
-    sunrise: number;
-    sunset: number;
-  };
+export interface RouteWeatherAnalysis {
+  originWeather: WeatherData;
+  destinationWeather: WeatherData;
+  routeRiskLevel: 'low' | 'medium' | 'high';
+  weatherRecommendations: string[];
+  delayRisk: number; // 0-100 percentage
 }
 
-// Cache weather data to reduce API calls
-interface WeatherCache {
-  [key: string]: {
-    data: WeatherData | ForecastData;
-    timestamp: number;
-    type: 'current' | 'forecast';
-  };
+const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
+
+if (!OPENWEATHER_API_KEY) {
+  logger.error('OpenWeather API key not configured');
 }
 
-const weatherCache: WeatherCache = {};
-const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes in milliseconds
-
-export async function getWeatherByCoordinates(lat: number, lon: number): Promise<WeatherData | null> {
+/**
+ * Get current weather data for a location
+ */
+export async function getWeatherByLocationName(location: string): Promise<WeatherData> {
   try {
-    const cacheKey = `${lat},${lon}-current`;
-    const cachedData = weatherCache[cacheKey];
-    
-    if (cachedData && cachedData.type === 'current' && Date.now() - cachedData.timestamp < CACHE_DURATION) {
-      logger.debug('Returning cached weather data for coordinates', { lat, lon });
-      return cachedData.data as WeatherData;
+    if (!OPENWEATHER_API_KEY) {
+      throw new Error('OpenWeather API key not configured');
     }
-    
-    if (!OPENWEATHERMAP_API_KEY) {
-      logger.warn('OpenWeatherMap API key is not configured');
-      return null;
-    }
-    
-    const url = `${WEATHER_API_BASE_URL}/weather`;
-    const response = await axios.get(url, {
-      params: {
-        lat,
-        lon,
-        appid: OPENWEATHERMAP_API_KEY,
-        units: 'metric'
-      }
-    });
-    
-    const weatherData = response.data as WeatherData;
-    
-    // Cache the data
-    weatherCache[cacheKey] = {
-      data: weatherData,
-      timestamp: Date.now(),
-      type: 'current'
-    };
-    
-    return weatherData;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      logger.error('Weather API error', { 
-        status: error.response?.status,
-        data: error.response?.data,
-        lat,
-        lon
-      });
-    } else {
-      logger.error('Error fetching weather data', { error, lat, lon });
-    }
-    return null;
-  }
-}
 
-export async function getWeatherByLocationName(locationName: string): Promise<WeatherData | null> {
-  try {
-    const cacheKey = `${locationName}-current`;
-    const cachedData = weatherCache[cacheKey];
-    
-    if (cachedData && cachedData.type === 'current' && Date.now() - cachedData.timestamp < CACHE_DURATION) {
-      logger.debug('Returning cached weather data for location', { locationName });
-      return cachedData.data as WeatherData;
-    }
-    
-    if (!OPENWEATHERMAP_API_KEY) {
-      logger.warn('OpenWeatherMap API key is not configured');
-      return null;
-    }
-    
-    const url = `${WEATHER_API_BASE_URL}/weather`;
-    const response = await axios.get(url, {
+    const response = await axios.get('https://api.openweathermap.org/data/2.5/weather', {
       params: {
-        q: locationName,
-        appid: OPENWEATHERMAP_API_KEY,
+        q: location,
+        appid: OPENWEATHER_API_KEY,
         units: 'metric'
-      }
+      },
+      timeout: 5000
     });
-    
-    const weatherData = response.data as WeatherData;
-    
-    // Cache the data
-    weatherCache[cacheKey] = {
-      data: weatherData,
-      timestamp: Date.now(),
-      type: 'current'
-    };
-    
-    return weatherData;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      logger.error('Weather API error', { 
-        status: error.response?.status,
-        data: error.response?.data,
-        locationName
-      });
-    } else {
-      logger.error('Error fetching weather data', { error, locationName });
-    }
-    return null;
-  }
-}
 
-export async function getWeatherForecast(locationName: string): Promise<ForecastData | null> {
-  try {
-    const cacheKey = `${locationName}-forecast`;
-    const cachedData = weatherCache[cacheKey];
+    const data = response.data;
     
-    if (cachedData && cachedData.type === 'forecast' && Date.now() - cachedData.timestamp < CACHE_DURATION) {
-      logger.debug('Returning cached forecast data for location', { locationName });
-      return cachedData.data as ForecastData;
-    }
-    
-    if (!OPENWEATHERMAP_API_KEY) {
-      logger.warn('OpenWeatherMap API key is not configured');
-      return null;
-    }
-    
-    const url = `${WEATHER_API_BASE_URL}/forecast`;
-    const response = await axios.get(url, {
-      params: {
-        q: locationName,
-        appid: OPENWEATHERMAP_API_KEY,
-        units: 'metric'
-      }
-    });
-    
-    const forecastData = response.data as ForecastData;
-    
-    // Cache the data
-    weatherCache[cacheKey] = {
-      data: forecastData,
-      timestamp: Date.now(),
-      type: 'forecast'
-    };
-    
-    return forecastData;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      logger.error('Weather API error', { 
-        status: error.response?.status,
-        data: error.response?.data,
-        locationName
+    // Get weather alerts if available
+    let alerts: WeatherAlert[] = [];
+    try {
+      const alertsResponse = await axios.get('https://api.openweathermap.org/data/2.5/onecall', {
+        params: {
+          lat: data.coord.lat,
+          lon: data.coord.lon,
+          appid: OPENWEATHER_API_KEY,
+          exclude: 'minutely,hourly,daily'
+        },
+        timeout: 3000
       });
-    } else {
-      logger.error('Error fetching forecast data', { error, locationName });
-    }
-    return null;
-  }
-}
-
-export async function getWeatherForecastByCoordinates(lat: number, lon: number): Promise<ForecastData | null> {
-  try {
-    const cacheKey = `${lat},${lon}-forecast`;
-    const cachedData = weatherCache[cacheKey];
-    
-    if (cachedData && cachedData.type === 'forecast' && Date.now() - cachedData.timestamp < CACHE_DURATION) {
-      logger.debug('Returning cached forecast data for coordinates', { lat, lon });
-      return cachedData.data as ForecastData;
-    }
-    
-    if (!OPENWEATHERMAP_API_KEY) {
-      logger.warn('OpenWeatherMap API key is not configured');
-      return null;
-    }
-    
-    const url = `${WEATHER_API_BASE_URL}/forecast`;
-    const response = await axios.get(url, {
-      params: {
-        lat,
-        lon,
-        appid: OPENWEATHERMAP_API_KEY,
-        units: 'metric'
-      }
-    });
-    
-    const forecastData = response.data as ForecastData;
-    
-    // Cache the data
-    weatherCache[cacheKey] = {
-      data: forecastData,
-      timestamp: Date.now(),
-      type: 'forecast'
-    };
-    
-    return forecastData;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      logger.error('Weather API error', { 
-        status: error.response?.status,
-        data: error.response?.data,
-        lat,
-        lon
-      });
-    } else {
-      logger.error('Error fetching forecast data', { error, lat, lon });
-    }
-    return null;
-  }
-}
-
-// Convert weather conditions to shipment impact assessment
-export function analyzeWeatherImpact(weatherData: WeatherData | ForecastData | null): {
-  impact: 'none' | 'low' | 'moderate' | 'high' | 'severe';
-  details: string[];
-  advisories: string[];
-} {
-  if (!weatherData) {
-    return {
-      impact: 'none',
-      details: ['Weather data unavailable'],
-      advisories: ['Proceed with standard shipping protocols']
-    };
-  }
-  
-  const conditions: string[] = [];
-  const advisories: string[] = [];
-  let impactLevel: 'none' | 'low' | 'moderate' | 'high' | 'severe' = 'none';
-  
-  // Check if forecast data or current weather
-  if ('list' in weatherData) {
-    // This is forecast data
-    const forecast = weatherData as ForecastData;
-    const nextDayForecasts = forecast.list.slice(0, 8); // Next 24 hours (3-hour intervals)
-    
-    // Check for extreme conditions in the forecast
-    const hasHeavyRain = nextDayForecasts.some(item => 
-      item.rain && item.rain['3h'] > 10 || 
-      (item.weather[0].main === 'Rain' && item.weather[0].id < 600)
-    );
-    
-    const hasSnow = nextDayForecasts.some(item => 
-      item.snow && item.snow['3h'] > 5 || 
-      (item.weather[0].main === 'Snow')
-    );
-    
-    const hasStrongWinds = nextDayForecasts.some(item => item.wind.speed > 10);
-    const hasStorm = nextDayForecasts.some(item => 
-      item.weather[0].main === 'Thunderstorm' || 
-      item.weather[0].id >= 200 && item.weather[0].id < 300
-    );
-    
-    const hasFog = nextDayForecasts.some(item => 
-      item.weather[0].main === 'Fog' || 
-      item.weather[0].main === 'Mist' ||
-      item.weather[0].id >= 700 && item.weather[0].id < 800
-    );
-    
-    const hasPoorVisibility = nextDayForecasts.some(item => item.visibility < 5000);
-    
-    // Build condition list based on forecast
-    if (hasHeavyRain) {
-      conditions.push('Heavy rainfall forecasted');
-      advisories.push('Consider water-resistant packaging');
-    }
-    
-    if (hasSnow) {
-      conditions.push('Snowfall forecasted');
-      advisories.push('Prepare for potential road delays in affected areas');
-    }
-    
-    if (hasStrongWinds) {
-      conditions.push('Strong winds forecasted');
-      advisories.push('Secure lightweight cargo appropriately');
-    }
-    
-    if (hasStorm) {
-      conditions.push('Thunderstorms forecasted');
-      advisories.push('Monitor storm progression, consider route adjustment');
-    }
-    
-    if (hasFog || hasPoorVisibility) {
-      conditions.push('Poor visibility conditions forecasted');
-      advisories.push('Plan for slower transit times in affected areas');
-    }
-    
-    // Determine overall impact level
-    if (hasStorm || (hasHeavyRain && hasStrongWinds)) {
-      impactLevel = 'severe';
-    } else if (hasHeavyRain || hasSnow || (hasStrongWinds && hasFog)) {
-      impactLevel = 'high';
-    } else if (hasStrongWinds || hasFog) {
-      impactLevel = 'moderate';
-    } else if (nextDayForecasts.some(item => item.weather[0].main !== 'Clear' && item.weather[0].main !== 'Clouds')) {
-      impactLevel = 'low';
-    }
-    
-  } else {
-    // This is current weather data
-    const weather = weatherData as WeatherData;
-    const mainCondition = weather.weather[0].main;
-    const weatherId = weather.weather[0].id;
-    const windSpeed = weather.wind.speed;
-    const visibility = weather.visibility;
-    const hasRain = weather.rain !== undefined;
-    const hasSnow = weather.snow !== undefined;
-    
-    // Build condition list based on current weather
-    if (mainCondition === 'Rain' || hasRain) {
-      conditions.push(`Rainfall (${weather.rain ? Math.round(weather.rain['1h'] || weather.rain['3h'] || 0) : 'light'} mm)`);
       
-      if ((weather.rain && ((weather.rain['1h'] || 0) > 10 || (weather.rain['3h'] || 0) > 10)) || weatherId < 600 && weatherId >= 500) {
-        advisories.push('Use water-resistant packaging');
+      if (alertsResponse.data.alerts) {
+        alerts = alertsResponse.data.alerts.map((alert: any) => ({
+          event: alert.event,
+          severity: alert.tags?.[0] || 'moderate',
+          description: alert.description,
+          start: new Date(alert.start * 1000).toISOString(),
+          end: new Date(alert.end * 1000).toISOString()
+        }));
       }
+    } catch (alertError) {
+      logger.warn('Failed to fetch weather alerts', { location, error: alertError });
     }
-    
-    if (mainCondition === 'Snow' || hasSnow) {
-      conditions.push(`Snowfall (${weather.snow ? Math.round(weather.snow['1h'] || weather.snow['3h'] || 0) : 'light'} mm)`);
-      advisories.push('Be aware of potential road closures');
-    }
-    
-    if (windSpeed > 10) {
-      conditions.push(`Strong winds (${Math.round(windSpeed)} m/s)`);
-      advisories.push('Secure cargo against wind damage');
-    }
-    
-    if (mainCondition === 'Thunderstorm' || (weatherId >= 200 && weatherId < 300)) {
-      conditions.push('Thunderstorm activity');
-      advisories.push('Avoid outdoor loading/unloading operations');
-    }
-    
-    if (visibility < 5000) {
-      conditions.push(`Reduced visibility (${Math.round(visibility / 1000)} km)`);
-      advisories.push('Plan for slower transit times');
-    }
-    
-    // Determine overall impact level
-    if (mainCondition === 'Thunderstorm' || (hasRain && windSpeed > 15)) {
-      impactLevel = 'severe';
-    } else if (mainCondition === 'Snow' || (hasRain && windSpeed > 10) || visibility < 2000) {
-      impactLevel = 'high';
-    } else if (windSpeed > 10 || visibility < 5000 || weatherId >= 500 && weatherId < 600) {
-      impactLevel = 'moderate';
-    } else if (mainCondition !== 'Clear' && mainCondition !== 'Clouds') {
-      impactLevel = 'low';
-    }
+
+    // Calculate risk level based on weather conditions
+    const riskLevel = calculateWeatherRisk(data, alerts);
+
+    return {
+      location: data.name,
+      temperature: Math.round(data.main.temp),
+      description: data.weather[0].description,
+      humidity: data.main.humidity,
+      windSpeed: data.wind?.speed || 0,
+      visibility: data.visibility ? data.visibility / 1000 : 10, // Convert to km
+      pressure: data.main.pressure,
+      alerts,
+      riskLevel
+    };
+  } catch (error) {
+    logger.error('Error fetching weather data', { location, error });
+    throw new Error(`Failed to fetch weather data for ${location}`);
   }
-  
-  // If no specific conditions were found
-  if (conditions.length === 0) {
-    conditions.push('Favorable weather conditions');
-    advisories.push('Standard shipping protocols recommended');
-  }
-  
-  return {
-    impact: impactLevel,
-    details: conditions,
-    advisories: advisories
-  };
 }
 
-// Analyze route weather conditions for multiple points along a route
-export async function analyzeRouteWeather(
-  originLocation: string,
-  destinationLocation: string
-): Promise<{
-  originWeather: WeatherData | null;
-  destinationWeather: WeatherData | null;
-  originImpact: any;
-  destinationImpact: any;
-  routeRiskLevel: 'low' | 'moderate' | 'high';
-  recommendations: string[];
-}> {
+/**
+ * Get weather forecast for a location
+ */
+export async function getWeatherForecast(location: string, days: number = 5): Promise<any[]> {
   try {
-    // Get current weather for origin and destination
+    if (!OPENWEATHER_API_KEY) {
+      throw new Error('OpenWeather API key not configured');
+    }
+
+    const response = await axios.get('https://api.openweathermap.org/data/2.5/forecast', {
+      params: {
+        q: location,
+        appid: OPENWEATHER_API_KEY,
+        units: 'metric',
+        cnt: days * 8 // 8 forecasts per day (3-hour intervals)
+      },
+      timeout: 5000
+    });
+
+    return response.data.list;
+  } catch (error) {
+    logger.error('Error fetching weather forecast', { location, error });
+    throw new Error(`Failed to fetch weather forecast for ${location}`);
+  }
+}
+
+/**
+ * Analyze weather conditions for a shipping route
+ */
+export async function analyzeRouteWeather(
+  origin: string, 
+  destination: string,
+  estimatedDeliveryDays: number = 3
+): Promise<RouteWeatherAnalysis> {
+  try {
+    // Get current weather for both locations
     const [originWeather, destinationWeather] = await Promise.all([
-      getWeatherByLocationName(originLocation),
-      getWeatherByLocationName(destinationLocation)
+      getWeatherByLocationName(origin),
+      getWeatherByLocationName(destination)
     ]);
+
+    // Calculate overall route risk
+    const routeRiskLevel = calculateRouteRisk(originWeather, destinationWeather);
     
-    // Analyze weather impact for origin and destination
-    const originImpact = analyzeWeatherImpact(originWeather);
-    const destinationImpact = analyzeWeatherImpact(destinationWeather);
-    
-    // Determine overall route risk level
-    let routeRiskLevel: 'low' | 'moderate' | 'high' = 'low';
-    
-    if (originImpact.impact === 'severe' || destinationImpact.impact === 'severe') {
-      routeRiskLevel = 'high';
-    } else if (originImpact.impact === 'high' || destinationImpact.impact === 'high') {
-      routeRiskLevel = 'high';
-    } else if (originImpact.impact === 'moderate' || destinationImpact.impact === 'moderate') {
-      routeRiskLevel = 'moderate';
-    }
-    
-    // Generate recommendations
-    const recommendations: string[] = [];
-    
-    // Add unique advisories from both origin and destination
-    const combinedAdvisories = [...originImpact.advisories, ...destinationImpact.advisories];
-    const uniqueAdvisories = Array.from(new Set(combinedAdvisories));
-    
-    // Add specific recommendations based on risk level
-    if (routeRiskLevel === 'high') {
-      recommendations.push('Consider delaying shipment if possible');
-      recommendations.push('Use weather-resistant packaging and secure cargo thoroughly');
-      recommendations.push('Allow for extended transit time due to adverse conditions');
-    } else if (routeRiskLevel === 'moderate') {
-      recommendations.push('Monitor weather updates throughout transit');
-      recommendations.push('Allow for additional transit time');
-    } else {
-      recommendations.push('Standard weather preparations sufficient');
-    }
-    
-    // Add all unique advisories
-    recommendations.push(...uniqueAdvisories);
-    
+    // Generate weather-based recommendations
+    const weatherRecommendations = generateWeatherRecommendations(
+      originWeather, 
+      destinationWeather, 
+      estimatedDeliveryDays
+    );
+
+    // Calculate delay risk percentage
+    const delayRisk = calculateDelayRisk(originWeather, destinationWeather);
+
     return {
       originWeather,
       destinationWeather,
-      originImpact,
-      destinationImpact,
       routeRiskLevel,
-      recommendations: Array.from(new Set(recommendations)) // Ensure uniqueness
+      weatherRecommendations,
+      delayRisk
     };
   } catch (error) {
-    logger.error('Error analyzing route weather', { error, originLocation, destinationLocation });
-    return {
-      originWeather: null,
-      destinationWeather: null,
-      originImpact: { impact: 'none', details: ['Weather data unavailable'], advisories: [] },
-      destinationImpact: { impact: 'none', details: ['Weather data unavailable'], advisories: [] },
-      routeRiskLevel: 'low',
-      recommendations: ['Unable to assess weather conditions, proceed with standard protocols']
-    };
+    logger.error('Error analyzing route weather', { origin, destination, error });
+    throw new Error('Failed to analyze route weather conditions');
   }
+}
+
+/**
+ * Calculate weather risk level based on conditions
+ */
+function calculateWeatherRisk(weatherData: any, alerts: WeatherAlert[]): 'low' | 'medium' | 'high' {
+  let riskScore = 0;
+
+  // Temperature extremes
+  if (weatherData.main.temp < -10 || weatherData.main.temp > 40) {
+    riskScore += 30;
+  } else if (weatherData.main.temp < 0 || weatherData.main.temp > 35) {
+    riskScore += 15;
+  }
+
+  // Precipitation
+  if (weatherData.weather[0].main === 'Rain') {
+    riskScore += 20;
+  } else if (weatherData.weather[0].main === 'Snow') {
+    riskScore += 40;
+  } else if (weatherData.weather[0].main === 'Thunderstorm') {
+    riskScore += 50;
+  }
+
+  // Wind conditions
+  if (weatherData.wind?.speed > 15) {
+    riskScore += 25;
+  } else if (weatherData.wind?.speed > 10) {
+    riskScore += 10;
+  }
+
+  // Visibility
+  if (weatherData.visibility && weatherData.visibility < 1000) {
+    riskScore += 30;
+  } else if (weatherData.visibility && weatherData.visibility < 5000) {
+    riskScore += 15;
+  }
+
+  // Weather alerts
+  if (alerts.length > 0) {
+    const severeAlerts = alerts.filter(alert => 
+      ['severe', 'extreme'].includes(alert.severity.toLowerCase())
+    );
+    if (severeAlerts.length > 0) {
+      riskScore += 60;
+    } else {
+      riskScore += 25;
+    }
+  }
+
+  if (riskScore >= 60) return 'high';
+  if (riskScore >= 30) return 'medium';
+  return 'low';
+}
+
+/**
+ * Calculate overall route risk based on origin and destination weather
+ */
+function calculateRouteRisk(
+  originWeather: WeatherData, 
+  destinationWeather: WeatherData
+): 'low' | 'medium' | 'high' {
+  const riskLevels = { low: 1, medium: 2, high: 3 };
+  const maxRisk = Math.max(
+    riskLevels[originWeather.riskLevel], 
+    riskLevels[destinationWeather.riskLevel]
+  );
+
+  if (maxRisk === 3) return 'high';
+  if (maxRisk === 2) return 'medium';
+  return 'low';
+}
+
+/**
+ * Generate weather-based shipping recommendations
+ */
+function generateWeatherRecommendations(
+  originWeather: WeatherData,
+  destinationWeather: WeatherData,
+  estimatedDeliveryDays: number
+): string[] {
+  const recommendations: string[] = [];
+
+  // Temperature-based recommendations
+  if (originWeather.temperature < 0 || destinationWeather.temperature < 0) {
+    recommendations.push('Consider temperature-controlled shipping due to freezing conditions');
+  }
+  if (originWeather.temperature > 35 || destinationWeather.temperature > 35) {
+    recommendations.push('Use insulated packaging due to high temperatures');
+  }
+
+  // Precipitation recommendations
+  const hasRain = originWeather.description.includes('rain') || destinationWeather.description.includes('rain');
+  const hasSnow = originWeather.description.includes('snow') || destinationWeather.description.includes('snow');
+  
+  if (hasSnow) {
+    recommendations.push('Expect potential delays due to snow conditions - add 1-2 days buffer');
+  } else if (hasRain) {
+    recommendations.push('Monitor for potential weather-related delays');
+  }
+
+  // Alert-based recommendations
+  if (originWeather.alerts && originWeather.alerts.length > 0) {
+    recommendations.push(`Weather alert at origin: ${originWeather.alerts[0].event}`);
+  }
+  if (destinationWeather.alerts && destinationWeather.alerts.length > 0) {
+    recommendations.push(`Weather alert at destination: ${destinationWeather.alerts[0].event}`);
+  }
+
+  // Wind recommendations
+  if (originWeather.windSpeed > 15 || destinationWeather.windSpeed > 15) {
+    recommendations.push('High winds detected - secure packaging recommended');
+  }
+
+  // Visibility recommendations
+  if (originWeather.visibility < 5 || destinationWeather.visibility < 5) {
+    recommendations.push('Poor visibility conditions may cause transport delays');
+  }
+
+  return recommendations;
+}
+
+/**
+ * Calculate delay risk percentage based on weather conditions
+ */
+function calculateDelayRisk(originWeather: WeatherData, destinationWeather: WeatherData): number {
+  let riskPercentage = 0;
+
+  // Base risk from weather conditions
+  const originRiskValue = { low: 5, medium: 25, high: 60 }[originWeather.riskLevel];
+  const destRiskValue = { low: 5, medium: 25, high: 60 }[destinationWeather.riskLevel];
+  
+  riskPercentage = Math.max(originRiskValue, destRiskValue);
+
+  // Additional risk from specific conditions
+  if (originWeather.alerts && originWeather.alerts.length > 0) riskPercentage += 20;
+  if (destinationWeather.alerts && destinationWeather.alerts.length > 0) riskPercentage += 20;
+  
+  return Math.min(riskPercentage, 95); // Cap at 95%
 }
