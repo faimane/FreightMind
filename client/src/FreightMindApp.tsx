@@ -216,7 +216,8 @@ function useAuth() {
     try {
       console.log('Starting Google login with config:', {
         authDomain: firebaseConfig.authDomain,
-        projectId: firebaseConfig.projectId
+        projectId: firebaseConfig.projectId,
+        currentDomain: window.location.hostname
       });
       
       const result = await signInWithPopup(auth, googleProvider);
