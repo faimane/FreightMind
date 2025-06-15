@@ -4,6 +4,26 @@ import { registerRoutes } from "./routes/index";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
 
+// Extend session interface
+declare module "express-session" {
+  interface SessionData {
+    user?: {
+      id: number;
+      username: string;
+      email?: string;
+      firstName?: string;
+      lastName?: string;
+      fullName?: string;
+      role?: string;
+      isActive?: boolean;
+      isVerified?: boolean;
+      createdAt?: string;
+      firebaseUid?: string;
+    };
+    googleOAuthState?: string;
+  }
+}
+
 const app = express();
 
 // Configure trust proxy for Replit environment
