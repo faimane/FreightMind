@@ -12,6 +12,7 @@ import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
 import { registerEmailTestRoutes } from "./email-test-routes";
+import { setupAuthRoutes } from "./auth";
 import shipmentBookingRouter from "./shipment-bookings";
 
 // Simple logger function to avoid import issues
@@ -37,6 +38,9 @@ export function registerRoutes(app: Express): Server {
   
   // Email Testing Routes
   registerEmailTestRoutes(app);
+  
+  // Authentication Routes (Firebase)
+  setupAuthRoutes(app);
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
