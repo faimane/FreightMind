@@ -111,6 +111,9 @@ export function setupAuthRoutes(app: Express) {
   app.get("/api/auth/google/callback", async (req, res) => {
     try {
       console.log('Google OAuth callback received with query params:', req.query);
+      console.log('Full callback URL:', req.url);
+      console.log('Headers:', req.headers);
+      
       const { code, state, error } = req.query;
       
       if (error) {
@@ -119,7 +122,28 @@ export function setupAuthRoutes(app: Express) {
       }
       
       if (!code || !state) {
-        console.error('Missing code or state:', { code: !!code, state: !!state });
+        console.error('Missing code or state:', { 
+          code: !!code, 
+          state: !!state,
+          queryKeys: Object.keys(req.query),
+          fullQuery: req.query
+        });
+        
+        // If this is a direct access without parameters, show a helpful message
+        if (Object.keys(req.query).length === 0) {
+          return res.send(`
+            <html>
+              <body>
+                <h2>OAuth Callback Endpoint</h2>
+                <p>This endpoint is used for Google OAuth callbacks.</p>
+                <p>Expected redirect URI: <strong>https://${req.get('host')}/api/auth/google/callback</strong></p>
+                <p>Make sure this exact URI is configured in your Google Console OAuth settings.</p>
+                <a href="/">Return to Home</a>
+              </body>
+            </html>
+          `);
+        }
+        
         return res.redirect('/?error=missing_params');
       }
 
@@ -132,6 +156,9 @@ export function setupAuthRoutes(app: Express) {
       }
 
       // Exchange code for access token
+      const protocol = req.get('x-forwarded-proto') || req.protocol;
+      const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${req.get('host')}/api/auth/google/callback`;
+      
       const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: {
@@ -142,7 +169,7 @@ export function setupAuthRoutes(app: Express) {
           client_secret: process.env.GOOGLE_CLIENT_SECRET!,
           code: code as string,
           grant_type: 'authorization_code',
-          redirect_uri: `${req.protocol}://${req.get('host')}/api/auth/google/callback`,
+          redirect_uri: redirectUri,
         }),
       });
 
