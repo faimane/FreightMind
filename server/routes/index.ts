@@ -21,6 +21,9 @@ import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";
 import axios from 'axios';
+import { db } from "../../db";
+import { users, shipments } from "../../shared/schema";
+import { eq } from "drizzle-orm";
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -56,6 +59,53 @@ export function registerRoutes(app: Express): Server {
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
   
+  // Shipment tracking endpoint
+  app.get('/api/shipments/track/:trackingNumber', async (req, res) => {
+    try {
+      const { trackingNumber } = req.params;
+      
+      if (!trackingNumber) {
+        return res.status(400).json({ error: 'Tracking number is required' });
+      }
+
+      // Find shipment by tracking number
+      const shipment = await db.query.shipments.findFirst({
+        where: eq(shipments.trackingNumber, trackingNumber)
+      });
+
+      if (!shipment) {
+        return res.status(404).json({ error: 'Shipment not found' });
+      }
+
+      res.json(shipment);
+    } catch (error: any) {
+      log(`Tracking error: ${error.message}`);
+      res.status(500).json({ error: 'Failed to track shipment' });
+    }
+  });
+
+  // Profile image upload endpoint
+  app.post('/api/user/upload-profile-image', async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ error: 'Not authenticated' });
+      }
+
+      // For now, return a mock URL - in production this would upload to cloud storage
+      const imageUrl = `/uploads/profile-images/${req.session.user.id}-${Date.now()}.jpg`;
+      
+      // Update user profile with image URL
+      await db.update(users)
+        .set({ profileImageUrl: imageUrl })
+        .where(eq(users.id, req.session.user.id));
+
+      res.json({ profileImageUrl: imageUrl });
+    } catch (error: any) {
+      log(`Profile image upload error: ${error.message}`);
+      res.status(500).json({ error: 'Failed to upload profile image' });
+    }
+  });
+
   // Get driver locations for a specific shipment
   app.get("/api/shipments/:id/driver-location", async (req, res) => {
     try {
