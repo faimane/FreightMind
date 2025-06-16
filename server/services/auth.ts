@@ -18,6 +18,13 @@ export async function comparePasswords(plainPassword: string, hashedPassword: st
 }
 
 /**
+ * Verify a password against a hash (alias for comparePasswords)
+ */
+export async function verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean> {
+  return bcrypt.compare(plainPassword, hashedPassword);
+}
+
+/**
  * User registration validation schema
  */
 export const userRegistrationSchema = z.object({
