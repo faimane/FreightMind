@@ -324,7 +324,7 @@ export default function BookingFeedPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="appearance-none border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0d2250]"
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
@@ -337,7 +337,6 @@ export default function BookingFeedPage() {
           </div>
         </div>
       </div>
-
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-4 py-6">
         {isLoading ? (
