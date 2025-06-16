@@ -105,55 +105,6 @@ function useAuth() {
     setIsLoading(false);
   };
 
-  const login = async (username: string, password: string) => {
-    const response = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-      credentials: 'include',
-    });
-    
-    if (response.ok) {
-      const userData = await response.json();
-      setUser(userData.user || userData);
-      return userData;
-    } else {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Login failed');
-    }
-  };
-
-  const signup = async (userData: { username: string; email: string; password: string; firstName: string; lastName: string }) => {
-    const response = await fetch('/api/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userData),
-      credentials: 'include',
-    });
-    
-    if (response.ok) {
-      const newUser = await response.json();
-      setUser(newUser.user || newUser);
-      return newUser;
-    } else {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Signup failed');
-    }
-  };
-
-  const googleLogin = async () => {
-    try {
-      console.log('Starting Google OAuth authentication...');
-      
-      // Use direct OAuth flow with backend handling
-      window.location.href = '/api/auth/google';
-      
-    } catch (error: any) {
-      console.error('Google login error:', error);
-      alert('Authentication failed. Please try again.');
-    }
-  };
-
   const logout = async () => {
     // Set logging out state to prevent auth checks
     setIsLoggingOut(true);
@@ -161,7 +112,7 @@ function useAuth() {
     
     try {
       // Clear backend session
-      await fetch('/api/logout', {
+      await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include',
       });
@@ -177,7 +128,7 @@ function useAuth() {
     window.location.reload();
   };
 
-  return { user, isLoading, login, signup, googleLogin, logout };
+  return { user, isLoading, logout };
 }
 
 function Sidebar({ location, setLocation, user }: { location: string; setLocation: (path: string) => void; user: User }) {
@@ -317,7 +268,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
 }
 
 export function FreightMindApp() {
-  const { user, isLoading, login, signup, googleLogin, logout } = useAuth();
+  const { user, isLoading, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
