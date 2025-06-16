@@ -109,11 +109,17 @@ export function registerRoutes(app: Express): Server {
   // User session route
   app.get("/api/user", async (req, res) => {
     try {
+      console.log('Session check - Session ID:', req.sessionID);
+      console.log('Session data:', req.session);
+      console.log('Session user:', req.session.user);
+      
       // Check if user is authenticated via session
-      if ((req.session as any).user) {
-        return res.json((req.session as any).user);
+      if (req.session && req.session.user) {
+        console.log('User found in session:', req.session.user.username);
+        return res.json(req.session.user);
       }
       
+      console.log('No user found in session');
       // Return 401 for unauthenticated requests
       res.status(401).json({ message: "Not authenticated" });
     } catch (error) {
