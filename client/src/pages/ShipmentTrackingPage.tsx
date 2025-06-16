@@ -22,6 +22,8 @@ interface Shipment {
   dimensions: string;
   shipmentType: string;
   estimatedValue: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface TrackingPoint {
@@ -44,6 +46,14 @@ const ShipmentTrackingPage: React.FC = () => {
   // Fetch shipment data when tracking number is searched
   const { data: shipment, isLoading, error } = useQuery({
     queryKey: ['/api/shipments/track', searchedTracking],
+    queryFn: async () => {
+      if (!searchedTracking) return null;
+      const response = await fetch(`/api/shipments/track/${searchedTracking}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Shipment not found');
+      return response.json();
+    },
     enabled: !!searchedTracking,
   });
 
