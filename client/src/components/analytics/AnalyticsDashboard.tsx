@@ -127,32 +127,9 @@ export function AnalyticsDashboard() {
               <TrendingUp className="w-4 h-4" />
       })) || [];
 
-      // Mock revenue data
-      const revenueData = [
-        { name: 'Jan', value: 65000, target: 70000, forecast: 68000 },
-        { name: 'Feb', value: 72000, target: 75000, forecast: 74000 },
-        { name: 'Mar', value: 78000, target: 80000, forecast: 82000 },
-        { name: 'Apr', value: 85000, target: 85000, forecast: 88000 },
-        { name: 'May', value: 92000, target: 90000, forecast: 95000 },
-        { name: 'Jun', value: 89000, target: 95000, forecast: 98000 }
-      ];
-
       return {
         ...data,
-        kpis: mockKpis,
-        revenueData,
-        serviceRevenueData: [
-          { name: 'Ground Shipping', value: 320000 },
-          { name: 'Air Freight', value: 285000 },
-          { name: 'Ocean Freight', value: 180000 },
-          { name: 'Express Delivery', value: 160000 }
-        ],
-        performanceData: [
-          { name: 'Fleet Utilization', value: 87 },
-          { name: 'Fuel Efficiency', value: 92 },
-          { name: 'Driver Performance', value: 89 },
-          { name: 'Route Optimization', value: 94 }
-        ]
+        kpis: transformedKpis
       };
     },
     refetchInterval: 300000,

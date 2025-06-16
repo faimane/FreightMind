@@ -296,32 +296,55 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Recent activities route
+  // Recent activities route - Real data from shipments and customers
   app.get("/api/analytics/recent-activities", async (req, res) => {
     try {
-      const activities = [
-        {
-          id: 1,
-          type: "shipment_created",
-          message: "New shipment #SH-2024-001 created for Global Corp",
-          timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-          user: "John Smith"
-        },
-        {
-          id: 2,
-          type: "shipment_delivered", 
-          message: "Shipment #SH-2024-089 delivered to Tech Solutions",
-          timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-          user: "System"
-        },
-        {
-          id: 3,
-          type: "customer_added",
-          message: "New customer 'Innovation Labs' added to system",
-          timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-          user: "Sarah Wilson"
+      const limit = 10;
+      
+      // Get recent shipments
+      const shipmentsResult = await storage.getAllShipments();
+      const shipments = shipmentsResult.shipments;
+      const recentShipments = shipments
+        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, limit);
+
+      // Get customers data for context
+      const customersData = await storage.getAllCustomers();
+      const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
+
+      // Generate real activities from shipments
+      const activities = recentShipments.map((shipment: any, index: number) => {
+        const customer = customers.find((c: any) => c.id === shipment.userId);
+        
+        // Rotate through different activity types based on shipment status and index
+        let type = 'shipment_created';
+        let message = '';
+
+        if (shipment.status === 'delivered') {
+          type = 'shipment_delivered';
+          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} delivered successfully to ${shipment.destination || 'destination'}`;
+        } else if (shipment.status === 'in_transit') {
+          type = 'shipment_in_transit';
+          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} is now in transit to ${shipment.destination || 'destination'}`;
+        } else if (shipment.status === 'pending') {
+          type = 'shipment_created';
+          message = `New shipment ${shipment.trackingNumber || `#${shipment.id}`} created from ${shipment.origin || 'origin'} to ${shipment.destination || 'destination'}`;
+        } else {
+          type = 'shipment_updated';
+          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} status updated to ${shipment.status}`;
         }
-      ];
+
+        return {
+          id: shipment.id,
+          type,
+          message,
+          timestamp: shipment.createdAt || new Date().toISOString(),
+          user: customer?.name || customer?.fullName || 'System',
+          status: shipment.status === 'delivered' ? 'success' : 
+                  shipment.status === 'delayed' ? 'warning' : 'info'
+        };
+      });
+
       res.json({ activities });
     } catch (error) {
       log(`Error fetching recent activities: ${error}`);
