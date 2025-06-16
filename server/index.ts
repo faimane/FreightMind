@@ -78,7 +78,8 @@ app.use(express.urlencoded({ extended: false }));
 const pgStore = connectPg(session);
 const sessionStore = new pgStore({
   conString: process.env.DATABASE_URL,
-  createTableIfMissing: true,
+  createTableIfMissing: false,
+  tableName: 'session',
   ttl: 24 * 60 * 60, // 24 hours in seconds
 });
 
