@@ -107,91 +107,17 @@ export function registerRoutes(app: Express): Server {
   });
 
   // User session route
-  app.get("/api/user", (req, res) => {
-    // Check if user is authenticated via session
-    if (req.session.user) {
-      return res.json(req.session.user);
-    }
-    
-    // Return 401 for unauthenticated requests
-    res.status(401).json({ message: "Not authenticated" });
-  });
-
-  // Login route
-  app.post("/api/login", async (req, res) => {
+  app.get("/api/user", async (req, res) => {
     try {
-      const { username, password } = req.body;
-
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password are required" });
+      // Check if user is authenticated via session
+      if ((req.session as any).user) {
+        return res.json((req.session as any).user);
       }
-
-      // Check for demo admin access
-      if (username === 'admin' && password === 'admin123') {
-        const adminUser = {
-          id: 1,
-          username: 'admin',
-          email: 'admin@freightmind.com',
-          fullName: 'System Administrator',
-          role: 'admin',
-          companyName: 'FreightMind Systems',
-          isActive: true,
-          isVerified: true
-        };
-
-        // Store user in session
-        req.session.user = adminUser;
-
-        return res.json({
-          message: "Login successful",
-          user: adminUser
-        });
-      }
-
-      // Database lookup would go here when connected
-
-      return res.status(401).json({ message: "Invalid credentials" });
+      
+      // Return 401 for unauthenticated requests
+      res.status(401).json({ message: "Not authenticated" });
     } catch (error) {
-      log(`Login error: ${error}`);
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
-
-  // Signup route
-  app.post("/api/signup", async (req, res) => {
-    try {
-      const { username, email, password, firstName, lastName } = req.body;
-
-      if (!username || !email || !password) {
-        return res.status(400).json({ message: "Username, email, and password are required" });
-      }
-
-      // Hash password
-      const hashedPassword = await bcryptjs.hash(password, 10);
-
-      // For demo purposes, create a user object
-      const newUser = {
-        id: Math.floor(Math.random() * 10000) + 2, // Start from 2 to avoid conflicts with admin
-        username,
-        email,
-        firstName: firstName || '',
-        lastName: lastName || '',
-        fullName: `${firstName || ''} ${lastName || ''}`.trim(),
-        role: 'user',
-        isActive: true,
-        isVerified: false,
-        createdAt: new Date().toISOString()
-      };
-
-      // Store user in session
-      req.session.user = newUser;
-
-      res.status(201).json({
-        message: "User created successfully",
-        user: newUser
-      });
-    } catch (error) {
-      log(`Signup error: ${error}`);
+      console.error('Error fetching user:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
