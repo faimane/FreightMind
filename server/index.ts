@@ -74,8 +74,16 @@ app.use(helmet({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
-// Configure session middleware with memory store (temporary)
+// Configure session middleware with PostgreSQL store
+const pgStore = connectPg(session);
+const sessionStore = new pgStore({
+  conString: process.env.DATABASE_URL,
+  createTableIfMissing: true,
+  ttl: 24 * 60 * 60, // 24 hours in seconds
+});
+
 app.use(session({
+  store: sessionStore,
   secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
   resave: false,
   saveUninitialized: false,
