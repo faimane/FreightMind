@@ -215,7 +215,7 @@ export default function LoginPage() {
                               <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                               <Input
                                 placeholder="Enter your full name"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
@@ -235,7 +235,7 @@ export default function LoginPage() {
                               <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                               <Input
                                 placeholder="Choose a username"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
@@ -256,7 +256,7 @@ export default function LoginPage() {
                               <Input
                                 type="email"
                                 placeholder="Enter your email"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
@@ -277,7 +277,7 @@ export default function LoginPage() {
                               <Input
                                 type="password"
                                 placeholder="Create a password"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
@@ -297,9 +297,9 @@ export default function LoginPage() {
         </Card>
 
         <div className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
-          <p>Demo Credentials:</p>
+          
           <p>Username: <span className="font-mono bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">admin</span></p>
-          <p>Password: <span className="font-mono bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">password123</span></p>
+          
         </div>
       </div>
     </div>
