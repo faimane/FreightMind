@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Search, Package, MapPin, Clock, Truck, Phone, Mail, User } from 'lucide-react';
-import ShipmentTrackingMap from '@/components/ShipmentTrackingMap';
+import ShipmentTrackingMapWithRoute from '@/components/ShipmentTrackingMapWithRoute';
 import { useToast } from '@/hooks/use-toast';
 
 interface Shipment {
@@ -245,21 +245,10 @@ const ShipmentTrackingPage: React.FC = () => {
               </Card>
             </div>
 
-            {/* Interactive Map */}
-            <ShipmentTrackingMap
-              shipmentId={shipment.trackingNumber}
-              origin={{
-                ...getOriginCoordinates(shipment.origin || ''),
-                address: shipment.origin || 'Unknown Origin'
-              }}
-              destination={{
-                ...getDestinationCoordinates(shipment.destination || ''),
-                address: shipment.destination || 'Unknown Destination'
-              }}
-              trackingPoints={mockTrackingPoints}
-              currentLocation={mockTrackingPoints[mockTrackingPoints.length - 1]?.location}
-              estimatedArrival={shipment.estimatedDelivery}
-              status={shipment.status || 'unknown'}
+            {/* Interactive Map with Route */}
+            <ShipmentTrackingMapWithRoute
+              selectedShipment={shipment}
+              onShipmentSelect={undefined}
             />
 
             {/* Customer & Shipment Details */}
@@ -342,18 +331,30 @@ const ShipmentTrackingPage: React.FC = () => {
           </>
         )}
 
-        {/* No Search State */}
+        {/* Interactive Map with Shipment Tracking */}
         {!searchedTracking && !isLoading && (
-          <Card>
-            <CardContent className="text-center py-12">
-              <Search className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Track Your Shipment</h3>
-              <p className="text-gray-600 max-w-md mx-auto">
-                Enter your tracking number above to view real-time updates and interactive maps 
-                showing your package's journey from origin to destination.
-              </p>
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <ShipmentTrackingMapWithRoute 
+              selectedShipment={null}
+              onShipmentSelect={(shipment) => {
+                if (shipment) {
+                  setSearchedTracking(shipment.trackingNumber);
+                  setTrackingNumber(shipment.trackingNumber);
+                }
+              }}
+            />
+            
+            <Card>
+              <CardContent className="text-center py-8">
+                <Search className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Individual Tracking</h3>
+                <p className="text-gray-600 max-w-md mx-auto text-sm">
+                  Enter a specific tracking number above to view detailed shipment information, 
+                  or click on any shipment marker on the map to see its route.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
     </div>
