@@ -112,7 +112,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2024-06-20",
 });
 
 export function registerRoutes(app: Express): Server {
@@ -1240,13 +1240,13 @@ export function registerRoutes(app: Express): Server {
             name: String(row.Name || ''),
             description: String(row.Description || ''),
             category: String(row.Category || 'General'),
-            currentStock: Number(row.CurrentStock || row.Stock || 0),
-            minimumStock: Number(row.MinimumStock || row.MinStock || 0),
-            maximumStock: Number(row.MaximumStock || row.MaxStock || 100),
-            reorderPoint: Number(row.ReorderPoint || 10),
-            reorderQuantity: Number(row.ReorderQuantity || 50),
-            unitPrice: Number(row.UnitPrice || row.Price || 0),
-            totalValue: Number(row.TotalValue || (Number(row.CurrentStock || 0) * Number(row.UnitPrice || 0))),
+            currentStock: parseInt(row.CurrentStock || row.Stock || '0') || 0,
+            minimumStock: parseInt(row.MinimumStock || row.MinStock || '0') || 0,
+            maximumStock: parseInt(row.MaximumStock || row.MaxStock || '100') || 100,
+            reorderPoint: parseInt(row.ReorderPoint || '10') || 10,
+            reorderQuantity: parseInt(row.ReorderQuantity || '50') || 50,
+            unitPrice: parseFloat(row.UnitPrice || row.Price || '0') || 0,
+            totalValue: parseFloat(row.TotalValue || '0') || (parseInt(row.CurrentStock || '0') * parseFloat(row.UnitPrice || '0')),
             location: {
               warehouse: String(row.Warehouse || 'Main'),
               zone: String(row.Zone || 'A'),
