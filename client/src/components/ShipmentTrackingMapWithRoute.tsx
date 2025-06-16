@@ -387,8 +387,14 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
                 <p className="text-sm text-gray-500">Contact your administrator to configure the API key.</p>
               </div>
             </div>
+          ) : !isLoaded ? (
+            <div className="flex items-center justify-center h-96 bg-gray-50 rounded-lg">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading Google Maps...</p>
+              </div>
+            </div>
           ) : (
-            <LoadScript googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}>
               <GoogleMap
                 mapContainerStyle={mapContainerStyle}
                 center={defaultCenter}
@@ -426,8 +432,8 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
                           </text>
                         </svg>
                       `)}`,
-                      scaledSize: new google.maps.Size(40, 40),
-                      anchor: new google.maps.Point(20, 20)
+                      scaledSize: window.google?.maps?.Size ? new window.google.maps.Size(40, 40) : { width: 40, height: 40 },
+                      anchor: window.google?.maps?.Point ? new window.google.maps.Point(20, 20) : { x: 20, y: 20 }
                     }}
                   />
                 )
@@ -478,7 +484,6 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
                 />
               )}
               </GoogleMap>
-            </LoadScript>
           )}
         </CardContent>
       </Card>
