@@ -21,6 +21,7 @@ export const users = pgTable("users", {
   preferredLanguage: text("preferred_language").default("en"),
   timeZone: text("time_zone").default("UTC"),
   currencyPreference: text("currency_preference").default("USD"),
+  profileImageUrl: text("profile_image_url"), // User profile image URL
   
   // Notification preferences
   emailNotifications: boolean("email_notifications").default(true),
