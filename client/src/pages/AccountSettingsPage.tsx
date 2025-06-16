@@ -138,6 +138,59 @@ export default function AccountSettingsPage() {
     watch
   } = useForm();
 
+  // Profile image upload mutation
+  const uploadProfileImage = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('profileImage', file);
+      
+      const response = await fetch('/api/user/upload-profile-image', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+      
+      if (!response.ok) throw new Error('Failed to upload image');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Profile Image Updated",
+        description: "Your profile image has been successfully updated",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+      setProfileImage(null);
+      setImagePreview(null);
+    },
+    onError: () => {
+      toast({
+        title: "Upload Failed",
+        description: "Unable to upload profile image. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle image selection
+  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setProfileImage(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle image upload
+  const handleImageUpload = () => {
+    if (profileImage) {
+      uploadProfileImage.mutate(profileImage);
+    }
+  };
+
   // Update profile mutation
   const updateProfile = useMutation({
     mutationFn: async (data: Partial<UserProfile>) => {
