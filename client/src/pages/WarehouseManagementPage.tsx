@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -12,11 +12,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import * as XLSX from 'xlsx';
 import { 
   Package, 
   Warehouse, 
-  QrCode, 
   Search, 
   Plus, 
   Edit, 
@@ -34,7 +33,7 @@ import {
   Filter,
   Grid,
   List,
-  Scan,
+  FileText,
   ShoppingCart,
   Box,
   Building,
@@ -153,7 +152,7 @@ export default function WarehouseManagementPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const scannerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('inventory');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
@@ -161,11 +160,16 @@ export default function WarehouseManagementPage() {
   const [selectedWarehouse, setSelectedWarehouse] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
-  const [showScanner, setShowScanner] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
   const [showStockAdjustment, setShowStockAdjustment] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
-  const [scanResult, setScanResult] = useState<string>('');
+  const [importResults, setImportResults] = useState<{
+    inserted: number;
+    updated: number;
+    failed: number;
+    errors: string[];
+  } | null>(null);
   
   const [newItem, setNewItem] = useState({
     sku: '',
@@ -446,65 +450,66 @@ export default function WarehouseManagementPage() {
     },
   });
 
-  // Initialize barcode scanner
-  useEffect(() => {
-    if (showScanner && scannerRef.current) {
-      const scanner = new Html5QrcodeScanner(
-        "barcode-scanner",
-        {
-          fps: 10,
-          qrbox: {
-            width: 250,
-            height: 250,
-          },
-        },
-        false
-      );
+  // Handle Excel file import
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-      scanner.render(
-        (decodedText) => {
-          setScanResult(decodedText);
-          setShowScanner(false);
-          scanner.clear();
-          
-          // Find item by barcode
-          const item = inventoryData?.items?.find((item: InventoryItem) => 
-            item.barcode === decodedText || item.qrCode === decodedText
-          );
-          
-          if (item) {
-            setSelectedItem(item);
-            toast({
-              title: 'Item Found',
-              description: `Found: ${item.name} (${item.sku})`,
-            });
-          } else {
-            // If no item found and Add Item dialog is open, populate the barcode field
-            if (showAddItem) {
-              setNewItem({...newItem, barcode: decodedText});
-              toast({
-                title: 'Barcode Scanned',
-                description: 'Barcode added to new item form',
-              });
-            } else {
-              toast({
-                title: 'Item Not Found',
-                description: 'No item found with this barcode. You can add it as a new item.',
-                variant: 'destructive',
-              });
-            }
-          }
-        },
-        (error) => {
-          console.warn('Scanner error:', error);
-        }
-      );
-
-      return () => {
-        scanner.clear().catch(console.error);
-      };
+    const fileExtension = file.name.split('.').pop()?.toLowerCase();
+    if (!['xlsx', 'xls', 'csv'].includes(fileExtension || '')) {
+      toast({
+        title: 'Invalid File Type',
+        description: 'Please upload a .xlsx, .xls, or .csv file',
+        variant: 'destructive',
+      });
+      return;
     }
-  }, [showScanner, inventoryData?.items, toast]);
+
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data);
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+      await importMutation.mutateAsync(jsonData);
+    } catch (error) {
+      toast({
+        title: 'Import Failed',
+        description: 'Failed to process the file. Please check the format.',
+        variant: 'destructive',
+      });
+    }
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Excel import mutation
+  const importMutation = useMutation({
+    mutationFn: async (excelData: any[]) => {
+      const response = await apiRequest('/api/warehouses/import', 'POST', { data: excelData });
+      return response;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/inventory'] });
+      setImportResults(data.results);
+      setShowImportDialog(true);
+      toast({
+        title: 'Import Complete',
+        description: `Successfully processed ${data.results.inserted + data.results.updated} items`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Import Failed',
+        description: 'Failed to import items. Please check your file format.',
+        variant: 'destructive',
+      });
+    },
+  });
 
   // Add new item mutation
   const addItemMutation = useMutation({
@@ -674,12 +679,22 @@ export default function WarehouseManagementPage() {
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
-            onClick={() => setShowScanner(true)}
+            onClick={() => fileInputRef.current?.click()}
             className="flex items-center gap-2"
+            disabled={importMutation.isPending}
           >
-            <QrCode className="w-4 h-4" />
-            <span className="hidden sm:inline">Scan</span>
+            <Upload className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {importMutation.isPending ? 'Importing...' : 'Import Excel'}
+            </span>
           </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            onChange={handleFileImport}
+            className="hidden"
+          />
           <Button
             onClick={() => setShowAddItem(true)}
             className="flex items-center gap-2"
