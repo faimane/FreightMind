@@ -5,11 +5,8 @@ import { FleetManagement } from './components/FleetManagement';
 import FleetManagementPage from './pages/FleetManagementPage';
 import DriverManagementPage from './pages/DriverManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
-import { AIRecommendations } from './components/AIRecommendations';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import AccountSettingsPage from './pages/AccountSettingsPage';
-import { GoogleAuthDemo } from './components/GoogleAuthDemo';
-import SecurityDiagnosticPage from './pages/SecurityDiagnosticPage';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
@@ -156,7 +153,6 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       items: [
         { path: '/dashboard', label: 'Dashboard', icon: '📊' },
         { path: '/analytics', label: 'Analytics', icon: '📈' },
-        { path: '/ai-recommendations', label: 'AI Insights', icon: '🧠' },
         { path: '/contextual-insights', label: 'AI Sights', icon: '🌤️' },
       ]
     },
@@ -195,8 +191,6 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Account',
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
-        { path: '/auth-diagnostic', label: 'Auth Diagnostic', icon: '🔐' },
-        { path: '/security-diagnostic', label: 'Security Diagnostic', icon: '🛡️' },
       ]
     }
   ];
@@ -379,11 +373,8 @@ export function FreightMindApp() {
               <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/billing" component={BillingPage} />
               <Route path="/analytics" component={AnalyticsDashboard} />
-              <Route path="/ai-recommendations" component={AIRecommendations} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
-              <Route path="/auth-diagnostic" component={GoogleAuthDemo} />
-              <Route path="/security-diagnostic" component={SecurityDiagnosticPage} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
