@@ -41,6 +41,9 @@ export function registerRoutes(app: Express): Server {
   // Driver Mobile App Routes
   registerDriverMobileRoutes(app);
   
+  // FreightMind Driver App Integration Routes
+  setupDriverRoutes(app);
+  
   // Fleet Management Routes
   registerFleetRoutes(app);
   
