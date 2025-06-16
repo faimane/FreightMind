@@ -38,26 +38,27 @@ export function GoogleAuthDemo() {
     try {
       const response = await fetch('/api/auth/google/status');
       if (response.ok) {
+        const data = await response.json();
         results.push({
           step: 'Configuration OAuth Google',
-          status: 'success',
-          message: 'Configuration Google OAuth détectée et active',
-          details: 'Client ID et secrets correctement configurés'
+          status: data.configured ? 'success' : 'warning',
+          message: data.configured ? 'Configuration Google OAuth active' : 'Configuration Google OAuth incomplète',
+          details: `Client ID: ${data.clientIdPresent ? 'Présent' : 'Manquant'}, Secret: ${data.clientSecretPresent ? 'Présent' : 'Manquant'}`
         });
       } else {
         results.push({
           step: 'Configuration OAuth Google',
           status: 'warning',
-          message: 'Configuration Google OAuth incomplète',
-          details: 'Certains paramètres OAuth peuvent manquer'
+          message: 'Endpoint de configuration non disponible',
+          details: 'Vérification de configuration impossible'
         });
       }
     } catch (error) {
       results.push({
         step: 'Configuration OAuth Google',
         status: 'error',
-        message: 'Erreur de configuration Google OAuth',
-        details: 'Impossible de vérifier la configuration OAuth'
+        message: 'Erreur de connexion au serveur',
+        details: 'Impossible de contacter le serveur d\'authentification'
       });
     }
 
@@ -249,6 +250,19 @@ export function GoogleAuthDemo() {
               <p className="text-sm text-blue-700 mt-1">
                 Compte de démonstration: <strong>admin</strong> / <strong>admin123</strong>
               </p>
+            </div>
+            
+            <div className="p-3 bg-green-50 rounded-lg">
+              <h4 className="font-medium text-green-900">Test Google OAuth</h4>
+              <p className="text-sm text-green-700 mt-1">
+                Cliquez pour tester l'authentification Google OAuth
+              </p>
+              <Button 
+                onClick={() => window.location.href = '/api/auth/google'}
+                className="mt-2 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                Tester Google OAuth
+              </Button>
             </div>
           </div>
         </CardContent>
