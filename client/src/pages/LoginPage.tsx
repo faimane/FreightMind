@@ -61,10 +61,6 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
-        toast({
-          title: "Login Successful",
-          description: "Welcome to FreightMind!",
-        });
         navigate("/dashboard");
       } else {
         const error = await response.json();
@@ -145,9 +141,9 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="login">Sign In</TabsTrigger>
-                <TabsTrigger value="register">Sign Up</TabsTrigger>
+              <TabsList className="h-10 items-center justify-center rounded-md p-1 text-muted-foreground grid w-full grid-cols-2 mb-6 bg-[#002750]">
+                <TabsTrigger value="login" className="bg-[#0d2250]">Sign In</TabsTrigger>
+                <TabsTrigger value="register" className="bg-[#0d2250]">Sign Up</TabsTrigger>
               </TabsList>
 
               <TabsContent value="login" className="space-y-4">
@@ -298,7 +294,7 @@ export default function LoginPage() {
 
         <div className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
           
-          <p>Username: <span className="font-mono bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">admin</span></p>
+          
           
         </div>
       </div>
