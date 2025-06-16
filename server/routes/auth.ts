@@ -43,21 +43,30 @@ export function setupAuthRoutes(app: Express) {
     // Store state in session for verification
     (req.session as any).googleOAuthState = state;
     
-    console.log('Initiating Google OAuth with:');
-    console.log('- Client ID:', clientId.substring(0, 20) + '...');
-    console.log('- Redirect URI:', redirectUri);
-    console.log('- State:', state);
-    
-    const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    googleAuthUrl.searchParams.set('client_id', clientId);
-    googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
-    googleAuthUrl.searchParams.set('scope', scope);
-    googleAuthUrl.searchParams.set('response_type', 'code');
-    googleAuthUrl.searchParams.set('state', state);
-    googleAuthUrl.searchParams.set('prompt', 'select_account');
+    // Force session save before redirect
+    req.session.save((err) => {
+      if (err) {
+        console.error('Session save error:', err);
+        return res.status(500).json({ message: "Session error" });
+      }
+      
+      console.log('Initiating Google OAuth with:');
+      console.log('- Client ID:', clientId.substring(0, 20) + '...');
+      console.log('- Redirect URI:', redirectUri);
+      console.log('- State:', state);
+      console.log('- Session ID:', req.sessionID);
+      
+      const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      googleAuthUrl.searchParams.set('client_id', clientId);
+      googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
+      googleAuthUrl.searchParams.set('scope', scope);
+      googleAuthUrl.searchParams.set('response_type', 'code');
+      googleAuthUrl.searchParams.set('state', state);
+      googleAuthUrl.searchParams.set('prompt', 'select_account');
 
-    console.log('Google Auth URL:', googleAuthUrl.toString());
-    res.redirect(googleAuthUrl.toString());
+      console.log('Google Auth URL:', googleAuthUrl.toString());
+      res.redirect(googleAuthUrl.toString());
+    });
   });
 
   // Alternative Google OAuth flow with domain validation bypass
@@ -111,9 +120,6 @@ export function setupAuthRoutes(app: Express) {
   app.get("/api/auth/google/callback", async (req, res) => {
     try {
       console.log('Google OAuth callback received with query params:', req.query);
-      console.log('Full callback URL:', req.url);
-      console.log('Headers:', req.headers);
-      
       const { code, state, error } = req.query;
       
       if (error) {
@@ -122,28 +128,7 @@ export function setupAuthRoutes(app: Express) {
       }
       
       if (!code || !state) {
-        console.error('Missing code or state:', { 
-          code: !!code, 
-          state: !!state,
-          queryKeys: Object.keys(req.query),
-          fullQuery: req.query
-        });
-        
-        // If this is a direct access without parameters, show a helpful message
-        if (Object.keys(req.query).length === 0) {
-          return res.send(`
-            <html>
-              <body>
-                <h2>OAuth Callback Endpoint</h2>
-                <p>This endpoint is used for Google OAuth callbacks.</p>
-                <p>Expected redirect URI: <strong>https://${req.get('host')}/api/auth/google/callback</strong></p>
-                <p>Make sure this exact URI is configured in your Google Console OAuth settings.</p>
-                <a href="/">Return to Home</a>
-              </body>
-            </html>
-          `);
-        }
-        
+        console.error('Missing code or state:', { code: !!code, state: !!state });
         return res.redirect('/?error=missing_params');
       }
 
@@ -155,33 +140,41 @@ export function setupAuthRoutes(app: Express) {
         return res.redirect('/?error=invalid_state');
       }
 
-      console.log('OAuth state verified successfully');
-
       // Exchange code for access token
       const protocol = req.get('x-forwarded-proto') || req.protocol;
       const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${req.get('host')}/api/auth/google/callback`;
+      
+      console.log('Token exchange details:');
+      console.log('- Redirect URI:', redirectUri);
+      console.log('- Client ID:', process.env.GOOGLE_CLIENT_ID?.substring(0, 20) + '...');
+      
+      const tokenParams = {
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        code: code as string,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+      };
       
       const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: new URLSearchParams({
-          client_id: process.env.GOOGLE_CLIENT_ID!,
-          client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-          code: code as string,
-          grant_type: 'authorization_code',
-          redirect_uri: redirectUri,
-        }),
+        body: new URLSearchParams(tokenParams),
       });
 
+      console.log('Token response status:', tokenResponse.status);
+      
       if (!tokenResponse.ok) {
-        const error = await tokenResponse.text();
-        console.error('Token exchange failed:', error);
-        return res.status(400).json({ message: 'Failed to exchange authorization code' });
+        const errorText = await tokenResponse.text();
+        console.error('Token exchange failed:', errorText);
+        console.error('Request parameters:', tokenParams);
+        return res.redirect('/?error=token_exchange_failed&details=' + encodeURIComponent(errorText));
       }
 
       const tokens = await tokenResponse.json();
+      console.log('Token exchange successful, got access token');
       
       // Get user info from Google
       const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
@@ -190,11 +183,20 @@ export function setupAuthRoutes(app: Express) {
         },
       });
 
+      console.log('User info response status:', userResponse.status);
+
       if (!userResponse.ok) {
-        return res.status(400).json({ message: 'Failed to get user information' });
+        const userError = await userResponse.text();
+        console.error('Failed to get user info:', userError);
+        return res.redirect('/?error=user_info_failed');
       }
 
       const googleUser = await userResponse.json();
+      console.log('Google user data:', { 
+        email: googleUser.email, 
+        name: googleUser.name, 
+        id: googleUser.id 
+      });
       
       // Check if user exists or create new user
       let user = await db.query.users.findFirst({
@@ -202,29 +204,41 @@ export function setupAuthRoutes(app: Express) {
       });
 
       if (!user) {
+        console.log('Creating new user for:', googleUser.email);
         // Create new user
         const [newUser] = await db.insert(users).values({
           email: googleUser.email,
           username: googleUser.email,
-          fullName: googleUser.name,
+          fullName: googleUser.name || googleUser.email,
           role: 'user',
           firebaseUid: googleUser.id,
           emailVerified: true,
+          companyName: 'Google User'
         }).returning();
         user = newUser;
         console.log('Created new Google user:', user.email);
+      } else {
+        console.log('Found existing user:', user.email);
       }
 
-      // Set session
-      (req.session as any).user = user;
+      // Set session with user data
+      (req.session as any).user = {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        isActive: !user.isDeleted,
+        isVerified: user.emailVerified
+      };
       
       // Clear OAuth state
       delete (req.session as any).googleOAuthState;
       
-      console.log('User authenticated via Google:', user.email);
+      console.log('OAuth authentication completed successfully for:', user.email);
       
       // Redirect to dashboard after successful authentication
-      res.redirect('/?auth=success');
+      res.redirect('/dashboard');
     } catch (error) {
       console.error('Google OAuth error:', error);
       res.redirect('/?error=authentication_failed');
