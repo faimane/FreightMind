@@ -38,14 +38,14 @@ export function setupAuthRoutes(app: Express) {
       }
       
       // Set session
-      (req.session as any).user = {
+      req.session.user = {
         id: user.id,
         username: user.username,
         email: user.email,
         fullName: user.fullName,
         role: user.role,
         isActive: !user.isDeleted,
-        isVerified: user.emailVerified
+        isVerified: user.emailVerified || false
       };
       
       console.log('User logged in:', user.username);
@@ -89,14 +89,14 @@ export function setupAuthRoutes(app: Express) {
       }).returning();
       
       // Set session
-      (req.session as any).user = {
+      req.session.user = {
         id: newUser.id,
         username: newUser.username,
         email: newUser.email,
         fullName: newUser.fullName,
         role: newUser.role,
         isActive: !newUser.isDeleted,
-        isVerified: newUser.emailVerified
+        isVerified: newUser.emailVerified || false
       };
       
       console.log('User registered:', newUser.username);
