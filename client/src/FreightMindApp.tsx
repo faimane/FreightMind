@@ -86,6 +86,15 @@ function useAuth() {
     }
 
     checkBackendAuth();
+    
+    // Set up polling to check auth status periodically
+    const authCheckInterval = setInterval(() => {
+      if (!isLoggingOut) {
+        checkBackendAuth();
+      }
+    }, 5000); // Check every 5 seconds
+
+    return () => clearInterval(authCheckInterval);
   }, [isLoggingOut]);
 
   const checkBackendAuth = async () => {
@@ -96,13 +105,20 @@ function useAuth() {
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
+        setIsLoading(false);
       } else {
         setUser(null);
+        setIsLoading(false);
       }
     } catch (error) {
       setUser(null);
+      setIsLoading(false);
     }
-    setIsLoading(false);
+  };
+
+  const refreshAuth = () => {
+    setIsLoading(true);
+    checkBackendAuth();
   };
 
   const logout = async () => {
