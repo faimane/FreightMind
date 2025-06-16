@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
@@ -17,26 +17,15 @@ import { apiRequest } from '@/lib/queryClient';
 import {
   User,
   Settings,
-  Bell,
-  Shield,
-  Globe,
   Mail,
   Phone,
   MapPin,
-  Calendar,
   Eye,
   EyeOff,
   Camera,
   Save,
   Edit,
-  Lock,
-  Smartphone,
-  Monitor,
-  CreditCard,
-  Download,
-  Upload,
-  Trash2,
-  AlertTriangle
+  Lock
 } from 'lucide-react';
 
 interface UserProfile {
@@ -58,30 +47,12 @@ interface UserProfile {
   lastLogin?: string;
 }
 
-interface NotificationSettings {
-  emailNotifications: boolean;
-  smsNotifications: boolean;
-  pushNotifications: boolean;
-  shipmentUpdates: boolean;
-  deliveryAlerts: boolean;
-  weeklyReports: boolean;
-  marketingEmails: boolean;
-  securityAlerts: boolean;
-}
 
-interface SecuritySettings {
-  twoFactorEnabled: boolean;
-  loginAlerts: boolean;
-  sessionTimeout: number;
-  passwordLastChanged?: string;
-  activeSessions: number;
-}
 
 export default function AccountSettingsPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('profile');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -94,26 +65,6 @@ export default function AccountSettingsPage() {
     queryFn: async () => {
       const response = await fetch('/api/user/profile', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch profile');
-      return response.json();
-    },
-  });
-
-  // Fetch notification settings
-  const { data: notificationSettings, isLoading: notificationsLoading } = useQuery({
-    queryKey: ['/api/user/notifications'],
-    queryFn: async () => {
-      const response = await fetch('/api/user/notifications', { credentials: 'include' });
-      if (!response.ok) throw new Error('Failed to fetch notification settings');
-      return response.json();
-    },
-  });
-
-  // Fetch security settings
-  const { data: securitySettings, isLoading: securityLoading } = useQuery({
-    queryKey: ['/api/user/security'],
-    queryFn: async () => {
-      const response = await fetch('/api/user/security', { credentials: 'include' });
-      if (!response.ok) throw new Error('Failed to fetch security settings');
       return response.json();
     },
   });
@@ -234,47 +185,7 @@ export default function AccountSettingsPage() {
     },
   });
 
-  // Update notifications mutation
-  const updateNotifications = useMutation({
-    mutationFn: async (data: Partial<NotificationSettings>) => {
-      return await apiRequest('PUT', '/api/user/notifications', data);
-    },
-    onSuccess: () => {
-      toast({
-        title: "Notifications Updated",
-        description: "Your notification preferences have been saved",
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/user/notifications'] });
-    },
-    onError: () => {
-      toast({
-        title: "Update Failed",
-        description: "Unable to update notification settings.",
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Update security mutation
-  const updateSecurity = useMutation({
-    mutationFn: async (data: Partial<SecuritySettings>) => {
-      return await apiRequest('PUT', '/api/user/security', data);
-    },
-    onSuccess: () => {
-      toast({
-        title: "Security Settings Updated",
-        description: "Your security preferences have been saved",
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/user/security'] });
-    },
-    onError: () => {
-      toast({
-        title: "Update Failed",
-        description: "Unable to update security settings.",
-        variant: "destructive",
-      });
-    },
-  });
+  
 
   const onProfileSubmit = (data: any) => {
     updateProfile.mutate(data);
@@ -295,13 +206,7 @@ export default function AccountSettingsPage() {
     });
   };
 
-  const handleNotificationChange = (key: keyof NotificationSettings, value: boolean) => {
-    updateNotifications.mutate({ [key]: value });
-  };
-
-  const handleSecurityChange = (key: keyof SecuritySettings, value: boolean | number) => {
-    updateSecurity.mutate({ [key]: value });
-  };
+  
 
   React.useEffect(() => {
     if (userProfile) {
@@ -328,28 +233,8 @@ export default function AccountSettingsPage() {
         </Badge>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="profile" className="flex items-center gap-2">
-            <User className="w-4 h-4" />
-            Profile
-          </TabsTrigger>
-          <TabsTrigger value="security" className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            Security
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="flex items-center gap-2">
-            <Bell className="w-4 h-4" />
-            Notifications
-          </TabsTrigger>
-          <TabsTrigger value="preferences" className="flex items-center gap-2">
-            <Globe className="w-4 h-4" />
-            Preferences
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Profile Tab */}
-        <TabsContent value="profile" className="space-y-6">
+      {/* Profile Section */}
+      <div className="space-y-6">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -626,333 +511,7 @@ export default function AccountSettingsPage() {
               </form>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        {/* Security Tab */}
-        <TabsContent value="security" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="w-5 h-5" />
-                Security Settings
-              </CardTitle>
-              <CardDescription>
-                Manage your account security and access controls
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {securityLoading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse flex items-center justify-between">
-                      <div className="h-4 bg-gray-200 rounded w-1/3"></div>
-                      <div className="h-6 bg-gray-200 rounded w-12"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-medium">Two-Factor Authentication</h4>
-                      <p className="text-sm text-gray-500">Add an extra layer of security to your account</p>
-                    </div>
-                    <Switch
-                      checked={securitySettings?.twoFactorEnabled || false}
-                      onCheckedChange={(checked) => handleSecurityChange('twoFactorEnabled', checked)}
-                    />
-                  </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-medium">Login Alerts</h4>
-                      <p className="text-sm text-gray-500">Get notified when someone logs into your account</p>
-                    </div>
-                    <Switch
-                      checked={securitySettings?.loginAlerts || false}
-                      onCheckedChange={(checked) => handleSecurityChange('loginAlerts', checked)}
-                    />
-                  </div>
-
-                  <Separator />
-
-                  <div className="space-y-2">
-                    <Label htmlFor="sessionTimeout">Session Timeout (minutes)</Label>
-                    <Select
-                      value={securitySettings?.sessionTimeout?.toString() || "30"}
-                      onValueChange={(value) => handleSecurityChange('sessionTimeout', parseInt(value))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select timeout duration" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="15">15 minutes</SelectItem>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="60">1 hour</SelectItem>
-                        <SelectItem value="120">2 hours</SelectItem>
-                        <SelectItem value="240">4 hours</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <Separator />
-
-                  <div className="space-y-3">
-                    <h4 className="font-medium">Active Sessions</h4>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <Monitor className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium">Current Session</p>
-                            <p className="text-sm text-gray-500">Chrome on Windows • Active now</p>
-                          </div>
-                        </div>
-                        <Badge variant="secondary">Current</Badge>
-                      </div>
-                      <div className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <Smartphone className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium">Mobile Session</p>
-                            <p className="text-sm text-gray-500">Safari on iPhone • 2 hours ago</p>
-                          </div>
-                        </div>
-                        <Button variant="outline" size="sm">Revoke</Button>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Notifications Tab */}
-        <TabsContent value="notifications" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="w-5 h-5" />
-                Notification Preferences
-              </CardTitle>
-              <CardDescription>
-                Choose how you want to be notified about important updates
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {notificationsLoading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="animate-pulse flex items-center justify-between">
-                      <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-                      <div className="h-6 bg-gray-200 rounded w-12"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <h4 className="font-medium mb-4">Communication Channels</h4>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Mail className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium">Email Notifications</p>
-                            <p className="text-sm text-gray-500">Receive updates via email</p>
-                          </div>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.emailNotifications || false}
-                          onCheckedChange={(checked) => handleNotificationChange('emailNotifications', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Smartphone className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium">SMS Notifications</p>
-                            <p className="text-sm text-gray-500">Receive updates via text message</p>
-                          </div>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.smsNotifications || false}
-                          onCheckedChange={(checked) => handleNotificationChange('smsNotifications', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Bell className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium">Push Notifications</p>
-                            <p className="text-sm text-gray-500">Receive browser push notifications</p>
-                          </div>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.pushNotifications || false}
-                          onCheckedChange={(checked) => handleNotificationChange('pushNotifications', checked)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  <div>
-                    <h4 className="font-medium mb-4">Notification Types</h4>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Shipment Updates</p>
-                          <p className="text-sm text-gray-500">Status changes and delivery notifications</p>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.shipmentUpdates || false}
-                          onCheckedChange={(checked) => handleNotificationChange('shipmentUpdates', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Delivery Alerts</p>
-                          <p className="text-sm text-gray-500">Real-time delivery and pickup alerts</p>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.deliveryAlerts || false}
-                          onCheckedChange={(checked) => handleNotificationChange('deliveryAlerts', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Weekly Reports</p>
-                          <p className="text-sm text-gray-500">Summary of your logistics activity</p>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.weeklyReports || false}
-                          onCheckedChange={(checked) => handleNotificationChange('weeklyReports', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Security Alerts</p>
-                          <p className="text-sm text-gray-500">Important security notifications</p>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.securityAlerts || false}
-                          onCheckedChange={(checked) => handleNotificationChange('securityAlerts', checked)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Marketing Emails</p>
-                          <p className="text-sm text-gray-500">Product updates and promotional content</p>
-                        </div>
-                        <Switch
-                          checked={notificationSettings?.marketingEmails || false}
-                          onCheckedChange={(checked) => handleNotificationChange('marketingEmails', checked)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Preferences Tab */}
-        <TabsContent value="preferences" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Globe className="w-5 h-5" />
-                Application Preferences
-              </CardTitle>
-              <CardDescription>
-                Customize your application experience
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="language">Language</Label>
-                  <Select defaultValue="en">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="en">English</SelectItem>
-                      <SelectItem value="es">Español</SelectItem>
-                      <SelectItem value="fr">Français</SelectItem>
-                      <SelectItem value="de">Deutsch</SelectItem>
-                      <SelectItem value="zh">中文</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="timezone">Timezone</Label>
-                  <Select defaultValue="UTC">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select timezone" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                      <SelectItem value="EST">Eastern Time</SelectItem>
-                      <SelectItem value="PST">Pacific Time</SelectItem>
-                      <SelectItem value="GMT">GMT</SelectItem>
-                      <SelectItem value="CET">Central European Time</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <Separator />
-
-              <div>
-                <h4 className="font-medium mb-4">Data & Privacy</h4>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Download className="w-5 h-5 text-blue-600" />
-                      <div>
-                        <p className="font-medium">Export Data</p>
-                        <p className="text-sm text-gray-500">Download a copy of your data</p>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm">
-                      <Download className="w-4 h-4 mr-2" />
-                      Export
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Trash2 className="w-5 h-5 text-red-600" />
-                      <div>
-                        <p className="font-medium">Delete Account</p>
-                        <p className="text-sm text-gray-500">Permanently delete your account and data</p>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">
-                      <AlertTriangle className="w-4 h-4 mr-2" />
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+        </div>
     </div>
   );
 }
