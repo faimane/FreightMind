@@ -317,7 +317,7 @@ export default function BookingFeedPage() {
                 placeholder="Search bookings..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-[#f9fafb]"
+                className="pl-10 bg-[#f9fafb] pt-[5px] pb-[5px]"
               />
             </div>
             <div className="relative">
