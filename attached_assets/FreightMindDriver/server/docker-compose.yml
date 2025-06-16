@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  freightmind-backend:
+    build: .
+    ports:
+      - "80:80"
+    environment:
+      - NODE_ENV=production
+      - PORT=80
+      - DATABASE_URL=${DATABASE_URL}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - REPL_ID=${REPL_ID}
+      - ISSUER_URL=${ISSUER_URL}
+      - REPLIT_DOMAINS=${REPLIT_DOMAINS}
+    volumes:
+      - uploads:/app/uploads
+      - documents:/app/generated-documents
+      - logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  uploads:
+  documents:
+  logs:

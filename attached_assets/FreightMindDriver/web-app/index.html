@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreightMind Driver App</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen active">
+            <div class="container">
+                <div class="login-card">
+                    <div class="logo-section">
+                        <div class="logo">🚛</div>
+                        <h1>FreightMind Driver</h1>
+                        <p>Professional Logistics Management</p>
+                    </div>
+                    
+                    <form id="login-form" class="form-section">
+                        <div class="input-group">
+                            <input type="email" id="email" placeholder="Email" required>
+                        </div>
+                        <div class="input-group">
+                            <input type="password" id="password" placeholder="Password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                    
+                    <div class="footer-section">
+                        <p>Secure Driver Authentication</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <h1>Welcome back, <span id="driver-name">Driver</span>!</h1>
+                    <p>Your assigned shipments</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="showScreen('tracking-screen')">
+                        <i class="fas fa-location-dot"></i> Tracking
+                    </button>
+                    <button class="btn btn-secondary" onclick="showScreen('documents-screen')">
+                        <i class="fas fa-file-text"></i> Documents
+                    </button>
+                    <button class="btn btn-secondary" onclick="showScreen('settings-screen')">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div id="shipments-list" class="shipments-grid">
+                    <!-- Shipments will be loaded here -->
+                </div>
+                
+                <div id="no-shipments" class="empty-state" style="display: none;">
+                    <div class="empty-icon">📦</div>
+                    <h3>No Shipments Available</h3>
+                    <p>No shipments have been assigned to you at this time.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shipment Details Screen -->
+        <div id="shipment-details-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <button class="btn btn-text" onclick="showScreen('dashboard-screen')">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <h1 id="shipment-title">Shipment Details</h1>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div id="shipment-details-content">
+                    <!-- Shipment details will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Tracking Screen -->
+        <div id="tracking-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <button class="btn btn-text" onclick="showScreen('dashboard-screen')">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <h1>Live GPS Tracking</h1>
+                    <p>Monitor and share your location with dispatch</p>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div class="tracking-section">
+                    <div class="tracking-control">
+                        <div class="tracking-info">
+                            <h3>Live Tracking</h3>
+                            <p id="tracking-status">Inactive</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="tracking-toggle">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <p id="tracking-description">Enable tracking to share your location with dispatch</p>
+                </div>
+
+                <div class="location-section">
+                    <h3>Current Location</h3>
+                    <div id="location-info">
+                        <p>Location not available</p>
+                        <small>Please enable location services</small>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3>How it works</h3>
+                    <ul>
+                        <li>When enabled, your GPS location is sent to our servers every 30 seconds</li>
+                        <li>Dispatch can monitor your progress in real-time</li>
+                        <li>Location data is only used for logistics purposes</li>
+                        <li>You can turn off tracking at any time</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload POD Screen -->
+        <div id="upload-pod-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <button class="btn btn-text" onclick="showScreen('dashboard-screen')">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <h1>Upload Proof of Delivery</h1>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div class="upload-section">
+                    <div id="image-preview" class="image-preview" style="display: none;">
+                        <img id="preview-img" alt="Preview">
+                        <button class="btn btn-secondary" onclick="selectImage()">Change Image</button>
+                    </div>
+                    
+                    <div id="select-image" class="select-image">
+                        <div class="upload-icon">📷</div>
+                        <h3>Select Image</h3>
+                        <p>Choose a photo for proof of delivery</p>
+                        <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFileSelect(event)">
+                        <button class="btn btn-primary" onclick="selectImage()">Select Image</button>
+                    </div>
+                </div>
+
+                <div class="instructions-section">
+                    <h3>Photo Guidelines</h3>
+                    <ul>
+                        <li>Ensure the delivery receipt or signature is clearly visible</li>
+                        <li>Take the photo in good lighting conditions</li>
+                        <li>Make sure all text is readable</li>
+                        <li>Include the customer's signature if available</li>
+                    </ul>
+                </div>
+
+                <button id="upload-btn" class="btn btn-success" onclick="uploadPOD()" style="display: none;">
+                    Upload Proof of Delivery
+                </button>
+            </div>
+        </div>
+
+        <!-- Documents Screen -->
+        <div id="documents-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <button class="btn btn-text" onclick="showScreen('dashboard-screen')">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <h1>Documents</h1>
+                    <p>Download and view your freight documents</p>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div id="documents-list" class="documents-grid">
+                    <!-- Documents will be loaded here -->
+                </div>
+                
+                <div id="no-documents" class="empty-state" style="display: none;">
+                    <div class="empty-icon">📁</div>
+                    <h3>No Documents Available</h3>
+                    <p>Document downloads will appear here when they become available.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settings-screen" class="screen">
+            <div class="header">
+                <div class="header-content">
+                    <button class="btn btn-text" onclick="showScreen('dashboard-screen')">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <h1>Settings</h1>
+                    <p>Manage your driver profile and preferences</p>
+                </div>
+            </div>
+            
+            <div class="container">
+                <div class="profile-section">
+                    <h3>Driver Profile</h3>
+                    <div class="profile-card">
+                        <div id="profile-info">
+                            <h4 id="profile-name">Driver Name</h4>
+                            <p id="profile-email">driver@example.com</p>
+                            <small id="profile-id">Driver ID: N/A</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>App Settings</h3>
+                    <div class="settings-list">
+                        <div class="setting-item">
+                            <div>
+                                <h4>Notifications</h4>
+                                <p>Manage push notifications for shipments</p>
+                            </div>
+                            <span class="setting-value">Enabled</span>
+                        </div>
+                        <div class="setting-item">
+                            <div>
+                                <h4>Location Services</h4>
+                                <p>GPS tracking and location permissions</p>
+                            </div>
+                            <span class="setting-value">Enabled</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-danger" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
