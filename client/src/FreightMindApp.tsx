@@ -411,6 +411,7 @@ export function FreightMindApp() {
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/ai-recommendations" component={AIRecommendations} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
+              <Route path="/settings" component={AccountSettingsPage} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
