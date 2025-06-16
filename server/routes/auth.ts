@@ -22,7 +22,7 @@ export function setupAuthRoutes(app: Express) {
       configured: !!(clientId && clientSecret),
       clientIdPresent: !!clientId,
       clientSecretPresent: !!clientSecret,
-      redirectUri: process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`
+      redirectUri: process.env.GOOGLE_REDIRECT_URI || `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}/api/auth/google/callback`
     });
   });
 
@@ -33,8 +33,10 @@ export function setupAuthRoutes(app: Express) {
       return res.status(500).json({ message: "Google OAuth not configured" });
     }
 
-    // Use a fixed redirect URI that's configured in Google Console
-    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    // Use HTTPS protocol for redirect URI in production (Replit environment)
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const host = req.get('host');
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${host}/api/auth/google/callback`;
     const scope = 'openid email profile';
     const state = Math.random().toString(36).substring(7);
     
