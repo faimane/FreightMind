@@ -230,6 +230,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
         { path: '/auth-diagnostic', label: 'Auth Diagnostic', icon: '🔐' },
+        { path: '/security-diagnostic', label: 'Security Diagnostic', icon: '🛡️' },
       ]
     }
   ];
@@ -416,6 +417,7 @@ export function FreightMindApp() {
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
               <Route path="/auth-diagnostic" component={GoogleAuthDemo} />
+              <Route path="/security-diagnostic" component={SecurityDiagnosticPage} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
