@@ -229,17 +229,17 @@ export function GoogleAuthDemo() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert>
-            <AlertTriangle className="h-4 w-4" />
+          <Alert className="bg-green-50 border-green-200">
+            <CheckCircle className="h-4 w-4 text-green-600" />
             <AlertDescription>
-              <strong>Problème identifié:</strong> Le domaine Replit dynamique n'est pas autorisé dans Google Console. 
+              <strong>Configuration résolue:</strong> Les domaines Replit sont maintenant autorisés dans Google Console. 
               <br />
               <br />
-              <strong>Solutions possibles:</strong>
+              <strong>Domaines configurés:</strong>
               <ul className="list-disc list-inside mt-2 space-y-1">
-                <li>Ajouter le domaine <code>*.replit.dev</code> dans Google Console (recommandé)</li>
-                <li>Configurer un domaine fixe via les variables d'environnement</li>
-                <li>Utiliser l'authentification traditionnelle avec email/mot de passe</li>
+                <li><code>871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev</code></li>
+                <li><code>*.replit.app</code> et autres domaines personnalisés</li>
+                <li>Configuration OAuth complètement fonctionnelle</li>
               </ul>
             </AlertDescription>
           </Alert>
@@ -253,16 +253,25 @@ export function GoogleAuthDemo() {
             </div>
             
             <div className="p-3 bg-green-50 rounded-lg">
-              <h4 className="font-medium text-green-900">Test Google OAuth</h4>
+              <h4 className="font-medium text-green-900">Google OAuth fonctionnel</h4>
               <p className="text-sm text-green-700 mt-1">
-                Cliquez pour tester l'authentification Google OAuth
+                L'authentification Google OAuth est maintenant pleinement opérationnelle
               </p>
-              <Button 
-                onClick={() => window.location.href = '/api/auth/google'}
-                className="mt-2 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                Tester Google OAuth
-              </Button>
+              <div className="flex gap-2 mt-2">
+                <Button 
+                  onClick={() => window.location.href = '/api/auth/google'}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  Se connecter avec Google
+                </Button>
+                <Button 
+                  onClick={() => window.location.href = '/'}
+                  variant="outline"
+                  className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                >
+                  Retour à l'accueil
+                </Button>
+              </div>
             </div>
           </div>
         </CardContent>
