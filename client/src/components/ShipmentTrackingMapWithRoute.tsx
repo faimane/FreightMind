@@ -364,28 +364,38 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
           </div>
         </CardHeader>
         <CardContent>
-          <LoadScript googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ""}>
-            <GoogleMap
-              mapContainerStyle={mapContainerStyle}
-              center={defaultCenter}
-              zoom={4}
-              onLoad={onLoad}
-              onUnmount={onUnmount}
-              options={{
-                styles: [
-                  {
-                    featureType: "all",
-                    elementType: "geometry.fill",
-                    stylers: [{ color: "#f5f5f5" }]
-                  },
-                  {
-                    featureType: "water",
-                    elementType: "geometry.fill",
-                    stylers: [{ color: "#e3f2fd" }]
-                  }
-                ]
-              }}
-            >
+          {!import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? (
+            <div className="flex items-center justify-center h-96 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+              <div className="text-center">
+                <MapPin className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Google Maps Integration</h3>
+                <p className="text-gray-600 mb-4">Google Maps API key is required to display the interactive map.</p>
+                <p className="text-sm text-gray-500">Contact your administrator to configure the API key.</p>
+              </div>
+            </div>
+          ) : (
+            <LoadScript googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}>
+              <GoogleMap
+                mapContainerStyle={mapContainerStyle}
+                center={defaultCenter}
+                zoom={4}
+                onLoad={onLoad}
+                onUnmount={onUnmount}
+                options={{
+                  styles: [
+                    {
+                      featureType: "all",
+                      elementType: "geometry.fill",
+                      stylers: [{ color: "#f5f5f5" }]
+                    },
+                    {
+                      featureType: "water",
+                      elementType: "geometry.fill",
+                      stylers: [{ color: "#e3f2fd" }]
+                    }
+                  ]
+                }}
+              >
               {/* Shipment Markers */}
               {sampleShipments.map((shipment) => (
                 shipment.currentLocation && (
@@ -453,8 +463,9 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
                   }}
                 />
               )}
-            </GoogleMap>
-          </LoadScript>
+              </GoogleMap>
+            </LoadScript>
+          )}
         </CardContent>
       </Card>
 
