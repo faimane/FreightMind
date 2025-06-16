@@ -251,8 +251,6 @@ async function main() {
   await diagnostic.runFullDiagnostic();
 }
 
-if (require.main === module) {
-  main().catch(console.error);
-}
+main().catch(console.error);
 
 export { OAuthDiagnostic };

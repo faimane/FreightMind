@@ -155,6 +155,8 @@ export function setupAuthRoutes(app: Express) {
         return res.redirect('/?error=invalid_state');
       }
 
+      console.log('OAuth state verified successfully');
+
       // Exchange code for access token
       const protocol = req.get('x-forwarded-proto') || req.protocol;
       const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${req.get('host')}/api/auth/google/callback`;
