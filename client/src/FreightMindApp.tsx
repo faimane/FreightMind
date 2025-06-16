@@ -7,6 +7,7 @@ import DriverManagementPage from './pages/DriverManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
+import AccountSettingsPage from './pages/AccountSettingsPage';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
@@ -220,6 +221,12 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Business',
       items: [
         { path: '/billing', label: 'Billing', icon: '💳' },
+      ]
+    },
+    {
+      category: 'Account',
+      items: [
+        { path: '/settings', label: 'Settings', icon: '⚙️' },
       ]
     }
   ];
