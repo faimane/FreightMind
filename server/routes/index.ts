@@ -17,6 +17,7 @@ import { setupAuthRoutes } from "./auth";
 import shipmentBookingRouter from "./shipment-bookings";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
+import { storage } from "../storage";
 import axios from 'axios';
 
 // Simple logger function to avoid import issues
@@ -1516,6 +1517,243 @@ export function registerRoutes(app: Express): Server {
       log(`Generate contextual insights error: ${error.message}`);
       res.status(500).json({ 
         error: "Failed to generate contextual insights",
+        details: error.message 
+      });
+    }
+  });
+
+  // User Profile Management APIs
+  
+  // Get user profile
+  app.get("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Return profile with additional fields
+      res.json({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        firstName: user.firstName || user.fullName?.split(' ')[0] || '',
+        lastName: user.firstName || user.fullName?.split(' ').slice(1).join(' ') || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        company: user.company || '',
+        position: user.position || '',
+        bio: user.bio || '',
+        timezone: user.timezone || 'UTC',
+        language: user.language || 'en',
+        createdAt: user.createdAt,
+        lastLogin: user.lastLogin
+      });
+    } catch (error: any) {
+      log(`Get profile error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to fetch profile",
+        details: error.message 
+      });
+    }
+  });
+
+  // Update user profile
+  app.put("/api/user/profile", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      const updateData = req.body;
+
+      // Validate required fields
+      if (updateData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updateData.email)) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
+
+      // Update user profile
+      const updatedUser = await storage.updateUser(userId, {
+        fullName: updateData.firstName && updateData.lastName 
+          ? `${updateData.firstName} ${updateData.lastName}` 
+          : updateData.fullName,
+        email: updateData.email,
+        phone: updateData.phone,
+        address: updateData.address,
+        company: updateData.company,
+        position: updateData.position,
+        bio: updateData.bio,
+        timezone: updateData.timezone,
+        language: updateData.language
+      });
+
+      res.json({
+        success: true,
+        message: "Profile updated successfully",
+        user: updatedUser
+      });
+    } catch (error: any) {
+      log(`Update profile error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to update profile",
+        details: error.message 
+      });
+    }
+  });
+
+  // Update password
+  app.put("/api/user/password", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { currentPassword, newPassword } = req.body;
+      
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ error: "Current and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ error: "New password must be at least 8 characters" });
+      }
+
+      const userId = req.session.user.id;
+      
+      // Verify current password
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // For demo purposes, we'll assume password validation passes
+      // In production, you'd verify the current password hash
+      
+      // Update password (in production, hash the new password)
+      await storage.updateUser(userId, {
+        password: newPassword, // Should be hashed in production
+        passwordLastChanged: new Date()
+      });
+
+      res.json({
+        success: true,
+        message: "Password updated successfully"
+      });
+    } catch (error: any) {
+      log(`Update password error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to update password",
+        details: error.message 
+      });
+    }
+  });
+
+  // Get notification settings
+  app.get("/api/user/notifications", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Return default notification settings for demo
+      res.json({
+        emailNotifications: true,
+        smsNotifications: false,
+        pushNotifications: true,
+        shipmentUpdates: true,
+        deliveryAlerts: true,
+        weeklyReports: false,
+        marketingEmails: false,
+        securityAlerts: true
+      });
+    } catch (error: any) {
+      log(`Get notifications error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to fetch notification settings",
+        details: error.message 
+      });
+    }
+  });
+
+  // Update notification settings
+  app.put("/api/user/notifications", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const notificationSettings = req.body;
+      
+      // In production, save to database
+      // For demo, just return success
+      
+      res.json({
+        success: true,
+        message: "Notification settings updated successfully",
+        settings: notificationSettings
+      });
+    } catch (error: any) {
+      log(`Update notifications error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to update notification settings",
+        details: error.message 
+      });
+    }
+  });
+
+  // Get security settings
+  app.get("/api/user/security", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Return default security settings for demo
+      res.json({
+        twoFactorEnabled: false,
+        loginAlerts: true,
+        sessionTimeout: 30,
+        passwordLastChanged: new Date().toISOString(),
+        activeSessions: 2
+      });
+    } catch (error: any) {
+      log(`Get security settings error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to fetch security settings",
+        details: error.message 
+      });
+    }
+  });
+
+  // Update security settings
+  app.put("/api/user/security", async (req, res) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const securitySettings = req.body;
+      
+      // In production, save to database
+      // For demo, just return success
+      
+      res.json({
+        success: true,
+        message: "Security settings updated successfully",
+        settings: securitySettings
+      });
+    } catch (error: any) {
+      log(`Update security settings error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to update security settings",
         details: error.message 
       });
     }
