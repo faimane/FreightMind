@@ -4,7 +4,7 @@ import { users, insertUserSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { admin, verifyFirebaseToken, firebaseInitialized } from "../firebase";
 import logger from "../services/logger";
-import { hashPassword } from "../services/auth";
+import { hashPassword, verifyPassword } from "../services/auth";
 import { z } from "zod";
 import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
 
@@ -13,90 +13,30 @@ import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
  */
 
 export function setupAuthRoutes(app: Express) {
-  // Google OAuth status endpoint for diagnostics
-  app.get("/api/auth/google/status", (req, res) => {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    
-    res.json({
-      configured: !!(clientId && clientSecret),
-      clientIdPresent: !!clientId,
-      clientSecretPresent: !!clientSecret,
-      redirectUri: process.env.GOOGLE_REDIRECT_URI || `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}/api/auth/google/callback`
-    });
-  });
-
-  // Initiate Google OAuth flow
-  app.get("/api/auth/google", (req, res) => {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    if (!clientId) {
-      return res.status(500).json({ message: "Google OAuth not configured" });
-    }
-
-    // Use HTTPS protocol for redirect URI in production (Replit environment)
-    const protocol = req.get('x-forwarded-proto') || req.protocol;
-    const host = req.get('host');
-    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${host}/api/auth/google/callback`;
-    const scope = 'openid email profile';
-    const state = Math.random().toString(36).substring(7);
-    
-    // Store state in session for verification
-    (req.session as any).googleOAuthState = state;
-    
-    // Force session save before redirect
-    req.session.save((err) => {
-      if (err) {
-        console.error('Session save error:', err);
-        return res.status(500).json({ message: "Session error" });
-      }
-      
-      console.log('Initiating Google OAuth with:');
-      console.log('- Client ID:', clientId.substring(0, 20) + '...');
-      console.log('- Redirect URI:', redirectUri);
-      console.log('- State:', state);
-      console.log('- Session ID:', req.sessionID);
-      
-      const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      googleAuthUrl.searchParams.set('client_id', clientId);
-      googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
-      googleAuthUrl.searchParams.set('scope', scope);
-      googleAuthUrl.searchParams.set('response_type', 'code');
-      googleAuthUrl.searchParams.set('state', state);
-      googleAuthUrl.searchParams.set('prompt', 'select_account');
-
-      console.log('Google Auth URL:', googleAuthUrl.toString());
-      res.redirect(googleAuthUrl.toString());
-    });
-  });
-
-  // Alternative Google OAuth flow with domain validation bypass
-  app.get("/api/auth/google/alternative", async (req, res) => {
+  // User login with username/password
+  app.post("/api/auth/login", async (req, res) => {
     try {
-      const { email, name, google_id } = req.query;
+      const { username, password } = req.body;
       
-      if (!email || !google_id) {
-        return res.status(400).json({ message: "Missing required Google OAuth parameters" });
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password required" });
       }
-
-      // Check if user exists or create new user
-      let user = await db.query.users.findFirst({
-        where: eq(users.email, email as string)
+      
+      // Find user by username or email
+      const user = await db.query.users.findFirst({
+        where: eq(users.username, username)
       });
-
-      if (!user) {
-        // Create new user from Google OAuth data
-        const [newUser] = await db.insert(users).values({
-          email: email as string,
-          fullName: name as string || email as string,
-          username: (email as string).split('@')[0],
-          role: 'user',
-          emailVerified: true,
-          firebaseUid: google_id as string,
-          companyName: 'Google User'
-        }).returning();
-        user = newUser;
+      
+      if (!user || !user.password) {
+        return res.status(401).json({ message: "Invalid credentials" });
       }
-
+      
+      // Verify password
+      const isValidPassword = await verifyPassword(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
       // Set session
       (req.session as any).user = {
         id: user.id,
@@ -107,148 +47,77 @@ export function setupAuthRoutes(app: Express) {
         isActive: !user.isDeleted,
         isVerified: user.emailVerified
       };
-
-      console.log('Alternative Google OAuth successful for user:', user.email);
-      res.redirect('/dashboard');
+      
+      console.log('User logged in:', user.username);
+      
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
-      console.error('Alternative Google OAuth error:', error);
-      res.status(500).json({ message: "OAuth authentication failed" });
+      console.error('Login error:', error);
+      res.status(500).json({ message: "Login failed" });
     }
   });
-
-  // Handle Google OAuth callback
-  app.get("/api/auth/google/callback", async (req, res) => {
+  
+  // User registration
+  app.post("/api/auth/register", async (req, res) => {
     try {
-      console.log('Google OAuth callback received with query params:', req.query);
-      const { code, state, error } = req.query;
+      const { username, email, password, fullName } = req.body;
       
-      if (error) {
-        console.error('Google OAuth error:', error);
-        return res.redirect('/?error=oauth_failed');
+      if (!username || !email || !password) {
+        return res.status(400).json({ message: "Username, email, and password required" });
       }
       
-      if (!code || !state) {
-        console.error('Missing code or state:', { code: !!code, state: !!state });
-        return res.redirect('/?error=missing_params');
-      }
-
-      // Verify state
-      const sessionState = (req.session as any).googleOAuthState;
-      console.log('State verification:', { received: state, stored: sessionState, sessionID: req.sessionID });
-      
-      if (!sessionState) {
-        console.error('No stored state found in session - session may have expired');
-        return res.redirect('/?error=session_expired');
-      }
-      
-      if (state !== sessionState) {
-        console.error('State mismatch - possible CSRF attack');
-        return res.redirect('/?error=invalid_state');
-      }
-
-      // Exchange code for access token
-      const protocol = req.get('x-forwarded-proto') || req.protocol;
-      const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${protocol}://${req.get('host')}/api/auth/google/callback`;
-      
-      console.log('Token exchange details:');
-      console.log('- Redirect URI:', redirectUri);
-      console.log('- Client ID:', process.env.GOOGLE_CLIENT_ID?.substring(0, 20) + '...');
-      
-      const tokenParams = {
-        client_id: process.env.GOOGLE_CLIENT_ID!,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-        code: code as string,
-        grant_type: 'authorization_code',
-        redirect_uri: redirectUri,
-      };
-      
-      const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: new URLSearchParams(tokenParams),
-      });
-
-      console.log('Token response status:', tokenResponse.status);
-      
-      if (!tokenResponse.ok) {
-        const errorText = await tokenResponse.text();
-        console.error('Token exchange failed:', errorText);
-        console.error('Request parameters:', tokenParams);
-        return res.redirect('/?error=token_exchange_failed&details=' + encodeURIComponent(errorText));
-      }
-
-      const tokens = await tokenResponse.json();
-      console.log('Token exchange successful, got access token');
-      
-      // Get user info from Google
-      const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-        headers: {
-          'Authorization': `Bearer ${tokens.access_token}`,
-        },
-      });
-
-      console.log('User info response status:', userResponse.status);
-
-      if (!userResponse.ok) {
-        const userError = await userResponse.text();
-        console.error('Failed to get user info:', userError);
-        return res.redirect('/?error=user_info_failed');
-      }
-
-      const googleUser = await userResponse.json();
-      console.log('Google user data:', { 
-        email: googleUser.email, 
-        name: googleUser.name, 
-        id: googleUser.id 
+      // Check if user exists
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.username, username)
       });
       
-      // Check if user exists or create new user
-      let user = await db.query.users.findFirst({
-        where: eq(users.email, googleUser.email)
-      });
-
-      if (!user) {
-        console.log('Creating new user for:', googleUser.email);
-        // Create new user
-        const [newUser] = await db.insert(users).values({
-          email: googleUser.email,
-          username: googleUser.email,
-          fullName: googleUser.name || googleUser.email,
-          role: 'user',
-          firebaseUid: googleUser.id,
-          emailVerified: true,
-          companyName: 'Google User'
-        }).returning();
-        user = newUser;
-        console.log('Created new Google user:', user.email);
-      } else {
-        console.log('Found existing user:', user.email);
+      if (existingUser) {
+        return res.status(409).json({ message: "Username already exists" });
       }
-
-      // Set session with user data
+      
+      // Hash password and create user
+      const hashedPassword = await hashPassword(password);
+      const [newUser] = await db.insert(users).values({
+        username,
+        email,
+        password: hashedPassword,
+        fullName: fullName || username,
+        role: 'user',
+        emailVerified: false,
+        companyName: 'FreightMind User'
+      }).returning();
+      
+      // Set session
       (req.session as any).user = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        isActive: !user.isDeleted,
-        isVerified: user.emailVerified
+        id: newUser.id,
+        username: newUser.username,
+        email: newUser.email,
+        fullName: newUser.fullName,
+        role: newUser.role,
+        isActive: !newUser.isDeleted,
+        isVerified: newUser.emailVerified
       };
       
-      // Clear OAuth state
-      delete (req.session as any).googleOAuthState;
+      console.log('User registered:', newUser.username);
       
-      console.log('OAuth authentication completed successfully for:', user.email);
-      
-      // Redirect to dashboard after successful authentication
-      res.redirect('/dashboard');
+      const { password: _, ...userWithoutPassword } = newUser;
+      res.json(userWithoutPassword);
     } catch (error) {
-      console.error('Google OAuth error:', error);
-      res.redirect('/?error=authentication_failed');
+      console.error('Registration error:', error);
+      res.status(500).json({ message: "Registration failed" });
     }
+  });
+  
+  // User logout
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Logout error:', err);
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
   });
 
   // Firebase Google Auth integration (fallback)
