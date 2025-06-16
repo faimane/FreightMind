@@ -267,23 +267,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* Fleet Utilization */}
-        <div className="card">
-          <div className="card-title">
-            <Truck className="w-4 h-4 text-orange-600" />
-            Fleet Utilization
-          </div>
-          <div className="card-value">
-            {metrics?.activeVehicles && metrics?.totalVehicles 
-              ? Math.round((metrics.activeVehicles / metrics.totalVehicles) * 100)
-              : 0}%
-          </div>
-          <div className="card-secondary">
-            <span className="text-gray-600">
-              {metrics?.activeVehicles || 0} of {metrics?.totalVehicles || 0} vehicles
-            </span>
-          </div>
-        </div>
+        
 
         {/* Avg Delivery Time */}
         <div className="card">
@@ -301,21 +285,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* Fuel Efficiency */}
-        <div className="card">
-          <div className="card-title">
-            <Zap className="w-4 h-4 text-yellow-600" />
-            Fuel Efficiency
-          </div>
-          <div className="card-value">
-            {metrics?.fuelEfficiency || 8.5} L/100km
-          </div>
-          <div className="card-secondary">
-            <span className={getMetricChangeColor(-3)}>
-              -3% improvement
-            </span>
-          </div>
-        </div>
+        
       </div>
 
       {/* Charts and Activities Section */}
@@ -371,32 +341,6 @@ export function Dashboard() {
 
       {/* Quick Actions */}
       <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>
-            Commonly used operations and shortcuts
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <Button className="h-20 flex-col gap-2" variant="outline">
-              <Package className="w-6 h-6" />
-              <span className="text-sm">New Shipment</span>
-            </Button>
-            <Button className="h-20 flex-col gap-2" variant="outline">
-              <Users className="w-6 h-6" />
-              <span className="text-sm">Add Customer</span>
-            </Button>
-            <Button className="h-20 flex-col gap-2" variant="outline">
-              <Truck className="w-6 h-6" />
-              <span className="text-sm">Fleet Status</span>
-            </Button>
-            <Button className="h-20 flex-col gap-2" variant="outline">
-              <BarChart3 className="w-6 h-6" />
-              <span className="text-sm">Reports</span>
-            </Button>
-          </div>
-        </CardContent>
       </Card>
     </div>
   );
