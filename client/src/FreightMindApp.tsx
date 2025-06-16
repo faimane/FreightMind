@@ -162,6 +162,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
         { path: '/shipments', label: 'Shipments', icon: '📦' },
         { path: '/tracking', label: 'Tracking', icon: '🗺️' },
         { path: '/bookings', label: 'Bookings', icon: '📋' },
+        { path: '/booking-feed', label: 'Booking Feed', icon: '📢' },
         { path: '/proposals', label: 'Proposals', icon: '💼' },
         { path: '/customers', label: 'Customers', icon: '👥' },
       ]
