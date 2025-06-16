@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -248,29 +249,29 @@ export function ContextualAIInsights() {
           <div className="grid md:grid-cols-3 gap-4">
             <div>
               <Label htmlFor="location">Monitor Location</Label>
-              <Input
+              <AddressAutocomplete
                 id="location"
                 value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                placeholder="Enter city name"
+                onChange={setSelectedLocation}
+                placeholder="Enter city or address"
               />
             </div>
             <div>
               <Label htmlFor="origin">Route Origin</Label>
-              <Input
+              <AddressAutocomplete
                 id="origin"
                 value={routeData.origin}
-                onChange={(e) => setRouteData(prev => ({ ...prev, origin: e.target.value }))}
-                placeholder="Origin city"
+                onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
+                placeholder="Origin address"
               />
             </div>
             <div>
               <Label htmlFor="destination">Route Destination</Label>
-              <Input
+              <AddressAutocomplete
                 id="destination"
                 value={routeData.destination}
-                onChange={(e) => setRouteData(prev => ({ ...prev, destination: e.target.value }))}
-                placeholder="Destination city"
+                onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
+                placeholder="Destination address"
               />
             </div>
           </div>
