@@ -35,6 +35,12 @@ export const storage = {
     });
   },
 
+  async getUser(id: number) {
+    return await db.query.users.findFirst({
+      where: and(eq(users.id, id), eq(users.isDeleted, false))
+    });
+  },
+
   async createUser(userData: any) {
     const [user] = await db.insert(users).values(userData).returning();
     return user;

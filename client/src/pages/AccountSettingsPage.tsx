@@ -52,7 +52,7 @@ interface UserProfile {
   position?: string;
   timezone?: string;
   language?: string;
-  avatar?: string;
+  profileImageUrl?: string;
   bio?: string;
   createdAt?: string;
   lastLogin?: string;
@@ -85,6 +85,8 @@ export default function AccountSettingsPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [profileImage, setProfileImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   // Fetch user profile
   const { data: userProfile, isLoading: profileLoading } = useQuery({
