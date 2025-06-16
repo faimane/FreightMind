@@ -493,13 +493,13 @@ export default function WarehouseManagementPage() {
       const response = await apiRequest('/api/warehouses/import', 'POST', { data: excelData });
       return response;
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/inventory'] });
-      setImportResults(data.results);
+      setImportResults(data);
       setShowImportDialog(true);
       toast({
         title: 'Import Complete',
-        description: `Successfully processed ${data.results.inserted + data.results.updated} items`,
+        description: `Successfully processed ${data.inserted + data.updated} items`,
       });
     },
     onError: () => {
@@ -1223,23 +1223,48 @@ export default function WarehouseManagementPage() {
         </div>
       )}
 
-      {/* Barcode Scanner Dialog */}
-      <Dialog open={showScanner} onOpenChange={setShowScanner}>
+      {/* Excel Import Results Dialog */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Scan className="w-5 h-5" />
-              Barcode Scanner
+              <FileText className="w-5 h-5" />
+              Import Results
             </DialogTitle>
             <DialogDescription>
-              Position the barcode or QR code within the scanner area
+              Summary of the Excel file import process
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <div id="barcode-scanner" ref={scannerRef} className="w-full"></div>
-            {scanResult && (
-              <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm font-medium text-green-800">Scanned: {scanResult}</p>
+            {importResults && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="text-2xl font-bold text-green-600">{importResults.inserted}</div>
+                    <div className="text-sm text-green-800">Added</div>
+                  </div>
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="text-2xl font-bold text-blue-600">{importResults.updated}</div>
+                    <div className="text-sm text-blue-800">Updated</div>
+                  </div>
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="text-2xl font-bold text-red-600">{importResults.failed}</div>
+                    <div className="text-sm text-red-800">Failed</div>
+                  </div>
+                </div>
+                {importResults.errors.length > 0 && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <h4 className="text-sm font-medium text-red-800 mb-2">Errors:</h4>
+                    <ul className="text-sm text-red-700 space-y-1">
+                      {importResults.errors.slice(0, 5).map((error, index) => (
+                        <li key={index}>• {error}</li>
+                      ))}
+                      {importResults.errors.length > 5 && (
+                        <li>• ... and {importResults.errors.length - 5} more</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1378,14 +1403,7 @@ export default function WarehouseManagementPage() {
                   >
                     Generate
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowScanner(true)}
-                  >
-                    <QrCode className="w-4 h-4" />
-                    Scan
-                  </Button>
+
                 </div>
                 <div className="flex gap-2">
                   <Input

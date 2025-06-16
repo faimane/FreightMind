@@ -1207,6 +1207,100 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/documents", documentsRouter);
   app.use("/api/analytics", analyticsRouter);
 
+  // Warehouse Excel Import Route
+  app.post("/api/warehouses/import", async (req: Request, res: Response) => {
+    try {
+      const { data } = req.body;
+      
+      if (!data || !Array.isArray(data)) {
+        return res.status(400).json({ 
+          error: "Invalid data format. Expected array of items." 
+        });
+      }
+
+      let inserted = 0;
+      let updated = 0;
+      let failed = 0;
+      const errors: string[] = [];
+
+      for (let i = 0; i < data.length; i++) {
+        const row = data[i];
+        
+        try {
+          // Validate required fields
+          if (!row.Name || !row.SKU) {
+            errors.push(`Row ${i + 1}: Missing required fields (Name, SKU)`);
+            failed++;
+            continue;
+          }
+
+          // Prepare item data with defaults
+          const itemData = {
+            sku: String(row.SKU || ''),
+            name: String(row.Name || ''),
+            description: String(row.Description || ''),
+            category: String(row.Category || 'General'),
+            currentStock: Number(row.CurrentStock || row.Stock || 0),
+            minimumStock: Number(row.MinimumStock || row.MinStock || 0),
+            maximumStock: Number(row.MaximumStock || row.MaxStock || 100),
+            reorderPoint: Number(row.ReorderPoint || 10),
+            reorderQuantity: Number(row.ReorderQuantity || 50),
+            unitPrice: Number(row.UnitPrice || row.Price || 0),
+            totalValue: Number(row.TotalValue || (Number(row.CurrentStock || 0) * Number(row.UnitPrice || 0))),
+            location: {
+              warehouse: String(row.Warehouse || 'Main'),
+              zone: String(row.Zone || 'A'),
+              aisle: String(row.Aisle || '1'),
+              shelf: String(row.Shelf || '1'),
+              bin: String(row.Bin || '1')
+            },
+            barcode: String(row.Barcode || ''),
+            qrCode: String(row.QRCode || ''),
+            supplier: String(row.Supplier || ''),
+            status: 'in_stock' as const,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+
+          // Check if item exists by SKU
+          const existingItems = storage.getInventoryItems();
+          const existingItem = existingItems.find(item => item.sku === itemData.sku);
+          
+          if (existingItem) {
+            // Update existing item
+            const updatedItem = { ...existingItem, ...itemData, id: existingItem.id };
+            storage.updateInventoryItem(existingItem.id, updatedItem);
+            updated++;
+          } else {
+            // Create new item
+            const newId = Math.max(0, ...existingItems.map(item => item.id)) + 1;
+            const newItem = { ...itemData, id: newId };
+            storage.addInventoryItem(newItem);
+            inserted++;
+          }
+          
+        } catch (error) {
+          errors.push(`Row ${i + 1}: ${error instanceof Error ? error.message : 'Processing error'}`);
+          failed++;
+        }
+      }
+
+      res.json({
+        inserted,
+        updated,
+        failed,
+        errors: errors.slice(0, 10), // Limit to first 10 errors
+        total: data.length
+      });
+
+    } catch (error) {
+      console.error('Import error:', error);
+      res.status(500).json({ 
+        error: "Import failed. Please check your file format and try again." 
+      });
+    }
+  });
+
   // PayPal Integration Routes
   app.get("/setup", loadPaypalDefault);
   app.post("/order", createPaypalOrder);
