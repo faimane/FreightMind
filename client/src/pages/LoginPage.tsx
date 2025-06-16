@@ -122,7 +122,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
+    <div className="min-h-screen from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 bg-[#575757]">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mb-4">
@@ -164,7 +164,7 @@ export default function LoginPage() {
                               <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                               <Input
                                 placeholder="Enter your username"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
@@ -185,7 +185,7 @@ export default function LoginPage() {
                               <Input
                                 type="password"
                                 placeholder="Enter your password"
-                                className="pl-10"
+                                className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />
                             </div>
