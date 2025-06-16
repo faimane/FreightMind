@@ -48,10 +48,19 @@ export function setupAuthRoutes(app: Express) {
         isVerified: user.emailVerified || false
       };
       
-      console.log('User logged in:', user.username);
-      
-      const { password: _, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
+      // Save session explicitly
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.status(500).json({ message: "Session save failed" });
+        }
+        
+        console.log('User logged in and session saved:', user.username);
+        console.log('Session ID:', req.sessionID);
+        
+        const { password: _, ...userWithoutPassword } = user;
+        res.json(userWithoutPassword);
+      });
     } catch (error) {
       console.error('Login error:', error);
       res.status(500).json({ message: "Login failed" });
@@ -99,10 +108,19 @@ export function setupAuthRoutes(app: Express) {
         isVerified: newUser.emailVerified || false
       };
       
-      console.log('User registered:', newUser.username);
-      
-      const { password: _, ...userWithoutPassword } = newUser;
-      res.json(userWithoutPassword);
+      // Save session explicitly
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.status(500).json({ message: "Session save failed" });
+        }
+        
+        console.log('User registered and session saved:', newUser.username);
+        console.log('Session ID:', req.sessionID);
+        
+        const { password: _, ...userWithoutPassword } = newUser;
+        res.json(userWithoutPassword);
+      });
     } catch (error) {
       console.error('Registration error:', error);
       res.status(500).json({ message: "Registration failed" });
