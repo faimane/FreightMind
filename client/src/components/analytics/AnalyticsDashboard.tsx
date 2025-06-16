@@ -117,53 +117,15 @@ export function AnalyticsDashboard() {
       if (!response.ok) throw new Error('Failed to fetch analytics data');
       const data = await response.json();
       
-      // Transform icon strings to components and structure KPIs
-      const mockKpis = [
-        {
-          id: 'revenue',
-          title: 'Total Revenue',
-          value: data.totalRevenue || 847350,
-          unit: 'currency',
-          change: 12.5,
-          changeType: 'increase',
-          target: 1000000,
-          color: 'bg-blue-100 text-blue-600',
-          icon: <DollarSign className="w-4 h-4" />
-        },
-        {
-          id: 'shipments',
-          title: 'Active Shipments',
-          value: data.totalShipments || 156,
-          unit: 'number',
-          change: 8.2,
-          changeType: 'increase',
-          target: 200,
-          color: 'bg-green-100 text-green-600',
-          icon: <Package className="w-4 h-4" />
-        },
-        {
-          id: 'customers',
-          title: 'Total Customers',
-          value: data.totalCustomers || 89,
-          unit: 'number',
-          change: 15.3,
-          changeType: 'increase',
-          target: 150,
-          color: 'bg-purple-100 text-purple-600',
-          icon: <Users className="w-4 h-4" />
-        },
-        {
-          id: 'delivery',
-          title: 'On-Time Delivery',
-          value: data.onTimeDeliveryRate || 94.2,
-          unit: 'percentage',
-          change: 2.1,
-          changeType: 'increase',
-          target: 98,
-          color: 'bg-orange-100 text-orange-600',
-          icon: <Clock className="w-4 h-4" />
-        }
-      ];
+      // Transform backend KPI data to frontend format with icons
+      const transformedKpis = data.kpis?.map((kpi: any) => ({
+        ...kpi,
+        icon: kpi.icon === 'DollarSign' ? <DollarSign className="w-4 h-4" /> :
+              kpi.icon === 'Package' ? <Package className="w-4 h-4" /> :
+              kpi.icon === 'Users' ? <Users className="w-4 h-4" /> :
+              kpi.icon === 'Clock' ? <Clock className="w-4 h-4" /> :
+              <TrendingUp className="w-4 h-4" />
+      })) || [];
 
       // Mock revenue data
       const revenueData = [

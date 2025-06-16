@@ -1,0 +1,85 @@
+"Act as a senior fullstack developer. Based on a detailed audit of FreightMind's AnalyticsDashboard, update the analytics module to remove static placeholders and integrate real backend data. Implement only what is required below without adding new features beyond scope. Maintain app stability, data integrity, and multilingual support.
+
+✅ 1. FIX KPI METRIC CARDS
+
+Confirm the existing /api/analytics/dashboard endpoint returns:
+
+totalRevenue, totalShipments, totalCustomers
+
+Remove fallback values (|| 847350, || 156, etc.)
+
+Leave hardcoded % change (12.5%, 8.2%, etc.) for now — mark as TODO
+
+✅ 2. IMPLEMENT REVENUE TREND DATA
+
+Backend: Extend /api/analytics/dashboard to return revenueData
+
+Revenue grouped by day/week/month using shipment payment data
+
+Format: { date: "2025-06-10", total: 1430 }[]
+
+Frontend: Populate the revenue <AreaChart> from this new revenueData field
+
+✅ 3. IMPLEMENT SHIPMENT PERFORMANCE CHART
+
+Backend: Add shipmentData to analytics endpoint
+
+Shipment status counts per day/week (Delivered, In Transit, Cancelled)
+
+Format: { date: "2025-06-10", delivered: 10, inTransit: 5, cancelled: 2 }[]
+
+Frontend: Replace static chart with real Line/Bar Chart
+
+✅ 4. CUSTOMER ANALYTICS DATA
+
+Backend: Return customerData array from customer creation timestamps
+
+Format: { date: "2025-06-10", newCustomers: 4 }[]
+
+Frontend: Populate the customer <AreaChart> with this data
+
+✅ 5. OPERATIONAL EFFICIENCY METRICS
+
+Backend: Add operationalEfficiency object with:
+
+onTimeDelivery % (deliveries before or on ETA)
+
+vehicleUtilization % (active/total vehicles)
+
+fuelEfficiency (avg km/l or mpg if available)
+
+customerSatisfaction (stub for now, e.g., 80%)
+
+Frontend: Replace static circular progress indicators with real values
+
+✅ 6. ACTIVITY FEED
+
+Backend: Replace hardcoded activity with real data
+
+Log actions like: shipment created, driver assigned, status updated
+
+Endpoint: /api/analytics/recent-activities
+
+Format: { timestamp, user, action, context }[]
+
+Frontend: Show in timeline style
+
+⚙️ 7. LEAVE OUT (Do NOT implement yet):
+
+Predictive insights or AI recommendations
+
+Complex trend prediction logic
+
+✅ FINAL INSTRUCTIONS:
+
+Ensure no card or chart is static (except where marked TODO)
+
+Do not change layout or styling
+
+Ensure all modified routes return consistent formats
+
+All dates must be ISO formatted for frontend parsing
+
+Output only modified backend routes, frontend chart logic, and updated API contracts
+
+🎯 Goal: Convert analytics dashboard to be 80–90% data-driven without implementing AI. All changes must pass build and match existing design."*
