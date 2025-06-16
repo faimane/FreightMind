@@ -79,7 +79,7 @@ const PgSession = connectPg(session);
 app.use(session({
   store: new PgSession({
     conString: process.env.DATABASE_URL,
-    createTableIfMissing: true,
+    createTableIfMissing: false, // Use existing sessions table
     tableName: 'sessions'
   }),
   secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
