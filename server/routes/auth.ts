@@ -134,7 +134,13 @@ export function setupAuthRoutes(app: Express) {
 
       // Verify state
       const sessionState = (req.session as any).googleOAuthState;
-      console.log('State verification:', { received: state, stored: sessionState });
+      console.log('State verification:', { received: state, stored: sessionState, sessionID: req.sessionID });
+      
+      if (!sessionState) {
+        console.error('No stored state found in session - session may have expired');
+        return res.redirect('/?error=session_expired');
+      }
+      
       if (state !== sessionState) {
         console.error('State mismatch - possible CSRF attack');
         return res.redirect('/?error=invalid_state');
