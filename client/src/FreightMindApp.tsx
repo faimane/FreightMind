@@ -9,6 +9,7 @@ import { AIRecommendations } from './components/AIRecommendations';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import { GoogleAuthDemo } from './components/GoogleAuthDemo';
+import SecurityDiagnosticPage from './pages/SecurityDiagnosticPage';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
