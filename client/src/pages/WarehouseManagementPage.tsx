@@ -487,6 +487,64 @@ export default function WarehouseManagementPage() {
     }
   };
 
+  // Download template function
+  const downloadTemplate = () => {
+    const templateData = [
+      {
+        Name: 'Cardboard Boxes Medium',
+        SKU: 'BOX-MED-001',
+        Description: 'Medium size cardboard shipping boxes',
+        Category: 'Packaging',
+        CurrentStock: 250,
+        MinimumStock: 50,
+        MaximumStock: 500,
+        ReorderPoint: 75,
+        ReorderQuantity: 200,
+        UnitPrice: 2.50,
+        TotalValue: 625.00,
+        Warehouse: 'Main',
+        Zone: 'A',
+        Aisle: '1',
+        Shelf: '1',
+        Bin: 'A1',
+        Barcode: '123456789001',
+        QRCode: '',
+        Supplier: 'BoxCorp Industries'
+      },
+      {
+        Name: 'Shipping Labels',
+        SKU: 'LBL-STD-002',
+        Description: 'Standard adhesive shipping labels',
+        Category: 'Labels',
+        CurrentStock: 150,
+        MinimumStock: 100,
+        MaximumStock: 1000,
+        ReorderPoint: 200,
+        ReorderQuantity: 500,
+        UnitPrice: 0.15,
+        TotalValue: 22.50,
+        Warehouse: 'Main',
+        Zone: 'A',
+        Aisle: '1',
+        Shelf: '2',
+        Bin: 'A2',
+        Barcode: '123456789002',
+        QRCode: '',
+        Supplier: 'LabelMaster Inc.'
+      }
+    ];
+
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Inventory Template');
+    XLSX.writeFile(wb, 'warehouse-inventory-template.xlsx');
+    
+    toast({
+      title: 'Template Downloaded',
+      description: 'Use this template to format your inventory data for import.',
+    });
+  };
+
   // Excel import mutation
   const importMutation = useMutation({
     mutationFn: async (excelData: any[]) => {
@@ -677,6 +735,14 @@ export default function WarehouseManagementPage() {
         </div>
         
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            onClick={downloadTemplate}
+            className="flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            <span className="hidden sm:inline">Download Template</span>
+          </Button>
           <Button
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
