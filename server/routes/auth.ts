@@ -13,6 +13,19 @@ import { firebaseAuthRateLimiter } from "../middleware/rate-limiter";
  */
 
 export function setupAuthRoutes(app: Express) {
+  // Google OAuth status endpoint for diagnostics
+  app.get("/api/auth/google/status", (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    
+    res.json({
+      configured: !!(clientId && clientSecret),
+      clientIdPresent: !!clientId,
+      clientSecretPresent: !!clientSecret,
+      redirectUri: process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`
+    });
+  });
+
   // Initiate Google OAuth flow
   app.get("/api/auth/google", (req, res) => {
     const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -20,7 +33,8 @@ export function setupAuthRoutes(app: Express) {
       return res.status(500).json({ message: "Google OAuth not configured" });
     }
 
-    const redirectUri = `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
+    // Use a fixed redirect URI that's configured in Google Console
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/google/callback`;
     const scope = 'openid email profile';
     const state = Math.random().toString(36).substring(7);
     

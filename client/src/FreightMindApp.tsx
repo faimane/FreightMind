@@ -8,6 +8,7 @@ import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { AIRecommendations } from './components/AIRecommendations';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import { GoogleAuthDemo } from './components/GoogleAuthDemo';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
@@ -227,6 +228,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Account',
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
+        { path: '/auth-diagnostic', label: 'Auth Diagnostic', icon: '🔐' },
       ]
     }
   ];
@@ -412,6 +414,7 @@ export function FreightMindApp() {
               <Route path="/ai-recommendations" component={AIRecommendations} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
+              <Route path="/auth-diagnostic" component={GoogleAuthDemo} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
