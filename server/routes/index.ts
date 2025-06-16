@@ -14,7 +14,7 @@ import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
-import { setupSecurityDiagnostic } from "./security-diagnostic";
+
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
 import { getShippingRecommendations } from "../anthropic";
@@ -52,9 +52,6 @@ export function registerRoutes(app: Express): Server {
   
   // Authentication Routes (Firebase)
   setupAuthRoutes(app);
-  
-  // Security Diagnostic Routes
-  setupSecurityDiagnostic(app);
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
