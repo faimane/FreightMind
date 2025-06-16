@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { GoogleMap, LoadScript, Marker, InfoWindow, DirectionsRenderer } from '@react-google-maps/api';
+import { GoogleMap, useJsApiLoader, Marker, InfoWindow, DirectionsRenderer } from '@react-google-maps/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -136,10 +136,15 @@ const sampleShipments: Shipment[] = [
 
 // Helper function to get coordinates from address
 const getCoordinatesFromAddress = async (address: string): Promise<Location | null> => {
+  if (!address || !window.google?.maps?.Geocoder) {
+    console.warn('Google Maps API not loaded or address not provided');
+    return null;
+  }
+  
   try {
-    const geocoder = new google.maps.Geocoder();
-    const result = await new Promise<google.maps.GeocoderResult[]>((resolve, reject) => {
-      geocoder.geocode({ address }, (results, status) => {
+    const geocoder = new window.google.maps.Geocoder();
+    const result = await new Promise<any[]>((resolve, reject) => {
+      geocoder.geocode({ address }, (results: any, status: any) => {
         if (status === 'OK' && results) {
           resolve(results);
         } else {
@@ -196,13 +201,18 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
   selectedShipment,
   onShipmentSelect
 }) => {
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [map, setMap] = useState<any>(null);
   const [selectedMarker, setSelectedMarker] = useState<Shipment | null>(null);
-  const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
+  const [directions, setDirections] = useState<any>(null);
   const [originCoords, setOriginCoords] = useState<Location | null>(null);
   const [destinationCoords, setDestinationCoords] = useState<Location | null>(null);
 
-  const onLoad = useCallback((map: google.maps.Map) => {
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
+  });
+
+  const onLoad = useCallback((map: any) => {
     setMap(map);
   }, []);
 
@@ -222,31 +232,35 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
             setOriginCoords(origin);
             setDestinationCoords(destination);
 
-            const directionsService = new google.maps.DirectionsService();
-            const result = await new Promise<google.maps.DirectionsResult>((resolve, reject) => {
-              directionsService.route(
-                {
-                  origin: selectedShipment.origin,
-                  destination: selectedShipment.destination,
-                  travelMode: google.maps.TravelMode.DRIVING,
-                },
-                (result, status) => {
-                  if (status === 'OK' && result) {
-                    resolve(result);
-                  } else {
-                    reject(new Error(`Directions request failed: ${status}`));
+            if (window.google?.maps?.DirectionsService) {
+              const directionsService = new window.google.maps.DirectionsService();
+              const result = await new Promise<any>((resolve, reject) => {
+                directionsService.route(
+                  {
+                    origin: selectedShipment.origin,
+                    destination: selectedShipment.destination,
+                    travelMode: window.google.maps.TravelMode.DRIVING,
+                  },
+                  (result: any, status: any) => {
+                    if (status === 'OK' && result) {
+                      resolve(result);
+                    } else {
+                      reject(new Error(`Directions request failed: ${status}`));
+                    }
                   }
-                }
-              );
-            });
+                );
+              });
 
-            setDirections(result);
+              setDirections(result);
 
-            // Fit map to show the entire route
-            const bounds = new google.maps.LatLngBounds();
-            bounds.extend(origin);
-            bounds.extend(destination);
-            map.fitBounds(bounds);
+              // Fit map to show the entire route
+              if (window.google?.maps?.LatLngBounds) {
+                const bounds = new window.google.maps.LatLngBounds();
+                bounds.extend(origin);
+                bounds.extend(destination);
+                map.fitBounds(bounds);
+              }
+            }
           }
         } catch (error) {
           console.error('Error calculating route:', error);
@@ -280,8 +294,8 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
     }
     
     // Reset map view to show all markers
-    if (map) {
-      const bounds = new google.maps.LatLngBounds();
+    if (map && window.google?.maps?.LatLngBounds) {
+      const bounds = new window.google.maps.LatLngBounds();
       sampleShipments.forEach(shipment => {
         if (shipment.currentLocation) {
           bounds.extend(shipment.currentLocation);
