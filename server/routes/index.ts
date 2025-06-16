@@ -15,6 +15,7 @@ import { registerFleetRoutes } from "./fleet-routes";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSecurityDiagnostic } from "./security-diagnostic";
+import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";

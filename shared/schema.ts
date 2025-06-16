@@ -895,6 +895,147 @@ export const syncLogs = pgTable("sync_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull()
 });
 
+// Driver Management Tables for FreightMind Driver App Integration
+export const drivers = pgTable("drivers", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  vehicleType: text("vehicle_type"),
+  vehicleNumber: text("vehicle_number"),
+  licenseNumber: text("license_number"),
+  phone: text("phone"),
+  status: text("status").default("active"), // active, inactive, suspended
+  currentLat: decimal("current_lat", { precision: 10, scale: 8 }),
+  currentLng: decimal("current_lng", { precision: 11, scale: 8 }),
+  currentLocation: jsonb("current_location"), // {lat, lng, timestamp, address}
+  isOnDuty: boolean("is_on_duty").default(false),
+  lastLocationUpdate: timestamp("last_location_update"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("idx_drivers_user_id").on(table.userId),
+  statusIdx: index("idx_drivers_status").on(table.status),
+  isOnDutyIdx: index("idx_drivers_is_on_duty").on(table.isOnDuty),
+}));
+
+// GPS Tracking for real-time location monitoring
+export const gpsTracking = pgTable("gps_tracking", {
+  id: serial("id").primaryKey(),
+  driverId: integer("driver_id").references(() => drivers.id).notNull(),
+  shipmentId: integer("shipment_id").references(() => shipments.id),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }).notNull(),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }).notNull(),
+  speed: decimal("speed", { precision: 5, scale: 2 }), // km/h
+  heading: decimal("heading", { precision: 5, scale: 2 }), // degrees
+  accuracy: decimal("accuracy", { precision: 5, scale: 2 }), // meters
+  altitude: decimal("altitude", { precision: 7, scale: 2 }), // meters
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  batteryLevel: integer("battery_level"), // percentage
+  isMoving: boolean("is_moving").default(false),
+}, (table) => ({
+  driverIdIdx: index("idx_gps_tracking_driver_id").on(table.driverId),
+  shipmentIdIdx: index("idx_gps_tracking_shipment_id").on(table.shipmentId),
+  timestampIdx: index("idx_gps_tracking_timestamp").on(table.timestamp),
+}));
+
+// Documents for shipments (bills of lading, invoices, etc.)
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  driverId: integer("driver_id").references(() => drivers.id),
+  documentType: text("document_type").notNull(), // bill_of_lading, commercial_invoice, cmr, air_waybill, etc.
+  fileName: text("file_name").notNull(),
+  filePath: text("file_path").notNull(),
+  fileSize: integer("file_size"),
+  mimeType: text("mime_type"),
+  metadata: jsonb("metadata"), // Document-specific data
+  isGenerated: boolean("is_generated").default(false), // true if auto-generated
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  shipmentIdIdx: index("idx_documents_shipment_id").on(table.shipmentId),
+  driverIdIdx: index("idx_documents_driver_id").on(table.driverId),
+  documentTypeIdx: index("idx_documents_document_type").on(table.documentType),
+}));
+
+// Proof of Delivery with digital signatures and photos
+export const proofOfDelivery = pgTable("proof_of_delivery", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  driverId: integer("driver_id").references(() => drivers.id).notNull(),
+  imagePath: text("image_path"),
+  signaturePath: text("signature_path"),
+  recipientName: text("recipient_name"),
+  recipientTitle: text("recipient_title"),
+  recipientId: text("recipient_id"), // ID document number
+  deliveryNotes: text("delivery_notes"),
+  gpsLocation: jsonb("gps_location"), // {lat, lng, accuracy}
+  deliveredAt: timestamp("delivered_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  shipmentIdIdx: index("idx_proof_of_delivery_shipment_id").on(table.shipmentId),
+  driverIdIdx: index("idx_proof_of_delivery_driver_id").on(table.driverId),
+  deliveredAtIdx: index("idx_proof_of_delivery_delivered_at").on(table.deliveredAt),
+}));
+
+// Driver assignments to shipments
+export const driverAssignments = pgTable("driver_assignments", {
+  id: serial("id").primaryKey(),
+  driverId: integer("driver_id").references(() => drivers.id).notNull(),
+  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  assignedAt: timestamp("assigned_at").defaultNow().notNull(),
+  assignedBy: integer("assigned_by").references(() => users.id), // admin who assigned
+  status: text("status").default("assigned"), // assigned, accepted, started, completed, cancelled
+  acceptedAt: timestamp("accepted_at"),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+}, (table) => ({
+  driverIdIdx: index("idx_driver_assignments_driver_id").on(table.driverId),
+  shipmentIdIdx: index("idx_driver_assignments_shipment_id").on(table.shipmentId),
+  statusIdx: index("idx_driver_assignments_status").on(table.status),
+  uniqueAssignment: index("idx_driver_assignments_unique").on(table.driverId, table.shipmentId),
+}));
+
+// Create schemas for validation
+export const insertDriverSchema = createInsertSchema(drivers, {
+  vehicleType: (schema) => schema.optional(),
+  vehicleNumber: (schema) => schema.optional(),
+  licenseNumber: (schema) => schema.optional(),
+  phone: (schema) => schema.optional(),
+});
+
+export const insertGpsTrackingSchema = createInsertSchema(gpsTracking, {
+  latitude: (schema) => schema.transform(val => parseFloat(val as string)),
+  longitude: (schema) => schema.transform(val => parseFloat(val as string)),
+  speed: (schema) => schema.optional(),
+  heading: (schema) => schema.optional(),
+  accuracy: (schema) => schema.optional(),
+});
+
+export const insertDocumentSchema = createInsertSchema(documents, {
+  documentType: (schema) => schema.min(1, "Document type is required"),
+  fileName: (schema) => schema.min(1, "File name is required"),
+  filePath: (schema) => schema.min(1, "File path is required"),
+});
+
+export const insertProofOfDeliverySchema = createInsertSchema(proofOfDelivery, {
+  recipientName: (schema) => schema.optional(),
+  deliveryNotes: (schema) => schema.optional(),
+});
+
+export const insertDriverAssignmentSchema = createInsertSchema(driverAssignments);
+
+// Type exports
+export type Driver = typeof drivers.$inferSelect;
+export type InsertDriver = z.infer<typeof insertDriverSchema>;
+export type GpsTracking = typeof gpsTracking.$inferSelect;
+export type InsertGpsTracking = z.infer<typeof insertGpsTrackingSchema>;
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+export type ProofOfDelivery = typeof proofOfDelivery.$inferSelect;
+export type InsertProofOfDelivery = z.infer<typeof insertProofOfDeliverySchema>;
+export type DriverAssignment = typeof driverAssignments.$inferSelect;
+export type InsertDriverAssignment = z.infer<typeof insertDriverAssignmentSchema>;
+
 // Create schemas for validation
 export const integrationSystemsInsertSchema = createInsertSchema(integrationSystems, {
   name: (schema) => schema.min(2, "Name must be at least 2 characters"),
@@ -1131,6 +1272,66 @@ export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
   }),
   sender: one(users, {
     fields: [chatMessages.senderId],
+    references: [users.id],
+  }),
+}));
+
+// Driver Management Relations
+export const driversRelations = relations(drivers, ({ one, many }) => ({
+  user: one(users, {
+    fields: [drivers.userId],
+    references: [users.id],
+  }),
+  gpsTracking: many(gpsTracking),
+  documents: many(documents),
+  proofOfDelivery: many(proofOfDelivery),
+  assignments: many(driverAssignments),
+}));
+
+export const gpsTrackingRelations = relations(gpsTracking, ({ one }) => ({
+  driver: one(drivers, {
+    fields: [gpsTracking.driverId],
+    references: [drivers.id],
+  }),
+  shipment: one(shipments, {
+    fields: [gpsTracking.shipmentId],
+    references: [shipments.id],
+  }),
+}));
+
+export const documentsRelations = relations(documents, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [documents.shipmentId],
+    references: [shipments.id],
+  }),
+  driver: one(drivers, {
+    fields: [documents.driverId],
+    references: [drivers.id],
+  }),
+}));
+
+export const proofOfDeliveryRelations = relations(proofOfDelivery, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [proofOfDelivery.shipmentId],
+    references: [shipments.id],
+  }),
+  driver: one(drivers, {
+    fields: [proofOfDelivery.driverId],
+    references: [drivers.id],
+  }),
+}));
+
+export const driverAssignmentsRelations = relations(driverAssignments, ({ one }) => ({
+  driver: one(drivers, {
+    fields: [driverAssignments.driverId],
+    references: [drivers.id],
+  }),
+  shipment: one(shipments, {
+    fields: [driverAssignments.shipmentId],
+    references: [shipments.id],
+  }),
+  assignedByUser: one(users, {
+    fields: [driverAssignments.assignedBy],
     references: [users.id],
   }),
 }));
