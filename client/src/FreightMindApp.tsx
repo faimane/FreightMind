@@ -199,19 +199,19 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
   ];
 
   return (
-    <div className={`bg-gray-900 text-white transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} min-h-screen flex flex-col`}>
+    <div className={`bg-gray-900 dark:bg-neon-bg text-white transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} min-h-screen flex flex-col border-r border-gray-700 dark:border-gray-800`}>
       {/* Sidebar Header */}
-      <div className="p-4 border-b border-gray-700">
+      <div className="p-4 border-b border-gray-700 dark:border-gray-800">
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <div>
-              <h1 className="text-xl font-bold text-blue-400">FreightMind</h1>
+              <h1 className="text-xl font-bold text-neon-primary">FreightMind</h1>
               <p className="text-xs text-gray-400">Logistics Platform</p>
             </div>
           )}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded hover:bg-gray-700 transition-colors"
+            className="p-1 rounded hover:bg-gray-700 dark:hover:bg-gray-800 transition-colors"
           >
             {isCollapsed ? '→' : '←'}
           </button>
@@ -219,9 +219,9 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       </div>
 
       {/* User Info */}
-      <div className="p-4 border-b border-gray-700">
+      <div className="p-4 border-b border-gray-700 dark:border-gray-800">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-sm font-medium">
+          <div className="w-8 h-8 bg-neon-primary rounded-full flex items-center justify-center text-sm font-medium text-white">
             {user.username.charAt(0).toUpperCase()}
           </div>
           {!isCollapsed && (
@@ -253,8 +253,8 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
                   onClick={() => setLocation(item.path)}
                   className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     location === item.path
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                      ? 'bg-neon-primary text-white shadow-lg shadow-neon-primary/25'
+                      : 'text-gray-300 hover:bg-gray-800 dark:hover:bg-gray-700 hover:text-white'
                   }`}
                   title={isCollapsed ? item.label : undefined}
                 >
@@ -285,14 +285,17 @@ export function FreightMindApp() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
+  
+  // Initialize theme system
+  useTheme();
 
   // Show loading screen while checking authentication
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-neon-bg">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading FreightMind...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-neon-primary mx-auto"></div>
+          <p className="mt-4 text-gray-600 dark:text-gray-300">Loading FreightMind...</p>
         </div>
       </div>
     );
@@ -314,7 +317,7 @@ export function FreightMindApp() {
 
   // Main application for authenticated users
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
       {/* Sidebar */}
       <Sidebar location={location} setLocation={setLocation} user={user} />
 
