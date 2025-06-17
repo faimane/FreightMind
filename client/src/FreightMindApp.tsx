@@ -206,19 +206,19 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
   ];
 
   return (
-    <div className={`bg-gray-900 dark:bg-neon-bg text-white transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} min-h-screen flex flex-col border-r border-gray-700 dark:border-gray-800`}>
+    <div className={`bg-neon-bg text-white transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'} min-h-screen flex flex-col border-r border-gray-700`}>
       {/* Sidebar Header */}
-      <div className="p-4 border-b border-gray-700 dark:border-gray-800">
+      <div className="p-4 border-b border-gray-700">
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <div>
               <h1 className="text-xl tracking-wide font-light uppercase text-neon-primary">FreightMind</h1>
-              <p className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Logistics Platform</p>
+              <p className="text-xs tracking-wide font-light uppercase text-slate-400">Logistics Platform</p>
             </div>
           )}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded hover:bg-gray-700 dark:hover:bg-gray-800 transition-colors"
+            className="p-1 rounded hover:bg-gray-700 transition-colors"
           >
             {isCollapsed ? '→' : '←'}
           </button>
@@ -226,9 +226,9 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       </div>
 
       {/* User Info */}
-      <div className="p-4 border-b border-gray-700 dark:border-gray-800">
+      <div className="p-4 border-b border-gray-700">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-neon-primary rounded-full flex items-center justify-center text-sm font-medium text-white">
+          <div className="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full flex items-center justify-center text-sm font-medium text-white">
             {user.username.charAt(0).toUpperCase()}
           </div>
           {!isCollapsed && (
@@ -236,7 +236,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
               <p className="text-sm tracking-wide font-light text-white truncate">
                 {user.fullName || user.username}
               </p>
-              <p className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 truncate">
+              <p className="text-xs tracking-wide font-light uppercase text-slate-400 truncate">
                 {user.role || 'User'}
               </p>
             </div>
@@ -249,7 +249,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
         {navigationItems.map((section) => (
           <div key={section.category}>
             {!isCollapsed && (
-              <h3 className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 mb-3">
+              <h3 className="text-xs tracking-wide font-light uppercase text-slate-400 mb-3">
                 {section.category}
               </h3>
             )}
