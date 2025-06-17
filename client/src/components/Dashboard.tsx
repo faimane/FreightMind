@@ -128,14 +128,14 @@ export function Dashboard() {
 
   if (metricsLoading) {
     return (
-      <div className="p-4 lg:p-6 space-y-4 lg:space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {[...Array(8)].map((_, i) => (
             <Card key={i} className="animate-pulse">
-              <CardContent className="p-4 lg:p-6">
-                <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
-                <div className="h-8 bg-gray-200 rounded w-1/2 mb-2"></div>
-                <div className="h-3 bg-gray-200 rounded w-full"></div>
+              <CardContent className="p-4 sm:p-6">
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-4"></div>
+                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-2"></div>
+                <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-full"></div>
               </CardContent>
             </Card>
           ))}
@@ -145,9 +145,9 @@ export function Dashboard() {
   }
 
   return (
-    <div className="p-4 lg:p-6 space-y-4 lg:space-y-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 bg-gray-50 dark:bg-gray-900 min-h-screen w-full overflow-x-hidden">
       {/* Header */}
-      <GlassCard>
+      <GlassCard className="w-full">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl lg:text-3xl tracking-wide font-light uppercase text-white truncate">
@@ -250,9 +250,9 @@ export function Dashboard() {
       </GlassCard>
 
       {/* Charts and Activities Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Recent Activities */}
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 order-2 lg:order-1">
           <GlassCard className="h-full">
             <div className="flex items-center gap-2 mb-4">
               <Activity className="w-5 h-5 text-neon-primary" />
@@ -262,7 +262,7 @@ export function Dashboard() {
               Latest system events and updates
             </p>
             
-            <div className="space-y-4">
+            <div className="space-y-4 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-gray-800">
               {activitiesLoading ? (
                 <div className="space-y-3">
                   {[...Array(5)].map((_, i) => (
@@ -275,7 +275,7 @@ export function Dashboard() {
               ) : (
                 activities.slice(0, 10).map((activity: RecentActivity) => (
                   <div key={activity.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-700/50 transition-all hover:scale-105">
-                    <div className={`p-2 rounded-full ${getActivityColor(activity.status)}`}>
+                    <div className={`p-2 rounded-full flex-shrink-0 ${getActivityColor(activity.status)}`}>
                       {getActivityIcon(activity.type)}
                     </div>
                     <div className="flex-1 min-w-0">

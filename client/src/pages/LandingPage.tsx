@@ -30,21 +30,21 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white font-sans">
+    <div className="min-h-screen bg-[#0f172a] text-white font-sans overflow-x-hidden">
       {/* Hero Section */}
-      <section className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white py-20 px-6 text-center">
+      <section className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white py-12 sm:py-16 lg:py-20 px-4 sm:px-6 text-center">
         <div className="max-w-4xl mx-auto">
           <motion.h1 
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-6 tracking-wide"
+            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 sm:mb-6 tracking-wide leading-tight"
           >
-            <span className="text-white">{t('landing.hero.smart')}</span>{' '}
-            <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text">
+            <span className="text-white block sm:inline">{t('landing.hero.smart')}</span>{' '}
+            <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text block sm:inline">
               {t('landing.hero.logistics')}
             </span>{' '}
-            <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text">
+            <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text block sm:inline">
               {t('landing.hero.management')}
             </span>
           </motion.h1>
@@ -89,14 +89,14 @@ export default function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section id="features-section" className="bg-[#111827] text-white py-16 px-6">
+      <section id="features-section" className="bg-[#111827] text-white py-12 sm:py-16 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto text-center">
           <motion.h2 
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
-            className="text-3xl sm:text-4xl font-bold mb-4 tracking-wide"
+            className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 tracking-wide"
           >
             {t('landing.features.title')}{' '}
             <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text">
@@ -109,7 +109,7 @@ export default function LandingPage() {
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
             transition={{ delay: 0.2 }}
-            className="text-slate-400 max-w-2xl mx-auto mb-12 text-lg"
+            className="text-slate-400 max-w-2xl mx-auto mb-8 sm:mb-12 text-base sm:text-lg px-4"
           >
             {t('landing.features.description')}
           </motion.p>
@@ -118,7 +118,7 @@ export default function LandingPage() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
-            className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-8 max-w-7xl mx-auto"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 max-w-7xl mx-auto"
           >
             <motion.div 
               variants={fadeUpVariants}
