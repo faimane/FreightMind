@@ -26,6 +26,15 @@ export function useAuth() {
   // Query to check authentication status
   const { data: user, isLoading: isCheckingAuth, error } = useQuery<User>({
     queryKey: ['/api/user'],
+    queryFn: async () => {
+      const response = await fetch('/api/user', {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error('Not authenticated');
+      }
+      return response.json();
+    },
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
