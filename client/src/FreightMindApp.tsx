@@ -199,6 +199,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Account',
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
+        { path: '/landing', label: 'Landing Page', icon: '🏠' },
         { path: '/ui-showcase', label: 'UI Components', icon: '🎨' },
         { path: '/ui-modernization', label: 'UI Modernization', icon: '✨' },
       ]
@@ -312,7 +313,7 @@ export function FreightMindApp() {
   if (!user) {
     return (
       <Switch>
-        <Route path="/" component={() => <LandingPage onLogin={() => setLocation('/login')} />} />
+        <Route path="/" component={LandingPage} />
         <Route path="/login" component={LoginPage} />
         <Route path="/terms" component={TermsOfUsePage} />
         <Route path="/privacy" component={PrivacyPolicyPage} />
@@ -446,6 +447,7 @@ export function FreightMindApp() {
                 <Route path="/ui-modernization" component={UIModernizationSummary} />
                 <Route path="/modal-conversion" component={ModalConversionSummary} />
                 <Route path="/driver-app" component={DriverMobileApp} />
+                <Route path="/landing" component={LandingPage} />
                 <Route path="/" component={EnhancedDashboard} />
               </Switch>
             </div>
