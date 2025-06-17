@@ -26,6 +26,12 @@ export default {
         '3': '3px',
       },
       colors: {
+        // Neon Theme Colors
+        neon: {
+          bg: "#0f172a",
+          primary: "#06b6d4",
+          accent: "#3b82f6",
+        },
         // FreightMind Brand Colors
         navy: {
           50: '#f8fafc',
