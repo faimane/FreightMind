@@ -107,13 +107,32 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  background-color: var(--fm-gray-50);
-  color: var(--fm-gray-900);
+  font-family: 'Inter', sans-serif;
+  @apply text-gray-900 dark:text-white bg-white dark:bg-gray-900;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography Utilities */
+.fm-typography-base {
+  @apply tracking-wide font-light text-gray-500 dark:text-gray-300;
+}
+
+.fm-typography-heading {
+  @apply tracking-wide font-light uppercase text-gray-900 dark:text-white;
+}
+
+.fm-typography-subheading {
+  @apply tracking-wide font-light uppercase text-gray-500 dark:text-gray-300;
+}
+
+.fm-typography-label {
+  @apply tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 text-sm;
+}
+
+.fm-typography-body {
+  @apply tracking-wide font-light text-gray-700 dark:text-gray-200;
 }
 
 /* Component Utilities */

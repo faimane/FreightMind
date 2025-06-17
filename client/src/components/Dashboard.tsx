@@ -150,10 +150,10 @@ export function Dashboard() {
       <GlassCard>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white truncate">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl tracking-wide font-light uppercase text-gray-900 dark:text-white truncate">
               {t('dashboard.title')}
             </h1>
-            <p className="text-sm lg:text-base text-gray-600 dark:text-gray-300 mt-1">
+            <p className="text-sm lg:text-base tracking-wide font-light text-gray-500 dark:text-gray-300 mt-1">
               {t('dashboard.overview')}
             </p>
           </div>

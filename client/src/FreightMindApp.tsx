@@ -212,8 +212,8 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <div>
-              <h1 className="text-xl font-bold text-neon-primary">FreightMind</h1>
-              <p className="text-xs text-gray-400">Logistics Platform</p>
+              <h1 className="text-xl tracking-wide font-light uppercase text-neon-primary">FreightMind</h1>
+              <p className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Logistics Platform</p>
             </div>
           )}
           <button
@@ -233,10 +233,10 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
           </div>
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">
+              <p className="text-sm tracking-wide font-light text-white truncate">
                 {user.fullName || user.username}
               </p>
-              <p className="text-xs text-gray-400 truncate">
+              <p className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 truncate">
                 {user.role || 'User'}
               </p>
             </div>
@@ -249,7 +249,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
         {navigationItems.map((section) => (
           <div key={section.category}>
             {!isCollapsed && (
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+              <h3 className="text-xs tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 mb-3">
                 {section.category}
               </h3>
             )}
