@@ -25,6 +25,7 @@ import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
+import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
@@ -323,81 +324,134 @@ export function FreightMindApp() {
 
   // Main application for authenticated users
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
-      {/* Sidebar */}
-      <Sidebar location={location} setLocation={setLocation} user={user} />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Header */}
-        <header className="bg-white dark:bg-neon-bg shadow-sm border-b border-gray-200 dark:border-gray-700">
-          <div className="px-6 py-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center space-x-4">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white capitalize">
-                  {location.replace('/', '') || 'Dashboard'}
-                </h2>
-              </div>
-              <div className="flex items-center space-x-4">
-                <LanguageSelector />
-                <DarkModeToggle />
-                <ThemeSwitcher />
-                <div className="text-sm text-gray-600 dark:text-gray-300">
-                  Welcome, {user.fullName || user.username}!
-                </div>
-                <button
-                  onClick={() => logout()}
-                  className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-200 text-sm font-medium shadow-sm hover:shadow-md"
-                >
-                  <svg 
-                    className="w-4 h-4" 
-                    fill="none" 
-                    stroke="currentColor" 
-                    viewBox="0 0 24 24"
-                  >
-                    <path 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round" 
-                      strokeWidth="2" 
-                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                    />
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Fixed Glass Navigation */}
+      <div className="fixed top-0 w-full backdrop-blur-lg bg-white/80 dark:bg-gray-900/70 shadow-md z-50 border-b border-gray-200/20 dark:border-gray-700/20">
+        <div className="px-6 py-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-6">
+              {/* FreightMind Logo */}
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-gradient-to-r from-neon-primary to-neon-accent rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
-                  <span>Logout</span>
-                </button>
+                </div>
+                <span className="text-xl font-bold text-gray-900 dark:text-white">FreightMind</span>
               </div>
+              
+              {/* Navigation Links */}
+              <nav className="hidden md:flex items-center space-x-6">
+                <button
+                  onClick={() => setLocation('/dashboard')}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    location === '/dashboard' || location === '/'
+                      ? 'bg-neon-primary/10 text-neon-primary dark:text-neon-primary'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary'
+                  }`}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setLocation('/shipments')}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    location === '/shipments'
+                      ? 'bg-neon-primary/10 text-neon-primary dark:text-neon-primary'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary'
+                  }`}
+                >
+                  Shipments
+                </button>
+                <button
+                  onClick={() => setLocation('/fleet')}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    location === '/fleet'
+                      ? 'bg-neon-primary/10 text-neon-primary dark:text-neon-primary'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary'
+                  }`}
+                >
+                  Fleet
+                </button>
+                <button
+                  onClick={() => setLocation('/warehouses')}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    location === '/warehouses'
+                      ? 'bg-neon-primary/10 text-neon-primary dark:text-neon-primary'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary'
+                  }`}
+                >
+                  Warehouses
+                </button>
+              </nav>
+            </div>
+            
+            {/* Right Side Controls */}
+            <div className="flex items-center space-x-4">
+              <LanguageSelector />
+              <ThemeSwitcher />
+              <div className="text-sm text-gray-600 dark:text-gray-300 hidden sm:block">
+                Welcome, {user.fullName || user.username}!
+              </div>
+              <button
+                onClick={() => logout()}
+                className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl transition-all duration-200 text-sm font-medium shadow-lg hover:shadow-xl hover:transform hover:scale-105"
+              >
+                <svg 
+                  className="w-4 h-4" 
+                  fill="none" 
+                  stroke="currentColor" 
+                  viewBox="0 0 24 24"
+                >
+                  <path 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    strokeWidth="2" 
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                  />
+                </svg>
+                <span className="hidden sm:inline">Logout</span>
+              </button>
             </div>
           </div>
-        </header>
+        </div>
+      </div>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
-          <div className="p-6">
-            <Switch>
-              <Route path="/dashboard" component={EnhancedDashboard} />
-              <Route path="/shipments" component={ImprovedShipmentPage} />
-              <Route path="/tracking" component={ShipmentTrackingPage} />
-              <Route path="/advanced-tracking" component={AdvancedShipmentTracking} />
-              <Route path="/bookings" component={BookingsPage} />
-              <Route path="/booking-feed" component={BookingFeedPage} />
-              <Route path="/proposals" component={ProposalsPage} />
-              <Route path="/customers" component={CustomersPageModern} />
-              <Route path="/fleet" component={FleetManagementPage} />
-              <Route path="/drivers" component={DriverManagementPage} />
-              <Route path="/warehouses" component={WarehouseManagementPage} />
-              <Route path="/documents" component={DocumentManagementPage} />
-              <Route path="/billing" component={BillingPage} />
-              <Route path="/analytics" component={AnalyticsDashboard} />
-              <Route path="/contextual-insights" component={ContextualAIInsights} />
-              <Route path="/settings" component={AccountSettingsPage} />
-              <Route path="/ui-showcase" component={UIShowcasePage} />
-              <Route path="/ui-modernization" component={UIModernizationSummary} />
-              <Route path="/modal-conversion" component={ModalConversionSummary} />
-              <Route path="/driver-app" component={DriverMobileApp} />
+      <div className="flex pt-20">
+        {/* Sidebar */}
+        <Sidebar location={location} setLocation={setLocation} user={user} />
 
-              <Route path="/" component={EnhancedDashboard} />
-            </Switch>
-          </div>
-        </main>
+        {/* Main Content Area */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Main Content */}
+          <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+            <div className="p-6">
+              <Switch>
+                <Route path="/dashboard" component={EnhancedDashboard} />
+                <Route path="/shipments" component={ImprovedShipmentPage} />
+                <Route path="/tracking" component={ShipmentTrackingPage} />
+                <Route path="/advanced-tracking" component={AdvancedShipmentTracking} />
+                <Route path="/bookings" component={BookingsPage} />
+                <Route path="/booking-feed" component={BookingFeedPage} />
+                <Route path="/proposals" component={ProposalsPage} />
+                <Route path="/customers" component={CustomersPageModern} />
+                <Route path="/fleet" component={FleetManagementPage} />
+                <Route path="/drivers" component={DriverManagementPage} />
+                <Route path="/warehouses" component={WarehouseManagementPage} />
+                <Route path="/documents" component={DocumentManagementPage} />
+                <Route path="/billing" component={BillingPage} />
+                <Route path="/analytics" component={AnalyticsDashboard} />
+                <Route path="/contextual-insights" component={ContextualAIInsights} />
+                <Route path="/settings" component={AccountSettingsPage} />
+                <Route path="/ui-showcase" component={UIShowcasePage} />
+                <Route path="/ui-modernization" component={UIModernizationSummary} />
+                <Route path="/modal-conversion" component={ModalConversionSummary} />
+                <Route path="/driver-app" component={DriverMobileApp} />
+                <Route path="/" component={EnhancedDashboard} />
+              </Switch>
+            </div>
+          </main>
+          <ModernFooter />
+        </div>
       </div>
     </div>
   );
