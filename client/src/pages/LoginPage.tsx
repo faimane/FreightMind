@@ -61,7 +61,7 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
-        navigate("/dashboard");
+        navigate("/");
       } else {
         const error = await response.json();
         toast({
@@ -97,7 +97,7 @@ export default function LoginPage() {
           title: "Registration Successful",
           description: "Welcome to FreightMind!",
         });
-        navigate("/dashboard");
+        navigate("/");
       } else {
         const error = await response.json();
         toast({
