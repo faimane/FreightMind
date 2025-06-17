@@ -186,10 +186,10 @@ export default function ImprovedShipmentPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="track">Track Shipment</TabsTrigger>
-          <TabsTrigger value="browse">Browse All</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-0">
+          <TabsTrigger value="track" className="text-sm">Track Shipment</TabsTrigger>
+          <TabsTrigger value="browse" className="text-sm">Browse All</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-sm">Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="track" className="space-y-6">
@@ -204,16 +204,16 @@ export default function ImprovedShipmentPage() {
                 Enter your tracking number to get real-time updates
               </p>
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <div className="flex-1">
                 <Input
                   placeholder="Enter tracking number (e.g., FM-2024-001)"
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
-                  className="text-lg"
+                  className="text-base sm:text-lg w-full"
                 />
               </div>
-              <GradientButton className="px-8">
+              <GradientButton className="px-6 sm:px-8 w-full sm:w-auto">
                 <Search className="h-4 w-4 mr-2" />
                 Track
               </GradientButton>
