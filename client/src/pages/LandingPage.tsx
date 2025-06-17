@@ -122,66 +122,66 @@ export default function LandingPage() {
           >
             <motion.div 
               variants={fadeUpVariants}
-              className="bg-[#1f2937] p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
-              whileHover={{ scale: 1.05, y: -5 }}
+              className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
+              whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
               <motion.div 
-                className="text-5xl mb-4"
+                className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
                 🧠
               </motion.div>
-              <h3 className="font-bold text-xl mb-3 text-white">{t('landing.features.smartRouting.title')}</h3>
-              <p className="text-slate-400 leading-relaxed">
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.smartRouting.title')}</h3>
+              <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
                 {t('landing.features.smartRouting.description')}
               </p>
             </motion.div>
             <motion.div 
               variants={fadeUpVariants}
-              className="bg-[#1f2937] p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
-              whileHover={{ scale: 1.05, y: -5 }}
+              className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
+              whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
               <motion.div 
-                className="text-5xl mb-4"
+                className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
                 🌐
               </motion.div>
-              <h3 className="font-bold text-xl mb-3 text-white">{t('landing.features.realTimeTracking.title')}</h3>
-              <p className="text-slate-400 leading-relaxed">
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.realTimeTracking.title')}</h3>
+              <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
                 {t('landing.features.realTimeTracking.description')}
               </p>
             </motion.div>
             <motion.div 
               variants={fadeUpVariants}
-              className="bg-[#1f2937] p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
-              whileHover={{ scale: 1.05, y: -5 }}
+              className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
+              whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
               <motion.div 
-                className="text-5xl mb-4"
+                className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
                 📋
               </motion.div>
-              <h3 className="font-bold text-xl mb-3 text-white">{t('landing.features.documentation.title')}</h3>
-              <p className="text-slate-400 leading-relaxed">
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.documentation.title')}</h3>
+              <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
                 {t('landing.features.documentation.description')}
               </p>
             </motion.div>
             <motion.div 
               variants={fadeUpVariants}
-              className="bg-[#1f2937] p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
-              whileHover={{ scale: 1.05, y: -5 }}
+              className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
+              whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
               <motion.div 
-                className="text-5xl mb-4"
+                className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >

@@ -214,37 +214,40 @@ export default function FleetManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-4 sm:p-6 overflow-x-hidden">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Fleet Management</h1>
-            <p className="text-gray-600 mt-1">Monitor and manage your vehicle fleet in real-time</p>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">Fleet Management</h1>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">Monitor and manage your vehicle fleet in real-time</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
             <Button 
               variant="outline" 
               onClick={() => setShowMap(!showMap)}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 flex-1 sm:flex-none"
+              size="sm"
             >
               <MapPin className="h-4 w-4" />
-              {showMap ? 'Hide Map' : 'Show Map'}
+              <span className="hidden sm:inline">{showMap ? 'Hide Map' : 'Show Map'}</span>
+              <span className="sm:hidden">{showMap ? 'Hide' : 'Map'}</span>
             </Button>
             <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
               <DialogTrigger asChild>
-                <Button className="flex items-center gap-2">
+                <Button className="flex items-center gap-2 flex-1 sm:flex-none" size="sm">
                   <Plus className="h-4 w-4" />
-                  Add Vehicle
+                  <span className="hidden sm:inline">Add Vehicle</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto mx-auto">
                 <DialogHeader>
                   <DialogTitle>Add New Vehicle</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                   {/* Vehicle Category Selection */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label>Vehicle Category</Label>
                       <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans') => setVehicleCategory(value)}>
@@ -273,7 +276,7 @@ export default function FleetManagementPage() {
                   </div>
 
                   {/* Brand and Model Selection */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label>Brand</Label>
                       <Select value={selectedBrand} onValueChange={setSelectedBrand}>
