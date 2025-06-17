@@ -369,9 +369,7 @@ export default function LandingPage() {
               <p className="text-xs">
                 <span className="text-slate-300">{t('landing.footer.company.email')}:</span> contact@freightmind.com
               </p>
-              <p className="text-xs">
-                <span className="text-slate-300">{t('landing.footer.company.phone')}:</span> +1 (555) 123-4567
-              </p>
+              
             </div>
           </motion.div>
           
