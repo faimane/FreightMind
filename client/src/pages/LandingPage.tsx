@@ -363,16 +363,6 @@ export default function LandingPage() {
                   {t('landing.footer.product.pricing')}
                 </a>
               </motion.li>
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#integrations" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.product.integrations')}
-                </a>
-              </motion.li>
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#api" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.product.api')}
-                </a>
-              </motion.li>
             </ul>
           </motion.div>
           
@@ -386,14 +376,20 @@ export default function LandingPage() {
               </motion.li>
               
               <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#privacy" className="hover:text-white transition-colors hover:text-cyan-400">
+                <button 
+                  onClick={() => setLocation('/privacy')}
+                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
+                >
                   {t('landing.footer.legal.privacy')}
-                </a>
+                </button>
               </motion.li>
               <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#terms" className="hover:text-white transition-colors hover:text-cyan-400">
+                <button 
+                  onClick={() => setLocation('/terms')}
+                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
+                >
                   {t('landing.footer.legal.terms')}
-                </a>
+                </button>
               </motion.li>
             </ul>
           </motion.div>
