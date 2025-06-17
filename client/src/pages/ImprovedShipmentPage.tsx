@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
+import { GlassCard } from '@/components/ui/glass-card';
+import { GradientButton } from '@/components/ui/gradient-button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
@@ -192,33 +192,31 @@ export default function ImprovedShipmentPage() {
 
         <TabsContent value="track" className="space-y-6">
           {/* Tracking Search */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
+          <GlassCard>
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <Search className="h-5 w-5 text-neon-primary" />
                 Track Your Shipment
-              </CardTitle>
-              <CardDescription>
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
                 Enter your tracking number to get real-time updates
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <Input
-                    placeholder="Enter tracking number (e.g., FM-2024-001)"
-                    value={trackingNumber}
-                    onChange={(e) => setTrackingNumber(e.target.value)}
-                    className="text-lg"
-                  />
-                </div>
-                <Button className="px-8">
-                  <Search className="h-4 w-4 mr-2" />
-                  Track
-                </Button>
+              </p>
+            </div>
+            <div className="flex gap-4">
+              <div className="flex-1">
+                <Input
+                  placeholder="Enter tracking number (e.g., FM-2024-001)"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  className="text-lg"
+                />
               </div>
-            </CardContent>
-          </Card>
+              <GradientButton className="px-8">
+                <Search className="h-4 w-4 mr-2" />
+                Track
+              </GradientButton>
+            </div>
+          </GlassCard>
 
           {/* Shipment Details */}
           {selectedShipment && (
