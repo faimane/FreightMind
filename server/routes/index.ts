@@ -1399,6 +1399,106 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Shipments API endpoint
+  app.get("/api/shipments", async (req, res) => {
+    try {
+      const sampleShipments = {
+        shipments: [
+          {
+            id: 1,
+            trackingNumber: "FM-2024-001",
+            origin: "New York, NY",
+            destination: "Los Angeles, CA",
+            status: "in_transit",
+            shipmentType: "Standard",
+            weight: 250,
+            dimensions: "120x80x60 cm",
+            estimatedDelivery: "2024-12-25T18:00:00Z",
+            cost: 459.99,
+            customerName: "Acme Corporation",
+            contactPhone: "+1-555-0123",
+            contactEmail: "shipping@acme.com",
+            createdAt: "2024-12-20T10:00:00Z",
+            updatedAt: "2024-12-23T14:30:00Z"
+          },
+          {
+            id: 2,
+            trackingNumber: "FM-2024-002",
+            origin: "Chicago, IL",
+            destination: "Miami, FL",
+            status: "delivered",
+            shipmentType: "Express",
+            weight: 125,
+            dimensions: "80x60x40 cm",
+            estimatedDelivery: "2024-12-22T12:00:00Z",
+            cost: 329.50,
+            customerName: "TechFlow Solutions",
+            contactPhone: "+1-555-0456",
+            contactEmail: "logistics@techflow.com",
+            createdAt: "2024-12-19T09:15:00Z",
+            updatedAt: "2024-12-22T11:45:00Z"
+          },
+          {
+            id: 3,
+            trackingNumber: "FM-2024-003",
+            origin: "Seattle, WA",
+            destination: "Denver, CO",
+            status: "pending",
+            shipmentType: "Overnight",
+            weight: 75,
+            dimensions: "60x40x30 cm",
+            estimatedDelivery: "2024-12-24T10:00:00Z",
+            cost: 189.75,
+            customerName: "Mountain Gear Co.",
+            contactPhone: "+1-555-0789",
+            contactEmail: "orders@mountaingear.com",
+            createdAt: "2024-12-23T16:20:00Z",
+            updatedAt: "2024-12-23T16:20:00Z"
+          },
+          {
+            id: 4,
+            trackingNumber: "FM-2024-004",
+            origin: "Boston, MA",
+            destination: "Atlanta, GA",
+            status: "in_transit",
+            shipmentType: "Standard",
+            weight: 300,
+            dimensions: "150x100x80 cm",
+            estimatedDelivery: "2024-12-26T16:00:00Z",
+            cost: 524.25,
+            customerName: "Global Industries",
+            contactPhone: "+1-555-0321",
+            contactEmail: "shipping@globalind.com",
+            createdAt: "2024-12-21T14:30:00Z",
+            updatedAt: "2024-12-23T12:15:00Z"
+          },
+          {
+            id: 5,
+            trackingNumber: "FM-2024-005",
+            origin: "Phoenix, AZ",
+            destination: "Portland, OR",
+            status: "cancelled",
+            shipmentType: "Express",
+            weight: 95,
+            dimensions: "70x50x35 cm",
+            estimatedDelivery: "2024-12-25T14:00:00Z",
+            cost: 265.80,
+            customerName: "Desert Electronics",
+            contactPhone: "+1-555-0654",
+            contactEmail: "support@desertelec.com",
+            createdAt: "2024-12-22T11:00:00Z",
+            updatedAt: "2024-12-23T09:30:00Z"
+          }
+        ]
+      };
+      
+      res.json(sampleShipments);
+    } catch (error) {
+      log(`Error fetching shipments: ${error}`);
+      res.status(500).json({ message: "Failed to fetch shipments" });
+    }
+  });
+
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
