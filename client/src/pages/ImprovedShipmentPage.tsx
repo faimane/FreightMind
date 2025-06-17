@@ -260,7 +260,7 @@ export default function ImprovedShipmentPage() {
                       </div>
 
                       {/* Details Grid */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="text-center p-3 bg-blue-50 rounded-lg">
                           <Weight className="h-5 w-5 mx-auto text-blue-600 mb-1" />
                           <p className="text-sm font-medium">Weight</p>
@@ -373,7 +373,7 @@ export default function ImprovedShipmentPage() {
               <CardTitle>Shipment Analytics</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div className="text-center p-6 bg-blue-50 rounded-lg">
                   <Package className="h-8 w-8 mx-auto text-blue-600 mb-2" />
                   <p className="text-2xl font-bold text-blue-600">{shipments.length}</p>
