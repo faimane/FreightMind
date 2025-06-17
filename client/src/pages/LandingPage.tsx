@@ -384,11 +384,7 @@ export default function LandingPage() {
                   {t('landing.footer.legal.about')}
                 </a>
               </motion.li>
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#careers" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.legal.careers')}
-                </a>
-              </motion.li>
+              
               <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
                 <a href="#privacy" className="hover:text-white transition-colors hover:text-cyan-400">
                   {t('landing.footer.legal.privacy')}
