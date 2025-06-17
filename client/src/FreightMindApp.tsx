@@ -23,6 +23,7 @@ import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
+import UIModernizationSummary from './pages/UIModernizationSummary';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
@@ -197,6 +198,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
         { path: '/ui-showcase', label: 'UI Components', icon: '🎨' },
+        { path: '/ui-modernization', label: 'UI Modernization', icon: '✨' },
       ]
     }
   ];
