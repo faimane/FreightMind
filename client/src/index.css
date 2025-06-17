@@ -108,7 +108,8 @@
 
 body {
   font-family: 'Inter', sans-serif;
-  @apply text-gray-900 dark:text-white bg-white dark:bg-gray-900;
+  background-color: #0f172a;
+  color: white;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -116,32 +117,45 @@ body {
 
 /* Typography Utilities */
 .fm-typography-base {
-  @apply tracking-wide font-light text-gray-500 dark:text-gray-300;
+  @apply tracking-wide font-light text-slate-400;
 }
 
 .fm-typography-heading {
-  @apply tracking-wide font-light uppercase text-gray-900 dark:text-white;
+  @apply tracking-wide font-light uppercase text-white;
 }
 
 .fm-typography-subheading {
-  @apply tracking-wide font-light uppercase text-gray-500 dark:text-gray-300;
+  @apply tracking-wide font-light uppercase text-slate-400;
 }
 
 .fm-typography-label {
-  @apply tracking-wide font-light uppercase text-gray-500 dark:text-gray-300 text-sm;
+  @apply tracking-wide font-light uppercase text-slate-400 text-sm;
 }
 
 .fm-typography-body {
-  @apply tracking-wide font-light text-gray-700 dark:text-gray-200;
+  @apply tracking-wide font-light text-slate-300;
 }
 
 /* Component Utilities */
 .fm-card {
-  background: white;
-  border-radius: var(--fm-radius-2xl);
-  box-shadow: var(--fm-shadow-lg);
-  border: 1px solid var(--fm-gray-100);
+  background: #1f2937;
+  border-radius: 1rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #374151;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fm-card:hover {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  transform: translateY(-2px);
+}
+
+.fm-gradient-button {
+  @apply bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-3 rounded-full font-bold text-white hover:from-cyan-600 hover:to-blue-700 shadow-md transition-all;
+}
+
+.fm-outline-button {
+  @apply border border-white px-6 py-3 rounded-full text-white hover:bg-white hover:text-gray-900 transition-all;
 }
 
 .fm-card:hover {
