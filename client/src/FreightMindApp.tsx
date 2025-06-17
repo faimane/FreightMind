@@ -237,7 +237,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
           </div>
         </main>
       </div>
-      <ModernFooter />
     </div>
   );
 }
