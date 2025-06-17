@@ -24,6 +24,7 @@ import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
+import ModalConversionSummary from './pages/ModalConversionSummary';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
