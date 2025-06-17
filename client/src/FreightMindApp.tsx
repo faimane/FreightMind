@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { 
+  LayoutDashboard, 
+  Package, 
+  Users, 
+  Truck, 
+  Boxes, 
+  LineChart, 
+  Brain, 
+  CreditCard, 
+  Settings, 
+  Star 
+} from "lucide-react";
 import FleetManagementPage from './pages/FleetManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
@@ -36,92 +48,121 @@ const queryClient = new QueryClient({
 
 function ModernSidebar() {
   const [location, setLocation] = useLocation();
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const { t } = useTranslation();
 
-  const navigationGroups = [
-    {
-      label: 'Main',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', path: '/', icon: '📊' },
-        { id: 'shipments', label: 'Shipments', path: '/shipments', icon: '📦' },
-        { id: 'customers', label: 'Customers', path: '/customers', icon: '👥' },
-        { id: 'fleet', label: 'Fleet', path: '/fleet', icon: '🚛' },
-        { id: 'warehouses', label: 'Warehouses', path: '/warehouses', icon: '🏢' },
-      ]
-    },
-    {
-      label: 'Analytics',
-      items: [
-        { id: 'analytics', label: 'Analytics', path: '/analytics', icon: '📈' },
-        { id: 'insights', label: 'AI Insights', path: '/contextual-insights', icon: '🧠' },
-      ]
-    },
-    {
-      label: 'Account',
-      items: [
-        { id: 'billing', label: 'Billing', path: '/billing', icon: '💳' },
-        { id: 'settings', label: 'Settings', path: '/settings', icon: '⚙️' },
-        { id: 'landing', label: 'Landing Page', path: '/landing', icon: '🌟' },
-      ]
-    }
+  const menu = [
+    { label: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/" },
+    { label: "Shipments", icon: <Package size={20} />, path: "/shipments" },
+    { label: "Customers", icon: <Users size={20} />, path: "/customers" },
+    { label: "Fleet", icon: <Truck size={20} />, path: "/fleet" },
+    { label: "Warehouses", icon: <Boxes size={20} />, path: "/warehouses" },
   ];
 
   return (
-    <nav className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-white dark:bg-gray-800 shadow-lg transition-all duration-300 z-40 ${
-      isCollapsed ? 'w-16' : 'w-64'
-    }`}>
-      <div className="flex flex-col h-full">
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-          {!isCollapsed && (
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Navigation</span>
-          )}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+    <aside className="bg-white dark:bg-gray-900 min-h-screen w-64 p-4 shadow-xl border-r border-gray-200 dark:border-gray-700 fixed left-0 top-16 h-[calc(100vh-4rem)] z-40">
+      <nav className="space-y-2">
+        {menu.map((item) => (
+          <div
+            key={item.label}
+            onClick={() => setLocation(item.path)}
+            className={`flex items-center gap-3 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+              location === item.path
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                : 'text-gray-700 dark:text-gray-200'
+            }`}
           >
-            <span className="text-lg">{isCollapsed ? '→' : '←'}</span>
-          </button>
+            <div className={`group-hover:scale-110 transition-transform ${
+              location === item.path ? 'text-white' : 'text-blue-600'
+            }`}>
+              {item.icon}
+            </div>
+            <span className="font-medium text-sm">{item.label}</span>
+          </div>
+        ))}
+
+        <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ANALYTICS</div>
+        <div
+          onClick={() => setLocation('/analytics')}
+          className={`flex items-center gap-3 px-4 py-2 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+            location === '/analytics'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          <div className={`group-hover:scale-110 transition-transform ${
+            location === '/analytics' ? 'text-white' : 'text-rose-600'
+          }`}>
+            <LineChart size={20} />
+          </div>
+          <span className="font-medium text-sm">Analytics</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-4">
-          {navigationGroups.map((group, groupIndex) => (
-            <div key={groupIndex} className="mb-6">
-              {!isCollapsed && (
-                <h3 className="px-4 mb-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {group.label}
-                </h3>
-              )}
-              <div className="space-y-1 px-2">
-                {group.items.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setLocation(item.path)}
-                    className={`w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      location === item.path
-                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <span className="text-lg mr-3">{item.icon}</span>
-                    {!isCollapsed && <span>{item.label}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div
+          onClick={() => setLocation('/contextual-insights')}
+          className={`flex items-center gap-3 px-4 py-2 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+            location === '/contextual-insights'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          <div className={`group-hover:scale-110 transition-transform ${
+            location === '/contextual-insights' ? 'text-white' : 'text-purple-600'
+          }`}>
+            <Brain size={20} />
+          </div>
+          <span className="font-medium text-sm">AI Insights</span>
         </div>
 
-        <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-          {!isCollapsed && (
-            <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-              <p>FreightMind v2.0</p>
-              <p>© 2025 All rights reserved</p>
-            </div>
-          )}
+        <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ACCOUNT</div>
+        <div
+          onClick={() => setLocation('/billing')}
+          className={`flex items-center gap-3 px-4 py-2 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+            location === '/billing'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          <div className={`group-hover:scale-110 transition-transform ${
+            location === '/billing' ? 'text-white' : 'text-green-600'
+          }`}>
+            <CreditCard size={20} />
+          </div>
+          <span className="font-medium text-sm">Billing</span>
         </div>
-      </div>
-    </nav>
+
+        <div
+          onClick={() => setLocation('/settings')}
+          className={`flex items-center gap-3 px-4 py-2 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+            location === '/settings'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          <div className={`group-hover:scale-110 transition-transform ${
+            location === '/settings' ? 'text-white' : 'text-gray-600'
+          }`}>
+            <Settings size={20} />
+          </div>
+          <span className="font-medium text-sm">Settings</span>
+        </div>
+
+        <div
+          onClick={() => setLocation('/landing')}
+          className={`flex items-center gap-3 px-4 py-2 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+            location === '/landing'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          <div className={`group-hover:scale-110 transition-transform ${
+            location === '/landing' ? 'text-white' : 'text-yellow-600'
+          }`}>
+            <Star size={20} />
+          </div>
+          <span className="font-medium text-sm">Landing Page</span>
+        </div>
+      </nav>
+    </aside>
   );
 }
 
