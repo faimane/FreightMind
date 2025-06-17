@@ -650,7 +650,7 @@ export default function WarehouseManagementPage() {
   // Auto-reorder mutation
   const autoReorderMutation = useMutation({
     mutationFn: async (alertId: number) => {
-      const response = await apiRequest(`/api/inventory/auto-reorder/${alertId}`, 'POST');
+      const response = await apiRequest('POST', `/api/inventory/auto-reorder/${alertId}`);
       return response;
     },
     onSuccess: () => {
