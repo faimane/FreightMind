@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { GlassCard } from '@/components/ui/glass-card';
+import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
@@ -93,9 +94,9 @@ export default function BillingPage() {
     <div className="min-h-screen bg-white dark:bg-gray-900">
       <div className="container mx-auto px-6 py-12">
         {/* Header */}
-        <div className="text-center mb-12">
+        <GlassCard className="text-center mb-12">
           <div className="flex items-center justify-center mb-6">
-            <div className="p-4 bg-blue-600 rounded-lg">
+            <div className="p-4 bg-gradient-to-r from-neon-primary to-neon-accent rounded-lg">
               <CreditCard className="w-10 h-10 text-white" />
             </div>
           </div>
@@ -106,7 +107,7 @@ export default function BillingPage() {
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             Select the perfect plan for your logistics needs and start optimizing your operations today
           </p>
-        </div>
+        </GlassCard>
 
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -116,36 +117,36 @@ export default function BillingPage() {
             const isSelected = selectedPlan?.id === plan.id;
 
             return (
-              <Card 
+              <GlassCard 
                 key={plan.id} 
-                className={`relative transition-all duration-300 hover:shadow-xl bg-white dark:bg-gray-800 ${
+                className={`relative transition-all duration-300 hover:shadow-xl ${
                   isPopular 
-                    ? 'border-2 border-blue-500 shadow-lg scale-105' 
+                    ? 'border-2 border-neon-primary shadow-lg scale-105' 
                     : 'border border-gray-300 dark:border-gray-600'
-                } ${isSelected ? 'ring-2 ring-blue-400' : ''}`}
+                } ${isSelected ? 'ring-2 ring-neon-accent' : ''}`}
               >
                 {isPopular && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-blue-600 text-white px-4 py-1 font-semibold">
+                    <Badge variant="active" className="px-4 py-1 font-semibold">
                       Most Popular
                     </Badge>
                   </div>
                 )}
 
-                <CardHeader className="text-center pb-6">
+                <div className="text-center pb-6">
                   <div className="flex justify-center mb-6">
                     <div className={`p-4 rounded-full ${
                       isPopular 
-                        ? 'bg-blue-600' 
+                        ? 'bg-gradient-to-r from-neon-primary to-neon-accent' 
                         : 'bg-gray-600'
                     }`}>
                       <IconComponent className="w-8 h-8 text-white" />
                     </div>
                   </div>
                   
-                  <CardTitle className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">
+                  <h3 className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">
                     {plan.name}
-                  </CardTitle>
+                  </h3>
                   
                   <div className="mb-4">
                     <span className="text-5xl font-bold text-gray-900 dark:text-white">${plan.price}</span>
@@ -155,9 +156,9 @@ export default function BillingPage() {
                   <p className="text-gray-700 dark:text-gray-300 text-base">
                     {plan.description}
                   </p>
-                </CardHeader>
+                </div>
 
-                <CardContent className="pt-0">
+                <div className="pt-0">
                   <ul className="space-y-4 mb-8">
                     {plan.features.map((feature, index) => (
                       <li key={index} className="flex items-start">
@@ -167,18 +168,15 @@ export default function BillingPage() {
                     ))}
                   </ul>
 
-                  <Button 
+                  <GradientButton 
                     onClick={() => handleSelectPlan(plan)}
-                    className={`w-full py-4 text-base font-semibold transition-all duration-300 ${
-                      isPopular
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
-                        : 'bg-gray-800 hover:bg-gray-900 text-white dark:bg-gray-700 dark:hover:bg-gray-600'
-                    }`}
+                    variant={isPopular ? "primary" : "secondary"}
+                    className="w-full py-4 text-base font-semibold"
                   >
                     Select {plan.name} Plan
-                  </Button>
-                </CardContent>
-              </Card>
+                  </GradientButton>
+                </div>
+              </GlassCard>
             );
           })}
         </div>

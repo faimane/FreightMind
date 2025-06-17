@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { GlassCard } from '@/components/ui/glass-card';
+import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Navigation, Truck, Phone, CheckCircle } from 'lucide-react';
 
@@ -168,30 +168,27 @@ export default function DriverMobileApp() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 p-4">
       <div className="max-w-md mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center">
-          <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <GlassCard className="text-center">
+          <div className="w-16 h-16 bg-gradient-to-r from-neon-primary to-neon-accent rounded-full flex items-center justify-center mx-auto mb-4">
             <Truck className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Driver App</h1>
-          <p className="text-gray-600">Location Tracking Interface</p>
-        </div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Driver App</h1>
+          <p className="text-gray-600 dark:text-gray-300">Location Tracking Interface</p>
+        </GlassCard>
 
         {/* Status Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <MapPin className="w-5 h-5" />
-              <span>Tracking Status</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <GlassCard>
+          <div className="flex items-center space-x-2 mb-6">
+            <MapPin className="w-5 h-5 text-neon-primary" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Tracking Status</h2>
+          </div>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-600">Status</span>
-                <Badge variant={isTracking ? 'default' : 'secondary'}>
+                <span className="text-sm text-gray-600 dark:text-gray-400">Status</span>
+                <Badge variant={isTracking ? 'active' : 'default'}>
                   {isTracking ? 'Active' : 'Inactive'}
                 </Badge>
               </div>
@@ -238,79 +235,76 @@ export default function DriverMobileApp() {
                 </div>
               )}
             </div>
-          </CardContent>
-        </Card>
+        </GlassCard>
 
         {/* Controls */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Location Controls</CardTitle>
-            <CardDescription>
+        <GlassCard>
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Location Controls</h2>
+            <p className="text-gray-600 dark:text-gray-400">
               Manage your location sharing and tracking
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Button 
+            </p>
+          </div>
+          <div className="space-y-4">
+            <GradientButton 
               onClick={getCurrentLocation}
+              variant="secondary"
               className="w-full"
-              variant="outline"
             >
               <Navigation className="w-4 h-4 mr-2" />
               Get Current Location
-            </Button>
+            </GradientButton>
 
             <div className="grid grid-cols-2 gap-3">
-              <Button 
+              <GradientButton 
                 onClick={startTracking}
                 disabled={isTracking}
                 className="w-full"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Start Tracking
-              </Button>
+              </GradientButton>
 
-              <Button 
+              <GradientButton 
                 onClick={stopTracking}
                 disabled={!isTracking}
-                variant="outline"
+                variant="secondary"
                 className="w-full"
               >
                 Stop Tracking
-              </Button>
+              </GradientButton>
             </div>
 
             <div className="border-t pt-4">
-              <Button 
+              <GradientButton 
                 onClick={simulateMovement}
                 variant="secondary"
                 className="w-full"
               >
                 <Truck className="w-4 h-4 mr-2" />
                 Demo: Simulate NYC Route
-              </Button>
-              <p className="text-xs text-gray-500 mt-2 text-center">
+              </GradientButton>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
                 Simulates movement through NYC for testing
               </p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </GlassCard>
 
         {/* Info Card */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center space-x-3">
-              <Phone className="w-5 h-5 text-blue-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">
-                  Mobile-Optimized Interface
-                </p>
-                <p className="text-xs text-gray-600">
-                  This interface works on mobile devices for real driver tracking
-                </p>
-              </div>
+        <GlassCard>
+          <div className="flex items-center space-x-3">
+            <Phone className="w-5 h-5 text-neon-primary" />
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">
+                Mobile-Optimized Interface
+              </p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">
+                This interface works on mobile devices for real driver tracking
+              </p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </GlassCard>
       </div>
     </div>
   );
