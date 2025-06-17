@@ -8,6 +8,7 @@ import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { MetricBlock } from '@/components/ui/metric-block';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { ResponsiveGrid, ResponsiveFlex, StatsGrid, CardGrid, ScrollableContainer } from '@/components/ui/responsive-grid';
 import { 
   Package, 
   Truck, 
@@ -181,7 +182,7 @@ export function Dashboard() {
 
       {/* Key Metrics Grid */}
       <GlassCard>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <MetricBlock
             label="Total Shipments"
             value={metrics?.totalShipments?.toLocaleString() || '0'}
@@ -249,7 +250,7 @@ export function Dashboard() {
       </GlassCard>
 
       {/* Charts and Activities Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Recent Activities */}
         <div className="lg:col-span-1">
           <GlassCard className="h-full">
