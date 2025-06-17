@@ -1,376 +1,296 @@
-import React, { useState, useEffect } from 'react';
-import { Dashboard } from './components/Dashboard';
-import { BookingSystem } from './components/BookingSystem';
-import { BookingFeedPage } from './pages/BookingFeedPage';
-import { ProposalsPage } from './pages/ProposalsPage';
-import { ShipmentTrackingPage } from './pages/ShipmentTrackingPage';
-import { FleetManagementPage } from './pages/FleetManagementPage';
-import { DriverManagementPage } from './pages/DriverManagementPage';
-import { DriverMobileApp } from './pages/DriverMobileApp';
-import { DocumentManagementPage } from './pages/DocumentManagementPage';
-import { BillingPage } from './pages/BillingPage';
-import { WarehouseManagementPage } from './pages/WarehouseManagementPage';
-import { AnalyticsDashboard } from './pages/AnalyticsDashboard';
+import React, { useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { 
+  LayoutDashboard, 
+  Package, 
+  Users, 
+  Truck, 
+  Boxes, 
+  LineChart, 
+  Brain, 
+  CreditCard, 
+  Settings, 
+  Star,
+  Menu,
+  X
+} from "lucide-react";
+import FleetManagementPage from './pages/FleetManagementPage';
+import { Dashboard as EnhancedDashboard } from './components/Dashboard';
+import { ContextualAIInsights } from './components/ContextualAIInsights';
+import AccountSettingsPage from './pages/AccountSettingsPage';
+import { CustomersPageModern } from './components/CustomersPageModern';
+import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
+import DarkModeToggle from './components/ui/DarkModeToggle';
+import WarehouseManagementPage from './pages/WarehouseManagementPage';
+import BillingPage from './pages/BillingPage';
+import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
+import DriverMobileApp from './pages/DriverMobileApp';
+import UIShowcasePage from './pages/UIShowcasePage';
+import UIModernizationSummary from './pages/UIModernizationSummary';
+import ModalConversionSummary from './pages/ModalConversionSummary';
+import ModernFooter from './components/ModernFooter';
+import TermsOfUsePage from './pages/TermsOfUsePage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import ContactPage from './pages/ContactPage';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import { Route, Switch, useLocation } from 'wouter';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/hooks/useTheme';
+import { useAuth } from '@/hooks/useAuth';
 
-interface User {
-  id: number;
-  username: string;
-  fullName?: string;
-  role?: string;
-  email?: string;
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      retry: 1,
+    },
+  },
+});
 
-interface Shipment {
-  id: number;
-  trackingNumber?: string;
-  reference?: string;
-  status: string;
-  originAddress?: string;
-  destinationAddress?: string;
-  customerName?: string;
-  customer?: { name: string };
-  createdAt?: string;
-  updatedAt?: string;
-}
+function ResponsiveSidebar() {
+  const [location, setLocation] = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { t } = useTranslation();
 
-interface Customer {
-  id: number;
-  name: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  createdAt?: string;
-}
-
-function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Simulate auth check
-    setTimeout(() => {
-      setUser({
-        id: 1,
-        username: 'demo',
-        fullName: 'Demo User',
-        role: 'admin',
-        email: 'demo@freightmind.com'
-      });
-      setIsLoading(false);
-    }, 1000);
-  }, []);
-
-  return { user, isLoading };
-}
-
-function LoginPage({ onLogin, onGoogleLogin }: { 
-  onLogin: (username: string, password: string) => void;
-  onGoogleLogin: () => void;
-}) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            FreightMind Login
-          </h2>
-        </div>
-        <div className="mt-8 space-y-6">
-          <div className="space-y-4">
-            <input
-              type="text"
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md"
-            />
-          </div>
-          <div className="space-y-3">
-            <button
-              onClick={() => onLogin(username, password)}
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={onGoogleLogin}
-              className="w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700"
-            >
-              Sign in with Google
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [analytics, setAnalytics] = useState<any>({});
-
-  useEffect(() => {
-    // Load sample data
-    setShipments([
-      {
-        id: 1,
-        trackingNumber: 'FM001',
-        status: 'in_transit',
-        originAddress: 'New York, NY',
-        destinationAddress: 'Los Angeles, CA',
-        customerName: 'Demo Customer'
-      }
-    ]);
-    
-    setCustomers([
-      {
-        id: 1,
-        name: 'Demo Customer',
-        email: 'demo@example.com',
-        phone: '+1234567890',
-        address: 'New York, NY'
-      }
-    ]);
-
-    setAnalytics({
-      totalShipments: 1,
-      deliveredShipments: 0,
-      inTransitShipments: 1,
-      delayedShipments: 0
-    });
-  }, []);
-
-  const navItems = [
-    { id: 'dashboard', label: '📊 Dashboard' },
-    { id: 'booking', label: '📦 Book Shipment' },
-    { id: 'booking-feed', label: '📋 Booking Feed' },
-    { id: 'proposals', label: '💼 Proposals' },
-    { id: 'tracking', label: '🚚 Track Shipments' },
-    { id: 'fleet', label: '🚛 Fleet Management' },
-    { id: 'drivers', label: '👨‍💼 Drivers' },
-    { id: 'documents', label: '📄 Documents' },
-    { id: 'billing', label: '💰 Billing' },
-    { id: 'warehouse', label: '🏭 Warehouse' },
-    { id: 'analytics', label: '📈 Analytics' },
-    { id: 'settings', label: '⚙️ Settings' }
+  const menu = [
+    { label: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/" },
+    { label: "Shipments", icon: <Package size={20} />, path: "/shipments" },
+    { label: "Customers", icon: <Users size={20} />, path: "/customers" },
+    { label: "Fleet", icon: <Truck size={20} />, path: "/fleet" },
+    { label: "Warehouses", icon: <Boxes size={20} />, path: "/warehouses" },
   ];
 
+  const analyticsMenu = [
+    { label: "Analytics", icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
+    { label: "AI Insights", icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
+  ];
+
+  const accountMenu = [
+    { label: "Billing", icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
+    { label: "Settings", icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
+    { label: "Landing Page", icon: <Star size={20} />, path: "/landing", color: "text-yellow-600" },
+  ];
+
+  const handleNavClick = (path: string) => {
+    setLocation(path);
+    setIsMobileMenuOpen(false);
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex h-screen">
-        {/* Sidebar */}
-        <div className="w-64 bg-white shadow-lg">
-          <div className="p-4 border-b">
-            <h1 className="text-xl font-bold text-gray-900">FreightMind</h1>
-            <p className="text-sm text-gray-500">Welcome, {user.fullName}</p>
-          </div>
-          
-          <nav className="mt-4">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full text-left px-4 py-3 hover:bg-gray-100 ${
-                  activeTab === item.id ? 'bg-blue-50 border-r-2 border-blue-500' : ''
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-          
-          <div className="absolute bottom-4 left-4">
-            <button
-              onClick={onLogout}
-              className="text-red-600 hover:text-red-700"
+    <>
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="md:hidden fixed top-20 left-4 z-50 p-2 rounded-lg bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700"
+        aria-label="Toggle mobile menu"
+      >
+        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`
+        bg-white dark:bg-gray-900 shadow-xl border-r border-gray-200 dark:border-gray-700 z-50
+        fixed top-16 left-0 h-[calc(100vh-4rem)] w-64 p-4 overflow-y-auto
+        transform transition-transform duration-300 ease-in-out
+        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+        md:translate-x-0
+      `}>
+        <nav className="space-y-2">
+          {/* Main Menu */}
+          {menu.map((item) => (
+            <div
+              key={item.label}
+              onClick={() => handleNavClick(item.path)}
+              className={`flex items-center gap-3 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+                location === item.path
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                  : 'text-gray-700 dark:text-gray-200'
+              }`}
             >
-              🚪 Logout
-            </button>
+              <div className={`group-hover:scale-110 transition-transform ${
+                location === item.path ? 'text-white' : 'text-blue-600'
+              }`}>
+                {item.icon}
+              </div>
+              <span className="font-medium text-sm">{item.label}</span>
+            </div>
+          ))}
+
+          {/* Analytics Section */}
+          <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ANALYTICS</div>
+          {analyticsMenu.map((item) => (
+            <div
+              key={item.label}
+              onClick={() => handleNavClick(item.path)}
+              className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+                location === item.path
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                  : 'text-gray-700 dark:text-gray-200'
+              }`}
+            >
+              <div className={`group-hover:scale-110 transition-transform ${
+                location === item.path ? 'text-white' : item.color
+              }`}>
+                {item.icon}
+              </div>
+              <span className="font-medium text-sm">{item.label}</span>
+            </div>
+          ))}
+
+          {/* Account Section */}
+          <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ACCOUNT</div>
+          {accountMenu.map((item) => (
+            <div
+              key={item.label}
+              onClick={() => handleNavClick(item.path)}
+              className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+                location === item.path
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                  : 'text-gray-700 dark:text-gray-200'
+              }`}
+            >
+              <div className={`group-hover:scale-110 transition-transform ${
+                location === item.path ? 'text-white' : item.color
+              }`}>
+                {item.icon}
+              </div>
+              <span className="font-medium text-sm">{item.label}</span>
+            </div>
+          ))}
+        </nav>
+      </aside>
+    </>
+  );
+}
+
+function FreightMindAuthenticatedApp({ user }: { user: any }) {
+  const { logout } = useAuth();
+  
+  useTheme();
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
+      {/* Top Navigation - Responsive */}
+      <div className="fixed top-0 w-full bg-white dark:bg-gray-900 shadow-md z-50 border-b border-gray-200 dark:border-gray-700">
+        <div className="px-4 sm:px-6 py-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
+              FreightMind
+            </h1>
+            
+            <div className="flex items-center gap-2 sm:gap-4">
+              <DarkModeToggle />
+              <div className="hidden sm:flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full flex items-center justify-center">
+                  <span className="text-white text-sm font-medium">
+                    {user?.fullName?.charAt(0) || 'U'}
+                  </span>
+                </div>
+                <span className="text-sm text-gray-700 dark:text-gray-300 hidden md:block">
+                  {user?.fullName || 'Demo User'}
+                </span>
+              </div>
+              {user && (
+                <button
+                  onClick={logout}
+                  className="px-3 py-2 text-xs sm:text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
+                >
+                  Logout
+                </button>
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-auto bg-gray-50">
-          {activeTab === 'dashboard' && (
-            <div className="p-6">
-              <h2 className="text-2xl font-bold mb-6">Dashboard</h2>
-              
-              {/* Analytics Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                <div className="bg-white p-6 rounded-lg shadow">
-                  <h3 className="text-lg font-semibold">Total Shipments</h3>
-                  <p className="text-3xl font-bold text-blue-600">{analytics.totalShipments || 0}</p>
-                </div>
-                <div className="bg-white p-6 rounded-lg shadow">
-                  <h3 className="text-lg font-semibold">Delivered</h3>
-                  <p className="text-3xl font-bold text-green-600">{analytics.deliveredShipments || 0}</p>
-                </div>
-                <div className="bg-white p-6 rounded-lg shadow">
-                  <h3 className="text-lg font-semibold">In Transit</h3>
-                  <p className="text-3xl font-bold text-blue-600">{analytics.inTransitShipments || 0}</p>
-                </div>
-                <div className="bg-white p-6 rounded-lg shadow">
-                  <h3 className="text-lg font-semibold">Delayed</h3>
-                  <p className="text-3xl font-bold text-red-600">{analytics.delayedShipments || 0}</p>
-                </div>
-              </div>
-
-              {/* Recent Shipments */}
-              <div className="bg-white p-6 rounded-lg shadow">
-                <h3 className="text-lg font-semibold mb-4">Recent Shipments</h3>
-                <div className="space-y-4">
-                  {shipments.slice(0, 5).map((shipment: Shipment) => (
-                    <div key={shipment.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                      <div>
-                        <p className="font-medium">{shipment.trackingNumber}</p>
-                        <p className="text-sm text-gray-500">{shipment.originAddress} → {shipment.destinationAddress}</p>
-                      </div>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        shipment.status === 'delivered' ? 'bg-green-100 text-green-800' :
-                        shipment.status === 'in_transit' ? 'bg-blue-100 text-blue-800' :
-                        shipment.status === 'delayed' ? 'bg-red-100 text-red-800' :
-                        'bg-yellow-100 text-yellow-800'
-                      }`}>
-                        {shipment.status.replace('_', ' ').toUpperCase()}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'booking' && (
-            <div className="p-6">
-              <BookingSystem />
-            </div>
-          )}
-
-          {activeTab === 'booking-feed' && (
-            <div className="p-6">
-              <BookingFeedPage />
-            </div>
-          )}
-
-          {activeTab === 'proposals' && (
-            <div className="p-6">
-              <ProposalsPage />
-            </div>
-          )}
-
-          {activeTab === 'tracking' && (
-            <div className="p-6">
-              <ShipmentTrackingPage />
-            </div>
-          )}
-
-          {activeTab === 'fleet' && (
-            <div className="p-6">
-              <FleetManagementPage />
-            </div>
-          )}
-
-          {activeTab === 'drivers' && (
-            <div className="p-6">
-              <DriverManagementPage />
-            </div>
-          )}
-
-          {activeTab === 'documents' && (
-            <div className="p-6">
-              <DocumentManagementPage />
-            </div>
-          )}
-
-          {activeTab === 'billing' && (
-            <div className="p-6">
-              <BillingPage />
-            </div>
-          )}
-
-          {activeTab === 'warehouse' && (
-            <div className="p-6">
-              <WarehouseManagementPage />
-            </div>
-          )}
-
-          {activeTab === 'analytics' && (
-            <div className="p-6">
-              <AnalyticsDashboard />
-            </div>
-          )}
-
-          {activeTab === 'settings' && (
-            <div className="p-6">
-              <div className="text-center">
-                <h1 className="text-3xl font-bold mb-4">Settings</h1>
-                <p className="text-lg text-gray-600">Manage your account settings and preferences</p>
-              </div>
-            </div>
-          )}
+      <div className="flex pt-16">
+        <ResponsiveSidebar />
+        
+        {/* Main Content - Responsive */}
+        <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
+          <div className="max-w-full mx-auto">
+            <Switch>
+              <Route path="/shipments" component={ImprovedShipmentPage} />
+              <Route path="/customers" component={CustomersPageModern} />
+              <Route path="/fleet" component={FleetManagementPage} />
+              <Route path="/warehouses" component={WarehouseManagementPage} />
+              <Route path="/billing" component={BillingPage} />
+              <Route path="/analytics" component={AnalyticsDashboard} />
+              <Route path="/contextual-insights" component={ContextualAIInsights} />
+              <Route path="/settings" component={AccountSettingsPage} />
+              <Route path="/ui-showcase" component={UIShowcasePage} />
+              <Route path="/ui-modernization" component={UIModernizationSummary} />
+              <Route path="/modal-conversion" component={ModalConversionSummary} />
+              <Route path="/driver-app" component={DriverMobileApp} />
+              <Route path="/landing" component={LandingPage} />
+              <Route path="/" component={EnhancedDashboard} />
+            </Switch>
+          </div>
         </main>
       </div>
+      <ModernFooter />
     </div>
   );
 }
 
-function LoadingScreen() {
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-600">Loading FreightMind...</p>
-      </div>
-    </div>
-  );
-}
-
-function FreightMindApp() {
+export function FreightMindApp() {
   const { user, isLoading } = useAuth();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  const handleLogin = (username: string, password: string) => {
-    if (username && password) {
-      setIsAuthenticated(true);
-    }
-  };
-
-  const handleGoogleLogin = () => {
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-  };
+  
+  useTheme();
 
   if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated || !user) {
     return (
-      <LoginPage 
-        onLogin={handleLogin} 
-        onGoogleLogin={handleGoogleLogin} 
-      />
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="text-center px-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600 dark:text-gray-300">Loading FreightMind...</p>
+        </div>
+      </div>
     );
   }
 
-  return <Dashboard user={user} onLogout={handleLogout} />;
+  // Allow direct access to dashboard and other pages for development
+  if (!user) {
+    return (
+      <div className="overflow-x-hidden">
+        <Switch>
+          <Route path="/" component={LandingPage} />
+          <Route path="/login" component={LoginPage} />
+          <Route path="/terms" component={TermsOfUsePage} />
+          <Route path="/privacy" component={PrivacyPolicyPage} />
+          <Route path="/contact" component={ContactPage} />
+          {/* Development access to authenticated routes */}
+          <Route path="/dashboard" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/fleet" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/warehouses" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/analytics" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/contextual-insights" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/settings" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route component={LoginPage} />
+        </Switch>
+      </div>
+    );
+  }
+
+  return <FreightMindAuthenticatedApp user={user} />;
 }
 
 export default function App() {
-  return <FreightMindApp />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <FreightMindApp />
+    </QueryClientProvider>
+  );
 }
