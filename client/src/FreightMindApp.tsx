@@ -15,12 +15,14 @@ import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking'
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import { LanguageSelector } from './components/LanguageSelector';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
+import DarkModeToggle from './components/ui/DarkModeToggle';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BillingPage from './pages/BillingPage';
 import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
+import UIShowcasePage from './pages/UIShowcasePage';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
@@ -194,6 +196,7 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
       category: 'Account',
       items: [
         { path: '/settings', label: 'Settings', icon: '⚙️' },
+        { path: '/ui-showcase', label: 'UI Components', icon: '🎨' },
       ]
     }
   ];
@@ -334,6 +337,7 @@ export function FreightMindApp() {
               </div>
               <div className="flex items-center space-x-4">
                 <LanguageSelector />
+                <DarkModeToggle />
                 <ThemeSwitcher />
                 <div className="text-sm text-gray-600 dark:text-gray-300">
                   Welcome, {user.fullName || user.username}!
