@@ -1,0 +1,122 @@
+components/ui/Button.tsx
+A gradient-glow button used for call-to-actions like “Submit Proposal”.
+
+tsx
+Copy
+Edit
+import React from "react";
+import { cn } from "@/lib/utils"; // or just className merge util
+
+export function GradientButton({
+  children,
+  className = "",
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={cn(
+        "bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-5 py-2 rounded-xl shadow-lg hover:from-cyan-600 hover:to-blue-700 hover:ring-2 hover:ring-blue-400 transition-all font-semibold tracking-wide flex items-center gap-2",
+        className
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+✅ 2. components/ui/Card.tsx
+A soft, blurred, dark/light-mode aware card container.
+
+tsx
+Copy
+Edit
+import React from "react";
+import { cn } from "@/lib/utils";
+
+export function GlassCard({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "bg-white dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700 backdrop-blur-lg transition-colors",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+✅ 3. components/ui/Badge.tsx
+Used for statuses like “Offered”, “Pending”, etc.
+
+tsx
+Copy
+Edit
+import React from "react";
+
+export function StatusBadge({ status }: { status: string }) {
+  const color = {
+    offered: "bg-blue-100 text-blue-600 dark:bg-blue-600/20 dark:text-blue-300",
+    pending: "bg-yellow-100 text-yellow-700 dark:bg-yellow-600/20 dark:text-yellow-300",
+    success: "bg-emerald-100 text-emerald-600 dark:bg-emerald-600/20 dark:text-emerald-300",
+  }[status.toLowerCase()] ?? "bg-gray-200 text-gray-600";
+
+  return (
+    <span className={`text-xs font-medium px-3 py-1 rounded-full border tracking-wide uppercase ${color}`}>
+      {status}
+    </span>
+  );
+}
+✅ 4. components/ui/MetricBlock.tsx
+Small KPI metric boxes (used in Dashboard, Analytics, etc.)
+
+tsx
+Copy
+Edit
+export function MetricBlock({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase">
+        {label}
+      </span>
+      <span className="text-lg font-medium text-gray-900 dark:text-white">{value}</span>
+    </div>
+  );
+}
+✅ How to Use in Pages
+Example in Dashboard.tsx:
+
+tsx
+Copy
+Edit
+import { GlassCard } from "@/components/ui/Card";
+import { GradientButton } from "@/components/ui/Button";
+import { MetricBlock } from "@/components/ui/MetricBlock";
+
+export default function Dashboard() {
+  return (
+    <GlassCard>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+        <MetricBlock label="Revenue" value="$12,300" />
+        <MetricBlock label="Shipments" value="289" />
+        <MetricBlock label="Clients" value="53" />
+        <MetricBlock label="Fuel Use" value="71%" />
+      </div>
+
+      <div className="mt-6">
+        <GradientButton>Upgrade Plan</GradientButton>
+      </div>
+    </GlassCard>
+  );
+}
