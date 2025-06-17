@@ -147,5 +147,84 @@
     "customerAdded": "Customer added successfully",
     "paymentProcessed": "Payment processed successfully",
     "settingsSaved": "Settings saved successfully"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Smart",
+      "logistics": "Logistics",
+      "management": "Management",
+      "description": "Streamline your freight operations with intelligent tracking, route optimization, and automated logistics management powered by cutting-edge AI technology.",
+      "getStarted": "Get Started",
+      "learnMore": "Learn More"
+    },
+    "features": {
+      "title": "Intelligent Logistics Powered by",
+      "ai": "AI",
+      "description": "Transform your freight operations with cutting-edge artificial intelligence that learns, adapts, and optimizes every aspect of your supply chain.",
+      "smartRouting": {
+        "title": "Smart Route Planning",
+        "description": "Optimize delivery routes with intelligent algorithms that consider real-time traffic, weather conditions, and operational constraints to reduce costs and improve efficiency."
+      },
+      "realTimeTracking": {
+        "title": "Real-Time Tracking",
+        "description": "Track shipments across multiple transportation modes with live GPS updates, automated notifications, and comprehensive visibility throughout the entire supply chain."
+      }
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Everything you need to know about FreightMind's AI-powered logistics platform.",
+      "questions": {
+        "efficiency": {
+          "question": "How does FreightMind's AI improve shipping efficiency?",
+          "answer": "Our AI algorithms analyze historical data, real-time conditions, and predictive models to optimize routes, reduce delays, and minimize costs. The system continuously learns from your operations to provide increasingly accurate recommendations."
+        },
+        "modes": {
+          "question": "What transportation modes does FreightMind support?",
+          "answer": "FreightMind supports all major transportation modes including trucking, rail, air cargo, and ocean freight. Our platform provides unified visibility and management across your entire multimodal supply chain network."
+        },
+        "accuracy": {
+          "question": "How accurate are the delay predictions?",
+          "answer": "Our AI-powered delay prediction system achieves 94% accuracy by analyzing weather patterns, traffic data, port congestion, and historical performance. This allows you to proactively manage disruptions and keep customers informed."
+        },
+        "integration": {
+          "question": "Can FreightMind integrate with existing logistics systems?",
+          "answer": "Yes, FreightMind offers comprehensive API integrations with leading ERP, WMS, and TMS systems. Our platform is designed to seamlessly connect with your existing technology stack without disrupting current operations."
+        }
+      }
+    },
+    "cta": {
+      "title": "Ready to Transform Your Logistics Operations?",
+      "description": "Join thousands of companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences across their supply chain.",
+      "startTrial": "Start Free Trial",
+      "scheduleDemo": "Schedule Demo"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "The leading AI-powered logistics platform designed to reduce freight costs, streamline operations, and transform your supply chain efficiency.",
+        "email": "Email",
+        "phone": "Phone"
+      },
+      "product": {
+        "title": "Product",
+        "features": "Features",
+        "pricing": "Pricing",
+        "integrations": "Integrations",
+        "api": "API Documentation"
+      },
+      "legal": {
+        "title": "Company",
+        "about": "About Us",
+        "careers": "Careers",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Use"
+      },
+      "social": {
+        "twitter": "Twitter",
+        "linkedin": "LinkedIn",
+        "github": "GitHub"
+      },
+      "copyright": "© 2025 FreightMind. All rights reserved."
+    }
   }
 }
