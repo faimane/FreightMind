@@ -626,7 +626,7 @@ export default function WarehouseManagementPage() {
   // Stock adjustment mutation
   const stockAdjustmentMutation = useMutation({
     mutationFn: async (adjustmentData: typeof stockAdjustment) => {
-      const response = await apiRequest('/api/inventory/stock-movement', 'POST', adjustmentData);
+      const response = await apiRequest('POST', '/api/inventory/stock-movement', adjustmentData);
       return response;
     },
     onSuccess: () => {
