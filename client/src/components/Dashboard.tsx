@@ -299,53 +299,7 @@ export function Dashboard() {
           </GlassCard>
         </div>
         
-        {/* Quick Actions & Charts placeholder */}
-        <div className="lg:col-span-2">
-          <GlassCard>
-            <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-5 h-5 text-neon-primary" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Performance Overview</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h4 className="font-medium text-gray-900 dark:text-white">Quick Actions</h4>
-                <div className="space-y-3">
-                  <GradientButton className="w-full justify-center">
-                    <Package className="w-4 h-4 mr-2" />
-                    Create New Shipment
-                  </GradientButton>
-                  <GradientButton className="w-full justify-center">
-                    <Users className="w-4 h-4 mr-2" />
-                    Add Customer
-                  </GradientButton>
-                  <GradientButton className="w-full justify-center">
-                    <Truck className="w-4 h-4 mr-2" />
-                    Manage Fleet
-                  </GradientButton>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                <h4 className="font-medium text-gray-900 dark:text-white">System Status</h4>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-300">API Health</span>
-                    <StatusBadge status="success" />
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Database</span>
-                    <StatusBadge status="success" />
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Fleet Tracking</span>
-                    <StatusBadge status="active" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </GlassCard>
-        </div>
+
       </div>
     </div>
   );
