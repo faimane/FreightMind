@@ -150,23 +150,23 @@ export function Dashboard() {
       <GlassCard>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl tracking-wide font-light uppercase text-gray-900 dark:text-white truncate">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl tracking-wide font-light uppercase text-white truncate">
               {t('dashboard.title')}
             </h1>
-            <p className="text-sm lg:text-base tracking-wide font-light text-gray-500 dark:text-gray-300 mt-1">
+            <p className="text-sm lg:text-base tracking-wide font-light text-slate-400 mt-1">
               {t('dashboard.overview')}
             </p>
           </div>
           
           {/* Time Range Selector */}
-          <div className="flex gap-1 lg:gap-2 bg-white dark:bg-gray-700 rounded-lg p-1 shadow-sm border border-gray-200 dark:border-gray-600">
+          <div className="flex gap-1 lg:gap-2 bg-gray-700 rounded-xl p-1 shadow-sm border border-gray-600">
             {(['24h', '7d', '30d', '90d'] as const).map((range) => (
               <Button
                 key={range}
                 variant={timeRange === range ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setTimeRange(range)}
-                className={`text-xs px-2 lg:px-3 ${timeRange === range ? 'bg-neon-primary text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                className={`text-xs px-2 lg:px-3 rounded-xl ${timeRange === range ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
               >
                 <span className="hidden sm:inline">
                   {range === '24h' ? '24 Hours' : range === '7d' ? '7 Days' : range === '30d' ? '30 Days' : '90 Days'}
@@ -256,9 +256,9 @@ export function Dashboard() {
           <GlassCard className="h-full">
             <div className="flex items-center gap-2 mb-4">
               <Activity className="w-5 h-5 text-neon-primary" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Activities</h3>
+              <h3 className="text-lg font-semibold text-white">Recent Activities</h3>
             </div>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
+            <p className="text-sm text-slate-400 mb-6">
               Latest system events and updates
             </p>
             
@@ -267,27 +267,27 @@ export function Dashboard() {
                 <div className="space-y-3">
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="animate-pulse">
-                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
+                      <div className="h-4 bg-gray-700 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-gray-700 rounded w-1/2"></div>
                     </div>
                   ))}
                 </div>
               ) : (
                 activities.slice(0, 10).map((activity: RecentActivity) => (
-                  <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                  <div key={activity.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-700/50 transition-all hover:scale-105">
                     <div className={`p-2 rounded-full ${getActivityColor(activity.status)}`}>
                       {getActivityIcon(activity.type)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                      <p className="text-sm font-medium text-white truncate">
                         {activity.title}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      <p className="text-xs text-slate-400 mt-1">
                         {activity.description}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <StatusBadge status={activity.status} />
-                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                        <p className="text-xs text-slate-400">
                           {new Date(activity.timestamp).toLocaleDateString()}
                         </p>
                       </div>
