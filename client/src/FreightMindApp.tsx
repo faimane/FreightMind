@@ -258,10 +258,10 @@ function Sidebar({ location, setLocation, user }: { location: string; setLocatio
                 <button
                   key={item.path}
                   onClick={() => setLocation(item.path)}
-                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-sm tracking-wide font-light transition-colors ${
+                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm tracking-wide font-light transition-all ${
                     location === item.path
-                      ? 'bg-neon-primary text-white shadow-lg shadow-neon-primary/25'
-                      : 'text-gray-500 dark:text-gray-300 hover:bg-gray-800 dark:hover:bg-gray-700 hover:text-white'
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg hover:scale-105'
+                      : 'text-slate-400 hover:bg-gray-800 hover:text-white hover:scale-105'
                   }`}
                   title={isCollapsed ? item.label : undefined}
                 >
