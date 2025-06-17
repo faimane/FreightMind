@@ -4,6 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { GlassCard } from '@/components/ui/glass-card';
+import { GradientButton } from '@/components/ui/gradient-button';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { MetricBlock } from '@/components/ui/metric-block';
 import { Search, Package, MapPin, Clock, Truck, Phone, Mail, User } from 'lucide-react';
 import ShipmentTrackingMapWithRoute from '@/components/ShipmentTrackingMapWithRoute';
 import { useToast } from '@/hooks/use-toast';
@@ -145,105 +149,131 @@ const ShipmentTrackingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-gray-900">Shipment Tracking</h1>
-          <p className="text-gray-600">Track your packages in real-time with interactive maps</p>
-        </div>
+        <GlassCard>
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Shipment Tracking</h1>
+            <p className="text-gray-600 dark:text-gray-300">Track your packages in real-time with interactive maps</p>
+          </div>
+        </GlassCard>
 
         {/* Search Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Search className="h-5 w-5" />
-              Track Your Shipment
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4 max-w-md mx-auto">
-              <Input
-                placeholder="Enter tracking number..."
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} disabled={isLoading}>
-                {isLoading ? 'Searching...' : 'Track'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <Search className="h-5 w-5 text-neon-primary" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Track Your Shipment</h2>
+          </div>
+          <div className="flex gap-4 max-w-md mx-auto">
+            <Input
+              placeholder="Enter tracking number..."
+              value={trackingNumber}
+              onChange={(e) => setTrackingNumber(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              className="flex-1"
+            />
+            <GradientButton onClick={handleSearch} disabled={isLoading}>
+              {isLoading ? 'Searching...' : 'Track'}
+            </GradientButton>
+          </div>
+        </GlassCard>
 
         {/* Error State */}
         {error && (
-          <Card>
-            <CardContent className="text-center py-8">
-              <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Shipment Not Found</h3>
-              <p className="text-gray-600">
+          <GlassCard>
+            <div className="text-center py-8">
+              <Package className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Shipment Not Found</h3>
+              <p className="text-gray-600 dark:text-gray-300">
                 No shipment found with tracking number: {searchedTracking}
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </GlassCard>
         )}
 
         {/* Shipment Details */}
         {shipment && (
           <>
-            {/* Basic Info */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Status</CardTitle>
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <Badge className={`${getStatusColor(shipment.status)} text-white`}>
-                    {shipment.status?.toUpperCase() || 'UNKNOWN'}
-                  </Badge>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Tracking: {shipment.trackingNumber}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Estimated Delivery</CardTitle>
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {shipment.estimatedDelivery ? 
-                      new Date(shipment.estimatedDelivery).toLocaleDateString() : 
-                      'TBD'
-                    }
+            {/* Shipment Details */}
+            <GlassCard>
+              <div className="flex items-center gap-2 mb-6">
+                <Package className="h-5 w-5 text-neon-primary" />
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Shipment Details</h2>
+                <StatusBadge status={shipment.status || 'unknown'} />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <MetricBlock
+                  label="Tracking Number"
+                  value={shipment.trackingNumber}
+                  icon={<Package className="w-4 h-4" />}
+                />
+                
+                <MetricBlock
+                  label="Weight"
+                  value={`${shipment.weight || 0} lbs`}
+                  icon={<Truck className="w-4 h-4" />}
+                />
+                
+                <MetricBlock
+                  label="Estimated Value"
+                  value={`$${shipment.estimatedValue?.toLocaleString() || '0'}`}
+                  icon={<Package className="w-4 h-4" />}
+                />
+                
+                <MetricBlock
+                  label="Delivery Date"
+                  value={shipment.estimatedDelivery ? 
+                    new Date(shipment.estimatedDelivery).toLocaleDateString() : 
+                    'TBD'
+                  }
+                  icon={<Clock className="w-4 h-4" />}
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide mb-2">
+                    Customer Information
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-900 dark:text-white">{shipment.customerName}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-600 dark:text-gray-300">{shipment.customerEmail}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-600 dark:text-gray-300">{shipment.customerPhone}</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {shipment.estimatedDelivery ? 
-                      new Date(shipment.estimatedDelivery).toLocaleTimeString() : 
-                      'Time to be determined'
-                    }
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Package Info</CardTitle>
-                  <Truck className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{shipment.weight || 0} lbs</div>
-                  <p className="text-xs text-muted-foreground">
-                    {shipment.dimensions || 'Standard package'}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+                
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide mb-2">
+                    Route Information
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-green-500" />
+                      <span className="text-gray-900 dark:text-white">From: {shipment.origin}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-red-500" />
+                      <span className="text-gray-900 dark:text-white">To: {shipment.destination}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Package className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-600 dark:text-gray-300">{shipment.shipmentType || 'Standard'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </GlassCard>
 
             {/* Interactive Map with Route */}
             <ShipmentTrackingMapWithRoute
