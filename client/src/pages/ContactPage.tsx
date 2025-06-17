@@ -38,10 +38,7 @@ export default function ContactPage() {
       question: "What sustainability benefits does FreightMind deliver for ESG goals?",
       answer: "FreightMind helps achieve ESG objectives by optimizing routes to reduce carbon emissions by 20-35%, providing detailed carbon footprint tracking and reporting, recommending eco-friendly carriers and transport modes, consolidating shipments for maximum efficiency, and generating comprehensive sustainability reports for stakeholder communication."
     },
-    {
-      question: "How secure is FreightMind for handling sensitive logistics data?",
-      answer: "Enterprise-grade security foundation includes SOC 2 Type II compliance, ISO 27001 certification, end-to-end encryption, multi-factor authentication, role-based access controls, regular penetration testing, and 24/7 security monitoring. Your logistics data receives bank-level protection with 99.99% uptime guarantee and zero data breaches in our history."
-    },
+
     {
       question: "What implementation support does FreightMind provide for enterprise customers?",
       answer: "Comprehensive enterprise onboarding includes dedicated implementation specialists, automated data migration from legacy systems, custom workflow configuration, advanced integration setup, team training programs, 24/7 technical support, and ongoing success management. Most enterprise customers are fully operational within 48 hours with zero disruption."
@@ -69,6 +66,34 @@ export default function ContactPage() {
     {
       question: "What customer support and training does FreightMind provide?",
       answer: "Comprehensive support includes 24/7 technical assistance, dedicated customer success managers, extensive training programs, implementation specialists, regular platform updates, best practices consulting, and a comprehensive knowledge base. Our support team maintains 99.5% customer satisfaction ratings with average response times under 2 minutes."
+    },
+    {
+      question: "How does FreightMind's warehouse management and inventory tracking work?",
+      answer: "Advanced warehouse management includes real-time inventory tracking across multiple locations, automated stock level monitoring, space utilization optimization, barcode/QR code scanning, automated reorder alerts, and intelligent warehouse layout recommendations. Our AI optimizes storage efficiency and reduces picking times by up to 40%."
+    },
+    {
+      question: "What mobile capabilities does FreightMind offer for drivers and field teams?",
+      answer: "The FreightMind Driver mobile app provides real-time GPS tracking, proof of delivery capture, route optimization, two-way communication with dispatch, electronic signature collection, photo documentation, and offline functionality. Drivers can update delivery status, report issues, and receive new assignments instantly."
+    },
+    {
+      question: "How flexible are FreightMind's pricing plans and billing options?",
+      answer: "FreightMind offers scalable pricing tiers from Starter ($39/month) to Enterprise ($199/month) with flexible billing cycles. Pay monthly or annually with volume discounts. All plans include free trials, no setup fees, transparent pricing with no hidden costs, and the ability to upgrade/downgrade anytime based on shipping volume."
+    },
+    {
+      question: "What AI-powered recommendations and insights does FreightMind provide?",
+      answer: "Our contextual AI engine delivers intelligent carrier recommendations, route optimization suggestions, cost-saving opportunities identification, demand forecasting, capacity planning insights, risk mitigation strategies, and performance improvement recommendations. The AI learns from your patterns to provide increasingly personalized insights."
+    },
+    {
+      question: "How does FreightMind handle document management and compliance documentation?",
+      answer: "Automated document generation includes bills of lading, shipping labels, customs forms, delivery receipts, and compliance certificates. Support for 200+ document types with digital signatures, automatic data population, multi-language templates, and secure cloud storage with instant retrieval and sharing capabilities."
+    },
+    {
+      question: "What real-time notification and communication features are available?",
+      answer: "Comprehensive notification system includes SMS, email, and in-app alerts for shipment updates, delivery confirmations, exception handling, maintenance reminders, and performance metrics. Customers receive proactive updates while internal teams get workflow notifications, ensuring 100% communication transparency."
+    },
+    {
+      question: "How does FreightMind optimize costs across different transportation modes?",
+      answer: "Multi-modal optimization analyzes air, ocean, rail, and trucking options to recommend the most cost-effective combination. Our algorithms consider transit time, cost, capacity, and service requirements to deliver savings of 25-40% while maintaining delivery performance. Real-time rate shopping across 5,000+ carriers ensures optimal pricing."
     }
   ];
 

@@ -238,10 +238,7 @@ export default function LandingPage() {
                 questionKey: 'landing.faq.questions.scalability.question',
                 answerKey: 'landing.faq.questions.scalability.answer'
               },
-              {
-                questionKey: 'landing.faq.questions.security.question',
-                answerKey: 'landing.faq.questions.security.answer'
-              },
+
               {
                 questionKey: 'landing.faq.questions.implementation.question',
                 answerKey: 'landing.faq.questions.implementation.answer'
@@ -257,6 +254,18 @@ export default function LandingPage() {
               {
                 questionKey: 'landing.faq.questions.modes.question',
                 answerKey: 'landing.faq.questions.modes.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.warehouse.question',
+                answerKey: 'landing.faq.questions.warehouse.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.mobile.question',
+                answerKey: 'landing.faq.questions.mobile.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.pricing.question',
+                answerKey: 'landing.faq.questions.pricing.answer'
               }
             ].map((faq, i) => (
               <motion.details 
