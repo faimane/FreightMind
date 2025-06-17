@@ -781,8 +781,8 @@ export default function WarehouseManagementPage() {
           <CardContent className="p-4 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Items</p>
-                <p className="text-2xl lg:text-3xl font-bold text-gray-900">
+                <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Total Items</p>
+                <p className="text-2xl lg:text-3xl tracking-wide font-light text-gray-900 dark:text-white">
                   {inventoryData?.items?.length || 0}
                 </p>
               </div>

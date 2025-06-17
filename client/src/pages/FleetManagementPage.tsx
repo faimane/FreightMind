@@ -459,8 +459,8 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Total Vehicles</p>
-                    <p className="text-2xl font-bold text-gray-900">{(fleetAnalytics as any)?.totalVehicles || 0}</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Total Vehicles</p>
+                    <p className="text-2xl tracking-wide font-light text-gray-900 dark:text-white">{(fleetAnalytics as any)?.totalVehicles || 0}</p>
                   </div>
                   <Truck className="h-8 w-8 text-blue-600" />
                 </div>
@@ -471,8 +471,8 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Active Vehicles</p>
-                    <p className="text-2xl font-bold text-green-600">{(fleetAnalytics as any)?.activeVehicles || 0}</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Active Vehicles</p>
+                    <p className="text-2xl tracking-wide font-light text-green-600">{(fleetAnalytics as any)?.activeVehicles || 0}</p>
                   </div>
                   <CheckCircle className="h-8 w-8 text-green-600" />
                 </div>
@@ -483,8 +483,8 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Avg Fuel Level</p>
-                    <p className="text-2xl font-bold text-blue-600">{(fleetAnalytics as any)?.avgFuelLevel || 75}%</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Avg Fuel Level</p>
+                    <p className="text-2xl tracking-wide font-light text-blue-600">{(fleetAnalytics as any)?.avgFuelLevel || 75}%</p>
                   </div>
                   <Fuel className="h-8 w-8 text-blue-600" />
                 </div>
@@ -495,8 +495,8 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Maintenance Due</p>
-                    <p className="text-2xl font-bold text-yellow-600">{(fleetAnalytics as any)?.maintenanceDue || 0}</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Maintenance Due</p>
+                    <p className="text-2xl tracking-wide font-light text-yellow-600">{(fleetAnalytics as any)?.maintenanceDue || 0}</p>
                   </div>
                   <AlertTriangle className="h-8 w-8 text-yellow-600" />
                 </div>
