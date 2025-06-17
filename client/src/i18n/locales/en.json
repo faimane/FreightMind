@@ -168,6 +168,14 @@
       "realTimeTracking": {
         "title": "Real-Time Tracking",
         "description": "Track shipments across multiple transportation modes with live GPS updates, automated notifications, and comprehensive visibility throughout the entire supply chain."
+      },
+      "documentation": {
+        "title": "Smart Documentation",
+        "description": "Generate automated shipping labels, customs forms, and compliance documents with AI-powered templates that ensure accuracy and regulatory compliance across all destinations."
+      },
+      "bookingSharing": {
+        "title": "Booking & Social Sharing",
+        "description": "Streamline shipment booking with one-click scheduling and share logistics milestones on social media to build customer trust and enhance brand visibility."
       }
     },
     "faq": {
