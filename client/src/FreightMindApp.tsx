@@ -1,25 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { BookingSystem } from './components/BookingSystem';
-import { FleetManagement } from './components/FleetManagement';
+import React, { useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import FleetManagementPage from './pages/FleetManagementPage';
-import DriverManagementPage from './pages/DriverManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import AccountSettingsPage from './pages/AccountSettingsPage';
-import BookingsPage from './pages/BookingsPage';
-import BookingFeedPage from './pages/BookingFeedPage';
-import ProposalsPage from './pages/ProposalsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
-import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
-import { LanguageSelector } from './components/LanguageSelector';
-import { ThemeSwitcher } from './components/ThemeSwitcher';
 import DarkModeToggle from './components/ui/DarkModeToggle';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
-import DocumentManagementPage from './pages/DocumentManagementPage';
 import BillingPage from './pages/BillingPage';
-import ShipmentTrackingPage from './pages/ShipmentTrackingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
@@ -33,7 +22,6 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
-import { useToast } from '@/hooks/use-toast';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -46,23 +34,6 @@ const queryClient = new QueryClient({
   },
 });
 
-interface User {
-  id: number;
-  username: string;
-  email: string;
-  fullName: string;
-  role: string;
-}
-
-interface Customer {
-  id: number;
-  name: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  createdAt?: string;
-}
-
 function ModernSidebar() {
   const [location, setLocation] = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -70,27 +41,27 @@ function ModernSidebar() {
 
   const navigationGroups = [
     {
-      label: t('navigation.main') || 'Main',
+      label: 'Main',
       items: [
-        { id: 'dashboard', label: t('navigation.dashboard') || 'Dashboard', path: '/', icon: '📊' },
-        { id: 'shipments', label: t('navigation.shipments') || 'Shipments', path: '/shipments', icon: '📦' },
-        { id: 'customers', label: t('navigation.customers') || 'Customers', path: '/customers', icon: '👥' },
-        { id: 'fleet', label: t('navigation.fleet') || 'Fleet', path: '/fleet', icon: '🚛' },
-        { id: 'warehouses', label: t('navigation.warehouses') || 'Warehouses', path: '/warehouses', icon: '🏢' },
+        { id: 'dashboard', label: 'Dashboard', path: '/', icon: '📊' },
+        { id: 'shipments', label: 'Shipments', path: '/shipments', icon: '📦' },
+        { id: 'customers', label: 'Customers', path: '/customers', icon: '👥' },
+        { id: 'fleet', label: 'Fleet', path: '/fleet', icon: '🚛' },
+        { id: 'warehouses', label: 'Warehouses', path: '/warehouses', icon: '🏢' },
       ]
     },
     {
-      label: t('navigation.analytics') || 'Analytics',
+      label: 'Analytics',
       items: [
-        { id: 'analytics', label: t('navigation.analytics') || 'Analytics', path: '/analytics', icon: '📈' },
-        { id: 'insights', label: t('navigation.recommendations') || 'AI Insights', path: '/contextual-insights', icon: '🧠' },
+        { id: 'analytics', label: 'Analytics', path: '/analytics', icon: '📈' },
+        { id: 'insights', label: 'AI Insights', path: '/contextual-insights', icon: '🧠' },
       ]
     },
     {
-      label: t('navigation.account') || 'Account',
+      label: 'Account',
       items: [
-        { id: 'billing', label: t('navigation.billing') || 'Billing', path: '/billing', icon: '💳' },
-        { id: 'settings', label: t('navigation.settings') || 'Settings', path: '/settings', icon: '⚙️' },
+        { id: 'billing', label: 'Billing', path: '/billing', icon: '💳' },
+        { id: 'settings', label: 'Settings', path: '/settings', icon: '⚙️' },
         { id: 'landing', label: 'Landing Page', path: '/landing', icon: '🌟' },
       ]
     }
@@ -156,8 +127,6 @@ function ModernSidebar() {
 
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
-  const [location, setLocation] = useLocation();
-  const { t } = useTranslation();
   
   useTheme();
 
@@ -227,7 +196,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
 export function FreightMindApp() {
   const { user, isLoading } = useAuth();
-  const [location, setLocation] = useLocation();
   
   useTheme();
 
