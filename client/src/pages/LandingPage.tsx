@@ -231,16 +231,32 @@ export default function LandingPage() {
                 answerKey: 'landing.faq.questions.efficiency.answer'
               },
               {
+                questionKey: 'landing.faq.questions.roi.question',
+                answerKey: 'landing.faq.questions.roi.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.scalability.question',
+                answerKey: 'landing.faq.questions.scalability.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.security.question',
+                answerKey: 'landing.faq.questions.security.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.implementation.question',
+                answerKey: 'landing.faq.questions.implementation.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.analytics.question',
+                answerKey: 'landing.faq.questions.analytics.answer'
+              },
+              {
+                questionKey: 'landing.faq.questions.automation.question',
+                answerKey: 'landing.faq.questions.automation.answer'
+              },
+              {
                 questionKey: 'landing.faq.questions.modes.question',
                 answerKey: 'landing.faq.questions.modes.answer'
-              },
-              {
-                questionKey: 'landing.faq.questions.accuracy.question',
-                answerKey: 'landing.faq.questions.accuracy.answer'
-              },
-              {
-                questionKey: 'landing.faq.questions.integration.question',
-                answerKey: 'landing.faq.questions.integration.answer'
               }
             ].map((faq, i) => (
               <motion.details 

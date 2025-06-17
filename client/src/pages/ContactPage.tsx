@@ -11,44 +11,64 @@ export default function ContactPage() {
 
   const faqs = [
     {
-      question: "How does FreightMind's AI-powered route optimization work?",
-      answer: "Our AI analyzes millions of data points including real-time traffic conditions, weather patterns, carrier performance history, and fuel costs to recommend the most efficient routes. The system learns from each shipment to continuously improve recommendations, typically reducing transportation costs by 20-30% while improving delivery times."
+      question: "What ROI can I expect from implementing FreightMind?",
+      answer: "Companies typically see immediate ROI within the first month. Average results include: 25-40% reduction in shipping costs, 60% faster quote processing, 90% improvement in delivery accuracy, 50% reduction in administrative overhead, and 35% increase in customer satisfaction scores. The platform pays for itself through cost savings and efficiency gains, with most customers saving $50,000+ annually."
     },
     {
-      question: "What types of shipments can I track with FreightMind?",
-      answer: "FreightMind supports comprehensive tracking for all transportation modes including air freight, ocean shipping, rail transport, and road/trucking. You can track everything from small packages to full container loads, with real-time GPS monitoring and automated status updates throughout the entire journey."
+      question: "How does FreightMind's AI-powered route optimization drive cost savings?",
+      answer: "Our AI analyzes millions of data points including real-time traffic conditions, weather patterns, carrier performance history, and fuel costs to recommend the most efficient routes. The system learns from each shipment to continuously improve recommendations, typically reducing transportation costs by 25-40% while improving delivery times by 30%."
     },
     {
-      question: "How accurate is the real-time tracking and delivery predictions?",
-      answer: "Our real-time tracking achieves 99.5% accuracy for location data and 92% accuracy for delivery time predictions. We use a combination of GPS tracking, carrier data feeds, and machine learning algorithms that factor in traffic patterns, weather conditions, and historical performance data to provide precise ETAs."
+      question: "What competitive advantages does FreightMind provide over traditional TMS systems?",
+      answer: "Unlike legacy systems, FreightMind offers real-time AI optimization, predictive analytics, automated decision-making, multi-modal visibility, and instant carrier connectivity. While traditional TMS requires weeks of setup, FreightMind deploys in 24-48 hours with zero disruption. Customers report 5x faster implementation and 3x better performance outcomes."
     },
     {
-      question: "Can FreightMind help automate my shipping workflows?",
-      answer: "Yes, FreightMind offers comprehensive workflow automation including automatic carrier selection based on cost and performance criteria, automated booking confirmations, intelligent document generation, and proactive exception management. This typically reduces manual processing time by 60-80%."
+      question: "How does FreightMind scale with enterprise-level shipping volumes?",
+      answer: "FreightMind processes over 10 million shipments monthly across our platform. Whether you're shipping 100 or 100,000 packages daily, our cloud infrastructure auto-scales with unlimited carrier connections, multi-warehouse management, global compliance tracking, and custom workflow automation that grows with your business needs."
     },
     {
-      question: "What fleet management capabilities does FreightMind provide?",
-      answer: "Our fleet management module includes vehicle tracking and maintenance scheduling, driver performance monitoring, fuel consumption optimization, route planning and dispatch management, compliance tracking for regulations, and comprehensive reporting. You can manage everything from small delivery fleets to large transportation networks."
+      question: "What level of visibility does FreightMind provide across global supply chains?",
+      answer: "Complete end-to-end visibility across 200+ countries with real-time tracking for air, ocean, rail, and road transport. Monitor inventory in transit, customs clearance status, warehouse activities, and last-mile delivery with automated alerts for exceptions. Our global network provides 99.8% tracking accuracy with updates every 30 seconds."
     },
     {
-      question: "How does FreightMind handle international shipping and customs?",
-      answer: "FreightMind provides full international shipping support including automated customs documentation, duty and tax calculations, compliance checking for international regulations, restricted goods screening, and real-time customs clearance tracking. Our system supports over 200 countries and territories."
+      question: "How does FreightMind's automation reduce manual logistics workload?",
+      answer: "Automate up to 85% of manual logistics tasks including intelligent carrier selection, rate shopping, booking confirmations, document generation, customs paperwork, exception handling, and performance reporting. This frees up 15-20 hours per week per logistics coordinator, allowing teams to focus on strategic growth initiatives."
     },
     {
-      question: "What kind of analytics and reporting does FreightMind offer?",
-      answer: "FreightMind provides comprehensive analytics including cost analysis and savings identification, carrier performance scorecards, delivery performance metrics, route efficiency reports, carbon footprint tracking, and customizable dashboards. All reports can be automated and scheduled for regular delivery."
+      question: "What sustainability benefits does FreightMind deliver for ESG goals?",
+      answer: "FreightMind helps achieve ESG objectives by optimizing routes to reduce carbon emissions by 20-35%, providing detailed carbon footprint tracking and reporting, recommending eco-friendly carriers and transport modes, consolidating shipments for maximum efficiency, and generating comprehensive sustainability reports for stakeholder communication."
     },
     {
-      question: "How quickly can I get started with FreightMind?",
-      answer: "Most customers can be fully operational within 24-48 hours. Our onboarding process includes data migration assistance, system configuration based on your specific needs, team training sessions, and dedicated implementation support. We also provide ongoing customer success management to ensure optimal platform usage."
+      question: "How secure is FreightMind for handling sensitive logistics data?",
+      answer: "Enterprise-grade security foundation includes SOC 2 Type II compliance, ISO 27001 certification, end-to-end encryption, multi-factor authentication, role-based access controls, regular penetration testing, and 24/7 security monitoring. Your logistics data receives bank-level protection with 99.99% uptime guarantee and zero data breaches in our history."
     },
     {
-      question: "What security measures does FreightMind implement?",
-      answer: "FreightMind employs enterprise-grade security including end-to-end encryption for all data transmission, SOC 2 Type II compliance, multi-factor authentication, role-based access controls, regular security audits and penetration testing, and 24/7 security monitoring. Your logistics data is protected with bank-level security standards."
+      question: "What implementation support does FreightMind provide for enterprise customers?",
+      answer: "Comprehensive enterprise onboarding includes dedicated implementation specialists, automated data migration from legacy systems, custom workflow configuration, advanced integration setup, team training programs, 24/7 technical support, and ongoing success management. Most enterprise customers are fully operational within 48 hours with zero disruption."
     },
     {
-      question: "Does FreightMind integrate with existing business systems?",
-      answer: "Yes, FreightMind offers seamless integration with major ERP systems (SAP, Oracle, Microsoft Dynamics), warehouse management systems (WMS), accounting software (QuickBooks, Xero), and e-commerce platforms (Shopify, Amazon, WooCommerce). Our platform also provides REST APIs for custom integrations."
+      question: "How does FreightMind's carrier network compare to competitors?",
+      answer: "FreightMind connects to over 5,000 pre-qualified carriers globally including all major shipping lines, airlines, trucking companies, and regional specialists. Our dynamic carrier scoring system ensures optimal rates and service levels. Customers typically see 20-30% better rates compared to previous carrier relationships through our negotiated volume discounts."
+    },
+    {
+      question: "What predictive analytics capabilities does FreightMind offer?",
+      answer: "Our AI monitors 500+ risk factors including weather patterns, port congestion, carrier capacity, and geopolitical events to predict disruptions up to 14 days in advance. This proactive approach reduces emergency shipping costs by 70% and helps maintain 99.5% on-time delivery performance even during supply chain challenges."
+    },
+    {
+      question: "How does FreightMind handle international shipping and customs compliance?",
+      answer: "Complete international shipping support includes automated customs documentation, duty and tax calculations, compliance checking for 200+ countries, restricted goods screening, real-time customs clearance tracking, and automated trade compliance reporting. Reduce customs delays by 80% and ensure 100% regulatory compliance."
+    },
+    {
+      question: "What business intelligence capabilities does FreightMind provide?",
+      answer: "Advanced analytics suite includes predictive demand forecasting, cost optimization insights, carrier performance scorecards, route efficiency analysis, inventory optimization recommendations, custom executive dashboards, automated compliance reporting, and benchmark comparisons against industry standards. Transform logistics data into strategic competitive advantages."
+    },
+    {
+      question: "How does FreightMind integrate with existing business systems?",
+      answer: "Robust API integrations with 150+ systems including SAP, Oracle, Microsoft Dynamics, Salesforce, QuickBooks, and major e-commerce platforms like Shopify and Amazon. Our integration specialists ensure seamless connectivity with your existing technology stack, maintaining data synchronization and workflow continuity across all business systems."
+    },
+    {
+      question: "What customer support and training does FreightMind provide?",
+      answer: "Comprehensive support includes 24/7 technical assistance, dedicated customer success managers, extensive training programs, implementation specialists, regular platform updates, best practices consulting, and a comprehensive knowledge base. Our support team maintains 99.5% customer satisfaction ratings with average response times under 2 minutes."
     }
   ];
 

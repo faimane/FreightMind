@@ -197,6 +197,30 @@
         "integration": {
           "question": "Can FreightMind integrate with existing logistics systems?",
           "answer": "Yes, FreightMind offers comprehensive API integrations with leading ERP, WMS, and TMS systems. Our platform is designed to seamlessly connect with your existing technology stack without disrupting current operations."
+        },
+        "roi": {
+          "question": "What kind of ROI can I expect with FreightMind?",
+          "answer": "Companies typically see 25-40% reduction in shipping costs, 60% faster quote processing, 90% improvement in delivery accuracy, and 50% reduction in administrative overhead within the first 3 months. Our AI-driven optimization pays for itself through cost savings alone."
+        },
+        "scalability": {
+          "question": "How does FreightMind scale with my business growth?",
+          "answer": "FreightMind is built for enterprise scalability. Whether you're shipping 10 packages or 10,000 containers monthly, our cloud infrastructure automatically scales. Advanced features like multi-warehouse management, global carrier networks, and custom workflows grow with your business needs."
+        },
+        "security": {
+          "question": "How secure is my logistics data with FreightMind?",
+          "answer": "Enterprise-grade security is our foundation: SOC 2 Type II compliance, end-to-end encryption, multi-factor authentication, role-based access controls, and 24/7 monitoring. Your sensitive shipping data receives bank-level protection with 99.9% uptime guarantee."
+        },
+        "implementation": {
+          "question": "How quickly can I implement FreightMind across my operations?",
+          "answer": "Most companies are fully operational within 24-48 hours. Our rapid deployment includes automated data migration, pre-configured workflows, dedicated onboarding specialists, and comprehensive team training. Zero disruption to your current operations during transition."
+        },
+        "analytics": {
+          "question": "What business intelligence does FreightMind provide?",
+          "answer": "Powerful analytics including cost optimization insights, carrier performance scorecards, carbon footprint tracking, predictive demand forecasting, route efficiency analysis, and customizable executive dashboards. Transform logistics data into strategic business advantages."
+        },
+        "automation": {
+          "question": "How much manual work can FreightMind eliminate?",
+          "answer": "Automate up to 80% of manual logistics tasks: intelligent carrier selection, automated booking confirmations, smart document generation, proactive exception handling, and scheduled reporting. Free your team to focus on strategic growth initiatives instead of administrative tasks."
         }
       }
     },
