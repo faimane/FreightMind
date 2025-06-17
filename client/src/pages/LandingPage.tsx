@@ -1,9 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 
 export default function LandingPage() {
   const { t } = useTranslation();
+  const [, setLocation] = useLocation();
 
   // Animation variants
   const fadeUpVariants = {
@@ -63,6 +65,7 @@ export default function LandingPage() {
           >
             <motion.button 
               variants={fadeUpVariants}
+              onClick={() => setLocation('/login')}
               className="bg-gradient-to-r from-cyan-500 to-blue-600 px-8 py-4 rounded-full font-bold text-white hover:from-cyan-600 hover:to-blue-700 shadow-lg transition-all hover:scale-105 transform"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -71,6 +74,10 @@ export default function LandingPage() {
             </motion.button>
             <motion.button 
               variants={fadeUpVariants}
+              onClick={() => {
+                const featuresSection = document.querySelector('#features-section');
+                featuresSection?.scrollIntoView({ behavior: 'smooth' });
+              }}
               className="border-2 border-white px-8 py-4 rounded-full text-white hover:bg-white hover:text-[#0f172a] transition-all hover:scale-105 transform font-medium"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -82,7 +89,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section className="bg-[#111827] text-white py-16 px-6">
+      <section id="features-section" className="bg-[#111827] text-white py-16 px-6">
         <div className="max-w-6xl mx-auto text-center">
           <motion.h2 
             variants={fadeUpVariants}
