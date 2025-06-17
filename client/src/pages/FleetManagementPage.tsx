@@ -660,7 +660,7 @@ export default function FleetManagementPage() {
                     Real-time GPS tracking with route optimization and geofencing capabilities.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
-                    {locations.map((location: VehicleLocation, index: number) => (
+                    {locations.map((location: VehicleLocation) => (
                       <div key={location.id} className="bg-white p-4 rounded-lg border">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-medium">Vehicle #{location.vehicleId}</span>
