@@ -3,6 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { MetricBlock } from '@/components/ui/metric-block';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ResponsiveGrid, ResponsiveFlex, StatsGrid, CardGrid, ScrollableContainer } from '@/components/ui/responsive-grid';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -622,7 +625,7 @@ export default function FleetManagementPage() {
                       )}
 
                       <div className="flex justify-between items-center pt-2">
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="default" className="text-xs">
                           {vehicle.trackingEnabled ? 'GPS Enabled' : 'GPS Disabled'}
                         </Badge>
                         <Button size="sm" variant="outline">
@@ -657,7 +660,7 @@ export default function FleetManagementPage() {
                       <div key={location.id} className="bg-white p-4 rounded-lg border">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-medium">Vehicle #{location.vehicleId}</span>
-                          <Badge variant="outline">Live</Badge>
+                          <Badge variant="success">Live</Badge>
                         </div>
                         <div className="text-sm text-gray-600 space-y-1">
                           <p>Lat: {location.latitude.toFixed(6)}</p>
