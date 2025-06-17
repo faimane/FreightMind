@@ -14,6 +14,7 @@ import { CustomersPageModern } from './components/CustomersPageModern';
 import { AdvancedShipmentTracking } from './components/AdvancedShipmentTracking';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import { LanguageSelector } from './components/LanguageSelector';
+import { ThemeSwitcher } from './components/ThemeSwitcher';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BillingPage from './pages/BillingPage';
@@ -28,6 +29,7 @@ import LoginPage from './pages/LoginPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
+import { useTheme } from '@/hooks/useTheme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -319,17 +321,18 @@ export function FreightMindApp() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
+        <header className="bg-white dark:bg-neon-bg shadow-sm border-b border-gray-200 dark:border-gray-700">
           <div className="px-6 py-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center space-x-4">
-                <h2 className="text-lg font-semibold text-gray-900 capitalize">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white capitalize">
                   {location.replace('/', '') || 'Dashboard'}
                 </h2>
               </div>
               <div className="flex items-center space-x-4">
                 <LanguageSelector />
-                <div className="text-sm text-gray-600">
+                <ThemeSwitcher />
+                <div className="text-sm text-gray-600 dark:text-gray-300">
                   Welcome, {user.fullName || user.username}!
                 </div>
                 <button
@@ -357,7 +360,7 @@ export function FreightMindApp() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto bg-gray-50">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
           <div className="p-6">
             <Switch>
               <Route path="/dashboard" component={EnhancedDashboard} />
