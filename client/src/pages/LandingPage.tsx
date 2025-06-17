@@ -370,7 +370,7 @@ export default function LandingPage() {
             <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.legal.title')}</h4>
             <ul className="space-y-3">
               <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#about" className="hover:text-white transition-colors hover:text-cyan-400">
+                <a href="https://www.ushtc.co" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors hover:text-cyan-400">
                   {t('landing.footer.legal.about')}
                 </a>
               </motion.li>
