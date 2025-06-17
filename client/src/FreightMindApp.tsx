@@ -391,6 +391,7 @@ export function FreightMindApp() {
               <Route path="/settings" component={AccountSettingsPage} />
               <Route path="/ui-showcase" component={UIShowcasePage} />
               <Route path="/ui-modernization" component={UIModernizationSummary} />
+              <Route path="/modal-conversion" component={ModalConversionSummary} />
               <Route path="/driver-app" component={DriverMobileApp} />
 
               <Route path="/" component={EnhancedDashboard} />
