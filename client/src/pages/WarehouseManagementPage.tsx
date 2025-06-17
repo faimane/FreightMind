@@ -803,8 +803,8 @@ export default function WarehouseManagementPage() {
           <CardContent className="p-4 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Low Stock Items</p>
-                <p className="text-2xl lg:text-3xl font-bold text-orange-600">
+                <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Low Stock Items</p>
+                <p className="text-2xl lg:text-3xl tracking-wide font-light text-orange-600">
                   {inventoryData?.items?.filter((item: InventoryItem) => item.status === 'low_stock').length || 0}
                 </p>
               </div>
@@ -825,8 +825,8 @@ export default function WarehouseManagementPage() {
           <CardContent className="p-4 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Warehouse Utilization</p>
-                <p className="text-2xl lg:text-3xl font-bold text-green-600">
+                <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Warehouse Utilization</p>
+                <p className="text-2xl lg:text-3xl tracking-wide font-light text-green-600">
                   {spaceOptimization?.utilizationRate || 0}%
                 </p>
               </div>
@@ -844,8 +844,8 @@ export default function WarehouseManagementPage() {
           <CardContent className="p-4 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Value</p>
-                <p className="text-2xl lg:text-3xl font-bold text-purple-600">
+                <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Total Value</p>
+                <p className="text-2xl lg:text-3xl tracking-wide font-light text-purple-600">
                   ${inventoryData?.items?.reduce((sum: number, item: InventoryItem) => sum + item.totalValue, 0).toLocaleString() || '0'}
                 </p>
               </div>
