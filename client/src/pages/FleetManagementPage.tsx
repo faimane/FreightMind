@@ -227,9 +227,10 @@ export default function FleetManagementPage() {
             <div className="flex-1 sm:flex-none w-72">
               <AddressAutocomplete
                 placeholder="Search location for fleet tracking..."
-                onAddressSelect={(address) => {
+                onAddressSelect={(address: any) => {
                   console.log('Selected address:', address);
-                  // Handle address selection for fleet tracking
+                  // TODO: Center map on selected location
+                  // TODO: Filter vehicles by proximity to location
                 }}
                 className="w-full"
               />

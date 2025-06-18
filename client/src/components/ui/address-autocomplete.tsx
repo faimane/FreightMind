@@ -12,8 +12,9 @@ interface AddressSuggestion {
 }
 
 interface AddressAutocompleteProps {
-  value: string;
-  onChange: (value: string) => void;
+  value?: string;
+  onChange?: (value: string) => void;
+  onAddressSelect?: (address: AddressSuggestion) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -21,8 +22,9 @@ interface AddressAutocompleteProps {
 }
 
 export function AddressAutocomplete({
-  value,
+  value = "",
   onChange,
+  onAddressSelect,
   placeholder = "Enter address",
   className,
   disabled = false,
@@ -32,6 +34,7 @@ export function AddressAutocomplete({
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [inputValue, setInputValue] = useState(value);
   const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -189,11 +192,16 @@ export function AddressAutocomplete({
     return item.display_name.split(',').slice(1).join(',').trim();
   };
 
+  // Sync external value changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
   // Handle input change with debouncing
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (value.length > 2 && focused) {
-        fetchSuggestions(value);
+      if (inputValue.length > 2 && focused) {
+        fetchSuggestions(inputValue);
         setIsOpen(true);
       } else {
         setSuggestions([]);
@@ -202,17 +210,21 @@ export function AddressAutocomplete({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [value, focused]);
+  }, [inputValue, focused]);
 
   const handleSuggestionSelect = (suggestion: AddressSuggestion) => {
-    onChange(suggestion.description);
+    const selectedValue = suggestion.description;
+    setInputValue(selectedValue);
+    onChange?.(selectedValue);
+    onAddressSelect?.(suggestion);
     setIsOpen(false);
     setSuggestions([]);
     setFocused(false);
   };
 
   const handleInputChange = (newValue: string) => {
-    onChange(newValue);
+    setInputValue(newValue);
+    onChange?.(newValue);
     if (newValue.length <= 2) {
       setIsOpen(false);
       setSuggestions([]);
@@ -221,8 +233,8 @@ export function AddressAutocomplete({
 
   const handleInputFocus = () => {
     setFocused(true);
-    if (value.length > 2) {
-      fetchSuggestions(value);
+    if (inputValue.length > 2) {
+      fetchSuggestions(inputValue);
       setIsOpen(true);
     }
   };
@@ -240,7 +252,7 @@ export function AddressAutocomplete({
       <div className="relative">
         <Input
           id={id}
-          value={value}
+          value={inputValue}
           onChange={(e) => handleInputChange(e.target.value)}
           onFocus={handleInputFocus}
           onBlur={handleInputBlur}
