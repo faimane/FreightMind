@@ -79,11 +79,6 @@ export function AddressAutocomplete({
         results = await getNominatimSuggestions(query);
       }
 
-      // Final fallback to MapBox (if needed)
-      if (results.length === 0) {
-        results = await getMapboxSuggestions(query);
-      }
-
       setSuggestions(results.slice(0, 6));
     } catch (error) {
       console.error('Error fetching address suggestions:', error);
@@ -153,33 +148,6 @@ export function AddressAutocomplete({
     }
   };
 
-  const getMapboxSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
-    try {
-      const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_API_KEY;
-      if (!MAPBOX_TOKEN) return [];
-
-      const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&limit=6&types=address,poi`
-      );
-      
-      if (!response.ok) return [];
-      
-      const data = await response.json();
-      
-      return data.features?.map((feature: any) => ({
-        place_id: `mapbox_${feature.id}`,
-        description: feature.place_name,
-        structured_formatting: {
-          main_text: feature.text || feature.place_name.split(',')[0],
-          secondary_text: feature.place_name.split(',').slice(1).join(',').trim()
-        }
-      })) || [];
-    } catch (error) {
-      console.warn('Mapbox geocoding failed:', error);
-      return [];
-    }
-  };
-
   const getMainAddress = (item: any): string => {
     const addr = item.address || {};
     if (addr.house_number && addr.road) {
@@ -242,8 +210,8 @@ export function AddressAutocomplete({
   const handleInputBlur = () => {
     // Delay to allow suggestion clicks
     setTimeout(() => {
-      setFocused(false);
       setIsOpen(false);
+      setFocused(false);
     }, 200);
   };
 
