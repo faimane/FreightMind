@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 import { 
   VEHICLE_BRANDS, 
   FUEL_TYPES, 
@@ -68,7 +69,7 @@ export default function FleetManagementPage() {
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [showMap, setShowMap] = useState(false);
+  
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [vehicleCategory, setVehicleCategory] = useState<'trucks' | 'vans'>('trucks');
   const [selectedBrand, setSelectedBrand] = useState<string>('');
@@ -223,16 +224,16 @@ export default function FleetManagementPage() {
             <p className="text-gray-600 mt-1 text-sm sm:text-base">Monitor and manage your vehicle fleet in real-time</p>
           </div>
           <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
-            <Button 
-              variant="outline" 
-              onClick={() => setShowMap(!showMap)}
-              className="flex items-center gap-2 flex-1 sm:flex-none"
-              size="sm"
-            >
-              <MapPin className="h-4 w-4" />
-              <span className="hidden sm:inline">{showMap ? 'Hide Map' : 'Show Map'}</span>
-              <span className="sm:hidden">{showMap ? 'Hide' : 'Map'}</span>
-            </Button>
+            <div className="flex-1 sm:flex-none w-72">
+              <AddressAutocomplete
+                placeholder="Search location for fleet tracking..."
+                onAddressSelect={(address) => {
+                  console.log('Selected address:', address);
+                  // Handle address selection for fleet tracking
+                }}
+                className="w-full"
+              />
+            </div>
             <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
               <DialogTrigger asChild>
                 <Button className="flex items-center gap-2 flex-1 sm:flex-none" size="sm">

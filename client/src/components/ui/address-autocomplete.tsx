@@ -55,34 +55,138 @@ export function AddressAutocomplete({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch address suggestions
+  // Enhanced address suggestions with multiple providers
   const fetchSuggestions = async (query: string) => {
-    if (!query.trim() || !autocompleteService.current) {
+    if (!query.trim() || query.length < 3) {
       setSuggestions([]);
       return;
     }
 
     setLoading(true);
     try {
+      let results: AddressSuggestion[] = [];
+
+      // Try Google Places API first
+      if (autocompleteService.current) {
+        results = await getGoogleSuggestions(query);
+      }
+
+      // If Google fails or no results, try Nominatim OSM
+      if (results.length === 0) {
+        results = await getNominatimSuggestions(query);
+      }
+
+      // Final fallback to MapBox (if needed)
+      if (results.length === 0) {
+        results = await getMapboxSuggestions(query);
+      }
+
+      setSuggestions(results.slice(0, 6));
+    } catch (error) {
+      console.error('Error fetching address suggestions:', error);
+      setSuggestions([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getGoogleSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
+    return new Promise((resolve) => {
+      if (!autocompleteService.current) {
+        resolve([]);
+        return;
+      }
+
       const request = {
         input: query,
-        types: ['geocode', 'establishment'],
-        componentRestrictions: { country: ['us', 'ca', 'gb', 'au'] }
+        types: ['address', 'establishment', 'geocode'],
+        componentRestrictions: { country: ['us', 'ca', 'gb', 'au', 'de', 'fr', 'es', 'it'] }
       };
 
       autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
         if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
-          setSuggestions(predictions.slice(0, 5));
+          resolve(predictions.map(p => ({
+            place_id: p.place_id || '',
+            description: p.description || '',
+            structured_formatting: {
+              main_text: p.structured_formatting?.main_text || '',
+              secondary_text: p.structured_formatting?.secondary_text || ''
+            }
+          })));
         } else {
-          setSuggestions([]);
+          resolve([]);
         }
-        setLoading(false);
       });
+    });
+  };
+
+  const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6&countrycodes=us,ca,gb,au,de,fr,es,it`,
+        {
+          headers: {
+            'User-Agent': 'FreightMind-Fleet-Management/1.0',
+            'Accept': 'application/json'
+          }
+        }
+      );
+      
+      if (!response.ok) return [];
+      
+      const data = await response.json();
+      
+      return data.map((item: any) => ({
+        place_id: `osm_${item.place_id || Math.random()}`,
+        description: item.display_name,
+        structured_formatting: {
+          main_text: getMainAddress(item),
+          secondary_text: getSecondaryAddress(item)
+        }
+      }));
     } catch (error) {
-      console.error('Error fetching address suggestions:', error);
-      setSuggestions([]);
-      setLoading(false);
+      console.warn('Nominatim geocoding failed:', error);
+      return [];
     }
+  };
+
+  const getMapboxSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
+    try {
+      const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_API_KEY;
+      if (!MAPBOX_TOKEN) return [];
+
+      const response = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&limit=6&types=address,poi`
+      );
+      
+      if (!response.ok) return [];
+      
+      const data = await response.json();
+      
+      return data.features?.map((feature: any) => ({
+        place_id: `mapbox_${feature.id}`,
+        description: feature.place_name,
+        structured_formatting: {
+          main_text: feature.text || feature.place_name.split(',')[0],
+          secondary_text: feature.place_name.split(',').slice(1).join(',').trim()
+        }
+      })) || [];
+    } catch (error) {
+      console.warn('Mapbox geocoding failed:', error);
+      return [];
+    }
+  };
+
+  const getMainAddress = (item: any): string => {
+    const addr = item.address || {};
+    if (addr.house_number && addr.road) {
+      return `${addr.house_number} ${addr.road}`;
+    }
+    return addr.road || item.name || item.display_name.split(',')[0];
+  };
+
+  const getSecondaryAddress = (item: any): string => {
+    return item.display_name.split(',').slice(1).join(',').trim();
   };
 
   // Handle input change with debouncing
