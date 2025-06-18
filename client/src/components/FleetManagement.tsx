@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { AddressInput } from '@/components/ui/address-input';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { FleetMapTracking } from '@/components/FleetMapTracking';
 import FleetTrackingTest from '@/components/FleetTrackingTest';
 import { useToast } from '@/hooks/use-toast';
@@ -751,10 +751,11 @@ export function FleetManagement() {
                   </div>
                   <div className="md:col-span-2">
                     <Label htmlFor="driverAddress">Address</Label>
-                    <Textarea
-                      id="driverAddress"
+                    <AddressAutocomplete
                       value={driverForm.address}
-                      onChange={(e) => setDriverForm({...driverForm, address: e.target.value})}
+                      onChange={(address) => setDriverForm({...driverForm, address})}
+                      placeholder="Enter driver address worldwide"
+                      className="w-full"
                       required
                     />
                   </div>
