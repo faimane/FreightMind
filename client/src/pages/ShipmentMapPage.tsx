@@ -179,7 +179,7 @@ export default function ShipmentMapPage() {
           <p className="text-gray-400 mt-2">Track and manage your shipments with real-time map visualization</p>
         </div>
         <Button 
-          onClick={() => setShowCreateForm(true)}
+          onClick={() => setActiveTab("create")}
           className="bg-cyan-600 hover:bg-cyan-700 w-full sm:w-auto"
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -279,83 +279,87 @@ export default function ShipmentMapPage() {
               </div>
             ) : (
               filteredShipments.map((shipment: Shipment) => (
-                <GlassCard 
-                  key={shipment.id} 
-                  className={`p-6 hover:bg-slate-800/30 transition-colors cursor-pointer ${
-                    selectedShipment?.id === shipment.id ? 'ring-2 ring-cyan-500' : ''
-                  }`}
+                <div
+                  key={shipment.id}
                   onClick={() => setSelectedShipment(shipment)}
+                  className="cursor-pointer"
                 >
-                  <div className="space-y-4">
-                    {/* Header */}
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-semibold text-white text-lg">
-                          {shipment.trackingNumber}
-                        </h3>
-                        <p className="text-sm text-gray-400">
-                          {shipment.customerName}
-                        </p>
+                  <GlassCard 
+                    className={`p-6 hover:bg-slate-800/30 transition-colors ${
+                      selectedShipment?.id === shipment.id ? 'ring-2 ring-cyan-500' : ''
+                    }`}
+                  >
+                    <div className="space-y-4">
+                      {/* Header */}
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <h3 className="font-semibold text-white text-lg">
+                            {shipment.trackingNumber}
+                          </h3>
+                          <p className="text-sm text-gray-400">
+                            {shipment.customerName}
+                          </p>
+                        </div>
+                        <Badge 
+                          variant={getStatusVariant(shipment.status)}
+                          className="ml-2"
+                        >
+                          {shipment.status.replace('_', ' ').toUpperCase()}
+                        </Badge>
                       </div>
-                      <Badge 
-                        variant={getStatusVariant(shipment.status)}
-                        className="ml-2"
-                      >
-                        {shipment.status.replace('_', ' ').toUpperCase()}
-                      </Badge>
-                    </div>
 
-                    {/* Route */}
-                    <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="h-4 w-4 text-green-500 flex-shrink-0" />
-                      <span className="text-gray-300 truncate">{shipment.origin}</span>
-                      <ArrowRight className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                      <MapPin className="h-4 w-4 text-red-500 flex-shrink-0" />
-                      <span className="text-gray-300 truncate">{shipment.destination}</span>
-                    </div>
+                      {/* Route */}
+                      <div className="flex items-center gap-2 text-sm">
+                        <MapPin className="h-4 w-4 text-green-500 flex-shrink-0" />
+                        <span className="text-gray-300 truncate">{shipment.origin}</span>
+                        <ArrowRight className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                        <MapPin className="h-4 w-4 text-red-500 flex-shrink-0" />
+                        <span className="text-gray-300 truncate">{shipment.destination}</span>
+                      </div>
 
-                    {/* Details */}
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <Truck className="h-4 w-4 text-cyan-500" />
-                        <span className="text-gray-300">{shipment.shipmentType}</span>
+                      {/* Details */}
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Truck className="h-4 w-4 text-cyan-500" />
+                          <span className="text-gray-300">{shipment.shipmentType}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-cyan-500" />
+                          <span className="text-gray-300">
+                            {formatDate(shipment.estimatedDelivery)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Weight className="h-4 w-4 text-cyan-500" />
+                          <span className="text-gray-300">{shipment.weight} lbs</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="h-4 w-4 text-green-500" />
+                          <span className="text-gray-300">${shipment.cost}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-cyan-500" />
-                        <span className="text-gray-300">
-                          {formatDate(shipment.estimatedDelivery)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Weight className="h-4 w-4 text-cyan-500" />
-                        <span className="text-gray-300">{shipment.weight} lbs</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-green-500" />
-                        <span className="text-gray-300">${shipment.cost}</span>
-                      </div>
-                    </div>
 
-                    {/* Actions */}
-                    <div className="flex gap-2 pt-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="flex-1 text-xs"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedShipment(shipment);
-                          setActiveTab("map");
-                        }}
-                      >
-                        View on Map
-                      </Button>
-                      <Button size="sm" variant="outline" className="flex-1 text-xs">
-                        Track
-                      </Button>
+                      {/* Actions */}
+                      <div className="flex gap-2 pt-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedShipment(shipment);
+                            setActiveTab("map");
+                          }}
+                        >
+                          View on Map
+                        </Button>
+                        <Button size="sm" variant="outline" className="flex-1 text-xs">
+                          Track
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </GlassCard>
+                  </GlassCard>
+                </div>
               ))
             )}
           </div>
@@ -523,7 +527,7 @@ export default function ShipmentMapPage() {
 
             <div className="flex gap-4 mt-6">
               <Button
-                onClick={() => setShowCreateForm(false)}
+                onClick={() => setActiveTab("list")}
                 variant="outline"
                 className="flex-1"
               >
