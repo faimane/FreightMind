@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
+import { ShipmentMap } from '@/components/ui/shipment-map';
 import { 
   MapPin, 
   Truck, 
