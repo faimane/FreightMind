@@ -41,7 +41,7 @@ export function AddressAutocomplete({
           inputRef.current,
           {
             types: ['address'],
-            componentRestrictions: { country: ['us', 'ca', 'mx'] }, // North America
+            // Removed componentRestrictions to enable worldwide address search
             fields: ['formatted_address', 'geometry', 'name', 'place_id']
           }
         );

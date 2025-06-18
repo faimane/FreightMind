@@ -97,8 +97,8 @@ export function AddressAutocomplete({
 
       const request = {
         input: query,
-        types: ['address', 'establishment', 'geocode'],
-        componentRestrictions: { country: ['us', 'ca', 'gb', 'au', 'de', 'fr', 'es', 'it'] }
+        types: ['address', 'establishment', 'geocode']
+        // Removed componentRestrictions to enable worldwide address search
       };
 
       autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
@@ -121,7 +121,7 @@ export function AddressAutocomplete({
   const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6&countrycodes=us,ca,gb,au,de,fr,es,it`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6`,
         {
           headers: {
             'User-Agent': 'FreightMind-Fleet-Management/1.0',
