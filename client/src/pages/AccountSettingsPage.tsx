@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { apiRequest } from '@/lib/queryClient';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import {
   User,
   Settings,
@@ -374,12 +375,21 @@ export default function AccountSettingsPage() {
                         <MapPin className="w-4 h-4" />
                         Address
                       </Label>
-                      <Input
-                        id="address"
-                        {...registerProfile('address')}
-                        disabled={!isEditing}
-                        placeholder="Enter your address"
-                      />
+                      {isEditing ? (
+                        <AddressAutocomplete
+                          value={getProfileValues('address') || ''}
+                          onChange={(value) => setProfileValue('address', value)}
+                          placeholder="Enter your address worldwide"
+                          className="w-full"
+                        />
+                      ) : (
+                        <Input
+                          id="address"
+                          value={getProfileValues('address') || ''}
+                          disabled={true}
+                          placeholder="Enter your address"
+                        />
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="bio">Bio</Label>
