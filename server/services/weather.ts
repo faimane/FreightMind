@@ -58,30 +58,8 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
     
     // Get weather alerts if available
     let alerts: WeatherAlert[] = [];
-    try {
-      // Skip alerts for now - requires subscription plan
-      // const alertsResponse = await axios.get('https://api.openweathermap.org/data/3.0/onecall', {
-        params: {
-          lat: data.coord.lat,
-          lon: data.coord.lon,
-          appid: OPENWEATHER_API_KEY,
-          exclude: 'minutely,hourly,daily'
-        },
-        timeout: 3000
-      });
-      
-      if (alertsResponse.data.alerts) {
-        alerts = alertsResponse.data.alerts.map((alert: any) => ({
-          event: alert.event,
-          severity: alert.tags?.[0] || 'moderate',
-          description: alert.description,
-          start: new Date(alert.start * 1000).toISOString(),
-          end: new Date(alert.end * 1000).toISOString()
-        }));
-      }
-    } catch (alertError) {
-      logger.warn('Failed to fetch weather alerts', { location, error: alertError });
-    }
+    // Note: Weather alerts require paid subscription plan
+    // Free tier API doesn't support OneCall 3.0 alerts endpoint
 
     // Calculate risk level based on weather conditions
     const riskLevel = calculateWeatherRisk(data, alerts);

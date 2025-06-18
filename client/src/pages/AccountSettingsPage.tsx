@@ -454,7 +454,11 @@ export default function AccountSettingsPage() {
                     </Button>
                   </div>
                   {passwordErrors.currentPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.currentPassword.message?.toString()}</p>
+                    <p className="text-sm text-red-600">
+                      {typeof passwordErrors.currentPassword.message === 'string' 
+                        ? passwordErrors.currentPassword.message 
+                        : 'Current password is required'}
+                    </p>
                   )}
                 </div>
 
@@ -470,7 +474,11 @@ export default function AccountSettingsPage() {
                     placeholder="Enter new password"
                   />
                   {passwordErrors.newPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.newPassword.message?.toString()}</p>
+                    <p className="text-sm text-red-600">
+                      {typeof passwordErrors.newPassword.message === 'string' 
+                        ? passwordErrors.newPassword.message 
+                        : 'New password is required'}
+                    </p>
                   )}
                 </div>
 
@@ -497,7 +505,11 @@ export default function AccountSettingsPage() {
                     </Button>
                   </div>
                   {passwordErrors.confirmPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.confirmPassword.message?.toString()}</p>
+                    <p className="text-sm text-red-600">
+                      {typeof passwordErrors.confirmPassword.message === 'string' 
+                        ? passwordErrors.confirmPassword.message 
+                        : 'Please confirm your password'}
+                    </p>
                   )}
                 </div>
 
