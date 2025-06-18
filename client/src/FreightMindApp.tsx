@@ -242,9 +242,12 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 }
 
 export function FreightMindApp() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, error } = useAuth();
   
   useTheme();
+
+  // Debug authentication state
+  console.log('FreightMindApp - Auth State:', { user, isLoading, error });
 
   if (isLoading) {
     return (

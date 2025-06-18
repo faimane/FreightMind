@@ -58,10 +58,12 @@ export default function LoginPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
+        credentials: 'include',
       });
 
       if (response.ok) {
-        navigate("/");
+        // Force a page reload to ensure authentication state is updated
+        window.location.href = "/";
       } else {
         const error = await response.json();
         toast({
@@ -90,6 +92,7 @@ export default function LoginPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
+        credentials: 'include',
       });
 
       if (response.ok) {
@@ -97,7 +100,8 @@ export default function LoginPage() {
           title: "Registration Successful",
           description: "Welcome to FreightMind!",
         });
-        navigate("/");
+        // Force a page reload to ensure authentication state is updated
+        window.location.href = "/";
       } else {
         const error = await response.json();
         toast({
