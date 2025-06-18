@@ -286,7 +286,7 @@ export function ShipmentMap({ selectedShipment, shipments, onShipmentSelect }: S
         </CardTitle>
         {selectedShipment && (
           <div className="flex items-center gap-2 mt-2">
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="default" className="text-xs">
               {selectedShipment.trackingNumber}
             </Badge>
             <span className="text-sm text-gray-600">
