@@ -7,6 +7,9 @@ import {
   Truck, 
   Boxes, 
   FileText,
+  CalendarDays,
+  Activity,
+  FileCheck,
   LineChart, 
   Brain, 
   CreditCard, 
@@ -27,6 +30,9 @@ import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
 import DocumentManagementPage from './pages/DocumentManagementPage';
+import BookingsPage from './pages/BookingsPage';
+import BookingFeedPage from './pages/BookingFeedPage';
+import ProposalsPage from './pages/ProposalsPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
@@ -59,6 +65,9 @@ function ResponsiveSidebar() {
   const menu = [
     { label: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/" },
     { label: "Shipments", icon: <Package size={20} />, path: "/shipments" },
+    { label: "Bookings", icon: <CalendarDays size={20} />, path: "/bookings" },
+    { label: "Booking Feed", icon: <Activity size={20} />, path: "/booking-feed" },
+    { label: "Proposals", icon: <FileCheck size={20} />, path: "/proposals" },
     { label: "Customers", icon: <Users size={20} />, path: "/customers" },
     { label: "Fleet", icon: <Truck size={20} />, path: "/fleet" },
     { label: "Warehouses", icon: <Boxes size={20} />, path: "/warehouses" },
@@ -223,6 +232,9 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
           <div className="max-w-full mx-auto">
             <Switch>
               <Route path="/shipments" component={ImprovedShipmentPage} />
+              <Route path="/bookings" component={BookingsPage} />
+              <Route path="/booking-feed" component={BookingFeedPage} />
+              <Route path="/proposals" component={ProposalsPage} />
               <Route path="/customers" component={CustomersPageModern} />
               <Route path="/fleet" component={FleetManagementPage} />
               <Route path="/warehouses" component={WarehouseManagementPage} />
