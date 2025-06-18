@@ -45,7 +45,7 @@ export function AddressInput({
   label,
   required = false,
   className,
-  country = 'US'
+  country
 }: AddressInputProps) {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -69,42 +69,70 @@ export function AddressInput({
 
     setIsLoading(true);
     try {
-      // Using a mock API for address suggestions - in production, use Google Places API
-      const mockSuggestions: AddressSuggestion[] = [
-        {
-          place_id: `${query}_1`,
-          description: `${query} Street, New York, NY, USA`,
-          structured_formatting: {
-            main_text: `${query} Street`,
-            secondary_text: 'New York, NY, USA'
+      // Try Google Places API first (worldwide)
+      if (window.google?.maps?.places) {
+        const service = new google.maps.places.AutocompleteService();
+        const request = {
+          input: query,
+          types: ['address', 'establishment', 'geocode']
+          // Removed componentRestrictions for worldwide coverage
+        };
+        
+        service.getPlacePredictions(request, (predictions, status) => {
+          if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+            setSuggestions(predictions.map(p => ({
+              place_id: p.place_id || '',
+              description: p.description || '',
+              structured_formatting: {
+                main_text: p.structured_formatting?.main_text || '',
+                secondary_text: p.structured_formatting?.secondary_text || ''
+              }
+            })));
+          } else {
+            // Fallback to Nominatim OSM for worldwide coverage
+            getNominatimSuggestions(query);
           }
-        },
-        {
-          place_id: `${query}_2`,
-          description: `${query} Avenue, Los Angeles, CA, USA`,
-          structured_formatting: {
-            main_text: `${query} Avenue`,
-            secondary_text: 'Los Angeles, CA, USA'
-          }
-        },
-        {
-          place_id: `${query}_3`,
-          description: `${query} Road, Chicago, IL, USA`,
-          structured_formatting: {
-            main_text: `${query} Road`,
-            secondary_text: 'Chicago, IL, USA'
-          }
-        }
-      ];
-
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 300));
-      setSuggestions(mockSuggestions);
+          setIsLoading(false);
+        });
+      } else {
+        // Fallback to Nominatim OSM for worldwide coverage
+        await getNominatimSuggestions(query);
+      }
     } catch (error) {
       console.error('Error fetching address suggestions:', error);
       setSuggestions([]);
-    } finally {
       setIsLoading(false);
+    }
+  };
+
+  const getNominatimSuggestions = async (query: string) => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6`,
+        {
+          headers: {
+            'User-Agent': 'FreightMind-Fleet-Management/1.0',
+            'Accept': 'application/json'
+          }
+        }
+      );
+      
+      if (!response.ok) return;
+      
+      const data = await response.json();
+      const results = data.map((item: any) => ({
+        place_id: item.place_id?.toString() || '',
+        description: item.display_name || '',
+        structured_formatting: {
+          main_text: item.name || item.display_name?.split(',')[0] || '',
+          secondary_text: item.display_name?.split(',').slice(1).join(',').trim() || ''
+        }
+      }));
+
+      setSuggestions(results.slice(0, 6));
+    } catch (error) {
+      console.error('Error with Nominatim geocoding:', error);
+      setSuggestions([]);
     }
   };
 

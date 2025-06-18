@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -268,23 +269,14 @@ export function AdvancedShipmentTracking() {
                 name="origin"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Origin Location *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Origin city/location" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={newShipmentForm.control}
-                name="originAddress"
-                render={({ field }) => (
-                  <FormItem>
                     <FormLabel>Origin Address *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Full pickup address" {...field} />
+                      <AddressAutocomplete
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Enter pickup address worldwide"
+                        className="w-full"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -336,23 +328,14 @@ export function AdvancedShipmentTracking() {
                 name="destination"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Destination Location *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Destination city/location" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={newShipmentForm.control}
-                name="destinationAddress"
-                render={({ field }) => (
-                  <FormItem>
                     <FormLabel>Destination Address *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Full delivery address" {...field} />
+                      <AddressAutocomplete
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        placeholder="Enter delivery address worldwide"
+                        className="w-full"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
