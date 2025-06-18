@@ -6,13 +6,15 @@ import {
   Users, 
   Truck, 
   Boxes, 
+  FileText,
   LineChart, 
   Brain, 
   CreditCard, 
   Settings, 
   Star,
   Menu,
-  X
+  X,
+  LogOut
 } from "lucide-react";
 import FleetManagementPage from './pages/FleetManagementPage';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
@@ -24,6 +26,7 @@ import DarkModeToggle from './components/ui/DarkModeToggle';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import ImprovedShipmentPage from './pages/ImprovedShipmentPage';
+import DocumentManagementPage from './pages/DocumentManagementPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
@@ -59,6 +62,7 @@ function ResponsiveSidebar() {
     { label: "Customers", icon: <Users size={20} />, path: "/customers" },
     { label: "Fleet", icon: <Truck size={20} />, path: "/fleet" },
     { label: "Warehouses", icon: <Boxes size={20} />, path: "/warehouses" },
+    { label: "Documents", icon: <FileText size={20} />, path: "/documents" },
   ];
 
   const analyticsMenu = [
@@ -222,6 +226,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/customers" component={CustomersPageModern} />
               <Route path="/fleet" component={FleetManagementPage} />
               <Route path="/warehouses" component={WarehouseManagementPage} />
+              <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/billing" component={BillingPage} />
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
