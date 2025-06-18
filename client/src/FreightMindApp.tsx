@@ -69,7 +69,6 @@ function ResponsiveSidebar() {
   const accountMenu = [
     { label: "Billing", icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
     { label: "Settings", icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
-    { label: "Landing Page", icon: <Star size={20} />, path: "/landing", color: "text-yellow-600" },
   ];
 
   const handleNavClick = (path: string) => {
