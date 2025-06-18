@@ -74,8 +74,9 @@ export function AddressInput({
         const service = new google.maps.places.AutocompleteService();
         const request = {
           input: query,
-          types: ['address', 'establishment', 'geocode']
+          types: ['geocode']
           // Removed componentRestrictions for worldwide coverage
+          // Simplified to geocode only to avoid mixing types error
         };
         
         service.getPlacePredictions(request, (predictions, status) => {

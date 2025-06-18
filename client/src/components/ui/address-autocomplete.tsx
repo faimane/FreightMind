@@ -97,8 +97,9 @@ export function AddressAutocomplete({
 
       const request = {
         input: query,
-        types: ['address', 'establishment', 'geocode']
+        types: ['geocode']
         // Removed componentRestrictions to enable worldwide address search
+        // Changed to geocode only to avoid type mixing errors
       };
 
       autocompleteService.current.getPlacePredictions(request, (predictions, status) => {

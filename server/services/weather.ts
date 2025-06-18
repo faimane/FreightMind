@@ -59,7 +59,8 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
     // Get weather alerts if available
     let alerts: WeatherAlert[] = [];
     try {
-      const alertsResponse = await axios.get('https://api.openweathermap.org/data/2.5/onecall', {
+      // Skip alerts for now - requires subscription plan
+      // const alertsResponse = await axios.get('https://api.openweathermap.org/data/3.0/onecall', {
         params: {
           lat: data.coord.lat,
           lon: data.coord.lon,

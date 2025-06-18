@@ -40,8 +40,9 @@ export function AddressAutocomplete({
         autocompleteRef.current = new window.google.maps.places.Autocomplete(
           inputRef.current,
           {
-            types: ['address'],
+            types: ['geocode'],
             // Removed componentRestrictions to enable worldwide address search
+            // Changed to geocode to avoid type mixing errors
             fields: ['formatted_address', 'geometry', 'name', 'place_id']
           }
         );

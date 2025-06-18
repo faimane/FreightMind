@@ -228,7 +228,7 @@ export default function AccountSettingsPage() {
             Manage your account preferences and security settings
           </p>
         </div>
-        <Badge variant="outline" className="flex items-center gap-2">
+        <Badge variant="default" className="flex items-center gap-2">
           <div className="w-2 h-2 bg-green-500 rounded-full"></div>
           Account Active
         </Badge>
@@ -375,21 +375,12 @@ export default function AccountSettingsPage() {
                         <MapPin className="w-4 h-4" />
                         Address
                       </Label>
-                      {isEditing ? (
-                        <AddressAutocomplete
-                          value={getProfileValues('address') || ''}
-                          onChange={(value) => setProfileValue('address', value)}
-                          placeholder="Enter your address worldwide"
-                          className="w-full"
-                        />
-                      ) : (
-                        <Input
-                          id="address"
-                          value={getProfileValues('address') || ''}
-                          disabled={true}
-                          placeholder="Enter your address"
-                        />
-                      )}
+                      <Input
+                        id="address"
+                        {...registerProfile('address')}
+                        disabled={!isEditing}
+                        placeholder="Enter your address"
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="bio">Bio</Label>
@@ -463,7 +454,7 @@ export default function AccountSettingsPage() {
                     </Button>
                   </div>
                   {passwordErrors.currentPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.currentPassword.message}</p>
+                    <p className="text-sm text-red-600">{passwordErrors.currentPassword.message?.toString()}</p>
                   )}
                 </div>
 
@@ -479,7 +470,7 @@ export default function AccountSettingsPage() {
                     placeholder="Enter new password"
                   />
                   {passwordErrors.newPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.newPassword.message}</p>
+                    <p className="text-sm text-red-600">{passwordErrors.newPassword.message?.toString()}</p>
                   )}
                 </div>
 
@@ -506,7 +497,7 @@ export default function AccountSettingsPage() {
                     </Button>
                   </div>
                   {passwordErrors.confirmPassword && (
-                    <p className="text-sm text-red-600">{passwordErrors.confirmPassword.message}</p>
+                    <p className="text-sm text-red-600">{passwordErrors.confirmPassword.message?.toString()}</p>
                   )}
                 </div>
 

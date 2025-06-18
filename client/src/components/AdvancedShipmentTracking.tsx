@@ -702,7 +702,7 @@ export function AdvancedShipmentTracking() {
                 {column.icon}
                 <h3 className="font-semibold text-sm">{column.title}</h3>
               </div>
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="default" className="text-xs">
                 {columnShipments.length}
               </Badge>
             </div>
