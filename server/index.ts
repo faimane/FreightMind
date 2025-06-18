@@ -81,7 +81,7 @@ app.use(session({
   saveUninitialized: false,
   name: 'freightmind.sid',
   cookie: {
-    secure: 'auto', // Automatically detect HTTPS
+    secure: process.env.NODE_ENV === 'production', // Only secure in production
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     sameSite: 'lax'
