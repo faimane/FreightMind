@@ -139,15 +139,13 @@ export const storage = {
       return [
         {
           id: 1,
-          vehicleId: 'VEH-001',
-          make: 'Volvo',
-          model: 'FH16',
-          year: 2022,
-          licensePlate: 'ABC-123',
+          name: 'Volvo FH16',
+          type: 'truck',
+          plateNumber: 'ABC-123',
           status: 'active',
-          fuelLevel: 85,
-          location: 'Berlin, Germany',
-          lastMaintenance: new Date('2024-01-15'),
+          trackingEnabled: true,
+          capacity: 40,
+          maxWeight: 26000,
           nextMaintenance: new Date('2024-04-15'),
           trackingEnabled: true,
           createdAt: new Date()
@@ -198,13 +196,13 @@ export const storage = {
         where: whereConditions.length > 0 ? and(...whereConditions) : undefined,
         columns: {
           id: true,
-          vehicleId: true,
-          make: true,
-          model: true,
-          licensePlate: true,
+          name: true,
+          type: true,
+          plateNumber: true,
           status: true,
-          location: true,
-          trackingEnabled: true
+          trackingEnabled: true,
+          capacity: true,
+          maxWeight: true
         }
       });
 

@@ -45,9 +45,14 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
       throw new Error('OpenWeather API key not configured');
     }
 
+    // Validate location parameter
+    if (!location || location.trim().length < 2) {
+      throw new Error('Invalid location parameter');
+    }
+
     const response = await axios.get('https://api.openweathermap.org/data/2.5/weather', {
       params: {
-        q: location,
+        q: location.trim(),
         appid: OPENWEATHER_API_KEY,
         units: 'metric'
       },
