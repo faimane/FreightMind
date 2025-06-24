@@ -90,32 +90,34 @@ export function AddressAutocomplete({
 
   const getGoogleSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
     return new Promise((resolve) => {
-      if (!autocompleteService.current) {
+      if (!autocompleteService.current || !query || query.trim().length < 3) {
         resolve([]);
         return;
       }
 
       const request = {
-        input: query,
+        input: query.trim(),
         types: ['geocode']
-        // Removed componentRestrictions to enable worldwide address search
-        // Changed to geocode only to avoid type mixing errors
       };
 
-      autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
-          resolve(predictions.map(p => ({
-            place_id: p.place_id || '',
-            description: p.description || '',
-            structured_formatting: {
-              main_text: p.structured_formatting?.main_text || '',
-              secondary_text: p.structured_formatting?.secondary_text || ''
-            }
-          })));
-        } else {
-          resolve([]);
-        }
-      });
+      try {
+        autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
+          if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions && predictions.length > 0) {
+            resolve(predictions.map(p => ({
+              place_id: p.place_id || `google_${Date.now()}_${Math.random()}`,
+              description: p.description || 'Unknown location',
+              structured_formatting: {
+                main_text: p.structured_formatting?.main_text || p.description?.split(',')[0] || 'Unknown',
+                secondary_text: p.structured_formatting?.secondary_text || p.description?.split(',').slice(1).join(',').trim() || ''
+              }
+            })));
+          } else {
+            resolve([]);
+          }
+        });
+      } catch (error) {
+        resolve([]);
+      }
     });
   };
 
@@ -163,11 +165,11 @@ export function AddressAutocomplete({
     if (addr.house_number && addr.road) {
       return `${addr.house_number} ${addr.road}`;
     }
-    return addr.road || item.name || item.display_name.split(',')[0];
+    return addr.road || item.name || item.display_name?.split(',')[0] || 'Unknown address';
   };
 
   const getSecondaryAddress = (item: any): string => {
-    return item.display_name.split(',').slice(1).join(',').trim();
+    return item.display_name?.split(',').slice(1).join(',').trim() || '';
   };
 
   // Sync external value changes
@@ -178,8 +180,8 @@ export function AddressAutocomplete({
   // Handle input change with debouncing
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (inputValue.length > 2 && focused) {
-        fetchSuggestions(inputValue);
+      if (inputValue && inputValue.trim().length > 2 && focused) {
+        fetchSuggestions(inputValue.trim());
         setIsOpen(true);
       } else {
         setSuggestions([]);
@@ -211,8 +213,8 @@ export function AddressAutocomplete({
 
   const handleInputFocus = () => {
     setFocused(true);
-    if (inputValue.length > 2) {
-      fetchSuggestions(inputValue);
+    if (inputValue && inputValue.trim().length > 2) {
+      fetchSuggestions(inputValue.trim());
       setIsOpen(true);
     }
   };

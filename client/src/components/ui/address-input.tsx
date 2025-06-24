@@ -137,7 +137,7 @@ export function AddressInput({
       }
 
       const results = data.map((item: any) => ({
-        place_id: item.place_id?.toString() || `osm_${Math.random()}`,
+        place_id: item.place_id?.toString() || `osm_${Date.now()}_${Math.random()}`,
         description: item.display_name || 'Unknown location',
         structured_formatting: {
           main_text: item.name || item.display_name?.split(',')[0] || 'Unknown',
