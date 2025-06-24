@@ -1,0 +1,123 @@
+# FreightMind - Logistics Management Platform
+
+## Overview
+
+FreightMind is a comprehensive logistics management platform built with React, Express.js, and PostgreSQL. The system provides end-to-end freight management capabilities including shipment tracking, fleet management, warehouse operations, and real-time GPS tracking. The platform supports both web and mobile applications with shared backend infrastructure.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **UI Library**: Radix UI components with Tailwind CSS styling
+- **State Management**: React hooks and context
+- **Build Tool**: Vite with custom configuration
+- **Styling**: Tailwind CSS with custom theme extensions
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Authentication**: Session-based with optional Firebase integration
+- **File Storage**: Local file system with configurable AWS S3 support
+- **Real-time**: WebSocket integration for live tracking
+
+### Database Design
+- **ORM**: Drizzle with PostgreSQL adapter
+- **Schema**: Comprehensive logistics schema with user management, shipments, vehicles, warehouses, and tracking tables
+- **Driver Tracking**: Dedicated tables for GPS location history and device management
+- **Mobile Integration**: Complete driver mobile app backend support
+
+## Key Components
+
+### 1. User Management & Authentication
+- Multi-role system (admin, warehouse_staff, driver, user)
+- Session-based authentication with Express sessions
+- Firebase OAuth integration for Google Sign-in
+- Device tracking and verification system
+
+### 2. Shipment Management
+- Complete shipment lifecycle tracking
+- Document generation (bills of lading, invoices, CMR documents)
+- Multi-modal transport optimization
+- Real-time status updates
+
+### 3. Fleet Tracking System
+- Real-time GPS location tracking
+- Driver mobile app integration
+- Vehicle assignment and management
+- Route optimization with Google Maps integration
+
+### 4. Warehouse Management
+- Inventory tracking with barcode/QR code support
+- Multi-warehouse operations
+- Stock level monitoring and alerts
+- CSV import/export functionality
+
+### 5. Payment Integration
+- Stripe payment processing
+- PayPal integration
+- Subscription management
+- Usage-based billing system
+
+### 6. AI-Powered Features
+- Anthropic Claude integration for route optimization
+- Weather-aware logistics planning
+- Multilingual support for international operations
+- Automated document generation
+
+## Data Flow
+
+1. **User Authentication**: Sessions managed through Express with PostgreSQL storage
+2. **Real-time Tracking**: WebSocket connections for live GPS updates from mobile drivers
+3. **Document Generation**: Server-side PDF generation with multilingual templates
+4. **API Integration**: External services (Google Maps, weather APIs, payment processors)
+5. **Mobile Sync**: Shared database ensures consistent data between web and mobile platforms
+
+## External Dependencies
+
+### Required Services
+- **Google Maps API**: For geocoding, routing, and fleet tracking
+- **PostgreSQL**: Primary database (configured via DATABASE_URL)
+- **Session Storage**: PostgreSQL-backed session management
+
+### Optional Services
+- **Firebase**: For Google OAuth authentication
+- **Stripe**: For payment processing
+- **PayPal**: Alternative payment method
+- **AWS SES**: For email notifications
+- **Anthropic API**: For AI-powered logistics optimization
+
+### Environment Variables
+```
+DATABASE_URL - PostgreSQL connection string
+GOOGLE_MAPS_API_KEY - Google Maps API access
+SESSION_SECRET - Session encryption key
+FIREBASE_SERVICE_ACCOUNT - Firebase configuration (optional)
+STRIPE_SECRET_KEY - Stripe payments (optional)
+PAYPAL_CLIENT_ID - PayPal integration (optional)
+ANTHROPIC_API_KEY - AI features (optional)
+```
+
+## Deployment Strategy
+
+### Development Environment
+- Replit-optimized configuration with hot reloading
+- PostgreSQL 16 module integration
+- Environment variable management through Replit secrets
+
+### Production Deployment
+- Autoscale deployment target
+- Build process: `npm run build`
+- Start command: `npm run start`
+- Static file serving from dist/public
+
+### Database Management
+- Drizzle migrations in db/migrations
+- Seed data available via `npm run db:seed`
+- Schema push command: `npm run db:push`
+
+## Changelog
+- June 24, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.

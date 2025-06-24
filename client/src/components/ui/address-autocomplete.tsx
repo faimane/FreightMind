@@ -121,13 +121,18 @@ export function AddressAutocomplete({
 
   const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
     try {
+      if (!query || query.trim().length < 2) {
+        return [];
+      }
+
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
         {
           headers: {
             'User-Agent': 'FreightMind-Fleet-Management/1.0',
             'Accept': 'application/json'
-          }
+          },
+          signal: AbortSignal.timeout(5000)
         }
       );
       
@@ -135,16 +140,20 @@ export function AddressAutocomplete({
       
       const data = await response.json();
       
+      if (!Array.isArray(data) || data.length === 0) {
+        return [];
+      }
+      
       return data.map((item: any) => ({
         place_id: `osm_${item.place_id || Math.random()}`,
-        description: item.display_name,
+        description: item.display_name || 'Unknown location',
         structured_formatting: {
           main_text: getMainAddress(item),
           secondary_text: getSecondaryAddress(item)
         }
       }));
     } catch (error) {
-      console.warn('Nominatim geocoding failed:', error);
+      // Silently fail for network timeouts or other issues
       return [];
     }
   };
