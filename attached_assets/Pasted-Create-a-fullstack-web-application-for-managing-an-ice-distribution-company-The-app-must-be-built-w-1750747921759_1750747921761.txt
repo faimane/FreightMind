@@ -1,0 +1,51 @@
+Create a fullstack web application for managing an ice distribution company. The app must be built with a modern tech stack (React + Node.js/Express + PostgreSQL) and should include the following features:
+
+### 👥 User Roles and Permissions:
+- **Sales Team**
+  - Can create and manage customer profiles (name, contact info, store location on map).
+  - Can assign freezers to customer locations.
+  - Can log monthly product deliveries (ice quantity in kg).
+- **Facilities Team**
+  - Can manage freezer inventory (model, capacity, condition).
+  - Can update freezer delivery status (e.g., delivered, maintenance, retrieved).
+  - Can view freezer locations on map.
+
+### 📦 Freezer Management:
+- Each freezer is geolocated (latitude/longitude) and associated with a customer/store.
+- A freezer record includes:
+  - ID, model, storage capacity
+  - Assigned customer/store
+  - Monthly ice quantity delivered
+  - Revenue estimation (based on quantity × fixed price per kg)
+  - Status (active, inactive, in repair)
+
+### 📊 Dashboard with KPIs:
+- Total active freezers
+- Total monthly ice delivered (kg)
+- Estimated monthly revenue
+- Top 5 performing locations (revenue)
+- Low-performing freezers alert (low refill frequency)
+
+### 🗺️ Map Integration:
+- Use a map (e.g., Leaflet.js or Mapbox) to visualize:
+  - All active freezer locations with status pins
+  - Clickable popups showing customer name, freezer ID, and monthly revenue
+
+### 🌐 UI/UX Requirements:
+- Fully responsive and mobile-friendly design
+- Simple, modern dashboard layout using Tailwind CSS or ShadCN
+- Role-based access control (RBAC) for secure navigation
+- Sidebar navigation with clear sections: Dashboard, Customers, Freezers, Map, Settings
+
+### 📡 Backend API:
+- Node.js (Express) with RESTful endpoints for:
+  - `/auth` for login and role handling
+  - `/freezers`, `/customers`, `/deliveries` for CRUD operations
+- PostgreSQL schema with tables for Users, Customers, Freezers, Deliveries
+
+### 🌍 Deployment:
+- Use environment variables for sensitive config
+- Ensure backend is CORS-enabled
+- Include a script for seeding sample data for testing
+
+Generate both frontend and backend files structured and ready for deployment on Replit. Make sure it's clean, simple, and scalable.
