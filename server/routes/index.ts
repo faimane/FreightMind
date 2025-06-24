@@ -1271,11 +1271,11 @@ export function registerRoutes(app: Express): Server {
     try {
       const { location } = req.query;
       
-      if (!location) {
-        return res.status(400).json({ error: "Location parameter is required" });
+      if (!location || typeof location !== 'string' || location.trim().length < 2) {
+        return res.status(400).json({ error: "Valid location parameter is required" });
       }
 
-      const weatherData = await getWeatherByLocationName(location as string);
+      const weatherData = await getWeatherByLocationName(location.trim());
       
       res.json({
         location: weatherData.location,

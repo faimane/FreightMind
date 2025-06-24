@@ -147,7 +147,6 @@ export const storage = {
           capacity: 40,
           maxWeight: 26000,
           nextMaintenance: new Date('2024-04-15'),
-          trackingEnabled: true,
           createdAt: new Date()
         },
         {
