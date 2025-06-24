@@ -108,31 +108,46 @@ export function AddressInput({
 
   const getNominatimSuggestions = async (query: string) => {
     try {
+      if (!query || query.trim().length < 2) {
+        setSuggestions([]);
+        return;
+      }
+
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=6`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
         {
           headers: {
             'User-Agent': 'FreightMind-Fleet-Management/1.0',
             'Accept': 'application/json'
-          }
+          },
+          signal: AbortSignal.timeout(5000)
         }
       );
       
-      if (!response.ok) return;
+      if (!response.ok) {
+        setSuggestions([]);
+        return;
+      }
       
       const data = await response.json();
+      
+      if (!Array.isArray(data) || data.length === 0) {
+        setSuggestions([]);
+        return;
+      }
+
       const results = data.map((item: any) => ({
-        place_id: item.place_id?.toString() || '',
-        description: item.display_name || '',
+        place_id: item.place_id?.toString() || `osm_${Math.random()}`,
+        description: item.display_name || 'Unknown location',
         structured_formatting: {
-          main_text: item.name || item.display_name?.split(',')[0] || '',
+          main_text: item.name || item.display_name?.split(',')[0] || 'Unknown',
           secondary_text: item.display_name?.split(',').slice(1).join(',').trim() || ''
         }
       }));
 
       setSuggestions(results.slice(0, 6));
     } catch (error) {
-      console.error('Error with Nominatim geocoding:', error);
+      // Silently fail for network timeouts or other issues
       setSuggestions([]);
     }
   };
