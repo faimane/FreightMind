@@ -1,5 +1,4 @@
 import React from 'react';
-import TrackingDisabledNotice from './TrackingDisabledNotice';
 
 interface VehicleLocation {
   id: number;
@@ -29,13 +28,17 @@ interface TrackingRoute {
 }
 
 export function FleetMapTracking() {
-  // Return tracking disabled notice instead of full tracking interface
+  // Fleet tracking interface placeholder
   return (
     <div className="space-y-6">
-      <TrackingDisabledNotice 
-        title="Fleet Tracking Temporarily Unavailable"
-        description="Real-time GPS tracking and map features are undergoing maintenance. Vehicle management and fleet analytics remain fully operational."
-      />
+      <div className="text-center py-12">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+          Fleet Tracking
+        </h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          Real-time fleet tracking interface
+        </p>
+      </div>
     </div>
   );
 }
