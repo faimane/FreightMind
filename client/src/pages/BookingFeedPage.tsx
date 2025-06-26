@@ -589,6 +589,7 @@ export default function BookingFeedPage() {
                             <Button
                               onClick={() => handleProposalSubmit(booking.id)}
                               disabled={proposalMutation.isPending}
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                             >
                               {proposalMutation.isPending ? 'Submitting...' : 'Submit Proposal'}
                             </Button>
@@ -648,6 +649,7 @@ export default function BookingFeedPage() {
                               size="sm"
                               onClick={() => handleComment(booking.id)}
                               disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                             >
                               {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
                             </Button>
