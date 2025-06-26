@@ -2334,7 +2334,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate PDF document based on shipment information
-      const PDFDocument = require('pdfkit');
+      const PDFKit = await import('pdfkit');
+      const PDFDocument = PDFKit.default;
       const doc = new PDFDocument();
       
       // Set response headers for PDF download
