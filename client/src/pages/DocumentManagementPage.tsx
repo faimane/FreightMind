@@ -133,6 +133,7 @@ const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
 export default function DocumentManagementPage() {
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [showCreateDocument, setShowCreateDocument] = useState(false);
+  const [showGenerateDocument, setShowGenerateDocument] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -223,14 +224,27 @@ export default function DocumentManagementPage() {
     }
   });
 
-  // Generate document mutation
+  // Generate document mutation with shipment data
   const generateDocumentMutation = useMutation({
-    mutationFn: async ({ documentId, type }: { documentId: string, type: string }) => {
-      const response = await fetch(`/api/documents/${documentId}/generate`, {
+    mutationFn: async ({ shipmentId, documentType }: { shipmentId?: string, documentType: string }) => {
+      const response = await fetch('/api/documents/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ type })
+        body: JSON.stringify({ 
+          shipmentId: shipmentId || '1',
+          documentType,
+          documentData: {
+            trackingNumber: `TRK-${Date.now()}`,
+            shipper: documentForm.shipper,
+            consignee: documentForm.consignee,
+            items: documentForm.items,
+            totalWeight: calculateTotals().totalWeight,
+            totalValue: calculateTotals().totalValue,
+            currency: documentForm.currency,
+            incoterms: documentForm.additionalInfo.incoterms || 'FOB'
+          }
+        })
       });
       if (!response.ok) throw new Error('Failed to generate document');
       return response.blob();
@@ -240,7 +254,7 @@ export default function DocumentManagementPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${variables.type}_${variables.documentId}.pdf`;
+      a.download = `${variables.documentType}_${Date.now()}.pdf`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -249,6 +263,14 @@ export default function DocumentManagementPage() {
       toast({
         title: 'Document Generated',
         description: 'Document has been generated and downloaded.'
+      });
+      setShowGenerateDocument(false);
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to generate document. Please try again.',
+        variant: 'destructive'
       });
     }
   });
@@ -341,13 +363,184 @@ export default function DocumentManagementPage() {
             <h1 className="text-3xl font-bold text-gray-900">Document Management</h1>
             <p className="text-gray-600 mt-1">Create, manage, and generate shipping documents</p>
           </div>
-          <Dialog open={showCreateDocument} onOpenChange={setShowCreateDocument}>
-            <DialogTrigger asChild>
-              <Button className="flex items-center gap-2">
-                <Plus className="h-4 w-4" />
-                Create Document
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-3">
+            <Dialog open={showGenerateDocument} onOpenChange={setShowGenerateDocument}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <Download className="h-4 w-4" />
+                  Generate Document
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Generate Document</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Document Type</Label>
+                    <Select onValueChange={(value) => setSelectedTemplate(value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select document type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="bill_of_lading">Bill of Lading</SelectItem>
+                        <SelectItem value="commercial_invoice">Commercial Invoice</SelectItem>
+                        <SelectItem value="packing_list">Packing List</SelectItem>
+                        <SelectItem value="delivery_order">Delivery Order</SelectItem>
+                        <SelectItem value="cmr">CMR Document</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Shipper Name</Label>
+                      <Input 
+                        value={documentForm.shipper.name}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          shipper: { ...prev.shipper, name: e.target.value }
+                        }))}
+                        placeholder="Enter shipper name"
+                      />
+                    </div>
+                    <div>
+                      <Label>Consignee Name</Label>
+                      <Input 
+                        value={documentForm.consignee.name}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          consignee: { ...prev.consignee, name: e.target.value }
+                        }))}
+                        placeholder="Enter consignee name"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Shipper Address</Label>
+                      <Textarea 
+                        value={documentForm.shipper.address}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          shipper: { ...prev.shipper, address: e.target.value }
+                        }))}
+                        placeholder="Enter shipper address"
+                        rows={3}
+                      />
+                    </div>
+                    <div>
+                      <Label>Consignee Address</Label>
+                      <Textarea 
+                        value={documentForm.consignee.address}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          consignee: { ...prev.consignee, address: e.target.value }
+                        }))}
+                        placeholder="Enter consignee address"
+                        rows={3}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label>Item Description</Label>
+                    <Input 
+                      value={documentForm.items[0]?.description || ''}
+                      onChange={(e) => setDocumentForm(prev => ({
+                        ...prev,
+                        items: prev.items.length > 0 ? [{
+                          ...prev.items[0],
+                          description: e.target.value
+                        }] : [{
+                          description: e.target.value,
+                          quantity: 1,
+                          weight: 0,
+                          value: 0,
+                          hsCode: ''
+                        }]
+                      }))}
+                      placeholder="Enter item description"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label>Quantity</Label>
+                      <Input 
+                        type="number"
+                        value={documentForm.items[0]?.quantity || 1}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          items: [{
+                            ...prev.items[0],
+                            quantity: parseInt(e.target.value) || 1
+                          }]
+                        }))}
+                      />
+                    </div>
+                    <div>
+                      <Label>Weight (kg)</Label>
+                      <Input 
+                        type="number"
+                        value={documentForm.items[0]?.weight || 0}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          items: [{
+                            ...prev.items[0],
+                            weight: parseFloat(e.target.value) || 0
+                          }]
+                        }))}
+                      />
+                    </div>
+                    <div>
+                      <Label>Value ($)</Label>
+                      <Input 
+                        type="number"
+                        value={documentForm.items[0]?.value || 0}
+                        onChange={(e) => setDocumentForm(prev => ({
+                          ...prev,
+                          items: [{
+                            ...prev.items[0],
+                            value: parseFloat(e.target.value) || 0
+                          }]
+                        }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end space-x-3 pt-4">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setShowGenerateDocument(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => {
+                        if (selectedTemplate) {
+                          generateDocumentMutation.mutate({ 
+                            documentType: selectedTemplate 
+                          });
+                        }
+                      }}
+                      disabled={!selectedTemplate || generateDocumentMutation.isPending}
+                    >
+                      {generateDocumentMutation.isPending ? 'Generating...' : 'Generate PDF'}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+            
+            <Dialog open={showCreateDocument} onOpenChange={setShowCreateDocument}>
+              <DialogTrigger asChild>
+                <Button className="flex items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  Create Document
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Document</DialogTitle>
@@ -813,8 +1006,8 @@ export default function DocumentManagementPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => generateDocumentMutation.mutate({ 
-                                documentId: document.id, 
-                                type: document.type 
+                                shipmentId: document.id, 
+                                documentType: document.type 
                               })}
                               disabled={generateDocumentMutation.isPending}
                             >
@@ -846,7 +1039,7 @@ export default function DocumentManagementPage() {
                       <p className="text-xs font-semibold text-gray-500">Required Fields:</p>
                       <div className="flex flex-wrap gap-1">
                         {template.fields.map((field) => (
-                          <Badge key={field} variant="secondary" className="text-xs">
+                          <Badge key={field} variant="default" className="text-xs">
                             {field.replace('_', ' ')}
                           </Badge>
                         ))}
