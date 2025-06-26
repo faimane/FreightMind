@@ -19,6 +19,7 @@ import {
   CheckCircle,
   Zap
 } from 'lucide-react';
+import TrackingDisabledNotice from './TrackingDisabledNotice';
 
 interface VehicleLocation {
   id: number;
@@ -86,19 +87,20 @@ export function FleetMapTracking() {
   const mapRef = useRef<google.maps.Map | null>(null);
   const { toast } = useToast();
 
-  // Fetch vehicle locations
-  const { data: vehicles = [], isLoading, refetch } = useQuery({
-    queryKey: ['/api/fleet/tracking/locations'],
-    queryFn: () => apiRequest('GET', '/api/fleet/tracking/locations').then(res => res.json()),
-    refetchInterval: autoRefresh ? 10000 : false, // Refresh every 10 seconds
-  });
-
-  // Fetch active routes
-  const { data: routes = [] } = useQuery({
-    queryKey: ['/api/fleet/tracking/routes'],
-    queryFn: () => apiRequest('GET', '/api/fleet/tracking/routes').then(res => res.json()),
-    enabled: showRoutes
-  });
+  // DISABLED: Fleet tracking queries temporarily unavailable
+  // const { data: vehicles = [], isLoading, refetch } = useQuery({
+  //   queryKey: ['/api/fleet/tracking/locations'],
+  //   queryFn: () => apiRequest('GET', '/api/fleet/tracking/locations').then(res => res.json()),
+  //   refetchInterval: autoRefresh ? 10000 : false, // Refresh every 10 seconds
+  // });
+  // const { data: routes = [] } = useQuery({
+  //   queryKey: ['/api/fleet/tracking/routes'],
+  //   queryFn: () => apiRequest('GET', '/api/fleet/tracking/routes').then(res => res.json()),
+  //   enabled: showRoutes
+  // });
+  const vehicles: any[] = [];
+  const routes: any[] = [];
+  const isLoading = false;
 
   useEffect(() => {
     if (vehicles.length > 0 && mapRef.current) {
@@ -191,21 +193,15 @@ export function FleetMapTracking() {
     return true;
   });
 
-  if (!import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
-    return (
-      <Card>
-        <CardContent className="p-6">
-          <div className="text-center">
-            <AlertTriangle className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Google Maps API Key Required</h3>
-            <p className="text-gray-600">
-              To enable real-time fleet tracking with Google Maps, please configure your Google Maps API key.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  // Return tracking disabled notice instead of API key error
+  return (
+    <div className="space-y-6">
+      <TrackingDisabledNotice 
+        title="Fleet Tracking Temporarily Unavailable"
+        description="Real-time GPS tracking and map features are undergoing maintenance. Vehicle management and fleet analytics remain fully operational."
+      />
+    </div>
+  );
 
   return (
     <div className="space-y-6">

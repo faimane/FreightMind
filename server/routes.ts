@@ -1203,7 +1203,8 @@ export function registerRoutes(app: Express): Server {
   registerFleetRoutes(app);
 
   
-  app.use("/api/fleet-tracking", fleetTrackingRouter);
+  // DISABLED: Fleet tracking routes temporarily unavailable
+  // app.use("/api/fleet-tracking", fleetTrackingRouter);
   app.use("/api/documents", documentsRouter);
   app.use("/api/analytics", analyticsRouter);
 

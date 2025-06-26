@@ -313,7 +313,7 @@ export function FleetManagement() {
           { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
           { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
           { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
-          { id: 'tracking', name: 'GPS Tracking', icon: '📍' },
+          // { id: 'tracking', name: 'GPS Tracking', icon: '📍' }, // DISABLED: Tracking temporarily unavailable
           { id: 'test', name: 'Tracking Test', icon: '🧪' }
         ].map((tab) => (
           <button
@@ -937,10 +937,10 @@ export function FleetManagement() {
         </div>
       )}
 
-      {/* GPS Tracking Tab */}
-      {activeTab === 'tracking' && (
+      {/* DISABLED: GPS Tracking features temporarily unavailable */}
+      {/* {activeTab === 'tracking' && (
         <FleetMapTracking />
-      )}
+      )} */}
 
       {/* Fleet Tracking Test Tab */}
       {activeTab === 'test' && (

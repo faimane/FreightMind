@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Package, FileText, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
+import TrackingDisabledNotice from '@/components/TrackingDisabledNotice';
 
 interface Shipment {
   id: number;
@@ -89,20 +90,9 @@ export default function ShipmentManagementPage() {
       </div>
 
       {/* Tracking Notice */}
-      <Card className="border-l-4 border-l-yellow-500">
-        <CardContent className="p-6">
-          <div className="flex items-start space-x-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-500 mt-0.5" />
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white">Real-time Tracking Temporarily Unavailable</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                GPS tracking and live map features are undergoing maintenance. All other shipment management features including status updates, 
-                document generation, and booking remain fully operational.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <TrackingDisabledNotice 
+        description="GPS tracking and live map features are undergoing maintenance. All other shipment management features including status updates, document generation, and booking remain fully operational."
+      />
 
       {/* Booking System */}
       <Card>
