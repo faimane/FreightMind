@@ -44,7 +44,7 @@ export function MetricBlock({
 
   return (
     <div className={cn(
-      "flex flex-col space-y-3 p-5 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-xl border border-gray-200/60 dark:border-gray-700/60 transition-all duration-300 hover:bg-white/90 dark:hover:bg-gray-900/90 hover:shadow-lg",
+      "flex flex-col space-y-3 p-5 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-xl border border-gray-200/60 dark:border-gray-700/60 transition-all duration-300 hover:bg-white hover:dark:bg-gray-800 hover:shadow-xl hover:scale-[1.02] hover:border-gray-300 dark:hover:border-gray-600 cursor-pointer",
       className
     )}>
       <div className="flex items-center justify-between">
