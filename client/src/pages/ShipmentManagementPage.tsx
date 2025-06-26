@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
-import TrackingDisabledNotice from '@/components/TrackingDisabledNotice';
 import { useToast } from '@/hooks/use-toast';
 
 interface Shipment {
@@ -173,10 +172,7 @@ export default function ShipmentManagementPage() {
         </div>
       </div>
 
-      {/* Tracking Notice */}
-      <TrackingDisabledNotice 
-        description="GPS tracking and live map features are undergoing maintenance. All other shipment management features including status updates, document generation, and booking remain fully operational."
-      />
+
 
       {/* Booking System */}
       <Card>
