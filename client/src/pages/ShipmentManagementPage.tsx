@@ -329,11 +329,11 @@ export default function ShipmentManagementPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Tracking Number</label>
-                  <p className="text-lg font-semibold">{selectedShipment.trackingNumber}</p>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Tracking Number</label>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedShipment.trackingNumber}</p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Status</label>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
                   <div className="mt-1">
                     <Badge className={getStatusColor(selectedShipment.status)}>
                       {selectedShipment.status.replace('_', ' ')}
@@ -344,26 +344,26 @@ export default function ShipmentManagementPage() {
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Customer</label>
-                  <p className="text-base">{selectedShipment.customerName}</p>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Customer</label>
+                  <p className="text-base text-gray-900 dark:text-white">{selectedShipment.customerName}</p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Created Date</label>
-                  <p className="text-base">{selectedShipment.createdAt}</p>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Created Date</label>
+                  <p className="text-base text-gray-900 dark:text-white">{selectedShipment.createdAt}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Origin</label>
-                  <p className="text-base">{selectedShipment.origin}</p>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Origin</label>
+                  <p className="text-base text-gray-900 dark:text-white">{selectedShipment.origin}</p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Destination</label>
-                  <p className="text-base">{selectedShipment.destination}</p>
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Destination</label>
+                  <p className="text-base text-gray-900 dark:text-white">{selectedShipment.destination}</p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                  <label className="text-sm font-medium text-gray-500 dark:text-gray-400 flex items-center gap-2">
                     <MapPin className="w-4 h-4" />
                     Distance
                   </label>
@@ -371,7 +371,7 @@ export default function ShipmentManagementPage() {
                     {isCalculatingDistance ? (
                       <span className="text-base text-gray-600 dark:text-gray-400">Calculating...</span>
                     ) : (
-                      <p className="text-base font-medium">{distance || 'Not calculated'}</p>
+                      <p className="text-base font-medium text-gray-900 dark:text-white">{distance || 'Not calculated'}</p>
                     )}
                     <Button
                       variant="outline"
@@ -386,8 +386,8 @@ export default function ShipmentManagementPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-500">Estimated Delivery</label>
-                <p className="text-base">{selectedShipment.estimatedDelivery}</p>
+                <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Estimated Delivery</label>
+                <p className="text-base text-gray-900 dark:text-white">{selectedShipment.estimatedDelivery}</p>
               </div>
 
               <div className="flex justify-end space-x-2 pt-4">
