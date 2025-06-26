@@ -413,13 +413,13 @@ export default function ShipmentManagementPage() {
           {selectedShipment && (
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-gray-500">Tracking Number</label>
-                <p className="text-lg font-semibold">{selectedShipment.trackingNumber}</p>
+                <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Tracking Number</label>
+                <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedShipment.trackingNumber}</p>
               </div>
               
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">
-                  Current Status: <span className="font-normal">{selectedShipment.status.replace('_', ' ')}</span>
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Current Status: <span className="font-normal text-gray-900 dark:text-white">{selectedShipment.status.replace('_', ' ')}</span>
                 </label>
                 <Select value={newStatus} onValueChange={setNewStatus}>
                   <SelectTrigger>
