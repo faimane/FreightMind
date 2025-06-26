@@ -2,45 +2,31 @@
  * Core PDF Generator for FreightMind Logistics Documents
  */
 
-import PdfPrinter from 'pdfmake/src/printer.js';
-import { TDocumentDefinitions, TFontDictionary } from 'pdfmake/interfaces';
+import PDFDocument from 'pdfkit';
 import { DocumentData, DocumentType } from './documentTypes';
 import { getDocumentTranslations } from './translations';
 import { formatDate, formatCurrency } from './formatters';
 
-// Font configuration for multilingual support
-const fonts: TFontDictionary = {
-  Helvetica: {
-    normal: 'Helvetica',
-    bold: 'Helvetica-Bold',
-    italics: 'Helvetica-Oblique',
-    bolditalics: 'Helvetica-BoldOblique'
-  }
-};
-
 export class PDFGenerator {
-  private printer: PdfPrinter;
-
-  constructor() {
-    this.printer = new PdfPrinter(fonts);
-  }
+  constructor() {}
 
   /**
    * Generate PDF document based on type and data
    */
   async generateDocument(data: DocumentData): Promise<Buffer> {
-    const documentDefinition = this.createDocumentDefinition(data);
-    
     return new Promise((resolve, reject) => {
       try {
-        const pdfDoc = this.printer.createPdfKitDocument(documentDefinition);
+        const doc = new PDFDocument({ margin: 50 });
         const chunks: Buffer[] = [];
 
-        pdfDoc.on('data', (chunk) => chunks.push(chunk));
-        pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
-        pdfDoc.on('error', reject);
+        doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
 
-        pdfDoc.end();
+        // Generate document based on type
+        this.createDocument(doc, data);
+        
+        doc.end();
       } catch (error) {
         reject(error);
       }
@@ -48,577 +34,322 @@ export class PDFGenerator {
   }
 
   /**
-   * Create document definition based on document type
+   * Create document content based on document type
    */
-  private createDocumentDefinition(data: DocumentData): TDocumentDefinitions {
+  private createDocument(doc: PDFKit.PDFDocument, data: DocumentData): void {
     const translations = getDocumentTranslations(data.language);
     
-    const baseDefinition: TDocumentDefinitions = {
-      pageSize: 'A4',
-      pageMargins: [40, 60, 40, 60],
-      defaultStyle: {
-        font: 'Helvetica',
-        fontSize: 10,
-        lineHeight: 1.3
-      },
-      styles: {
-        header: { fontSize: 18, bold: true, margin: [0, 0, 0, 10] },
-        subheader: { fontSize: 14, bold: true, margin: [0, 10, 0, 5] },
-        tableHeader: { bold: true, fillColor: '#f0f0f0', margin: [5, 5, 5, 5] },
-        signature: { margin: [0, 20, 0, 0] }
-      }
-    };
-
     switch (data.documentType) {
       case 'bill_of_lading':
-        return this.createBillOfLading(data, translations, baseDefinition);
+        this.createBillOfLading(doc, data, translations);
+        break;
       case 'commercial_invoice':
-        return this.createCommercialInvoice(data, translations, baseDefinition);
+        this.createCommercialInvoice(doc, data, translations);
+        break;
       case 'packing_list':
-        return this.createPackingList(data, translations, baseDefinition);
+        this.createPackingList(doc, data, translations);
+        break;
       case 'freight_invoice':
-        return this.createFreightInvoice(data, translations, baseDefinition);
+        this.createFreightInvoice(doc, data, translations);
+        break;
       case 'delivery_order':
-        return this.createDeliveryOrder(data, translations, baseDefinition);
+        this.createDeliveryOrder(doc, data, translations);
+        break;
       case 'proof_of_delivery':
-        return this.createProofOfDelivery(data, translations, baseDefinition);
-      case 'air_waybill':
-        return this.createAirWaybill(data, translations, baseDefinition);
-      case 'sea_waybill':
-        return this.createSeaWaybill(data, translations, baseDefinition);
-      case 'road_transport_cmr':
-        return this.createRoadTransportCMR(data, translations, baseDefinition);
+        this.createProofOfDelivery(doc, data, translations);
+        break;
       default:
-        throw new Error(`Unsupported document type: ${data.documentType}`);
+        this.createBillOfLading(doc, data, translations);
     }
   }
 
   /**
-   * Create common header for all documents
+   * Create document header
    */
-  private createDocumentHeader(data: DocumentData, translations: any, title: string) {
-    return {
-      columns: [
-        {
-          width: '60%',
-          stack: [
-            { text: data.company.name, style: 'header' },
-            { text: data.company.address, fontSize: 9 },
-            { text: `${translations.phone}: ${data.company.phone}`, fontSize: 9 },
-            { text: `${translations.email}: ${data.company.email}`, fontSize: 9 },
-            data.company.website ? { text: data.company.website, fontSize: 9 } : {},
-            data.company.registrationNumber ? { text: `${translations.regNumber}: ${data.company.registrationNumber}`, fontSize: 9 } : {}
-          ]
-        },
-        {
-          width: '40%',
-          stack: [
-            { text: title, style: 'header', alignment: 'right' },
-            { text: `${translations.documentId}: ${data.documentId}`, fontSize: 9, alignment: 'right' },
-            { text: `${translations.issueDate}: ${formatDate(data.issueDate)}`, fontSize: 9, alignment: 'right' },
-            { text: `${translations.trackingNumber}: ${data.shipment.trackingNumber}`, fontSize: 9, alignment: 'right' }
-          ]
-        }
-      ],
-      margin: [0, 0, 0, 20]
-    };
+  private createHeader(doc: PDFKit.PDFDocument, data: DocumentData, translations: any, title: string): void {
+    // Company header
+    doc.fontSize(20).text(data.company.name, 50, 50);
+    doc.fontSize(10)
+       .text(data.company.address, 50, 80)
+       .text(`${translations.phone}: ${data.company.phone}`, 50, 95)
+       .text(`${translations.email}: ${data.company.email}`, 50, 110);
+
+    // Document title and info
+    doc.fontSize(16).text(title, 400, 50);
+    doc.fontSize(10)
+       .text(`${translations.documentId}: ${data.documentId}`, 400, 80)
+       .text(`${translations.issueDate}: ${formatDate(data.issueDate)}`, 400, 95)
+       .text(`${translations.trackingNumber}: ${data.shipment.trackingNumber}`, 400, 110);
+
+    doc.moveDown(2);
   }
 
   /**
-   * Create parties section (shipper, consignee, etc.)
+   * Create parties section
    */
-  private createPartiesSection(data: DocumentData, translations: any) {
-    return {
-      columns: [
-        {
-          width: '48%',
-          stack: [
-            { text: translations.shipper, style: 'subheader' },
-            { text: data.shipper.name, bold: true },
-            { text: data.shipper.address },
-            data.shipper.phone ? { text: `${translations.phone}: ${data.shipper.phone}` } : {},
-            data.shipper.email ? { text: `${translations.email}: ${data.shipper.email}` } : {},
-            data.shipper.contactPerson ? { text: `${translations.contact}: ${data.shipper.contactPerson}` } : {}
-          ]
-        },
-        {
-          width: '4%',
-          text: ''
-        },
-        {
-          width: '48%',
-          stack: [
-            { text: translations.consignee, style: 'subheader' },
-            { text: data.consignee.name, bold: true },
-            { text: data.consignee.address },
-            data.consignee.phone ? { text: `${translations.phone}: ${data.consignee.phone}` } : {},
-            data.consignee.email ? { text: `${translations.email}: ${data.consignee.email}` } : {},
-            data.consignee.contactPerson ? { text: `${translations.contact}: ${data.consignee.contactPerson}` } : {}
-          ]
-        }
-      ],
-      margin: [0, 0, 0, 20]
-    };
+  private createParties(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    const currentY = doc.y;
+    
+    // Shipper
+    doc.fontSize(12).text(translations.shipper, 50, currentY, { underline: true });
+    doc.fontSize(10)
+       .text(data.shipper.name, 50, currentY + 20)
+       .text(data.shipper.address, 50, currentY + 35);
+    
+    if (data.shipper.phone) {
+      doc.text(`${translations.phone}: ${data.shipper.phone}`, 50, currentY + 50);
+    }
+
+    // Consignee
+    doc.fontSize(12).text(translations.consignee, 300, currentY, { underline: true });
+    doc.fontSize(10)
+       .text(data.consignee.name, 300, currentY + 20)
+       .text(data.consignee.address, 300, currentY + 35);
+    
+    if (data.consignee.phone) {
+      doc.text(`${translations.phone}: ${data.consignee.phone}`, 300, currentY + 50);
+    }
+
+    doc.y = currentY + 80;
+    doc.moveDown();
   }
 
   /**
    * Create cargo table
    */
-  private createCargoTable(data: DocumentData, translations: any) {
-    const tableBody = [
-      [
-        { text: translations.description, style: 'tableHeader' },
-        { text: translations.quantity, style: 'tableHeader' },
-        { text: translations.unit, style: 'tableHeader' },
-        { text: translations.weight, style: 'tableHeader' },
-        { text: translations.dimensions, style: 'tableHeader' }
-      ]
-    ];
+  private createCargoTable(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    const tableTop = doc.y;
+    const itemCodeX = 50;
+    const descriptionX = 150;
+    const quantityX = 350;
+    const weightX = 420;
+    const valueX = 490;
 
-    data.cargo.forEach(item => {
-      tableBody.push([
-        item.description,
-        item.quantity.toString(),
-        item.unit,
-        `${item.weight} kg`,
-        item.dimensions || 'N/A'
-      ]);
+    // Table header
+    doc.fontSize(10)
+       .text(translations.description, descriptionX, tableTop)
+       .text(translations.quantity, quantityX, tableTop)
+       .text(translations.weight, weightX, tableTop);
+
+    if (data.documentType === 'commercial_invoice') {
+      doc.text(translations.value, valueX, tableTop);
+    }
+
+    // Header line
+    doc.moveTo(50, tableTop + 15)
+       .lineTo(550, tableTop + 15)
+       .stroke();
+
+    let currentY = tableTop + 25;
+
+    // Table rows
+    data.cargo.forEach((item, index) => {
+      doc.fontSize(9)
+         .text(item.description, descriptionX, currentY)
+         .text(item.quantity.toString(), quantityX, currentY)
+         .text(`${item.weight} kg`, weightX, currentY);
+
+      if (data.documentType === 'commercial_invoice' && item.value) {
+        doc.text(formatCurrency(item.value, data.shipment.currency || 'USD'), valueX, currentY);
+      }
+
+      currentY += 20;
     });
 
-    return {
-      table: {
-        headerRows: 1,
-        widths: ['40%', '15%', '15%', '15%', '15%'],
-        body: tableBody
-      },
-      layout: 'lightHorizontalLines',
-      margin: [0, 10, 0, 20]
-    };
-  }
+    // Bottom line
+    doc.moveTo(50, currentY)
+       .lineTo(550, currentY)
+       .stroke();
 
-  /**
-   * Create signature section
-   */
-  private createSignatureSection(data: DocumentData, translations: any, parties: string[]) {
-    const columns: any[] = [];
-    const columnWidth = `${Math.floor(100 / parties.length)}%`;
-
-    parties.forEach(party => {
-      const signature = data.signatures?.[party as keyof typeof data.signatures];
-      columns.push({
-        width: columnWidth,
-        stack: [
-          { text: translations[party], bold: true },
-          { text: '', margin: [0, 30, 0, 5] }, // Space for signature
-          { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 150, y2: 0, lineWidth: 1 }] },
-          signature ? { text: signature.name, fontSize: 9 } : { text: '', fontSize: 9 },
-          signature ? { text: formatDate(signature.date), fontSize: 8 } : { text: '', fontSize: 8 }
-        ]
-      });
-    });
-
-    return {
-      columns,
-      margin: [0, 30, 0, 0],
-      pageBreak: 'before'
-    };
+    doc.y = currentY + 20;
   }
 
   /**
    * Bill of Lading document
    */
-  private createBillOfLading(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.billOfLading),
-        this.createPartiesSection(data, translations),
-        
-        // Transport details
-        {
-          columns: [
-            {
-              width: '48%',
-              stack: [
-                { text: translations.portOfLoading, style: 'subheader' },
-                { text: data.shipment.origin }
-              ]
-            },
-            {
-              width: '4%',
-              text: ''
-            },
-            {
-              width: '48%',
-              stack: [
-                { text: translations.portOfDischarge, style: 'subheader' },
-                { text: data.shipment.destination }
-              ]
-            }
-          ],
-          margin: [0, 0, 0, 20]
-        },
+  private createBillOfLading(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.billOfLading);
+    this.createParties(doc, data, translations);
 
-        // Cargo details
-        { text: translations.cargoDetails, style: 'subheader' },
-        this.createCargoTable(data, translations),
+    // Route information
+    doc.fontSize(12).text(translations.routeInformation || 'Route Information', 50, doc.y, { underline: true });
+    doc.fontSize(10)
+       .text(`${translations.origin || 'Origin'}: ${data.shipment.origin}`, 50, doc.y + 20)
+       .text(`${translations.destination || 'Destination'}: ${data.shipment.destination}`, 50, doc.y + 35);
 
-        // Terms
-        {
-          text: translations.terms,
-          style: 'subheader'
-        },
-        {
-          text: data.terms?.freightTerms || 'Standard freight terms apply',
-          margin: [0, 5, 0, 20]
-        },
+    doc.y += 60;
+    
+    // Cargo details
+    doc.fontSize(12).text(translations.cargoDetails || 'Cargo Details', 50, doc.y, { underline: true });
+    doc.moveDown();
+    this.createCargoTable(doc, data, translations);
 
-        // Signatures
-        this.createSignatureSection(data, translations, ['shipper', 'carrier', 'consignee'])
-      ]
-    };
+    // Terms and conditions
+    doc.fontSize(12).text(translations.terms || 'Terms and Conditions', 50, doc.y, { underline: true });
+    doc.fontSize(10).text(data.terms?.freightTerms || 'Standard freight terms apply', 50, doc.y + 20);
+
+    // Signature section
+    this.createSignatureSection(doc, translations);
   }
 
   /**
    * Commercial Invoice document
    */
-  private createCommercialInvoice(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    const tableBody = [
-      [
-        { text: translations.description, style: 'tableHeader' },
-        { text: translations.quantity, style: 'tableHeader' },
-        { text: translations.unitPrice, style: 'tableHeader' },
-        { text: translations.totalValue, style: 'tableHeader' }
-      ]
-    ];
+  private createCommercialInvoice(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.commercialInvoice);
+    this.createParties(doc, data, translations);
 
-    let totalValue = 0;
-    data.cargo.forEach(item => {
-      const itemValue = item.value || 0;
-      totalValue += itemValue;
-      tableBody.push([
-        item.description,
-        item.quantity.toString(),
-        formatCurrency(itemValue / item.quantity, data.shipment.currency || 'USD'),
-        formatCurrency(itemValue, data.shipment.currency || 'USD')
-      ]);
-    });
+    // Invoice details
+    doc.fontSize(12).text(translations.invoiceDetails || 'Invoice Details', 50, doc.y, { underline: true });
+    doc.moveDown();
+    this.createCargoTable(doc, data, translations);
 
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.commercialInvoice),
-        this.createPartiesSection(data, translations),
+    // Calculate total
+    const total = data.cargo.reduce((sum, item) => sum + (item.value || 0), 0);
+    doc.fontSize(12).text(`${translations.total || 'Total'}: ${formatCurrency(total, data.shipment.currency || 'USD')}`, 400, doc.y);
 
-        // Invoice details
-        {
-          table: {
-            headerRows: 1,
-            widths: ['40%', '20%', '20%', '20%'],
-            body: [
-              ...tableBody,
-              [
-                { text: translations.total, style: 'tableHeader', colSpan: 3 },
-                {},
-                {},
-                { text: formatCurrency(totalValue, data.shipment.currency || 'USD'), style: 'tableHeader' }
-              ]
-            ]
-          },
-          layout: 'lightHorizontalLines',
-          margin: [0, 10, 0, 20]
-        },
+    doc.moveDown(2);
+    
+    // Payment terms
+    doc.fontSize(10).text(`${translations.paymentTerms || 'Payment Terms'}: ${data.terms?.paymentTerms || 'Net 30'}`, 50, doc.y);
 
-        // Payment terms
-        {
-          text: `${translations.paymentTerms}: ${data.terms?.paymentTerms || 'Net 30'}`,
-          margin: [0, 10, 0, 20]
-        },
-
-        this.createSignatureSection(data, translations, ['shipper'])
-      ]
-    };
+    this.createSignatureSection(doc, translations);
   }
 
   /**
    * Packing List document
    */
-  private createPackingList(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.packingList),
-        this.createPartiesSection(data, translations),
-        
-        // Summary
-        {
-          columns: [
-            { text: `${translations.totalPackages}: ${data.cargo.length}`, width: '33%' },
-            { text: `${translations.totalWeight}: ${data.cargo.reduce((sum, item) => sum + item.weight, 0)} kg`, width: '33%' },
-            { text: `${translations.totalVolume}: ${data.shipment.dimensions || 'N/A'}`, width: '34%' }
-          ],
-          margin: [0, 0, 0, 20]
-        },
+  private createPackingList(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.packingList);
+    this.createParties(doc, data, translations);
 
-        this.createCargoTable(data, translations),
-        this.createSignatureSection(data, translations, ['shipper'])
-      ]
-    };
+    // Summary
+    const totalPackages = data.cargo.length;
+    const totalWeight = data.cargo.reduce((sum, item) => sum + item.weight, 0);
+
+    doc.fontSize(12).text(translations.summary || 'Summary', 50, doc.y, { underline: true });
+    doc.fontSize(10)
+       .text(`${translations.totalPackages || 'Total Packages'}: ${totalPackages}`, 50, doc.y + 20)
+       .text(`${translations.totalWeight || 'Total Weight'}: ${totalWeight} kg`, 50, doc.y + 35);
+
+    doc.y += 60;
+
+    // Package details
+    doc.fontSize(12).text(translations.packageDetails || 'Package Details', 50, doc.y, { underline: true });
+    doc.moveDown();
+    this.createCargoTable(doc, data, translations);
+
+    this.createSignatureSection(doc, translations);
   }
 
   /**
    * Freight Invoice document
    */
-  private createFreightInvoice(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    const chargesBody = [
-      [
-        { text: translations.description, style: 'tableHeader' },
-        { text: translations.amount, style: 'tableHeader' },
-        { text: translations.currency, style: 'tableHeader' }
-      ]
-    ];
+  private createFreightInvoice(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.freightInvoice);
+    this.createParties(doc, data, translations);
 
-    let totalAmount = 0;
-    data.charges?.forEach(charge => {
-      totalAmount += charge.amount;
-      chargesBody.push([
-        charge.description,
-        charge.amount.toString(),
-        charge.currency
-      ]);
-    });
+    // Charges
+    doc.fontSize(12).text(translations.charges || 'Charges', 50, doc.y, { underline: true });
+    doc.moveDown();
 
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.freightInvoice),
-        this.createPartiesSection(data, translations),
+    const chargeY = doc.y;
+    doc.fontSize(10)
+       .text(translations.description || 'Description', 50, chargeY)
+       .text(translations.amount || 'Amount', 400, chargeY)
+       .text(translations.currency || 'Currency', 500, chargeY);
 
-        // Charges table
-        {
-          table: {
-            headerRows: 1,
-            widths: ['60%', '20%', '20%'],
-            body: [
-              ...chargesBody,
-              [
-                { text: translations.total, style: 'tableHeader' },
-                { text: totalAmount.toString(), style: 'tableHeader' },
-                { text: data.charges?.[0]?.currency || 'USD', style: 'tableHeader' }
-              ]
-            ]
-          },
-          layout: 'lightHorizontalLines',
-          margin: [0, 10, 0, 20]
-        },
+    doc.moveTo(50, chargeY + 15)
+       .lineTo(550, chargeY + 15)
+       .stroke();
 
-        this.createSignatureSection(data, translations, ['carrier'])
-      ]
-    };
+    let currentY = chargeY + 25;
+
+    if (data.charges) {
+      data.charges.forEach(charge => {
+        doc.fontSize(9)
+           .text(charge.description, 50, currentY)
+           .text(charge.amount.toString(), 400, currentY)
+           .text(charge.currency, 500, currentY);
+        currentY += 20;
+      });
+
+      const total = data.charges.reduce((sum, charge) => sum + charge.amount, 0);
+      doc.fontSize(12).text(`${translations.total || 'Total'}: ${total} ${data.charges[0]?.currency || 'USD'}`, 400, currentY + 10);
+    }
+
+    doc.y = currentY + 40;
+    this.createSignatureSection(doc, translations);
   }
 
   /**
    * Delivery Order document
    */
-  private createDeliveryOrder(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.deliveryOrder),
-        this.createPartiesSection(data, translations),
-        
-        // Delivery instructions
-        {
-          text: translations.deliveryInstructions,
-          style: 'subheader'
-        },
-        {
-          text: data.shipment.instructions || 'Standard delivery procedures apply',
-          margin: [0, 5, 0, 20]
-        },
+  private createDeliveryOrder(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.deliveryOrder);
+    this.createParties(doc, data, translations);
 
-        this.createCargoTable(data, translations),
-        this.createSignatureSection(data, translations, ['carrier', 'consignee'])
-      ]
-    };
+    // Delivery instructions
+    doc.fontSize(12).text(translations.deliveryInstructions || 'Delivery Instructions', 50, doc.y, { underline: true });
+    doc.fontSize(10).text(data.shipment.instructions || 'Standard delivery procedures apply', 50, doc.y + 20);
+
+    doc.y += 60;
+
+    // Cargo details
+    doc.fontSize(12).text(translations.cargoDetails || 'Cargo Details', 50, doc.y, { underline: true });
+    doc.moveDown();
+    this.createCargoTable(doc, data, translations);
+
+    this.createSignatureSection(doc, translations);
   }
 
   /**
    * Proof of Delivery document
    */
-  private createProofOfDelivery(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.proofOfDelivery),
-        this.createPartiesSection(data, translations),
-        
-        // Delivery details
-        {
-          columns: [
-            {
-              width: '48%',
-              stack: [
-                { text: `${translations.deliveryDate}: ${formatDate(data.shipment.actualDelivery || new Date())}` },
-                { text: `${translations.deliveryTime}: ${new Date().toLocaleTimeString()}` }
-              ]
-            },
-            {
-              width: '4%',
-              text: ''
-            },
-            {
-              width: '48%',
-              stack: [
-                { text: `${translations.receivedBy}: ${data.consignee.contactPerson || data.consignee.name}` },
-                { text: `${translations.condition}: ${translations.good}` }
-              ]
-            }
-          ],
-          margin: [0, 0, 0, 20]
-        },
+  private createProofOfDelivery(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    this.createHeader(doc, data, translations, translations.proofOfDelivery);
+    this.createParties(doc, data, translations);
 
-        this.createCargoTable(data, translations),
-        
-        // Remarks section
-        {
-          text: translations.remarks,
-          style: 'subheader'
-        },
-        {
-          text: 'Goods received in good condition without any damages.',
-          margin: [0, 5, 0, 30]
-        },
+    // Delivery details
+    doc.fontSize(12).text(translations.deliveryDetails || 'Delivery Details', 50, doc.y, { underline: true });
+    doc.fontSize(10)
+       .text(`${translations.deliveryDate || 'Delivery Date'}: ${formatDate(data.shipment.actualDelivery || new Date())}`, 50, doc.y + 20)
+       .text(`${translations.receivedBy || 'Received By'}: ${data.consignee.contactPerson || data.consignee.name}`, 50, doc.y + 35);
 
-        this.createSignatureSection(data, translations, ['driver', 'consignee'])
-      ]
-    };
+    doc.y += 60;
+
+    // Cargo details
+    doc.fontSize(12).text(translations.cargoDetails || 'Cargo Details', 50, doc.y, { underline: true });
+    doc.moveDown();
+    this.createCargoTable(doc, data, translations);
+
+    // Remarks
+    doc.fontSize(12).text(translations.remarks || 'Remarks', 50, doc.y, { underline: true });
+    doc.fontSize(10).text('Goods received in good condition without any damages.', 50, doc.y + 20);
+
+    doc.y += 60;
+    this.createSignatureSection(doc, translations);
   }
 
   /**
-   * Air Waybill document
+   * Create signature section
    */
-  private createAirWaybill(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.airWaybill),
-        this.createPartiesSection(data, translations),
-        
-        // Flight details
-        {
-          columns: [
-            {
-              width: '48%',
-              stack: [
-                { text: translations.airportOfDeparture, style: 'subheader' },
-                { text: data.shipment.origin }
-              ]
-            },
-            {
-              width: '4%',
-              text: ''
-            },
-            {
-              width: '48%',
-              stack: [
-                { text: translations.airportOfDestination, style: 'subheader' },
-                { text: data.shipment.destination }
-              ]
-            }
-          ],
-          margin: [0, 0, 0, 20]
-        },
+  private createSignatureSection(doc: PDFKit.PDFDocument, translations: any): void {
+    const signatureY = doc.y + 40;
+    
+    // Driver signature
+    doc.fontSize(10)
+       .text(translations.driverSignature || 'Driver Signature', 50, signatureY)
+       .text('_________________________', 50, signatureY + 30)
+       .text(translations.date || 'Date: _______________', 50, signatureY + 50);
 
-        this.createCargoTable(data, translations),
-        this.createSignatureSection(data, translations, ['shipper', 'carrier'])
-      ]
-    };
-  }
-
-  /**
-   * Sea Waybill document
-   */
-  private createSeaWaybill(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.seaWaybill),
-        this.createPartiesSection(data, translations),
-        
-        // Vessel details
-        {
-          columns: [
-            {
-              width: '48%',
-              stack: [
-                { text: `${translations.vessel}: ${data.shipment.vesselName || 'TBD'}` },
-                { text: `${translations.voyage}: ${data.shipment.voyageNumber || 'TBD'}` }
-              ]
-            },
-            {
-              width: '4%',
-              text: ''
-            },
-            {
-              width: '48%',
-              stack: [
-                { text: `${translations.etd}: ${formatDate(data.shipment.departureDate)}` },
-                { text: `${translations.eta}: ${formatDate(data.shipment.expectedDelivery)}` }
-              ]
-            }
-          ],
-          margin: [0, 0, 0, 20]
-        },
-
-        this.createCargoTable(data, translations),
-        this.createSignatureSection(data, translations, ['shipper', 'carrier'])
-      ]
-    };
-  }
-
-  /**
-   * Road Transport CMR document
-   */
-  private createRoadTransportCMR(data: DocumentData, translations: any, baseDefinition: TDocumentDefinitions): TDocumentDefinitions {
-    return {
-      ...baseDefinition,
-      content: [
-        this.createDocumentHeader(data, translations, translations.cmrDocument),
-        this.createPartiesSection(data, translations),
-        
-        // Vehicle and driver details
-        {
-          columns: [
-            {
-              width: '48%',
-              stack: [
-                { text: translations.vehicle, style: 'subheader' },
-                { text: `${translations.plateNumber}: ${data.vehicle?.plateNumber || 'TBD'}` },
-                { text: `${translations.vehicleType}: ${data.vehicle?.type || 'TBD'}` }
-              ]
-            },
-            {
-              width: '4%',
-              text: ''
-            },
-            {
-              width: '48%',
-              stack: [
-                { text: translations.driver, style: 'subheader' },
-                { text: `${translations.name}: ${data.driver?.name || 'TBD'}` },
-                { text: `${translations.licenseNumber}: ${data.driver?.licenseNumber || 'TBD'}` }
-              ]
-            }
-          ],
-          margin: [0, 0, 0, 20]
-        },
-
-        this.createCargoTable(data, translations),
-        this.createSignatureSection(data, translations, ['shipper', 'carrier', 'consignee'])
-      ]
-    };
+    // Recipient signature
+    doc.fontSize(10)
+       .text(translations.recipientSignature || 'Recipient Signature', 300, signatureY)
+       .text('_________________________', 300, signatureY + 30)
+       .text(translations.date || 'Date: _______________', 300, signatureY + 50);
   }
 }
 
+// Create singleton instance
 export const pdfGenerator = new PDFGenerator();
