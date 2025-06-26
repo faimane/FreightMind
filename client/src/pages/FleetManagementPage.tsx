@@ -55,15 +55,16 @@ interface Vehicle {
   createdAt: string;
 }
 
-interface VehicleLocation {
-  id: number;
-  vehicleId: number;
-  latitude: number;
-  longitude: number;
-  speed?: number;
-  heading?: number;
-  timestamp: string;
-}
+// DISABLED: Vehicle location tracking interface
+// interface VehicleLocation {
+//   id: number;
+//   vehicleId: number;
+//   latitude: number;
+//   longitude: number;
+//   speed?: number;
+//   heading?: number;
+//   timestamp: string;
+// }
 
 export default function FleetManagementPage() {
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
@@ -105,15 +106,17 @@ export default function FleetManagementPage() {
     },
   });
 
-  const { data: locations = [] } = useQuery({
-    queryKey: ['/api/fleet/locations'],
-    queryFn: async () => {
-      const response = await fetch('/api/fleet/locations', { credentials: 'include' });
-      if (!response.ok) throw new Error('Failed to fetch locations');
-      return response.json();
-    },
-    refetchInterval: 30000, // Refresh every 30 seconds for real-time tracking
-  });
+  // DISABLED: Vehicle location tracking temporarily unavailable
+  // const { data: locations = [] } = useQuery({
+  //   queryKey: ['/api/fleet/locations'],
+  //   queryFn: async () => {
+  //     const response = await fetch('/api/fleet/locations', { credentials: 'include' });
+  //     if (!response.ok) throw new Error('Failed to fetch locations');
+  //     return response.json();
+  //   },
+  //   refetchInterval: 30000, // Refresh every 30 seconds for real-time tracking
+  // });
+  const locations: any[] = []; // Empty array to prevent errors while tracking is disabled
 
   const { data: fleetAnalytics = {} } = useQuery({
     queryKey: ['/api/fleet/analytics'],
@@ -644,43 +647,7 @@ export default function FleetManagementPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="tracking" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5" />
-                  Live Vehicle Tracking
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="bg-gray-100 rounded-lg p-8 text-center">
-                  <Navigation className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Interactive Map Coming Soon</h3>
-                  <p className="text-gray-600 mb-4">
-                    Real-time GPS tracking with route optimization and geofencing capabilities.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6">
-                    {locations.map((location: VehicleLocation) => (
-                      <div key={location.id} className="bg-white p-4 rounded-lg border">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-medium">Vehicle #{location.vehicleId}</span>
-                          <Badge variant="success">Live</Badge>
-                        </div>
-                        <div className="text-sm text-gray-600 space-y-1">
-                          <p>Lat: {location.latitude.toFixed(6)}</p>
-                          <p>Lng: {location.longitude.toFixed(6)}</p>
-                          {location.speed && <p>Speed: {location.speed} km/h</p>}
-                          <p className="text-xs">
-                            Updated: {new Date(location.timestamp).toLocaleTimeString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          {/* DISABLED: Live tracking features temporarily unavailable */}
 
           <TabsContent value="maintenance" className="space-y-6">
             <Card>
