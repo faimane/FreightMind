@@ -922,6 +922,7 @@ export default function DocumentManagementPage() {
               </form>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         <Tabs defaultValue="documents" className="space-y-6">
