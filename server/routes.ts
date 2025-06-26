@@ -1020,17 +1020,39 @@ export function registerRoutes(app: Express): Server {
         carrierAddress: "123 Shipping Lane, New York, USA"
       };
 
+      // Get user profile for personalized document header
+      const userId = (req.user as any)?.id;
+      let userProfile = null;
+      
+      if (userId) {
+        try {
+          const userResult = await storage.getUserById(userId);
+          if (userResult) {
+            userProfile = {
+              companyName: userResult.companyName,
+              fullName: userResult.fullName,
+              email: userResult.email,
+              phoneNumber: userResult.phoneNumber,
+              businessType: userResult.businessType
+            };
+          }
+        } catch (error) {
+          logger.error("Error fetching user profile for document generation:", error);
+        }
+      }
+
       // Import the document generator
       const { generatePDF } = await import('./utils/documentGenerator.js');
 
-      // Create simplified document data for the utility
+      // Create document data with user profile
       const docData = {
         documentType: type,
         shipmentId: id,
         trackingNumber: documentData.trackingNumber,
         shipper: documentData.shipper,
         consignee: documentData.consignee,
-        items: documentData.items
+        items: documentData.items,
+        userProfile
       };
 
       // Generate PDF using the utility function
