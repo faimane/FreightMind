@@ -991,8 +991,9 @@ export function registerRoutes(app: Express): Server {
         }
       };
 
-      // Generate PDF using PDFKit directly
-      const PDFDocument = require('pdfkit');
+      // Generate PDF using PDFKit directly with ES module import
+      const PDFKit = await import('pdfkit');
+      const PDFDocument = PDFKit.default;
       const doc = new PDFDocument();
       const chunks: Buffer[] = [];
 
@@ -1104,8 +1105,9 @@ export function registerRoutes(app: Express): Server {
         carrierAddress: "123 Shipping Lane, New York, USA"
       };
 
-      // Generate PDF using PDFKit directly
-      const PDFDocument = require('pdfkit');
+      // Generate PDF using PDFKit directly with ES module import
+      const PDFKit = await import('pdfkit');
+      const PDFDocument = PDFKit.default;
       const doc = new PDFDocument();
       const chunks: Buffer[] = [];
 
