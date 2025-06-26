@@ -19,19 +19,15 @@ export function registerFleetRoutes(app: Express): void {
     }
   });
 
-  // Get vehicle locations for tracking
+  // DISABLED: Vehicle location tracking temporarily unavailable
   app.get("/api/fleet/locations", async (req, res) => {
     try {
-      const { trackingEnabled } = req.query;
-      
-      const locations = await storage.getVehicleLocations(
-        trackingEnabled === 'true' ? true : trackingEnabled === 'false' ? false : undefined
-      );
-
-      res.json(locations);
+      // Return empty array while tracking features are disabled
+      console.log("Vehicle location tracking is temporarily disabled");
+      res.json([]);
     } catch (error) {
-      console.error("Error fetching vehicle locations:", error);
-      res.status(500).json({ error: "Failed to fetch vehicle locations" });
+      console.error("Error in disabled location endpoint:", error);
+      res.status(500).json({ error: "Location tracking temporarily unavailable" });
     }
   });
 
