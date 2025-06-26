@@ -116,6 +116,7 @@ ANTHROPIC_API_KEY - AI features (optional)
 - Schema push command: `npm run db:push`
 
 ## Changelog
+- June 26, 2025: Applied gradient button styling across all booking card buttons with neon effects, hover animations, and consistent light green text color
 - June 26, 2025: Enhanced document generation with user profile integration - documents now show company name, contact info from user profile
 - June 26, 2025: Fixed document generation system - replaced problematic pdfmake with PDFKit for reliable PDF creation
 - June 26, 2025: Enhanced shipment management UI with Google Maps distance calculation and improved dialog color contrast
