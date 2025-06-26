@@ -26,6 +26,13 @@ interface DocumentData {
   destination?: string;
   serviceType?: string;
   declaredValue?: number;
+  userProfile?: {
+    companyName?: string | null;
+    fullName: string;
+    email: string;
+    phoneNumber?: string | null;
+    businessType?: string | null;
+  } | null;
 }
 
 export async function generatePDF(documentData: DocumentData): Promise<Buffer> {
@@ -43,10 +50,14 @@ export async function generatePDF(documentData: DocumentData): Promise<Buffer> {
         reject(error);
       });
 
-      // Document Header
-      doc.fontSize(20).text('FreightMind Logistics', 50, 50);
-      doc.fontSize(12).text('123 Shipping Lane, New York, NY 10001', 50, 75);
-      doc.text('Phone: +1-555-0123 | Email: support@freightmind.com', 50, 90);
+      // Document Header - Use user's company information
+      const companyName = documentData.userProfile?.companyName || 'FreightMind Logistics';
+      const userEmail = documentData.userProfile?.email || 'support@freightmind.com';
+      const userPhone = documentData.userProfile?.phoneNumber || '+1-555-0123';
+      
+      doc.fontSize(20).text(companyName, 50, 50);
+      doc.fontSize(12).text('Logistics Services Provider', 50, 75);
+      doc.text(`Phone: ${userPhone} | Email: ${userEmail}`, 50, 90);
 
       // Document Title
       const title = getDocumentTitle(documentData.documentType);
