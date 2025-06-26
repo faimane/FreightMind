@@ -334,10 +334,30 @@ export function registerRoutes(app: Express): Server {
           message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} status updated to ${shipment.status}`;
         }
 
+        // Create title from activity type
+        let title = '';
+        switch (type) {
+          case 'shipment_created':
+            title = 'New shipment created';
+            break;
+          case 'shipment_delivered':
+            title = 'Delivery completed';
+            break;
+          case 'shipment_in_transit':
+            title = 'Shipment in transit';
+            break;
+          case 'shipment_updated':
+            title = 'Shipment updated';
+            break;
+          default:
+            title = 'Shipment activity';
+        }
+
         return {
           id: shipment.id,
           type,
-          message,
+          title,
+          description: message,
           timestamp: shipment.createdAt || new Date().toISOString(),
           user: customer?.name || customer?.fullName || 'System',
           status: shipment.status === 'delivered' ? 'success' : 
