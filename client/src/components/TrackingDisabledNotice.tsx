@@ -1,6 +1,5 @@
 import React from 'react';
-import { Card } from '@/components/ui/card';
-import { AlertTriangle, Package, FileText, CheckCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
 
 interface TrackingDisabledNoticeProps {
   title?: string;
@@ -14,7 +13,7 @@ export function TrackingDisabledNotice({
   showAlternatives = true 
 }: TrackingDisabledNoticeProps) {
   return (
-    <Card className="border-l-4 border-l-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 p-6">
+    <div className="border-l-4 border-l-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 p-6 rounded-xl border bg-white dark:bg-gray-900 shadow-lg border-gray-200 dark:border-gray-700">
       <div className="flex items-start space-x-3">
         <AlertTriangle className="w-5 h-5 text-yellow-500 mt-0.5 flex-shrink-0" />
         <div className="flex-1">
@@ -58,7 +57,7 @@ export function TrackingDisabledNotice({
           )}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
