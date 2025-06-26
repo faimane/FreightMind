@@ -116,7 +116,9 @@ ANTHROPIC_API_KEY - AI features (optional)
 - Schema push command: `npm run db:push`
 
 ## Changelog
-- June 24, 2025. Initial setup
+- June 26, 2025: Fixed document generation system - replaced problematic pdfmake with PDFKit for reliable PDF creation
+- June 26, 2025: Enhanced shipment management UI with Google Maps distance calculation and improved dialog color contrast
+- June 24, 2025: Initial setup
 
 ## User Preferences
 
