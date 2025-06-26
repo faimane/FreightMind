@@ -2397,6 +2397,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // 404 handler for API routes
+  app.use('/api/*', (req, res) => {
+    res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });
+  });
+
   // Error handler
   app.use((err: any, req: any, res: any, next: any) => {
     log(`Error: ${err.message}`);
