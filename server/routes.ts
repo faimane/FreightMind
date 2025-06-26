@@ -991,13 +991,53 @@ export function registerRoutes(app: Express): Server {
         }
       };
 
-      // Generate PDF
-      const pdfBuffer = await pdfGenerator.generateDocument(docData);
+      // Generate PDF using PDFKit directly
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+      const chunks: Buffer[] = [];
+
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${documentType}_${shipmentId}.pdf"`);
+        res.send(pdfBuffer);
+      });
+
+      // Create document content
+      doc.fontSize(20).text('FreightMind Logistics', 50, 50);
+      doc.fontSize(16).text(documentType.replace('_', ' ').toUpperCase(), 50, 100);
       
-      // Send PDF response
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${documentType}_${shipmentId}.pdf"`);
-      res.send(pdfBuffer);
+      doc.fontSize(12)
+         .text(`Document ID: DOC-${Date.now()}`, 50, 140)
+         .text(`Tracking Number: ${documentData.trackingNumber}`, 50, 160)
+         .text(`Date: ${new Date().toLocaleDateString()}`, 50, 180);
+
+      doc.text('Shipper:', 50, 220)
+         .text(documentData.shipper.name, 50, 240)
+         .text(documentData.shipper.address, 50, 260);
+
+      doc.text('Consignee:', 300, 220)
+         .text(documentData.consignee.name, 300, 240)
+         .text(documentData.consignee.address, 300, 260);
+
+      doc.text('Items:', 50, 320);
+      let yPos = 340;
+      documentData.items.forEach((item: any, index: number) => {
+        doc.text(`${index + 1}. ${item.description}`, 50, yPos)
+           .text(`Quantity: ${item.quantity}`, 200, yPos)
+           .text(`Weight: ${item.weight} kg`, 350, yPos);
+        yPos += 20;
+      });
+
+      doc.text('Total Weight: ' + documentData.totalWeight + ' kg', 50, yPos + 20);
+      doc.text('Total Value: $' + documentData.totalValue, 50, yPos + 40);
+
+      doc.text('Signatures:', 50, yPos + 80);
+      doc.text('Driver: ________________________', 50, yPos + 110);
+      doc.text('Recipient: ________________________', 300, yPos + 110);
+
+      doc.end();
       
       logger.info("Document PDF generated", {
         shipmentId,
@@ -1064,66 +1104,53 @@ export function registerRoutes(app: Express): Server {
         carrierAddress: "123 Shipping Lane, New York, USA"
       };
 
-      // Import the new PDF generator
-      const { pdfGenerator } = await import('./utils/pdfGenerator/pdfGenerator');
-      
-      // Create document data structure
-      const docData = {
-        documentId: `DOC-${Date.now()}`,
-        documentType: type as any,
-        language: 'en',
-        issueDate: new Date(),
-        company: {
-          name: "FreightMind Logistics",
-          address: "123 Shipping Lane, New York, NY 10001",
-          phone: "+1-555-0123",
-          email: "support@freightmind.com"
-        },
-        shipper: {
-          name: documentData.shipper.name,
-          address: documentData.shipper.address,
-          phone: documentData.shipper.phone,
-          email: documentData.shipper.email
-        },
-        consignee: {
-          name: documentData.consignee.name,
-          address: documentData.consignee.address,
-          phone: documentData.consignee.phone,
-          email: documentData.consignee.email
-        },
-        shipment: {
-          id: parseInt(id) || 1,
-          trackingNumber: documentData.trackingNumber,
-          origin: documentData.shipper.address,
-          destination: documentData.consignee.address,
-          departureDate: new Date(),
-          expectedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          weight: documentData.totalWeight,
-          transportMode: 'road',
-          status: 'in_transit',
-          currency: documentData.currency,
-          dimensions: '120x80x60 cm'
-        },
-        cargo: documentData.items.map((item: any) => ({
-          description: item.description,
-          quantity: item.quantity,
-          weight: item.weight,
-          value: item.value,
-          unit: 'pcs'
-        })),
-        terms: {
-          freightTerms: documentData.incoterms || 'FOB',
-          paymentTerms: 'Net 30'
-        }
-      };
+      // Generate PDF using PDFKit directly
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+      const chunks: Buffer[] = [];
 
-      // Generate PDF
-      const pdfBuffer = await pdfGenerator.generateDocument(docData);
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${type}_${id}.pdf"`);
+        res.send(pdfBuffer);
+      });
+
+      // Create document content
+      doc.fontSize(20).text('FreightMind Logistics', 50, 50);
+      doc.fontSize(16).text(type.replace('_', ' ').toUpperCase(), 50, 100);
       
-      // Send PDF response
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${type}_${id}.pdf"`);
-      res.send(pdfBuffer);
+      doc.fontSize(12)
+         .text(`Document ID: DOC-${Date.now()}`, 50, 140)
+         .text(`Tracking Number: ${documentData.trackingNumber}`, 50, 160)
+         .text(`Date: ${new Date().toLocaleDateString()}`, 50, 180);
+
+      doc.text('Shipper:', 50, 220)
+         .text(documentData.shipper.name, 50, 240)
+         .text(documentData.shipper.address, 50, 260);
+
+      doc.text('Consignee:', 300, 220)
+         .text(documentData.consignee.name, 300, 240)
+         .text(documentData.consignee.address, 300, 260);
+
+      doc.text('Items:', 50, 320);
+      let yPos = 340;
+      documentData.items.forEach((item: any, index: number) => {
+        doc.text(`${index + 1}. ${item.description}`, 50, yPos)
+           .text(`Quantity: ${item.quantity}`, 200, yPos)
+           .text(`Weight: ${item.weight} kg`, 350, yPos);
+        yPos += 20;
+      });
+
+      doc.text('Total Weight: ' + documentData.totalWeight + ' kg', 50, yPos + 20);
+      doc.text('Total Value: $' + documentData.totalValue, 50, yPos + 40);
+
+      doc.text('Signatures:', 50, yPos + 80);
+      doc.text('Driver: ________________________', 50, yPos + 110);
+      doc.text('Recipient: ________________________', 300, yPos + 110);
+
+      doc.end();
       
       logger.info("Document PDF generated", {
         documentId: id,
