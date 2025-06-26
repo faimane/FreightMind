@@ -450,7 +450,7 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleLike(booking.id)}
-                        className="flex items-center space-x-1 text-gray-600 hover:text-red-600"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4] space-x-1"
                       >
                         <Heart className="w-4 h-4" />
                         <span>{booking.likes || 0}</span>
@@ -460,7 +460,7 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => toggleComments(booking.id)}
-                        className="flex items-center space-x-1 text-gray-600 hover:text-blue-600"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4] space-x-1"
                       >
                         <MessageCircle className="w-4 h-4" />
                         <span>{booking.comments?.length || 0}</span>
@@ -484,7 +484,7 @@ export default function BookingFeedPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="text-green-600 border-green-600 hover:bg-green-50"
+                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-[#f0fdf4]"
                           >
                             <Send className="w-4 h-4 mr-1" />
                             Submit Proposal
@@ -601,7 +601,7 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleShare(booking, 'facebook')}
-                        className="text-gray-600 hover:text-blue-600"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4]"
                       >
                         <Facebook className="w-4 h-4" />
                       </Button>
@@ -609,7 +609,7 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleShare(booking, 'linkedin')}
-                        className="text-gray-600 hover:text-blue-700"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4]"
                       >
                         <Linkedin className="w-4 h-4" />
                       </Button>
@@ -617,7 +617,7 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleShare(booking, 'twitter')}
-                        className="text-gray-600 hover:text-blue-400"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4]"
                       >
                         <Twitter className="w-4 h-4" />
                       </Button>
@@ -649,7 +649,7 @@ export default function BookingFeedPage() {
                               size="sm"
                               onClick={() => handleComment(booking.id)}
                               disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
-                              className="bg-blue-600 hover:bg-blue-700 text-white"
+                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4]"
                             >
                               {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
                             </Button>
