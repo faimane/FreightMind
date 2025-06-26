@@ -913,6 +913,104 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Generate document PDF
+  app.post("/api/documents/generate", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId, documentType } = req.body;
+      
+      // Mock document data for PDF generation
+      const documentData = {
+        shipmentId: shipmentId || 1,
+        trackingNumber: `TRK${Date.now()}`,
+        shipper: {
+          name: "FreightMind Logistics",
+          address: "123 Shipping Lane, New York, NY 10001",
+          phone: "+1-555-0123",
+          email: "shipping@freightmind.com"
+        },
+        consignee: {
+          name: "Global Import Co.",
+          address: "456 Trade Street, Los Angeles, CA 90001", 
+          phone: "+1-555-0456",
+          email: "imports@globalimport.com"
+        },
+        items: [
+          {
+            description: "Electronic Components",
+            quantity: 100,
+            weight: 250.5,
+            value: 15000,
+            hsCode: "8542.31"
+          }
+        ],
+        totalWeight: 250.5,
+        totalValue: 15000,
+        currency: "USD",
+        incoterms: "FOB"
+      };
+
+      // Import the new PDF generator
+      const { pdfGenerator } = await import('./utils/pdfGenerator/pdfGenerator');
+      
+      // Create document data structure
+      const docData = {
+        documentId: `DOC-${Date.now()}`,
+        documentType: documentType as any,
+        language: 'en',
+        issueDate: new Date(),
+        company: {
+          name: "FreightMind Logistics",
+          address: "123 Shipping Lane, New York, NY 10001",
+          phone: "+1-555-0123",
+          email: "support@freightmind.com"
+        },
+        shipper: documentData.shipper,
+        consignee: documentData.consignee,
+        shipment: {
+          id: shipmentId || 1,
+          trackingNumber: documentData.trackingNumber,
+          origin: documentData.shipper.address,
+          destination: documentData.consignee.address,
+          departureDate: new Date(),
+          expectedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          weight: documentData.totalWeight,
+          transportMode: 'road',
+          status: 'in_transit',
+          currency: documentData.currency,
+          dimensions: '120x80x60 cm'
+        },
+        cargo: documentData.items.map((item: any) => ({
+          description: item.description,
+          quantity: item.quantity,
+          weight: item.weight,
+          value: item.value,
+          unit: 'pcs'
+        })),
+        terms: {
+          freightTerms: documentData.incoterms || 'FOB',
+          paymentTerms: 'Net 30'
+        }
+      };
+
+      // Generate PDF
+      const pdfBuffer = await pdfGenerator.generateDocument(docData);
+      
+      // Send PDF response
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${documentType}_${shipmentId}.pdf"`);
+      res.send(pdfBuffer);
+      
+      logger.info("Document PDF generated", {
+        shipmentId,
+        documentType,
+        userId: (req.user as any).id
+      });
+      
+    } catch (error) {
+      logger.error("Document generation error:", error);
+      res.status(500).json({ message: "Failed to generate document" });
+    }
+  });
+
   app.post("/api/documents/:id/generate", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
@@ -966,32 +1064,66 @@ export function registerRoutes(app: Express): Server {
         carrierAddress: "123 Shipping Lane, New York, USA"
       };
 
-      // Import document generator
-      const { documentGenerator } = await import('./document-generator');
+      // Import the new PDF generator
+      const { pdfGenerator } = await import('./utils/pdfGenerator/pdfGenerator');
       
-      // Generate PDF based on type
-      switch (type) {
-        case 'bill_of_lading':
-          await documentGenerator.generateBillOfLading(documentData, res);
-          break;
-        case 'commercial_invoice':
-          await documentGenerator.generateCommercialInvoice(documentData, res);
-          break;
-        case 'packing_list':
-          await documentGenerator.generatePackingList(documentData, res);
-          break;
-        case 'delivery_order':
-          await documentGenerator.generateDeliveryOrder(documentData, res);
-          break;
-        case 'cmr':
-          await documentGenerator.generateCMR(documentData, res);
-          break;
-        case 'air_waybill':
-          await documentGenerator.generateAirWaybill(documentData, res);
-          break;
-        default:
-          return res.status(400).json({ message: "Invalid document type" });
-      }
+      // Create document data structure
+      const docData = {
+        documentId: `DOC-${Date.now()}`,
+        documentType: type as any,
+        language: 'en',
+        issueDate: new Date(),
+        company: {
+          name: "FreightMind Logistics",
+          address: "123 Shipping Lane, New York, NY 10001",
+          phone: "+1-555-0123",
+          email: "support@freightmind.com"
+        },
+        shipper: {
+          name: documentData.shipper.name,
+          address: documentData.shipper.address,
+          phone: documentData.shipper.phone,
+          email: documentData.shipper.email
+        },
+        consignee: {
+          name: documentData.consignee.name,
+          address: documentData.consignee.address,
+          phone: documentData.consignee.phone,
+          email: documentData.consignee.email
+        },
+        shipment: {
+          id: parseInt(id) || 1,
+          trackingNumber: documentData.trackingNumber,
+          origin: documentData.shipper.address,
+          destination: documentData.consignee.address,
+          departureDate: new Date(),
+          expectedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          weight: documentData.totalWeight,
+          transportMode: 'road',
+          status: 'in_transit',
+          currency: documentData.currency,
+          dimensions: '120x80x60 cm'
+        },
+        cargo: documentData.items.map((item: any) => ({
+          description: item.description,
+          quantity: item.quantity,
+          weight: item.weight,
+          value: item.value,
+          unit: 'pcs'
+        })),
+        terms: {
+          freightTerms: documentData.incoterms || 'FOB',
+          paymentTerms: 'Net 30'
+        }
+      };
+
+      // Generate PDF
+      const pdfBuffer = await pdfGenerator.generateDocument(docData);
+      
+      // Send PDF response
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${type}_${id}.pdf"`);
+      res.send(pdfBuffer);
       
       logger.info("Document PDF generated", {
         documentId: id,
