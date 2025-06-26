@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit } from 'lucide-react';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
 import { useToast } from '@/hooks/use-toast';
+import { loadGoogleMapsAPI } from '@/lib/googleMaps';
 
 interface Shipment {
   id: number;
@@ -84,10 +85,65 @@ export default function ShipmentManagementPage() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<string>('');
+  const [distance, setDistance] = useState<string>('');
+  const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
+
+  const calculateDistance = async (origin: string, destination: string) => {
+    setIsCalculatingDistance(true);
+    setDistance('');
+    
+    try {
+      // Load Google Maps API if not already loaded
+      await loadGoogleMapsAPI();
+
+      const service = new google.maps.DistanceMatrixService();
+      
+      const result = await new Promise<google.maps.DistanceMatrixResponse>((resolve, reject) => {
+        service.getDistanceMatrix({
+          origins: [origin],
+          destinations: [destination],
+          travelMode: google.maps.TravelMode.DRIVING,
+          unitSystem: google.maps.UnitSystem.METRIC,
+          avoidHighways: false,
+          avoidTolls: false,
+        }, (response, status) => {
+          if (status === google.maps.DistanceMatrixStatus.OK && response) {
+            resolve(response);
+          } else {
+            reject(new Error(`Distance calculation failed: ${status}`));
+          }
+        });
+      });
+
+      const element = result.rows[0]?.elements[0];
+      if (element && element.status === 'OK' && element.distance) {
+        setDistance(`${element.distance.text} (${element.duration?.text || 'Duration unknown'})`);
+      } else {
+        setDistance('Route not found');
+        toast({
+          title: "Distance Calculation",
+          description: "Unable to find a route between the specified locations",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Distance calculation error:', error);
+      setDistance('Google Maps unavailable');
+      toast({
+        title: "Distance Calculation Error",
+        description: "Unable to calculate distance. Please check if locations are valid.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCalculatingDistance(false);
+    }
+  };
 
   const handleViewDetails = (shipment: Shipment) => {
     setSelectedShipment(shipment);
     setIsDetailsOpen(true);
+    // Calculate distance when viewing details
+    calculateDistance(shipment.origin, shipment.destination);
   };
 
   const handleUpdateStatus = (shipment: Shipment) => {
@@ -305,6 +361,27 @@ export default function ShipmentManagementPage() {
                 <div>
                   <label className="text-sm font-medium text-gray-500">Destination</label>
                   <p className="text-base">{selectedShipment.destination}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                    <MapPin className="w-4 h-4" />
+                    Distance
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {isCalculatingDistance ? (
+                      <span className="text-base text-gray-600 dark:text-gray-400">Calculating...</span>
+                    ) : (
+                      <p className="text-base font-medium">{distance || 'Not calculated'}</p>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => calculateDistance(selectedShipment.origin, selectedShipment.destination)}
+                      disabled={isCalculatingDistance}
+                    >
+                      {isCalculatingDistance ? 'Calculating...' : 'Recalculate'}
+                    </Button>
+                  </div>
                 </div>
               </div>
 
