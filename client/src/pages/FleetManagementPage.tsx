@@ -221,16 +221,15 @@ export default function FleetManagementPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">Fleet Management</h1>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">Monitor and manage your vehicle fleet in real-time</p>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">Manage your vehicle fleet and maintenance schedules</p>
           </div>
           <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
             <div className="flex-1 sm:flex-none w-72">
               <AddressAutocomplete
-                placeholder="Search location for fleet tracking..."
+                placeholder="Search vehicle locations..."
                 onAddressSelect={(address: any) => {
                   console.log('Selected address:', address);
-                  // TODO: Center map on selected location
-                  // TODO: Filter vehicles by proximity to location
+                  // Note: Live tracking features temporarily disabled
                 }}
                 className="w-full"
               />
@@ -511,9 +510,8 @@ export default function FleetManagementPage() {
         )}
 
         <Tabs defaultValue="vehicles" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
-            <TabsTrigger value="tracking">Live Tracking</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
           </TabsList>
 

@@ -28,11 +28,12 @@ import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import DarkModeToggle from './components/ui/DarkModeToggle';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
-import ShipmentMapPage from './pages/ShipmentMapPage';
+// import ShipmentMapPage from './pages/ShipmentMapPage'; // DISABLED: Tracking feature temporarily disabled
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
+import ShipmentManagementPage from './pages/ShipmentManagementPage';
 import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
@@ -231,7 +232,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
         <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
           <div className="max-w-full mx-auto">
             <Switch>
-              <Route path="/shipments" component={ShipmentMapPage} />
+              <Route path="/shipments" component={ShipmentManagementPage} />
               <Route path="/bookings" component={BookingsPage} />
               <Route path="/booking-feed" component={BookingFeedPage} />
               <Route path="/proposals" component={ProposalsPage} />
