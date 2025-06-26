@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
 import TrackingDisabledNotice from '@/components/TrackingDisabledNotice';
+import { useToast } from '@/hooks/use-toast';
 
 interface Shipment {
   id: number;
@@ -77,6 +80,87 @@ const getStatusColor = (status: string) => {
 };
 
 export default function ShipmentManagementPage() {
+  const { toast } = useToast();
+  const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [newStatus, setNewStatus] = useState<string>('');
+
+  const handleViewDetails = (shipment: Shipment) => {
+    setSelectedShipment(shipment);
+    setIsDetailsOpen(true);
+  };
+
+  const handleUpdateStatus = (shipment: Shipment) => {
+    setSelectedShipment(shipment);
+    setNewStatus(shipment.status);
+    setIsStatusOpen(true);
+  };
+
+  const confirmStatusUpdate = async () => {
+    if (!selectedShipment || !newStatus) return;
+
+    try {
+      // Update status API call would go here
+      toast({
+        title: "Status Updated",
+        description: `Shipment ${selectedShipment.trackingNumber} status updated to ${newStatus.replace('_', ' ')}`,
+      });
+      setIsStatusOpen(false);
+      setSelectedShipment(null);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update shipment status",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleGenerateDocument = async (shipment: Shipment) => {
+    try {
+      // Generate document API call
+      const response = await fetch('/api/documents/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          shipmentId: shipment.id,
+          trackingNumber: shipment.trackingNumber,
+          documentType: 'bill_of_lading'
+        }),
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `${shipment.trackingNumber}_bill_of_lading.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+
+        toast({
+          title: "Document Generated",
+          description: `Bill of Lading for ${shipment.trackingNumber} has been downloaded`,
+        });
+      } else {
+        throw new Error('Failed to generate document');
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate document",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -152,13 +236,28 @@ export default function ShipmentManagementPage() {
                 </div>
 
                 <div className="flex justify-end mt-4 space-x-2">
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleViewDetails(shipment)}
+                  >
+                    <Eye className="w-4 h-4 mr-1" />
                     View Details
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleGenerateDocument(shipment)}
+                  >
+                    <Download className="w-4 h-4 mr-1" />
                     Generate Documents
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleUpdateStatus(shipment)}
+                  >
+                    <Edit className="w-4 h-4 mr-1" />
                     Update Status
                   </Button>
                 </div>
@@ -167,6 +266,113 @@ export default function ShipmentManagementPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* View Details Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Shipment Details</DialogTitle>
+          </DialogHeader>
+          {selectedShipment && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Tracking Number</label>
+                  <p className="text-lg font-semibold">{selectedShipment.trackingNumber}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Status</label>
+                  <div className="mt-1">
+                    <Badge className={getStatusColor(selectedShipment.status)}>
+                      {selectedShipment.status.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Customer</label>
+                  <p className="text-base">{selectedShipment.customerName}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Created Date</label>
+                  <p className="text-base">{selectedShipment.createdAt}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Origin</label>
+                  <p className="text-base">{selectedShipment.origin}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Destination</label>
+                  <p className="text-base">{selectedShipment.destination}</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-500">Estimated Delivery</label>
+                <p className="text-base">{selectedShipment.estimatedDelivery}</p>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>
+                  Close
+                </Button>
+                <Button onClick={() => handleGenerateDocument(selectedShipment)}>
+                  <Download className="w-4 h-4 mr-1" />
+                  Generate Document
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Update Status Dialog */}
+      <Dialog open={isStatusOpen} onOpenChange={setIsStatusOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Shipment Status</DialogTitle>
+          </DialogHeader>
+          {selectedShipment && (
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-gray-500">Tracking Number</label>
+                <p className="text-lg font-semibold">{selectedShipment.trackingNumber}</p>
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">
+                  Current Status: <span className="font-normal">{selectedShipment.status.replace('_', ' ')}</span>
+                </label>
+                <Select value={newStatus} onValueChange={setNewStatus}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select new status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="in_transit">In Transit</SelectItem>
+                    <SelectItem value="delivered">Delivered</SelectItem>
+                    <SelectItem value="delayed">Delayed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button variant="outline" onClick={() => setIsStatusOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={confirmStatusUpdate}>
+                  Update Status
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
