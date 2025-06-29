@@ -10,7 +10,7 @@ export const users = pgTable("users", {
   password: text("password"), // Allow null for Firebase users
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
-  role: text("role").notNull().default("user"), // admin, warehouse_staff, driver, user
+  role: text("role").notNull().default("manager"), // manager (future: admin, warehouse_staff, driver, client)
   firebaseUid: text("firebase_uid").unique(), // Firebase User ID for Google Auth
   
   // Extended profile fields
