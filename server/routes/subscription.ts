@@ -17,11 +17,11 @@ export function setupSubscriptionRoutes(app: Express): void {
   // Get user subscription status
   app.get("/api/subscription/status", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
+      if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const status = await getUserSubscriptionStatus(req.user.id);
+      const status = await getUserSubscriptionStatus(req.session.user.id);
       res.json(status);
     } catch (error: any) {
       console.error("Error getting subscription status:", error);
@@ -35,7 +35,7 @@ export function setupSubscriptionRoutes(app: Express): void {
   // Create checkout session for subscription upgrade
   app.post("/api/subscription/create-checkout", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
+      if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
@@ -48,7 +48,7 @@ export function setupSubscriptionRoutes(app: Express): void {
       }
 
       const checkoutUrl = await createCheckoutSession(
-        req.user.id, 
+        req.session.user.id, 
         successUrl, 
         cancelUrl
       );
@@ -66,11 +66,11 @@ export function setupSubscriptionRoutes(app: Express): void {
   // Start trial for new user (called during registration)
   app.post("/api/subscription/start-trial", async (req, res) => {
     try {
-      if (!req.isAuthenticated()) {
+      if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const user = req.user;
+      const user = req.session.user;
 
       // Check if user already has a customer ID
       if (user.stripeCustomerId) {
