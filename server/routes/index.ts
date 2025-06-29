@@ -18,6 +18,7 @@ import { setupSubscriptionRoutes } from "./subscription";
 
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
+import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";

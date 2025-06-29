@@ -219,6 +219,44 @@ export function ContextualAIInsights() {
     }
   };
 
+  // Check if user has AI access
+  if (subscriptionStatus && !subscriptionStatus.hasAiAccess) {
+    return (
+      <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
+        <PremiumFeatureLock
+          feature="ai_recommendations"
+          title="AI-Powered Contextual Insights"
+          description="Get real-time weather, traffic, and air quality aware logistics intelligence with AI recommendations"
+        >
+          <div className="p-6 space-y-6">
+            {/* Preview of locked content */}
+            <div className="flex items-center gap-3 mb-4">
+              <Brain className="w-8 h-8 text-blue-600" />
+              <div>
+                <h2 className="text-xl font-semibold">Contextual AI Insights</h2>
+                <p className="text-gray-600">Real-time logistics intelligence</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-lg shadow">
+                <h3 className="font-medium text-gray-900">Weather Analysis</h3>
+                <p className="text-sm text-gray-600 mt-1">Current conditions and forecasts</p>
+              </div>
+              <div className="bg-white p-4 rounded-lg shadow">
+                <h3 className="font-medium text-gray-900">Traffic Intelligence</h3>
+                <p className="text-sm text-gray-600 mt-1">Real-time route optimization</p>
+              </div>
+              <div className="bg-white p-4 rounded-lg shadow">
+                <h3 className="font-medium text-gray-900">Air Quality Insights</h3>
+                <p className="text-sm text-gray-600 mt-1">Environmental impact analysis</p>
+              </div>
+            </div>
+          </div>
+        </PremiumFeatureLock>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
       {/* Header */}
