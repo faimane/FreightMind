@@ -14,6 +14,7 @@ import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
+import { setupSubscriptionRoutes } from "./subscription";
 
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
