@@ -1,23 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: number;
-        username: string;
-        email: string;
-        fullName: string;
-        role: string;
-        companyName?: string;
-        isTrial?: boolean;
-        isSubscribed?: boolean;
-        subscriptionStatus?: string;
-        [key: string]: any;
-      };
-    }
-  }
-}
+import { SessionUser } from '../types/session';
 
 /**
  * Middleware to check if user is authenticated
