@@ -116,6 +116,7 @@ ANTHROPIC_API_KEY - AI features (optional)
 - Schema push command: `npm run db:push`
 
 ## Changelog
+- June 29, 2025: **MAJOR UPDATE**: Implemented single-role authentication system with "manager" as default role, structured for future multi-role expansion. Complete authentication middleware, session management, and trial subscription integration.
 - June 26, 2025: Applied gradient button styling across all booking card buttons with neon effects, hover animations, and consistent light green text color
 - June 26, 2025: Enhanced document generation with user profile integration - documents now show company name, contact info from user profile
 - June 26, 2025: Fixed document generation system - replaced problematic pdfmake with PDFKit for reliable PDF creation

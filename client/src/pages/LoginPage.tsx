@@ -269,6 +269,26 @@ export default function LoginPage() {
                     />
                     <FormField
                       control={registerForm.control}
+                      name="companyName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Company Name (Optional)</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Truck className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                              <Input
+                                placeholder="Enter your company name"
+                                className="pl-10 bg-[#ffffff]"
+                                {...field}
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
                       name="password"
                       render={({ field }) => (
                         <FormItem>
