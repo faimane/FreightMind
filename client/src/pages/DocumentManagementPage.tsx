@@ -27,6 +27,7 @@ import {
   Copy
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
 
 interface DocumentTemplate {
   id: string;
@@ -183,6 +184,21 @@ export default function DocumentManagementPage() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Check subscription status for document access
+  interface SubscriptionStatus {
+    isTrial: boolean;
+    isSubscribed: boolean;
+    trialEndsAt: string | null;
+    daysRemaining: number | null;
+    subscriptionStatus: string;
+    hasAiAccess: boolean;
+    hasDocumentAccess: boolean;
+  }
+
+  const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
+    queryKey: ['/api/subscription/status'],
+  });
 
   // Fetch documents
   const { data: documents = [], isLoading: documentsLoading } = useQuery({
@@ -353,6 +369,55 @@ export default function DocumentManagementPage() {
       default: return 'bg-gray-500';
     }
   };
+
+  // Check if user has document access
+  if (subscriptionStatus && !subscriptionStatus.hasDocumentAccess) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <PremiumFeatureLock
+            feature="document_generation"
+            title="Professional Document Generation"
+            description="Generate professional shipping documents including bills of lading, invoices, and shipping labels"
+          >
+            <div className="p-6 space-y-6">
+              {/* Preview of locked content */}
+              <div className="flex justify-between items-center">
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900">Document Management</h1>
+                  <p className="text-gray-600 mt-1">Create, manage, and generate shipping documents</p>
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="outline" disabled className="flex items-center gap-2">
+                    <Download className="h-4 w-4" />
+                    Generate Document
+                  </Button>
+                  <Button disabled className="flex items-center gap-2">
+                    <Plus className="h-4 w-4" />
+                    Create Document
+                  </Button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {DOCUMENT_TEMPLATES.slice(0, 3).map((template) => (
+                  <div key={template.id} className="bg-white p-4 rounded-lg shadow border">
+                    <div className="flex items-center gap-2 mb-2">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <h3 className="font-medium text-gray-900">{template.name}</h3>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-3">{template.description}</p>
+                    <Button variant="outline" disabled className="w-full">
+                      Use Template
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </PremiumFeatureLock>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-6">
