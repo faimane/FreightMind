@@ -53,14 +53,14 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
  */
 export async function requireDocumentAccess(req: Request, res: Response, next: NextFunction) {
   try {
-    if (!req.user) {
+    if (!req.session.user) {
       return res.status(401).json({ 
         error: 'Authentication required',
         message: 'Please log in to access document generation'
       });
     }
 
-    const hasAccess = await hasFeatureAccess(req.user.id, 'document_generation');
+    const hasAccess = await hasFeatureAccess(req.session.user.id, 'document_generation');
     
     if (!hasAccess) {
       return res.status(403).json({
