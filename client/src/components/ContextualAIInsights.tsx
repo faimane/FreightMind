@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
 import {
   Brain,
   Cloud,
@@ -76,6 +77,16 @@ interface ContextualInsight {
   lastUpdated: string;
 }
 
+interface SubscriptionStatus {
+  isTrial: boolean;
+  isSubscribed: boolean;
+  trialEndsAt: string | null;
+  daysRemaining: number | null;
+  subscriptionStatus: string;
+  hasAiAccess: boolean;
+  hasDocumentAccess: boolean;
+}
+
 export function ContextualAIInsights() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -84,6 +95,11 @@ export function ContextualAIInsights() {
   const [routeData, setRouteData] = useState({
     origin: 'New York',
     destination: 'Los Angeles'
+  });
+
+  // Check subscription status
+  const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
+    queryKey: ['/api/subscription/status'],
   });
 
   // Fetch real-time contextual data

@@ -9,6 +9,7 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { MetricBlock } from '@/components/ui/metric-block';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResponsiveGrid, ResponsiveFlex, StatsGrid, CardGrid, ScrollableContainer } from '@/components/ui/responsive-grid';
+import { SubscriptionStatus } from '@/components/SubscriptionStatus';
 import { 
   Package, 
   Truck, 
@@ -179,6 +180,9 @@ export function Dashboard() {
           </div>
         </div>
       </GlassCard>
+
+      {/* Subscription Status */}
+      <SubscriptionStatus />
 
       {/* Key Metrics Grid */}
       <GlassCard>
