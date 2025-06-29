@@ -57,6 +57,9 @@ export function registerRoutes(app: Express): Server {
   // Authentication Routes (Firebase)
   setupAuthRoutes(app);
   
+  // Subscription & Billing Routes
+  setupSubscriptionRoutes(app);
+  
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
   
