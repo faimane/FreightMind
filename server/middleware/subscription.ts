@@ -20,14 +20,14 @@ declare global {
  */
 export async function requireAiAccess(req: Request, res: Response, next: NextFunction) {
   try {
-    if (!req.user) {
+    if (!req.session.user) {
       return res.status(401).json({ 
         error: 'Authentication required',
         message: 'Please log in to access AI recommendations'
       });
     }
 
-    const hasAccess = await hasFeatureAccess(req.user.id, 'ai_recommendations');
+    const hasAccess = await hasFeatureAccess(req.session.user.id, 'ai_recommendations');
     
     if (!hasAccess) {
       return res.status(403).json({
