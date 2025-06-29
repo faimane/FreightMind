@@ -37,6 +37,14 @@ export const users = pgTable("users", {
   apiKey: text("api_key"),
   apiKeyCreatedAt: timestamp("api_key_created_at"),
   
+  // Subscription & Trial Management
+  isTrial: boolean("is_trial").default(true).notNull(), // Is user on free trial
+  trialEndsAt: timestamp("trial_ends_at"), // When the trial expires
+  isSubscribed: boolean("is_subscribed").default(false).notNull(), // Active subscription status
+  stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
+  stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
+  subscriptionStatus: text("subscription_status").default("trial"), // trial, active, canceled, past_due
+  
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
