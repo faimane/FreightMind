@@ -65,7 +65,7 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
     if (!hasAccess) {
       return res.status(403).json({
         error: 'Premium feature',
-        message: 'Document generation is available with a paid subscription. Upgrade to unlock automated bill of lading, invoices, and shipping documents.',
+        message: 'Document generation is available with a paid subscription. Upgrade to unlock professional shipping documents and automated invoice generation.',
         featureType: 'document_generation',
         upgradeRequired: true
       });
@@ -80,6 +80,8 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
     });
   }
 }
+
+
 
 /**
  * Middleware to check subscription status (non-blocking)

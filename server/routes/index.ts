@@ -1924,7 +1924,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // AI Recommendations endpoint with weather integration
-  app.post("/api/ai/recommendations", async (req, res) => {
+  app.post("/api/ai/recommendations", requireAiAccess, async (req, res) => {
     try {
       const { origin, destination, weight, dimensions, shipmentType, language } = req.body;
       
@@ -2318,7 +2318,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Document generation endpoint
-  app.post("/api/documents/generate", async (req, res) => {
+  app.post("/api/documents/generate", requireDocumentAccess, async (req, res) => {
     try {
       if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
