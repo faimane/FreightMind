@@ -1,83 +1,120 @@
-import { Request, Response, NextFunction } from "express";
-import { z } from "zod";
-import logger from "../services/logger";
+import { Request, Response, NextFunction } from 'express';
 
-/**
- * Authentication middleware that verifies if a user is logged in
- * This middleware should be used on all protected routes
- */
-export const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
-  try {
-    if (!req.isAuthenticated()) {
-      logger.warn(`Unauthorized access attempt to ${req.originalUrl} from ${req.ip}`);
-      return res.status(401).json({ message: "Unauthorized - Login required" });
-    }
-
-    // Add authentication timestamp for debugging purposes
-    req.authTimestamp = new Date();
-    next();
-  } catch (error: any) {
-    logger.error(`Authentication error: ${error.message}`);
-    res.status(500).json({ message: "Authentication error occurred" });
-  }
-};
-
-/**
- * Role-based access control middleware
- * Verifies if the authenticated user has the required role
- * @param allowedRoles Array of roles that are permitted to access the route
- */
-export const hasRole = (allowedRoles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    try {
-      if (!req.isAuthenticated()) {
-        logger.warn(`Unauthorized access attempt to ${req.originalUrl} from ${req.ip}`);
-        return res.status(401).json({ message: "Unauthorized - Login required" });
-      }
-
-      const userRole = (req.user as any).role;
-      
-      if (!allowedRoles.includes(userRole)) {
-        logger.warn(`Forbidden access attempt to ${req.originalUrl} from user ${(req.user as any).id} with role ${userRole}`);
-        return res.status(403).json({ message: "Forbidden - Insufficient permissions" });
-      }
-
-      next();
-    } catch (error: any) {
-      logger.error(`Role verification error: ${error.message}`);
-      res.status(500).json({ message: "Role verification error occurred" });
-    }
-  };
-};
-
-/**
- * Rate limiting helper for sensitive routes
- * This should be used with express-rate-limit in the routes.ts file
- */
-export const createRateLimiter = (windowMs: number, maxRequests: number, message: string) => {
-  const rateLimit = require("express-rate-limit");
-  
-  return rateLimit({
-    windowMs,
-    max: maxRequests,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message },
-    skip: (req: Request) => {
-      // Skip rate limiting for trusted sources if needed
-      // For example, internal API calls or specific IP ranges
-      const trustedIps = ['127.0.0.1']; // Add your trusted IPs here
-      if (!req.ip) return false;
-      return trustedIps.includes(req.ip);
-    }
-  });
-};
-
-// Extend Express Request interface to include our custom properties
 declare global {
   namespace Express {
     interface Request {
-      authTimestamp?: Date;
+      user?: {
+        id: number;
+        username: string;
+        email: string;
+        fullName: string;
+        role: string;
+        companyName?: string;
+        isTrial?: boolean;
+        isSubscribed?: boolean;
+        subscriptionStatus?: string;
+        [key: string]: any;
+      };
     }
   }
+}
+
+/**
+ * Middleware to check if user is authenticated
+ */
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.user) {
+    return res.status(401).json({ 
+      message: 'Authentication required',
+      error: 'UNAUTHORIZED'
+    });
+  }
+  
+  // Attach user to request for convenience
+  req.user = req.session.user;
+  next();
+}
+
+/**
+ * Middleware to check if user has a specific role
+ * Future-proofed for multiple roles
+ */
+export function requireRole(role: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.session.user) {
+      return res.status(401).json({ 
+        message: 'Authentication required',
+        error: 'UNAUTHORIZED'
+      });
+    }
+    
+    if (req.session.user.role !== role) {
+      return res.status(403).json({ 
+        message: `Access denied. ${role} role required.`,
+        error: 'FORBIDDEN',
+        requiredRole: role,
+        userRole: req.session.user.role
+      });
+    }
+    
+    req.user = req.session.user;
+    next();
+  };
+}
+
+/**
+ * Middleware to check if user is a manager (current primary role)
+ */
+export function requireManager(req: Request, res: Response, next: NextFunction) {
+  return requireRole('manager')(req, res, next);
+}
+
+/**
+ * Middleware to check subscription or trial status
+ * Based on subscription status, not role
+ */
+export function requireSubscriptionAccess(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.user) {
+    return res.status(401).json({ 
+      message: 'Authentication required',
+      error: 'UNAUTHORIZED'
+    });
+  }
+  
+  const user = req.session.user;
+  const now = new Date();
+  
+  // Check if user has active subscription
+  if (user.isSubscribed && user.subscriptionStatus === 'active') {
+    req.user = user;
+    return next();
+  }
+  
+  // Check if user is on trial and trial hasn't expired
+  if (user.isTrial && user.trialEndsAt) {
+    const trialEnd = new Date(user.trialEndsAt);
+    if (now <= trialEnd) {
+      req.user = user;
+      return next();
+    }
+  }
+  
+  return res.status(403).json({
+    message: 'Active subscription or trial required',
+    error: 'SUBSCRIPTION_REQUIRED',
+    subscriptionStatus: user.subscriptionStatus,
+    isTrial: user.isTrial,
+    trialExpired: user.isTrial && user.trialEndsAt && now > new Date(user.trialEndsAt)
+  });
+}
+
+/**
+ * Middleware to attach user info without requiring authentication
+ * Useful for optional authentication scenarios
+ */
+export function attachUser(req: Request, res: Response, next: NextFunction) {
+  if (req.session.user) {
+    req.user = req.session.user;
+  }
+  next();
 }

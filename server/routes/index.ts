@@ -244,34 +244,74 @@ export function registerRoutes(app: Express): Server {
   // Register route
   app.post("/api/register", async (req, res) => {
     try {
-      const { username, password, email, fullName } = req.body;
+      const { username, password, email, fullName, companyName } = req.body;
 
-      if (!username || !password || !email) {
-        return res.status(400).json({ message: "Username, password, and email are required" });
+      if (!username || !password || !email || !fullName) {
+        return res.status(400).json({ 
+          message: "Username, password, email, and full name are required" 
+        });
+      }
+
+      const { db } = await import("../../db");
+      const { users } = await import("../../shared/schema");
+      const { eq, or } = await import("drizzle-orm");
+
+      // Check if user already exists
+      const existingUser = await db.query.users.findFirst({
+        where: or(
+          eq(users.email, email),
+          eq(users.username, username)
+        )
+      });
+
+      if (existingUser) {
+        return res.status(409).json({ 
+          message: "User with this email or username already exists" 
+        });
       }
 
       const hashedPassword = await bcryptjs.hash(password, 10);
+      
+      // Set trial end date (7 days from now)
+      const trialEndDate = new Date();
+      trialEndDate.setDate(trialEndDate.getDate() + 7);
+
       const userData = {
         username,
         password: hashedPassword,
         email,
-        fullName: fullName || username,
-        role: "user"
+        fullName,
+        companyName: companyName || null,
+        role: "manager",
+        isTrial: true,
+        trialEndsAt: trialEndDate,
+        isSubscribed: false,
+        subscriptionStatus: "trial"
       };
 
-      // Database registration would go here when connected
+      const [newUser] = await db.insert(users).values(userData).returning({
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        fullName: users.fullName,
+        companyName: users.companyName,
+        role: users.role,
+        isTrial: users.isTrial,
+        trialEndsAt: users.trialEndsAt,
+        isSubscribed: users.isSubscribed,
+        subscriptionStatus: users.subscriptionStatus,
+        createdAt: users.createdAt
+      });
+
+      // Set user session
+      req.session.user = newUser;
+
       res.status(201).json({
         message: "Registration successful", 
-        user: {
-          id: Date.now(),
-          username,
-          email,
-          fullName: fullName || username,
-          role: "user"
-        }
+        user: newUser
       });
-    } catch (error) {
-      log(`Registration error: ${error}`);
+    } catch (error: any) {
+      log(`Registration error: ${error.message}`);
       res.status(500).json({ message: "Internal server error" });
     }
   });

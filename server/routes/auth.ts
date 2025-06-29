@@ -87,14 +87,22 @@ export function setupAuthRoutes(app: Express) {
       
       // Hash password and create user
       const hashedPassword = await hashPassword(password);
+      
+      // Set trial end date (7 days from now)
+      const trialEndDate = new Date();
+      trialEndDate.setDate(trialEndDate.getDate() + 7);
+      
       const [newUser] = await db.insert(users).values({
         username,
         email,
         password: hashedPassword,
         fullName: fullName || username,
-        role: 'user',
+        role: 'manager',
         emailVerified: false,
-        companyName: 'FreightMind User'
+        isTrial: true,
+        trialEndsAt: trialEndDate,
+        isSubscribed: false,
+        subscriptionStatus: 'trial'
       }).returning();
       
       // Set session
