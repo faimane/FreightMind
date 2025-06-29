@@ -37,15 +37,21 @@ export function setupAuthRoutes(app: Express) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
       
-      // Set session
+      // Set session with full user info needed for subscription checks
       req.session.user = {
         id: user.id,
         username: user.username,
         email: user.email,
         fullName: user.fullName,
         role: user.role,
+        companyName: user.companyName,
+        isTrial: user.isTrial || false,
+        isSubscribed: user.isSubscribed || false,
+        subscriptionStatus: user.subscriptionStatus,
+        trialEndsAt: user.trialEndsAt?.toISOString(),
         isActive: !user.isDeleted,
-        isVerified: user.emailVerified || false
+        isVerified: user.emailVerified || false,
+        createdAt: user.createdAt.toISOString()
       };
       
       // Save session explicitly
@@ -105,15 +111,21 @@ export function setupAuthRoutes(app: Express) {
         subscriptionStatus: 'trial'
       }).returning();
       
-      // Set session
+      // Set session with full user info needed for subscription checks
       req.session.user = {
         id: newUser.id,
         username: newUser.username,
         email: newUser.email,
         fullName: newUser.fullName,
         role: newUser.role,
+        companyName: newUser.companyName,
+        isTrial: newUser.isTrial || false,
+        isSubscribed: newUser.isSubscribed || false,
+        subscriptionStatus: newUser.subscriptionStatus,
+        trialEndsAt: newUser.trialEndsAt?.toISOString(),
         isActive: !newUser.isDeleted,
-        isVerified: newUser.emailVerified || false
+        isVerified: newUser.emailVerified || false,
+        createdAt: newUser.createdAt.toISOString()
       };
       
       // Save session explicitly
