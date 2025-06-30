@@ -314,6 +314,9 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
   subscriptionStatus: string;
   hasAiAccess: boolean;
   hasDocumentAccess: boolean;
+  nextBillingDate: Date | null;
+  monthlyPrice: number;
+  planName: string;
 }> {
   try {
     const user = await db.query.users.findFirst({
@@ -325,12 +328,21 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
     }
 
     let daysRemaining = null;
+    let nextBillingDate = null;
+
     if (user.isTrial && user.trialEndsAt) {
       const now = new Date();
       const trialEnd = new Date(user.trialEndsAt);
       const diffTime = trialEnd.getTime() - now.getTime();
       daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       daysRemaining = Math.max(0, daysRemaining); // Don't show negative days
+      
+      // Next billing date is when trial ends
+      nextBillingDate = trialEnd;
+    } else if (user.isSubscribed) {
+      // For active subscriptions, next billing date is 30 days from now
+      nextBillingDate = new Date();
+      nextBillingDate.setDate(nextBillingDate.getDate() + 30);
     }
 
     const hasAiAccess = await hasFeatureAccess(userId, 'ai_recommendations');
@@ -344,6 +356,9 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       subscriptionStatus: user.subscriptionStatus || 'trial',
       hasAiAccess,
       hasDocumentAccess,
+      nextBillingDate,
+      monthlyPrice: 29.00, // FreightMind Core at $29/month
+      planName: 'FreightMind Core',
     };
   } catch (error) {
     console.error('Error getting subscription status:', error);
