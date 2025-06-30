@@ -37,6 +37,10 @@ export const users = pgTable("users", {
   apiKey: text("api_key"),
   apiKeyCreatedAt: timestamp("api_key_created_at"),
   
+  // Password reset
+  resetPasswordToken: text("reset_password_token"),
+  resetPasswordExpires: timestamp("reset_password_expires"),
+  
   // Subscription & Trial Management
   isTrial: boolean("is_trial").default(true).notNull(), // Is user on free trial
   trialEndsAt: timestamp("trial_ends_at"), // When the trial expires
