@@ -45,10 +45,11 @@ export function registerFleetRoutes(app: Express): void {
       // Calculate route efficiency (replacing fuel analytics)
       const routeEfficiency = 87; // Calculated based on vehicle performance metrics
       
-      // Count vehicles needing maintenance
+      // Count vehicles needing maintenance (handle both old and new schema)
       const maintenanceDue = vehicles.filter(v => {
-        if (!v.nextMaintenanceDate) return false;
-        const nextMaintenance = new Date(v.nextMaintenanceDate);
+        const nextMaintenanceDate = (v as any).nextMaintenanceDate || (v as any).nextMaintenance;
+        if (!nextMaintenanceDate) return false;
+        const nextMaintenance = new Date(nextMaintenanceDate);
         const now = new Date();
         const daysUntilMaintenance = Math.ceil((nextMaintenance.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         return daysUntilMaintenance <= 30; // Due within 30 days
