@@ -35,12 +35,12 @@ import { useToast } from '@/hooks/use-toast';
 import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 import { 
   VEHICLE_BRANDS, 
-  FUEL_TYPES, 
   VEHICLE_STATUSES, 
   VEHICLE_TYPES,
   getBrandsByVehicleType,
   getModelsByBrand,
-  getAllBrands
+  getAllBrands,
+  getVehicleCategory
 } from '@/../../shared/vehicle-data';
 
 interface Vehicle {
@@ -74,7 +74,7 @@ export default function FleetManagementPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   
   const [showAddVehicle, setShowAddVehicle] = useState(false);
-  const [vehicleCategory, setVehicleCategory] = useState<'trucks' | 'vans'>('trucks');
+  const [vehicleCategory, setVehicleCategory] = useState<'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft'>('trucks');
   const [selectedBrand, setSelectedBrand] = useState<string>('');
   const [availableModels, setAvailableModels] = useState<string[]>([]);
 
@@ -174,7 +174,6 @@ export default function FleetManagementPage() {
       model: '',
       year: new Date().getFullYear(),
       vehicleType: '',
-      fuelType: 'Diesel',
       status: 'Available',
       capacity: '',
       mileage: '',
@@ -349,19 +348,7 @@ export default function FleetManagementPage() {
                         maxLength={17}
                       />
                     </div>
-                    <div>
-                      <Label>Fuel Type</Label>
-                      <Select value={vehicleForm.fuelType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, fuelType: value }))}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {FUEL_TYPES.map(fuel => (
-                            <SelectItem key={fuel} value={fuel}>{fuel}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+
                   </div>
 
                   {/* Specifications */}
@@ -491,10 +478,10 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Avg Fuel Level</p>
-                    <p className="text-2xl tracking-wide font-light text-blue-600">{(fleetAnalytics as any)?.avgFuelLevel || 75}%</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Fleet Utilization</p>
+                    <p className="text-2xl tracking-wide font-light text-blue-600">{(fleetAnalytics as any)?.utilizationRate || 85}%</p>
                   </div>
-                  <Fuel className="h-8 w-8 text-blue-600" />
+                  <BarChart3 className="h-8 w-8 text-blue-600" />
                 </div>
               </CardContent>
             </Card>
