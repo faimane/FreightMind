@@ -76,7 +76,7 @@ export type User = typeof users.$inferSelect;
 export const userUsage = pgTable("user_usage", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id).notNull(),
-  subscriptionId: integer("subscription_id").references(() => userSubscriptions.id),
+  subscriptionId: integer("subscription_id"), // References userSubscriptions.id but without FK constraint to avoid circular dependency
   month: integer("month").notNull(), // 1-12
   year: integer("year").notNull(), // 2024, 2025, etc.
   shipmentsUsed: integer("shipments_used").notNull().default(0),
