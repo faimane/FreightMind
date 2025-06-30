@@ -201,6 +201,13 @@ export default function LoginPage() {
                     </Button>
                   </form>
                 </Form>
+                <div className="text-center">
+                  <Link href="/forgot-password">
+                    <Button variant="ghost" className="text-sm text-blue-600 hover:text-blue-800">
+                      Forgot your password?
+                    </Button>
+                  </Link>
+                </div>
               </TabsContent>
 
               <TabsContent value="register" className="space-y-4">
