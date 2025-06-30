@@ -24,7 +24,7 @@ import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weath
 import { storage } from "../storage";
 import axios from 'axios';
 import { db } from "../../db";
-import { users, shipments } from "../../shared/schema";
+import { users, shipments, shipmentProposals } from "../../shared/schema";
 import { eq } from "drizzle-orm";
 
 // Simple logger function to avoid import issues
@@ -2548,6 +2548,35 @@ export function registerRoutes(app: Express): Server {
       res.json({ data: sampleProposals });
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching proposals", error: error.message });
+    }
+  });
+
+  // Booking proposal accept/reject endpoints
+  app.post("/api/booking-proposals/:proposalId/accept", tempAuth, async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'accepted', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal accepted", proposalId });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to accept proposal", details: error.message });
+    }
+  });
+
+  app.post("/api/booking-proposals/:proposalId/reject", tempAuth, async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'rejected', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal rejected", proposalId });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to reject proposal", details: error.message });
     }
   });
 
