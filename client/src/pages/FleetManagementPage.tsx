@@ -370,7 +370,12 @@ export default function FleetManagementPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {VEHICLE_TYPES.map(type => (
-                            <SelectItem key={type} value={type}>{type}</SelectItem>
+                            <SelectItem key={type} value={type}>
+                              <div className="flex items-center gap-2">
+                                {getVehicleIcon(type)}
+                                <span>{type}</span>
+                              </div>
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
