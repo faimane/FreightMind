@@ -2101,4 +2101,24 @@ export const insertExtraShipmentPurchaseSchema = createInsertSchema(extraShipmen
 export type InsertExtraShipmentPurchase = z.infer<typeof insertExtraShipmentPurchaseSchema>;
 export type ExtraShipmentPurchase = typeof extraShipmentPurchases.$inferSelect;
 
+// Booking and Proposal Relations
+export const shipmentBookingsRelations = relations(shipmentBookings, ({ one, many }) => ({
+  user: one(users, {
+    fields: [shipmentBookings.userId],
+    references: [users.id],
+  }),
+  proposals: many(shipmentProposals),
+}));
+
+export const shipmentProposalsRelations = relations(shipmentProposals, ({ one }) => ({
+  booking: one(shipmentBookings, {
+    fields: [shipmentProposals.bookingId],
+    references: [shipmentBookings.id],
+  }),
+  createdByUser: one(users, {
+    fields: [shipmentProposals.createdByUserId],
+    references: [users.id],
+  }),
+}));
+
 
