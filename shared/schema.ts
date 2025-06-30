@@ -1431,24 +1431,31 @@ export const driverNotifications = pgTable('driver_notifications', {
 // Vehicles table
 export const vehicles = pgTable('vehicles', {
   id: serial('id').primaryKey(),
-  name: text('name').notNull(),
-  type: text('type').notNull(), // truck, van, car, etc.
-  plateNumber: text('plate_number').notNull().unique(),
-  capacity: real('capacity'), // in cubic meters or tons
-  maxWeight: real('max_weight'), // maximum weight capacity
-  status: text('status').notNull().default('available'), // available, in_use, maintenance, retired
-  fuelLevel: real('fuel_level'), // current fuel level percentage
-  nextMaintenance: timestamp('next_maintenance'), // next scheduled maintenance
-  trackingEnabled: boolean('tracking_enabled').notNull().default(false),
-  metadata: json('metadata'), // additional vehicle data
+  licensePlate: text('license_plate').notNull().unique(),
+  make: text('make'), // brand like Volvo, Ford, etc.
+  model: text('model'), // specific model
+  year: integer('year'),
+  type: text('type').notNull(), // truck, van, car, motorcycle, drone, boat, aircraft
+  status: text('status').notNull().default('active'), // active, maintenance, inactive
+  capacity: text('capacity'), // capacity as text to handle different units
+  mileage: integer('mileage').default(0),
+  vin: text('vin'), // Vehicle Identification Number
+  registrationDate: timestamp('registration_date'),
+  insuranceExpiry: timestamp('insurance_expiry'),
+  lastMaintenanceDate: timestamp('last_maintenance_date'),
+  nextMaintenanceDate: timestamp('next_maintenance_date'),
+  trackingEnabled: boolean('tracking_enabled').notNull().default(true),
+  driverName: text('driver_name'), // assigned driver
+  currentLocation: text('current_location'), // current location text
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull()
 });
 
 export const insertVehicleSchema = createInsertSchema(vehicles, {
-  name: (schema) => schema.min(2, "Name must be at least 2 characters"),
-  type: (schema) => schema.min(2, "Type must be specified"),
-  plateNumber: (schema) => schema.min(2, "Plate number must be specified"),
+  licensePlate: (schema) => schema.min(2, "License plate must be specified"),
+  type: (schema) => schema.min(2, "Vehicle type must be specified"),
+  make: (schema) => schema.optional(),
+  model: (schema) => schema.optional(),
 });
 
 export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
