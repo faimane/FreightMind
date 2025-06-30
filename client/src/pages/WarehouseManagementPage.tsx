@@ -165,6 +165,7 @@ export default function WarehouseManagementPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [showAddItem, setShowAddItem] = useState(false);
+  const [showAddWarehouse, setShowAddWarehouse] = useState(false);
   const [showStockAdjustment, setShowStockAdjustment] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
@@ -175,6 +176,15 @@ export default function WarehouseManagementPage() {
     errors: string[];
   } | null>(null);
   
+  const [newWarehouse, setNewWarehouse] = useState({
+    name: '',
+    location: '',
+    capacity: '',
+    manager: '',
+    contact: '',
+    description: ''
+  });
+
   const [newItem, setNewItem] = useState({
     sku: '',
     name: '',
@@ -662,6 +672,37 @@ export default function WarehouseManagementPage() {
     },
   });
 
+  // Add warehouse mutation
+  const addWarehouseMutation = useMutation({
+    mutationFn: async (warehouseData: typeof newWarehouse) => {
+      const response = await apiRequest('/api/warehouses', 'POST', warehouseData);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/warehouses'] });
+      setShowAddWarehouse(false);
+      setNewWarehouse({
+        name: '',
+        location: '',
+        capacity: '',
+        manager: '',
+        contact: '',
+        description: ''
+      });
+      toast({
+        title: 'Success',
+        description: 'Warehouse created successfully',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to create warehouse',
+        variant: 'destructive',
+      });
+    },
+  });
+
   // Filter inventory items
   const filteredItems = inventoryData?.items?.filter((item: InventoryItem) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -765,6 +806,14 @@ export default function WarehouseManagementPage() {
             onChange={handleFileImport}
             className="hidden"
           />
+          <Button
+            onClick={() => setShowAddWarehouse(true)}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <Building className="w-4 h-4" />
+            <span className="hidden sm:inline">Add Warehouse</span>
+          </Button>
           <Button
             onClick={() => setShowAddItem(true)}
             className="flex items-center gap-2"
