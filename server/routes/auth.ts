@@ -1,4 +1,5 @@
 import type { Express, Request, Response, NextFunction } from "express";
+import crypto from "crypto";
 import { db } from "../../db";
 import { users, insertUserSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -156,6 +157,96 @@ export function setupAuthRoutes(app: Express) {
       }
       res.json({ message: "Logged out successfully" });
     });
+  });
+
+  // Forgot password - send reset token
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      // Find user by email
+      const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+
+      if (!user) {
+        // Don't reveal if email exists or not for security
+        return res.json({ message: "If that email exists, you'll receive a password reset link." });
+      }
+
+      // Generate reset token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const resetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      // Save reset token to database
+      await db.update(users)
+        .set({ 
+          resetPasswordToken: resetToken,
+          resetPasswordExpires: resetExpires
+        })
+        .where(eq(users.id, user.id));
+
+      // TODO: Send email with reset link
+      // For now, we'll just log the token (in production, send email)
+      console.log(`Password reset token for ${email}: ${resetToken}`);
+      console.log(`Reset link: ${req.protocol}://${req.get('Host')}/reset-password?token=${resetToken}`);
+
+      res.json({ message: "If that email exists, you'll receive a password reset link." });
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  // Reset password with token
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const { token, newPassword } = req.body;
+
+      if (!token || !newPassword) {
+        return res.status(400).json({ message: "Token and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+
+      // Find user by reset token
+      const [user] = await db.select().from(users)
+        .where(and(
+          eq(users.resetPasswordToken, token),
+          // Check token hasn't expired (use sql for date comparison)
+        ))
+        .limit(1);
+
+      if (!user || !user.resetPasswordExpires) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Check if token has expired
+      if (new Date() > new Date(user.resetPasswordExpires)) {
+        return res.status(400).json({ message: "Reset token has expired" });
+      }
+
+      // Hash new password
+      const hashedPassword = await hashPassword(newPassword);
+
+      // Update password and clear reset token
+      await db.update(users)
+        .set({ 
+          password: hashedPassword,
+          resetPasswordToken: null,
+          resetPasswordExpires: null
+        })
+        .where(eq(users.id, user.id));
+
+      res.json({ message: "Password successfully reset" });
+    } catch (error) {
+      console.error('Reset password error:', error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
   });
 
   // Firebase Google Auth integration (fallback)
