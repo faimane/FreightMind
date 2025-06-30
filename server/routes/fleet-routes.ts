@@ -105,7 +105,7 @@ export function registerFleetRoutes(app: Express): void {
         vehicleData.vehicleType,
         vehicleData.capacity || '0',
         vehicleData.fuelType || 'diesel', // Default to diesel if not provided
-        vehicleData.status || 'active',
+        vehicleData.status || 'available',
         parseInt(vehicleData.mileage) || 0,
         vehicleData.vin || '',
         vehicleData.registrationDate || null,

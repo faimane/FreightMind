@@ -232,11 +232,10 @@ export const FUEL_TYPES = [
 ];
 
 export const VEHICLE_STATUSES = [
-  'Available',
-  'In Transit',
-  'Maintenance',
-  'Out of Service',
-  'Reserved'
+  'active',
+  'available', 
+  'maintenance',
+  'out_of_service'
 ];
 
 export const VEHICLE_TYPES = [
