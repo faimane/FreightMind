@@ -319,6 +319,20 @@ export const getAllBrands = () => {
   ].sort();
 };
 
+// Get vehicle types by category
+export const getVehicleTypesByCategory = (category: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft'): string[] => {
+  const categoryTypes = {
+    trucks: ['Light Commercial Vehicle', 'Medium Truck', 'Heavy Truck', 'Extra Heavy Truck', 'Box Truck', 'Flatbed Truck', 'Refrigerated Truck', 'Tanker Truck', 'Semi-Trailer', 'Container Truck', 'Dump Truck', 'Tow Truck'],
+    vans: ['Cargo Van', 'Panel Van', 'Delivery Van', 'Mini Van', 'Passenger Van', 'Refrigerated Van'],
+    motorcycles: ['Delivery Motorcycle', 'Courier Bike', 'Scooter', 'Sport Motorcycle', 'Touring Motorcycle', 'Adventure Motorcycle'],
+    drones: ['Delivery Drone', 'Surveillance Drone', 'Heavy Lift Drone', 'Medical Drone', 'Inspection Drone'],
+    boats: ['Cargo Boat', 'Patrol Boat', 'Work Boat', 'Ferry', 'Rigid Inflatable Boat'],
+    aircraft: ['Cargo Aircraft', 'Helicopter', 'Light Aircraft', 'Transport Helicopter']
+  };
+  
+  return categoryTypes[category] || [];
+};
+
 // Get vehicle category from vehicle type
 export const getVehicleCategory = (vehicleType: string): 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft' => {
   const truckTypes = ['Light Commercial Vehicle', 'Medium Truck', 'Heavy Truck', 'Extra Heavy Truck', 'Box Truck', 'Flatbed Truck', 'Refrigerated Truck', 'Tanker Truck', 'Semi-Trailer', 'Container Truck', 'Dump Truck', 'Tow Truck'];
