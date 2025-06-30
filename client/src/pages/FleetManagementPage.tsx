@@ -247,7 +247,7 @@ export default function FleetManagementPage() {
       model: '',
       year: new Date().getFullYear(),
       vehicleType: '',
-      status: 'Available',
+      status: 'available',
       capacity: '',
       mileage: '',
       vin: '',
