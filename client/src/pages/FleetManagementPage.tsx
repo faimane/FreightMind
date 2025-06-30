@@ -128,6 +128,70 @@ export default function FleetManagementPage() {
     },
   });
 
+  // Get vehicle icon based on type
+  const getVehicleIcon = (vehicleType: string) => {
+    const category = getVehicleCategory(vehicleType);
+    switch (category) {
+      case 'trucks':
+        return <Truck className="h-5 w-5" />;
+      case 'vans':
+        return <Truck className="h-5 w-5" />;
+      case 'motorcycles':
+        return <Bike className="h-5 w-5" />;
+      case 'drones':
+        return <Zap className="h-5 w-5" />;
+      case 'boats':
+        return <Ship className="h-5 w-5" />;
+      case 'aircraft':
+        return <Plane className="h-5 w-5" />;
+      default:
+        return <Truck className="h-5 w-5" />;
+    }
+  };
+
+  // Update available models when brand changes
+  useEffect(() => {
+    if (selectedBrand && vehicleCategory) {
+      const models = getModelsByBrand(vehicleCategory, selectedBrand);
+      setAvailableModels(models);
+      setVehicleForm(prev => ({ ...prev, brand: selectedBrand, model: '' }));
+    } else {
+      setAvailableModels([]);
+    }
+  }, [selectedBrand, vehicleCategory]);
+
+  // Update vehicle category when vehicle type changes
+  useEffect(() => {
+    if (vehicleForm.vehicleType) {
+      const category = getVehicleCategory(vehicleForm.vehicleType);
+      setVehicleCategory(category);
+      setSelectedBrand('');
+      setAvailableModels([]);
+      setVehicleForm(prev => ({ ...prev, brand: '', model: '' }));
+    }
+  }, [vehicleForm.vehicleType]);
+
+  // Reset vehicle form
+  const resetVehicleForm = () => {
+    setVehicleForm({
+      licensePlate: '',
+      brand: '',
+      model: '',
+      year: new Date().getFullYear(),
+      vehicleType: '',
+      status: 'Available',
+      capacity: '',
+      mileage: '',
+      vin: '',
+      registrationDate: '',
+      insuranceExpiry: '',
+      lastMaintenanceDate: '',
+      nextMaintenanceDate: ''
+    });
+    setSelectedBrand('');
+    setAvailableModels([]);
+  };
+
   // Create vehicle mutation
   const createVehicleMutation = useMutation({
     mutationFn: async (vehicleData: any) => {
@@ -254,13 +318,47 @@ export default function FleetManagementPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label>Vehicle Category</Label>
-                      <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans') => setVehicleCategory(value)}>
+                      <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft') => setVehicleCategory(value)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="trucks">Trucks</SelectItem>
-                          <SelectItem value="vans">Vans</SelectItem>
+                          <SelectItem value="trucks">
+                            <div className="flex items-center gap-2">
+                              <Truck className="h-4 w-4" />
+                              <span>Trucks</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="vans">
+                            <div className="flex items-center gap-2">
+                              <Truck className="h-4 w-4" />
+                              <span>Vans</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="motorcycles">
+                            <div className="flex items-center gap-2">
+                              <Bike className="h-4 w-4" />
+                              <span>Motorcycles</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="drones">
+                            <div className="flex items-center gap-2">
+                              <Zap className="h-4 w-4" />
+                              <span>Drones</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="boats">
+                            <div className="flex items-center gap-2">
+                              <Ship className="h-4 w-4" />
+                              <span>Boats</span>
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="aircraft">
+                            <div className="flex items-center gap-2">
+                              <Plane className="h-4 w-4" />
+                              <span>Aircraft</span>
+                            </div>
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -580,8 +678,8 @@ export default function FleetManagementPage() {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="flex items-center text-sm text-gray-600">
-                        <Truck className="h-4 w-4 mr-2" />
-                        <span>{vehicle.type}</span>
+                        {getVehicleIcon(vehicle.type)}
+                        <span className="ml-2">{vehicle.type}</span>
                       </div>
                       
                       {vehicle.driverName && (
