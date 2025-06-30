@@ -304,7 +304,11 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Set user session
-      req.session.user = newUser;
+      req.session.user = {
+        ...newUser,
+        companyName: newUser.companyName || undefined,
+        createdAt: newUser.createdAt.toISOString()
+      };
 
       res.status(201).json({
         message: "Registration successful", 
