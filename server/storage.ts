@@ -208,18 +208,16 @@ export const storage = {
         where: whereConditions.length > 0 ? and(...whereConditions) : undefined,
         columns: {
           id: true,
-          name: true,
+          licensePlate: true,
           type: true,
-          plateNumber: true,
           status: true,
           trackingEnabled: true,
-          capacity: true,
-          maxWeight: true
+          capacity: true
         }
       });
 
       return locations.map(vehicle => ({
-        vehicleId: vehicle.vehicleId,
+        vehicleId: vehicle.id,
         latitude: 52.5200 + (Math.random() - 0.5) * 0.1, // Mock coordinates around Berlin
         longitude: 13.4050 + (Math.random() - 0.5) * 0.1,
         speed: Math.floor(Math.random() * 80),
