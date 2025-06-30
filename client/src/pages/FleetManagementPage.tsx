@@ -680,7 +680,7 @@ export default function FleetManagementPage() {
                   >
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg">{vehicle.vehicleNumber}</CardTitle>
+                        <CardTitle className="text-lg">{vehicle.licensePlate}</CardTitle>
                         <Badge className={`${getStatusColor(vehicle.status)} text-white`}>
                           <div className="flex items-center gap-1">
                             {getStatusIcon(vehicle.status)}
@@ -739,20 +739,20 @@ export default function FleetManagementPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {filteredVehicles.filter((v: Vehicle) => v.nextMaintenance).map((vehicle: Vehicle) => (
+                  {filteredVehicles.filter((v: Vehicle) => v.nextMaintenanceDate).map((vehicle: Vehicle) => (
                     <div key={vehicle.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center justify-center w-10 h-10 bg-yellow-100 rounded-lg">
                           <Truck className="h-5 w-5 text-yellow-600" />
                         </div>
                         <div>
-                          <h4 className="font-medium">{vehicle.vehicleNumber}</h4>
+                          <h4 className="font-medium">{vehicle.licensePlate}</h4>
                           <p className="text-sm text-gray-600">{vehicle.type}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-medium">Next Maintenance</p>
-                        <p className="text-sm text-gray-600">{vehicle.nextMaintenance}</p>
+                        <p className="text-sm text-gray-600">{vehicle.nextMaintenanceDate}</p>
                       </div>
                       <Button size="sm" variant="outline">
                         Schedule
