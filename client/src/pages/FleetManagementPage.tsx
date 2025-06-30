@@ -102,7 +102,8 @@ export default function FleetManagementPage() {
     registrationDate: '',
     insuranceExpiry: '',
     lastMaintenanceDate: '',
-    nextMaintenanceDate: ''
+    nextMaintenanceDate: '',
+    fuelType: 'diesel' // Default to diesel
   });
 
   const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
@@ -193,7 +194,8 @@ export default function FleetManagementPage() {
       registrationDate: '',
       insuranceExpiry: '',
       lastMaintenanceDate: '',
-      nextMaintenanceDate: ''
+      nextMaintenanceDate: '',
+      fuelType: 'diesel'
     });
     setSelectedBrand('');
     setAvailableModels([]);
@@ -467,7 +469,7 @@ export default function FleetManagementPage() {
                   </div>
 
                   {/* Specifications */}
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="capacity">Capacity (tons)</Label>
                       <Input
@@ -488,6 +490,23 @@ export default function FleetManagementPage() {
                         onChange={(e) => setVehicleForm(prev => ({ ...prev, mileage: e.target.value }))}
                         placeholder="0"
                       />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Fuel Type</Label>
+                      <Select value={vehicleForm.fuelType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, fuelType: value }))}>
+                        <SelectTrigger>
+                          <SelectValue className="text-gray-900 dark:text-gray-100" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="diesel">Diesel</SelectItem>
+                          <SelectItem value="petrol">Petrol</SelectItem>
+                          <SelectItem value="electric">Electric</SelectItem>
+                          <SelectItem value="hybrid">Hybrid</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <Label>Status</Label>

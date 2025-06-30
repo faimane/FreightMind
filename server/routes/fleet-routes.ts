@@ -89,12 +89,12 @@ export function registerFleetRoutes(app: Express): void {
       
       const insertResult = await pool.query(`
         INSERT INTO vehicles (
-          vehicle_id, license_plate, make, model, year, type, capacity, 
+          vehicle_id, license_plate, make, model, year, type, capacity, fuel_type,
           status, mileage, vin, registration_date, insurance_expiry,
           last_maintenance_date, next_maintenance_date, driver_name,
           current_location, created_at, updated_at
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
         ) RETURNING *
       `, [
         vehicleId,
@@ -104,6 +104,7 @@ export function registerFleetRoutes(app: Express): void {
         vehicleData.year || new Date().getFullYear(),
         vehicleData.vehicleType,
         vehicleData.capacity || '0',
+        vehicleData.fuelType || 'diesel', // Default to diesel if not provided
         vehicleData.status || 'active',
         parseInt(vehicleData.mileage) || 0,
         vehicleData.vin || '',
