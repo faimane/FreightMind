@@ -2509,7 +2509,7 @@ export function registerRoutes(app: Express): Server {
           estimatedDays: 3,
           serviceType: "Express",
           notes: "We can guarantee 3-day delivery with our premium express service. Includes insurance and tracking.",
-          status: "pending",
+          status: proposalStates[1] || "pending",
           bookingOrigin: "New York, NY",
           bookingDestination: "Los Angeles, CA",
           createdAt: new Date().toISOString(),
@@ -2524,7 +2524,7 @@ export function registerRoutes(app: Express): Server {
           estimatedDays: 5,
           serviceType: "Standard",
           notes: "Competitive pricing with reliable standard shipping. Full tracking and customer support included.",
-          status: "pending",
+          status: proposalStates[2] || "pending",
           bookingOrigin: "Chicago, IL",
           bookingDestination: "Miami, FL",
           createdAt: new Date(Date.now() - 86400000).toISOString(),
@@ -2539,7 +2539,7 @@ export function registerRoutes(app: Express): Server {
           estimatedDays: 4,
           serviceType: "Express",
           notes: "Professional service with specialized handling for fragile items. Competitive express rates.",
-          status: "pending",
+          status: proposalStates[3] || "pending",
           bookingOrigin: "New York, NY",
           bookingDestination: "Los Angeles, CA",
           createdAt: new Date(Date.now() - 43200000).toISOString(),
@@ -2858,6 +2858,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Proposal not found" });
       }
 
+      // Update in-memory state
+      proposalStates[proposalId] = 'accepted';
+
       // Update database status if the table exists and has records
       try {
         await db.update(shipmentProposals)
@@ -2952,6 +2955,9 @@ export function registerRoutes(app: Express): Server {
       if (!proposal) {
         return res.status(404).json({ error: "Proposal not found" });
       }
+
+      // Update in-memory state
+      proposalStates[proposalId] = 'rejected';
 
       // Update database status if the table exists and has records
       try {
