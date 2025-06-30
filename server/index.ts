@@ -15,10 +15,15 @@ declare module "express-session" {
       firstName?: string;
       lastName?: string;
       fullName?: string;
+      companyName?: string;
       role?: string;
       isActive?: boolean;
       isVerified?: boolean;
-      createdAt?: string;
+      isTrial?: boolean;
+      trialEndsAt?: Date | null;
+      isSubscribed?: boolean;
+      subscriptionStatus?: string;
+      createdAt?: string | Date;
       firebaseUid?: string;
     };
     googleOAuthState?: string;
