@@ -29,6 +29,34 @@ export function registerWarehouseRoutes(app: Express) {
     }
   });
 
+  // Create new warehouse
+  app.post("/api/warehouses", isAuthenticated, async (req, res) => {
+    try {
+      const { name, location, capacity, manager, contact, description } = req.body;
+      
+      if (!name || !location) {
+        return res.status(400).json({ message: "Name and location are required" });
+      }
+      
+      const [newWarehouse] = await db.insert(warehouses).values({
+        name,
+        location,
+        capacity: capacity ? parseInt(capacity) : null,
+        manager: manager || null,
+        contact: contact || null,
+        description: description || null,
+        status: 'active',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+      
+      res.status(201).json(newWarehouse);
+    } catch (error) {
+      logger.error("Error creating warehouse:", error);
+      res.status(500).json({ message: "Failed to create warehouse" });
+    }
+  });
+
   // Get warehouse by ID
   app.get("/api/warehouses/:id", isAuthenticated, async (req, res) => {
     try {
