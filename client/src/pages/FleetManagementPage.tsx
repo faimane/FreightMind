@@ -332,7 +332,7 @@ export default function FleetManagementPage() {
                         setVehicleForm(prev => ({ ...prev, vehicleType: '', make: '', model: '' }));
                       }}>
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="trucks">
@@ -378,7 +378,7 @@ export default function FleetManagementPage() {
                       <Label>Vehicle Type</Label>
                       <Select value={vehicleForm.vehicleType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, vehicleType: value, make: '', model: '' }))}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select vehicle type" />
+                          <SelectValue placeholder="Select vehicle type" className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {getVehicleTypesByCategory(vehicleCategory).map(type => (
@@ -400,7 +400,7 @@ export default function FleetManagementPage() {
                       <Label>Brand</Label>
                       <Select value={selectedBrand} onValueChange={setSelectedBrand}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select brand" />
+                          <SelectValue placeholder="Select brand" className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {getBrandsByVehicleType(vehicleCategory).map(brand => (
@@ -417,7 +417,7 @@ export default function FleetManagementPage() {
                         disabled={!selectedBrand}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select model" />
+                          <SelectValue placeholder="Select model" className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableModels.map(model => (
@@ -493,7 +493,7 @@ export default function FleetManagementPage() {
                       <Label>Status</Label>
                       <Select value={vehicleForm.status} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, status: value }))}>
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {VEHICLE_STATUSES.map(status => (
@@ -641,7 +641,7 @@ export default function FleetManagementPage() {
                     <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger className="pl-9 w-full">
-                        <SelectValue placeholder="Filter by status" />
+                        <SelectValue placeholder="Filter by status" className="text-gray-900 dark:text-gray-100" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Status</SelectItem>
