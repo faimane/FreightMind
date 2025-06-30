@@ -209,6 +209,8 @@ export const storage = {
         columns: {
           id: true,
           licensePlate: true,
+          make: true,
+          model: true,
           type: true,
           status: true,
           trackingEnabled: true,

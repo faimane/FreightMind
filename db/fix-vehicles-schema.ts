@@ -16,7 +16,7 @@ async function fixVehiclesSchema() {
       AND column_name IN ('license_plate', 'make', 'model');
     `);
 
-    if (checkColumns.length === 0) {
+    if ((checkColumns as any).rowCount === 0) {
       console.log('Adding new columns to vehicles table...');
       
       // Rename and add columns
@@ -78,7 +78,7 @@ async function fixVehiclesSchema() {
       `);
       console.log('Old columns removed');
     } catch (error) {
-      console.log('Some old columns may not exist:', error.message);
+      console.log('Some old columns may not exist:', error instanceof Error ? error.message : String(error));
     }
 
     console.log('Vehicles schema migration completed');
