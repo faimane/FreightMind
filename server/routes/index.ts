@@ -1001,6 +1001,141 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Billing history endpoint
+  app.get("/api/billing/history", async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Return demo billing history for FreightMind Core at $29/month
+      const billingHistory = {
+        invoices: [
+          {
+            id: "inv_2024_001",
+            number: "FM-2024-001",
+            date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+            amount: 29.00,
+            status: "paid",
+            plan: "FreightMind Core",
+            period: {
+              start: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+              end: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+            }
+          },
+          {
+            id: "inv_2024_002",
+            number: "FM-2024-002", 
+            date: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
+            amount: 29.00,
+            status: "paid",
+            plan: "FreightMind Core",
+            period: {
+              start: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
+              end: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString()
+            }
+          },
+          {
+            id: "inv_2024_003",
+            number: "FM-2024-003",
+            date: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(), 
+            amount: 29.00,
+            status: "paid",
+            plan: "FreightMind Core",
+            period: {
+              start: new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString(),
+              end: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()
+            }
+          }
+        ]
+      };
+
+      res.json(billingHistory);
+    } catch (error: any) {
+      log(`Error fetching billing history: ${error.message}`);
+      res.status(500).json({ error: "Failed to fetch billing history" });
+    }
+  });
+
+  // Invoice download endpoint  
+  app.get("/api/billing/download/:invoiceId", async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { invoiceId } = req.params;
+      
+      // For demo purposes, generate a simple PDF invoice
+      const PDFDocument = await import('pdfkit');
+      const doc = new PDFDocument.default();
+      
+      // Set response headers for PDF download
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="FreightMind-Invoice-${invoiceId}.pdf"`);
+      
+      // Pipe PDF to response
+      doc.pipe(res);
+
+      // Generate invoice content
+      const user = req.session.user;
+      const invoiceData = {
+        id: invoiceId,
+        number: `FM-${new Date().getFullYear()}-${invoiceId.slice(-3)}`,
+        date: new Date().toLocaleDateString(),
+        amount: 29.00,
+        plan: "FreightMind Core"
+      };
+
+      // PDF Header
+      doc.fontSize(20).text('FreightMind Invoice', 50, 50);
+      doc.fontSize(12).text('Logistics Management Platform', 50, 80);
+      
+      // Company info
+      doc.text('US High Tech Conception LLC', 50, 120);
+      doc.text('FreightMind Division', 50, 135);
+      doc.text('support@freightmind.com', 50, 150);
+      
+      // Invoice details
+      doc.text(`Invoice #: ${invoiceData.number}`, 350, 120);
+      doc.text(`Date: ${invoiceData.date}`, 350, 135);
+      doc.text(`Status: Paid`, 350, 150);
+      
+      // Bill to section
+      doc.text('Bill To:', 50, 200);
+      doc.text(user.fullName || user.username, 50, 220);
+      doc.text(user.email || '', 50, 235);
+      if (user.companyName) {
+        doc.text(user.companyName, 50, 250);
+      }
+      
+      // Line items
+      doc.text('Description', 50, 300);
+      doc.text('Amount', 450, 300);
+      doc.text('_'.repeat(80), 50, 315);
+      
+      doc.text('FreightMind Core - Monthly Subscription', 50, 335);
+      doc.text('Complete logistics management solution', 50, 350);
+      doc.text(`$${invoiceData.amount.toFixed(2)}`, 450, 335);
+      
+      // Total
+      doc.text('_'.repeat(80), 50, 380);
+      doc.fontSize(14).text(`Total: $${invoiceData.amount.toFixed(2)}`, 400, 400);
+      
+      // Footer
+      doc.fontSize(10).text('Thank you for using FreightMind!', 50, 500);
+      doc.text('For support, contact us at support@freightmind.com', 50, 515);
+      
+      // Finalize PDF
+      doc.end();
+      
+      log(`Generated invoice PDF for ${invoiceId}`);
+    } catch (error: any) {
+      log(`Error generating invoice PDF: ${error.message}`);
+      res.status(500).json({ error: "Failed to generate invoice" });
+    }
+  });
+
   // Stripe payment intent endpoint
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
