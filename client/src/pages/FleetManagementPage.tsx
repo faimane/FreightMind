@@ -45,16 +45,22 @@ import {
 
 interface Vehicle {
   id: number;
-  vehicleNumber: string;
+  licensePlate: string;
+  make?: string;
+  model?: string;
+  year?: number;
   type: string;
   status: 'active' | 'maintenance' | 'inactive';
+  capacity?: string;
+  mileage?: number;
+  vin?: string;
   driverName?: string;
   currentLocation?: string;
-  mileage?: number;
-  lastMaintenance?: string;
-  nextMaintenance?: string;
+  lastMaintenanceDate?: string;
+  nextMaintenanceDate?: string;
   trackingEnabled: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 // DISABLED: Vehicle location tracking interface
@@ -257,8 +263,10 @@ export default function FleetManagementPage() {
   };
 
   const filteredVehicles = vehicles.filter((vehicle: Vehicle) => {
-    const matchesSearch = vehicle.vehicleNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (vehicle.driverName?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
+    const matchesSearch = vehicle.licensePlate?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (vehicle.driverName?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
+                         (vehicle.make?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false) ||
+                         (vehicle.model?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
     const matchesStatus = statusFilter === 'all' || vehicle.status === statusFilter;
     return matchesSearch && matchesStatus;
   });

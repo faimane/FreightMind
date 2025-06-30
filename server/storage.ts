@@ -135,49 +135,62 @@ export const storage = {
       return vehicleList;
     } catch (error) {
       console.error("Error in getVehicles:", error);
-      // Return mock data for demonstration
+      // Return mock data for demonstration with new schema
       return [
         {
           id: 1,
-          name: 'Volvo FH16',
-          type: 'truck',
-          plateNumber: 'ABC-123',
+          licensePlate: 'ABC-123',
+          make: 'Volvo',
+          model: 'FH16',
+          year: 2022,
+          type: 'Heavy Truck',
           status: 'active',
+          capacity: '40 tons',
+          mileage: 75000,
+          vin: 'VIN123456789',
           trackingEnabled: true,
-          capacity: 40,
-          maxWeight: 26000,
-          nextMaintenance: new Date('2024-04-15'),
-          createdAt: new Date()
+          driverName: 'John Smith',
+          currentLocation: 'Hamburg, Germany',
+          nextMaintenanceDate: new Date('2025-04-15'),
+          createdAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 2,
-          vehicleId: 'VEH-002',
+          licensePlate: 'DEF-456',
           make: 'Mercedes',
           model: 'Actros',
           year: 2023,
-          licensePlate: 'DEF-456',
+          type: 'Semi Truck',
           status: 'active',
-          fuelLevel: 72,
-          location: 'Stockholm, Sweden',
-          lastMaintenance: new Date('2024-02-01'),
-          nextMaintenance: new Date('2024-05-01'),
+          capacity: '25 tons',
+          mileage: 32000,
+          vin: 'VIN987654321',
           trackingEnabled: true,
-          createdAt: new Date()
+          driverName: 'Sarah Wilson',
+          currentLocation: 'Stockholm, Sweden',
+          nextMaintenanceDate: new Date('2025-05-15'),
+          createdAt: new Date(),
+          updatedAt: new Date()
         },
         {
           id: 3,
-          vehicleId: 'VEH-003',
+          licensePlate: 'GHI-789',
           make: 'Scania',
           model: 'R-Series',
           year: 2021,
-          licensePlate: 'GHI-789',
+          type: 'Cargo Van',
           status: 'maintenance',
-          fuelLevel: 45,
-          location: 'Berlin Service Center',
-          lastMaintenance: new Date('2024-01-30'),
-          nextMaintenance: new Date('2024-03-15'),
+          capacity: '2 tons',
+          mileage: 45000,
+          vin: 'VIN456789123',
           trackingEnabled: false,
-          createdAt: new Date()
+          driverName: 'Mike Johnson',
+          currentLocation: 'Berlin Service Center',
+          lastMaintenanceDate: new Date('2025-01-30'),
+          nextMaintenanceDate: new Date('2025-03-15'),
+          createdAt: new Date(),
+          updatedAt: new Date()
         }
       ];
     }
