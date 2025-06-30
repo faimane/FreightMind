@@ -40,7 +40,8 @@ import {
   getBrandsByVehicleType,
   getModelsByBrand,
   getAllBrands,
-  getVehicleCategory
+  getVehicleCategory,
+  getVehicleTypesByCategory
 } from '@/../../shared/vehicle-data';
 
 interface Vehicle {
@@ -326,7 +327,10 @@ export default function FleetManagementPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label>Vehicle Category</Label>
-                      <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft') => setVehicleCategory(value)}>
+                      <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft') => {
+                        setVehicleCategory(value);
+                        setVehicleForm(prev => ({ ...prev, vehicleType: '', make: '', model: '' }));
+                      }}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -372,12 +376,12 @@ export default function FleetManagementPage() {
                     </div>
                     <div>
                       <Label>Vehicle Type</Label>
-                      <Select value={vehicleForm.vehicleType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, vehicleType: value }))}>
+                      <Select value={vehicleForm.vehicleType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, vehicleType: value, make: '', model: '' }))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select vehicle type" />
                         </SelectTrigger>
                         <SelectContent>
-                          {VEHICLE_TYPES.map(type => (
+                          {getVehicleTypesByCategory(vehicleCategory).map(type => (
                             <SelectItem key={type} value={type}>
                               <div className="flex items-center gap-2">
                                 {getVehicleIcon(type)}
