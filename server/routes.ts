@@ -117,6 +117,39 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-06-20",
 });
 
+/**
+ * Setup booking proposal routes
+ */
+function setupBookingProposalRoutes(app: Express) {
+  app.post("/api/booking-proposals/:proposalId/accept", async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'accepted', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal accepted", proposalId });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to accept proposal" });
+    }
+  });
+
+  app.post("/api/booking-proposals/:proposalId/reject", async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'rejected', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal rejected", proposalId });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reject proposal" });
+    }
+  });
+}
+
 export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
 
@@ -1259,37 +1292,9 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Register booking proposal routes
-  app.post("/api/booking-proposals/:proposalId/accept", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'accepted', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal accepted", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to accept proposal" });
-    }
-  });
-
-  app.post("/api/booking-proposals/:proposalId/reject", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'rejected', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal rejected", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to reject proposal" });
-    }
-  });
-
   // Register other route modules
   setupAuthRoutes(app);
+  setupBookingProposalRoutes(app);
   registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
   registerVehicleRoutes(app);
   setupShipmentItemRoutes(app);
