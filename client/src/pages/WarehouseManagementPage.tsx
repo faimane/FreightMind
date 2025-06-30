@@ -1820,6 +1820,105 @@ export default function WarehouseManagementPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Add Warehouse Dialog */}
+      <Dialog open={showAddWarehouse} onOpenChange={setShowAddWarehouse}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Warehouse</DialogTitle>
+            <DialogDescription>
+              Create a new warehouse facility to manage your inventory locations.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-name" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="warehouse-name"
+                value={newWarehouse.name}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, name: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., Main Distribution Center"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-location" className="text-right">
+                Location
+              </Label>
+              <Input
+                id="warehouse-location"
+                value={newWarehouse.location}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, location: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., Berlin, Germany"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-capacity" className="text-right">
+                Capacity (m²)
+              </Label>
+              <Input
+                id="warehouse-capacity"
+                value={newWarehouse.capacity}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, capacity: e.target.value })}
+                className="col-span-3"
+                type="number"
+                placeholder="e.g., 10000"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-manager" className="text-right">
+                Manager
+              </Label>
+              <Input
+                id="warehouse-manager"
+                value={newWarehouse.manager}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, manager: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., John Smith"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-contact" className="text-right">
+                Contact
+              </Label>
+              <Input
+                id="warehouse-contact"
+                value={newWarehouse.contact}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, contact: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., +49 123 456 789"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="warehouse-description" className="text-right">
+                Description
+              </Label>
+              <Textarea
+                id="warehouse-description"
+                value={newWarehouse.description}
+                onChange={(e) => setNewWarehouse({ ...newWarehouse, description: e.target.value })}
+                className="col-span-3"
+                placeholder="Optional description of the warehouse facility"
+                rows={3}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setShowAddWarehouse(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => addWarehouseMutation.mutate(newWarehouse)}
+              disabled={addWarehouseMutation.isPending || !newWarehouse.name || !newWarehouse.location}
+            >
+              {addWarehouseMutation.isPending ? 'Creating...' : 'Create Warehouse'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
