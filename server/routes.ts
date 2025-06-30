@@ -261,34 +261,7 @@ export function registerRoutes(app: Express): Server {
     return res.status(401).json({ message: "Invalid credentials" });
   });
 
-  // Test routes for proposal accept/reject
-  app.post("/api/booking-proposals/:proposalId/accept", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'accepted', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal accepted", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to accept proposal" });
-    }
-  });
 
-  app.post("/api/booking-proposals/:proposalId/reject", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'rejected', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal rejected", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to reject proposal" });
-    }
-  });
 
   // Firebase Authentication route for Google sign-in
   app.post("/api/auth/firebase", async (req, res) => {
@@ -1286,6 +1259,35 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Register booking proposal routes
+  app.post("/api/booking-proposals/:proposalId/accept", async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'accepted', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal accepted", proposalId });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to accept proposal" });
+    }
+  });
+
+  app.post("/api/booking-proposals/:proposalId/reject", async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      await db.update(shipmentProposals)
+        .set({ status: 'rejected', updatedAt: new Date() })
+        .where(eq(shipmentProposals.id, proposalId));
+      
+      res.json({ message: "Proposal rejected", proposalId });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reject proposal" });
+    }
+  });
+
   // Register other route modules
   setupAuthRoutes(app);
   registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
@@ -1396,34 +1398,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Simple test route for proposal acceptance
-  app.post("/api/booking-proposals/:proposalId/accept", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'accepted', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal accepted", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to accept proposal" });
-    }
-  });
 
-  app.post("/api/booking-proposals/:proposalId/reject", async (req, res) => {
-    const proposalId = parseInt(req.params.proposalId);
-    
-    try {
-      await db.update(shipmentProposals)
-        .set({ status: 'rejected', updatedAt: new Date() })
-        .where(eq(shipmentProposals.id, proposalId));
-      
-      res.json({ message: "Proposal rejected", proposalId });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to reject proposal" });
-    }
-  });
 
   // PayPal Integration Routes
   app.get("/setup", loadPaypalDefault);
