@@ -15,7 +15,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { 
   Truck, 
   MapPin, 
-  Fuel, 
   Clock, 
   AlertTriangle, 
   CheckCircle, 
@@ -25,7 +24,11 @@ import {
   Plus,
   Search,
   Filter,
-  X
+  X,
+  Bike,
+  Plane,
+  Ship,
+  Zap
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -47,7 +50,6 @@ interface Vehicle {
   status: 'active' | 'maintenance' | 'inactive';
   driverName?: string;
   currentLocation?: string;
-  fuelLevel?: number;
   mileage?: number;
   lastMaintenance?: string;
   nextMaintenance?: string;
@@ -86,7 +88,6 @@ export default function FleetManagementPage() {
     model: '',
     year: new Date().getFullYear(),
     vehicleType: '',
-    fuelType: 'Diesel',
     status: 'Available',
     capacity: '',
     mileage: '',
@@ -610,26 +611,7 @@ export default function FleetManagementPage() {
                         </div>
                       )}
 
-                      {vehicle.fuelLevel !== undefined && (
-                        <div className="flex items-center text-sm text-gray-600">
-                          <Fuel className="h-4 w-4 mr-2" />
-                          <div className="flex-1">
-                            <div className="flex justify-between mb-1">
-                              <span>Fuel Level</span>
-                              <span>{vehicle.fuelLevel}%</span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2">
-                              <div 
-                                className={`h-2 rounded-full ${
-                                  vehicle.fuelLevel > 50 ? 'bg-green-500' : 
-                                  vehicle.fuelLevel > 20 ? 'bg-yellow-500' : 'bg-red-500'
-                                }`}
-                                style={{ width: `${vehicle.fuelLevel}%` }}
-                              ></div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
+
 
                       <div className="flex justify-between items-center pt-2">
                         <Badge variant="default" className="text-xs">
