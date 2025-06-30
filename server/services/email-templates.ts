@@ -521,4 +521,190 @@ N Gould St Ste R, Sheridan, WY 82801`;
       text
     };
   }
+
+  /**
+   * Generate booking proposal status notification email
+   */
+  static generateProposalStatusEmail(data: {
+    carrierName: string;
+    carrierEmail: string;
+    proposalStatus: 'accepted' | 'rejected';
+    quotedPrice: number;
+    serviceType: string;
+    bookingOrigin: string;
+    bookingDestination: string;
+    estimatedDays: number;
+    recipientName?: string;
+  }): { subject: string; html: string; text: string } {
+    const statusColor = data.proposalStatus === 'accepted' ? '#10b981' : '#ef4444';
+    const statusText = data.proposalStatus === 'accepted' ? 'Accepted' : 'Rejected';
+    const statusMessage = data.proposalStatus === 'accepted' 
+      ? 'Congratulations! Your shipping proposal has been accepted.'
+      : 'Thank you for your proposal. Unfortunately, it was not selected this time.';
+
+    const html = `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Proposal ${statusText} - FreightMind</title>
+    <style>
+      body {
+        background-color: #f5f7fa;
+        font-family: "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+        margin: 0;
+        padding: 0;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 40px auto;
+        background-color: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+      }
+
+      .header {
+        background-color: #141c3a;
+        color: #ffffff;
+        padding: 32px;
+        text-align: center;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 26px;
+        letter-spacing: 1px;
+      }
+
+      .status-badge {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 8px 16px;
+        background-color: ${statusColor};
+        color: white;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+
+      .content {
+        padding: 32px;
+        color: #444;
+      }
+
+      .proposal-details {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+      }
+
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+
+      .detail-label {
+        font-weight: 600;
+        color: #666;
+      }
+
+      .detail-value {
+        color: #333;
+      }
+
+      .footer {
+        text-align: center;
+        font-size: 12px;
+        color: #999;
+        padding: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>FreightMind</h1>
+        <p style="margin: 8px 0 0 0;">Intelligent Logistics Platform</p>
+        <div class="status-badge">Proposal ${statusText}</div>
+      </div>
+      <div class="content">
+        <h2>Shipping Proposal Update</h2>
+        <p>
+          ${data.recipientName ? `Hi ${data.recipientName},` : `Hello,`}
+        </p>
+        <p>${statusMessage}</p>
+        
+        <div class="proposal-details">
+          <h3 style="margin-top: 0;">Proposal Details</h3>
+          <div class="detail-row">
+            <span class="detail-label">Carrier:</span>
+            <span class="detail-value">${data.carrierName}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Service Type:</span>
+            <span class="detail-value">${data.serviceType}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Route:</span>
+            <span class="detail-value">${data.bookingOrigin} → ${data.bookingDestination}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Quoted Price:</span>
+            <span class="detail-value">$${data.quotedPrice.toLocaleString()}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Estimated Delivery:</span>
+            <span class="detail-value">${data.estimatedDays} days</span>
+          </div>
+        </div>
+
+        ${data.proposalStatus === 'accepted' ? `
+        <p><strong>Next Steps:</strong> You will be contacted soon with shipping instructions and documentation requirements.</p>
+        ` : `
+        <p>We encourage you to submit proposals for future opportunities on our platform.</p>
+        `}
+
+        <p>Thank you for using FreightMind.</p>
+      </div>
+      <div class="footer">
+        <p>© 2025 FreightMind. All rights reserved.</p>
+        <p>N Gould St Ste R, Sheridan, WY 82801</p>
+      </div>
+    </div>
+  </body>
+</html>`;
+
+    const text = `FreightMind - Proposal ${statusText}
+
+${data.recipientName ? `Hi ${data.recipientName}` : `Hello`},
+
+${statusMessage}
+
+Proposal Details:
+- Carrier: ${data.carrierName}
+- Service Type: ${data.serviceType}
+- Route: ${data.bookingOrigin} → ${data.bookingDestination}
+- Quoted Price: $${data.quotedPrice.toLocaleString()}
+- Estimated Delivery: ${data.estimatedDays} days
+
+${data.proposalStatus === 'accepted' 
+  ? 'Next Steps: You will be contacted soon with shipping instructions and documentation requirements.'
+  : 'We encourage you to submit proposals for future opportunities on our platform.'
+}
+
+Thank you for using FreightMind.
+
+© 2025 FreightMind. All rights reserved.
+N Gould St Ste R, Sheridan, WY 82801`;
+
+    return {
+      subject: `FreightMind Proposal ${statusText} - ${data.bookingOrigin} to ${data.bookingDestination}`,
+      html,
+      text
+    };
+  }
 }
