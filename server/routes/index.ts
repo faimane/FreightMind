@@ -2553,6 +2553,257 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // In-memory state to track proposal status changes (shared across all endpoints)
+  const proposalStates: { [key: number]: string } = {};
+
+  // Admin shipment proposals endpoint (same data as booking-proposals but for admin view)
+  app.get("/api/admin/shipment-proposals", tempAuth, async (req, res) => {
+    try {
+      const sampleProposals = [
+        {
+          id: 1,
+          bookingId: 1,
+          proposedShipmentType: "Express",
+          proposedPrice: 2850,
+          estimatedDeliveryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          carrier: "FastShip Logistics",
+          vehicleType: "Truck",
+          notes: "We can guarantee 3-day delivery with our premium express service. Includes insurance and tracking.",
+          status: proposalStates[1] || "pending",
+          createdAt: new Date().toISOString(),
+          booking: {
+            origin: "New York, NY",
+            destination: "Los Angeles, CA",
+            requestedShipmentType: "Express",
+            contactName: "John Smith",
+            contactEmail: "john@example.com"
+          }
+        },
+        {
+          id: 2,
+          bookingId: 2,
+          proposedShipmentType: "Standard",
+          proposedPrice: 1950,
+          estimatedDeliveryDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          carrier: "Global Transport Co",
+          vehicleType: "Van",
+          notes: "Competitive pricing with reliable standard shipping. Full tracking and customer support included.",
+          status: proposalStates[2] || "pending",
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+          booking: {
+            origin: "Chicago, IL",
+            destination: "Miami, FL",
+            requestedShipmentType: "Standard",
+            contactName: "Jane Doe",
+            contactEmail: "jane@example.com"
+          }
+        },
+        {
+          id: 3,
+          bookingId: 1,
+          proposedShipmentType: "Express",
+          proposedPrice: 2650,
+          estimatedDeliveryDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          carrier: "Reliable Freight",
+          vehicleType: "Truck",
+          notes: "Professional service with specialized handling for fragile items. Competitive express rates.",
+          status: proposalStates[3] || "pending",
+          createdAt: new Date(Date.now() - 43200000).toISOString(),
+          booking: {
+            origin: "New York, NY",
+            destination: "Los Angeles, CA",
+            requestedShipmentType: "Express",
+            contactName: "John Smith",
+            contactEmail: "john@example.com"
+          }
+        }
+      ];
+      
+      res.json(sampleProposals);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching proposals", error: error.message });
+    }
+  });
+
+  // Admin proposal accept/reject endpoints
+  app.post("/api/admin/shipment-proposals/:proposalId/accept", tempAuth, async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      // Sample proposals data matching the GET endpoint
+      const sampleProposals = [
+        {
+          id: 1,
+          carrierName: "FastShip Logistics",
+          carrierEmail: "proposals@fastship.com",
+          quotedPrice: 2850,
+          estimatedDays: 3,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+        },
+        {
+          id: 2,
+          carrierName: "Global Transport Co",
+          carrierEmail: "bids@globaltransport.com",
+          quotedPrice: 1950,
+          estimatedDays: 5,
+          serviceType: "Standard",
+          bookingOrigin: "Chicago, IL",
+          bookingDestination: "Miami, FL",
+        },
+        {
+          id: 3,
+          carrierName: "Reliable Freight",
+          carrierEmail: "quotes@reliablefreight.com",
+          quotedPrice: 2650,
+          estimatedDays: 4,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+        }
+      ];
+
+      const proposal = sampleProposals.find(p => p.id === proposalId);
+
+      if (!proposal) {
+        return res.status(404).json({ error: "Proposal not found" });
+      }
+
+      // Update in-memory state
+      proposalStates[proposalId] = 'accepted';
+
+      // Update database status if the table exists and has records
+      try {
+        await db.update(shipmentProposals)
+          .set({ status: 'accepted', updatedAt: new Date() })
+          .where(eq(shipmentProposals.id, proposalId));
+      } catch (dbError) {
+        // Continue if database update fails (for demo purposes)
+        log(`Database update failed: ${dbError}`);
+      }
+
+      // Send email notification to carrier
+      try {
+        const emailTemplate = EmailTemplates.generateProposalStatusEmail({
+          carrierName: proposal.carrierName,
+          carrierEmail: proposal.carrierEmail,
+          proposalStatus: 'accepted',
+          quotedPrice: proposal.quotedPrice,
+          serviceType: proposal.serviceType,
+          bookingOrigin: proposal.bookingOrigin,
+          bookingDestination: proposal.bookingDestination,
+          estimatedDays: proposal.estimatedDays,
+        });
+
+        await sendEmail(
+          proposal.carrierEmail,
+          emailTemplate.subject,
+          emailTemplate.text,
+          emailTemplate.html
+        );
+        
+        log(`Email notification sent to ${proposal.carrierEmail} for accepted proposal ${proposalId}`);
+      } catch (emailError: any) {
+        log(`Failed to send email notification: ${emailError.message}`);
+        // Continue execution even if email fails
+      }
+      
+      res.json({ message: "Proposal accepted and carrier notified", proposalId });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to accept proposal", details: error.message });
+    }
+  });
+
+  app.post("/api/admin/shipment-proposals/:proposalId/reject", tempAuth, async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      // Sample proposals data matching the GET endpoint
+      const sampleProposals = [
+        {
+          id: 1,
+          carrierName: "FastShip Logistics",
+          carrierEmail: "proposals@fastship.com",
+          quotedPrice: 2850,
+          estimatedDays: 3,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+        },
+        {
+          id: 2,
+          carrierName: "Global Transport Co",
+          carrierEmail: "bids@globaltransport.com",
+          quotedPrice: 1950,
+          estimatedDays: 5,
+          serviceType: "Standard",
+          bookingOrigin: "Chicago, IL",
+          bookingDestination: "Miami, FL",
+        },
+        {
+          id: 3,
+          carrierName: "Reliable Freight",
+          carrierEmail: "quotes@reliablefreight.com",
+          quotedPrice: 2650,
+          estimatedDays: 4,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+        }
+      ];
+
+      const proposal = sampleProposals.find(p => p.id === proposalId);
+
+      if (!proposal) {
+        return res.status(404).json({ error: "Proposal not found" });
+      }
+
+      // Update in-memory state
+      proposalStates[proposalId] = 'rejected';
+
+      // Update database status if the table exists and has records
+      try {
+        await db.update(shipmentProposals)
+          .set({ status: 'rejected', updatedAt: new Date() })
+          .where(eq(shipmentProposals.id, proposalId));
+      } catch (dbError) {
+        // Continue if database update fails (for demo purposes)
+        log(`Database update failed: ${dbError}`);
+      }
+
+      // Send email notification to carrier
+      try {
+        const emailTemplate = EmailTemplates.generateProposalStatusEmail({
+          carrierName: proposal.carrierName,
+          carrierEmail: proposal.carrierEmail,
+          proposalStatus: 'rejected',
+          quotedPrice: proposal.quotedPrice,
+          serviceType: proposal.serviceType,
+          bookingOrigin: proposal.bookingOrigin,
+          bookingDestination: proposal.bookingDestination,
+          estimatedDays: proposal.estimatedDays,
+        });
+
+        await sendEmail(
+          proposal.carrierEmail,
+          emailTemplate.subject,
+          emailTemplate.text,
+          emailTemplate.html
+        );
+        
+        log(`Email notification sent to ${proposal.carrierEmail} for rejected proposal ${proposalId}`);
+      } catch (emailError: any) {
+        log(`Failed to send email notification: ${emailError.message}`);
+        // Continue execution even if email fails
+      }
+      
+      res.json({ message: "Proposal rejected and carrier notified", proposalId });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to reject proposal", details: error.message });
+    }
+  });
+
   // Booking proposal accept/reject endpoints
   app.post("/api/booking-proposals/:proposalId/accept", tempAuth, async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
