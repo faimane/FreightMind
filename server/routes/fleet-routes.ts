@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { storage } from "../storage";
+import { pool } from "../../db/index";
 
 export function registerFleetRoutes(app: Express): void {
   // Get all vehicles with optional filtering
@@ -83,23 +84,40 @@ export function registerFleetRoutes(app: Express): void {
         return res.status(400).json({ error: "License plate and vehicle type are required" });
       }
 
-      // Create the vehicle
-      const newVehicle = await storage.createVehicle({
-        licensePlate: vehicleData.licensePlate,
-        make: vehicleData.brand || '',
-        model: vehicleData.model || '',
-        year: vehicleData.year || new Date().getFullYear(),
-        type: vehicleData.vehicleType,
-        status: vehicleData.status || 'active',
-        capacity: vehicleData.capacity || '',
-        mileage: parseInt(vehicleData.mileage) || 0,
-        vin: vehicleData.vin || '',
-        registrationDate: vehicleData.registrationDate || null,
-        insuranceExpiry: vehicleData.insuranceExpiry || null,
-        lastMaintenanceDate: vehicleData.lastMaintenanceDate || null,
-        nextMaintenanceDate: vehicleData.nextMaintenanceDate || null,
-        trackingEnabled: true
-      });
+      // Create the vehicle using direct SQL since the schema is mixed
+      const vehicleId = `VEH-${Date.now()}`;
+      
+      const insertResult = await pool.query(`
+        INSERT INTO vehicles (
+          vehicle_id, license_plate, make, model, year, type, capacity, 
+          status, mileage, vin, registration_date, insurance_expiry,
+          last_maintenance_date, next_maintenance_date, driver_name,
+          current_location, created_at, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+        ) RETURNING *
+      `, [
+        vehicleId,
+        vehicleData.licensePlate,
+        vehicleData.brand || '',
+        vehicleData.model || '',
+        vehicleData.year || new Date().getFullYear(),
+        vehicleData.vehicleType,
+        vehicleData.capacity || '0',
+        vehicleData.status || 'active',
+        parseInt(vehicleData.mileage) || 0,
+        vehicleData.vin || '',
+        vehicleData.registrationDate || null,
+        vehicleData.insuranceExpiry || null,
+        vehicleData.lastMaintenanceDate || null,
+        vehicleData.nextMaintenanceDate || null,
+        null, // driver_name
+        null, // current_location
+        new Date(),
+        new Date()
+      ]);
+
+      const newVehicle = insertResult.rows[0];
 
       res.status(201).json(newVehicle);
     } catch (error) {
