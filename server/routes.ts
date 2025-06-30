@@ -1451,8 +1451,8 @@ export function registerRoutes(app: Express): Server {
                         <div style="background-color: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
                           <h3 style="margin-top: 0; color: #1e40af;">Shipment Details:</h3>
                           <p><strong>Route:</strong> ${proposal.booking.origin} → ${proposal.booking.destination}</p>
-                          <p><strong>Estimated Cost:</strong> $${proposal.estimatedCost}</p>
-                          <p><strong>Estimated Delivery:</strong> ${proposal.estimatedDeliveryDays} days</p>
+                          <p><strong>Estimated Cost:</strong> $${proposal.proposedPrice}</p>
+                          <p><strong>Estimated Delivery:</strong> ${proposal.estimatedDeliveryDate || 'TBD'}</p>
                           <p><strong>Service Type:</strong> ${proposal.booking.requestedShipmentType}</p>
                         </div>
                         
@@ -1484,8 +1484,8 @@ We're excited to inform you that your shipping proposal has been accepted!
 
 Shipment Details:
 - Route: ${proposal.booking.origin} → ${proposal.booking.destination}
-- Estimated Cost: $${proposal.estimatedCost}
-- Estimated Delivery: ${proposal.estimatedDeliveryDays} days
+- Estimated Cost: $${proposal.proposedPrice}
+- Estimated Delivery: ${proposal.estimatedDeliveryDate || 'TBD'}
 - Service Type: ${proposal.booking.requestedShipmentType}
 
 Our team will contact you shortly to finalize the shipping arrangements and provide you with tracking information.
@@ -1607,7 +1607,7 @@ Email: support@freightmind.co
                           <h3 style="margin-top: 0; color: #dc2626;">Proposal Details:</h3>
                           <p><strong>Route:</strong> ${proposal.booking.origin} → ${proposal.booking.destination}</p>
                           <p><strong>Service Type:</strong> ${proposal.booking.requestedShipmentType}</p>
-                          <p><strong>Proposed Cost:</strong> $${proposal.estimatedCost}</p>
+                          <p><strong>Proposed Cost:</strong> $${proposal.proposedPrice}</p>
                         </div>
                         
                         <p>This decision may be due to various factors such as:</p>
@@ -1647,7 +1647,7 @@ Thank you for considering FreightMind for your shipping needs. After careful rev
 Proposal Details:
 - Route: ${proposal.booking.origin} → ${proposal.booking.destination}
 - Service Type: ${proposal.booking.requestedShipmentType}
-- Proposed Cost: $${proposal.estimatedCost}
+- Proposed Cost: $${proposal.proposedPrice}
 
 This decision may be due to various factors such as current capacity limitations, route availability, specialized equipment requirements, or scheduling constraints.
 
