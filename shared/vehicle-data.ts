@@ -80,6 +80,86 @@ export const VEHICLE_BRANDS = {
       'Gallop', 'Sunray', 'Refine'
     ]
   },
+  motorcycles: {
+    'Honda': [
+      'Gold Wing', 'Africa Twin', 'CB650R', 'CBR600RR', 'PCX150'
+    ],
+    'Yamaha': [
+      'MT-07', 'MT-09', 'R6', 'R1', 'TMAX', 'Ténéré 700'
+    ],
+    'BMW': [
+      'R 1250 GS', 'F 850 GS', 'C 400 X', 'K 1600 GT'
+    ],
+    'Ducati': [
+      'Multistrada V4', 'Monster', 'Panigale V4', 'Scrambler'
+    ],
+    'Kawasaki': [
+      'Ninja ZX-10R', 'Z900', 'Versys-X 300', 'W800'
+    ],
+    'Harley-Davidson': [
+      'Street Glide', 'Road King', 'Sportster S', 'Pan America'
+    ],
+    'KTM': [
+      '1290 Super Adventure', '690 Duke', '390 Adventure', 'RC 390'
+    ],
+    'Royal Enfield': [
+      'Himalayan', 'Classic 350', 'Meteor 350', 'Interceptor 650'
+    ]
+  },
+  drones: {
+    'DJI': [
+      'Matrice 300 RTK', 'Matrice 600 Pro', 'Phantom 4 RTK', 'Mavic 3 Enterprise', 'FlyCart 30'
+    ],
+    'Autel': [
+      'EVO Max 4T', 'EVO II Pro', 'Alpha', 'Dragonfish'
+    ],
+    'Parrot': [
+      'ANAFI USA', 'ANAFI Ai', 'Bluegrass Fields', 'Sequoia+'
+    ],
+    'Skydio': [
+      'X2D', 'X2E', 'S2+'
+    ],
+    'Flytrex': [
+      'F1000', 'Delivery Drone'
+    ],
+    'Wing': [
+      'Delivery UAV'
+    ],
+    'Amazon': [
+      'Prime Air MK27'
+    ],
+    'Zipline': [
+      'Platform 2'
+    ]
+  },
+  boats: {
+    'Rigid Inflatable Boats': [
+      'Zodiac Pro', 'Avon Searider', 'Highfield Ocean Master'
+    ],
+    'Patrol Boats': [
+      'Boston Whaler Justice', 'Safe Boat Defender', 'Metal Shark Fearless'
+    ],
+    'Work Boats': [
+      'Munson Landing Craft', 'Armstrong Marine', 'Lake Assault Boats'
+    ]
+  },
+  aircraft: {
+    'Cessna': [
+      '172 Skyhawk', '208 Caravan', 'Citation CJ3+'
+    ],
+    'Piper': [
+      'Cherokee', 'Seneca', 'Meridian'
+    ],
+    'Beechcraft': [
+      'King Air 350', 'Baron G58', 'Bonanza G36'
+    ],
+    'Bell': [
+      '407GXi', '429', '505 Jet Ranger X'
+    ],
+    'Airbus': [
+      'H125', 'H130', 'H145'
+    ]
+  },
   vans: {
     'Mercedes-Benz': [
       'Sprinter', 'Vito', 'Citan', 'eVito', 'eSprinter'
@@ -160,26 +240,70 @@ export const VEHICLE_STATUSES = [
 ];
 
 export const VEHICLE_TYPES = [
+  // Trucks
   'Light Commercial Vehicle',
   'Medium Truck',
   'Heavy Truck',
   'Extra Heavy Truck',
-  'Cargo Van',
-  'Panel Van',
   'Box Truck',
   'Flatbed Truck',
   'Refrigerated Truck',
   'Tanker Truck',
   'Semi-Trailer',
-  'Container Truck'
+  'Container Truck',
+  'Dump Truck',
+  'Tow Truck',
+  
+  // Vans
+  'Cargo Van',
+  'Panel Van',
+  'Delivery Van',
+  'Mini Van',
+  'Passenger Van',
+  'Refrigerated Van',
+  
+  // Motorcycles
+  'Delivery Motorcycle',
+  'Courier Bike',
+  'Scooter',
+  'Sport Motorcycle',
+  'Touring Motorcycle',
+  'Adventure Motorcycle',
+  
+  // Drones
+  'Delivery Drone',
+  'Surveillance Drone',
+  'Heavy Lift Drone',
+  'Medical Drone',
+  'Inspection Drone',
+  
+  // Boats
+  'Cargo Boat',
+  'Patrol Boat',
+  'Work Boat',
+  'Ferry',
+  'Rigid Inflatable Boat',
+  
+  // Aircraft
+  'Cargo Aircraft',
+  'Helicopter',
+  'Light Aircraft',
+  'Transport Helicopter',
+  
+  // Specialty Vehicles
+  'Emergency Vehicle',
+  'Mobile Workshop',
+  'Mobile Office',
+  'Food Truck',
+  'Mobile Crane'
 ];
 
 // Helper functions
-export const getBrandsByVehicleType = (type: 'trucks' | 'vans') => {
+export const getBrandsByVehicleType = (type: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft') => {
   return Object.keys(VEHICLE_BRANDS[type]);
 };
 
-export const getModelsByBrand = (vehicleType: 'trucks' | 'vans', brand: string) => {
+export const getModelsByBrand = (vehicleType: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft', brand: string) => {
   const brandData = VEHICLE_BRANDS[vehicleType] as Record<string, string[]>;
   return brandData[brand] || [];
 };
@@ -187,6 +311,29 @@ export const getModelsByBrand = (vehicleType: 'trucks' | 'vans', brand: string) 
 export const getAllBrands = () => {
   return [
     ...Object.keys(VEHICLE_BRANDS.trucks),
-    ...Object.keys(VEHICLE_BRANDS.vans)
+    ...Object.keys(VEHICLE_BRANDS.vans),
+    ...Object.keys(VEHICLE_BRANDS.motorcycles),
+    ...Object.keys(VEHICLE_BRANDS.drones),
+    ...Object.keys(VEHICLE_BRANDS.boats),
+    ...Object.keys(VEHICLE_BRANDS.aircraft)
   ].sort();
+};
+
+// Get vehicle category from vehicle type
+export const getVehicleCategory = (vehicleType: string): 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft' => {
+  const truckTypes = ['Light Commercial Vehicle', 'Medium Truck', 'Heavy Truck', 'Extra Heavy Truck', 'Box Truck', 'Flatbed Truck', 'Refrigerated Truck', 'Tanker Truck', 'Semi-Trailer', 'Container Truck', 'Dump Truck', 'Tow Truck'];
+  const vanTypes = ['Cargo Van', 'Panel Van', 'Delivery Van', 'Mini Van', 'Passenger Van', 'Refrigerated Van'];
+  const motorcycleTypes = ['Delivery Motorcycle', 'Courier Bike', 'Scooter', 'Sport Motorcycle', 'Touring Motorcycle', 'Adventure Motorcycle'];
+  const droneTypes = ['Delivery Drone', 'Surveillance Drone', 'Heavy Lift Drone', 'Medical Drone', 'Inspection Drone'];
+  const boatTypes = ['Cargo Boat', 'Patrol Boat', 'Work Boat', 'Ferry', 'Rigid Inflatable Boat'];
+  const aircraftTypes = ['Cargo Aircraft', 'Helicopter', 'Light Aircraft', 'Transport Helicopter'];
+  
+  if (truckTypes.includes(vehicleType)) return 'trucks';
+  if (vanTypes.includes(vehicleType)) return 'vans';
+  if (motorcycleTypes.includes(vehicleType)) return 'motorcycles';
+  if (droneTypes.includes(vehicleType)) return 'drones';
+  if (boatTypes.includes(vehicleType)) return 'boats';
+  if (aircraftTypes.includes(vehicleType)) return 'aircraft';
+  
+  return 'trucks'; // Default fallback
 };
