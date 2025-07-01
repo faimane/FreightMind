@@ -27,6 +27,11 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
       });
     }
 
+    // During development: Grant admin users full access to test all features
+    if (req.session.user.role === 'admin') {
+      return next();
+    }
+
     const hasAccess = await hasFeatureAccess(req.session.user.id, 'ai_recommendations');
     
     if (!hasAccess) {
@@ -60,6 +65,11 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
       });
     }
 
+    // During development: Grant admin users full access to test all features
+    if (req.session.user.role === 'admin') {
+      return next();
+    }
+
     const hasAccess = await hasFeatureAccess(req.session.user.id, 'document_generation');
     
     if (!hasAccess) {
@@ -82,6 +92,46 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
 }
 
 
+
+/**
+ * General middleware to check premium feature access
+ */
+export async function requirePremiumAccess(featureType: 'ai_recommendations' | 'document_generation' | 'advanced_analytics' | 'api_access') {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.session.user) {
+        return res.status(401).json({ 
+          error: 'Authentication required',
+          message: 'Please log in to access premium features'
+        });
+      }
+
+      // During development: Grant admin users full access to test all features
+      if (req.session.user.role === 'admin') {
+        return next();
+      }
+
+      const hasAccess = await hasFeatureAccess(req.session.user.id, featureType as 'ai_recommendations' | 'document_generation');
+      
+      if (!hasAccess) {
+        return res.status(403).json({
+          error: 'Premium feature',
+          message: `${featureType.replace('_', ' ')} is available with a paid subscription. Upgrade to unlock advanced features.`,
+          featureType,
+          upgradeRequired: true
+        });
+      }
+
+      next();
+    } catch (error) {
+      console.error(`Error checking ${featureType} access:`, error);
+      return res.status(500).json({ 
+        error: 'Server error',
+        message: 'Unable to verify feature access'
+      });
+    }
+  };
+}
 
 /**
  * Middleware to check subscription status (non-blocking)

@@ -202,6 +202,18 @@ export function planIncludesAI(planName: string): boolean {
 }
 
 /**
+ * Check if a user has AI access (includes admin override for development)
+ */
+export function userHasAiAccess(planName: string, userRole?: string): boolean {
+  // During development: Grant admin users full access to test all features
+  if (userRole === 'admin') {
+    return true;
+  }
+  
+  return planIncludesAI(planName);
+}
+
+/**
  * Check if a plan includes API access
  */
 export function planIncludesAPI(planName: string): boolean {

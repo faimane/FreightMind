@@ -280,6 +280,11 @@ export async function hasFeatureAccess(userId: number, feature: 'ai_recommendati
       return false;
     }
 
+    // During development: Grant admin users full access to test all pro features
+    if (user.role === 'admin') {
+      return true;
+    }
+
     // If user has active subscription, they have access
     if (user.isSubscribed && user.subscriptionStatus === 'active') {
       return true;
@@ -358,7 +363,7 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       hasDocumentAccess,
       nextBillingDate,
       monthlyPrice: 29.00, // FreightMind Core at $29/month
-      planName: 'FreightMind Core',
+      planName: user.role === 'admin' ? 'FreightMind Pro (Dev Access)' : 'FreightMind Core',
     };
   } catch (error) {
     console.error('Error getting subscription status:', error);
