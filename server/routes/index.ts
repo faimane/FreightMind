@@ -2159,8 +2159,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // AI Recommendations endpoint with weather integration
-  app.post("/api/ai/recommendations", requireAiAccess, async (req, res) => {
+  // AI Recommendations endpoint with weather integration - DEVELOPMENT MODE: No restrictions
+  app.post("/api/ai/recommendations", async (req, res) => {
     try {
       const { origin, destination, weight, dimensions, shipmentType, language } = req.body;
       
