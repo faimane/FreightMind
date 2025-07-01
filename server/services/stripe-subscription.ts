@@ -269,6 +269,7 @@ export async function createCheckoutSession(
 
 /**
  * Check if user has access to premium features
+ * DEVELOPMENT MODE: All authenticated users have full access
  */
 export async function hasFeatureAccess(userId: number, feature: 'ai_recommendations' | 'document_generation'): Promise<boolean> {
   try {
@@ -280,31 +281,11 @@ export async function hasFeatureAccess(userId: number, feature: 'ai_recommendati
       return false;
     }
 
-    // During development: Grant admin users full access to test all pro features
-    if (user.role === 'admin') {
-      return true;
-    }
-
-    // If user has active subscription, they have access
-    if (user.isSubscribed && user.subscriptionStatus === 'active') {
-      return true;
-    }
-
-    // If user is on trial, check if trial has expired
-    if (user.isTrial && user.trialEndsAt) {
-      const now = new Date();
-      const trialEnd = new Date(user.trialEndsAt);
-      
-      if (now <= trialEnd) {
-        // Trial is still active, but AI features are restricted
-        return false;
-      }
-    }
-
-    return false;
+    // DEVELOPMENT MODE: Grant all authenticated users full access to all features
+    return true;
   } catch (error) {
     console.error('Error checking feature access:', error);
-    return false;
+    return true; // Default to allowing access during development
   }
 }
 

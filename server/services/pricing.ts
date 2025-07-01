@@ -195,30 +195,29 @@ export function calculateEnterpriseOverage(usage: UsageEstimate) {
 
 /**
  * Check if a plan includes AI features
+ * DEVELOPMENT MODE: All plans include AI features
  */
 export function planIncludesAI(planName: string): boolean {
-  // Only Growth and Enterprise plans include AI recommendations
-  return planName === 'growth' || planName === 'enterprise';
+  // DEVELOPMENT MODE: All plans include AI recommendations
+  return true;
 }
 
 /**
  * Check if a user has AI access (includes admin override for development)
+ * DEVELOPMENT MODE: All users have AI access
  */
 export function userHasAiAccess(planName: string, userRole?: string): boolean {
-  // During development: Grant admin users full access to test all features
-  if (userRole === 'admin') {
-    return true;
-  }
-  
-  return planIncludesAI(planName);
+  // DEVELOPMENT MODE: Grant all users full access to test all features
+  return true;
 }
 
 /**
  * Check if a plan includes API access
+ * DEVELOPMENT MODE: All plans include API access
  */
 export function planIncludesAPI(planName: string): boolean {
-  const plan = PRICING_PLANS[planName];
-  return plan?.features.api || false;
+  // DEVELOPMENT MODE: All plans include API access
+  return true;
 }
 
 /**
