@@ -17,6 +17,7 @@ declare global {
 
 /**
  * Middleware to check if user has access to AI recommendations
+ * DEVELOPMENT MODE: All restrictions removed for testing
  */
 export async function requireAiAccess(req: Request, res: Response, next: NextFunction) {
   try {
@@ -27,22 +28,7 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
       });
     }
 
-    // During development: Grant admin users full access to test all features
-    if (req.session.user.role === 'admin') {
-      return next();
-    }
-
-    const hasAccess = await hasFeatureAccess(req.session.user.id, 'ai_recommendations');
-    
-    if (!hasAccess) {
-      return res.status(403).json({
-        error: 'Premium feature',
-        message: 'AI recommendations are available with a paid subscription. Upgrade to unlock AI-powered route optimization and shipping insights.',
-        featureType: 'ai_recommendations',
-        upgradeRequired: true
-      });
-    }
-
+    // DEVELOPMENT MODE: Grant all authenticated users full access
     next();
   } catch (error) {
     console.error('Error checking AI access:', error);
@@ -55,6 +41,7 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
 
 /**
  * Middleware to check if user has access to document generation
+ * DEVELOPMENT MODE: All restrictions removed for testing
  */
 export async function requireDocumentAccess(req: Request, res: Response, next: NextFunction) {
   try {
@@ -65,22 +52,7 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
       });
     }
 
-    // During development: Grant admin users full access to test all features
-    if (req.session.user.role === 'admin') {
-      return next();
-    }
-
-    const hasAccess = await hasFeatureAccess(req.session.user.id, 'document_generation');
-    
-    if (!hasAccess) {
-      return res.status(403).json({
-        error: 'Premium feature',
-        message: 'Document generation is available with a paid subscription. Upgrade to unlock professional shipping documents and automated invoice generation.',
-        featureType: 'document_generation',
-        upgradeRequired: true
-      });
-    }
-
+    // DEVELOPMENT MODE: Grant all authenticated users full access
     next();
   } catch (error) {
     console.error('Error checking document access:', error);
@@ -95,6 +67,7 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
 
 /**
  * General middleware to check premium feature access
+ * DEVELOPMENT MODE: All restrictions removed for testing
  */
 export async function requirePremiumAccess(featureType: 'ai_recommendations' | 'document_generation' | 'advanced_analytics' | 'api_access') {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -106,22 +79,7 @@ export async function requirePremiumAccess(featureType: 'ai_recommendations' | '
         });
       }
 
-      // During development: Grant admin users full access to test all features
-      if (req.session.user.role === 'admin') {
-        return next();
-      }
-
-      const hasAccess = await hasFeatureAccess(req.session.user.id, featureType as 'ai_recommendations' | 'document_generation');
-      
-      if (!hasAccess) {
-        return res.status(403).json({
-          error: 'Premium feature',
-          message: `${featureType.replace('_', ' ')} is available with a paid subscription. Upgrade to unlock advanced features.`,
-          featureType,
-          upgradeRequired: true
-        });
-      }
-
+      // DEVELOPMENT MODE: Grant all authenticated users full access
       next();
     } catch (error) {
       console.error(`Error checking ${featureType} access:`, error);
