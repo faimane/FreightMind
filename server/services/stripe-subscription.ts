@@ -331,8 +331,9 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       nextBillingDate.setDate(nextBillingDate.getDate() + 30);
     }
 
-    const hasAiAccess = await hasFeatureAccess(userId, 'ai_recommendations');
-    const hasDocumentAccess = await hasFeatureAccess(userId, 'document_generation');
+    // DEVELOPMENT MODE: All users have full access to all features
+    const hasAiAccess = true;
+    const hasDocumentAccess = true;
 
     return {
       isTrial: user.isTrial || false,
@@ -344,7 +345,7 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       hasDocumentAccess,
       nextBillingDate,
       monthlyPrice: 29.00, // FreightMind Core at $29/month
-      planName: user.role === 'admin' ? 'FreightMind Pro (Dev Access)' : 'FreightMind Core',
+      planName: 'FreightMind Pro (Development Mode)',
     };
   } catch (error) {
     console.error('Error getting subscription status:', error);
