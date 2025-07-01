@@ -157,40 +157,47 @@ export function AddressAutocomplete({
 
       // Create an AbortController for timeout handling
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const timeoutId = setTimeout(() => controller.abort(), 3000); // Reduced timeout
 
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
-        {
-          method: 'GET',
-          headers: {
-            'User-Agent': 'FreightMind-Fleet-Management/1.0',
-            'Accept': 'application/json',
-            'Accept-Language': 'en'
-          },
-          signal: controller.signal,
-          mode: 'cors'
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
+          {
+            method: 'GET',
+            headers: {
+              'User-Agent': 'FreightMind-Fleet-Management/1.0',
+              'Accept': 'application/json',
+              'Accept-Language': 'en'
+            },
+            signal: controller.signal,
+            mode: 'cors'
+          }
+        );
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
-      );
-      
-      clearTimeout(timeoutId);
-      
-      if (!response.ok) return [];
-      
-      const data = await response.json();
-      
-      if (!Array.isArray(data) || data.length === 0) {
-        return [];
+        
+        const data = await response.json();
+        
+        if (!Array.isArray(data) || data.length === 0) {
+          return [];
+        }
+
+        return data.map((item: any, index: number) => ({
+          place_id: item.place_id || `nominatim_${Date.now()}_${index}`,
+          description: item.display_name || 'Unknown location',
+          structured_formatting: {
+            main_text: getMainAddress(item),
+            secondary_text: getSecondaryAddress(item)
+          }
+        }));
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        throw fetchError;
       }
-      
-      return data.map((item: any) => ({
-        place_id: `osm_${item.place_id || Math.random()}`,
-        description: item.display_name || 'Unknown location',
-        structured_formatting: {
-          main_text: getMainAddress(item),
-          secondary_text: getSecondaryAddress(item)
-        }
-      }));
     } catch (error) {
       if (error instanceof Error) {
         if (error.name === 'AbortError') {
