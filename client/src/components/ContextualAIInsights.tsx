@@ -100,6 +100,11 @@ export function ContextualAIInsights() {
   // Check subscription status
   const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
     queryKey: ['/api/subscription/status'],
+    queryFn: async () => {
+      const response = await fetch('/api/subscription/status', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch subscription status');
+      return response.json();
+    },
   });
 
   // Fetch real-time contextual data
