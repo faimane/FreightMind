@@ -59,6 +59,28 @@ export function AddressAutocomplete({
   }, []);
 
   // Enhanced address suggestions with multiple providers
+  const getBasicAddressSuggestions = (query: string): AddressSuggestion[] => {
+    if (!query || query.trim().length < 2) return [];
+    
+    const commonAddresses = [
+      `${query.trim()}, New York, NY, USA`,
+      `${query.trim()}, Los Angeles, CA, USA`,
+      `${query.trim()}, Chicago, IL, USA`,
+      `${query.trim()}, Houston, TX, USA`,
+      `${query.trim()}, Phoenix, AZ, USA`,
+      `${query.trim()}, Philadelphia, PA, USA`
+    ];
+    
+    return commonAddresses.slice(0, 3).map((addr, index) => ({
+      place_id: `basic_${Date.now()}_${index}`,
+      description: addr,
+      structured_formatting: {
+        main_text: query.trim(),
+        secondary_text: addr.split(',').slice(1).join(',').trim()
+      }
+    }));
+  };
+
   const fetchSuggestions = async (query: string) => {
     if (!query.trim() || query.length < 3) {
       setSuggestions([]);
@@ -79,10 +101,16 @@ export function AddressAutocomplete({
         results = await getNominatimSuggestions(query);
       }
 
+      // If both external APIs fail, provide basic suggestions
+      if (results.length === 0) {
+        results = getBasicAddressSuggestions(query);
+      }
+
       setSuggestions(results.slice(0, 6));
     } catch (error) {
       console.error('Error fetching address suggestions:', error);
-      setSuggestions([]);
+      // Provide fallback suggestions even on error
+      setSuggestions(getBasicAddressSuggestions(query));
     } finally {
       setLoading(false);
     }
@@ -127,16 +155,25 @@ export function AddressAutocomplete({
         return [];
       }
 
+      // Create an AbortController for timeout handling
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+
       const response = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
         {
+          method: 'GET',
           headers: {
             'User-Agent': 'FreightMind-Fleet-Management/1.0',
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'Accept-Language': 'en'
           },
-          signal: AbortSignal.timeout(5000)
+          signal: controller.signal,
+          mode: 'cors'
         }
       );
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) return [];
       
@@ -155,7 +192,17 @@ export function AddressAutocomplete({
         }
       }));
     } catch (error) {
-      // Silently fail for network timeouts or other issues
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          console.warn('Nominatim API request timed out');
+        } else if (error.message.includes('Failed to fetch')) {
+          console.warn('Nominatim API network error - CORS or connectivity issue');
+        } else {
+          console.warn('Nominatim API error:', error.message);
+        }
+      } else {
+        console.warn('Unknown Nominatim API error:', error);
+      }
       return [];
     }
   };
