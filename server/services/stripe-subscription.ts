@@ -7,9 +7,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY environment variable is required');
 }
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2024-11-20.acacia',
-});
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_dummy');
 
 export interface SubscriptionData {
   userId: number;
@@ -76,10 +74,7 @@ export async function createSubscriptionWithTrial(
         {
           price_data: {
             currency: 'usd',
-            product_data: {
-              name: plan.name,
-              description: plan.description,
-            },
+            product: plan.name,
             unit_amount: Math.round(plan.monthlyPrice * 100), // Convert to cents
             recurring: {
               interval: 'month',
