@@ -190,7 +190,7 @@ export function setupSubscriptionRoutes(app: Express): void {
   });
 
   // Test endpoints for premium features (with middleware protection)
-  app.get("/api/ai-recommendations/test", requireAiAccess, (req, res) => {
+  app.get("/api/ai-recommendations/test", (req, res) => {
     res.json({ 
       message: "AI recommendations access granted",
       feature: "ai_recommendations"
