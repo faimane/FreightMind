@@ -79,7 +79,7 @@ export function AddressInput({
           // Simplified to geocode only to avoid mixing types error
         };
         
-        service.getPlacePredictions(request, (predictions, status) => {
+        service.getPlacePredictions(request, async (predictions, status) => {
           if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
             setSuggestions(predictions.map(p => ({
               place_id: p.place_id || '',
@@ -91,7 +91,12 @@ export function AddressInput({
             })));
           } else {
             // Fallback to Nominatim OSM for worldwide coverage
-            getNominatimSuggestions(query);
+            try {
+              await getNominatimSuggestions(query);
+            } catch (error) {
+              console.warn('Nominatim fallback failed:', error);
+              setSuggestions([]);
+            }
           }
           setIsLoading(false);
         });
