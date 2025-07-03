@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AddressInput } from '@/components/ui/address-input';
+import { GooglePlacesAutocomplete } from '@/components/ui/google-places-autocomplete';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -495,32 +495,50 @@ export function ContextualAIInsights() {
         <CardContent>
           <div className="grid md:grid-cols-3 gap-6">
             <div className="space-y-1">
-              <AddressInput
+              <GooglePlacesAutocomplete
                 label="Monitor Location"
                 value={selectedLocation}
-                onChange={(value) => setSelectedLocation(value)}
-                placeholder="Enter city worldwide (e.g., Paris, France)"
+                onChange={(value, details) => {
+                  setSelectedLocation(value);
+                  if (details) {
+                    console.log('Location details:', details);
+                  }
+                }}
+                placeholder="Enter any address worldwide (e.g., Paris, France)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-blue-500"
+                types={['(cities)']}
               />
               <p className="text-xs text-gray-500">Real-time weather and air quality monitoring</p>
             </div>
             <div className="space-y-1">
-              <AddressInput
+              <GooglePlacesAutocomplete
                 label="Route Origin"
                 value={routeData.origin}
-                onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
-                placeholder="Enter pickup city (e.g., London, UK)"
+                onChange={(value, details) => {
+                  setRouteData(prev => ({ ...prev, origin: value }));
+                  if (details) {
+                    console.log('Origin details:', details);
+                  }
+                }}
+                placeholder="Enter pickup address worldwide (e.g., London, UK)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-green-500"
+                types={['geocode']}
               />
               <p className="text-xs text-gray-500">Starting point for route analysis</p>
             </div>
             <div className="space-y-1">
-              <AddressInput
+              <GooglePlacesAutocomplete
                 label="Route Destination"
                 value={routeData.destination}
-                onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
-                placeholder="Enter delivery city (e.g., Berlin, Germany)"
+                onChange={(value, details) => {
+                  setRouteData(prev => ({ ...prev, destination: value }));
+                  if (details) {
+                    console.log('Destination details:', details);
+                  }
+                }}
+                placeholder="Enter delivery address worldwide (e.g., Berlin, Germany)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
+                types={['geocode']}
               />
               <p className="text-xs text-gray-500">Final destination for route planning</p>
             </div>
@@ -530,7 +548,7 @@ export function ContextualAIInsights() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
-                <span>Intelligent address suggestions for cities worldwide with robust weather data</span>
+                <span>Powered by Google Places API for worldwide address autocomplete</span>
               </div>
               <Button 
                 onClick={() => {
