@@ -64,62 +64,91 @@ export function AddressAutocomplete({
     
     const lowerQuery = query.toLowerCase().trim();
     
-    // Address patterns focused on locations with reliable weather data
+    // Global address patterns for worldwide city coverage
     const addressPatterns = [
-      // USA patterns (primary - best weather API coverage)
+      // North America
       { match: /^(new york|ny|nyc|manhattan|brooklyn)/i,
         suggestions: [
-          'New York, NY',
-          'Manhattan, NY',
-          'Brooklyn, NY',
-          'Queens, NY',
-          'Bronx, NY'
+          'New York, NY, USA',
+          'Manhattan, NY, USA',
+          'Brooklyn, NY, USA',
+          'Queens, NY, USA',
+          'Bronx, NY, USA'
         ]
       },
       { match: /^(los angeles|la|california|ca|hollywood)/i,
         suggestions: [
-          'Los Angeles, CA',
-          'San Francisco, CA',
-          'San Diego, CA',
-          'Sacramento, CA',
-          'Oakland, CA'
+          'Los Angeles, CA, USA',
+          'San Francisco, CA, USA',
+          'San Diego, CA, USA',
+          'Sacramento, CA, USA',
+          'Oakland, CA, USA'
         ]
       },
-      { match: /^(chicago|illinois|il)/i,
+      // Europe
+      { match: /^(london|uk|england|britain)/i,
         suggestions: [
-          'Chicago, IL',
-          'Springfield, IL',
-          'Rockford, IL',
-          'Peoria, IL',
-          'Aurora, IL'
+          'London, England, UK',
+          'Manchester, England, UK',
+          'Birmingham, England, UK',
+          'Liverpool, England, UK',
+          'Edinburgh, Scotland, UK'
         ]
       },
-      { match: /^(houston|texas|tx|dallas|austin)/i,
+      { match: /^(paris|france|lyon|marseille|toulouse)/i,
         suggestions: [
-          'Houston, TX',
-          'Dallas, TX', 
-          'Austin, TX',
-          'San Antonio, TX',
-          'Fort Worth, TX'
+          'Paris, Île-de-France, France',
+          'Lyon, Auvergne-Rhône-Alpes, France',
+          'Marseille, Provence-Alpes-Côte d\'Azur, France',
+          'Toulouse, Occitanie, France',
+          'Nice, Provence-Alpes-Côte d\'Azur, France'
         ]
       },
-      { match: /^(miami|florida|fl|tampa|orlando)/i,
+      { match: /^(berlin|germany|munich|hamburg|cologne)/i,
         suggestions: [
-          'Miami, FL',
-          'Tampa, FL',
-          'Orlando, FL',
-          'Jacksonville, FL',
-          'Fort Lauderdale, FL'
+          'Berlin, Germany',
+          'Munich, Bavaria, Germany',
+          'Hamburg, Germany',
+          'Cologne, North Rhine-Westphalia, Germany',
+          'Frankfurt am Main, Hesse, Germany'
         ]
       },
-      // Major US cities for general searches
-      { match: /^(usa|united states|america)/i,
+      // Africa & Middle East
+      { match: /^(casablanca|morocco|rabat|fes|marrakech)/i,
         suggestions: [
-          'New York, NY',
-          'Los Angeles, CA',
-          'Chicago, IL',
-          'Houston, TX',
-          'Phoenix, AZ'
+          'Casablanca, Grand Casablanca, Morocco',
+          'Rabat, Rabat-Salé-Kénitra, Morocco',
+          'Fes, Fès-Meknès, Morocco',
+          'Marrakech, Marrakech-Safi, Morocco',
+          'Tangier, Tanger-Tétouan-Al Hoceïma, Morocco'
+        ]
+      },
+      { match: /^(dubai|uae|abu dhabi|emirates)/i,
+        suggestions: [
+          'Dubai, United Arab Emirates',
+          'Abu Dhabi, United Arab Emirates',
+          'Sharjah, United Arab Emirates',
+          'Ajman, United Arab Emirates',
+          'Fujairah, United Arab Emirates'
+        ]
+      },
+      // Asia
+      { match: /^(tokyo|japan|osaka|kyoto|nagoya)/i,
+        suggestions: [
+          'Tokyo, Japan',
+          'Osaka, Japan',
+          'Kyoto, Japan',
+          'Nagoya, Japan',
+          'Yokohama, Japan'
+        ]
+      },
+      { match: /^(beijing|china|shanghai|guangzhou|shenzhen)/i,
+        suggestions: [
+          'Beijing, China',
+          'Shanghai, China',
+          'Guangzhou, China',
+          'Shenzhen, China',
+          'Chengdu, China'
         ]
       }
     ];

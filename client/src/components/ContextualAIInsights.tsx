@@ -294,10 +294,10 @@ export function ContextualAIInsights() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedLocation, setSelectedLocation] = useState('New York, NY');
+  const [selectedLocation, setSelectedLocation] = useState('Paris, France');
   const [routeData, setRouteData] = useState({
-    origin: 'New York, NY',
-    destination: 'Los Angeles, CA'
+    origin: 'London, England, UK',
+    destination: 'Paris, Île-de-France, France'
   });
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
 
@@ -499,7 +499,7 @@ export function ContextualAIInsights() {
                 label="Monitor Location"
                 value={selectedLocation}
                 onChange={(value) => setSelectedLocation(value)}
-                placeholder="Enter US city (e.g., New York, NY)"
+                placeholder="Enter city worldwide (e.g., Paris, France)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-blue-500"
               />
               <p className="text-xs text-gray-500">Real-time weather and air quality monitoring</p>
@@ -509,7 +509,7 @@ export function ContextualAIInsights() {
                 label="Route Origin"
                 value={routeData.origin}
                 onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
-                placeholder="Enter US pickup city (e.g., Chicago, IL)"
+                placeholder="Enter pickup city (e.g., London, UK)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-green-500"
               />
               <p className="text-xs text-gray-500">Starting point for route analysis</p>
@@ -519,7 +519,7 @@ export function ContextualAIInsights() {
                 label="Route Destination"
                 value={routeData.destination}
                 onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
-                placeholder="Enter US delivery city (e.g., Miami, FL)"
+                placeholder="Enter delivery city (e.g., Berlin, Germany)"
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
               />
               <p className="text-xs text-gray-500">Final destination for route planning</p>
@@ -530,7 +530,7 @@ export function ContextualAIInsights() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
-                <span>Intelligent address suggestions for US cities with weather data</span>
+                <span>Intelligent address suggestions for cities worldwide with robust weather data</span>
               </div>
               <Button 
                 onClick={() => {
