@@ -1537,11 +1537,24 @@ export function registerRoutes(app: Express): Server {
     try {
       const { location } = req.query;
       
-      if (!location || typeof location !== 'string' || location.trim().length < 2) {
-        return res.status(400).json({ error: "Valid location parameter is required" });
+      // Enhanced validation to prevent short/incomplete location queries
+      if (!location || typeof location !== 'string') {
+        return res.status(400).json({ error: "Location parameter is required" });
       }
 
-      const weatherData = await getWeatherByLocationName(location.trim());
+      const trimmedLocation = location.trim();
+      
+      // Block locations shorter than 3 characters
+      if (trimmedLocation.length < 3) {
+        return res.status(400).json({ error: "Location must be at least 3 characters long" });
+      }
+
+      // Block single/double character abbreviations like "ca", "ny", etc.
+      if (/^[a-zA-Z]{1,2}$/.test(trimmedLocation)) {
+        return res.status(400).json({ error: "Location appears incomplete. Please provide a valid city name." });
+      }
+
+      const weatherData = await getWeatherByLocationName(trimmedLocation);
       
       res.json({
         location: weatherData.location,

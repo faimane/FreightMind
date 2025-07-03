@@ -315,13 +315,24 @@ export function ContextualAIInsights() {
   const { data: weatherData, isLoading: weatherLoading, refetch: refetchWeather } = useQuery({
     queryKey: ['/api/context/weather', selectedLocation],
     queryFn: async () => {
+      // Validate location before making API call
+      if (!selectedLocation || selectedLocation.trim().length < 3) {
+        throw new Error('Location must be at least 3 characters long');
+      }
+      
       const response = await fetch(`/api/context/weather?location=${encodeURIComponent(selectedLocation)}`, { 
         credentials: 'include' 
       });
-      if (!response.ok) throw new Error('Failed to fetch weather data');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(errorData.error || 'Failed to fetch weather data');
+      }
       return response.json();
     },
+    enabled: !!selectedLocation && selectedLocation.trim().length >= 3,
     refetchInterval: 15 * 60 * 1000, // Refresh every 15 minutes
+    retry: 2,
+    retryDelay: 1000,
   });
 
   const { data: airQualityData, isLoading: aqiLoading } = useQuery({
