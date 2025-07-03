@@ -224,28 +224,27 @@ export function AddressAutocomplete({
     
     try {
       // Create a promise that handles all potential rejections
-      const fetchPromise = new Promise<AddressSuggestion[]>(async (resolve, reject) => {
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => {
-            controller.abort();
-            resolve(getBasicAddressSuggestions(trimmedQuery));
-          }, 3000);
+      const fetchPromise = new Promise<AddressSuggestion[]>((resolve) => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+          resolve(getBasicAddressSuggestions(trimmedQuery));
+        }, 3000);
 
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedQuery)}&addressdetails=1&limit=8&countrycodes=&dedupe=1`,
-            {
-              method: 'GET',
-              headers: {
-                'User-Agent': 'FreightMind-Logistics/1.0 (logistics@freightmind.com)',
-                'Accept': 'application/json',
-                'Accept-Language': 'en,fr,ar'
-              },
-              signal: controller.signal,
-              mode: 'cors'
-            }
-          );
-
+        // Wrap fetch in its own try-catch and handle rejections immediately
+        fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedQuery)}&addressdetails=1&limit=8&countrycodes=&dedupe=1`,
+          {
+            method: 'GET',
+            headers: {
+              'User-Agent': 'FreightMind-Logistics/1.0 (logistics@freightmind.com)',
+              'Accept': 'application/json',
+              'Accept-Language': 'en,fr,ar'
+            },
+            signal: controller.signal,
+            mode: 'cors'
+          }
+        ).then(async (response) => {
           clearTimeout(timeoutId);
 
           if (!response.ok) {
@@ -253,53 +252,58 @@ export function AddressAutocomplete({
             return;
           }
 
-          const data = await response.json();
-          
-          if (!Array.isArray(data) || data.length === 0) {
-            resolve(getBasicAddressSuggestions(trimmedQuery));
-            return;
-          }
-
-          // Enhanced mapping with better address formatting
-          const suggestions = data.map((item: any, index: number) => {
-            const address = item.address || {};
-            const displayName = item.display_name || 'Unknown location';
+          try {
+            const data = await response.json();
             
-            // Create more meaningful main text
-            let mainText = '';
-            if (address.house_number && address.road) {
-              mainText = `${address.house_number} ${address.road}`;
-            } else if (address.road) {
-              mainText = address.road;
-            } else if (address.suburb || address.neighbourhood) {
-              mainText = address.suburb || address.neighbourhood;
-            } else if (address.city || address.town || address.village) {
-              mainText = address.city || address.town || address.village;
-            } else {
-              mainText = displayName.split(',')[0] || 'Location';
+            if (!Array.isArray(data) || data.length === 0) {
+              resolve(getBasicAddressSuggestions(trimmedQuery));
+              return;
             }
 
-            // Create secondary text with location hierarchy
-            const locationParts = [];
-            if (address.city && mainText !== address.city) locationParts.push(address.city);
-            if (address.state) locationParts.push(address.state);
-            if (address.country && locationParts.length < 2) locationParts.push(address.country);
-            
-            return {
-              place_id: item.place_id?.toString() || `osm_${Date.now()}_${index}`,
-              description: displayName,
-              structured_formatting: {
-                main_text: mainText,
-                secondary_text: locationParts.join(', ') || displayName.split(',').slice(1).join(',').trim()
+            // Enhanced mapping with better address formatting
+            const suggestions = data.map((item: any, index: number) => {
+              const address = item.address || {};
+              const displayName = item.display_name || 'Unknown location';
+              
+              // Create more meaningful main text
+              let mainText = '';
+              if (address.house_number && address.road) {
+                mainText = `${address.house_number} ${address.road}`;
+              } else if (address.road) {
+                mainText = address.road;
+              } else if (address.suburb || address.neighbourhood) {
+                mainText = address.suburb || address.neighbourhood;
+              } else if (address.city || address.town || address.village) {
+                mainText = address.city || address.town || address.village;
+              } else {
+                mainText = displayName.split(',')[0] || 'Location';
               }
-            };
-          });
 
-          resolve(suggestions.slice(0, 6));
-        } catch (error) {
-          // Always resolve with fallback, never reject
+              // Create secondary text with location hierarchy
+              const locationParts = [];
+              if (address.city && mainText !== address.city) locationParts.push(address.city);
+              if (address.state) locationParts.push(address.state);
+              if (address.country && locationParts.length < 2) locationParts.push(address.country);
+              
+              return {
+                place_id: item.place_id?.toString() || `osm_${Date.now()}_${index}`,
+                description: displayName,
+                structured_formatting: {
+                  main_text: mainText,
+                  secondary_text: locationParts.join(', ') || displayName.split(',').slice(1).join(',').trim()
+                }
+              };
+            });
+
+            resolve(suggestions.slice(0, 6));
+          } catch (jsonError) {
+            resolve(getBasicAddressSuggestions(trimmedQuery));
+          }
+        }).catch((fetchError) => {
+          // Handle all fetch rejections including network errors, CORS, timeouts
+          clearTimeout(timeoutId);
           resolve(getBasicAddressSuggestions(trimmedQuery));
-        }
+        });
       });
 
       return await fetchPromise;
