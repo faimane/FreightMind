@@ -216,82 +216,8 @@ export function AddressAutocomplete({
   };
 
   const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
-    try {
-      if (!query || query.trim().length < 3) {
-        return [];
-      }
-
-      const trimmedQuery = query.trim();
-      
-      // Use a more robust fetch implementation with better error handling
-      const response = await Promise.race([
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedQuery)}&addressdetails=1&limit=8&countrycodes=&dedupe=1`, {
-          method: 'GET',
-          headers: {
-            'User-Agent': 'FreightMind-Logistics/1.0 (logistics@freightmind.com)',
-            'Accept': 'application/json',
-            'Accept-Language': 'en,fr,ar',
-            'Referer': window.location.origin
-          },
-          mode: 'cors',
-          credentials: 'omit'
-        }),
-        new Promise<never>((_, reject) => 
-          setTimeout(() => reject(new Error('Request timeout')), 4000)
-        )
-      ]);
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      if (!Array.isArray(data) || data.length === 0) {
-        return getBasicAddressSuggestions(trimmedQuery);
-      }
-
-      // Enhanced mapping with better address formatting
-      const suggestions = data.map((item: any, index: number) => {
-        const address = item.address || {};
-        const displayName = item.display_name || 'Unknown location';
-        
-        // Create more meaningful main text
-        let mainText = '';
-        if (address.house_number && address.road) {
-          mainText = `${address.house_number} ${address.road}`;
-        } else if (address.road) {
-          mainText = address.road;
-        } else if (address.suburb || address.neighbourhood) {
-          mainText = address.suburb || address.neighbourhood;
-        } else if (address.city || address.town || address.village) {
-          mainText = address.city || address.town || address.village;
-        } else {
-          mainText = displayName.split(',')[0] || 'Location';
-        }
-
-        // Create secondary text with location hierarchy
-        const locationParts = [];
-        if (address.city && mainText !== address.city) locationParts.push(address.city);
-        if (address.state) locationParts.push(address.state);
-        if (address.country && locationParts.length < 2) locationParts.push(address.country);
-        
-        return {
-          place_id: item.place_id?.toString() || `osm_${Date.now()}_${index}`,
-          description: displayName,
-          structured_formatting: {
-            main_text: mainText,
-            secondary_text: locationParts.join(', ') || displayName.split(',').slice(1).join(',').trim()
-          }
-        };
-      });
-
-      return suggestions.slice(0, 6);
-    } catch (error) {
-      // Fallback to basic suggestions on any error
-      console.warn('Address API unavailable, using fallback suggestions');
-      return getBasicAddressSuggestions(query);
-    }
+    // For development stability, use enhanced local suggestions instead of external API
+    return getBasicAddressSuggestions(query);
   };
 
   const getMainAddress = (item: any): string => {
