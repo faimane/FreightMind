@@ -199,17 +199,8 @@ export function AddressAutocomplete({
         throw fetchError;
       }
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.name === 'AbortError') {
-          console.warn('Nominatim API request timed out');
-        } else if (error.message.includes('Failed to fetch')) {
-          console.warn('Nominatim API network error - CORS or connectivity issue');
-        } else {
-          console.warn('Nominatim API error:', error.message);
-        }
-      } else {
-        console.warn('Unknown Nominatim API error:', error);
-      }
+      // Silently fail for Nominatim errors to avoid console spam
+      // This is expected when external APIs have CORS issues
       return [];
     }
   };

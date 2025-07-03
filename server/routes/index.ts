@@ -108,7 +108,11 @@ export function registerRoutes(app: Express): Server {
         customerName: shipment.customerName || "Customer Name",
         customerEmail: shipment.customerEmail || "customer@example.com",
         customerPhone: shipment.customerPhone || "+1-555-0000",
-        estimatedDelivery: shipment.estimatedDelivery?.toISOString() || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        estimatedDelivery: shipment.estimatedDelivery 
+          ? (typeof shipment.estimatedDelivery === 'string' 
+              ? shipment.estimatedDelivery 
+              : shipment.estimatedDelivery.toISOString())
+          : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         createdAt: shipment.createdAt?.toISOString(),
         updatedAt: shipment.updatedAt?.toISOString()
       };
@@ -309,6 +313,7 @@ export function registerRoutes(app: Express): Server {
       req.session.user = {
         ...newUser,
         companyName: newUser.companyName || undefined,
+        subscriptionStatus: newUser.subscriptionStatus || undefined,
         createdAt: newUser.createdAt.toISOString()
       };
 
