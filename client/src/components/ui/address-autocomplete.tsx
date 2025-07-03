@@ -64,56 +64,62 @@ export function AddressAutocomplete({
     
     const lowerQuery = query.toLowerCase().trim();
     
-    // Enhanced international address patterns with real locations
+    // Address patterns focused on locations with reliable weather data
     const addressPatterns = [
-      // Morocco patterns
-      { match: /^(fes|fez|casa|casablanca|rabat|marrakech|marrakesh|agadir|tangier|tanger|morocco|maroc)/i, 
+      // USA patterns (primary - best weather API coverage)
+      { match: /^(new york|ny|nyc|manhattan|brooklyn)/i,
         suggestions: [
-          'Casablanca, Grand Casablanca, Morocco',
-          'Rabat, Rabat-Salé-Kénitra, Morocco', 
-          'Fes, Fès-Meknès, Morocco',
-          'Marrakech, Marrakech-Safi, Morocco',
-          'Agadir, Souss-Massa, Morocco',
-          'Tangier, Tanger-Tétouan-Al Hoceïma, Morocco'
+          'New York, NY',
+          'Manhattan, NY',
+          'Brooklyn, NY',
+          'Queens, NY',
+          'Bronx, NY'
         ]
       },
-      // France patterns
-      { match: /^(paris|lyon|marseille|toulouse|nice|france)/i,
+      { match: /^(los angeles|la|california|ca|hollywood)/i,
         suggestions: [
-          'Paris, Île-de-France, France',
-          'Lyon, Auvergne-Rhône-Alpes, France',
-          'Marseille, Provence-Alpes-Côte d\'Azur, France',
-          'Toulouse, Occitanie, France',
-          'Nice, Provence-Alpes-Côte d\'Azur, France'
+          'Los Angeles, CA',
+          'San Francisco, CA',
+          'San Diego, CA',
+          'Sacramento, CA',
+          'Oakland, CA'
         ]
       },
-      // USA patterns
-      { match: /^(new york|los angeles|chicago|houston|phoenix|usa|united states)/i,
+      { match: /^(chicago|illinois|il)/i,
         suggestions: [
-          'New York, NY, USA',
-          'Los Angeles, CA, USA',
-          'Chicago, IL, USA',
-          'Houston, TX, USA',
-          'Phoenix, AZ, USA'
+          'Chicago, IL',
+          'Springfield, IL',
+          'Rockford, IL',
+          'Peoria, IL',
+          'Aurora, IL'
         ]
       },
-      // UK patterns
-      { match: /^(london|manchester|birmingham|liverpool|uk|england|britain)/i,
+      { match: /^(houston|texas|tx|dallas|austin)/i,
         suggestions: [
-          'London, England, UK',
-          'Manchester, England, UK',
-          'Birmingham, England, UK',
-          'Liverpool, England, UK',
-          'Edinburgh, Scotland, UK'
+          'Houston, TX',
+          'Dallas, TX', 
+          'Austin, TX',
+          'San Antonio, TX',
+          'Fort Worth, TX'
         ]
       },
-      // Spain patterns
-      { match: /^(madrid|barcelona|valencia|seville|spain|españa)/i,
+      { match: /^(miami|florida|fl|tampa|orlando)/i,
         suggestions: [
-          'Madrid, Community of Madrid, Spain',
-          'Barcelona, Catalonia, Spain',
-          'Valencia, Valencian Community, Spain',
-          'Seville, Andalusia, Spain'
+          'Miami, FL',
+          'Tampa, FL',
+          'Orlando, FL',
+          'Jacksonville, FL',
+          'Fort Lauderdale, FL'
+        ]
+      },
+      // Major US cities for general searches
+      { match: /^(usa|united states|america)/i,
+        suggestions: [
+          'New York, NY',
+          'Los Angeles, CA',
+          'Chicago, IL',
+          'Houston, TX',
+          'Phoenix, AZ'
         ]
       }
     ];
