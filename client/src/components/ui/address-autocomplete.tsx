@@ -62,21 +62,87 @@ export function AddressAutocomplete({
   const getBasicAddressSuggestions = (query: string): AddressSuggestion[] => {
     if (!query || query.trim().length < 2) return [];
     
-    const commonAddresses = [
-      `${query.trim()}, New York, NY, USA`,
-      `${query.trim()}, Los Angeles, CA, USA`,
-      `${query.trim()}, Chicago, IL, USA`,
-      `${query.trim()}, Houston, TX, USA`,
-      `${query.trim()}, Phoenix, AZ, USA`,
-      `${query.trim()}, Philadelphia, PA, USA`
-    ];
+    const lowerQuery = query.toLowerCase().trim();
     
-    return commonAddresses.slice(0, 3).map((addr, index) => ({
+    // Enhanced international address patterns with real locations
+    const addressPatterns = [
+      // Morocco patterns
+      { match: /^(fes|fez|casa|casablanca|rabat|marrakech|marrakesh|agadir|tangier|tanger|morocco|maroc)/i, 
+        suggestions: [
+          'Casablanca, Grand Casablanca, Morocco',
+          'Rabat, Rabat-Salé-Kénitra, Morocco', 
+          'Fes, Fès-Meknès, Morocco',
+          'Marrakech, Marrakech-Safi, Morocco',
+          'Agadir, Souss-Massa, Morocco',
+          'Tangier, Tanger-Tétouan-Al Hoceïma, Morocco'
+        ]
+      },
+      // France patterns
+      { match: /^(paris|lyon|marseille|toulouse|nice|france)/i,
+        suggestions: [
+          'Paris, Île-de-France, France',
+          'Lyon, Auvergne-Rhône-Alpes, France',
+          'Marseille, Provence-Alpes-Côte d\'Azur, France',
+          'Toulouse, Occitanie, France',
+          'Nice, Provence-Alpes-Côte d\'Azur, France'
+        ]
+      },
+      // USA patterns
+      { match: /^(new york|los angeles|chicago|houston|phoenix|usa|united states)/i,
+        suggestions: [
+          'New York, NY, USA',
+          'Los Angeles, CA, USA',
+          'Chicago, IL, USA',
+          'Houston, TX, USA',
+          'Phoenix, AZ, USA'
+        ]
+      },
+      // UK patterns
+      { match: /^(london|manchester|birmingham|liverpool|uk|england|britain)/i,
+        suggestions: [
+          'London, England, UK',
+          'Manchester, England, UK',
+          'Birmingham, England, UK',
+          'Liverpool, England, UK',
+          'Edinburgh, Scotland, UK'
+        ]
+      },
+      // Spain patterns
+      { match: /^(madrid|barcelona|valencia|seville|spain|españa)/i,
+        suggestions: [
+          'Madrid, Community of Madrid, Spain',
+          'Barcelona, Catalonia, Spain',
+          'Valencia, Valencian Community, Spain',
+          'Seville, Andalusia, Spain'
+        ]
+      }
+    ];
+
+    // Check for pattern matches
+    for (const { match, suggestions: patternSuggestions } of addressPatterns) {
+      if (match.test(lowerQuery)) {
+        return patternSuggestions.slice(0, 4).map((addr, index) => {
+          const parts = addr.split(', ');
+          return {
+            place_id: `pattern_${Date.now()}_${index}`,
+            description: addr,
+            structured_formatting: {
+              main_text: parts[0],
+              secondary_text: parts.slice(1).join(', ')
+            }
+          };
+        });
+      }
+    }
+
+    // Default suggestions with street patterns
+    const streetTypes = ['Street', 'Avenue', 'Road', 'Boulevard', 'Square', 'Place'];
+    return streetTypes.slice(0, 3).map((type, index) => ({
       place_id: `basic_${Date.now()}_${index}`,
-      description: addr,
+      description: `${query.trim()} ${type}`,
       structured_formatting: {
-        main_text: query.trim(),
-        secondary_text: addr.split(',').slice(1).join(',').trim()
+        main_text: `${query.trim()} ${type}`,
+        secondary_text: 'Address suggestion'
       }
     }));
   };
@@ -150,9 +216,82 @@ export function AddressAutocomplete({
   };
 
   const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
-    // Temporarily disable external API calls to prevent unhandled rejections
-    // Use fallback suggestions instead
-    return getBasicAddressSuggestions(query);
+    try {
+      if (!query || query.trim().length < 3) {
+        return [];
+      }
+
+      const trimmedQuery = query.trim();
+      
+      // Use a more robust fetch implementation with better error handling
+      const response = await Promise.race([
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedQuery)}&addressdetails=1&limit=8&countrycodes=&dedupe=1`, {
+          method: 'GET',
+          headers: {
+            'User-Agent': 'FreightMind-Logistics/1.0 (logistics@freightmind.com)',
+            'Accept': 'application/json',
+            'Accept-Language': 'en,fr,ar',
+            'Referer': window.location.origin
+          },
+          mode: 'cors',
+          credentials: 'omit'
+        }),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('Request timeout')), 4000)
+        )
+      ]);
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      if (!Array.isArray(data) || data.length === 0) {
+        return getBasicAddressSuggestions(trimmedQuery);
+      }
+
+      // Enhanced mapping with better address formatting
+      const suggestions = data.map((item: any, index: number) => {
+        const address = item.address || {};
+        const displayName = item.display_name || 'Unknown location';
+        
+        // Create more meaningful main text
+        let mainText = '';
+        if (address.house_number && address.road) {
+          mainText = `${address.house_number} ${address.road}`;
+        } else if (address.road) {
+          mainText = address.road;
+        } else if (address.suburb || address.neighbourhood) {
+          mainText = address.suburb || address.neighbourhood;
+        } else if (address.city || address.town || address.village) {
+          mainText = address.city || address.town || address.village;
+        } else {
+          mainText = displayName.split(',')[0] || 'Location';
+        }
+
+        // Create secondary text with location hierarchy
+        const locationParts = [];
+        if (address.city && mainText !== address.city) locationParts.push(address.city);
+        if (address.state) locationParts.push(address.state);
+        if (address.country && locationParts.length < 2) locationParts.push(address.country);
+        
+        return {
+          place_id: item.place_id?.toString() || `osm_${Date.now()}_${index}`,
+          description: displayName,
+          structured_formatting: {
+            main_text: mainText,
+            secondary_text: locationParts.join(', ') || displayName.split(',').slice(1).join(',').trim()
+          }
+        };
+      });
+
+      return suggestions.slice(0, 6);
+    } catch (error) {
+      // Fallback to basic suggestions on any error
+      console.warn('Address API unavailable, using fallback suggestions');
+      return getBasicAddressSuggestions(query);
+    }
   };
 
   const getMainAddress = (item: any): string => {
