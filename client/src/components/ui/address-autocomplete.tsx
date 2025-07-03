@@ -150,66 +150,9 @@ export function AddressAutocomplete({
   };
 
   const getNominatimSuggestions = async (query: string): Promise<AddressSuggestion[]> => {
-    try {
-      if (!query || query.trim().length < 2) {
-        return [];
-      }
-
-      // Create an AbortController for timeout handling
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000); // Reduced timeout
-
-      try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&addressdetails=1&limit=6`,
-          {
-            method: 'GET',
-            headers: {
-              'User-Agent': 'FreightMind-Fleet-Management/1.0',
-              'Accept': 'application/json',
-              'Accept-Language': 'en'
-            },
-            signal: controller.signal,
-            mode: 'cors'
-          }
-        );
-        
-        clearTimeout(timeoutId);
-        
-        if (!response.ok) {
-          // Return empty array instead of throwing for failed responses
-          return [];
-        }
-        
-        const data = await response.json();
-        
-        if (!Array.isArray(data) || data.length === 0) {
-          return [];
-        }
-
-        return data.map((item: any, index: number) => ({
-          place_id: item.place_id || `nominatim_${Date.now()}_${index}`,
-          description: item.display_name || 'Unknown location',
-          structured_formatting: {
-            main_text: getMainAddress(item),
-            secondary_text: getSecondaryAddress(item)
-          }
-        }));
-      } catch (fetchError: any) {
-        clearTimeout(timeoutId);
-        // Handle specific error types without propagating rejection
-        if (fetchError?.name === 'AbortError') {
-          console.warn('Nominatim API request timed out');
-        } else {
-          console.warn('Nominatim API fetch failed:', fetchError?.message || 'Unknown error');
-        }
-        return [];
-      }
-    } catch (error) {
-      // Silently fail for Nominatim errors to avoid console spam
-      // This is expected when external APIs have CORS issues
-      return [];
-    }
+    // Temporarily disable external API calls to prevent unhandled rejections
+    // Use fallback suggestions instead
+    return getBasicAddressSuggestions(query);
   };
 
   const getMainAddress = (item: any): string => {
@@ -231,16 +174,18 @@ export function AddressAutocomplete({
 
   // Handle input change with debouncing
   useEffect(() => {
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       if (inputValue && inputValue.trim().length > 2 && focused) {
-        try {
-          await fetchSuggestions(inputValue.trim());
-          setIsOpen(true);
-        } catch (error) {
-          console.error('Error in address autocomplete:', error);
-          setSuggestions([]);
-          setIsOpen(false);
-        }
+        // Use .then().catch() instead of async/await to ensure promise is handled
+        fetchSuggestions(inputValue.trim())
+          .then(() => {
+            setIsOpen(true);
+          })
+          .catch((error) => {
+            console.error('Error in address autocomplete:', error);
+            setSuggestions([]);
+            setIsOpen(false);
+          });
       } else {
         setSuggestions([]);
         setIsOpen(false);
