@@ -243,12 +243,12 @@ const RouteSegments: React.FC<{ segments: RouteSegment[] }> = ({ segments }) => 
         <div key={index} className="border rounded-lg p-4 bg-gray-50">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
-              <div className="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm font-medium">
+              <div className="bg-blue-600 text-white rounded-full w-10 h-10 flex items-center justify-center text-sm font-bold shadow-md">
                 {segment.kmMarker}
               </div>
               <div>
-                <h4 className="font-medium text-gray-900">{segment.nearestLocation}</h4>
-                <p className="text-sm text-gray-500">Kilometer {segment.kmMarker}</p>
+                <h4 className="font-semibold text-gray-900 text-base">{segment.nearestLocation}</h4>
+                <p className="text-sm text-blue-600 font-medium">Kilometer {segment.kmMarker}</p>
               </div>
             </div>
             <div className="text-right">
@@ -276,11 +276,11 @@ const RouteSegments: React.FC<{ segments: RouteSegment[] }> = ({ segments }) => 
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 {getWeatherIcon(segment.weather.condition)}
-                <span className="text-sm font-medium">Weather</span>
+                <span className="text-sm font-medium text-blue-700">Weather</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-lg font-medium">{segment.weather.temperature}°C</span>
-                <span className="text-sm text-gray-600">{segment.weather.description}</span>
+                <span className="text-lg font-bold text-blue-900">{segment.weather.temperature}°C</span>
+                <span className="text-sm font-medium text-slate-700 capitalize">{segment.weather.description}</span>
               </div>
             </div>
           </div>
@@ -545,20 +545,20 @@ export function ContextualAIInsights() {
             ) : weatherData ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold">{weatherData.temperature}°C</span>
+                  <span className="text-3xl font-bold text-blue-900">{weatherData.temperature}°C</span>
                   <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'}>
                     {weatherData.riskLevel} risk
                   </Badge>
                 </div>
-                <p className="text-sm text-gray-600 capitalize">{weatherData.description}</p>
+                <p className="text-sm font-semibold text-slate-700 capitalize">{weatherData.description}</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="flex items-center gap-1">
-                    <Wind className="w-3 h-3" />
-                    {weatherData.windSpeed} km/h
+                  <div className="flex items-center gap-1 text-blue-700">
+                    <Wind className="w-3 h-3 text-blue-600" />
+                    <span className="font-medium">{weatherData.windSpeed} km/h</span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Droplets className="w-3 h-3" />
-                    {weatherData.humidity}%
+                  <div className="flex items-center gap-1 text-blue-700">
+                    <Droplets className="w-3 h-3 text-blue-600" />
+                    <span className="font-medium">{weatherData.humidity}%</span>
                   </div>
                 </div>
               </div>

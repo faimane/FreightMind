@@ -1784,11 +1784,30 @@ export function registerRoutes(app: Express): Server {
     const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
     const segmentCount = Math.ceil(totalDistance / 50);
     
-    const locations = [
-      'Downtown Area', 'Highway Junction', 'Rest Stop', 'City Outskirts', 
-      'Mountain Pass', 'Valley Crossing', 'Bridge Point', 'Industrial Zone',
-      'Suburban Area', 'Highway Exit', 'Service Center', 'Town Center'
-    ];
+    // Generate more realistic location names based on route
+    const generateLocationName = (index: number, total: number) => {
+      const progress = index / total;
+      
+      if (index === 0) return `${origin} - Departure Point`;
+      if (index === total - 1) return `${destination} - Arrival Zone`;
+      
+      const locationTypes = [
+        'Highway Interchange', 'Service Plaza', 'Regional Hub', 'Transit Center',
+        'Municipal Boundary', 'County Line', 'State Route Junction', 'Rest Area',
+        'Commercial District', 'Logistics Center', 'Distribution Hub', 'Border Crossing'
+      ];
+      
+      const cities = [
+        'Springfield', 'Franklin', 'Georgetown', 'Madison', 'Riverside',
+        'Fairview', 'Oakland', 'Chester', 'Newport', 'Greenwood',
+        'Hillside', 'Parkview', 'Oakdale', 'Westfield', 'Eastwood'
+      ];
+      
+      const type = locationTypes[Math.floor(Math.random() * locationTypes.length)];
+      const city = cities[Math.floor(Math.random() * cities.length)];
+      
+      return `${city} ${type}`;
+    };
     
     const weatherConditions = [
       { condition: 'clear', icon: '☀️', temp: 18 + Math.floor(Math.random() * 15) },
@@ -1815,7 +1834,7 @@ export function registerRoutes(app: Express): Server {
       
       segments.push({
         kmMarker,
-        nearestLocation: i === 0 ? origin : (i === segmentCount ? destination : locations[Math.floor(Math.random() * locations.length)]),
+        nearestLocation: generateLocationName(i, segmentCount),
         traffic: {
           status: trafficStatus,
           description: getTrafficDescription(trafficStatus)
