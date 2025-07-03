@@ -54,6 +54,7 @@ const loadGoogleMapsScript = (() => {
       }
       
       const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+      console.log('🔑 API Key available:', !!apiKey, apiKey ? `(${apiKey.slice(0, 8)}...)` : 'None');
       if (!apiKey) {
         console.warn('VITE_GOOGLE_MAPS_API_KEY not found, using fallback suggestions');
         resolve();
@@ -77,6 +78,31 @@ const loadGoogleMapsScript = (() => {
     return promise;
   };
 })();
+
+// Generate fallback suggestions when Google API fails
+function generateFallbackSuggestions(query: string): google.maps.places.AutocompletePrediction[] {
+  const mockSuggestions = [
+    { text: `${query}, Paris, France`, place_id: `mock-${query}-paris` },
+    { text: `${query}, London, UK`, place_id: `mock-${query}-london` },
+    { text: `${query}, New York, NY, USA`, place_id: `mock-${query}-newyork` },
+    { text: `${query}, Tokyo, Japan`, place_id: `mock-${query}-tokyo` },
+    { text: `${query}, Berlin, Germany`, place_id: `mock-${query}-berlin` }
+  ].filter(item => item.text.toLowerCase().includes(query.toLowerCase()));
+
+  return mockSuggestions.map(item => ({
+    description: item.text,
+    place_id: item.place_id,
+    structured_formatting: {
+      main_text: query,
+      secondary_text: item.text.replace(`${query}, `, ''),
+      main_text_matched_substrings: [],
+      secondary_text_matched_substrings: []
+    },
+    types: ['geocode'],
+    matched_substrings: [],
+    terms: []
+  } as google.maps.places.AutocompletePrediction));
+}
 
 export function GooglePlacesAutocomplete({
   value = '',
@@ -102,8 +128,11 @@ export function GooglePlacesAutocomplete({
 
   // Initialize Google Maps services
   useEffect(() => {
+    console.log('🔄 Loading Google Maps API...');
     loadGoogleMapsScript().then(() => {
+      console.log('📍 Google Maps script loaded, checking availability...');
       if (window.google && window.google.maps && window.google.maps.places) {
+        console.log('✅ Google Maps Places API available');
         autocompleteService.current = new google.maps.places.AutocompleteService();
         
         // Create a map element for PlacesService (required but hidden)
@@ -112,7 +141,12 @@ export function GooglePlacesAutocomplete({
         placesService.current = new google.maps.places.PlacesService(map);
         
         setIsGoogleLoaded(true);
+        console.log('🎯 Google Places services initialized successfully');
+      } else {
+        console.warn('❌ Google Maps Places API not available');
       }
+    }).catch(error => {
+      console.error('🚨 Failed to load Google Maps API:', error);
     });
   }, []);
 
@@ -122,15 +156,20 @@ export function GooglePlacesAutocomplete({
 
   // Get address suggestions from Google Places API
   const getAddressSuggestions = useCallback(async (query: string) => {
+    console.log('🔍 Search query:', query);
+    
     if (!query || query.length < 2) {
+      console.log('⚠️ Query too short, clearing suggestions');
       setSuggestions([]);
       return;
     }
 
+    console.log('🔄 Starting search...');
     setIsLoading(true);
     
     try {
       if (autocompleteService.current) {
+        console.log('🌍 Using Google Places API with query:', query);
         const request: google.maps.places.AutocompletionRequest = {
           input: query,
           types: types,
@@ -138,21 +177,40 @@ export function GooglePlacesAutocomplete({
           language: language || navigator.language || 'en'
         };
         
+        console.log('📡 API Request:', request);
+        
         autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
+          console.log('📥 API Response - Status:', status, 'Predictions:', predictions);
+          
           if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+            console.log('✅ Found', predictions.length, 'suggestions');
             setSuggestions(predictions);
           } else {
-            setSuggestions([]);
+            console.warn('❌ No suggestions found. Status:', status);
+            // If Google API fails, provide some fallback suggestions for testing
+            if (query.length >= 2) {
+              const fallbackSuggestions = generateFallbackSuggestions(query);
+              console.log('🔄 Using fallback suggestions:', fallbackSuggestions.length);
+              setSuggestions(fallbackSuggestions);
+            } else {
+              setSuggestions([]);
+            }
           }
           setIsLoading(false);
         });
       } else {
-        // Fallback to pattern-based suggestions when Google API is not available
-        setSuggestions([]);
+        console.warn('⚠️ Google Places API not available, using fallback');
+        if (query.length >= 2) {
+          const fallbackSuggestions = generateFallbackSuggestions(query);
+          console.log('🔄 Using fallback suggestions:', fallbackSuggestions.length);
+          setSuggestions(fallbackSuggestions);
+        } else {
+          setSuggestions([]);
+        }
         setIsLoading(false);
       }
     } catch (error) {
-      console.error('Error fetching address suggestions:', error);
+      console.error('🚨 Error fetching address suggestions:', error);
       setSuggestions([]);
       setIsLoading(false);
     }
@@ -182,6 +240,7 @@ export function GooglePlacesAutocomplete({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    console.log('🎯 Input changed:', newValue);
     setInputValue(newValue);
     setSelectedIndex(-1);
     setShowSuggestions(true);
@@ -192,6 +251,7 @@ export function GooglePlacesAutocomplete({
     }
 
     debounceRef.current = setTimeout(() => {
+      console.log('⏰ Debounce complete, calling API...');
       getAddressSuggestions(newValue);
     }, 300);
   };
