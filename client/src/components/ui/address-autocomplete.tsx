@@ -177,7 +177,8 @@ export function AddressAutocomplete({
         clearTimeout(timeoutId);
         
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          // Return empty array instead of throwing for failed responses
+          return [];
         }
         
         const data = await response.json();
@@ -196,7 +197,13 @@ export function AddressAutocomplete({
         }));
       } catch (fetchError) {
         clearTimeout(timeoutId);
-        throw fetchError;
+        // Handle specific error types without propagating rejection
+        if (fetchError.name === 'AbortError') {
+          console.warn('Nominatim API request timed out');
+        } else {
+          console.warn('Nominatim API fetch failed:', fetchError.message);
+        }
+        return [];
       }
     } catch (error) {
       // Silently fail for Nominatim errors to avoid console spam
@@ -224,10 +231,16 @@ export function AddressAutocomplete({
 
   // Handle input change with debouncing
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       if (inputValue && inputValue.trim().length > 2 && focused) {
-        fetchSuggestions(inputValue.trim());
-        setIsOpen(true);
+        try {
+          await fetchSuggestions(inputValue.trim());
+          setIsOpen(true);
+        } catch (error) {
+          console.error('Error in address autocomplete:', error);
+          setSuggestions([]);
+          setIsOpen(false);
+        }
       } else {
         setSuggestions([]);
         setIsOpen(false);
