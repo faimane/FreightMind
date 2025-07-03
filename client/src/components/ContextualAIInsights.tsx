@@ -8,7 +8,7 @@ import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
@@ -517,7 +517,7 @@ export function ContextualAIInsights() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl font-bold">{weatherData.temperature}°C</span>
-                  <Badge variant={weatherData.riskLevel === 'high' ? 'destructive' : weatherData.riskLevel === 'medium' ? 'default' : 'secondary'}>
+                  <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'}>
                     {weatherData.riskLevel} risk
                   </Badge>
                 </div>
@@ -649,7 +649,7 @@ export function ContextualAIInsights() {
                       <div className="flex items-center gap-2 mb-2">
                         {getSeverityIcon(insight.severity)}
                         <h3 className="font-medium text-gray-900">{insight.title}</h3>
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="default" className="text-xs">
                           {insight.type.replace('_', ' ')}
                         </Badge>
                       </div>
@@ -671,6 +671,9 @@ export function ContextualAIInsights() {
                         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                           <DialogHeader>
                             <DialogTitle>Route Analysis: {insight.route.origin} → {insight.route.destination}</DialogTitle>
+                            <DialogDescription>
+                              Detailed traffic and weather analysis for route segments every 50km
+                            </DialogDescription>
                             <div className="flex items-center gap-4 text-sm text-gray-600">
                               <span>Distance: {insight.route.distance}km</span>
                               <span>Segments: {insight.route.segments.length}</span>
