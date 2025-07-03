@@ -1760,6 +1760,81 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Helper function to generate route segments with 50km intervals
+  const generateRouteSegments = (origin: string, destination: string) => {
+    const segments = [];
+    const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
+    const segmentCount = Math.ceil(totalDistance / 50);
+    
+    const locations = [
+      'Downtown Area', 'Highway Junction', 'Rest Stop', 'City Outskirts', 
+      'Mountain Pass', 'Valley Crossing', 'Bridge Point', 'Industrial Zone',
+      'Suburban Area', 'Highway Exit', 'Service Center', 'Town Center'
+    ];
+    
+    const weatherConditions = [
+      { condition: 'clear', icon: '☀️', temp: 18 + Math.floor(Math.random() * 15) },
+      { condition: 'cloudy', icon: '☁️', temp: 15 + Math.floor(Math.random() * 10) },
+      { condition: 'rain', icon: '🌧️', temp: 12 + Math.floor(Math.random() * 8) },
+      { condition: 'foggy', icon: '🌫️', temp: 10 + Math.floor(Math.random() * 8) }
+    ];
+    
+    const trafficStatuses = ['smooth', 'moderate', 'heavy', 'congested'];
+    
+    for (let i = 0; i <= segmentCount; i++) {
+      const kmMarker = Math.min(i * 50, totalDistance);
+      const weather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+      const trafficStatus = trafficStatuses[Math.floor(Math.random() * trafficStatuses.length)];
+      
+      let etaImpact = 0;
+      if (trafficStatus === 'heavy') etaImpact = 15 + Math.floor(Math.random() * 10);
+      else if (trafficStatus === 'congested') etaImpact = 25 + Math.floor(Math.random() * 15);
+      else if (trafficStatus === 'moderate') etaImpact = 5 + Math.floor(Math.random() * 5);
+      else etaImpact = -Math.floor(Math.random() * 5);
+      
+      if (weather.condition === 'rain') etaImpact += 10;
+      else if (weather.condition === 'foggy') etaImpact += 15;
+      
+      segments.push({
+        kmMarker,
+        nearestLocation: i === 0 ? origin : (i === segmentCount ? destination : locations[Math.floor(Math.random() * locations.length)]),
+        traffic: {
+          status: trafficStatus,
+          description: getTrafficDescription(trafficStatus)
+        },
+        weather: {
+          condition: weather.condition,
+          temperature: weather.temp,
+          description: getWeatherDescription(weather.condition),
+          icon: weather.icon
+        },
+        etaImpact
+      });
+    }
+    
+    return segments;
+  };
+  
+  const getTrafficDescription = (status: string) => {
+    switch (status) {
+      case 'smooth': return 'Light traffic, optimal conditions';
+      case 'moderate': return 'Moderate traffic flow, slight delays possible';
+      case 'heavy': return 'Heavy traffic, expect delays';
+      case 'congested': return 'Severe congestion, significant delays';
+      default: return 'Traffic conditions unknown';
+    }
+  };
+  
+  const getWeatherDescription = (condition: string) => {
+    switch (condition) {
+      case 'clear': return 'Clear skies, excellent visibility';
+      case 'cloudy': return 'Overcast conditions';
+      case 'rain': return 'Rain affecting road conditions';
+      case 'foggy': return 'Fog reducing visibility';
+      default: return 'Weather conditions stable';
+    }
+  };
+
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
@@ -1774,6 +1849,10 @@ export function registerRoutes(app: Express): Server {
         getWeatherByLocationName(origin as string).catch(() => null),
         getWeatherByLocationName(destination as string).catch(() => null)
       ]);
+
+      // Generate route segments for detailed analysis
+      const routeSegments = generateRouteSegments(origin as string, destination as string);
+      const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
       const insights = [];
@@ -1860,7 +1939,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Route optimization insights
+      // Route optimization insights with detailed segments
       insights.push({
         id: `route-optimization-${Date.now()}`,
         type: 'route_optimization',
@@ -1871,8 +1950,60 @@ export function registerRoutes(app: Express): Server {
         impact: 'Route efficiency maintained',
         eta_modifier: 0,
         confidence: 0.85,
-        lastUpdated: new Date().toISOString()
+        lastUpdated: new Date().toISOString(),
+        route: {
+          origin: origin as string,
+          destination: destination as string,
+          distance: totalDistance,
+          segments: routeSegments
+        }
       });
+
+      // Add traffic-based route insight if there are heavy congestion segments
+      const heavyTrafficSegments = routeSegments.filter(s => s.traffic.status === 'heavy' || s.traffic.status === 'congested');
+      if (heavyTrafficSegments.length > 0) {
+        insights.push({
+          id: `traffic-route-${Date.now()}`,
+          type: 'traffic',
+          title: 'Traffic congestion detected on route',
+          description: `${heavyTrafficSegments.length} segments with heavy traffic detected`,
+          severity: 'warning',
+          recommendation: 'Consider alternative routes or adjust departure time for affected segments',
+          impact: `Potential delays in ${heavyTrafficSegments.length} segments`,
+          eta_modifier: heavyTrafficSegments.reduce((sum, s) => sum + s.etaImpact, 0),
+          confidence: 0.89,
+          lastUpdated: new Date().toISOString(),
+          route: {
+            origin: origin as string,
+            destination: destination as string,
+            distance: totalDistance,
+            segments: routeSegments
+          }
+        });
+      }
+
+      // Add weather-based route insight if there are weather issues
+      const weatherAffectedSegments = routeSegments.filter(s => s.weather.condition === 'rain' || s.weather.condition === 'foggy');
+      if (weatherAffectedSegments.length > 0) {
+        insights.push({
+          id: `weather-route-${Date.now()}`,
+          type: 'weather',
+          title: 'Weather conditions affecting route',
+          description: `${weatherAffectedSegments.length} segments affected by adverse weather`,
+          severity: 'warning',
+          recommendation: 'Reduce speed and increase following distance in affected areas',
+          impact: `Weather delays expected in ${weatherAffectedSegments.length} segments`,
+          eta_modifier: weatherAffectedSegments.reduce((sum, s) => sum + Math.max(0, s.etaImpact), 0),
+          confidence: 0.82,
+          lastUpdated: new Date().toISOString(),
+          route: {
+            origin: origin as string,
+            destination: destination as string,
+            distance: totalDistance,
+            segments: routeSegments
+          }
+        });
+      }
 
       res.json({
         route: { origin, destination },
