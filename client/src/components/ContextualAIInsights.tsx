@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -495,9 +495,9 @@ export function ContextualAIInsights() {
         <CardContent>
           <div className="grid md:grid-cols-3 gap-6">
             <div className="space-y-1">
-              <Label htmlFor="monitor-location">Monitor Location</Label>
               <AddressAutocomplete
                 id="monitor-location"
+                label="Monitor Location"
                 value={selectedLocation}
                 onChange={(value) => setSelectedLocation(value)}
                 placeholder="Enter any address worldwide (e.g., Paris, France)"
@@ -506,9 +506,9 @@ export function ContextualAIInsights() {
               <p className="text-xs text-gray-500">Real-time weather and air quality monitoring</p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="route-origin">Route Origin</Label>
               <AddressAutocomplete
                 id="route-origin"
+                label="Route Origin"
                 value={routeData.origin}
                 onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
                 placeholder="Enter pickup address worldwide (e.g., London, UK)"
@@ -517,9 +517,9 @@ export function ContextualAIInsights() {
               <p className="text-xs text-gray-500">Starting point for route analysis</p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="route-destination">Route Destination</Label>
               <AddressAutocomplete
                 id="route-destination"
+                label="Route Destination"
                 value={routeData.destination}
                 onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
                 placeholder="Enter delivery address worldwide (e.g., Berlin, Germany)"
@@ -533,7 +533,7 @@ export function ContextualAIInsights() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
-                <span>Comprehensive worldwide address autocomplete system</span>
+                <span>Google Places API - Worldwide address autocomplete</span>
               </div>
               <Button 
                 onClick={() => {
