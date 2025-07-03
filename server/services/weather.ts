@@ -45,14 +45,20 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
       throw new Error('OpenWeather API key not configured');
     }
 
-    // Validate location parameter
-    if (!location || location.trim().length < 2) {
-      throw new Error('Invalid location parameter');
+    // Enhanced validation for location parameter
+    const trimmedLocation = location?.trim();
+    if (!trimmedLocation || trimmedLocation.length < 3) {
+      throw new Error(`Location "${location}" is too short. Minimum 3 characters required.`);
+    }
+
+    // Additional validation: reject single words under 3 characters or obvious incomplete entries
+    if (trimmedLocation.length < 3 || /^[a-zA-Z]{1,2}$/.test(trimmedLocation)) {
+      throw new Error(`Location "${location}" appears incomplete. Please provide a valid city name.`);
     }
 
     const response = await axios.get('https://api.openweathermap.org/data/2.5/weather', {
       params: {
-        q: location.trim(),
+        q: trimmedLocation,
         appid: OPENWEATHER_API_KEY,
         units: 'metric'
       },
@@ -80,9 +86,18 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
       alerts,
       riskLevel
     };
-  } catch (error) {
-    logger.error('Error fetching weather data', { location, error });
-    throw new Error(`Failed to fetch weather data for ${location}`);
+  } catch (error: any) {
+    // Log specific error details for debugging
+    logger.error('Error fetching weather data', { 
+      location, 
+      error: {
+        message: error.message,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        stack: error.stack
+      }
+    });
+    throw new Error(`Failed to fetch weather data for ${location}: ${error.message}`);
   }
 }
 
