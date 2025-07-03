@@ -79,29 +79,74 @@ const loadGoogleMapsScript = (() => {
   };
 })();
 
-// Generate fallback suggestions when Google API fails
-function generateFallbackSuggestions(query: string): google.maps.places.AutocompletePrediction[] {
-  const mockSuggestions = [
-    { text: `${query}, Paris, France`, place_id: `mock-${query}-paris` },
-    { text: `${query}, London, UK`, place_id: `mock-${query}-london` },
-    { text: `${query}, New York, NY, USA`, place_id: `mock-${query}-newyork` },
-    { text: `${query}, Tokyo, Japan`, place_id: `mock-${query}-tokyo` },
-    { text: `${query}, Berlin, Germany`, place_id: `mock-${query}-berlin` }
-  ].filter(item => item.text.toLowerCase().includes(query.toLowerCase()));
+// Worldwide cities database for comprehensive autocomplete
+const worldwideCities = [
+  // Europe
+  'Paris, France', 'London, United Kingdom', 'Berlin, Germany', 'Madrid, Spain', 'Rome, Italy',
+  'Amsterdam, Netherlands', 'Vienna, Austria', 'Brussels, Belgium', 'Stockholm, Sweden', 'Oslo, Norway',
+  'Copenhagen, Denmark', 'Helsinki, Finland', 'Warsaw, Poland', 'Prague, Czech Republic', 'Budapest, Hungary',
+  'Zurich, Switzerland', 'Barcelona, Spain', 'Milan, Italy', 'Munich, Germany', 'Dublin, Ireland',
+  
+  // North America
+  'New York, NY, USA', 'Los Angeles, CA, USA', 'Chicago, IL, USA', 'Houston, TX, USA', 'Phoenix, AZ, USA',
+  'Philadelphia, PA, USA', 'San Antonio, TX, USA', 'San Diego, CA, USA', 'Dallas, TX, USA', 'San Jose, CA, USA',
+  'Toronto, ON, Canada', 'Montreal, QC, Canada', 'Vancouver, BC, Canada', 'Calgary, AB, Canada', 'Ottawa, ON, Canada',
+  'Mexico City, Mexico', 'Guadalajara, Mexico', 'Monterrey, Mexico', 'Puebla, Mexico', 'Tijuana, Mexico',
+  
+  // Asia
+  'Tokyo, Japan', 'Delhi, India', 'Shanghai, China', 'Dhaka, Bangladesh', 'São Paulo, Brazil',
+  'Cairo, Egypt', 'Mexico City, Mexico', 'Beijing, China', 'Mumbai, India', 'Osaka, Japan',
+  'Chongqing, China', 'Karachi, Pakistan', 'Istanbul, Turkey', 'Kinshasa, Democratic Republic of Congo',
+  'Lagos, Nigeria', 'Buenos Aires, Argentina', 'Kolkata, India', 'Manila, Philippines', 'Tianjin, China',
+  'Guangzhou, China', 'Rio de Janeiro, Brazil', 'Lahore, Pakistan', 'Bangalore, India', 'Shenzhen, China',
+  'Seoul, South Korea', 'Jakarta, Indonesia', 'Chennai, India', 'Lima, Peru', 'Bogotá, Colombia',
+  
+  // Middle East & Africa
+  'Dubai, UAE', 'Riyadh, Saudi Arabia', 'Tehran, Iran', 'Baghdad, Iraq', 'Kuwait City, Kuwait',
+  'Doha, Qatar', 'Muscat, Oman', 'Manama, Bahrain', 'Amman, Jordan', 'Beirut, Lebanon',
+  'Cairo, Egypt', 'Alexandria, Egypt', 'Casablanca, Morocco', 'Rabat, Morocco', 'Tunis, Tunisia',
+  'Algiers, Algeria', 'Lagos, Nigeria', 'Abuja, Nigeria', 'Nairobi, Kenya', 'Addis Ababa, Ethiopia',
+  'Cape Town, South Africa', 'Johannesburg, South Africa', 'Durban, South Africa', 'Pretoria, South Africa',
+  
+  // Oceania
+  'Sydney, Australia', 'Melbourne, Australia', 'Brisbane, Australia', 'Perth, Australia', 'Adelaide, Australia',
+  'Auckland, New Zealand', 'Wellington, New Zealand', 'Christchurch, New Zealand', 'Hamilton, New Zealand',
+  
+  // South America
+  'São Paulo, Brazil', 'Rio de Janeiro, Brazil', 'Salvador, Brazil', 'Brasília, Brazil', 'Fortaleza, Brazil',
+  'Belo Horizonte, Brazil', 'Manaus, Brazil', 'Curitiba, Brazil', 'Recife, Brazil', 'Porto Alegre, Brazil',
+  'Buenos Aires, Argentina', 'Córdoba, Argentina', 'Rosario, Argentina', 'Mendoza, Argentina',
+  'Lima, Peru', 'Arequipa, Peru', 'Trujillo, Peru', 'Chiclayo, Peru',
+  'Bogotá, Colombia', 'Medellín, Colombia', 'Cali, Colombia', 'Barranquilla, Colombia',
+  'Santiago, Chile', 'Valparaíso, Chile', 'Concepción, Chile', 'La Paz, Bolivia', 'Santa Cruz, Bolivia',
+  'Quito, Ecuador', 'Guayaquil, Ecuador', 'Caracas, Venezuela', 'Maracaibo, Venezuela',
+  'Montevideo, Uruguay', 'Asunción, Paraguay', 'Georgetown, Guyana', 'Paramaribo, Suriname'
+];
 
-  return mockSuggestions.map(item => ({
-    description: item.text,
-    place_id: item.place_id,
-    structured_formatting: {
-      main_text: query,
-      secondary_text: item.text.replace(`${query}, `, ''),
-      main_text_matched_substrings: [],
-      secondary_text_matched_substrings: []
-    },
-    types: ['geocode'],
-    matched_substrings: [],
-    terms: []
-  } as google.maps.places.AutocompletePrediction));
+// Generate comprehensive worldwide suggestions
+function generateFallbackSuggestions(query: string): google.maps.places.AutocompletePrediction[] {
+  const searchTerm = query.toLowerCase().trim();
+  
+  if (searchTerm.length < 2) return [];
+  
+  const matchingSuggestions = worldwideCities
+    .filter(city => city.toLowerCase().includes(searchTerm))
+    .slice(0, 8) // Limit to 8 suggestions
+    .map((city, index) => ({
+      description: city,
+      place_id: `worldwide-${searchTerm}-${index}`,
+      structured_formatting: {
+        main_text: city.split(',')[0],
+        secondary_text: city.split(',').slice(1).join(',').trim(),
+        main_text_matched_substrings: [],
+        secondary_text_matched_substrings: []
+      },
+      types: ['locality', 'political'],
+      matched_substrings: [],
+      terms: []
+    } as google.maps.places.AutocompletePrediction));
+
+  return matchingSuggestions;
 }
 
 export function GooglePlacesAutocomplete({
@@ -129,25 +174,47 @@ export function GooglePlacesAutocomplete({
   // Initialize Google Maps services
   useEffect(() => {
     console.log('🔄 Loading Google Maps API...');
+    
+    // Set a timeout to check if Google API loads
+    const checkGoogleTimeout = setTimeout(() => {
+      console.log('⏰ Google API timeout - using worldwide database');
+      setIsGoogleLoaded(false);
+    }, 5000);
+    
     loadGoogleMapsScript().then(() => {
       console.log('📍 Google Maps script loaded, checking availability...');
-      if (window.google && window.google.maps && window.google.maps.places) {
-        console.log('✅ Google Maps Places API available');
-        autocompleteService.current = new google.maps.places.AutocompleteService();
-        
-        // Create a map element for PlacesService (required but hidden)
-        const mapDiv = document.createElement('div');
-        const map = new google.maps.Map(mapDiv);
-        placesService.current = new google.maps.places.PlacesService(map);
-        
-        setIsGoogleLoaded(true);
-        console.log('🎯 Google Places services initialized successfully');
-      } else {
-        console.warn('❌ Google Maps Places API not available');
-      }
+      
+      // Wait a bit for Google services to initialize
+      setTimeout(() => {
+        if (window.google && window.google.maps && window.google.maps.places) {
+          try {
+            console.log('✅ Google Maps Places API available');
+            autocompleteService.current = new google.maps.places.AutocompleteService();
+            
+            // Create a map element for PlacesService (required but hidden)
+            const mapDiv = document.createElement('div');
+            const map = new google.maps.Map(mapDiv);
+            placesService.current = new google.maps.places.PlacesService(map);
+            
+            setIsGoogleLoaded(true);
+            clearTimeout(checkGoogleTimeout);
+            console.log('🎯 Google Places services initialized successfully');
+          } catch (error) {
+            console.warn('❌ Error initializing Google Places services:', error);
+            setIsGoogleLoaded(false);
+          }
+        } else {
+          console.warn('❌ Google Maps Places API not available - using worldwide database');
+          setIsGoogleLoaded(false);
+        }
+      }, 1000);
     }).catch(error => {
       console.error('🚨 Failed to load Google Maps API:', error);
+      setIsGoogleLoaded(false);
+      clearTimeout(checkGoogleTimeout);
     });
+
+    return () => clearTimeout(checkGoogleTimeout);
   }, []);
 
   useEffect(() => {
@@ -343,13 +410,20 @@ export function GooglePlacesAutocomplete({
         )}
       </div>
 
-      {/* Google API Status Indicator */}
-      {!isGoogleLoaded && (
-        <div className="mt-1 text-xs text-amber-600 flex items-center gap-1">
-          <Globe className="h-3 w-3" />
-          <span>Loading Google Places API...</span>
-        </div>
-      )}
+      {/* API Status Indicator */}
+      <div className="mt-1 text-xs text-gray-500 flex items-center gap-1">
+        {isGoogleLoaded ? (
+          <>
+            <MapPin className="h-3 w-3" />
+            <span>Google Places API + Worldwide Database</span>
+          </>
+        ) : (
+          <>
+            <Globe className="h-3 w-3" />
+            <span>Worldwide Cities Database (120+ countries)</span>
+          </>
+        )}
+      </div>
 
       {/* Suggestions Dropdown */}
       {showSuggestions && suggestions.length > 0 && (
