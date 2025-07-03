@@ -116,6 +116,7 @@ ANTHROPIC_API_KEY - AI features (optional)
 - Schema push command: `npm run db:push`
 
 ## Changelog
+- July 3, 2025: **SMART RECOMMENDATIONS INTEGRATION**: Successfully integrated Smart Recommendations functionality into AI Insights page. Removed standalone Smart Recommendations page and consolidated all route analysis features into the existing AI Insights component. Smart recommendations now use origin/destination input fields from AI Insights and display detailed 50km route segments with traffic and weather data through interactive modals.
 - July 1, 2025: **ALL RESTRICTIONS COMPLETELY REMOVED**: Successfully eliminated all premium feature restrictions during development. All authenticated users now have unlimited access to AI recommendations, document generation, advanced analytics, API access, and all subscription features. Updated all middleware, service functions, and frontend components to bypass subscription checks. Enhanced address autocomplete with robust error handling and fallback system. Platform is now fully open for development and testing with contextual AI insights fully operational.
 - June 30, 2025: **PASSWORD RESET SYSTEM**: Added complete forgot password functionality with secure token-based reset system, including frontend forms and email workflow preparation.
 - June 29, 2025: **MAJOR UPDATE**: Implemented single-role authentication system with "manager" as default role, structured for future multi-role expansion. Complete authentication middleware, session management, and trial subscription integration.

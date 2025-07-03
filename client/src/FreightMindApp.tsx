@@ -38,7 +38,7 @@ import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
-import SmartRecommendationsDemo from './pages/SmartRecommendationsDemo';
+
 import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
@@ -81,7 +81,6 @@ function ResponsiveSidebar() {
   const analyticsMenu = [
     { label: "Analytics", icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
     { label: "AI Insights", icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
-    { label: "Smart Recommendations", icon: <Brain size={20} />, path: "/smart-recommendations", color: "text-blue-600" },
   ];
 
   const accountMenu = [
@@ -251,7 +250,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/ui-showcase" component={UIShowcasePage} />
               <Route path="/ui-modernization" component={UIModernizationSummary} />
               <Route path="/modal-conversion" component={ModalConversionSummary} />
-              <Route path="/smart-recommendations" component={SmartRecommendationsDemo} />
+
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
               <Route path="/" component={EnhancedDashboard} />
