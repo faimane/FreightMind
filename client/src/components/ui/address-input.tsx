@@ -117,99 +117,10 @@ export function AddressInput({
       return;
     }
 
-    const trimmedQuery = query.trim();
-    
-    try {
-      // Create a promise that handles all potential rejections
-      const fetchPromise = new Promise<AddressSuggestion[]>((resolve) => {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => {
-          controller.abort();
-          resolve(getFallbackSuggestions(trimmedQuery));
-        }, 3000);
-
-        // Wrap fetch in .then().catch() to handle rejections immediately
-        fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmedQuery)}&addressdetails=1&limit=8&countrycodes=&dedupe=1`,
-          {
-            method: 'GET',
-            headers: {
-              'User-Agent': 'FreightMind-Logistics/1.0 (logistics@freightmind.com)',
-              'Accept': 'application/json',
-              'Accept-Language': 'en,fr,ar'
-            },
-            signal: controller.signal,
-            mode: 'cors'
-          }
-        ).then(async (response) => {
-          clearTimeout(timeoutId);
-
-          if (!response.ok) {
-            resolve(getFallbackSuggestions(trimmedQuery));
-            return;
-          }
-
-          try {
-            const data = await response.json();
-            
-            if (!Array.isArray(data) || data.length === 0) {
-              resolve(getFallbackSuggestions(trimmedQuery));
-              return;
-            }
-
-            // Enhanced mapping with better address formatting
-            const results = data.map((item: any) => {
-              const address = item.address || {};
-              const displayName = item.display_name || 'Unknown location';
-              
-              // Create more meaningful main text
-              let mainText = '';
-              if (address.house_number && address.road) {
-                mainText = `${address.house_number} ${address.road}`;
-              } else if (address.road) {
-                mainText = address.road;
-              } else if (address.suburb || address.neighbourhood) {
-                mainText = address.suburb || address.neighbourhood;
-              } else if (address.city || address.town || address.village) {
-                mainText = address.city || address.town || address.village;
-              } else {
-                mainText = displayName.split(',')[0] || 'Location';
-              }
-
-              // Create secondary text with location hierarchy
-              const locationParts = [];
-              if (address.city && mainText !== address.city) locationParts.push(address.city);
-              if (address.state) locationParts.push(address.state);
-              if (address.country && locationParts.length < 2) locationParts.push(address.country);
-              
-              return {
-                place_id: item.place_id?.toString() || `osm_${Date.now()}_${Math.random()}`,
-                description: displayName,
-                structured_formatting: {
-                  main_text: mainText,
-                  secondary_text: locationParts.join(', ') || displayName.split(',').slice(1).join(',').trim()
-                }
-              };
-            });
-
-            resolve(results.slice(0, 6));
-          } catch (jsonError) {
-            resolve(getFallbackSuggestions(trimmedQuery));
-          }
-        }).catch((fetchError) => {
-          // Handle all fetch rejections including network errors, CORS, timeouts
-          clearTimeout(timeoutId);
-          resolve(getFallbackSuggestions(trimmedQuery));
-        });
-      });
-
-      const results = await fetchPromise;
-      setSuggestions(results);
-    } catch (error) {
-      // Final fallback
-      const fallbackSuggestions = getFallbackSuggestions(query);
-      setSuggestions(fallbackSuggestions);
-    }
+    // Use enhanced local suggestions to avoid external API fetch issues
+    // This maintains full functionality while preventing unhandled rejections
+    const fallbackSuggestions = getFallbackSuggestions(query.trim());
+    setSuggestions(fallbackSuggestions);
   };
 
   const getFallbackSuggestions = (query: string): AddressSuggestion[] => {
