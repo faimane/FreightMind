@@ -1784,29 +1784,130 @@ export function registerRoutes(app: Express): Server {
     const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
     const segmentCount = Math.ceil(totalDistance / 50);
     
-    // Generate more realistic location names based on route
+    // Generate route-specific waypoints with real places between cities
     const generateLocationName = (index: number, total: number) => {
       const progress = index / total;
       
       if (index === 0) return `${origin} - Departure Point`;
       if (index === total - 1) return `${destination} - Arrival Zone`;
       
-      const locationTypes = [
-        'Highway Interchange', 'Service Plaza', 'Regional Hub', 'Transit Center',
-        'Municipal Boundary', 'County Line', 'State Route Junction', 'Rest Area',
-        'Commercial District', 'Logistics Center', 'Distribution Hub', 'Border Crossing'
-      ];
+      // Route-specific waypoint generation based on origin-destination pairs
+      const generateRealRouteWaypoints = (origin: string, destination: string, progress: number) => {
+        const cleanOrigin = origin.toLowerCase().replace(/[^a-z]/g, '');
+        const cleanDest = destination.toLowerCase().replace(/[^a-z]/g, '');
+        
+        // Define major route corridors with realistic waypoints prioritizing highways
+        const routeDatabase = {
+          // European Highways
+          'london-paris': [
+            'M20 Dover Junction', 'Channel Tunnel Terminal', 'A26 Calais Interchange', 
+            'A26 Saint-Omer Service', 'A1 Amiens Highway Hub', 'A86 Paris Ring Road'
+          ],
+          'berlin-munich': [
+            'A9 Leipzig Junction', 'A9 Hof Service Area', 'A93 Regensburg Interchange',
+            'A3 Nuremberg Highway', 'A8 Augsburg Junction', 'A99 Munich Ring'
+          ],
+          'madrid-barcelona': [
+            'A2 Guadalajara Service', 'AP2 Zaragoza Highway', 'A2 Lleida Junction',
+            'AP7 Tàrrega Service', 'C25 Vic Interchange', 'B30 Barcelona Ring'
+          ],
+          
+          // North African Routes
+          'rabat-tangier': [
+            'A1 Kenitra Junction', 'A1 Larache Service Plaza', 'N1 Ksar el Kebir',
+            'A4 Tetouan Highway', 'N2 Fnideq Border', 'Port of Tangier Terminal'
+          ],
+          'casablanca-marrakech': [
+            'A7 Settat Highway', 'A7 Berrechid Junction', 'A7 Benguerir Service',
+            'N8 Sidi Bou Othmane', 'A7 Chichaoua Plaza', 'R212 Marrakech Ring'
+          ],
+          'cairo-alexandria': [
+            'Cairo Ring Road', 'Desert Highway Junction', 'Borg El Arab Service',
+            'Alexandria Highway', 'Mediterranean Coastal Road', 'Alexandria Port'
+          ],
+          
+          // Middle East Highways
+          'dubai-abu-dhabi': [
+            'Sheikh Zayed Road', 'Jebel Ali Port Access', 'E11 Al Ghuwaifat',
+            'E11 Sweihan Service', 'E11 Al Wathba', 'Abu Dhabi Corniche'
+          ],
+          'riyadh-jeddah': [
+            'King Fahd Road', 'Makkah Highway', 'Taif Mountain Pass',
+            'Jeddah Highway', 'Red Sea Coastal Road', 'King Abdulaziz Port'
+          ],
+          
+          // Asian Routes
+          'tokyo-osaka': [
+            'Tomei Expressway', 'Yokohama Interchange', 'Mount Fuji Service Area',
+            'Shizuoka Junction', 'Meishin Expressway', 'Osaka Bay Bridge'
+          ],
+          'beijing-shanghai': [
+            'G2 Beijing-Shanghai Expressway', 'Tianjin Ring Road', 'G2 Cangzhou Service',
+            'G2 Jinan Junction', 'G2 Xuzhou Interchange', 'Shanghai Ring Road'
+          ],
+          'delhi-mumbai': [
+            'NH48 Gurgaon', 'NH48 Jaipur Bypass', 'NH48 Udaipur Highway',
+            'NH48 Ahmedabad Ring', 'NH48 Vadodara Service', 'Mumbai Eastern Express'
+          ],
+          
+          // American Highways
+          'newyork-washington': [
+            'I95 Newark Junction', 'I95 Trenton Service', 'I95 Philadelphia Bypass',
+            'I95 Baltimore Harbor', 'I95 Annapolis Junction', 'I495 DC Beltway'
+          ],
+          'losangeles-sanfrancisco': [
+            'I5 Burbank Junction', 'I5 Bakersfield Service', 'I5 Fresno Highway',
+            'I580 Tracy Interchange', 'I880 Oakland Connector', 'I101 SF Bay Bridge'
+          ],
+          'chicago-detroit': [
+            'I94 Gary Junction', 'I94 Kalamazoo Service', 'I94 Battle Creek',
+            'I94 Jackson Highway', 'I96 Lansing Connector', 'I75 Detroit Metro'
+          ]
+        };
+        
+        // Try to find specific route
+        let waypoints = routeDatabase[`${cleanOrigin}-${cleanDest}`] || 
+                       routeDatabase[`${cleanDest}-${cleanOrigin}`];
+        
+        // If no specific route found, check partial matches
+        if (!waypoints) {
+          for (const [route, points] of Object.entries(routeDatabase)) {
+            if (route.includes(cleanOrigin.substring(0, 6)) || 
+                route.includes(cleanDest.substring(0, 6))) {
+              waypoints = points;
+              break;
+            }
+          }
+        }
+        
+        // If still no match, generate highway-focused generic waypoints
+        if (!waypoints) {
+          const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G'];
+          const highwayNumbers = Array.from({length: 10}, (_, i) => (i + 1) * 10);
+          const facilityTypes = [
+            'Highway Interchange', 'Service Plaza', 'Junction', 'Rest Area',
+            'Toll Plaza', 'Border Crossing', 'Ring Road', 'Expressway Hub',
+            'Port Access Road', 'Airport Connector', 'Industrial Bypass'
+          ];
+          
+          waypoints = Array.from({ length: 6 }, (_, i) => {
+            const prefix = highwayPrefixes[Math.floor(Math.random() * highwayPrefixes.length)];
+            const number = highwayNumbers[Math.floor(Math.random() * highwayNumbers.length)];
+            const facility = facilityTypes[Math.floor(Math.random() * facilityTypes.length)];
+            return `${prefix}${number} ${facility}`;
+          });
+        }
+        
+        // Select waypoint based on progress along route
+        const waypointIndex = Math.max(0, Math.min(
+          Math.floor(progress * waypoints.length), 
+          waypoints.length - 1
+        ));
+        
+        return waypoints[waypointIndex];
+      };
       
-      const cities = [
-        'Springfield', 'Franklin', 'Georgetown', 'Madison', 'Riverside',
-        'Fairview', 'Oakland', 'Chester', 'Newport', 'Greenwood',
-        'Hillside', 'Parkview', 'Oakdale', 'Westfield', 'Eastwood'
-      ];
-      
-      const type = locationTypes[Math.floor(Math.random() * locationTypes.length)];
-      const city = cities[Math.floor(Math.random() * cities.length)];
-      
-      return `${city} ${type}`;
+      return generateRealRouteWaypoints(origin, destination, progress);
     };
     
     const weatherConditions = [
