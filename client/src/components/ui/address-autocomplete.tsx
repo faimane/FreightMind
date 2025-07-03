@@ -220,9 +220,45 @@ export function AddressAutocomplete({
       return [];
     }
 
-    // Use enhanced local suggestions to avoid external API fetch issues
-    // This maintains full functionality while preventing unhandled rejections
-    return getBasicAddressSuggestions(query.trim());
+    const trimmedQuery = query.trim();
+    
+    // Try Google Places API first for real address data
+    if (window.google && window.google.maps && window.google.maps.places) {
+      try {
+        const service = new window.google.maps.places.AutocompleteService();
+        
+        return new Promise((resolve) => {
+          service.getPlacePredictions(
+            {
+              input: trimmedQuery,
+              types: ['address', 'establishment', 'geocode']
+            },
+            (predictions, status) => {
+              if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
+                const suggestions = predictions.slice(0, 6).map((prediction, index) => ({
+                  place_id: prediction.place_id || `google_${Date.now()}_${index}`,
+                  description: prediction.description,
+                  structured_formatting: {
+                    main_text: prediction.structured_formatting?.main_text || prediction.description.split(',')[0],
+                    secondary_text: prediction.structured_formatting?.secondary_text || prediction.description.split(',').slice(1).join(',').trim()
+                  }
+                }));
+                resolve(suggestions);
+              } else {
+                // Fallback to enhanced local suggestions if Google API fails
+                resolve(getBasicAddressSuggestions(trimmedQuery));
+              }
+            }
+          );
+        });
+      } catch (error) {
+        console.log('Google Places API error, using fallback suggestions');
+        return getBasicAddressSuggestions(trimmedQuery);
+      }
+    }
+    
+    // Fallback if Google Maps is not available
+    return getBasicAddressSuggestions(trimmedQuery);
   };
 
   const getMainAddress = (item: any): string => {
