@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
+import { AddressInput } from '@/components/ui/address-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -335,7 +335,7 @@ export function ContextualAIInsights() {
     retryDelay: 1000,
   });
 
-  const { data: airQualityData, isLoading: aqiLoading } = useQuery({
+  const { data: airQualityData, isLoading: aqiLoading, refetch: refetchAirQuality } = useQuery({
     queryKey: ['/api/context/air-quality', selectedLocation],
     queryFn: async () => {
       const response = await fetch(`/api/context/air-quality?location=${encodeURIComponent(selectedLocation)}`, { 
@@ -493,33 +493,60 @@ export function ContextualAIInsights() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="location">Monitor Location</Label>
-              <AddressAutocomplete
-                id="location"
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="space-y-1">
+              <AddressInput
+                label="Monitor Location"
                 value={selectedLocation}
-                onChange={setSelectedLocation}
-                placeholder="Enter city or address"
+                onChange={(value) => setSelectedLocation(value)}
+                placeholder="Enter city or address worldwide"
+                className="w-full transition-all duration-200 focus:ring-2 focus:ring-blue-500"
               />
+              <p className="text-xs text-gray-500">Real-time weather and air quality monitoring</p>
             </div>
-            <div>
-              <Label htmlFor="origin">Route Origin</Label>
-              <AddressAutocomplete
-                id="origin"
+            <div className="space-y-1">
+              <AddressInput
+                label="Route Origin"
                 value={routeData.origin}
                 onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
-                placeholder="Origin address"
+                placeholder="Enter pickup address worldwide"
+                className="w-full transition-all duration-200 focus:ring-2 focus:ring-green-500"
               />
+              <p className="text-xs text-gray-500">Starting point for route analysis</p>
             </div>
-            <div>
-              <Label htmlFor="destination">Route Destination</Label>
-              <AddressAutocomplete
-                id="destination"
+            <div className="space-y-1">
+              <AddressInput
+                label="Route Destination"
                 value={routeData.destination}
                 onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
-                placeholder="Destination address"
+                placeholder="Enter delivery address worldwide"
+                className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
               />
+              <p className="text-xs text-gray-500">Final destination for route planning</p>
+            </div>
+          </div>
+          
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <Brain className="w-4 h-4 text-blue-600" />
+                <span>Powered by Google Places API for worldwide coverage</span>
+              </div>
+              <Button 
+                onClick={() => {
+                  // Refresh all data
+                  queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/context/traffic'] });
+                  refreshInsights.mutate();
+                }}
+                disabled={refreshInsights.isPending}
+                size="sm"
+                className="transition-all duration-200"
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
+                Refresh Data
+              </Button>
             </div>
           </div>
         </CardContent>
