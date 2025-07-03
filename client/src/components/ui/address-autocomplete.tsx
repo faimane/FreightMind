@@ -195,13 +195,13 @@ export function AddressAutocomplete({
             secondary_text: getSecondaryAddress(item)
           }
         }));
-      } catch (fetchError) {
+      } catch (fetchError: any) {
         clearTimeout(timeoutId);
         // Handle specific error types without propagating rejection
-        if (fetchError.name === 'AbortError') {
+        if (fetchError?.name === 'AbortError') {
           console.warn('Nominatim API request timed out');
         } else {
-          console.warn('Nominatim API fetch failed:', fetchError.message);
+          console.warn('Nominatim API fetch failed:', fetchError?.message || 'Unknown error');
         }
         return [];
       }
