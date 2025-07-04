@@ -660,7 +660,8 @@ const CACHE_DURATION = 300000; // 5 minutes
 export async function getRealRouteCities(
   origin: string,
   destination: string,
-  language: string = 'en'
+  language: string = 'en',
+  routeType: string = 'highway'
 ): Promise<{
   cities: Array<{
     name: string;
@@ -676,7 +677,7 @@ export async function getRealRouteCities(
 }> {
   try {
     // Check cache first for faster response
-    const cacheKey = `${origin}-${destination}`.toLowerCase().replace(/\s+/g, '-');
+    const cacheKey = `${origin}-${destination}-${routeType}`.toLowerCase().replace(/\s+/g, '-');
     const cachedData = routeCache.get(cacheKey);
     
     if (cachedData && (Date.now() - cachedData.timestamp) < CACHE_DURATION) {
@@ -693,28 +694,35 @@ export async function getRealRouteCities(
       throw new Error(`Destination "${destination}" appears incomplete. Please provide full address with city and country.`);
     }
 
+    const routeStrategyInstruction = routeType === 'highway' 
+      ? 'Focus on major highways, interstates, and expressways for maximum freight efficiency. Prioritize truck-friendly routes with highway infrastructure.'
+      : 'Use normal routing with a mix of highways and secondary roads. Consider scenic routes and local roads that provide good connectivity.';
+
     const prompt = `Route analysis from "${origin}" to "${destination}":
 
 IMPORTANT: Only proceed if both addresses are complete with city and country names.
 
-Provide real cities along major highways in JSON format:
+Route Type: ${routeType}
+Strategy: ${routeStrategyInstruction}
+
+Provide real cities along the ${routeType} route in JSON format:
 {
   "cities": [
     {
       "name": "Real City",
       "country": "Country", 
       "kmFromOrigin": 50,
-      "routeType": "Highway designation",
-      "description": "Brief highway description"
+      "routeType": "${routeType === 'highway' ? 'Highway designation' : 'Road designation'}",
+      "description": "Brief ${routeType} route description"
     }
   ],
   "totalDistance": 350,
   "estimatedDuration": "4 hours",
-  "routeDescription": "Highway route summary",
+  "routeDescription": "${routeType === 'highway' ? 'Highway-optimized' : 'Normal'} route summary",
   "optimizationRecommendations": [
-    "Highway efficiency tip 1",
-    "Highway efficiency tip 2", 
-    "Highway efficiency tip 3"
+    "${routeType === 'highway' ? 'Highway efficiency tip 1' : 'Normal route tip 1'}",
+    "${routeType === 'highway' ? 'Highway efficiency tip 2' : 'Normal route tip 2'}", 
+    "${routeType === 'highway' ? 'Highway efficiency tip 3' : 'Normal route tip 3'}"
   ]
 }
 
