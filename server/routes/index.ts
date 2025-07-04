@@ -2079,29 +2079,29 @@ export function registerRoutes(app: Express): Server {
         getWeatherByLocationName(destination as string).catch(() => null)
       ]);
 
-      // Generate route segments for detailed analysis
+      // Generate route segments for detailed analysis (single call, cached)
       const routeSegments = await generateRouteSegments(origin as string, destination as string);
       const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
       const insights = [];
       
-      // Get optimization recommendations from route segments (already cached from Claude call)
-      const routeData = await generateRouteSegments(origin as string, destination as string);
-      
-      // Extract optimization recommendations from route data if available
-      if (routeData && routeData.length > 0) {
+      // Extract optimization recommendations from route segments if available
+      if (routeSegments && routeSegments.length > 0) {
         const fallbackOptimizations = [
           "Use major highway corridors for optimal freight efficiency",
           "Consider highway rest stops for mandatory driver breaks", 
           "Plan routing to avoid urban centers and traffic congestion"
         ];
         
+        // Create unique timestamp to prevent duplicates
+        const optimizationTimestamp = Date.now();
+        
         fallbackOptimizations.forEach((recommendation, index) => {
           insights.push({
-            id: `highway-optimization-${Date.now()}-${index}`,
+            id: `highway-optimization-${optimizationTimestamp}-${index}`,
             type: 'optimization',
-            title: `Highway Route Optimization`,
+            title: `Highway Route Optimization ${index + 1}`,
             description: recommendation,
             severity: 'info',
             recommendation: recommendation,
