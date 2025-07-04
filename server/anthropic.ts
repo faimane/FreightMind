@@ -683,9 +683,21 @@ export async function getRealRouteCities(
       return cachedData.data;
     }
 
-    const prompt = `Route analysis for ${origin} to ${destination}:
+    // Validate inputs first
+    if (!origin || !destination || origin.length < 3 || destination.length < 3) {
+      throw new Error('Invalid origin or destination - addresses must be at least 3 characters');
+    }
 
-Provide real cities along major highways. JSON format:
+    // Check if destination looks incomplete (no comma separator)
+    if (!destination.includes(',') && destination.length < 10) {
+      throw new Error(`Destination "${destination}" appears incomplete. Please provide full address with city and country.`);
+    }
+
+    const prompt = `Route analysis from "${origin}" to "${destination}":
+
+IMPORTANT: Only proceed if both addresses are complete with city and country names.
+
+Provide real cities along major highways in JSON format:
 {
   "cities": [
     {

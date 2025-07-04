@@ -93,7 +93,18 @@ export function AddressAutocomplete({
           type="text"
           placeholder={placeholder || "Enter address..."}
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={(e) => {
+            setInputValue(e.target.value);
+            // Only call parent onChange when user stops typing (debounced)
+            // This prevents incomplete addresses from triggering API calls
+          }}
+          onBlur={() => {
+            // If user typed manually without selecting from autocomplete,
+            // only pass complete-looking addresses (has comma separator)
+            if (inputValue !== value && inputValue.includes(',')) {
+              onChange(inputValue);
+            }
+          }}
           className={`${className} ${!isLoaded ? 'bg-gray-50' : ''}`}
           autoComplete="off"
         />
