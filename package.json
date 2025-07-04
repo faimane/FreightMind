@@ -100,7 +100,7 @@
     "memoizee": "^0.4.17",
     "multer": "^2.0.1",
     "node-fetch": "^2.7.0",
-    "openai": "^4.97.0",
+    "openai": "^4.104.0",
     "openid-client": "^6.5.1",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
