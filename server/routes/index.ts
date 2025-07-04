@@ -1779,10 +1779,24 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Helper function to generate route segments with 50km intervals
-  const generateRouteSegments = (origin: string, destination: string) => {
+  const generateRouteSegments = async (origin: string, destination: string) => {
     const segments = [];
     const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
     const segmentCount = Math.ceil(totalDistance / 50);
+    
+    // Try to get real cities from Claude AI first
+    let realCities: any[] = [];
+    
+    try {
+      const { getRealRouteCities } = await import('../anthropic');
+      const realRouteData = await getRealRouteCities(origin, destination, 'en');
+      
+      if (realRouteData.cities && realRouteData.cities.length > 0) {
+        realCities = realRouteData.cities;
+      }
+    } catch (claudeError) {
+      console.log(`Claude route analysis failed, using highway fallback: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
+    }
     
     // Generate route-specific waypoints with real places between cities
     const generateLocationName = (index: number, total: number) => {
@@ -1790,6 +1804,15 @@ export function registerRoutes(app: Express): Server {
       
       if (index === 0) return `${origin} - Departure Point`;
       if (index === total - 1) return `${destination} - Arrival Zone`;
+      
+      // Use Claude's real cities if available
+      if (realCities.length > 0) {
+        const cityIndex = Math.min(index - 1, realCities.length - 1);
+        if (cityIndex >= 0 && realCities[cityIndex]) {
+          const city = realCities[cityIndex];
+          return `${city.name}, ${city.country}`;
+        }
+      }
       
       // Route-specific waypoint generation based on origin-destination pairs
       const generateRealRouteWaypoints = (origin: string, destination: string, progress: number) => {
@@ -2026,7 +2049,7 @@ export function registerRoutes(app: Express): Server {
       ]);
 
       // Generate route segments for detailed analysis
-      const routeSegments = generateRouteSegments(origin as string, destination as string);
+      const routeSegments = await generateRouteSegments(origin as string, destination as string);
       const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
