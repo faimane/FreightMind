@@ -1817,6 +1817,22 @@ export function registerRoutes(app: Express): Server {
             'A1 Kenitra Junction', 'A1 Larache Service Plaza', 'N1 Ksar el Kebir',
             'A4 Tetouan Highway', 'N2 Fnideq Border', 'Port of Tangier Terminal'
           ],
+          'tangier-casablanca': [
+            'A1 Asilah Junction', 'A1 Larache Highway', 'A1 Kenitra Interchange',
+            'A1 Salé Ring Road', 'A1 Rabat Bypass', 'A7 Casablanca Airport Hub'
+          ],
+          'casablanca-tangier': [
+            'A7 Casablanca Ring Road', 'A1 Rabat Junction', 'A1 Salé Bypass',
+            'A1 Kenitra Service Plaza', 'A1 Larache Interchange', 'A1 Tangier Port Access'
+          ],
+          'rabat-casablanca': [
+            'A1 Salé Junction', 'A1 Témara Bypass', 'A1 Skhirat Service',
+            'A7 Bouznika Highway', 'A7 Mohammedia Ring', 'A7 Casablanca Center'
+          ],
+          'fes-casablanca': [
+            'A2 Meknès Highway', 'A2 Khemisset Junction', 'A1 Rabat Ring Road',
+            'A1 Témara Service', 'A7 Mohammedia Bypass', 'A7 Casablanca Industrial'
+          ],
           'casablanca-marrakech': [
             'A7 Settat Highway', 'A7 Berrechid Junction', 'A7 Benguerir Service',
             'N8 Sidi Bou Othmane', 'A7 Chichaoua Plaza', 'R212 Marrakech Ring'
@@ -1865,17 +1881,38 @@ export function registerRoutes(app: Express): Server {
           ]
         };
         
-        // Try to find specific route
-        let waypoints = routeDatabase[`${cleanOrigin}-${cleanDest}`] || 
-                       routeDatabase[`${cleanDest}-${cleanOrigin}`];
+        // Try to find specific route with precise matching
+        const routeKey1 = `${cleanOrigin}-${cleanDest}`;
+        const routeKey2 = `${cleanDest}-${cleanOrigin}`;
         
-        // If no specific route found, check partial matches
+        let waypoints: string[] | undefined;
+        
+        // Direct object access for exact matches
+        if (routeDatabase.hasOwnProperty(routeKey1)) {
+          waypoints = routeDatabase[routeKey1 as keyof typeof routeDatabase];
+        } else if (routeDatabase.hasOwnProperty(routeKey2)) {
+          waypoints = routeDatabase[routeKey2 as keyof typeof routeDatabase];
+        }
+        
+        // If no specific route found, check partial matches with better priority
         if (!waypoints) {
+          // First, try to find routes that include both cities
           for (const [route, points] of Object.entries(routeDatabase)) {
-            if (route.includes(cleanOrigin.substring(0, 6)) || 
+            if (route.includes(cleanOrigin.substring(0, 6)) && 
                 route.includes(cleanDest.substring(0, 6))) {
               waypoints = points;
               break;
+            }
+          }
+          
+          // If still no match, check routes that start with origin or destination
+          if (!waypoints) {
+            for (const [route, points] of Object.entries(routeDatabase)) {
+              if (route.startsWith(cleanOrigin.substring(0, 6)) || 
+                  route.startsWith(cleanDest.substring(0, 6))) {
+                waypoints = points;
+                break;
+              }
             }
           }
         }
