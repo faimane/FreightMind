@@ -1780,6 +1780,17 @@ export function registerRoutes(app: Express): Server {
 
   // Helper function to generate route segments with 50km intervals
   const generateRouteSegments = async (origin: string, destination: string) => {
+    // Validate inputs
+    if (!origin || !destination) {
+      throw new Error('Origin and destination are required');
+    }
+
+    // Check for complete addresses
+    if (!origin.includes(',') || !destination.includes(',')) {
+      console.log(`Incomplete addresses detected: ${origin} -> ${destination}`);
+      return []; // Return empty array for incomplete addresses
+    }
+
     const segments = [];
     const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
     const segmentCount = Math.ceil(totalDistance / 50);
@@ -1794,13 +1805,14 @@ export function registerRoutes(app: Express): Server {
       
       if (realRouteData.cities && realRouteData.cities.length > 0) {
         realCities = realRouteData.cities;
+        console.log(`Successfully got ${realCities.length} real cities from Claude for ${origin} -> ${destination}`);
       }
       
       if (realRouteData.optimizationRecommendations) {
         optimizationRecommendations = realRouteData.optimizationRecommendations;
       }
     } catch (claudeError) {
-      console.log(`Claude route analysis failed, using highway fallback: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
+      console.log(`Claude route analysis failed for ${origin} -> ${destination}: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
     }
     
     // Generate route-specific waypoints with real places between cities
@@ -2045,6 +2057,20 @@ export function registerRoutes(app: Express): Server {
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
+      }
+
+      // Validate address completeness (must contain comma for city, country format)
+      if (!String(origin).includes(',') || !String(destination).includes(',')) {
+        return res.status(400).json({ 
+          error: "Please provide complete addresses with city and country (e.g., 'Paris, France')",
+          route: {
+            origin: String(origin),
+            destination: String(destination),
+            segments: [],
+            distance: 0
+          },
+          insights: []
+        });
       }
 
       // Fetch real-time contextual data
