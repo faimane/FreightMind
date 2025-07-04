@@ -26,6 +26,12 @@ export function AddressAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [inputValue, setInputValue] = useState(value);
+
+  // Sync inputValue with external value changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
 
   useEffect(() => {
     const initializeAutocomplete = async () => {
@@ -47,10 +53,11 @@ export function AddressAutocomplete({
           }
         );
 
-        // Handle place selection
+        // Handle place selection - only call parent onChange for complete addresses
         autocompleteRef.current.addListener('place_changed', () => {
           const place = autocompleteRef.current?.getPlace();
           if (place?.formatted_address) {
+            setInputValue(place.formatted_address);
             onChange(place.formatted_address);
           }
         });
@@ -85,8 +92,8 @@ export function AddressAutocomplete({
           id={id}
           type="text"
           placeholder={placeholder || "Enter address..."}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
           className={`${className} ${!isLoaded ? 'bg-gray-50' : ''}`}
           autoComplete="off"
         />
