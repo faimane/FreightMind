@@ -668,22 +668,29 @@ export async function getRealRouteCities(
   totalDistance: number;
   estimatedDuration: string;
   routeDescription: string;
+  optimizationRecommendations?: string[];
 }> {
   try {
-    const prompt = `You are a geography and logistics expert. Analyze the route between these two locations and provide REAL cities and towns along the actual driving route:
+    const prompt = `You are a professional logistics and highway route expert. Analyze the most efficient HIGHWAY-OPTIMIZED route between these locations:
 
 Origin: ${origin}
 Destination: ${destination}
 Language: ${language}
 
-Please identify real cities, towns, and notable places along the most logical driving route between these locations. Focus on places that would actually be passed through or near the route.
+PRIORITY: Always prioritize major highways, motorways, expressways, and interstate corridors for optimal freight transport.
+
+Please identify real cities, towns, and highway infrastructure along the BEST HIGHWAY ROUTE. Focus on:
+- Major highway corridors (A-roads, M-roads, Interstates, Autobahns, etc.)
+- Highway junctions, service areas, and logistics hubs
+- Cities accessible via major highways
+- Optimal routing for freight transport
 
 For each location, provide:
-1. Real city/town name
+1. Real city/town name along highway corridors
 2. Country
 3. Approximate distance from origin in kilometers
-4. Type of route (highway, main road, secondary road)
-5. Brief description of the place
+4. Highway designation (A1, M25, I-95, A7 Autobahn, etc.)
+5. Description emphasizing highway access and logistics importance
 
 Provide response in JSON format:
 {
@@ -692,16 +699,26 @@ Provide response in JSON format:
       "name": "Real City Name",
       "country": "Country Name", 
       "kmFromOrigin": 50,
-      "routeType": "highway",
-      "description": "Brief description of this place"
+      "routeType": "A1 Highway",
+      "description": "Brief description emphasizing highway access"
     }
   ],
   "totalDistance": 350,
   "estimatedDuration": "4 hours 15 minutes",
-  "routeDescription": "Brief description of the overall route"
+  "routeDescription": "Description of the highway-optimized route",
+  "optimizationRecommendations": [
+    "Highway-specific optimization recommendation 1",
+    "Highway-specific optimization recommendation 2", 
+    "Highway-specific optimization recommendation 3"
+  ]
 }
 
-Make sure all cities are REAL places that exist. Space them roughly every 40-60km along the route. Focus on major towns and cities that would be encountered on the actual driving route.`;
+Requirements:
+- Use ONLY real places that exist along major highway corridors
+- Prioritize highways over local roads for freight efficiency
+- Space cities roughly every 40-60km along the highway route
+- Include actual highway designations and numbers
+- Provide 3 highway-focused optimization recommendations`;
 
     const response = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
@@ -742,7 +759,12 @@ Make sure all cities are REAL places that exist. Space them roughly every 40-60k
       cities,
       totalDistance: cities.length * 50,
       estimatedDuration: `${Math.ceil(cities.length * 0.75)} hours`,
-      routeDescription: `Route from ${origin} to ${destination} via major highways and main roads`
+      routeDescription: `Route from ${origin} to ${destination} via major highways and main roads`,
+      optimizationRecommendations: [
+        "Use major highway corridors for optimal freight efficiency",
+        "Consider highway rest stops for mandatory driver breaks",
+        "Plan routing to avoid urban centers and traffic congestion"
+      ]
     };
   }
 }

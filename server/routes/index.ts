@@ -1786,6 +1786,7 @@ export function registerRoutes(app: Express): Server {
     
     // Try to get real cities from Claude AI first
     let realCities: any[] = [];
+    let optimizationRecommendations: string[] = [];
     
     try {
       const { getRealRouteCities } = await import('../anthropic');
@@ -1793,6 +1794,10 @@ export function registerRoutes(app: Express): Server {
       
       if (realRouteData.cities && realRouteData.cities.length > 0) {
         realCities = realRouteData.cities;
+      }
+      
+      if (realRouteData.optimizationRecommendations) {
+        optimizationRecommendations = realRouteData.optimizationRecommendations;
       }
     } catch (claudeError) {
       console.log(`Claude route analysis failed, using highway fallback: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
@@ -2054,6 +2059,51 @@ export function registerRoutes(app: Express): Server {
 
       // Generate contextual insights based on real data
       const insights = [];
+      
+      // Add highway optimization recommendations from Claude AI
+      try {
+        const { getRealRouteCities } = await import('../anthropic');
+        const routeAnalysis = await getRealRouteCities(origin as string, destination as string, 'en');
+        
+        if (routeAnalysis.optimizationRecommendations && routeAnalysis.optimizationRecommendations.length > 0) {
+          routeAnalysis.optimizationRecommendations.forEach((recommendation, index) => {
+            insights.push({
+              id: `highway-optimization-${Date.now()}-${index}`,
+              type: 'optimization',
+              title: `Highway Route Optimization`,
+              description: recommendation,
+              severity: 'info',
+              recommendation: recommendation,
+              impact: 'Optimizes freight efficiency and reduces transit time',
+              eta_modifier: -10, // Optimization reduces travel time
+              confidence: 0.95,
+              lastUpdated: new Date().toISOString()
+            });
+          });
+        }
+      } catch (error) {
+        // Add fallback highway optimization recommendations
+        const fallbackOptimizations = [
+          "Use major highway corridors for optimal freight efficiency",
+          "Consider highway rest stops for mandatory driver breaks",
+          "Plan routing to avoid urban centers and traffic congestion"
+        ];
+        
+        fallbackOptimizations.forEach((recommendation, index) => {
+          insights.push({
+            id: `highway-optimization-fallback-${Date.now()}-${index}`,
+            type: 'optimization',
+            title: `Highway Route Optimization`,
+            description: recommendation,
+            severity: 'info',
+            recommendation: recommendation,
+            impact: 'Optimizes freight efficiency and reduces transit time',
+            eta_modifier: -5,
+            confidence: 0.85,
+            lastUpdated: new Date().toISOString()
+          });
+        });
+      }
 
       // Weather-based insights
       if (originWeather) {
