@@ -299,6 +299,7 @@ export function ContextualAIInsights() {
     origin: 'London, England, UK',
     destination: 'Paris, Île-de-France, France'
   });
+  const [routeType, setRouteType] = useState<'highway' | 'normal'>('highway');
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
 
   // Check subscription status
@@ -360,9 +361,9 @@ export function ContextualAIInsights() {
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
-    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination],
+    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType],
     queryFn: async () => {
-      const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}`, { 
+      const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}`, { 
         credentials: 'include' 
       });
       if (!response.ok) throw new Error('Failed to fetch contextual insights');
@@ -381,7 +382,8 @@ export function ContextualAIInsights() {
         credentials: 'include',
         body: JSON.stringify({
           origin: routeData.origin,
-          destination: routeData.destination
+          destination: routeData.destination,
+          routeType: routeType
         })
       });
       if (!response.ok) throw new Error('Failed to generate insights');
@@ -526,6 +528,63 @@ export function ContextualAIInsights() {
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
               />
               <p className="text-xs text-gray-500">Final destination for route planning</p>
+            </div>
+          </div>
+          
+          {/* Route Type Selection */}
+          <div className="mt-6">
+            <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
+              <Route className="w-4 h-4" />
+              Route Type Selection
+            </Label>
+            <div className="flex gap-4">
+              <div 
+                className={`flex items-center space-x-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  routeType === 'highway' 
+                    ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setRouteType('highway')}
+              >
+                <input
+                  type="radio"
+                  id="highway"
+                  name="routeType"
+                  checked={routeType === 'highway'}
+                  onChange={() => setRouteType('highway')}
+                  className="w-4 h-4 text-blue-600"
+                />
+                <label htmlFor="highway" className="cursor-pointer">
+                  <div className="font-medium">Highway Route</div>
+                  <div className="text-xs text-gray-500">
+                    Prioritizes major highways and motorways
+                  </div>
+                </label>
+              </div>
+              
+              <div 
+                className={`flex items-center space-x-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  routeType === 'normal' 
+                    ? 'border-green-500 bg-green-50 text-green-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setRouteType('normal')}
+              >
+                <input
+                  type="radio"
+                  id="normal"
+                  name="routeType"
+                  checked={routeType === 'normal'}
+                  onChange={() => setRouteType('normal')}
+                  className="w-4 h-4 text-green-600"
+                />
+                <label htmlFor="normal" className="cursor-pointer">
+                  <div className="font-medium">Normal Route</div>
+                  <div className="text-xs text-gray-500">
+                    Balanced routing through cities and highways
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
           

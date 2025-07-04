@@ -1779,7 +1779,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Helper function to generate route segments with 50km intervals
-  const generateRouteSegments = async (origin: string, destination: string) => {
+  const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway') => {
     // Validate inputs
     if (!origin || !destination) {
       throw new Error('Origin and destination are required');
@@ -1801,7 +1801,7 @@ export function registerRoutes(app: Express): Server {
     
     try {
       const { getRealRouteCities } = await import('../anthropic');
-      const realRouteData = await getRealRouteCities(origin, destination, 'en');
+      const realRouteData = await getRealRouteCities(origin, destination, 'en', routeType);
       
       if (realRouteData.cities && realRouteData.cities.length > 0) {
         realCities = realRouteData.cities;
@@ -2053,7 +2053,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
-      const { origin, destination } = req.query;
+      const { origin, destination, routeType = 'highway' } = req.query;
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
@@ -2080,7 +2080,7 @@ export function registerRoutes(app: Express): Server {
       ]);
 
       // Generate route segments for detailed analysis (single call, cached)
-      const routeSegments = await generateRouteSegments(origin as string, destination as string);
+      const routeSegments = await generateRouteSegments(origin as string, destination as string, routeType as string);
       const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
