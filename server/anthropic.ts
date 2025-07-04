@@ -650,6 +650,10 @@ interface WarehouseOptimizationResult {
   confidenceScore: number;
 }
 
+// Simple cache for route data to avoid duplicate Claude calls
+const routeCache = new Map<string, any>();
+const CACHE_DURATION = 300000; // 5 minutes
+
 /**
  * Generate real cities and towns along a route between any two addresses worldwide
  */
@@ -671,58 +675,42 @@ export async function getRealRouteCities(
   optimizationRecommendations?: string[];
 }> {
   try {
-    const prompt = `You are a professional logistics and highway route expert. Analyze the most efficient HIGHWAY-OPTIMIZED route between these locations:
+    // Check cache first for faster response
+    const cacheKey = `${origin}-${destination}`.toLowerCase().replace(/\s+/g, '-');
+    const cachedData = routeCache.get(cacheKey);
+    
+    if (cachedData && (Date.now() - cachedData.timestamp) < CACHE_DURATION) {
+      return cachedData.data;
+    }
 
-Origin: ${origin}
-Destination: ${destination}
-Language: ${language}
+    const prompt = `Route analysis for ${origin} to ${destination}:
 
-PRIORITY: Always prioritize major highways, motorways, expressways, and interstate corridors for optimal freight transport.
-
-Please identify real cities, towns, and highway infrastructure along the BEST HIGHWAY ROUTE. Focus on:
-- Major highway corridors (A-roads, M-roads, Interstates, Autobahns, etc.)
-- Highway junctions, service areas, and logistics hubs
-- Cities accessible via major highways
-- Optimal routing for freight transport
-
-For each location, provide:
-1. Real city/town name along highway corridors
-2. Country
-3. Approximate distance from origin in kilometers
-4. Highway designation (A1, M25, I-95, A7 Autobahn, etc.)
-5. Description emphasizing highway access and logistics importance
-
-Provide response in JSON format:
+Provide real cities along major highways. JSON format:
 {
   "cities": [
     {
-      "name": "Real City Name",
-      "country": "Country Name", 
+      "name": "Real City",
+      "country": "Country", 
       "kmFromOrigin": 50,
-      "routeType": "A1 Highway",
-      "description": "Brief description emphasizing highway access"
+      "routeType": "Highway designation",
+      "description": "Brief highway description"
     }
   ],
   "totalDistance": 350,
-  "estimatedDuration": "4 hours 15 minutes",
-  "routeDescription": "Description of the highway-optimized route",
+  "estimatedDuration": "4 hours",
+  "routeDescription": "Highway route summary",
   "optimizationRecommendations": [
-    "Highway-specific optimization recommendation 1",
-    "Highway-specific optimization recommendation 2", 
-    "Highway-specific optimization recommendation 3"
+    "Highway efficiency tip 1",
+    "Highway efficiency tip 2", 
+    "Highway efficiency tip 3"
   ]
 }
 
-Requirements:
-- Use ONLY real places that exist along major highway corridors
-- Prioritize highways over local roads for freight efficiency
-- Space cities roughly every 40-60km along the highway route
-- Include actual highway designations and numbers
-- Provide 3 highway-focused optimization recommendations`;
+Focus: Major highways (A-roads, M-roads, Interstates), real places every 50km, 3 optimization tips.`;
 
     const response = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
-      max_tokens: 2000,
+      max_tokens: 800,
       messages: [
         {
           role: "user",
@@ -748,6 +736,12 @@ Requirements:
       console.error('Failed to parse Claude response:', content.text);
       throw new Error('Invalid JSON response from Claude');
     }
+
+    // Store in cache for faster future responses
+    routeCache.set(cacheKey, {
+      data: parsedResponse,
+      timestamp: Date.now()
+    });
 
     return parsedResponse;
   } catch (error) {
