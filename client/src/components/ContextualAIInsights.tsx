@@ -363,31 +363,73 @@ export function ContextualAIInsights() {
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
     queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType],
     queryFn: async () => {
-      const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}`, { 
-        credentials: 'include' 
-      });
-      if (!response.ok) throw new Error('Failed to fetch contextual insights');
-      return response.json();
+      // Validate that we have proper addresses before making the API call
+      if (!routeData.origin || !routeData.destination) {
+        throw new Error('Origin and destination are required');
+      }
+      
+      // Ensure addresses contain commas (city, country format)
+      if (!routeData.origin.includes(',') || !routeData.destination.includes(',')) {
+        throw new Error('Please provide complete addresses with city and country');
+      }
+      
+      try {
+        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}`, { 
+          credentials: 'include' 
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        return response.json();
+      } catch (error) {
+        console.error('API call failed:', error);
+        throw error;
+      }
     },
-    enabled: !!routeData.origin && !!routeData.destination,
+    enabled: !!(routeData.origin && routeData.destination && routeData.origin.includes(',') && routeData.destination.includes(',')),
     refetchInterval: 20 * 60 * 1000, // Refresh every 20 minutes
+    retry: 2, // Retry failed requests twice
+    retryDelay: 1000, // Wait 1 second between retries
   });
 
   // Refresh insights from the backend API
   const refreshInsights = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/ai/generate-contextual-insights', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          origin: routeData.origin,
-          destination: routeData.destination,
-          routeType: routeType
-        })
-      });
-      if (!response.ok) throw new Error('Failed to generate insights');
-      return response.json();
+      // Validate that we have proper addresses before making the API call
+      if (!routeData.origin || !routeData.destination) {
+        throw new Error('Origin and destination are required');
+      }
+      
+      // Ensure addresses contain commas (city, country format)
+      if (!routeData.origin.includes(',') || !routeData.destination.includes(',')) {
+        throw new Error('Please provide complete addresses with city and country');
+      }
+      
+      try {
+        const response = await fetch('/api/ai/generate-contextual-insights', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            origin: routeData.origin,
+            destination: routeData.destination,
+            routeType: routeType
+          })
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        return response.json();
+      } catch (error) {
+        console.error('Refresh insights API call failed:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -396,10 +438,12 @@ export function ContextualAIInsights() {
       });
       queryClient.invalidateQueries({ queryKey: ['/api/ai/contextual-insights'] });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Failed to refresh insights:', error);
       toast({
         title: "Update Failed",
-        description: "Unable to generate contextual insights. Please try again.",
+        description: `Unable to generate contextual insights: ${error.message || 'Please try again.'}`,
+        variant: "destructive",
       });
     },
   });
