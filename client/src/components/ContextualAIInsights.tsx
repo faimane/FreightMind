@@ -466,24 +466,7 @@ export function ContextualAIInsights() {
           </p>
         </div>
         
-        <div className="flex gap-2">
-          <Button 
-            onClick={refreshAllData}
-            variant="outline"
-            size="sm"
-          >
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh Data
-          </Button>
-          <Button 
-            onClick={() => refreshInsights.mutate()}
-            disabled={refreshInsights.isPending}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            <Zap className="w-4 h-4 mr-2" />
-            {refreshInsights.isPending ? 'Refreshing...' : 'Refresh Analysis'}
-          </Button>
-        </div>
+        
       </div>
 
       {/* Location and Route Controls */}
