@@ -565,5 +565,17 @@
       "error": "Assignment Failed",
       "errorDesc": "There was an error assigning the shipment to the vehicle"
     }
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "close": "Close",
+    "confirm": "Confirm",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success"
   }
 }
