@@ -3199,6 +3199,7 @@ export function registerRoutes(app: Express): Server {
   // Booking proposal accept/reject endpoints
   app.post("/api/booking-proposals/:proposalId/accept", tempAuth, async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
+    log(`Accepting proposal ID: ${proposalId}`);
     
     try {
       // Sample proposals data matching the GET endpoint

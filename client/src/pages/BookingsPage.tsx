@@ -194,11 +194,20 @@ export default function BookingsPage() {
   // Accept proposal mutation
   const acceptProposalMutation = useMutation({
     mutationFn: async (proposalId: number) => {
+      console.log('Accepting proposal with ID:', proposalId);
       const response = await apiRequest('POST', `/api/booking-proposals/${proposalId}/accept`);
-      if (!response.ok) throw new Error('Failed to accept proposal');
-      return response.json();
+      console.log('Accept response status:', response.status);
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error('Accept error:', errorData);
+        throw new Error(`Failed to accept proposal: ${response.status}`);
+      }
+      const result = await response.json();
+      console.log('Accept result:', result);
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Accept success:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       toast({
@@ -206,10 +215,11 @@ export default function BookingsPage() {
         description: "Proposal accepted successfully"
       });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Accept mutation error:', error);
       toast({
         title: "Error",
-        description: "Failed to accept proposal",
+        description: `Failed to accept proposal: ${error.message}`,
         variant: "destructive"
       });
     },
