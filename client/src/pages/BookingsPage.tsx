@@ -328,8 +328,8 @@ export default function BookingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Shipment Bookings</h1>
-          <p className="text-gray-600">Manage your shipping requests and bookings</p>
+          <h1 className="text-3xl font-bold text-gray-900">{t('booking.title', 'Shipment Bookings')}</h1>
+          <p className="text-gray-600">{t('booking.subtitle', 'Manage your shipping requests and bookings')}</p>
         </div>
         <Button
           onClick={() => {
@@ -340,7 +340,7 @@ export default function BookingsPage() {
           className="flex items-center space-x-2"
         >
           <Plus className="w-4 h-4" />
-          <span>New Booking</span>
+          <span>{t('booking.newBooking', 'New Booking')}</span>
         </Button>
       </div>
 
@@ -357,7 +357,7 @@ export default function BookingsPage() {
           >
             <div className="flex items-center space-x-2">
               <Package className="w-4 h-4" />
-              <span>Bookings Management</span>
+              <span>{t('booking.bookingList', 'Bookings Management')}</span>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                 activeTab === 'bookings' ? 'bg-[#0E2C54] text-white' : 'bg-gray-100 text-gray-800'
               }`}>
@@ -375,7 +375,7 @@ export default function BookingsPage() {
           >
             <div className="flex items-center space-x-2">
               <FileText className="w-4 h-4" />
-              <span>Proposals</span>
+              <span>{t('navigation.proposals', 'Proposals')}</span>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                 activeTab === 'proposals' ? 'bg-[#24A8AF] text-white' : 'bg-gray-100 text-gray-800'
               }`}>
@@ -396,7 +396,7 @@ export default function BookingsPage() {
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
-                    placeholder="Search bookings..."
+                    placeholder={t('common.search', 'Search bookings...')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
@@ -408,11 +408,11 @@ export default function BookingsPage() {
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="all">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
+                    <option value="all">{t('common.allStatus', 'All Status')}</option>
+                    <option value="pending">{t('shipments.status.pending', 'Pending')}</option>
+                    <option value="active">{t('shipments.status.active', 'Active')}</option>
+                    <option value="completed">{t('shipments.status.completed', 'Completed')}</option>
+                    <option value="cancelled">{t('shipments.status.cancelled', 'Cancelled')}</option>
                   </select>
                   <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
                 </div>

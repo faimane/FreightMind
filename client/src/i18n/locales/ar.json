@@ -37,6 +37,8 @@
     "track": "تتبع الشحنة",
     "status": {
       "pending": "في الانتظار",
+      "active": "نشط",
+      "completed": "مكتمل",
       "inTransit": "في الطريق",
       "delivered": "تم التسليم",
       "cancelled": "ملغي"
@@ -153,6 +155,12 @@
     "customerAdded": "تم إضافة العميل بنجاح",
     "paymentProcessed": "تم معالجة الدفع بنجاح",
     "settingsSaved": "تم حفظ الإعدادات بنجاح"
+  },
+  "common": {
+    "search": "بحث...",
+    "allStatus": "جميع الحالات",
+    "error": "خطأ",
+    "success": "نجح"
   },
   "analytics": {
     "recentActivities": "الأنشطة والأحداث الحديثة",

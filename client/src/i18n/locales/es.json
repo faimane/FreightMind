@@ -37,6 +37,8 @@
     "track": "Rastrear Envío",
     "status": {
       "pending": "Pendiente",
+      "active": "Activo",
+      "completed": "Completado",
       "inTransit": "En Tránsito",
       "delivered": "Entregado",
       "cancelled": "Cancelado"
@@ -153,6 +155,12 @@
     "customerAdded": "Cliente agregado exitosamente",
     "paymentProcessed": "Pago procesado exitosamente",
     "settingsSaved": "Configuración guardada exitosamente"
+  },
+  "common": {
+    "search": "Buscar...",
+    "allStatus": "Todos los estados",
+    "error": "Error",
+    "success": "Éxito"
   },
   "analytics": {
     "recentActivities": "Actividades y Eventos Recientes",
