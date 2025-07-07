@@ -113,8 +113,8 @@ export function CustomersPageModern() {
       apiRequest('POST', '/api/customers', customerData),
     onSuccess: () => {
       toast({
-        title: 'Customer Created',
-        description: 'Customer has been successfully created',
+        title: t('customers.created'),
+        description: t('customers.createdDesc'),
       });
       queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
       setShowCreateForm(false);
@@ -122,8 +122,8 @@ export function CustomersPageModern() {
     },
     onError: () => {
       toast({
-        title: 'Creation Failed',
-        description: 'Failed to create customer',
+        title: t('errors.createFailed', 'Creation Failed'),
+        description: t('customers.validation.createFailed', 'Failed to create customer'),
         variant: 'destructive',
       });
     },
@@ -138,7 +138,7 @@ export function CustomersPageModern() {
       setImportResult(result);
       queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
       toast({
-        title: 'Import Completed',
+        title: t('customers.import.success'),
         description: `${result?.success || 0} customers imported successfully`,
       });
       setIsImporting(false);
@@ -146,8 +146,8 @@ export function CustomersPageModern() {
     onError: (error) => {
       console.error('Import error:', error);
       toast({
-        title: 'Import Failed',
-        description: 'Failed to import customers',
+        title: t('customers.import.errors'),
+        description: t('customers.validation.importFailed', 'Failed to import customers'),
         variant: 'destructive',
       });
       setIsImporting(false);
@@ -193,8 +193,8 @@ export function CustomersPageModern() {
 
         if (!jsonData || jsonData.length === 0) {
           toast({
-            title: 'Empty File',
-            description: 'The uploaded file contains no data',
+            title: t('customers.import.errors'),
+            description: t('customers.validation.emptyFile', 'The uploaded file contains no data'),
             variant: 'destructive',
           });
           setIsImporting(false);
@@ -364,16 +364,16 @@ export function CustomersPageModern() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">Customer Management</h1>
-          <p className="text-sm lg:text-base text-gray-600 mt-1">Manage your customer database with advanced tools</p>
+          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">{t('customers.title')}</h1>
+          <p className="text-sm lg:text-base text-gray-600 mt-1">{t('customers.subtitle')}</p>
           <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <Users className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{customers.length} total customers</span>
+              <span>{customers.length} {t('customers.stats.totalCustomers').toLowerCase()}</span>
             </div>
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <CheckCircle className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{customers.filter((c: Customer) => c.status === 'active').length} active</span>
+              <span>{customers.filter((c: Customer) => c.status === 'active').length} {t('customers.status.active').toLowerCase()}</span>
             </div>
           </div>
         </div>
@@ -384,7 +384,7 @@ export function CustomersPageModern() {
             className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            Template
+            {t('customers.actions.downloadTemplate')}
           </Button>
           <Button
             variant="outline"
@@ -392,23 +392,23 @@ export function CustomersPageModern() {
             className="flex items-center gap-2"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            Export
+            {t('customers.actions.export')}
           </Button>
           <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
             <DialogTrigger asChild>
               <Button variant="outline" className="flex items-center gap-2">
                 <Upload className="w-4 h-4" />
-                Import
+                {t('customers.actions.import')}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Upload className="w-5 h-5" />
-                  Import Customers
+                  {t('customers.import.title')}
                 </DialogTitle>
                 <DialogDescription>
-                  Upload an Excel file to import multiple customers at once. Download the template first for the correct format.
+                  {t('customers.import.description')}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-6">
@@ -417,9 +417,9 @@ export function CustomersPageModern() {
                   <div className="flex items-start gap-3">
                     <FileSpreadsheet className="w-5 h-5 text-blue-600 mt-0.5" />
                     <div className="flex-1">
-                      <h4 className="font-medium text-blue-900 mb-1">Excel Template</h4>
+                      <h4 className="font-medium text-blue-900 mb-1">{t('customers.import.template')}</h4>
                       <p className="text-sm text-blue-700 mb-3">
-                        Download the template to see the required columns and format
+                        {t('customers.import.templateDesc')}
                       </p>
                       <Button
                         variant="outline"
@@ -428,7 +428,7 @@ export function CustomersPageModern() {
                         className="border-blue-300 text-blue-700 hover:bg-blue-100"
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Download Template
+                        {t('customers.actions.downloadTemplate')}
                       </Button>
                     </div>
                   </div>
@@ -446,12 +446,12 @@ export function CustomersPageModern() {
                         <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full"></div>
                       </div>
                       <div>
-                        <p className="text-blue-900 font-medium">Processing your file...</p>
-                        <p className="text-sm text-blue-600 mt-1">Please wait while we import your customers</p>
+                        <p className="text-blue-900 font-medium">{t('customers.import.processing')}</p>
+                        <p className="text-sm text-blue-600 mt-1">{t('common.pleaseWait', 'Please wait while we import your customers')}</p>
                       </div>
                       <div className="max-w-xs mx-auto">
                         <div className="flex justify-between text-sm text-blue-600 mb-1">
-                          <span>Progress</span>
+                          <span>{t('common.progress', 'Progress')}</span>
                           <span>{Math.round(importProgress)}%</span>
                         </div>
                         <Progress value={importProgress} className="h-2" />
@@ -460,12 +460,12 @@ export function CustomersPageModern() {
                   ) : (
                     <div>
                       <Upload className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">Upload Customer Data</h3>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">{t('customers.import.title')}</h3>
                       <p className="text-sm text-gray-600 mb-4">
-                        Drag and drop your Excel file here, or click to browse
+                        {t('customers.import.description')}
                       </p>
                       <p className="text-xs text-gray-500 mb-4">
-                        Supported formats: .xlsx, .xls, .csv (Max 5MB)
+                        {t('customers.import.formats')}
                       </p>
                       <input
                         ref={fileInputRef}
@@ -479,7 +479,7 @@ export function CustomersPageModern() {
                         className="bg-blue-600 hover:bg-blue-700"
                       >
                         <Upload className="w-4 h-4 mr-2" />
-                        Choose File
+                        {t('customers.import.selectFile')}
                       </Button>
                     </div>
                   )}
@@ -549,7 +549,7 @@ export function CustomersPageModern() {
           </Dialog>
           <Button onClick={() => setShowCreateForm(true)} className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
-            Add Customer
+            {t('customers.addNew')}
           </Button>
         </div>
       </div>
@@ -562,7 +562,7 @@ export function CustomersPageModern() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <Input
-                  placeholder="Search customers..."
+                  placeholder={t('customers.search')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10 text-sm lg:text-base"
@@ -575,16 +575,16 @@ export function CustomersPageModern() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
               >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="all">{t('customers.filters.all')}</option>
+                <option value="active">{t('customers.status.active')}</option>
+                <option value="inactive">{t('customers.status.inactive')}</option>
               </select>
               <select
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
                 className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
               >
-                <option value="all">All Cities</option>
+                <option value="all">{t('customers.filters.byCity')}</option>
                 {uniqueCities.map((city) => (
                   <option key={String(city)} value={String(city)}>{String(city)}</option>
                 ))}
@@ -597,7 +597,7 @@ export function CustomersPageModern() {
                   className="rounded-r-none px-2 lg:px-3"
                 >
                   <Grid className="w-3 h-3 lg:w-4 lg:h-4" />
-                  <span className="ml-1 hidden sm:inline">Grid</span>
+                  <span className="ml-1 hidden sm:inline">{t('common.grid', 'Grid')}</span>
                 </Button>
                 <Button
                   variant={viewMode === 'table' ? 'default' : 'ghost'}
@@ -619,28 +619,28 @@ export function CustomersPageModern() {
           <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full"></div>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Loading Customers</h3>
-          <p className="text-gray-600">Please wait while we fetch your customer data...</p>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">{t('common.loading', 'Loading Customers')}</h3>
+          <p className="text-gray-600">{t('common.pleaseWait', 'Please wait while we fetch your customer data...')}</p>
         </div>
       ) : filteredCustomers.length === 0 ? (
         <Card className="text-center py-16">
           <CardContent>
             <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No Customers Found</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">{t('customers.empty.title')}</h3>
             <p className="text-gray-600 mb-6">
               {searchQuery || statusFilter !== 'all' || cityFilter !== 'all' 
-                ? 'No customers match your current filters. Try adjusting your search criteria.'
-                : 'Get started by adding your first customer or importing from Excel.'
+                ? t('customers.empty.filtered', 'No customers match your current filters. Try adjusting your search criteria.')
+                : t('customers.empty.description')
               }
             </p>
             <div className="flex justify-center gap-2">
               <Button onClick={() => setShowCreateForm(true)}>
                 <Plus className="w-4 h-4 mr-2" />
-                Add Customer
+                {t('customers.addNew')}
               </Button>
               <Button variant="outline" onClick={() => setShowImportDialog(true)}>
                 <Upload className="w-4 h-4 mr-2" />
-                Import from Excel
+                {t('customers.actions.import')}
               </Button>
             </div>
           </CardContent>
@@ -664,7 +664,7 @@ export function CustomersPageModern() {
                       : 'bg-gray-100 text-gray-600 border-gray-200'
                     }
                   >
-                    {customer.status}
+                    {t(`customers.status.${customer.status}`)}
                   </Badge>
                 </div>
               </CardHeader>
@@ -709,7 +709,7 @@ export function CustomersPageModern() {
                       <div className="text-lg font-semibold text-blue-700">
                         {customer.shipmentCount || 0}
                       </div>
-                      <div className="text-xs text-blue-600">Shipments</div>
+                      <div className="text-xs text-blue-600">{t('customers.table.shipments')}</div>
                     </div>
                     <div className="text-center p-2 bg-green-50 rounded-lg">
                       <div className="flex items-center justify-center gap-1 mb-1">
@@ -718,13 +718,13 @@ export function CustomersPageModern() {
                       <div className="text-lg font-semibold text-green-700">
                         ${customer.totalValue ? customer.totalValue.toLocaleString() : '0'}
                       </div>
-                      <div className="text-xs text-green-600">Total Value</div>
+                      <div className="text-xs text-green-600">{t('customers.table.value')}</div>
                     </div>
                   </div>
                 </div>
 
                 <div className="text-xs text-gray-400 text-center border-t border-gray-100 pt-2">
-                  Added {new Date(customer.createdAt).toLocaleDateString()}
+                  {t('customers.table.joined')}: {new Date(customer.createdAt).toLocaleDateString()}
                 </div>
               </CardContent>
             </Card>
@@ -738,16 +738,16 @@ export function CustomersPageModern() {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Customer
+                      {t('customers.table.customer')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Contact
+                      {t('customers.table.contact')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Location
+                      {t('customers.table.location')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Activity
+                      {t('customers.table.activity')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Status
@@ -812,10 +812,10 @@ export function CustomersPageModern() {
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
             disabled={currentPage === 1}
           >
-            Previous
+            {t('common.previous', 'Previous')}
           </Button>
           <span className="text-sm text-gray-600">
-            Page {currentPage} of {totalPages}
+            {t('common.pageOf', 'Page {{current}} of {{total}}', { current: currentPage, total: totalPages })}
           </span>
           <Button
             variant="outline"
@@ -823,7 +823,7 @@ export function CustomersPageModern() {
             onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
           >
-            Next
+            {t('common.next', 'Next')}
           </Button>
         </div>
       )}
@@ -832,15 +832,15 @@ export function CustomersPageModern() {
       <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>Add New Customer</DialogTitle>
+            <DialogTitle>{t('customers.newCustomer')}</DialogTitle>
             <DialogDescription>
-              Create a new customer profile
+              {t('customers.newCustomerDesc')}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="name">Name *</Label>
+                <Label htmlFor="name">{t('customers.form.name')} *</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -849,7 +849,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="email">Email *</Label>
+                <Label htmlFor="email">{t('customers.email')} *</Label>
                 <Input
                   id="email"
                   type="email"
@@ -859,7 +859,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">{t('customers.phone')}</Label>
                 <Input
                   id="phone"
                   value={formData.phone}
@@ -867,7 +867,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="company">Company</Label>
+                <Label htmlFor="company">{t('customers.company')}</Label>
                 <Input
                   id="company"
                   value={formData.company}
@@ -875,7 +875,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="contactPerson">Contact Person</Label>
+                <Label htmlFor="contactPerson">{t('customers.contactPerson')}</Label>
                 <Input
                   id="contactPerson"
                   value={formData.contactPerson}
@@ -883,7 +883,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="city">City</Label>
+                <Label htmlFor="city">{t('customers.city')}</Label>
                 <Input
                   id="city"
                   value={formData.city}
@@ -891,7 +891,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div className="col-span-2">
-                <Label htmlFor="address">Address</Label>
+                <Label htmlFor="address">{t('customers.address')}</Label>
                 <Input
                   id="address"
                   value={formData.address}
@@ -899,7 +899,7 @@ export function CustomersPageModern() {
                 />
               </div>
               <div>
-                <Label htmlFor="country">Country</Label>
+                <Label htmlFor="country">{t('customers.country')}</Label>
                 <Input
                   id="country"
                   value={formData.country}
@@ -909,10 +909,10 @@ export function CustomersPageModern() {
             </div>
             <div className="flex justify-end space-x-2">
               <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
-                Cancel
+                {t('customers.actions.cancel')}
               </Button>
               <Button type="submit" disabled={createCustomerMutation.isPending}>
-                {createCustomerMutation.isPending ? 'Creating...' : 'Create Customer'}
+                {createCustomerMutation.isPending ? t('customers.form.processing', 'Creating...') : t('customers.actions.save')}
               </Button>
             </div>
           </form>
