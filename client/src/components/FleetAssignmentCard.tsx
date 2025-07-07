@@ -76,8 +76,10 @@ const FleetAssignmentCard: React.FC = () => {
     queryFn: () => apiRequest('GET', '/api/fleet/vehicles').then(res => res.json())
   });
 
-  // Filter vehicles to show only available ones for assignment
-  const vehicles = allVehicles.filter((vehicle: Vehicle) => vehicle.status === 'available');
+  // Filter vehicles to show available and active ones for assignment
+  const vehicles = allVehicles.filter((vehicle: Vehicle) => 
+    vehicle.status === 'available' || vehicle.status === 'active'
+  );
 
   // Fetch unassigned shipments
   const { data: unassignedShipments = [], isLoading: shipmentsLoading } = useQuery({

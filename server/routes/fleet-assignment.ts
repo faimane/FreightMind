@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { db } from "../../db";
 import { shipments, vehicles, activities } from "../../shared/schema";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { eq, and, or, sql, isNull } from "drizzle-orm";
 
 export function registerFleetAssignmentRoutes(app: Express): void {
   
@@ -121,11 +121,11 @@ export function registerFleetAssignmentRoutes(app: Express): void {
       // Debug: Log the request data
       console.log('Assignment request:', { shipmentId, vehicleId });
       
-      // Check if vehicle exists and is available using Drizzle ORM
+      // Check if vehicle exists and is available or active using Drizzle ORM
       const vehicle = await db.query.vehicles.findFirst({
         where: and(
           eq(vehicles.licensePlate, vehicleId),
-          eq(vehicles.status, 'available')
+          or(eq(vehicles.status, 'available'), eq(vehicles.status, 'active'))
         )
       });
       
