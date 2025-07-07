@@ -5,6 +5,59 @@ import { eq, and, sql, isNull } from "drizzle-orm";
 
 export function registerFleetAssignmentRoutes(app: Express): void {
   
+  // Get assigned shipments
+  app.get("/api/fleet/assigned-shipments", async (req, res) => {
+    try {
+      const assignedShipments = await db.query.shipments.findMany({
+        where: and(
+          eq(shipments.isDeleted, false),
+          sql`assigned_vehicle_id IS NOT NULL`,
+          eq(shipments.status, 'assigned')
+        ),
+        with: {
+          originLocation: true,
+          destinationLocation: true,
+          customer: true
+        },
+        orderBy: [shipments.createdAt]
+      });
+
+      // Get vehicle details for each shipment
+      const shipmentsWithVehicles = await Promise.all(
+        assignedShipments.map(async (shipment) => {
+          const vehicle = await db.query.vehicles.findFirst({
+            where: eq(vehicles.id, shipment.assignedVehicleId!)
+          });
+
+          return {
+            id: shipment.id,
+            trackingNumber: shipment.trackingNumber,
+            origin: shipment.origin,
+            destination: shipment.destination,
+            weight: shipment.weight || 0,
+            status: shipment.status,
+            priority: shipment.priority || 'medium',
+            estimatedDelivery: shipment.estimatedDelivery || shipment.deliveryDate,
+            customerName: shipment.customer?.name || 'Unknown',
+            createdAt: shipment.createdAt,
+            assignedVehicle: vehicle ? {
+              id: vehicle.id,
+              licensePlate: vehicle.licensePlate,
+              make: vehicle.make,
+              model: vehicle.model,
+              currentLocation: vehicle.currentLocation
+            } : null
+          };
+        })
+      );
+
+      res.json(shipmentsWithVehicles);
+    } catch (error) {
+      console.error('Error fetching assigned shipments:', error);
+      res.status(500).json({ message: 'Error fetching assigned shipments' });
+    }
+  });
+
   // Get unassigned shipments
   app.get("/api/fleet/unassigned-shipments", async (req, res) => {
     try {
