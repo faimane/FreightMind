@@ -30,6 +30,11 @@ import {
   TrendingUp,
   Package,
   BarChart3,
+  UserCheck,
+  Wrench,
+  Route,
+  Target,
+  FlaskConical,
   Eye
 } from 'lucide-react';
 
@@ -342,27 +347,27 @@ export function FleetManagement() {
   return (
     <div className="space-y-6">
       {/* Navigation */}
-      <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+      <div className="flex space-x-2 bg-gray-50 dark:bg-gray-800 rounded-xl p-2">
         {[
-          { id: 'overview', name: 'Fleet Overview', icon: '📊' },
-          { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
-          { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
-          { id: 'assignment', name: 'Shipment Assignment', icon: '📦' },
-          { id: 'assigned', name: 'Assigned Shipments', icon: '✅' },
-          { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
-          // { id: 'tracking', name: 'GPS Tracking', icon: '📍' }, // DISABLED: Tracking temporarily unavailable
-          { id: 'test', name: 'Tracking Test', icon: '🧪' }
+          { id: 'overview', name: 'Fleet Overview', icon: <BarChart3 size={20} />, color: 'text-blue-600' },
+          { id: 'vehicles', name: 'Vehicles', icon: <Truck size={20} />, color: 'text-green-600' },
+          { id: 'drivers', name: 'Drivers', icon: <UserCheck size={20} />, color: 'text-purple-600' },
+          { id: 'assignment', name: 'Shipment Assignment', icon: <Package size={20} />, color: 'text-orange-600' },
+          { id: 'assigned', name: 'Assigned Shipments', icon: <CheckCircle size={20} />, color: 'text-emerald-600' },
+          { id: 'maintenance', name: 'Maintenance', icon: <Wrench size={20} />, color: 'text-red-600' },
+          // { id: 'tracking', name: 'GPS Tracking', icon: <MapPin size={20} />, color: 'text-indigo-600' }, // DISABLED: Tracking temporarily unavailable
+          { id: 'test', name: 'Tracking Test', icon: <FlaskConical size={20} />, color: 'text-pink-600' }
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            className={`flex items-center space-x-2 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
               activeTab === tab.id
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
+                ? `bg-white ${tab.color} shadow-lg border border-gray-200`
+                : 'text-gray-700 hover:text-gray-900 hover:bg-white/50'
             }`}
           >
-            <span>{tab.icon}</span>
+            <span className={activeTab === tab.id ? tab.color : 'text-gray-500'}>{tab.icon}</span>
             <span>{tab.name}</span>
           </button>
         ))}
@@ -485,8 +490,12 @@ export function FleetManagement() {
       {activeTab === 'vehicles' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">Vehicle Management</h2>
-            <Button onClick={() => setShowVehicleForm(true)}>
+            <div className="flex items-center gap-3">
+              <Truck className="w-7 h-7 text-green-600" />
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Vehicle Management</h2>
+            </div>
+            <Button onClick={() => setShowVehicleForm(true)} className="bg-green-600 hover:bg-green-700">
+              <Plus className="w-4 h-4 mr-2" />
               Add Vehicle
             </Button>
           </div>
@@ -647,8 +656,12 @@ export function FleetManagement() {
       {activeTab === 'drivers' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">Driver Management</h2>
-            <Button onClick={() => setShowDriverForm(true)}>
+            <div className="flex items-center gap-3">
+              <UserCheck className="w-7 h-7 text-purple-600" />
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Driver Management</h2>
+            </div>
+            <Button onClick={() => setShowDriverForm(true)} className="bg-purple-600 hover:bg-purple-700">
+              <Plus className="w-4 h-4 mr-2" />
               Add Driver
             </Button>
           </div>
@@ -816,8 +829,12 @@ export function FleetManagement() {
       {activeTab === 'maintenance' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">Maintenance Management</h2>
-            <Button onClick={() => setShowMaintenanceForm(true)}>
+            <div className="flex items-center gap-3">
+              <Wrench className="w-7 h-7 text-red-600" />
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Maintenance Management</h2>
+            </div>
+            <Button onClick={() => setShowMaintenanceForm(true)} className="bg-red-600 hover:bg-red-700">
+              <Plus className="w-4 h-4 mr-2" />
               Schedule Maintenance
             </Button>
           </div>
@@ -868,9 +885,10 @@ export function FleetManagement() {
           {/* Enhanced Schedule Maintenance Form */}
           {showMaintenanceForm && (
             <Card className="border-2 border-blue-200 shadow-lg">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-                <CardTitle className="flex items-center gap-2">
-                  🔧 Schedule Maintenance
+              <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20">
+                <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
+                  <Wrench className="w-5 h-5 text-blue-600" />
+                  Schedule Maintenance
                 </CardTitle>
                 <CardDescription>Select a vehicle and maintenance task to schedule</CardDescription>
               </CardHeader>
@@ -883,8 +901,11 @@ export function FleetManagement() {
                   {/* Vehicle & Task Selection */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="maintenanceVehicleId" className="text-sm font-medium">
-                        🚛 Select Vehicle
+                      <Label htmlFor="maintenanceVehicleId" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Truck className="w-4 h-4 text-green-600" />
+                          Select Vehicle
+                        </div>
                       </Label>
                       <select
                         id="maintenanceVehicleId"
@@ -903,8 +924,11 @@ export function FleetManagement() {
                     </div>
                     
                     <div>
-                      <Label htmlFor="maintenanceTask" className="text-sm font-medium">
-                        ⚙️ Maintenance Task
+                      <Label htmlFor="maintenanceTask" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Settings className="w-4 h-4 text-orange-600" />
+                          Maintenance Task
+                        </div>
                       </Label>
                       <select
                         id="maintenanceTask"
@@ -926,8 +950,11 @@ export function FleetManagement() {
                   {/* Custom Description (if Custom Task is selected) */}
                   {maintenanceForm.description === '' && (
                     <div>
-                      <Label htmlFor="customDescription" className="text-sm font-medium">
-                        📝 Custom Task Description
+                      <Label htmlFor="customDescription" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Plus className="w-4 h-4 text-purple-600" />
+                          Custom Task Description
+                        </div>
                       </Label>
                       <Textarea
                         id="customDescription"
@@ -943,8 +970,11 @@ export function FleetManagement() {
                   {/* Date & Personnel */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="performedDate" className="text-sm font-medium">
-                        📅 Maintenance Date
+                      <Label htmlFor="performedDate" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-blue-600" />
+                          Maintenance Date
+                        </div>
                       </Label>
                       <Input
                         id="performedDate"
@@ -957,8 +987,11 @@ export function FleetManagement() {
                     </div>
                     
                     <div>
-                      <Label htmlFor="performedBy" className="text-sm font-medium">
-                        👨‍🔧 Performed By
+                      <Label htmlFor="performedBy" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-indigo-600" />
+                          Performed By
+                        </div>
                       </Label>
                       <Input
                         id="performedBy"
@@ -974,8 +1007,11 @@ export function FleetManagement() {
                   {/* Type & Cost */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="maintenanceType" className="text-sm font-medium">
-                        🏷️ Maintenance Type
+                      <Label htmlFor="maintenanceType" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Filter className="w-4 h-4 text-emerald-600" />
+                          Maintenance Type
+                        </div>
                       </Label>
                       <select
                         id="maintenanceType"
@@ -983,16 +1019,19 @@ export function FleetManagement() {
                         onChange={(e) => setMaintenanceForm({...maintenanceForm, type: e.target.value as MaintenanceRecord['type']})}
                         className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                       >
-                        <option value="routine">🔄 Routine</option>
-                        <option value="repair">🔧 Repair</option>
-                        <option value="inspection">🔍 Inspection</option>
-                        <option value="emergency">🚨 Emergency</option>
+                        <option value="routine">Routine Maintenance</option>
+                        <option value="repair">Repair Work</option>
+                        <option value="inspection">Safety Inspection</option>
+                        <option value="emergency">Emergency Repair</option>
                       </select>
                     </div>
                     
                     <div>
-                      <Label htmlFor="maintenanceCost" className="text-sm font-medium">
-                        💰 Estimated Cost ($)
+                      <Label htmlFor="maintenanceCost" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="w-4 h-4 text-green-600" />
+                          Estimated Cost ($)
+                        </div>
                       </Label>
                       <Input
                         id="maintenanceCost"
@@ -1007,8 +1046,11 @@ export function FleetManagement() {
                     </div>
                     
                     <div>
-                      <Label htmlFor="laborHours" className="text-sm font-medium">
-                        ⏱️ Labor Hours
+                      <Label htmlFor="laborHours" className="text-sm font-medium text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-amber-600" />
+                          Labor Hours
+                        </div>
                       </Label>
                       <Input
                         id="laborHours"
@@ -1039,7 +1081,7 @@ export function FleetManagement() {
                         laborHours: 0
                       });
                     }}>
-                      ❌ Cancel
+                      Cancel
                     </Button>
                     <Button 
                       type="submit" 
@@ -1052,7 +1094,7 @@ export function FleetManagement() {
                           Creating...
                         </div>
                       ) : (
-                        '✅ Schedule Maintenance'
+                        'Schedule Maintenance'
                       )}
                     </Button>
                   </div>
@@ -1116,9 +1158,12 @@ function AssignedShipmentsView() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Assigned Shipments</h2>
-          <p className="text-gray-600 dark:text-gray-400">View all shipments assigned to vehicles</p>
+        <div className="flex items-center gap-3">
+          <CheckCircle className="w-7 h-7 text-emerald-600" />
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Assigned Shipments</h2>
+            <p className="text-gray-600 dark:text-gray-400">View all shipments assigned to vehicles</p>
+          </div>
         </div>
         <Badge variant="outline" className="text-lg px-3 py-1">
           {assignedShipments.length} Assigned
@@ -1169,28 +1214,34 @@ function AssignedShipmentsView() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Shipment Details */}
                   <div className="space-y-2">
-                    <h4 className="font-medium text-gray-900 dark:text-white">Shipment Details</h4>
-                    <div className="space-y-1 text-sm">
-                      <p><span className="font-medium">Customer:</span> {shipment.customerName}</p>
-                      <p><span className="font-medium">Weight:</span> {shipment.weight} kg</p>
-                      <p><span className="font-medium">Created:</span> {formatDate(shipment.createdAt)}</p>
+                    <h4 className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
+                      <Package className="w-4 h-4 text-blue-600" />
+                      Shipment Details
+                    </h4>
+                    <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+                      <p><span className="font-medium text-gray-900 dark:text-white">Customer:</span> {shipment.customerName}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Weight:</span> {shipment.weight} kg</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Created:</span> {formatDate(shipment.createdAt)}</p>
                       {shipment.estimatedDelivery && (
-                        <p><span className="font-medium">Est. Delivery:</span> {formatDate(shipment.estimatedDelivery)}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Est. Delivery:</span> {formatDate(shipment.estimatedDelivery)}</p>
                       )}
                     </div>
                   </div>
 
                   {/* Vehicle Details */}
                   <div className="space-y-2">
-                    <h4 className="font-medium text-gray-900 dark:text-white">Assigned Vehicle</h4>
+                    <h4 className="font-medium text-gray-900 dark:text-white flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-green-600" />
+                      Assigned Vehicle
+                    </h4>
                     {shipment.assignedVehicle ? (
-                      <div className="space-y-1 text-sm">
+                      <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
                         <div className="flex items-center gap-2">
-                          <Truck className="w-4 h-4 text-blue-600" />
-                          <span className="font-medium">{shipment.assignedVehicle.licensePlate}</span>
+                          <Truck className="w-4 h-4 text-green-600" />
+                          <span className="font-medium text-gray-900 dark:text-white">{shipment.assignedVehicle.licensePlate}</span>
                         </div>
-                        <p><span className="font-medium">Vehicle:</span> {shipment.assignedVehicle.make} {shipment.assignedVehicle.model}</p>
-                        <p><span className="font-medium">Location:</span> {shipment.assignedVehicle.currentLocation}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Vehicle:</span> {shipment.assignedVehicle.make} {shipment.assignedVehicle.model}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Location:</span> {shipment.assignedVehicle.currentLocation}</p>
                       </div>
                     ) : (
                       <p className="text-gray-500 dark:text-gray-400 text-sm">Vehicle details not available</p>
