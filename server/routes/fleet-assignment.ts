@@ -65,6 +65,9 @@ export function registerFleetAssignmentRoutes(app: Express): void {
         return res.status(404).json({ message: 'Shipment not found or already assigned' });
       }
 
+      // Debug: Log the request data
+      console.log('Assignment request:', { shipmentId, vehicleId });
+      
       // Check if vehicle exists and is available (fix the query)
       const vehicle = await db.execute(sql`
         SELECT * FROM vehicles 
@@ -72,7 +75,10 @@ export function registerFleetAssignmentRoutes(app: Express): void {
         AND status = 'available' 
         AND (is_deleted = false OR is_deleted IS NULL)
         LIMIT 1
-      `).then(result => result[0] || null);
+      `).then(result => {
+        console.log('Vehicle query result:', result);
+        return result[0] || null;
+      });
 
       if (!vehicle) {
         return res.status(404).json({ message: 'Vehicle not found or not available' });
