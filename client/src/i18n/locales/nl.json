@@ -162,6 +162,23 @@
     "error": "Fout",
     "success": "Succes"
   },
+  "activities": {
+    "shipmentCreated": "Nieuwe zending aangemaakt",
+    "shipmentCreatedDesc": "Nieuwe zending {{trackingNumber}} aangemaakt van {{origin}} naar {{destination}}",
+    "shipmentInTransit": "Zending onderweg",
+    "shipmentInTransitDesc": "Zending {{trackingNumber}} is nu onderweg naar {{destination}}",
+    "inTransit": "Zending {{trackingNumber}} is nu onderweg naar {{destination}}",
+    "deliveryCompleted": "Levering voltooid",
+    "deliveryCompletedDesc": "Levering voltooid voor zending {{trackingNumber}}",
+    "deliveredSuccess": "Zending {{trackingNumber}} succesvol afgeleverd bij {{destination}}",
+    "shipmentUpdated": "Zending bijgewerkt",
+    "shipmentUpdatedDesc": "Status van zending {{trackingNumber}} bijgewerkt naar {{status}}",
+    "paymentReceived": "Betaling ontvangen",
+    "paymentReceivedDesc": "Betaling ontvangen: €{{amount}} voor zending {{trackingNumber}}",
+    "customerUpdated": "Klant bijgewerkt",
+    "customerUpdatedDesc": "Klant {{customerName}} heeft verzendvoorkeuren bijgewerkt",
+    "deliveryAlert": "Leveringswaarschuwing"
+  },
   "analytics": {
     "recentActivities": "Recente Activiteiten & Gebeurtenissen",
     "realtimeTracking": "Real-time tracking van bedrijfsactiviteiten en systeemgebeurtenissen",

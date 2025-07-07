@@ -162,6 +162,23 @@
     "error": "错误",
     "success": "成功"
   },
+  "activities": {
+    "shipmentCreated": "创建新货运",
+    "shipmentCreatedDesc": "新货运 {{trackingNumber}} 从 {{origin}} 创建到 {{destination}}",
+    "shipmentInTransit": "货运运输中",
+    "shipmentInTransitDesc": "货运 {{trackingNumber}} 现在正在运输到 {{destination}}",
+    "inTransit": "货运 {{trackingNumber}} 现在正在运输到 {{destination}}",
+    "deliveryCompleted": "交付完成",
+    "deliveryCompletedDesc": "货运 {{trackingNumber}} 的交付已完成",
+    "deliveredSuccess": "货运 {{trackingNumber}} 已成功交付到 {{destination}}",
+    "shipmentUpdated": "货运已更新",
+    "shipmentUpdatedDesc": "货运 {{trackingNumber}} 状态已更新为 {{status}}",
+    "paymentReceived": "收到付款",
+    "paymentReceivedDesc": "收到付款：¥{{amount}} 货运 {{trackingNumber}}",
+    "customerUpdated": "客户已更新",
+    "customerUpdatedDesc": "客户 {{customerName}} 已更新运输偏好",
+    "deliveryAlert": "交付警报"
+  },
   "analytics": {
     "recentActivities": "最近活动与事件",
     "realtimeTracking": "实时跟踪业务活动和系统事件",

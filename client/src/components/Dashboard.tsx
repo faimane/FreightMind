@@ -46,8 +46,11 @@ interface DashboardMetrics {
 interface RecentActivity {
   id: number;
   type: 'shipment_created' | 'delivery_completed' | 'vehicle_maintenance' | 'customer_added';
-  title: string;
-  description: string;
+  titleKey?: string;
+  descriptionKey?: string;
+  params?: Record<string, any>;
+  title?: string;
+  description?: string;
   timestamp: string;
   status: 'success' | 'warning' | 'info' | 'error';
 }
@@ -284,10 +287,10 @@ export function Dashboard() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-white truncate">
-                        {activity.title}
+                        {activity.titleKey ? t(activity.titleKey, activity.params) : activity.title}
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
-                        {activity.description}
+                        {activity.descriptionKey ? t(activity.descriptionKey, activity.params) : activity.description}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <StatusBadge status={activity.status} />

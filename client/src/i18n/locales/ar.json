@@ -162,6 +162,23 @@
     "error": "خطأ",
     "success": "نجح"
   },
+  "activities": {
+    "shipmentCreated": "تم إنشاء شحنة جديدة",
+    "shipmentCreatedDesc": "تم إنشاء شحنة جديدة {{trackingNumber}} من {{origin}} إلى {{destination}}",
+    "shipmentInTransit": "الشحنة في الطريق",
+    "shipmentInTransitDesc": "الشحنة {{trackingNumber}} الآن في الطريق إلى {{destination}}",
+    "inTransit": "الشحنة {{trackingNumber}} الآن في الطريق إلى {{destination}}",
+    "deliveryCompleted": "اكتملت التسليم",
+    "deliveryCompletedDesc": "اكتمل التسليم للشحنة {{trackingNumber}}",
+    "deliveredSuccess": "تم تسليم الشحنة {{trackingNumber}} بنجاح إلى {{destination}}",
+    "shipmentUpdated": "تم تحديث الشحنة",
+    "shipmentUpdatedDesc": "تم تحديث حالة الشحنة {{trackingNumber}} إلى {{status}}",
+    "paymentReceived": "تم استلام الدفع",
+    "paymentReceivedDesc": "تم استلام الدفع: {{amount}}$ للشحنة {{trackingNumber}}",
+    "customerUpdated": "تم تحديث العميل",
+    "customerUpdatedDesc": "العميل {{customerName}} قام بتحديث تفضيلات الشحن",
+    "deliveryAlert": "تنبيه التسليم"
+  },
   "analytics": {
     "recentActivities": "الأنشطة والأحداث الحديثة",
     "realtimeTracking": "تتبع الأنشطة التجارية وأحداث النظام في الوقت الفعلي",

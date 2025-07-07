@@ -162,6 +162,23 @@
     "error": "Hata",
     "success": "Başarılı"
   },
+  "activities": {
+    "shipmentCreated": "Yeni sevkiyat oluşturuldu",
+    "shipmentCreatedDesc": "Yeni sevkiyat {{trackingNumber}} {{origin}} konumundan {{destination}} konumuna oluşturuldu",
+    "shipmentInTransit": "Sevkiyat yolda",
+    "shipmentInTransitDesc": "Sevkiyat {{trackingNumber}} şimdi {{destination}} konumuna yolda",
+    "inTransit": "Sevkiyat {{trackingNumber}} şimdi {{destination}} konumuna yolda",
+    "deliveryCompleted": "Teslimat tamamlandı",
+    "deliveryCompletedDesc": "{{trackingNumber}} sevkiyatı için teslimat tamamlandı",
+    "deliveredSuccess": "Sevkiyat {{trackingNumber}} başarıyla {{destination}} konumuna teslim edildi",
+    "shipmentUpdated": "Sevkiyat güncellendi",
+    "shipmentUpdatedDesc": "Sevkiyat {{trackingNumber}} durumu {{status}} olarak güncellendi",
+    "paymentReceived": "Ödeme alındı",
+    "paymentReceivedDesc": "Ödeme alındı: {{amount}}₺ sevkiyat {{trackingNumber}} için",
+    "customerUpdated": "Müşteri güncellendi",
+    "customerUpdatedDesc": "Müşteri {{customerName}} sevkiyat tercihlerini güncelledi",
+    "deliveryAlert": "Teslimat uyarısı"
+  },
   "analytics": {
     "recentActivities": "Son Aktiviteler ve Olaylar",
     "realtimeTracking": "İş aktiviteleri ve sistem olaylarının gerçek zamanlı takibi",
