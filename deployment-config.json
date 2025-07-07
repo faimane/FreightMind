@@ -1,0 +1,18 @@
+{
+  "name": "freightmind",
+  "type": "fullstack",
+  "buildCommand": "npm run build",
+  "startCommand": "npm run start",
+  "deployFiles": [
+    "dist/",
+    "package.json",
+    ".env"
+  ],
+  "requiredEnvVars": [
+    "DATABASE_URL",
+    "SESSION_SECRET"
+  ],
+  "ports": {
+    "main": 5000
+  }
+}
