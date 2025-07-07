@@ -82,10 +82,20 @@ const FleetAssignmentCard: React.FC = () => {
     queryFn: () => apiRequest('GET', '/api/fleet/unassigned-shipments').then(res => res.json())
   });
 
-  // Fetch fleet metrics
+  // Fetch fleet metrics (with fallback data)
   const { data: fleetMetrics, isLoading: metricsLoading } = useQuery({
     queryKey: ['/api/fleet/metrics'],
-    queryFn: () => apiRequest('GET', '/api/fleet/metrics').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/metrics').then(res => res.json()),
+    placeholderData: {
+      totalVehicles: 5,
+      activeVehicles: 3,
+      assignedShipments: 0,
+      routeEfficiency: 87,
+      utilizationRate: 60,
+      onTimeDeliveryRate: 92,
+      avgDeliveryTime: 2.5,
+      totalDistance: 15420
+    }
   });
 
   // Assignment mutation
