@@ -329,5 +329,70 @@
     "specialInstructions": "Özel Talimatlar",
     "instructionsPlaceholder": "Özel taşıma talimatları",
     "submitBooking": "Rezervasyon Talebini Gönder"
+  },
+  "billing": {
+    "title": "Faturalandırma ve Abonelik",
+    "subtitle": "FreightMind aboneliğinizi yönetin ve faturalarınızı indirin",
+    "planName": "FreightMind Core",
+    "planDescription": "Kapsamlı lojistik yönetim çözümü",
+    "price": "{{price}}₺/ay",
+    "trialDays": "{{days}} günlük ücretsiz deneme",
+    "features": {
+      "unlimitedShipments": "Sınırsız sevkiyat takibi",
+      "aiOptimization": "AI destekli rota optimizasyonu",
+      "documentGeneration": "Belge oluşturma ve yönetimi",
+      "realtimeTracking": "Gerçek zamanlı GPS takibi",
+      "analytics": "Gelişmiş analitik panosu",
+      "notifications": "E-posta ve SMS bildirimleri",
+      "warehouseManagement": "Çoklu depo yönetimi",
+      "fleetTools": "Filo yönetim araçları",
+      "prioritySupport": "Öncelikli müşteri desteği",
+      "mobileApp": "Mobil sürücü uygulaması erişimi"
+    },
+    "subscription": {
+      "status": "Abonelik Durumu",
+      "currentPlan": "Mevcut Plan",
+      "nextBilling": "Sonraki fatura tarihi:",
+      "billingCycle": "Fatura döngüsü:",
+      "monthly": "Aylık",
+      "active": "Aktif",
+      "trial": "Deneme",
+      "expired": "Süresi Dolmuş",
+      "daysRemaining": "Denemede {{days}} gün kaldı",
+      "startTrial": "Ücretsiz Denemeyi Başlat",
+      "upgradeNow": "Şimdi Yükselt",
+      "managePlan": "Planı Yönet"
+    },
+    "payment": {
+      "selectMethod": "Ödeme Yöntemini Seç",
+      "creditCard": "Kredi Kartı",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Ödeme Başarılı",
+      "paymentSuccessDesc": "FreightMind Core'a hoş geldiniz! Aboneliğiniz artık aktif.",
+      "paymentFailed": "Ödeme Başarısız",
+      "paymentFailedDesc": "Ödeme işlenemiyor. Lütfen tekrar deneyin.",
+      "startTrialBtn": "7 Günlük Ücretsiz Denemeyi Başlat",
+      "upgradeBtn": "Core'a Yükselt ({{price}}₺/ay)",
+      "closeModal": "Kapat"
+    },
+    "billingHistory": {
+      "title": "Fatura Geçmişi",
+      "loading": "Fatura geçmişi yükleniyor...",
+      "noInvoices": "Fatura bulunamadı",
+      "noInvoicesDesc": "Aboneliğinizi başlattığınızda fatura geçmişiniz burada görünecektir.",
+      "invoiceNumber": "Fatura #{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "{{amount}}₺",
+      "status": {
+        "paid": "Ödendi",
+        "pending": "Beklemede",
+        "failed": "Başarısız"
+      },
+      "download": "İndir",
+      "downloadStarted": "İndirme Başladı",
+      "downloadStartedDesc": "Faturanız indiriliyor.",
+      "downloadFailed": "İndirme Başarısız",
+      "downloadFailedDesc": "Fatura indirilemedi. Lütfen tekrar deneyin."
+    }
   }
 }

@@ -462,5 +462,70 @@
     "specialInstructions": "Special Instructions",
     "instructionsPlaceholder": "Any special handling instructions",
     "submitBooking": "Submit Booking Request"
+  },
+  "billing": {
+    "title": "Billing & Subscription",
+    "subtitle": "Manage your FreightMind subscription and download your invoices",
+    "planName": "FreightMind Core",
+    "planDescription": "Complete logistics management solution",
+    "price": "${{price}}/month",
+    "trialDays": "{{days}}-day free trial",
+    "features": {
+      "unlimitedShipments": "Unlimited shipments tracking",
+      "aiOptimization": "AI-powered route optimization",
+      "documentGeneration": "Document generation & management",
+      "realtimeTracking": "Real-time GPS tracking",
+      "analytics": "Advanced analytics dashboard",
+      "notifications": "Email & SMS notifications",
+      "warehouseManagement": "Multi-warehouse management",
+      "fleetTools": "Fleet management tools",
+      "prioritySupport": "Priority customer support",
+      "mobileApp": "Mobile driver app access"
+    },
+    "subscription": {
+      "status": "Subscription Status",
+      "currentPlan": "Current Plan",
+      "nextBilling": "Next billing date:",
+      "billingCycle": "Billing cycle:",
+      "monthly": "Monthly",
+      "active": "Active",
+      "trial": "Trial",
+      "expired": "Expired",
+      "daysRemaining": "{{days}} days remaining in trial",
+      "startTrial": "Start Free Trial",
+      "upgradeNow": "Upgrade Now",
+      "managePlan": "Manage Plan"
+    },
+    "payment": {
+      "selectMethod": "Select Payment Method",
+      "creditCard": "Credit Card",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Payment Successful",
+      "paymentSuccessDesc": "Welcome to FreightMind Core! Your subscription is now active.",
+      "paymentFailed": "Payment Failed",
+      "paymentFailedDesc": "Unable to process payment. Please try again.",
+      "startTrialBtn": "Start 7-Day Free Trial",
+      "upgradeBtn": "Upgrade to Core (${{price}}/month)",
+      "closeModal": "Close"
+    },
+    "billingHistory": {
+      "title": "Billing History",
+      "loading": "Loading billing history...",
+      "noInvoices": "No invoices found",
+      "noInvoicesDesc": "Your billing history will appear here once you start your subscription.",
+      "invoiceNumber": "Invoice #{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "${{amount}}",
+      "status": {
+        "paid": "Paid",
+        "pending": "Pending",
+        "failed": "Failed"
+      },
+      "download": "Download",
+      "downloadStarted": "Download Started",
+      "downloadStartedDesc": "Your invoice is being downloaded.",
+      "downloadFailed": "Download Failed",
+      "downloadFailedDesc": "Unable to download the invoice. Please try again."
+    }
   }
 }

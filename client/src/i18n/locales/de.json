@@ -329,5 +329,70 @@
     "specialInstructions": "Besondere Anweisungen",
     "instructionsPlaceholder": "Besondere Handhabungsanweisungen",
     "submitBooking": "Buchungsanfrage senden"
+  },
+  "billing": {
+    "title": "Abrechnung & Abonnement",
+    "subtitle": "Verwalten Sie Ihr FreightMind-Abonnement und laden Sie Ihre Rechnungen herunter",
+    "planName": "FreightMind Core",
+    "planDescription": "Vollständige Logistik-Management-Lösung",
+    "price": "{{price}}€/Monat",
+    "trialDays": "{{days}}-tägige kostenlose Testversion",
+    "features": {
+      "unlimitedShipments": "Unbegrenztes Sendungsverfolgung",
+      "aiOptimization": "KI-gestützte Routenoptimierung",
+      "documentGeneration": "Dokumentenerstellung & -verwaltung",
+      "realtimeTracking": "Echtzeit-GPS-Verfolgung",
+      "analytics": "Erweiterte Analyse-Dashboard",
+      "notifications": "E-Mail- & SMS-Benachrichtigungen",
+      "warehouseManagement": "Multi-Lager-Management",
+      "fleetTools": "Flottenmanagement-Tools",
+      "prioritySupport": "Prioritärer Kundensupport",
+      "mobileApp": "Mobile Fahrer-App-Zugang"
+    },
+    "subscription": {
+      "status": "Abonnement-Status",
+      "currentPlan": "Aktueller Plan",
+      "nextBilling": "Nächstes Abrechnungsdatum:",
+      "billingCycle": "Abrechnungszyklus:",
+      "monthly": "Monatlich",
+      "active": "Aktiv",
+      "trial": "Testversion",
+      "expired": "Abgelaufen",
+      "daysRemaining": "{{days}} Tage verbleibend in der Testversion",
+      "startTrial": "Kostenlose Testversion starten",
+      "upgradeNow": "Jetzt upgraden",
+      "managePlan": "Plan verwalten"
+    },
+    "payment": {
+      "selectMethod": "Zahlungsmethode auswählen",
+      "creditCard": "Kreditkarte",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Zahlung erfolgreich",
+      "paymentSuccessDesc": "Willkommen bei FreightMind Core! Ihr Abonnement ist jetzt aktiv.",
+      "paymentFailed": "Zahlung fehlgeschlagen",
+      "paymentFailedDesc": "Zahlung konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.",
+      "startTrialBtn": "7-tägige kostenlose Testversion starten",
+      "upgradeBtn": "Auf Core upgraden ({{price}}€/Monat)",
+      "closeModal": "Schließen"
+    },
+    "billingHistory": {
+      "title": "Abrechnungsverlauf",
+      "loading": "Lade Abrechnungsverlauf...",
+      "noInvoices": "Keine Rechnungen gefunden",
+      "noInvoicesDesc": "Ihr Abrechnungsverlauf wird hier angezeigt, sobald Sie Ihr Abonnement starten.",
+      "invoiceNumber": "Rechnung #{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "{{amount}}€",
+      "status": {
+        "paid": "Bezahlt",
+        "pending": "Ausstehend",
+        "failed": "Fehlgeschlagen"
+      },
+      "download": "Herunterladen",
+      "downloadStarted": "Download gestartet",
+      "downloadStartedDesc": "Ihre Rechnung wird heruntergeladen.",
+      "downloadFailed": "Download fehlgeschlagen",
+      "downloadFailedDesc": "Rechnung konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut."
+    }
   }
 }
