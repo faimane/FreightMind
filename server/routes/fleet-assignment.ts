@@ -101,14 +101,13 @@ export function registerFleetAssignmentRoutes(app: Express): void {
           })
           .where(eq(vehicles.id, vehicle.id));
 
-        // Log the assignment activity
+        // Log the assignment activity (remove metadata column)
         await tx.execute(sql`
           INSERT INTO activities (
-            type, description, metadata, user_id, created_at
+            type, description, user_id, created_at
           ) VALUES (
             'fleet_assignment',
             'Shipment ${shipment.trackingNumber} assigned to vehicle ${vehicle.licensePlate}',
-            '{"shipmentId": ${shipmentId}, "vehicleId": "${vehicleId}"}',
             1,
             NOW()
           )
