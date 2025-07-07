@@ -394,5 +394,43 @@
       "downloadFailed": "Échec du Téléchargement",
       "downloadFailedDesc": "Impossible de télécharger la facture. Veuillez réessayer."
     }
+  },
+  "fleet": {
+    "title": "Gestion de flotte",
+    "availableVehicles": "Véhicules disponibles",
+    "unassignedShipments": "Expéditions non assignées",
+    "assignShipment": "Assigner l'expédition",
+    "assign": "Assigner",
+    "selectVehicle": "Sélectionner un véhicule",
+    "selectVehiclePlaceholder": "Choisir un véhicule pour cette expédition",
+    "confirmAssignment": "Confirmer l'assignation",
+    "assigning": "Attribution en cours...",
+    "weight": "Poids",
+    "noAvailableVehicles": "Aucun véhicule disponible",
+    "noUnassignedShipments": "Toutes les expéditions sont assignées",
+    "metrics": {
+      "activeVehicles": "Véhicules actifs",
+      "routeEfficiency": "Efficacité des routes",
+      "utilizationRate": "Taux d'utilisation",
+      "onTimeDelivery": "Livraison à temps"
+    },
+    "status": {
+      "available": "Disponible",
+      "assigned": "Assigné",
+      "maintenance": "Maintenance",
+      "inactive": "Inactif"
+    },
+    "priority": {
+      "urgent": "Urgent",
+      "high": "Élevé",
+      "medium": "Moyen",
+      "low": "Faible"
+    },
+    "assignment": {
+      "success": "Assignation réussie",
+      "successDesc": "L'expédition a été assignée avec succès au véhicule",
+      "error": "Échec de l'assignation",
+      "errorDesc": "Une erreur s'est produite lors de l'assignation de l'expédition au véhicule"
+    }
   }
 }

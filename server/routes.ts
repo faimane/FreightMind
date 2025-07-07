@@ -9,6 +9,7 @@ import { registerStandaloneCustomerRoutes } from "./routes/customers";
 import { registerMessagingRoutes } from "./routes/messaging";
 import { registerPlaidRoutes } from "./routes/plaid";
 import { registerFleetRoutes } from "./routes/fleet-routes";
+import { registerFleetAssignmentRoutes } from "./routes/fleet-assignment";
 // import { fleetTrackingRouter } from "./routes/fleet-tracking"; // DISABLED: Tracking features temporarily disabled
 
 import documentsRouter from "./routes/documents";

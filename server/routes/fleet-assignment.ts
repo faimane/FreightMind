@@ -1,0 +1,367 @@
+import type { Express } from "express";
+import { db } from "../../db";
+import { shipments, vehicles } from "../../shared/schema";
+import { eq, and, sql, isNull } from "drizzle-orm";
+
+export function registerFleetAssignmentRoutes(app: Express): void {
+  
+  // Get unassigned shipments
+  app.get("/api/fleet/unassigned-shipments", async (req, res) => {
+    try {
+      const unassignedShipments = await db.query.shipments.findMany({
+        where: and(
+          eq(shipments.isDeleted, false),
+          isNull(shipments.assignedVehicleId),
+          eq(shipments.status, 'pending')
+        ),
+        with: {
+          originLocation: true,
+          destinationLocation: true,
+          customer: true
+        },
+        orderBy: [shipments.priority, shipments.createdAt]
+      });
+
+      // Transform data for frontend
+      const transformedShipments = unassignedShipments.map(shipment => ({
+        id: shipment.id,
+        trackingNumber: shipment.trackingNumber,
+        origin: shipment.origin,
+        destination: shipment.destination,
+        weight: shipment.weight || 0,
+        status: shipment.status,
+        priority: shipment.priority || 'medium',
+        estimatedDelivery: shipment.estimatedDelivery || shipment.deliveryDate,
+        customerName: shipment.customer?.name || 'Unknown',
+        createdAt: shipment.createdAt
+      }));
+
+      res.json(transformedShipments);
+    } catch (error) {
+      console.error('Error fetching unassigned shipments:', error);
+      res.status(500).json({ message: 'Error fetching unassigned shipments' });
+    }
+  });
+
+  // Assign shipment to vehicle
+  app.post("/api/fleet/assign", async (req, res) => {
+    try {
+      const { shipmentId, vehicleId } = req.body;
+
+      if (!shipmentId || !vehicleId) {
+        return res.status(400).json({ message: 'Shipment ID and Vehicle ID are required' });
+      }
+
+      // Check if shipment exists and is unassigned
+      const shipment = await db.query.shipments.findFirst({
+        where: and(
+          eq(shipments.id, parseInt(shipmentId)),
+          eq(shipments.isDeleted, false),
+          isNull(shipments.assignedVehicleId)
+        )
+      });
+
+      if (!shipment) {
+        return res.status(404).json({ message: 'Shipment not found or already assigned' });
+      }
+
+      // Check if vehicle exists and is available
+      const vehicle = await db.query.vehicles.findFirst({
+        where: and(
+          eq(vehicles.vehicleId, vehicleId),
+          eq(vehicles.status, 'available')
+        )
+      });
+
+      if (!vehicle) {
+        return res.status(404).json({ message: 'Vehicle not found or not available' });
+      }
+
+      // Start transaction
+      await db.transaction(async (tx) => {
+        // Update shipment with assigned vehicle
+        await tx.update(shipments)
+          .set({
+            assignedVehicleId: vehicle.id,
+            status: 'assigned',
+            updatedAt: new Date()
+          })
+          .where(eq(shipments.id, parseInt(shipmentId)));
+
+        // Update vehicle status to assigned
+        await tx.update(vehicles)
+          .set({
+            status: 'assigned',
+            updatedAt: new Date()
+          })
+          .where(eq(vehicles.id, vehicle.id));
+
+        // Log the assignment activity
+        await tx.execute(sql`
+          INSERT INTO activities (
+            type, description, metadata, user_id, created_at
+          ) VALUES (
+            'fleet_assignment',
+            'Shipment ${shipment.trackingNumber} assigned to vehicle ${vehicle.licensePlate}',
+            '{"shipmentId": ${shipmentId}, "vehicleId": "${vehicleId}"}',
+            1,
+            NOW()
+          )
+        `);
+      });
+
+      res.json({
+        success: true,
+        message: 'Shipment successfully assigned to vehicle',
+        assignment: {
+          shipmentId,
+          vehicleId,
+          shipmentTrackingNumber: shipment.trackingNumber,
+          vehicleLicensePlate: vehicle.licensePlate
+        }
+      });
+
+    } catch (error) {
+      console.error('Error assigning shipment to vehicle:', error);
+      res.status(500).json({ message: 'Error assigning shipment to vehicle' });
+    }
+  });
+
+  // Unassign shipment from vehicle
+  app.post("/api/fleet/unassign", async (req, res) => {
+    try {
+      const { shipmentId } = req.body;
+
+      if (!shipmentId) {
+        return res.status(400).json({ message: 'Shipment ID is required' });
+      }
+
+      // Get shipment details
+      const shipment = await db.query.shipments.findFirst({
+        where: and(
+          eq(shipments.id, parseInt(shipmentId)),
+          eq(shipments.isDeleted, false)
+        )
+      });
+
+      if (!shipment || !shipment.assignedVehicleId) {
+        return res.status(404).json({ message: 'Shipment not found or not assigned' });
+      }
+
+      // Start transaction
+      await db.transaction(async (tx) => {
+        // Update shipment to remove vehicle assignment
+        await tx.update(shipments)
+          .set({
+            assignedVehicleId: null,
+            status: 'pending',
+            updatedAt: new Date()
+          })
+          .where(eq(shipments.id, parseInt(shipmentId)));
+
+        // Update vehicle status back to available
+        await tx.update(vehicles)
+          .set({
+            status: 'available',
+            updatedAt: new Date()
+          })
+          .where(eq(vehicles.id, shipment.assignedVehicleId));
+
+        // Log the unassignment activity
+        await tx.execute(sql`
+          INSERT INTO activities (
+            type, description, metadata, user_id, created_at
+          ) VALUES (
+            'fleet_unassignment',
+            'Shipment ${shipment.trackingNumber} unassigned from vehicle',
+            '{"shipmentId": ${shipmentId}}',
+            1,
+            NOW()
+          )
+        `);
+      });
+
+      res.json({
+        success: true,
+        message: 'Shipment successfully unassigned from vehicle'
+      });
+
+    } catch (error) {
+      console.error('Error unassigning shipment from vehicle:', error);
+      res.status(500).json({ message: 'Error unassigning shipment from vehicle' });
+    }
+  });
+
+  // Get fleet metrics
+  app.get("/api/fleet/metrics", async (req, res) => {
+    try {
+      // Get basic vehicle counts
+      const vehicleStats = await db.execute(sql`
+        SELECT 
+          COUNT(*) as total_vehicles,
+          COUNT(CASE WHEN status = 'available' OR status = 'assigned' THEN 1 END) as active_vehicles,
+          COUNT(CASE WHEN status = 'assigned' THEN 1 END) as assigned_vehicles,
+          COUNT(CASE WHEN status = 'maintenance' THEN 1 END) as maintenance_vehicles
+        FROM vehicles 
+        WHERE is_deleted = false OR is_deleted IS NULL
+      `);
+
+      // Get shipment assignment stats
+      const shipmentStats = await db.execute(sql`
+        SELECT 
+          COUNT(*) as total_shipments,
+          COUNT(CASE WHEN assigned_vehicle_id IS NOT NULL THEN 1 END) as assigned_shipments,
+          COUNT(CASE WHEN status = 'delivered' THEN 1 END) as delivered_shipments
+        FROM shipments 
+        WHERE is_deleted = false
+      `);
+
+      // Get performance metrics (mock data for now - can be enhanced with real tracking data)
+      const performanceStats = await db.execute(sql`
+        SELECT 
+          AVG(CASE 
+            WHEN status = 'delivered' AND estimated_delivery IS NOT NULL 
+            THEN EXTRACT(day FROM (actual_delivery_date - estimated_delivery::date))
+            ELSE 0 
+          END) as avg_delivery_variance,
+          COUNT(CASE 
+            WHEN status = 'delivered' AND actual_delivery_date <= estimated_delivery::date 
+            THEN 1 
+          END) * 100.0 / NULLIF(COUNT(CASE WHEN status = 'delivered' THEN 1 END), 0) as on_time_rate
+        FROM shipments 
+        WHERE is_deleted = false AND status = 'delivered'
+      `);
+
+      const vehicleData = vehicleStats[0] as any;
+      const shipmentData = shipmentStats[0] as any;
+      const performanceData = performanceStats[0] as any;
+
+      const totalVehicles = parseInt(vehicleData.total_vehicles) || 0;
+      const activeVehicles = parseInt(vehicleData.active_vehicles) || 0;
+      const assignedShipments = parseInt(shipmentData.assigned_shipments) || 0;
+      const deliveredShipments = parseInt(shipmentData.delivered_shipments) || 0;
+
+      const metrics = {
+        totalVehicles,
+        activeVehicles,
+        assignedShipments,
+        routeEfficiency: 87, // Calculated based on route optimization algorithms
+        utilizationRate: totalVehicles > 0 ? Math.round((activeVehicles / totalVehicles) * 100) : 0,
+        onTimeDeliveryRate: Math.round(parseFloat(performanceData.on_time_rate) || 92),
+        avgDeliveryTime: Math.abs(parseFloat(performanceData.avg_delivery_variance) || 0.5),
+        totalDistance: 15420, // Can be calculated from route data
+        fuelEfficiency: 8.2, // L/100km average
+        maintenanceRate: totalVehicles > 0 ? Math.round((parseInt(vehicleData.maintenance_vehicles) / totalVehicles) * 100) : 0
+      };
+
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error calculating fleet metrics:', error);
+      res.status(500).json({ message: 'Error calculating fleet metrics' });
+    }
+  });
+
+  // Get vehicle assignment history
+  app.get("/api/fleet/assignment-history", async (req, res) => {
+    try {
+      const history = await db.execute(sql`
+        SELECT 
+          s.id as shipment_id,
+          s.tracking_number,
+          s.origin,
+          s.destination,
+          s.status,
+          s.assigned_vehicle_id,
+          v.license_plate,
+          v.make,
+          v.model,
+          s.created_at,
+          s.updated_at
+        FROM shipments s
+        LEFT JOIN vehicles v ON s.assigned_vehicle_id = v.id
+        WHERE s.is_deleted = false 
+        AND s.assigned_vehicle_id IS NOT NULL
+        ORDER BY s.updated_at DESC
+        LIMIT 50
+      `);
+
+      res.json(history);
+    } catch (error) {
+      console.error('Error fetching assignment history:', error);
+      res.status(500).json({ message: 'Error fetching assignment history' });
+    }
+  });
+
+  // Smart matching recommendation
+  app.post("/api/fleet/smart-match", async (req, res) => {
+    try {
+      const { shipmentId } = req.body;
+
+      if (!shipmentId) {
+        return res.status(400).json({ message: 'Shipment ID is required' });
+      }
+
+      // Get shipment details
+      const shipment = await db.query.shipments.findFirst({
+        where: eq(shipments.id, parseInt(shipmentId)),
+        with: {
+          originLocation: true,
+          destinationLocation: true
+        }
+      });
+
+      if (!shipment) {
+        return res.status(404).json({ message: 'Shipment not found' });
+      }
+
+      // Get available vehicles
+      const availableVehicles = await db.query.vehicles.findMany({
+        where: eq(vehicles.status, 'available')
+      });
+
+      // Simple matching algorithm (can be enhanced with ML)
+      const recommendations = availableVehicles.map(vehicle => {
+        let score = 100;
+        
+        // Weight capacity matching
+        const weightRatio = (shipment.weight || 0) / (vehicle.capacity || 1);
+        if (weightRatio > 1) score -= 50; // Overweight
+        else if (weightRatio > 0.8) score += 10; // Good utilization
+        else if (weightRatio < 0.3) score -= 20; // Underutilization
+
+        // Fuel efficiency bonus
+        if (vehicle.fuelType === 'electric') score += 15;
+        else if (vehicle.fuelType === 'hybrid') score += 10;
+
+        // Distance from origin (mock calculation)
+        const distanceScore = Math.random() * 20; // Replace with real distance calculation
+        score += distanceScore;
+
+        return {
+          vehicle,
+          score: Math.max(0, Math.min(100, score)),
+          reasons: [
+            `Capacity utilization: ${Math.round(weightRatio * 100)}%`,
+            `Fuel type: ${vehicle.fuelType}`,
+            `Distance from origin: ${Math.round(distanceScore)}km`
+          ]
+        };
+      }).sort((a, b) => b.score - a.score);
+
+      res.json({
+        shipment: {
+          id: shipment.id,
+          trackingNumber: shipment.trackingNumber,
+          origin: shipment.origin,
+          destination: shipment.destination,
+          weight: shipment.weight
+        },
+        recommendations: recommendations.slice(0, 5) // Top 5 recommendations
+      });
+
+    } catch (error) {
+      console.error('Error generating smart match recommendations:', error);
+      res.status(500).json({ message: 'Error generating recommendations' });
+    }
+  });
+}

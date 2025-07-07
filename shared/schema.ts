@@ -342,6 +342,7 @@ export const shipments = pgTable("shipments", {
   // Vehicle & driver info
   vehicleType: text("vehicle_type"), // car, truck, motorcycle
   vehicleId: integer("vehicle_id"), // Specific vehicle ID if known
+  assignedVehicleId: integer("assigned_vehicle_id").references(() => vehicles.id), // Currently assigned vehicle
   driverName: text("driver_name"), // Driver responsible for the shipment
   deliveryInstructions: text("delivery_instructions"), // Special instructions for the driver
   estimatedValue: real("estimated_value"), // Value of the shipment for insurance

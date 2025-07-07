@@ -527,5 +527,43 @@
       "downloadFailed": "Download Failed",
       "downloadFailedDesc": "Unable to download the invoice. Please try again."
     }
+  },
+  "fleet": {
+    "title": "Fleet Management",
+    "availableVehicles": "Available Vehicles",
+    "unassignedShipments": "Unassigned Shipments",
+    "assignShipment": "Assign Shipment",
+    "assign": "Assign",
+    "selectVehicle": "Select Vehicle",
+    "selectVehiclePlaceholder": "Choose a vehicle for this shipment",
+    "confirmAssignment": "Confirm Assignment",
+    "assigning": "Assigning...",
+    "weight": "Weight",
+    "noAvailableVehicles": "No available vehicles",
+    "noUnassignedShipments": "All shipments are assigned",
+    "metrics": {
+      "activeVehicles": "Active Vehicles",
+      "routeEfficiency": "Route Efficiency",
+      "utilizationRate": "Utilization Rate",
+      "onTimeDelivery": "On-Time Delivery"
+    },
+    "status": {
+      "available": "Available",
+      "assigned": "Assigned",
+      "maintenance": "Maintenance",
+      "inactive": "Inactive"
+    },
+    "priority": {
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "assignment": {
+      "success": "Assignment Successful",
+      "successDesc": "Shipment has been successfully assigned to the vehicle",
+      "error": "Assignment Failed",
+      "errorDesc": "There was an error assigning the shipment to the vehicle"
+    }
   }
 }
