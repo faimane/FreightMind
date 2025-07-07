@@ -329,5 +329,70 @@
     "specialInstructions": "Instructions spéciales",
     "instructionsPlaceholder": "Toute instruction de manipulation spéciale",
     "submitBooking": "Soumettre la demande de réservation"
+  },
+  "billing": {
+    "title": "Facturation et Abonnement",
+    "subtitle": "Gérez votre abonnement FreightMind et téléchargez vos factures",
+    "planName": "FreightMind Core",
+    "planDescription": "Solution complète de gestion logistique",
+    "price": "{{price}}€/mois",
+    "trialDays": "Essai gratuit de {{days}} jours",
+    "features": {
+      "unlimitedShipments": "Suivi illimité des expéditions",
+      "aiOptimization": "Optimisation d'itinéraire alimentée par IA",
+      "documentGeneration": "Génération et gestion de documents",
+      "realtimeTracking": "Suivi GPS en temps réel",
+      "analytics": "Tableau de bord d'analyses avancées",
+      "notifications": "Notifications email et SMS",
+      "warehouseManagement": "Gestion multi-entrepôts",
+      "fleetTools": "Outils de gestion de flotte",
+      "prioritySupport": "Support client prioritaire",
+      "mobileApp": "Accès à l'application mobile conducteur"
+    },
+    "subscription": {
+      "status": "Statut de l'Abonnement",
+      "currentPlan": "Plan Actuel",
+      "nextBilling": "Prochaine date de facturation :",
+      "billingCycle": "Cycle de facturation :",
+      "monthly": "Mensuel",
+      "active": "Actif",
+      "trial": "Essai",
+      "expired": "Expiré",
+      "daysRemaining": "{{days}} jours restants dans l'essai",
+      "startTrial": "Commencer l'Essai Gratuit",
+      "upgradeNow": "Mettre à Niveau Maintenant",
+      "managePlan": "Gérer le Plan"
+    },
+    "payment": {
+      "selectMethod": "Sélectionner la Méthode de Paiement",
+      "creditCard": "Carte de Crédit",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Paiement Réussi",
+      "paymentSuccessDesc": "Bienvenue sur FreightMind Core ! Votre abonnement est maintenant actif.",
+      "paymentFailed": "Échec du Paiement",
+      "paymentFailedDesc": "Impossible de traiter le paiement. Veuillez réessayer.",
+      "startTrialBtn": "Commencer l'Essai Gratuit de 7 Jours",
+      "upgradeBtn": "Passer à Core ({{price}}€/mois)",
+      "closeModal": "Fermer"
+    },
+    "billingHistory": {
+      "title": "Historique de Facturation",
+      "loading": "Chargement de l'historique de facturation...",
+      "noInvoices": "Aucune facture trouvée",
+      "noInvoicesDesc": "Votre historique de facturation apparaîtra ici une fois que vous commencerez votre abonnement.",
+      "invoiceNumber": "Facture n°{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "{{amount}}€",
+      "status": {
+        "paid": "Payé",
+        "pending": "En attente",
+        "failed": "Échoué"
+      },
+      "download": "Télécharger",
+      "downloadStarted": "Téléchargement Commencé",
+      "downloadStartedDesc": "Votre facture est en cours de téléchargement.",
+      "downloadFailed": "Échec du Téléchargement",
+      "downloadFailedDesc": "Impossible de télécharger la facture. Veuillez réessayer."
+    }
   }
 }

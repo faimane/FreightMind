@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
@@ -32,16 +33,16 @@ const freightMindPlan = {
   price: 29,
   description: 'Complete logistics management solution',
   features: [
-    'Unlimited shipments tracking',
-    'AI-powered route optimization', 
-    'Document generation & management',
-    'Real-time GPS tracking',
-    'Advanced analytics dashboard',
-    'Email & SMS notifications',
-    'Multi-warehouse management',
-    'Fleet management tools',
-    'Priority customer support',
-    'Mobile driver app access'
+    'billing.features.unlimitedShipments',
+    'billing.features.aiOptimization', 
+    'billing.features.documentGeneration',
+    'billing.features.realtimeTracking',
+    'billing.features.analytics',
+    'billing.features.notifications',
+    'billing.features.warehouseManagement',
+    'billing.features.fleetTools',
+    'billing.features.prioritySupport',
+    'billing.features.mobileApp'
   ],
   popular: true,
   icon: Star,
@@ -51,6 +52,7 @@ const freightMindPlan = {
 export default function BillingPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   // Fetch subscription status
   const { data: subscriptionStatus, isLoading: statusLoading } = useQuery({
@@ -76,8 +78,8 @@ export default function BillingPage() {
 
   const handlePaymentSuccess = () => {
     toast({
-      title: "Payment Successful",
-      description: "Welcome to FreightMind Core! Your subscription is now active.",
+      title: t('billing.payment.paymentSuccessful'),
+      description: t('billing.payment.paymentSuccessDesc'),
     });
     setShowPaymentModal(false);
   };
@@ -98,13 +100,13 @@ export default function BillingPage() {
       window.URL.revokeObjectURL(url);
 
       toast({
-        title: "Download Started",
-        description: "Your invoice is being downloaded.",
+        title: t('billing.billingHistory.downloadStarted'),
+        description: t('billing.billingHistory.downloadStartedDesc'),
       });
     } catch (error) {
       toast({
-        title: "Download Failed",
-        description: "Unable to download the invoice. Please try again.",
+        title: t('billing.billingHistory.downloadFailed'),
+        description: t('billing.billingHistory.downloadFailedDesc'),
         variant: "destructive"
       });
     }
@@ -137,10 +139,10 @@ export default function BillingPage() {
             </div>
           </div>
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            Billing & Subscription
+            {t('billing.title')}
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Manage your FreightMind subscription and download your invoices
+            {t('billing.subtitle')}
           </p>
         </GlassCard>
 
@@ -153,10 +155,10 @@ export default function BillingPage() {
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                  Current Subscription
+                  {t('billing.subscription.currentPlan')}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400">
-                  {isSubscribed ? 'Active' : isTrial ? `Trial (${daysRemaining} days left)` : 'No active subscription'}
+                  {isSubscribed ? t('billing.subscription.active') : isTrial ? t('billing.subscription.daysRemaining', { days: daysRemaining }) : t('billing.subscription.expired')}
                 </p>
               </div>
             </div>
@@ -165,25 +167,25 @@ export default function BillingPage() {
               <div className="space-y-4">
                 <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="font-semibold text-gray-900 dark:text-white">FreightMind Core</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">{t('billing.planName')}</span>
                     <Badge variant={isSubscribed ? "active" : "pending"}>
-                      {isSubscribed ? 'Active' : 'Trial'}
+                      {isSubscribed ? t('billing.subscription.active') : t('billing.subscription.trial')}
                     </Badge>
                   </div>
                   <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                    $29.00 <span className="text-sm font-normal text-gray-600 dark:text-gray-400">/month</span>
+                    {t('billing.price', { price: 29 })}
                   </div>
                   {isTrial && (
                     <div className="mt-2 text-sm text-orange-600 dark:text-orange-400">
                       <Clock className="w-4 h-4 inline mr-1" />
-                      Trial expires in {daysRemaining} days
+                      {t('billing.subscription.daysRemaining', { days: daysRemaining })}
                     </div>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400">Next billing date:</span>
+                    <span className="text-gray-600 dark:text-gray-400">{t('billing.subscription.nextBilling')}</span>
                     <div className="font-semibold text-gray-900 dark:text-white">
                       {subscriptionStatus?.nextBillingDate ? 
                         new Date(subscriptionStatus.nextBillingDate).toLocaleDateString() : 
@@ -192,8 +194,8 @@ export default function BillingPage() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400">Billing cycle:</span>
-                    <div className="font-semibold text-gray-900 dark:text-white">Monthly</div>
+                    <span className="text-gray-600 dark:text-gray-400">{t('billing.subscription.billingCycle')}</span>
+                    <div className="font-semibold text-gray-900 dark:text-white">{t('billing.subscription.monthly')}</div>
                   </div>
                 </div>
 
@@ -202,20 +204,20 @@ export default function BillingPage() {
                     onClick={handleStartTrial}
                     className="w-full py-3"
                   >
-                    Upgrade to Full Subscription
+                    {t('billing.subscription.upgradeNow')}
                   </GradientButton>
                 )}
               </div>
             ) : (
               <div className="text-center space-y-4">
                 <p className="text-gray-600 dark:text-gray-400">
-                  Start your FreightMind journey today with a 7-day free trial
+                  {t('billing.trialDays', { days: 7 })}
                 </p>
                 <GradientButton 
                   onClick={handleStartTrial}
                   className="w-full py-3"
                 >
-                  Start Free Trial
+                  {t('billing.subscription.startTrial')}
                 </GradientButton>
               </div>
             )}
@@ -225,7 +227,7 @@ export default function BillingPage() {
           <GlassCard className="relative border-2 border-neon-primary shadow-lg">
             <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
               <Badge variant="active" className="px-4 py-1 font-semibold">
-                Complete Solution
+                {t('billing.planDescription')}
               </Badge>
             </div>
 
@@ -237,16 +239,15 @@ export default function BillingPage() {
               </div>
               
               <h3 className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">
-                {freightMindPlan.name}
+                {t('billing.planName')}
               </h3>
               
               <div className="mb-4">
-                <span className="text-5xl font-bold text-gray-900 dark:text-white">${freightMindPlan.price}</span>
-                <span className="text-lg text-gray-600 dark:text-gray-400 ml-1">/month</span>
+                {t('billing.price', { price: freightMindPlan.price })}
               </div>
               
               <p className="text-gray-700 dark:text-gray-300 text-base">
-                {freightMindPlan.description}
+                {t('billing.planDescription')}
               </p>
             </div>
 
@@ -255,14 +256,14 @@ export default function BillingPage() {
                 {freightMindPlan.features.map((feature, index) => (
                   <li key={index} className="flex items-start">
                     <CheckCircle className="w-5 h-5 text-green-600 mr-3 flex-shrink-0 mt-0.5" />
-                    <span className="text-gray-800 dark:text-gray-200 text-sm font-medium">{feature}</span>
+                    <span className="text-gray-800 dark:text-gray-200 text-sm font-medium">{t(feature)}</span>
                   </li>
                 ))}
               </ul>
 
               <div className="text-center text-sm text-gray-600 dark:text-gray-400 mb-4">
                 <Calendar className="w-4 h-4 inline mr-1" />
-                {freightMindPlan.trialDays}-day free trial included
+                {t('billing.trialDays', { days: freightMindPlan.trialDays })}
               </div>
             </div>
           </GlassCard>
@@ -276,10 +277,10 @@ export default function BillingPage() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Billing History
+                {t('billing.billingHistory.title')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400">
-                Download your invoices and view payment history
+                {t('billing.subtitle')}
               </p>
             </div>
           </div>
@@ -287,7 +288,7 @@ export default function BillingPage() {
           {historyLoading ? (
             <div className="text-center py-8">
               <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-              <p className="text-gray-600 dark:text-gray-400 mt-2">Loading billing history...</p>
+              <p className="text-gray-600 dark:text-gray-400 mt-2">{t('billing.billingHistory.loading')}</p>
             </div>
           ) : billingHistory?.invoices?.length > 0 ? (
             <div className="space-y-4">
@@ -301,20 +302,20 @@ export default function BillingPage() {
                         </div>
                         <div>
                           <div className="font-semibold text-gray-900 dark:text-white">
-                            Invoice #{invoice.number}
+                            {t('billing.billingHistory.invoiceNumber', { number: invoice.number })}
                           </div>
                           <div className="text-sm text-gray-600 dark:text-gray-400">
-                            {new Date(invoice.date).toLocaleDateString()} • FreightMind Core
+                            {t('billing.billingHistory.date', { date: new Date(invoice.date).toLocaleDateString() })}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
                           <div className="font-bold text-gray-900 dark:text-white">
-                            ${invoice.amount.toFixed(2)}
+                            {t('billing.billingHistory.amount', { amount: invoice.amount.toFixed(2) })}
                           </div>
                           <Badge variant={invoice.status === 'paid' ? 'active' : 'pending'}>
-                            {invoice.status}
+                            {t(`billing.billingHistory.status.${invoice.status}`)}
                           </Badge>
                         </div>
                         <Button
@@ -324,7 +325,7 @@ export default function BillingPage() {
                           className="flex items-center gap-2"
                         >
                           <Download className="w-4 h-4" />
-                          Download
+                          {t('billing.billingHistory.download')}
                         </Button>
                       </div>
                     </div>
@@ -335,9 +336,9 @@ export default function BillingPage() {
           ) : (
             <div className="text-center py-8">
               <Receipt className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 dark:text-gray-400">No billing history available</p>
+              <p className="text-gray-600 dark:text-gray-400">{t('billing.billingHistory.noInvoices')}</p>
               <p className="text-sm text-gray-500 dark:text-gray-500">
-                Your invoices will appear here once billing begins
+                {t('billing.billingHistory.noInvoicesDesc')}
               </p>
             </div>
           )}

@@ -329,5 +329,70 @@
     "specialInstructions": "تعليمات خاصة",
     "instructionsPlaceholder": "أي تعليمات تعامل خاصة",
     "submitBooking": "إرسال طلب الحجز"
+  },
+  "billing": {
+    "title": "الفوترة والاشتراك",
+    "subtitle": "إدارة اشتراكك في FreightMind وتحميل الفواتير",
+    "planName": "FreightMind Core",
+    "planDescription": "حل شامل لإدارة الخدمات اللوجستية",
+    "price": "{{price}}$ شهرياً",
+    "trialDays": "تجربة مجانية لمدة {{days}} أيام",
+    "features": {
+      "unlimitedShipments": "تتبع الشحنات بلا حدود",
+      "aiOptimization": "تحسين المسارات بالذكاء الاصطناعي",
+      "documentGeneration": "إنشاء وإدارة المستندات",
+      "realtimeTracking": "التتبع بنظام GPS في الوقت الفعلي",
+      "analytics": "لوحة تحليلات متقدمة",
+      "notifications": "إشعارات البريد الإلكتروني والرسائل النصية",
+      "warehouseManagement": "إدارة مستودعات متعددة",
+      "fleetTools": "أدوات إدارة الأساطيل",
+      "prioritySupport": "دعم العملاء ذو الأولوية",
+      "mobileApp": "الوصول لتطبيق السائق المحمول"
+    },
+    "subscription": {
+      "status": "حالة الاشتراك",
+      "currentPlan": "الخطة الحالية",
+      "nextBilling": "تاريخ الفوترة التالي:",
+      "billingCycle": "دورة الفوترة:",
+      "monthly": "شهرية",
+      "active": "نشط",
+      "trial": "تجربة",
+      "expired": "منتهي الصلاحية",
+      "daysRemaining": "{{days}} أيام متبقية في التجربة",
+      "startTrial": "بدء التجربة المجانية",
+      "upgradeNow": "الترقية الآن",
+      "managePlan": "إدارة الخطة"
+    },
+    "payment": {
+      "selectMethod": "اختر طريقة الدفع",
+      "creditCard": "بطاقة ائتمان",
+      "paypal": "PayPal",
+      "paymentSuccessful": "تم الدفع بنجاح",
+      "paymentSuccessDesc": "مرحباً بك في FreightMind Core! اشتراكك نشط الآن.",
+      "paymentFailed": "فشل الدفع",
+      "paymentFailedDesc": "لا يمكن معالجة الدفع. حاول مرة أخرى.",
+      "startTrialBtn": "بدء التجربة المجانية لمدة 7 أيام",
+      "upgradeBtn": "الترقية إلى Core ({{price}}$ شهرياً)",
+      "closeModal": "إغلاق"
+    },
+    "billingHistory": {
+      "title": "تاريخ الفوترة",
+      "loading": "جاري تحميل تاريخ الفوترة...",
+      "noInvoices": "لم يتم العثور على فواتير",
+      "noInvoicesDesc": "سيظهر تاريخ الفوترة هنا بمجرد بدء اشتراكك.",
+      "invoiceNumber": "فاتورة رقم {{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "{{amount}}$",
+      "status": {
+        "paid": "مدفوعة",
+        "pending": "قيد الانتظار",
+        "failed": "فاشلة"
+      },
+      "download": "تحميل",
+      "downloadStarted": "بدأ التحميل",
+      "downloadStartedDesc": "جاري تحميل فاتورتك.",
+      "downloadFailed": "فشل التحميل",
+      "downloadFailedDesc": "لا يمكن تحميل الفاتورة. حاول مرة أخرى."
+    }
   }
 }

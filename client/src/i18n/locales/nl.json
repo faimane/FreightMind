@@ -329,5 +329,70 @@
     "specialInstructions": "Speciale Instructies",
     "instructionsPlaceholder": "Eventuele speciale behandelingsinstructies",
     "submitBooking": "Reserveringsaanvraag Indienen"
+  },
+  "billing": {
+    "title": "Facturering & Abonnement",
+    "subtitle": "Beheer je FreightMind abonnement en download je facturen",
+    "planName": "FreightMind Core",
+    "planDescription": "Complete logistieke management oplossing",
+    "price": "€{{price}}/maand",
+    "trialDays": "{{days}} dagen gratis proefversie",
+    "features": {
+      "unlimitedShipments": "Onbeperkte zendingstracking",
+      "aiOptimization": "AI-aangedreven route-optimalisatie",
+      "documentGeneration": "Documentgeneratie & -beheer",
+      "realtimeTracking": "Real-time GPS-tracking",
+      "analytics": "Geavanceerd analytics dashboard",
+      "notifications": "E-mail & SMS-notificaties",
+      "warehouseManagement": "Multi-warehouse management",
+      "fleetTools": "Vlootbeheerstools",
+      "prioritySupport": "Prioritaire klantenondersteuning",
+      "mobileApp": "Mobiele chauffeurs-app toegang"
+    },
+    "subscription": {
+      "status": "Abonnement Status",
+      "currentPlan": "Huidig Plan",
+      "nextBilling": "Volgende factureringsdatum:",
+      "billingCycle": "Factureringscyclus:",
+      "monthly": "Maandelijks",
+      "active": "Actief",
+      "trial": "Proefversie",
+      "expired": "Verlopen",
+      "daysRemaining": "{{days}} dagen resterend in proefversie",
+      "startTrial": "Start Gratis Proefversie",
+      "upgradeNow": "Nu Upgraden",
+      "managePlan": "Plan Beheren"
+    },
+    "payment": {
+      "selectMethod": "Selecteer Betaalmethode",
+      "creditCard": "Creditcard",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Betaling Geslaagd",
+      "paymentSuccessDesc": "Welkom bij FreightMind Core! Je abonnement is nu actief.",
+      "paymentFailed": "Betaling Mislukt",
+      "paymentFailedDesc": "Kan betaling niet verwerken. Probeer opnieuw.",
+      "startTrialBtn": "Start 7-Dagen Gratis Proefversie",
+      "upgradeBtn": "Upgrade naar Core (€{{price}}/maand)",
+      "closeModal": "Sluiten"
+    },
+    "billingHistory": {
+      "title": "Factureringsgeschiedenis",
+      "loading": "Factureringsgeschiedenis laden...",
+      "noInvoices": "Geen facturen gevonden",
+      "noInvoicesDesc": "Je factureringsgeschiedenis verschijnt hier zodra je je abonnement start.",
+      "invoiceNumber": "Factuur #{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "€{{amount}}",
+      "status": {
+        "paid": "Betaald",
+        "pending": "In behandeling",
+        "failed": "Mislukt"
+      },
+      "download": "Downloaden",
+      "downloadStarted": "Download Gestart",
+      "downloadStartedDesc": "Je factuur wordt gedownload.",
+      "downloadFailed": "Download Mislukt",
+      "downloadFailedDesc": "Kan factuur niet downloaden. Probeer opnieuw."
+    }
   }
 }
