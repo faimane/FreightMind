@@ -13,6 +13,7 @@ import {
   FileText, 
   Download, 
   Plus, 
+  ChevronDown,
   Search, 
   Filter,
   Calendar,
@@ -562,6 +563,7 @@ export default function DocumentManagementPage() {
                 <Button className="flex items-center gap-2">
                   <Plus className="h-4 w-4" />
                   Create Document
+                  <ChevronDown className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
             <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
