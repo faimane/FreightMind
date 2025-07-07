@@ -25,6 +25,7 @@
     "revenue": "الإيرادات الشهرية",
     "customerSatisfaction": "رضا العملاء",
     "recentActivity": "النشاط الأخير",
+    "latestEvents": "أحدث أحداث النظام والتحديثات",
     "quickActions": "إجراءات سريعة",
     "createShipment": "إنشاء شحنة",
     "viewAnalytics": "عرض التحليلات",
@@ -152,5 +153,10 @@
     "customerAdded": "تم إضافة العميل بنجاح",
     "paymentProcessed": "تم معالجة الدفع بنجاح",
     "settingsSaved": "تم حفظ الإعدادات بنجاح"
+  },
+  "analytics": {
+    "recentActivities": "الأنشطة والأحداث الحديثة",
+    "realtimeTracking": "تتبع الأنشطة التجارية وأحداث النظام في الوقت الفعلي",
+    "loadingActivities": "جاري تحميل الأنشطة الحديثة..."
   }
 }

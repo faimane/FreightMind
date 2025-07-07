@@ -25,6 +25,7 @@
     "revenue": "Maandelijkse Omzet",
     "customerSatisfaction": "Klanttevredenheid",
     "recentActivity": "Recente Activiteit",
+    "latestEvents": "Laatste systeemgebeurtenissen en updates",
     "quickActions": "Snelle Acties",
     "createShipment": "Zending Maken",
     "viewAnalytics": "Analytics Bekijken",
@@ -152,5 +153,10 @@
     "customerAdded": "Klant succesvol toegevoegd",
     "paymentProcessed": "Betaling succesvol verwerkt",
     "settingsSaved": "Instellingen succesvol opgeslagen"
+  },
+  "analytics": {
+    "recentActivities": "Recente Activiteiten & Gebeurtenissen",
+    "realtimeTracking": "Real-time tracking van bedrijfsactiviteiten en systeemgebeurtenissen",
+    "loadingActivities": "Recente activiteiten laden..."
   }
 }
