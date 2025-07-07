@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "Dashboard",
     "shipments": "Zendingen",
+    "bookings": "Boekingen",
+    "bookingFeed": "Boeking Feed",
+    "proposals": "Voorstellen",
     "customers": "Klanten",
     "fleet": "Vlootbeheer",
     "warehouses": "Magazijnen",
+    "documents": "Documenten",
     "analytics": "Analytics",
     "recommendations": "AI Aanbevelingen",
     "billing": "Facturering",
     "settings": "Instellingen",
-    "profile": "Profiel"
+    "profile": "Profiel",
+    "logout": "Uitloggen"
   },
   "dashboard": {
     "title": "FreightMind Dashboard",
