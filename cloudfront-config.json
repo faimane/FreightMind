@@ -1,0 +1,47 @@
+{
+  "comment": "FreightMind CloudFront Configuration",
+  "defaultRootObject": "index.html",
+  "origins": [
+    {
+      "id": "S3-freightmind-frontend",
+      "domainName": "freightmind-frontend.s3.amazonaws.com",
+      "s3OriginConfig": {
+        "originAccessIdentity": ""
+      }
+    },
+    {
+      "id": "API-backend",
+      "domainName": "your-backend-domain.com",
+      "customOriginConfig": {
+        "httpPort": 80,
+        "httpsPort": 443,
+        "originProtocolPolicy": "https-only",
+        "originSslProtocols": ["TLSv1.2"]
+      }
+    }
+  ],
+  "defaultCacheBehavior": {
+    "targetOriginId": "S3-freightmind-frontend",
+    "viewerProtocolPolicy": "redirect-to-https",
+    "compress": true,
+    "cachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+  },
+  "cacheBehaviors": [
+    {
+      "pathPattern": "/api/*",
+      "targetOriginId": "API-backend",
+      "viewerProtocolPolicy": "https-only",
+      "cachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+      "originRequestPolicyId": "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
+    }
+  ],
+  "customErrorResponses": [
+    {
+      "errorCode": 404,
+      "responseCode": 200,
+      "responsePagePath": "/index.html"
+    }
+  ],
+  "enabled": true,
+  "priceClass": "PriceClass_100"
+}
