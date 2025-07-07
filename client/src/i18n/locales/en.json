@@ -42,6 +42,12 @@
   },
   "shipments": {
     "title": "Shipment Management",
+    "status": {
+      "pending": "Pending",
+      "active": "Active", 
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
     "create": "Create New Shipment",
     "track": "Track Shipment",
     "status": {
@@ -282,6 +288,12 @@
       },
       "copyright": "© 2025 FreightMind. All rights reserved."
     }
+  },
+  "common": {
+    "search": "Search...",
+    "allStatus": "All Status",
+    "error": "Error",
+    "success": "Success"
   },
   "analytics": {
     "recentActivities": "Recent Activities & Events",

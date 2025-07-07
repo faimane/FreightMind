@@ -37,6 +37,8 @@
     "track": "Zending Volgen",
     "status": {
       "pending": "In afwachting",
+      "active": "Actief",
+      "completed": "Voltooid",
       "inTransit": "Onderweg",
       "delivered": "Afgeleverd",
       "cancelled": "Geannuleerd"
@@ -153,6 +155,12 @@
     "customerAdded": "Klant succesvol toegevoegd",
     "paymentProcessed": "Betaling succesvol verwerkt",
     "settingsSaved": "Instellingen succesvol opgeslagen"
+  },
+  "common": {
+    "search": "Zoeken...",
+    "allStatus": "Alle statussen",
+    "error": "Fout",
+    "success": "Succes"
   },
   "analytics": {
     "recentActivities": "Recente Activiteiten & Gebeurtenissen",

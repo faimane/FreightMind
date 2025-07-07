@@ -37,6 +37,8 @@
     "track": "Sevkiyat Takibi",
     "status": {
       "pending": "Beklemede",
+      "active": "Aktif",
+      "completed": "Tamamlandı",
       "inTransit": "Yolda",
       "delivered": "Teslim Edildi",
       "cancelled": "İptal Edildi"
@@ -153,6 +155,12 @@
     "customerAdded": "Müşteri başarıyla eklendi",
     "paymentProcessed": "Ödeme başarıyla işlendi",
     "settingsSaved": "Ayarlar başarıyla kaydedildi"
+  },
+  "common": {
+    "search": "Ara...",
+    "allStatus": "Tüm Durumlar",
+    "error": "Hata",
+    "success": "Başarılı"
   },
   "analytics": {
     "recentActivities": "Son Aktiviteler ve Olaylar",
