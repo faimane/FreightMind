@@ -19,7 +19,7 @@ import {
   X,
   LogOut
 } from "lucide-react";
-import FleetManagementPage from './pages/FleetManagementPage';
+import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import AccountSettingsPage from './pages/AccountSettingsPage';
@@ -243,7 +243,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/booking-feed" component={BookingFeedPage} />
               <Route path="/proposals" component={ProposalsPage} />
               <Route path="/customers" component={CustomersPageModern} />
-              <Route path="/fleet" component={FleetManagementPage} />
+              <Route path="/fleet" component={FleetManagement} />
               <Route path="/warehouses" component={WarehouseManagementPage} />
               <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/billing" component={BillingPage} />
