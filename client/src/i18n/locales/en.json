@@ -182,6 +182,13 @@
       "addressMinLength": "Address must be at least 5 characters"
     }
   },
+  "bookingFeed": {
+    "title": "Booking Feed", 
+    "subtitle": "Latest shipping bookings and updates",
+    "booking": "booking",
+    "bookings": "bookings", 
+    "searchPlaceholder": "Search bookings..."
+  },
   "fleet": {
     "title": "Fleet Management",
     "vehicles": "Vehicles",

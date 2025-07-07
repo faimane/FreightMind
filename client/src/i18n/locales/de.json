@@ -169,6 +169,13 @@
       "addressMinLength": "Adresse muss mindestens 5 Zeichen lang sein"
     }
   },
+  "bookingFeed": {
+    "title": "Buchungs-Feed", 
+    "subtitle": "Neueste Versandbuchungen und Updates",
+    "booking": "Buchung",
+    "bookings": "Buchungen", 
+    "searchPlaceholder": "Buchungen suchen..."
+  },
   "fleet": {
     "title": "Flottenmanagement",
     "vehicles": "Fahrzeuge",

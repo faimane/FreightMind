@@ -169,6 +169,13 @@
       "addressMinLength": "Adres moet minimaal 5 karakters zijn"
     }
   },
+  "bookingFeed": {
+    "title": "Boekingsfeed", 
+    "subtitle": "Laatste verzendboekingen en updates",
+    "booking": "boeking",
+    "bookings": "boekingen", 
+    "searchPlaceholder": "Zoek boekingen..."
+  },
   "fleet": {
     "title": "Vlootbeheer",
     "vehicles": "Voertuigen",
