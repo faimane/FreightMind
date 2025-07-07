@@ -70,11 +70,14 @@ const FleetAssignmentCard: React.FC = () => {
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [showAssignmentDialog, setShowAssignmentDialog] = useState(false);
 
-  // Fetch vehicles
-  const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
+  // Fetch all vehicles and filter for available ones
+  const { data: allVehicles = [], isLoading: vehiclesLoading } = useQuery({
     queryKey: ['/api/fleet/vehicles'],
     queryFn: () => apiRequest('GET', '/api/fleet/vehicles').then(res => res.json())
   });
+
+  // Filter vehicles to show only available ones for assignment
+  const vehicles = allVehicles.filter((vehicle: Vehicle) => vehicle.status === 'available');
 
   // Fetch unassigned shipments
   const { data: unassignedShipments = [], isLoading: shipmentsLoading } = useQuery({
@@ -173,7 +176,7 @@ const FleetAssignmentCard: React.FC = () => {
     }
   };
 
-  const availableVehicles = vehicles.filter((v: Vehicle) => v.status === 'available');
+  // vehicles is already filtered for available vehicles above
 
   return (
     <div className="space-y-6">
@@ -355,7 +358,7 @@ const FleetAssignmentCard: React.FC = () => {
                         <Button
                           size="sm"
                           onClick={() => setSelectedShipment(shipment)}
-                          disabled={availableVehicles.length === 0}
+                          disabled={vehicles.length === 0}
                         >
                           {t('fleet.assign')}
                         </Button>
@@ -385,8 +388,8 @@ const FleetAssignmentCard: React.FC = () => {
                                 <SelectValue placeholder={t('fleet.selectVehiclePlaceholder')} />
                               </SelectTrigger>
                               <SelectContent>
-                                {availableVehicles.map((vehicle: Vehicle) => (
-                                  <SelectItem key={vehicle.id} value={vehicle.vehicleId}>
+                                {vehicles.map((vehicle: Vehicle) => (
+                                  <SelectItem key={vehicle.id} value={vehicle.licensePlate}>
                                     {vehicle.licensePlate} - {vehicle.make} {vehicle.model} ({vehicle.capacity}kg)
                                   </SelectItem>
                                 ))}
