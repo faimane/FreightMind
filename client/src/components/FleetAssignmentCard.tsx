@@ -269,7 +269,7 @@ const FleetAssignmentCard: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Truck className="w-5 h-5" />
-              {t('fleet.availableVehicles')} ({availableVehicles.length})
+              {t('fleet.availableVehicles')} ({vehicles.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -278,13 +278,13 @@ const FleetAssignmentCard: React.FC = () => {
                 <div className="text-center py-4">
                   <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full mx-auto" />
                 </div>
-              ) : availableVehicles.length === 0 ? (
+              ) : vehicles.length === 0 ? (
                 <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                   <Truck className="w-12 h-12 mx-auto mb-2 opacity-50" />
                   <p>{t('fleet.noAvailableVehicles')}</p>
                 </div>
               ) : (
-                availableVehicles.map((vehicle: Vehicle) => (
+                vehicles.map((vehicle: Vehicle) => (
                   <div key={vehicle.id} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
