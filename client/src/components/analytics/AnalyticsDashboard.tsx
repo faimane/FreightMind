@@ -696,16 +696,16 @@ export function AnalyticsDashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="w-5 h-5" />
-            Recent Activities & Events
+            {t('analytics.recentActivities')}
           </CardTitle>
-          <CardDescription>Real-time tracking of business activities and system events</CardDescription>
+          <CardDescription>{t('analytics.realtimeTracking')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {!recentActivities?.activities || recentActivities.activities.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Loading recent activities...</p>
+                <p>{t('analytics.loadingActivities')}</p>
               </div>
             ) : (
               recentActivities.activities.map((activity: any, index: number) => (
