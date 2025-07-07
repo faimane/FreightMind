@@ -11,6 +11,15 @@
     "settings": "Settings",
     "profile": "Profile"
   },
+  "language": {
+    "select": "Select Language",
+    "selectDescription": "Choose your preferred language for the interface",
+    "current": "Current Language",
+    "switch": "Switch to {{language}}",
+    "switching": "Switching language...",
+    "switchSuccess": "Language changed to {{language}}",
+    "rtlSupport": "Right-to-left reading support"
+  },
   "dashboard": {
     "title": "FreightMind Dashboard",
     "welcome": "Welcome back",

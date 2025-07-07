@@ -1,0 +1,21 @@
+{
+  "name": "freightmind-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "echo 'Backend ready'",
+    "install-production": "npm ci --only=production"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "drizzle-orm": "^0.33.0",
+    "pg": "^8.12.0",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "express-session": "^1.18.0",
+    "connect-pg-simple": "^9.0.1",
+    "bcryptjs": "^2.4.3",
+    "zod": "^3.23.8"
+  }
+}

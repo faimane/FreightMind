@@ -9,8 +9,8 @@ set -e
 echo "🚀 FreightMind AWS Deployment Starting..."
 
 # Configuration
-S3_BUCKET="YOUR_S3_BUCKET_NAME"
-CLOUDFRONT_DISTRIBUTION_ID="YOUR_CLOUDFRONT_ID"  # Your existing distribution
+S3_BUCKET="freightmind-frontend"
+CLOUDFRONT_DISTRIBUTION_ID="E236BKD426PNKF"  # Your existing distribution
 AWS_REGION="us-east-1"
 
 # Check AWS CLI
