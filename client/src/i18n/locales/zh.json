@@ -174,7 +174,16 @@
     "subtitle": "最新的运输预订和更新",
     "booking": "预订",
     "bookings": "预订", 
-    "searchPlaceholder": "搜索预订..."
+    "searchPlaceholder": "搜索预订...",
+    "submitProposal": "提交提案",
+    "proposalDescription": "为此预订提交您的提案：{{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "公司名称",
+      "companyNamePlaceholder": "您的公司名称",
+      "notes": "备注",
+      "notesPlaceholder": "关于您提案的其他信息...",
+      "submitting": "提交中..."
+    }
   },
   "fleet": {
     "title": "车队管理",

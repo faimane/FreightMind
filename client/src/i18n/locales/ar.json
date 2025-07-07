@@ -174,7 +174,16 @@
     "subtitle": "أحدث حجوزات الشحن والتحديثات",
     "booking": "حجز",
     "bookings": "حجوزات", 
-    "searchPlaceholder": "البحث في الحجوزات..."
+    "searchPlaceholder": "البحث في الحجوزات...",
+    "submitProposal": "تقديم عرض",
+    "proposalDescription": "قدم عرضك لهذا الحجز: {{origin}} ← {{destination}}",
+    "proposal": {
+      "companyName": "اسم الشركة",
+      "companyNamePlaceholder": "اسم شركتك",
+      "notes": "ملاحظات",
+      "notesPlaceholder": "معلومات إضافية حول عرضك...",
+      "submitting": "جاري التقديم..."
+    }
   },
   "fleet": {
     "title": "إدارة الأسطول",

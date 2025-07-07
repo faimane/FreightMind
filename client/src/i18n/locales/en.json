@@ -187,7 +187,16 @@
     "subtitle": "Latest shipping bookings and updates",
     "booking": "booking",
     "bookings": "bookings", 
-    "searchPlaceholder": "Search bookings..."
+    "searchPlaceholder": "Search bookings...",
+    "submitProposal": "Submit Proposal",
+    "proposalDescription": "Submit your proposal for this booking: {{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "Company Name",
+      "companyNamePlaceholder": "Your company name",
+      "notes": "Notes",
+      "notesPlaceholder": "Additional information about your proposal...",
+      "submitting": "Submitting..."
+    }
   },
   "fleet": {
     "title": "Fleet Management",

@@ -174,7 +174,16 @@
     "subtitle": "Dernières réservations et mises à jour d'expédition",
     "booking": "réservation",
     "bookings": "réservations", 
-    "searchPlaceholder": "Rechercher des réservations..."
+    "searchPlaceholder": "Rechercher des réservations...",
+    "submitProposal": "Soumettre une proposition",
+    "proposalDescription": "Soumettez votre proposition pour cette réservation : {{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "Nom de l'entreprise",
+      "companyNamePlaceholder": "Nom de votre entreprise",
+      "notes": "Notes",
+      "notesPlaceholder": "Informations supplémentaires sur votre proposition...",
+      "submitting": "Soumission en cours..."
+    }
   },
   "fleet": {
     "title": "Gestion de flotte",

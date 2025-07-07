@@ -174,7 +174,16 @@
     "subtitle": "Laatste verzendboekingen en updates",
     "booking": "boeking",
     "bookings": "boekingen", 
-    "searchPlaceholder": "Zoek boekingen..."
+    "searchPlaceholder": "Zoek boekingen...",
+    "submitProposal": "Voorstel Indienen",
+    "proposalDescription": "Dien uw voorstel in voor deze boeking: {{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "Bedrijfsnaam",
+      "companyNamePlaceholder": "Uw bedrijfsnaam",
+      "notes": "Notities",
+      "notesPlaceholder": "Aanvullende informatie over uw voorstel...",
+      "submitting": "Wordt ingediend..."
+    }
   },
   "fleet": {
     "title": "Vlootbeheer",
