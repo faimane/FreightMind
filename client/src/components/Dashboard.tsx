@@ -260,10 +260,10 @@ export function Dashboard() {
           <GlassCard className="h-full">
             <div className="flex items-center gap-2 mb-4">
               <Activity className="w-5 h-5 text-neon-primary" />
-              <h3 className="text-lg font-semibold text-white">Recent Activities</h3>
+              <h3 className="text-lg font-semibold text-white">{t('dashboard.recentActivity')}</h3>
             </div>
             <p className="text-sm text-slate-400 mb-6">
-              Latest system events and updates
+              {t('dashboard.latestEvents')}
             </p>
             
             <div className="space-y-4 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-gray-800">

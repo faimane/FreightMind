@@ -25,6 +25,7 @@
     "revenue": "Ingresos Mensuales",
     "customerSatisfaction": "Satisfacción del Cliente",
     "recentActivity": "Actividad Reciente",
+    "latestEvents": "Últimos eventos y actualizaciones del sistema",
     "quickActions": "Acciones Rápidas",
     "createShipment": "Crear Envío",
     "viewAnalytics": "Ver Análisis",
@@ -152,5 +153,10 @@
     "customerAdded": "Cliente agregado exitosamente",
     "paymentProcessed": "Pago procesado exitosamente",
     "settingsSaved": "Configuración guardada exitosamente"
+  },
+  "analytics": {
+    "recentActivities": "Actividades y Eventos Recientes",
+    "realtimeTracking": "Seguimiento en tiempo real de actividades comerciales y eventos del sistema",
+    "loadingActivities": "Cargando actividades recientes..."
   }
 }

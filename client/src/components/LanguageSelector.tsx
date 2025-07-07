@@ -53,20 +53,12 @@ export function LanguageSelector() {
       const direction = rtlLanguages.includes(languageCode) ? 'rtl' : 'ltr';
       document.documentElement.setAttribute('dir', direction);
       
-      // Show success notification
+      // Language changed successfully
       const selectedLang = languages.find(lang => lang.code === languageCode);
-      toast({
-        title: t('language.switchSuccess', { language: selectedLang?.nativeName || languageCode }),
-        description: t('language.current') + ': ' + selectedLang?.nativeName,
-      });
+      console.log(`Language changed to ${selectedLang?.nativeName || languageCode}`);
       
     } catch (error) {
       console.error('Language change failed:', error);
-      toast({
-        title: "Error",
-        description: "Failed to change language. Please try again.",
-        variant: "destructive",
-      });
     } finally {
       setIsChanging(false);
     }

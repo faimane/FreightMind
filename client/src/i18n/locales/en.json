@@ -34,6 +34,7 @@
     "revenue": "Monthly Revenue",
     "customerSatisfaction": "Customer Satisfaction",
     "recentActivity": "Recent Activity",
+    "latestEvents": "Latest system events and updates",
     "quickActions": "Quick Actions",
     "createShipment": "Create Shipment",
     "viewAnalytics": "View Analytics",
@@ -281,5 +282,10 @@
       },
       "copyright": "© 2025 FreightMind. All rights reserved."
     }
+  },
+  "analytics": {
+    "recentActivities": "Recent Activities & Events",
+    "realtimeTracking": "Real-time tracking of business activities and system events",
+    "loadingActivities": "Loading recent activities..."
   }
 }

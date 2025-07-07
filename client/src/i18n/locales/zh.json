@@ -25,6 +25,7 @@
     "revenue": "月收入",
     "customerSatisfaction": "客户满意度",
     "recentActivity": "最近活动",
+    "latestEvents": "最新系统事件和更新",
     "quickActions": "快速操作",
     "createShipment": "创建货运",
     "viewAnalytics": "查看分析",
@@ -152,5 +153,10 @@
     "customerAdded": "客户添加成功",
     "paymentProcessed": "付款处理成功",
     "settingsSaved": "设置保存成功"
+  },
+  "analytics": {
+    "recentActivities": "最近活动与事件",
+    "realtimeTracking": "实时跟踪业务活动和系统事件",
+    "loadingActivities": "正在加载最近活动..."
   }
 }

@@ -25,6 +25,7 @@
     "revenue": "Aylık Gelir",
     "customerSatisfaction": "Müşteri Memnuniyeti",
     "recentActivity": "Son Aktivite",
+    "latestEvents": "En son sistem etkinlikleri ve güncellemeleri",
     "quickActions": "Hızlı İşlemler",
     "createShipment": "Sevkiyat Oluştur",
     "viewAnalytics": "Analitikleri Görüntüle",
@@ -152,5 +153,10 @@
     "customerAdded": "Müşteri başarıyla eklendi",
     "paymentProcessed": "Ödeme başarıyla işlendi",
     "settingsSaved": "Ayarlar başarıyla kaydedildi"
+  },
+  "analytics": {
+    "recentActivities": "Son Aktiviteler ve Olaylar",
+    "realtimeTracking": "İş aktiviteleri ve sistem olaylarının gerçek zamanlı takibi",
+    "loadingActivities": "Son aktiviteler yükleniyor..."
   }
 }
