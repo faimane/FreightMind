@@ -698,14 +698,32 @@ export async function getRealRouteCities(
       ? 'Focus on major highways, interstates, and expressways for maximum freight efficiency. Prioritize truck-friendly routes with highway infrastructure.'
       : 'Use normal routing with a mix of highways and secondary roads. Consider scenic routes and local roads that provide good connectivity.';
 
+    // Language-specific prompt generation
+    const getLanguageInstructions = (lang: string) => {
+      const instructions = {
+        'en': 'Respond in English with optimization recommendations',
+        'fr': 'Répondez en français avec des recommandations d\'optimisation. Utilisez les termes logistiques appropriés en français.',
+        'de': 'Antworten Sie auf Deutsch mit Optimierungsempfehlungen. Verwenden Sie angemessene deutsche Logistikterminologie.',
+        'es': 'Responda en español con recomendaciones de optimización. Use terminología logística apropiada en español.',
+        'zh': '请用中文回答，提供优化建议。使用适当的中文物流术语。',
+        'ar': 'أجب باللغة العربية مع توصيات التحسين. استخدم المصطلحات اللوجستية المناسبة باللغة العربية.',
+        'tr': 'Türkçe olarak optimizasyon önerileriyle yanıtlayın. Uygun Türkçe lojistik terimlerini kullanın.',
+        'nl': 'Antwoord in het Nederlands met optimalisatie aanbevelingen. Gebruik juiste Nederlandse logistieke terminologie.'
+      };
+      return instructions[lang] || instructions['en'];
+    };
+
+    const languageInstruction = getLanguageInstructions(language);
+
     const prompt = `Route analysis from "${origin}" to "${destination}":
 
 IMPORTANT: Only proceed if both addresses are complete with city and country names.
+${languageInstruction}
 
 Route Type: ${routeType}
 Strategy: ${routeStrategyInstruction}
 
-Provide real cities along the ${routeType} route in JSON format:
+Provide real cities along the ${routeType} route in JSON format with all text content in the requested language:
 {
   "cities": [
     {
@@ -726,7 +744,8 @@ Provide real cities along the ${routeType} route in JSON format:
   ]
 }
 
-Focus: Major highways (A-roads, M-roads, Interstates), real places every 50km, 3 optimization tips.`;
+Focus: Major highways (A-roads, M-roads, Interstates), real places every 50km, 3 optimization tips.
+All descriptions and recommendations MUST be in the requested language.`;
 
     const response = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
