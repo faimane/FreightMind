@@ -186,6 +186,39 @@ export function FleetManagement() {
     laborHours: 0
   });
 
+  // Predefined maintenance tasks
+  const maintenanceTasks = [
+    { value: 'Oil Change', cost: 150, hours: 1 },
+    { value: 'Tire Rotation', cost: 80, hours: 1 },
+    { value: 'Brake Inspection', cost: 200, hours: 2 },
+    { value: 'Engine Tune-up', cost: 500, hours: 4 },
+    { value: 'Transmission Service', cost: 300, hours: 3 },
+    { value: 'Air Filter Replacement', cost: 50, hours: 0.5 },
+    { value: 'Coolant Flush', cost: 120, hours: 1.5 },
+    { value: 'Battery Replacement', cost: 200, hours: 1 },
+    { value: 'Exhaust System Check', cost: 150, hours: 2 },
+    { value: 'Suspension Inspection', cost: 250, hours: 2.5 },
+    { value: 'Annual Safety Inspection', cost: 100, hours: 2 },
+    { value: 'Custom Task', cost: 0, hours: 0 }
+  ];
+
+  const handleMaintenanceTaskChange = (selectedTask: string) => {
+    const task = maintenanceTasks.find(t => t.value === selectedTask);
+    if (task && task.value !== 'Custom Task') {
+      setMaintenanceForm({
+        ...maintenanceForm,
+        description: task.value,
+        cost: task.cost,
+        laborHours: task.hours
+      });
+    } else {
+      setMaintenanceForm({
+        ...maintenanceForm,
+        description: selectedTask === 'Custom Task' ? '' : selectedTask
+      });
+    }
+  };
+
   // Create vehicle mutation
   const createVehicleMutation = useMutation({
     mutationFn: (data: typeof vehicleForm) => apiRequest('POST', '/api/fleet/vehicles', data),
@@ -832,106 +865,195 @@ export function FleetManagement() {
             ))}
           </div>
 
-          {/* Schedule Maintenance Form */}
+          {/* Enhanced Schedule Maintenance Form */}
           {showMaintenanceForm && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Schedule Maintenance</CardTitle>
-                <CardDescription>Create a new maintenance record</CardDescription>
+            <Card className="border-2 border-blue-200 shadow-lg">
+              <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
+                <CardTitle className="flex items-center gap-2">
+                  🔧 Schedule Maintenance
+                </CardTitle>
+                <CardDescription>Select a vehicle and maintenance task to schedule</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-6">
                 <form onSubmit={(e) => {
                   e.preventDefault();
                   createMaintenanceMutation.mutate(maintenanceForm);
-                }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="maintenanceVehicleId">Vehicle</Label>
-                    <select
-                      id="maintenanceVehicleId"
-                      value={maintenanceForm.vehicleId}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, vehicleId: parseInt(e.target.value)})}
-                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
-                      required
-                    >
-                      <option value={0}>Select Vehicle</option>
-                      {vehicles.map((vehicle: Vehicle) => (
-                        <option key={vehicle.id} value={vehicle.id}>
-                          {vehicle.licensePlate} - {vehicle.make} {vehicle.model}
-                        </option>
-                      ))}
-                    </select>
+                }} className="space-y-6">
+                  
+                  {/* Vehicle & Task Selection */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="maintenanceVehicleId" className="text-sm font-medium">
+                        🚛 Select Vehicle
+                      </Label>
+                      <select
+                        id="maintenanceVehicleId"
+                        value={maintenanceForm.vehicleId}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, vehicleId: parseInt(e.target.value)})}
+                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        required
+                      >
+                        <option value={0}>Choose a vehicle...</option>
+                        {vehicles.map((vehicle: Vehicle) => (
+                          <option key={vehicle.id} value={vehicle.id}>
+                            {vehicle.licensePlate} - {vehicle.make} {vehicle.model} ({vehicle.status})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="maintenanceTask" className="text-sm font-medium">
+                        ⚙️ Maintenance Task
+                      </Label>
+                      <select
+                        id="maintenanceTask"
+                        value={maintenanceForm.description}
+                        onChange={(e) => handleMaintenanceTaskChange(e.target.value)}
+                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        required
+                      >
+                        <option value="">Choose maintenance task...</option>
+                        {maintenanceTasks.map((task) => (
+                          <option key={task.value} value={task.value}>
+                            {task.value} {task.value !== 'Custom Task' ? `($${task.cost} - ${task.hours}h)` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="maintenanceType">Type</Label>
-                    <select
-                      id="maintenanceType"
-                      value={maintenanceForm.type}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, type: e.target.value as MaintenanceRecord['type']})}
-                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
-                    >
-                      <option value="routine">Routine</option>
-                      <option value="repair">Repair</option>
-                      <option value="inspection">Inspection</option>
-                      <option value="emergency">Emergency</option>
-                    </select>
+
+                  {/* Custom Description (if Custom Task is selected) */}
+                  {maintenanceForm.description === '' && (
+                    <div>
+                      <Label htmlFor="customDescription" className="text-sm font-medium">
+                        📝 Custom Task Description
+                      </Label>
+                      <Textarea
+                        id="customDescription"
+                        placeholder="Describe the custom maintenance task..."
+                        value={maintenanceForm.description}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, description: e.target.value})}
+                        className="mt-1"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  {/* Date & Personnel */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="performedDate" className="text-sm font-medium">
+                        📅 Maintenance Date
+                      </Label>
+                      <Input
+                        id="performedDate"
+                        type="date"
+                        value={maintenanceForm.performedDate}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, performedDate: e.target.value})}
+                        className="h-12"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="performedBy" className="text-sm font-medium">
+                        👨‍🔧 Performed By
+                      </Label>
+                      <Input
+                        id="performedBy"
+                        placeholder="Mechanic name or service center"
+                        value={maintenanceForm.performedBy}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, performedBy: e.target.value})}
+                        className="h-12"
+                        required
+                      />
+                    </div>
                   </div>
-                  <div className="md:col-span-2">
-                    <Label htmlFor="maintenanceDescription">Description</Label>
-                    <Textarea
-                      id="maintenanceDescription"
-                      value={maintenanceForm.description}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, description: e.target.value})}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="maintenanceCost">Cost ($)</Label>
-                    <Input
-                      id="maintenanceCost"
-                      type="number"
-                      step="0.01"
-                      value={maintenanceForm.cost}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, cost: parseFloat(e.target.value)})}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="performedBy">Performed By</Label>
-                    <Input
-                      id="performedBy"
-                      value={maintenanceForm.performedBy}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, performedBy: e.target.value})}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="performedDate">Date</Label>
-                    <Input
-                      id="performedDate"
-                      type="date"
-                      value={maintenanceForm.performedDate}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, performedDate: e.target.value})}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="laborHours">Labor Hours</Label>
-                    <Input
-                      id="laborHours"
-                      type="number"
-                      step="0.5"
-                      value={maintenanceForm.laborHours}
-                      onChange={(e) => setMaintenanceForm({...maintenanceForm, laborHours: parseFloat(e.target.value)})}
-                      required
-                    />
+
+                  {/* Type & Cost */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="maintenanceType" className="text-sm font-medium">
+                        🏷️ Maintenance Type
+                      </Label>
+                      <select
+                        id="maintenanceType"
+                        value={maintenanceForm.type}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, type: e.target.value as MaintenanceRecord['type']})}
+                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                      >
+                        <option value="routine">🔄 Routine</option>
+                        <option value="repair">🔧 Repair</option>
+                        <option value="inspection">🔍 Inspection</option>
+                        <option value="emergency">🚨 Emergency</option>
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="maintenanceCost" className="text-sm font-medium">
+                        💰 Estimated Cost ($)
+                      </Label>
+                      <Input
+                        id="maintenanceCost"
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        value={maintenanceForm.cost}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, cost: parseFloat(e.target.value) || 0})}
+                        className="h-12"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="laborHours" className="text-sm font-medium">
+                        ⏱️ Labor Hours
+                      </Label>
+                      <Input
+                        id="laborHours"
+                        type="number"
+                        step="0.5"
+                        placeholder="0.0"
+                        value={maintenanceForm.laborHours}
+                        onChange={(e) => setMaintenanceForm({...maintenanceForm, laborHours: parseFloat(e.target.value) || 0})}
+                        className="h-12"
+                        required
+                      />
+                    </div>
                   </div>
                   
-                  <div className="md:col-span-2 flex justify-end space-x-3">
-                    <Button type="button" variant="outline" onClick={() => setShowMaintenanceForm(false)}>
-                      Cancel
+                  {/* Action Buttons */}
+                  <div className="flex justify-end space-x-3 pt-4 border-t">
+                    <Button type="button" variant="outline" onClick={() => {
+                      setShowMaintenanceForm(false);
+                      setMaintenanceForm({
+                        vehicleId: 0,
+                        type: 'routine',
+                        description: '',
+                        cost: 0,
+                        performedBy: '',
+                        performedDate: '',
+                        nextServiceDate: '',
+                        partsReplaced: '',
+                        laborHours: 0
+                      });
+                    }}>
+                      ❌ Cancel
                     </Button>
-                    <Button type="submit" disabled={createMaintenanceMutation.isPending}>
-                      {createMaintenanceMutation.isPending ? 'Creating...' : 'Schedule Maintenance'}
+                    <Button 
+                      type="submit" 
+                      disabled={createMaintenanceMutation.isPending}
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                    >
+                      {createMaintenanceMutation.isPending ? (
+                        <div className="flex items-center gap-2">
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                          Creating...
+                        </div>
+                      ) : (
+                        '✅ Schedule Maintenance'
+                      )}
                     </Button>
                   </div>
                 </form>
