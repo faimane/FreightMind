@@ -403,8 +403,9 @@ export default function DocumentManagementPage() {
                   <div>
                     <Label>Document Type</Label>
                     <Select onValueChange={(value) => setSelectedTemplate(value)}>
-                      <SelectTrigger>
+                      <SelectTrigger className="flex items-center justify-between">
                         <SelectValue placeholder="Select document type" />
+                        <ChevronDown className="h-4 w-4 opacity-50" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="bill_of_lading">Bill of Lading</SelectItem>
