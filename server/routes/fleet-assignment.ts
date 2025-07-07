@@ -68,17 +68,15 @@ export function registerFleetAssignmentRoutes(app: Express): void {
       // Debug: Log the request data
       console.log('Assignment request:', { shipmentId, vehicleId });
       
-      // Check if vehicle exists and is available (fix the query)
-      const vehicle = await db.execute(sql`
-        SELECT * FROM vehicles 
-        WHERE license_plate = ${vehicleId} 
-        AND status = 'available' 
-        AND (is_deleted = false OR is_deleted IS NULL)
-        LIMIT 1
-      `).then(result => {
-        console.log('Vehicle query result:', result);
-        return result[0] || null;
+      // Check if vehicle exists and is available using Drizzle ORM
+      const vehicle = await db.query.vehicles.findFirst({
+        where: and(
+          eq(vehicles.licensePlate, vehicleId),
+          eq(vehicles.status, 'available')
+        )
       });
+      
+      console.log('Vehicle found:', vehicle);
 
       if (!vehicle) {
         return res.status(404).json({ message: 'Vehicle not found or not available' });
@@ -86,22 +84,22 @@ export function registerFleetAssignmentRoutes(app: Express): void {
 
       // Start transaction using direct SQL
       await db.transaction(async (tx) => {
-        // Update shipment with assigned vehicle
-        await tx.execute(sql`
-          UPDATE shipments 
-          SET assigned_vehicle_id = ${vehicle.id}, 
-              status = 'assigned', 
-              updated_at = NOW() 
-          WHERE id = ${parseInt(shipmentId)}
-        `);
+        // Update shipment with assigned vehicle using Drizzle ORM
+        await tx.update(shipments)
+          .set({ 
+            assignedVehicleId: vehicle.id, 
+            status: 'assigned',
+            updatedAt: new Date()
+          })
+          .where(eq(shipments.id, parseInt(shipmentId)));
 
         // Update vehicle status to active (vehicle is now working)
-        await tx.execute(sql`
-          UPDATE vehicles 
-          SET status = 'active', 
-              updated_at = NOW() 
-          WHERE id = ${vehicle.id}
-        `);
+        await tx.update(vehicles)
+          .set({ 
+            status: 'active',
+            updatedAt: new Date()
+          })
+          .where(eq(vehicles.id, vehicle.id));
 
         // Log the assignment activity
         await tx.execute(sql`
