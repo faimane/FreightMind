@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "Dashboard",
     "shipments": "Shipments",
+    "bookings": "Bookings",
+    "bookingFeed": "Booking Feed",
+    "proposals": "Proposals",
     "customers": "Customers",
     "fleet": "Fleet Management",
     "warehouses": "Warehouses",
+    "documents": "Documents",
     "analytics": "Analytics",
     "recommendations": "AI Recommendations",
     "billing": "Billing",
     "settings": "Settings",
-    "profile": "Profile"
+    "profile": "Profile",
+    "logout": "Logout"
   },
   "language": {
     "select": "Select Language",

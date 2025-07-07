@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "Tableau de bord",
     "shipments": "Expéditions",
+    "bookings": "Réservations",
+    "bookingFeed": "Flux de réservations",
+    "proposals": "Propositions",
     "customers": "Clients",
     "fleet": "Gestion de flotte",
     "warehouses": "Entrepôts",
+    "documents": "Documents",
     "analytics": "Analyses",
     "recommendations": "Recommandations IA",
     "billing": "Facturation",
     "settings": "Paramètres",
-    "profile": "Profil"
+    "profile": "Profil",
+    "logout": "Déconnexion"
   },
   "dashboard": {
     "title": "Tableau de bord FreightMind",

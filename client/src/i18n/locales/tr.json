@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "Gösterge Paneli",
     "shipments": "Sevkiyatlar",
+    "bookings": "Rezervasyonlar",
+    "bookingFeed": "Rezervasyon Akışı",
+    "proposals": "Teklifler",
     "customers": "Müşteriler",
     "fleet": "Filo Yönetimi",
     "warehouses": "Depolar",
+    "documents": "Belgeler",
     "analytics": "Analitik",
     "recommendations": "AI Öneriler",
     "billing": "Faturalandırma",
     "settings": "Ayarlar",
-    "profile": "Profil"
+    "profile": "Profil",
+    "logout": "Çıkış Yap"
   },
   "dashboard": {
     "title": "FreightMind Gösterge Paneli",

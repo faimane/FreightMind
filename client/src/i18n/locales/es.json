@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "Panel de Control",
     "shipments": "Envíos",
+    "bookings": "Reservas",
+    "bookingFeed": "Feed de reservas",
+    "proposals": "Propuestas",
     "customers": "Clientes",
     "fleet": "Gestión de Flota",
     "warehouses": "Almacenes",
+    "documents": "Documentos",
     "analytics": "Análisis",
     "recommendations": "Recomendaciones IA",
     "billing": "Facturación",
     "settings": "Configuración",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
   },
   "dashboard": {
     "title": "Panel FreightMind",

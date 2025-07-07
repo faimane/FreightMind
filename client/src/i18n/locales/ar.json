@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "لوحة القيادة",
     "shipments": "الشحنات",
+    "bookings": "الحجوزات",
+    "bookingFeed": "خلاصة الحجوزات",
+    "proposals": "المقترحات",
     "customers": "العملاء",
     "fleet": "إدارة الأسطول",
     "warehouses": "المستودعات",
+    "documents": "الوثائق",
     "analytics": "التحليلات",
     "recommendations": "توصيات الذكاء الاصطناعي",
     "billing": "الفواتير",
     "settings": "الإعدادات",
-    "profile": "الملف الشخصي"
+    "profile": "الملف الشخصي",
+    "logout": "تسجيل الخروج"
   },
   "dashboard": {
     "title": "لوحة قيادة FreightMind",

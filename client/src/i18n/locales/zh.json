@@ -2,14 +2,19 @@
   "navigation": {
     "dashboard": "仪表板",
     "shipments": "货运",
+    "bookings": "预订",
+    "bookingFeed": "预订动态",
+    "proposals": "提案",
     "customers": "客户",
     "fleet": "车队管理",
     "warehouses": "仓库",
+    "documents": "文档",
     "analytics": "分析",
     "recommendations": "AI 推荐",
     "billing": "计费",
     "settings": "设置",
-    "profile": "个人资料"
+    "profile": "个人资料",
+    "logout": "退出登录"
   },
   "dashboard": {
     "title": "FreightMind 仪表板",

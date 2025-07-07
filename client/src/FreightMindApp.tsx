@@ -68,25 +68,25 @@ function ResponsiveSidebar() {
   const { t } = useTranslation();
 
   const menu = [
-    { label: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/" },
-    { label: "Shipments", icon: <Package size={20} />, path: "/shipments" },
-    { label: "Bookings", icon: <CalendarDays size={20} />, path: "/bookings" },
-    { label: "Booking Feed", icon: <Activity size={20} />, path: "/booking-feed" },
-    { label: "Proposals", icon: <FileCheck size={20} />, path: "/proposals" },
-    { label: "Customers", icon: <Users size={20} />, path: "/customers" },
-    { label: "Fleet", icon: <Truck size={20} />, path: "/fleet" },
-    { label: "Warehouses", icon: <Boxes size={20} />, path: "/warehouses" },
-    { label: "Documents", icon: <FileText size={20} />, path: "/documents" },
+    { label: t('navigation.dashboard'), icon: <LayoutDashboard size={20} />, path: "/" },
+    { label: t('navigation.shipments'), icon: <Package size={20} />, path: "/shipments" },
+    { label: t('navigation.bookings'), icon: <CalendarDays size={20} />, path: "/bookings" },
+    { label: t('navigation.bookingFeed'), icon: <Activity size={20} />, path: "/booking-feed" },
+    { label: t('navigation.proposals'), icon: <FileCheck size={20} />, path: "/proposals" },
+    { label: t('navigation.customers'), icon: <Users size={20} />, path: "/customers" },
+    { label: t('navigation.fleet'), icon: <Truck size={20} />, path: "/fleet" },
+    { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
+    { label: t('navigation.documents'), icon: <FileText size={20} />, path: "/documents" },
   ];
 
   const analyticsMenu = [
-    { label: "Analytics", icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
-    { label: "AI Insights", icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
+    { label: t('navigation.analytics'), icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
+    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
   ];
 
   const accountMenu = [
-    { label: "Billing", icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
-    { label: "Settings", icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
+    { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
+    { label: t('navigation.settings'), icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
   ];
 
   const handleNavClick = (path: string) => {
@@ -191,6 +191,7 @@ function ResponsiveSidebar() {
 
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
+  const { t } = useTranslation();
   
   useTheme();
 
@@ -222,7 +223,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                   onClick={logout}
                   className="px-3 py-2 text-xs sm:text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
                 >
-                  Logout
+                  {t('navigation.logout')}
                 </button>
               )}
             </div>
