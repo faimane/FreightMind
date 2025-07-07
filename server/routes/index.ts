@@ -1907,7 +1907,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Helper function to generate route segments with 50km intervals
-  const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway') => {
+  const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway', language: string = 'en') => {
     // Validate inputs
     if (!origin || !destination) {
       throw new Error('Origin and destination are required');
@@ -1929,7 +1929,7 @@ export function registerRoutes(app: Express): Server {
     
     try {
       const { getRealRouteCities } = await import('../anthropic');
-      const realRouteData = await getRealRouteCities(origin, destination, 'en', routeType);
+      const realRouteData = await getRealRouteCities(origin, destination, language, routeType);
       
       if (realRouteData.cities && realRouteData.cities.length > 0) {
         realCities = realRouteData.cities;
@@ -2181,7 +2181,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
-      const { origin, destination, routeType = 'highway' } = req.query;
+      const { origin, destination, routeType = 'highway', language = 'en' } = req.query;
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
@@ -2208,7 +2208,7 @@ export function registerRoutes(app: Express): Server {
       ]);
 
       // Generate route segments for detailed analysis (single call, cached)
-      const routeSegments = await generateRouteSegments(origin as string, destination as string, routeType as string);
+      const routeSegments = await generateRouteSegments(origin as string, destination as string, routeType as string, language as string);
       const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
@@ -2216,24 +2216,96 @@ export function registerRoutes(app: Express): Server {
       
       // Extract optimization recommendations from route segments if available
       if (routeSegments && routeSegments.length > 0) {
-        const fallbackOptimizations = [
-          "Use major highway corridors for optimal freight efficiency",
-          "Consider highway rest stops for mandatory driver breaks", 
-          "Plan routing to avoid urban centers and traffic congestion"
-        ];
+        // Language-specific fallback optimizations
+        const getLocalizedOptimizations = (lang: string) => {
+          const optimizations = {
+            'en': [
+              "Use major highway corridors for optimal freight efficiency",
+              "Consider highway rest stops for mandatory driver breaks", 
+              "Plan routing to avoid urban centers and traffic congestion"
+            ],
+            'fr': [
+              "Utilisez les corridors autoroutiers principaux pour une efficacité optimale du fret",
+              "Considérez les aires de repos autoroutières pour les pauses obligatoires des conducteurs",
+              "Planifiez les itinéraires pour éviter les centres urbains et la congestion routière"
+            ],
+            'de': [
+              "Nutzen Sie Hauptautobahnkorridore für optimale Frachteffektenz",
+              "Berücksichtigen Sie Autobahnraststätten für obligatorische Fahrerpausen",
+              "Planen Sie Routen, um Stadtzentren und Verkehrsstaus zu vermeiden"
+            ],
+            'es': [
+              "Use corredores de autopistas principales para eficiencia óptima de carga",
+              "Considere áreas de descanso en autopistas para descansos obligatorios de conductores",
+              "Planifique rutas para evitar centros urbanos y congestión de tráfico"
+            ],
+            'zh': [
+              "使用主要高速公路走廊以获得最佳货运效率",
+              "考虑高速公路休息站以满足司机强制休息要求",
+              "规划路线以避开城市中心和交通拥堵"
+            ],
+            'ar': [
+              "استخدم الممرات الرئيسية للطرق السريعة لتحقيق الكفاءة المثلى للشحن",
+              "اعتبر محطات راحة الطرق السريعة للاستراحات الإجبارية للسائقين",
+              "خطط للطرق لتجنب مراكز المدن وازدحام المرور"
+            ],
+            'tr': [
+              "Optimal kargo verimliliği için ana otoyol koridorlarını kullanın",
+              "Şoförlerin zorunlu molaları için otoyol dinlenme alanlarını göz önünde bulundurun",
+              "Şehir merkezlerini ve trafik sıkışıklığını önlemek için rota planlayın"
+            ],
+            'nl': [
+              "Gebruik hoofdsnelwegcorridors voor optimale vrachtefficiëntie",
+              "Overweeg snelwegrastplaatsen voor verplichte chauffeurspauzes",
+              "Plan routes om stadscentra en verkeersopstoppingen te vermijden"
+            ]
+          };
+          return optimizations[lang] || optimizations['en'];
+        };
+
+        const fallbackOptimizations = getLocalizedOptimizations(language);
         
         // Create unique timestamp to prevent duplicates
         const optimizationTimestamp = Date.now();
         
         fallbackOptimizations.forEach((recommendation, index) => {
+          // Language-specific titles and impacts
+          const getLocalizedTitles = (lang: string, index: number) => {
+            const titles = {
+              'en': `Highway Route Optimization ${index + 1}`,
+              'fr': `Optimisation d'Itinéraire Autoroutier ${index + 1}`,
+              'de': `Autobahnrouten-Optimierung ${index + 1}`,
+              'es': `Optimización de Ruta de Autopista ${index + 1}`,
+              'zh': `高速公路路线优化 ${index + 1}`,
+              'ar': `تحسين طريق الطريق السريع ${index + 1}`,
+              'tr': `Otoyol Rota Optimizasyonu ${index + 1}`,
+              'nl': `Snelwegroute Optimalisatie ${index + 1}`
+            };
+            return titles[lang] || titles['en'];
+          };
+
+          const getLocalizedImpact = (lang: string) => {
+            const impacts = {
+              'en': 'Optimizes freight efficiency and reduces transit time',
+              'fr': 'Optimise l\'efficacité du fret et réduit le temps de transit',
+              'de': 'Optimiert die Frachteffekt und reduziert die Transitzeit',
+              'es': 'Optimiza la eficiencia del flete y reduce el tiempo de tránsito',
+              'zh': '优化货运效率并减少运输时间',
+              'ar': 'يحسن كفاءة الشحن ويقلل وقت العبور',
+              'tr': 'Kargo verimliliğini optimize eder ve geçiş süresini azaltır',
+              'nl': 'Optimaliseert vrachtefficiëntie en vermindert doorvoertijd'
+            };
+            return impacts[lang] || impacts['en'];
+          };
+
           insights.push({
             id: `highway-optimization-${optimizationTimestamp}-${index}`,
             type: 'optimization',
-            title: `Highway Route Optimization ${index + 1}`,
+            title: getLocalizedTitles(language, index),
             description: recommendation,
             severity: 'info',
             recommendation: recommendation,
-            impact: 'Optimizes freight efficiency and reduces transit time',
+            impact: getLocalizedImpact(language),
             eta_modifier: -8,
             confidence: 0.90,
             lastUpdated: new Date().toISOString()

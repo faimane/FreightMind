@@ -291,7 +291,7 @@ const RouteSegments: React.FC<{ segments: RouteSegment[] }> = ({ segments }) => 
 };
 
 export function ContextualAIInsights() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedLocation, setSelectedLocation] = useState('Paris, France');
@@ -361,7 +361,7 @@ export function ContextualAIInsights() {
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
-    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType],
+    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, i18n.language],
     queryFn: async () => {
       // Validate that we have proper addresses before making the API call
       if (!routeData.origin || !routeData.destination) {
@@ -374,7 +374,7 @@ export function ContextualAIInsights() {
       }
       
       try {
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}`, { 
+        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&language=${i18n.language}`, { 
           credentials: 'include' 
         });
         
