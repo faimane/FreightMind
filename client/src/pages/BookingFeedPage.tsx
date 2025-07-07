@@ -301,11 +301,11 @@ export default function BookingFeedPage() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Booking Feed</h1>
-              <p className="text-gray-600">Latest shipping bookings and updates</p>
+              <h1 className="text-2xl font-bold text-gray-900">{t('bookingFeed.title')}</h1>
+              <p className="text-gray-600">{t('bookingFeed.subtitle')}</p>
             </div>
             <Badge variant="outline" className="px-3 py-1">
-              {filteredBookings.length} {filteredBookings.length === 1 ? 'booking' : 'bookings'}
+              {filteredBookings.length} {filteredBookings.length === 1 ? t('bookingFeed.booking') : t('bookingFeed.bookings')}
             </Badge>
           </div>
           
@@ -314,7 +314,7 @@ export default function BookingFeedPage() {
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <Input
-                placeholder="Search bookings..."
+                placeholder={t('bookingFeed.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 bg-[#f9fafb] pt-[5px] pb-[5px]"

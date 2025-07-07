@@ -169,6 +169,13 @@
       "addressMinLength": "Adres en az 5 karakter olmalıdır"
     }
   },
+  "bookingFeed": {
+    "title": "Rezervasyon Akışı", 
+    "subtitle": "En son nakliye rezervasyonları ve güncellemeler",
+    "booking": "rezervasyon",
+    "bookings": "rezervasyonlar", 
+    "searchPlaceholder": "Rezervasyonları ara..."
+  },
   "fleet": {
     "title": "Filo Yönetimi",
     "vehicles": "Araçlar",

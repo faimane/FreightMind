@@ -169,6 +169,13 @@
       "addressMinLength": "يجب أن يكون العنوان على الأقل 5 أحرف"
     }
   },
+  "bookingFeed": {
+    "title": "تدفق الحجوزات", 
+    "subtitle": "أحدث حجوزات الشحن والتحديثات",
+    "booking": "حجز",
+    "bookings": "حجوزات", 
+    "searchPlaceholder": "البحث في الحجوزات..."
+  },
   "fleet": {
     "title": "إدارة الأسطول",
     "vehicles": "المركبات",

@@ -169,6 +169,13 @@
       "addressMinLength": "La dirección debe tener al menos 5 caracteres"
     }
   },
+  "bookingFeed": {
+    "title": "Feed de Reservas", 
+    "subtitle": "Últimas reservas de envío y actualizaciones",
+    "booking": "reserva",
+    "bookings": "reservas", 
+    "searchPlaceholder": "Buscar reservas..."
+  },
   "fleet": {
     "title": "Gestión de Flota",
     "vehicles": "Vehículos",
