@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "Gestión de Clientes",
-    "addNew": "Agregar Nuevo Cliente",
+    "subtitle": "Gestione las relaciones con sus clientes e información de contacto",
+    "addNew": "Agregar Cliente",
+    "newCustomer": "Nuevo Cliente",
+    "newCustomerDesc": "Agregar un nuevo cliente a su base de datos",
+    "search": "Buscar clientes...",
+    "searchPlaceholder": "Buscar por nombre, email o ID de cliente",
     "details": "Detalles del Cliente",
-    "company": "Empresa",
+    "company": "Nombre de la Empresa",
     "contact": "Persona de Contacto",
-    "email": "Correo Electrónico",
-    "phone": "Teléfono",
+    "contactPerson": "Persona de Contacto",
+    "email": "Dirección de Correo Electrónico",
+    "phone": "Número de Teléfono",
     "address": "Dirección",
+    "city": "Ciudad",
+    "country": "País",
     "totalShipments": "Total de Envíos",
-    "lastOrder": "Último Pedido"
+    "lastOrder": "Último Pedido",
+    "created": "Cliente Creado",
+    "createdDesc": "El cliente ha sido creado exitosamente",
+    "updated": "Cliente Actualizado",
+    "updatedDesc": "La información del cliente ha sido actualizada",
+    "deleted": "Cliente Eliminado",
+    "deletedDesc": "El cliente ha sido eliminado de la base de datos",
+    "status": {
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "pending": "Pendiente",
+      "suspended": "Suspendido"
+    },
+    "stats": {
+      "totalCustomers": "Total de Clientes",
+      "activeAccounts": "Cuentas Activas",
+      "newThisMonth": "Nuevos este Mes",
+      "totalRevenue": "Ingresos Totales"
+    },
+    "actions": {
+      "view": "Ver Detalles",
+      "edit": "Editar Cliente",
+      "delete": "Eliminar Cliente",
+      "export": "Exportar Clientes",
+      "import": "Importar Clientes",
+      "downloadTemplate": "Descargar Plantilla",
+      "save": "Guardar Cliente",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar",
+      "reset": "Restablecer Formulario"
+    },
+    "form": {
+      "name": "Nombre del Cliente",
+      "nameRequired": "El nombre del cliente es requerido",
+      "emailRequired": "La dirección de email es requerida",
+      "phoneRequired": "El número de teléfono es requerido",
+      "addressRequired": "La dirección es requerida",
+      "companyOptional": "Empresa (Opcional)",
+      "contactOptional": "Persona de Contacto (Opcional)",
+      "selectCountry": "Seleccionar País",
+      "enterCity": "Ingresar Ciudad"
+    },
+    "table": {
+      "customer": "Cliente",
+      "contact": "Contacto",
+      "location": "Ubicación",
+      "activity": "Actividad",
+      "shipments": "Envíos",
+      "value": "Valor Total",
+      "joined": "Fecha de Registro",
+      "lastActivity": "Última Actividad"
+    },
+    "import": {
+      "title": "Importar Clientes",
+      "description": "Subir un archivo Excel o CSV para importar múltiples clientes",
+      "selectFile": "Seleccionar Archivo",
+      "uploadFile": "Subir Archivo",
+      "processing": "Procesando importación...",
+      "success": "Importación completada exitosamente",
+      "errors": "Importación completada con errores",
+      "template": "Descargar Plantilla",
+      "templateDesc": "Descargar la plantilla de importación con datos de ejemplo",
+      "formats": "Formatos soportados: .xlsx, .csv",
+      "requirements": "Columnas requeridas: Nombre, Email, Teléfono, Dirección"
+    },
+    "export": {
+      "title": "Exportar Clientes",
+      "description": "Descargar datos de clientes en formato Excel",
+      "filename": "FreightMind_Clientes_{{date}}",
+      "success": "Datos de clientes exportados exitosamente"
+    },
+    "filters": {
+      "all": "Todos los Clientes",
+      "active": "Solo Activos",
+      "inactive": "Solo Inactivos",
+      "byCity": "Filtrar por Ciudad",
+      "byCountry": "Filtrar por País",
+      "byStatus": "Filtrar por Estado"
+    },
+    "empty": {
+      "title": "No se encontraron clientes",
+      "description": "Comience agregando su primer cliente a la base de datos",
+      "action": "Agregar Primer Cliente"
+    },
+    "validation": {
+      "invalidEmail": "Por favor ingrese una dirección de email válida",
+      "invalidPhone": "Por favor ingrese un número de teléfono válido",
+      "nameMinLength": "El nombre debe tener al menos 2 caracteres",
+      "addressMinLength": "La dirección debe tener al menos 5 caracteres"
+    }
   },
   "fleet": {
     "title": "Gestión de Flota",

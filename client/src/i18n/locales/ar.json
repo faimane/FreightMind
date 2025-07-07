@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "إدارة العملاء",
-    "addNew": "إضافة عميل جديد",
+    "subtitle": "إدارة علاقات العملاء ومعلومات الاتصال",
+    "addNew": "إضافة عميل",
+    "newCustomer": "عميل جديد",
+    "newCustomerDesc": "إضافة عميل جديد إلى قاعدة البيانات",
+    "search": "البحث عن العملاء...",
+    "searchPlaceholder": "البحث بالاسم أو البريد الإلكتروني أو معرف العميل",
     "details": "تفاصيل العميل",
-    "company": "الشركة",
+    "company": "اسم الشركة",
     "contact": "شخص الاتصال",
-    "email": "البريد الإلكتروني",
-    "phone": "الهاتف",
+    "contactPerson": "شخص الاتصال",
+    "email": "عنوان البريد الإلكتروني",
+    "phone": "رقم الهاتف",
     "address": "العنوان",
+    "city": "المدينة",
+    "country": "البلد",
     "totalShipments": "إجمالي الشحنات",
-    "lastOrder": "آخر طلب"
+    "lastOrder": "آخر طلب",
+    "created": "تم إنشاء العميل",
+    "createdDesc": "تم إنشاء العميل بنجاح",
+    "updated": "تم تحديث العميل",
+    "updatedDesc": "تم تحديث معلومات العميل",
+    "deleted": "تم حذف العميل",
+    "deletedDesc": "تم حذف العميل من قاعدة البيانات",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "pending": "قيد الانتظار",
+      "suspended": "معلق"
+    },
+    "stats": {
+      "totalCustomers": "إجمالي العملاء",
+      "activeAccounts": "الحسابات النشطة",
+      "newThisMonth": "جديد هذا الشهر",
+      "totalRevenue": "إجمالي الإيرادات"
+    },
+    "actions": {
+      "view": "عرض التفاصيل",
+      "edit": "تحرير العميل",
+      "delete": "حذف العميل",
+      "export": "تصدير العملاء",
+      "import": "استيراد العملاء",
+      "downloadTemplate": "تحميل النموذج",
+      "save": "حفظ العميل",
+      "cancel": "إلغاء",
+      "confirm": "تأكيد",
+      "reset": "إعادة تعيين النموذج"
+    },
+    "form": {
+      "name": "اسم العميل",
+      "nameRequired": "اسم العميل مطلوب",
+      "emailRequired": "عنوان البريد الإلكتروني مطلوب",
+      "phoneRequired": "رقم الهاتف مطلوب",
+      "addressRequired": "العنوان مطلوب",
+      "companyOptional": "الشركة (اختياري)",
+      "contactOptional": "شخص الاتصال (اختياري)",
+      "selectCountry": "اختر البلد",
+      "enterCity": "أدخل المدينة"
+    },
+    "table": {
+      "customer": "العميل",
+      "contact": "الاتصال",
+      "location": "الموقع",
+      "activity": "النشاط",
+      "shipments": "الشحنات",
+      "value": "القيمة الإجمالية",
+      "joined": "تاريخ الانضمام",
+      "lastActivity": "آخر نشاط"
+    },
+    "import": {
+      "title": "استيراد العملاء",
+      "description": "رفع ملف Excel أو CSV لاستيراد عدة عملاء",
+      "selectFile": "اختر ملف",
+      "uploadFile": "رفع الملف",
+      "processing": "جارٍ معالجة الاستيراد...",
+      "success": "تم الاستيراد بنجاح",
+      "errors": "تم الاستيراد مع أخطاء",
+      "template": "تحميل النموذج",
+      "templateDesc": "تحميل نموذج الاستيراد مع بيانات عينة",
+      "formats": "التنسيقات المدعومة: .xlsx, .csv",
+      "requirements": "الأعمدة المطلوبة: الاسم، البريد الإلكتروني، الهاتف، العنوان"
+    },
+    "export": {
+      "title": "تصدير العملاء",
+      "description": "تحميل بيانات العملاء بصيغة Excel",
+      "filename": "FreightMind_العملاء_{{date}}",
+      "success": "تم تصدير بيانات العملاء بنجاح"
+    },
+    "filters": {
+      "all": "جميع العملاء",
+      "active": "النشطون فقط",
+      "inactive": "غير النشطين فقط",
+      "byCity": "تصفية حسب المدينة",
+      "byCountry": "تصفية حسب البلد",
+      "byStatus": "تصفية حسب الحالة"
+    },
+    "empty": {
+      "title": "لم يتم العثور على عملاء",
+      "description": "ابدأ بإضافة عميلك الأول إلى قاعدة البيانات",
+      "action": "إضافة العميل الأول"
+    },
+    "validation": {
+      "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صحيح",
+      "invalidPhone": "يرجى إدخال رقم هاتف صحيح",
+      "nameMinLength": "يجب أن يكون الاسم على الأقل حرفين",
+      "addressMinLength": "يجب أن يكون العنوان على الأقل 5 أحرف"
+    }
   },
   "fleet": {
     "title": "إدارة الأسطول",

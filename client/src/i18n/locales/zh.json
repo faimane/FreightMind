@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "客户管理",
-    "addNew": "添加新客户",
+    "subtitle": "管理您的客户关系和联系信息",
+    "addNew": "添加客户",
+    "newCustomer": "新客户",
+    "newCustomerDesc": "向数据库添加新客户",
+    "search": "搜索客户...",
+    "searchPlaceholder": "按姓名、邮箱或客户ID搜索",
     "details": "客户详情",
-    "company": "公司",
+    "company": "公司名称",
     "contact": "联系人",
-    "email": "邮箱",
-    "phone": "电话",
+    "contactPerson": "联系人",
+    "email": "邮箱地址",
+    "phone": "电话号码",
     "address": "地址",
+    "city": "城市",
+    "country": "国家",
     "totalShipments": "总货运量",
-    "lastOrder": "最后订单"
+    "lastOrder": "最后订单",
+    "created": "客户已创建",
+    "createdDesc": "客户创建成功",
+    "updated": "客户已更新",
+    "updatedDesc": "客户信息已更新",
+    "deleted": "客户已删除",
+    "deletedDesc": "客户已从数据库中删除",
+    "status": {
+      "active": "活跃",
+      "inactive": "非活跃",
+      "pending": "待处理",
+      "suspended": "暂停"
+    },
+    "stats": {
+      "totalCustomers": "总客户数",
+      "activeAccounts": "活跃账户",
+      "newThisMonth": "本月新增",
+      "totalRevenue": "总收入"
+    },
+    "actions": {
+      "view": "查看详情",
+      "edit": "编辑客户",
+      "delete": "删除客户",
+      "export": "导出客户",
+      "import": "导入客户",
+      "downloadTemplate": "下载模板",
+      "save": "保存客户",
+      "cancel": "取消",
+      "confirm": "确认",
+      "reset": "重置表单"
+    },
+    "form": {
+      "name": "客户姓名",
+      "nameRequired": "客户姓名是必需的",
+      "emailRequired": "邮箱地址是必需的",
+      "phoneRequired": "电话号码是必需的",
+      "addressRequired": "地址是必需的",
+      "companyOptional": "公司（可选）",
+      "contactOptional": "联系人（可选）",
+      "selectCountry": "选择国家",
+      "enterCity": "输入城市"
+    },
+    "table": {
+      "customer": "客户",
+      "contact": "联系方式",
+      "location": "位置",
+      "activity": "活动",
+      "shipments": "货运",
+      "value": "总价值",
+      "joined": "加入日期",
+      "lastActivity": "最后活动"
+    },
+    "import": {
+      "title": "导入客户",
+      "description": "上传Excel或CSV文件以导入多个客户",
+      "selectFile": "选择文件",
+      "uploadFile": "上传文件",
+      "processing": "正在处理导入...",
+      "success": "导入成功完成",
+      "errors": "导入完成但有错误",
+      "template": "下载模板",
+      "templateDesc": "下载带有示例数据的导入模板",
+      "formats": "支持的格式：.xlsx, .csv",
+      "requirements": "必需列：姓名、邮箱、电话、地址"
+    },
+    "export": {
+      "title": "导出客户",
+      "description": "以Excel格式下载客户数据",
+      "filename": "FreightMind_客户_{{date}}",
+      "success": "客户数据导出成功"
+    },
+    "filters": {
+      "all": "所有客户",
+      "active": "仅活跃",
+      "inactive": "仅非活跃",
+      "byCity": "按城市筛选",
+      "byCountry": "按国家筛选",
+      "byStatus": "按状态筛选"
+    },
+    "empty": {
+      "title": "未找到客户",
+      "description": "开始向数据库添加您的第一个客户",
+      "action": "添加第一个客户"
+    },
+    "validation": {
+      "invalidEmail": "请输入有效的邮箱地址",
+      "invalidPhone": "请输入有效的电话号码",
+      "nameMinLength": "姓名至少需要2个字符",
+      "addressMinLength": "地址至少需要5个字符"
+    }
   },
   "fleet": {
     "title": "车队管理",

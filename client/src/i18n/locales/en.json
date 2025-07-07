@@ -75,15 +75,112 @@
   },
   "customers": {
     "title": "Customer Management",
-    "addNew": "Add New Customer",
+    "subtitle": "Manage your customer relationships and contact information",
+    "addNew": "Add Customer",
+    "newCustomer": "New Customer",
+    "newCustomerDesc": "Add a new customer to your database",
+    "search": "Search customers...",
+    "searchPlaceholder": "Search by name, email, or customer ID",
     "details": "Customer Details",
-    "company": "Company",
+    "company": "Company Name",
     "contact": "Contact Person",
-    "email": "Email",
-    "phone": "Phone",
+    "contactPerson": "Contact Person",
+    "email": "Email Address",
+    "phone": "Phone Number",
     "address": "Address",
+    "city": "City",
+    "country": "Country",
     "totalShipments": "Total Shipments",
-    "lastOrder": "Last Order"
+    "lastOrder": "Last Order",
+    "created": "Customer Created",
+    "createdDesc": "Customer has been successfully created",
+    "updated": "Customer Updated",
+    "updatedDesc": "Customer information has been updated",
+    "deleted": "Customer Deleted",
+    "deletedDesc": "Customer has been removed from database",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "suspended": "Suspended"
+    },
+    "stats": {
+      "totalCustomers": "Total Customers",
+      "activeAccounts": "Active Accounts",
+      "newThisMonth": "New This Month",
+      "totalRevenue": "Total Revenue"
+    },
+    "actions": {
+      "view": "View Details",
+      "edit": "Edit Customer",
+      "delete": "Delete Customer",
+      "export": "Export Customers",
+      "import": "Import Customers",
+      "downloadTemplate": "Download Template",
+      "save": "Save Customer",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "reset": "Reset Form"
+    },
+    "form": {
+      "name": "Customer Name",
+      "nameRequired": "Customer name is required",
+      "emailRequired": "Email address is required",
+      "phoneRequired": "Phone number is required",
+      "addressRequired": "Address is required",
+      "companyOptional": "Company (Optional)",
+      "contactOptional": "Contact Person (Optional)",
+      "selectCountry": "Select Country",
+      "enterCity": "Enter City"
+    },
+    "table": {
+      "customer": "Customer",
+      "contact": "Contact",
+      "location": "Location",
+      "activity": "Activity",
+      "shipments": "Shipments",
+      "value": "Total Value",
+      "joined": "Date Joined",
+      "lastActivity": "Last Activity"
+    },
+    "import": {
+      "title": "Import Customers",
+      "description": "Upload an Excel or CSV file to import multiple customers",
+      "selectFile": "Select File",
+      "uploadFile": "Upload File",
+      "processing": "Processing import...",
+      "success": "Import completed successfully",
+      "errors": "Import completed with errors",
+      "template": "Download Template",
+      "templateDesc": "Download the import template with sample data",
+      "formats": "Supported formats: .xlsx, .csv",
+      "requirements": "Required columns: Name, Email, Phone, Address"
+    },
+    "export": {
+      "title": "Export Customers",
+      "description": "Download customer data in Excel format",
+      "filename": "FreightMind_Customers_{{date}}",
+      "success": "Customer data exported successfully"
+    },
+    "filters": {
+      "all": "All Customers",
+      "active": "Active Only",
+      "inactive": "Inactive Only",
+      "byCity": "Filter by City",
+      "byCountry": "Filter by Country",
+      "byStatus": "Filter by Status"
+    },
+    "empty": {
+      "title": "No customers found",
+      "description": "Start by adding your first customer to the database",
+      "action": "Add First Customer"
+    },
+    "validation": {
+      "invalidEmail": "Please enter a valid email address",
+      "invalidPhone": "Please enter a valid phone number",
+      "nameMinLength": "Name must be at least 2 characters",
+      "addressMinLength": "Address must be at least 5 characters"
+    }
   },
   "fleet": {
     "title": "Fleet Management",

@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "Kundenverwaltung",
-    "addNew": "Neuen Kunden hinzufügen",
+    "subtitle": "Verwalten Sie Ihre Kundenbeziehungen und Kontaktinformationen",
+    "addNew": "Kunde hinzufügen",
+    "newCustomer": "Neuer Kunde",
+    "newCustomerDesc": "Einen neuen Kunden zur Datenbank hinzufügen",
+    "search": "Kunden suchen...",
+    "searchPlaceholder": "Nach Name, E-Mail oder Kunden-ID suchen",
     "details": "Kundendetails",
-    "company": "Unternehmen",
+    "company": "Firmenname",
     "contact": "Ansprechpartner",
-    "email": "E-Mail",
-    "phone": "Telefon",
+    "contactPerson": "Ansprechpartner",
+    "email": "E-Mail-Adresse",
+    "phone": "Telefonnummer",
     "address": "Adresse",
+    "city": "Stadt",
+    "country": "Land",
     "totalShipments": "Gesamtsendungen",
-    "lastOrder": "Letzte Bestellung"
+    "lastOrder": "Letzte Bestellung",
+    "created": "Kunde erstellt",
+    "createdDesc": "Kunde wurde erfolgreich erstellt",
+    "updated": "Kunde aktualisiert",
+    "updatedDesc": "Kundeninformationen wurden aktualisiert",
+    "deleted": "Kunde gelöscht",
+    "deletedDesc": "Kunde wurde aus der Datenbank entfernt",
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "pending": "Ausstehend",
+      "suspended": "Gesperrt"
+    },
+    "stats": {
+      "totalCustomers": "Gesamte Kunden",
+      "activeAccounts": "Aktive Konten",
+      "newThisMonth": "Neu diesen Monat",
+      "totalRevenue": "Gesamtumsatz"
+    },
+    "actions": {
+      "view": "Details anzeigen",
+      "edit": "Kunde bearbeiten",
+      "delete": "Kunde löschen",
+      "export": "Kunden exportieren",
+      "import": "Kunden importieren",
+      "downloadTemplate": "Vorlage herunterladen",
+      "save": "Kunde speichern",
+      "cancel": "Abbrechen",
+      "confirm": "Bestätigen",
+      "reset": "Formular zurücksetzen"
+    },
+    "form": {
+      "name": "Kundenname",
+      "nameRequired": "Kundenname ist erforderlich",
+      "emailRequired": "E-Mail-Adresse ist erforderlich",
+      "phoneRequired": "Telefonnummer ist erforderlich",
+      "addressRequired": "Adresse ist erforderlich",
+      "companyOptional": "Unternehmen (Optional)",
+      "contactOptional": "Ansprechpartner (Optional)",
+      "selectCountry": "Land auswählen",
+      "enterCity": "Stadt eingeben"
+    },
+    "table": {
+      "customer": "Kunde",
+      "contact": "Kontakt",
+      "location": "Standort",
+      "activity": "Aktivität",
+      "shipments": "Sendungen",
+      "value": "Gesamtwert",
+      "joined": "Beitrittsdatum",
+      "lastActivity": "Letzte Aktivität"
+    },
+    "import": {
+      "title": "Kunden importieren",
+      "description": "Excel- oder CSV-Datei hochladen, um mehrere Kunden zu importieren",
+      "selectFile": "Datei auswählen",
+      "uploadFile": "Datei hochladen",
+      "processing": "Import wird verarbeitet...",
+      "success": "Import erfolgreich abgeschlossen",
+      "errors": "Import mit Fehlern abgeschlossen",
+      "template": "Vorlage herunterladen",
+      "templateDesc": "Import-Vorlage mit Beispieldaten herunterladen",
+      "formats": "Unterstützte Formate: .xlsx, .csv",
+      "requirements": "Erforderliche Spalten: Name, E-Mail, Telefon, Adresse"
+    },
+    "export": {
+      "title": "Kunden exportieren",
+      "description": "Kundendaten im Excel-Format herunterladen",
+      "filename": "FreightMind_Kunden_{{date}}",
+      "success": "Kundendaten erfolgreich exportiert"
+    },
+    "filters": {
+      "all": "Alle Kunden",
+      "active": "Nur aktive",
+      "inactive": "Nur inaktive",
+      "byCity": "Nach Stadt filtern",
+      "byCountry": "Nach Land filtern",
+      "byStatus": "Nach Status filtern"
+    },
+    "empty": {
+      "title": "Keine Kunden gefunden",
+      "description": "Beginnen Sie, indem Sie Ihren ersten Kunden zur Datenbank hinzufügen",
+      "action": "Ersten Kunden hinzufügen"
+    },
+    "validation": {
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
+      "invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein",
+      "nameMinLength": "Name muss mindestens 2 Zeichen lang sein",
+      "addressMinLength": "Adresse muss mindestens 5 Zeichen lang sein"
+    }
   },
   "fleet": {
     "title": "Flottenmanagement",
