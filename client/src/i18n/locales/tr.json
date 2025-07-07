@@ -174,7 +174,16 @@
     "subtitle": "En son nakliye rezervasyonları ve güncellemeler",
     "booking": "rezervasyon",
     "bookings": "rezervasyonlar", 
-    "searchPlaceholder": "Rezervasyonları ara..."
+    "searchPlaceholder": "Rezervasyonları ara...",
+    "submitProposal": "Teklif Gönder",
+    "proposalDescription": "Bu rezervasyon için teklifinizi gönderin: {{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "Şirket Adı",
+      "companyNamePlaceholder": "Şirket adınız",
+      "notes": "Notlar",
+      "notesPlaceholder": "Teklifiniz hakkında ek bilgiler...",
+      "submitting": "Gönderiliyor..."
+    }
   },
   "fleet": {
     "title": "Filo Yönetimi",

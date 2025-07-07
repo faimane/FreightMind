@@ -174,7 +174,16 @@
     "subtitle": "Neueste Versandbuchungen und Updates",
     "booking": "Buchung",
     "bookings": "Buchungen", 
-    "searchPlaceholder": "Buchungen suchen..."
+    "searchPlaceholder": "Buchungen suchen...",
+    "submitProposal": "Angebot einreichen",
+    "proposalDescription": "Reichen Sie Ihr Angebot für diese Buchung ein: {{origin}} → {{destination}}",
+    "proposal": {
+      "companyName": "Firmenname",
+      "companyNamePlaceholder": "Ihr Firmenname",
+      "notes": "Notizen",
+      "notesPlaceholder": "Zusätzliche Informationen zu Ihrem Angebot...",
+      "submitting": "Wird eingereicht..."
+    }
   },
   "fleet": {
     "title": "Flottenmanagement",

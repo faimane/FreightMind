@@ -487,32 +487,32 @@ export default function BookingFeedPage() {
                             className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-[#f0fdf4]"
                           >
                             <Send className="w-4 h-4 mr-1" />
-                            Submit Proposal
+                            {t('bookingFeed.submitProposal')}
                           </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-[500px]">
                           <DialogHeader>
-                            <DialogTitle>Submit Proposal</DialogTitle>
+                            <DialogTitle>{t('bookingFeed.submitProposal')}</DialogTitle>
                             <DialogDescription>
-                              Submit your proposal for this booking: {booking.origin} → {booking.destination}
+                              {t('bookingFeed.proposalDescription', 'Submit your proposal for this booking: {{origin}} → {{destination}}', { origin: booking.origin, destination: booking.destination })}
                             </DialogDescription>
                           </DialogHeader>
                           <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                               <Label htmlFor="carrierName" className="text-right">
-                                Company Name *
+                                {t('bookingFeed.proposal.companyName')} *
                               </Label>
                               <Input
                                 id="carrierName"
                                 value={proposalForm.carrierName}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, carrierName: e.target.value }))}
                                 className="col-span-3"
-                                placeholder="Your company name"
+                                placeholder={t('bookingFeed.proposal.companyNamePlaceholder')}
                               />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                               <Label htmlFor="carrierEmail" className="text-right">
-                                Email *
+                                {t('customers.email')} *
                               </Label>
                               <Input
                                 id="carrierEmail"
@@ -567,14 +567,14 @@ export default function BookingFeedPage() {
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                               <Label htmlFor="notes" className="text-right">
-                                Notes
+                                {t('bookingFeed.proposal.notes')}
                               </Label>
                               <Textarea
                                 id="notes"
                                 value={proposalForm.notes}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, notes: e.target.value }))}
                                 className="col-span-3"
-                                placeholder="Additional information about your proposal..."
+                                placeholder={t('bookingFeed.proposal.notesPlaceholder')}
                                 rows={3}
                               />
                             </div>
@@ -584,14 +584,14 @@ export default function BookingFeedPage() {
                               variant="outline"
                               onClick={() => closeProposalDialog(booking.id)}
                             >
-                              Cancel
+                              {t('customers.actions.cancel')}
                             </Button>
                             <Button
                               onClick={() => handleProposalSubmit(booking.id)}
                               disabled={proposalMutation.isPending}
                               className="bg-blue-600 hover:bg-blue-700 text-white"
                             >
-                              {proposalMutation.isPending ? 'Submitting...' : 'Submit Proposal'}
+                              {proposalMutation.isPending ? t('bookingFeed.proposal.submitting') : t('bookingFeed.submitProposal')}
                             </Button>
                           </div>
                         </DialogContent>
