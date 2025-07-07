@@ -12,6 +12,7 @@ import Stripe from "stripe";
 import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
+import { registerFleetAssignmentRoutes } from "./fleet-assignment";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
@@ -53,6 +54,9 @@ export function registerRoutes(app: Express): Server {
   
   // Fleet Management Routes
   registerFleetRoutes(app);
+  
+  // Fleet Assignment Routes
+  registerFleetAssignmentRoutes(app);
   
   // Email Testing Routes
   registerEmailTestRoutes(app);

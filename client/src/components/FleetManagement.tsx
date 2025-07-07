@@ -12,6 +12,7 @@ import { FleetMapTracking } from '@/components/FleetMapTracking';
 import FleetTrackingTest from '@/components/FleetTrackingTest';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import FleetAssignmentCard from './FleetAssignmentCard';
 import { 
   Truck, 
   Users, 
@@ -108,7 +109,7 @@ interface FleetAnalytics {
 }
 
 export function FleetManagement() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test' | 'assignment'>('overview');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -312,6 +313,7 @@ export function FleetManagement() {
           { id: 'overview', name: 'Fleet Overview', icon: '📊' },
           { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
           { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
+          { id: 'assignment', name: 'Shipment Assignment', icon: '📦' },
           { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
           // { id: 'tracking', name: 'GPS Tracking', icon: '📍' }, // DISABLED: Tracking temporarily unavailable
           { id: 'test', name: 'Tracking Test', icon: '🧪' }
@@ -941,6 +943,13 @@ export function FleetManagement() {
       {/* {activeTab === 'tracking' && (
         <FleetMapTracking />
       )} */}
+
+      {/* Fleet Assignment Tab */}
+      {activeTab === 'assignment' && (
+        <div className="space-y-6">
+          <FleetAssignmentCard />
+        </div>
+      )}
 
       {/* Fleet Tracking Test Tab */}
       {activeTab === 'test' && (
