@@ -26,6 +26,7 @@ import AccountSettingsPage from './pages/AccountSettingsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import DarkModeToggle from './components/ui/DarkModeToggle';
+import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 // import ShipmentMapPage from './pages/ShipmentMapPage'; // DISABLED: Tracking feature temporarily disabled
@@ -204,6 +205,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
             </h1>
             
             <div className="flex items-center gap-2 sm:gap-4">
+              <LanguageSelector />
               <DarkModeToggle />
               <div className="hidden sm:flex items-center gap-2">
                 <div className="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full flex items-center justify-center">
