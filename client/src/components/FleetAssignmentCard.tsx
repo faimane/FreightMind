@@ -353,12 +353,22 @@ const FleetAssignmentCard: React.FC = () => {
                         {shipment.weight}kg • {shipment.estimatedDelivery}
                       </p>
                     </div>
-                    <Dialog open={showAssignmentDialog} onOpenChange={setShowAssignmentDialog}>
+                    <Dialog open={showAssignmentDialog && selectedShipment?.id === shipment.id} onOpenChange={(open) => {
+                      if (!open) {
+                        setShowAssignmentDialog(false);
+                        setSelectedShipment(null);
+                        setSelectedVehicle('');
+                      }
+                    }}>
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
-                          onClick={() => setSelectedShipment(shipment)}
+                          onClick={() => {
+                            setSelectedShipment(shipment);
+                            setShowAssignmentDialog(true);
+                          }}
                           disabled={vehicles.length === 0}
+                          className="bg-orange-600 hover:bg-orange-700 text-white"
                         >
                           {t('fleet.assign')}
                         </Button>
@@ -413,7 +423,11 @@ const FleetAssignmentCard: React.FC = () => {
                             </Button>
                             <Button
                               variant="outline"
-                              onClick={() => setShowAssignmentDialog(false)}
+                              onClick={() => {
+                                setShowAssignmentDialog(false);
+                                setSelectedShipment(null);
+                                setSelectedVehicle('');
+                              }}
                             >
                               {t('common.cancel')}
                             </Button>
