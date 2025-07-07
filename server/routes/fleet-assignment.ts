@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { db } from "../../db";
-import { shipments, vehicles } from "../../shared/schema";
+import { shipments, vehicles, activities } from "../../shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 
 export function registerFleetAssignmentRoutes(app: Express): void {
@@ -101,17 +101,14 @@ export function registerFleetAssignmentRoutes(app: Express): void {
           })
           .where(eq(vehicles.id, vehicle.id));
 
-        // Log the assignment activity (remove metadata column)
-        await tx.execute(sql`
-          INSERT INTO activities (
-            type, description, user_id, created_at
-          ) VALUES (
-            'fleet_assignment',
-            'Shipment ${shipment.trackingNumber} assigned to vehicle ${vehicle.licensePlate}',
-            1,
-            NOW()
-          )
-        `);
+        // Log the assignment activity using Drizzle ORM
+        await tx.insert(activities).values({
+          type: 'fleet_assignment',
+          description: `Shipment ${shipment.trackingNumber} assigned to vehicle ${vehicle.licensePlate}`,
+          entityId: shipment.id,
+          entityType: 'shipment',
+          userId: 1
+        });
       });
 
       res.json({
