@@ -28,6 +28,7 @@ import {
   CheckCircle,
   Clock,
   TrendingUp,
+  Package,
   BarChart3,
   Eye
 } from 'lucide-react';
@@ -109,7 +110,7 @@ interface FleetAnalytics {
 }
 
 export function FleetManagement() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test' | 'assignment'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test' | 'assignment' | 'assigned'>('overview');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
@@ -314,6 +315,7 @@ export function FleetManagement() {
           { id: 'vehicles', name: 'Vehicles', icon: '🚛' },
           { id: 'drivers', name: 'Drivers', icon: '👨‍💼' },
           { id: 'assignment', name: 'Shipment Assignment', icon: '📦' },
+          { id: 'assigned', name: 'Assigned Shipments', icon: '✅' },
           { id: 'maintenance', name: 'Maintenance', icon: '🔧' },
           // { id: 'tracking', name: 'GPS Tracking', icon: '📍' }, // DISABLED: Tracking temporarily unavailable
           { id: 'test', name: 'Tracking Test', icon: '🧪' }
@@ -951,9 +953,132 @@ export function FleetManagement() {
         </div>
       )}
 
+      {/* Assigned Shipments Tab */}
+      {activeTab === 'assigned' && (
+        <AssignedShipmentsView />
+      )}
+
       {/* Fleet Tracking Test Tab */}
       {activeTab === 'test' && (
         <FleetTrackingTest />
+      )}
+    </div>
+  );
+}
+
+// Assigned Shipments View Component
+function AssignedShipmentsView() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch assigned shipments
+  const { data: assignedShipments = [], isLoading: assignedLoading } = useQuery({
+    queryKey: ['/api/fleet/assigned-shipments'],
+    queryFn: () => apiRequest('GET', '/api/fleet/assigned-shipments').then(res => res.json())
+  });
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'high': return 'bg-red-100 text-red-800';
+      case 'medium': return 'bg-yellow-100 text-yellow-800';
+      case 'low': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Assigned Shipments</h2>
+          <p className="text-gray-600 dark:text-gray-400">View all shipments assigned to vehicles</p>
+        </div>
+        <Badge variant="outline" className="text-lg px-3 py-1">
+          {assignedShipments.length} Assigned
+        </Badge>
+      </div>
+
+      {assignedLoading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+          <p className="text-gray-600 dark:text-gray-400">Loading assigned shipments...</p>
+        </div>
+      ) : assignedShipments.length === 0 ? (
+        <Card>
+          <CardContent className="text-center py-12">
+            <div className="text-6xl mb-4">📦</div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No Assigned Shipments</h3>
+            <p className="text-gray-600 dark:text-gray-400">
+              No shipments have been assigned to vehicles yet. Use the Shipment Assignment tab to assign shipments.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6">
+          {assignedShipments.map((shipment: any) => (
+            <Card key={shipment.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Package className="w-6 h-6 text-blue-600" />
+                    <div>
+                      <CardTitle className="text-lg">{shipment.trackingNumber}</CardTitle>
+                      <CardDescription className="text-sm">
+                        {shipment.origin} → {shipment.destination}
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge className={getPriorityColor(shipment.priority)}>
+                      {shipment.priority}
+                    </Badge>
+                    <Badge variant="outline" className="bg-green-50 text-green-700">
+                      {shipment.status}
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Shipment Details */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-gray-900 dark:text-white">Shipment Details</h4>
+                    <div className="space-y-1 text-sm">
+                      <p><span className="font-medium">Customer:</span> {shipment.customerName}</p>
+                      <p><span className="font-medium">Weight:</span> {shipment.weight} kg</p>
+                      <p><span className="font-medium">Created:</span> {formatDate(shipment.createdAt)}</p>
+                      {shipment.estimatedDelivery && (
+                        <p><span className="font-medium">Est. Delivery:</span> {formatDate(shipment.estimatedDelivery)}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Vehicle Details */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-gray-900 dark:text-white">Assigned Vehicle</h4>
+                    {shipment.assignedVehicle ? (
+                      <div className="space-y-1 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Truck className="w-4 h-4 text-blue-600" />
+                          <span className="font-medium">{shipment.assignedVehicle.licensePlate}</span>
+                        </div>
+                        <p><span className="font-medium">Vehicle:</span> {shipment.assignedVehicle.make} {shipment.assignedVehicle.model}</p>
+                        <p><span className="font-medium">Location:</span> {shipment.assignedVehicle.currentLocation}</p>
+                      </div>
+                    ) : (
+                      <p className="text-gray-500 dark:text-gray-400 text-sm">Vehicle details not available</p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );
