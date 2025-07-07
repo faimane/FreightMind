@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "Klantenbeheer",
-    "addNew": "Nieuwe Klant Toevoegen",
-    "details": "Klantgegevens",
-    "company": "Bedrijf",
+    "subtitle": "Beheer uw klantrelaties en contactinformatie",
+    "addNew": "Klant Toevoegen",
+    "newCustomer": "Nieuwe Klant",
+    "newCustomerDesc": "Een nieuwe klant toevoegen aan uw database",
+    "search": "Klanten zoeken...",
+    "searchPlaceholder": "Zoek op naam, e-mail of klant-ID",
+    "details": "Klantdetails",
+    "company": "Bedrijfsnaam",
     "contact": "Contactpersoon",
-    "email": "E-mail",
-    "phone": "Telefoon",
+    "contactPerson": "Contactpersoon",
+    "email": "E-mailadres",
+    "phone": "Telefoonnummer",
     "address": "Adres",
-    "totalShipments": "Totale Zendingen",
-    "lastOrder": "Laatste Bestelling"
+    "city": "Stad",
+    "country": "Land",
+    "totalShipments": "Totaal Zendingen",
+    "lastOrder": "Laatste Bestelling",
+    "created": "Klant Aangemaakt",
+    "createdDesc": "Klant is succesvol aangemaakt",
+    "updated": "Klant Bijgewerkt",
+    "updatedDesc": "Klantinformatie is bijgewerkt",
+    "deleted": "Klant Verwijderd",
+    "deletedDesc": "Klant is verwijderd uit de database",
+    "status": {
+      "active": "Actief",
+      "inactive": "Inactief",
+      "pending": "In Behandeling",
+      "suspended": "Opgeschort"
+    },
+    "stats": {
+      "totalCustomers": "Totaal Klanten",
+      "activeAccounts": "Actieve Accounts",
+      "newThisMonth": "Nieuw Deze Maand",
+      "totalRevenue": "Totale Omzet"
+    },
+    "actions": {
+      "view": "Details Bekijken",
+      "edit": "Klant Bewerken",
+      "delete": "Klant Verwijderen",
+      "export": "Klanten Exporteren",
+      "import": "Klanten Importeren",
+      "downloadTemplate": "Sjabloon Downloaden",
+      "save": "Klant Opslaan",
+      "cancel": "Annuleren",
+      "confirm": "Bevestigen",
+      "reset": "Formulier Resetten"
+    },
+    "form": {
+      "name": "Klantnaam",
+      "nameRequired": "Klantnaam is verplicht",
+      "emailRequired": "E-mailadres is verplicht",
+      "phoneRequired": "Telefoonnummer is verplicht",
+      "addressRequired": "Adres is verplicht",
+      "companyOptional": "Bedrijf (Optioneel)",
+      "contactOptional": "Contactpersoon (Optioneel)",
+      "selectCountry": "Land Selecteren",
+      "enterCity": "Stad Invoeren"
+    },
+    "table": {
+      "customer": "Klant",
+      "contact": "Contact",
+      "location": "Locatie",
+      "activity": "Activiteit",
+      "shipments": "Zendingen",
+      "value": "Totale Waarde",
+      "joined": "Aangesloten Datum",
+      "lastActivity": "Laatste Activiteit"
+    },
+    "import": {
+      "title": "Klanten Importeren",
+      "description": "Upload een Excel of CSV bestand om meerdere klanten te importeren",
+      "selectFile": "Bestand Selecteren",
+      "uploadFile": "Bestand Uploaden",
+      "processing": "Import wordt verwerkt...",
+      "success": "Import succesvol voltooid",
+      "errors": "Import voltooid met fouten",
+      "template": "Sjabloon Downloaden",
+      "templateDesc": "Download de import sjabloon met voorbeeldgegevens",
+      "formats": "Ondersteunde formaten: .xlsx, .csv",
+      "requirements": "Vereiste kolommen: Naam, E-mail, Telefoon, Adres"
+    },
+    "export": {
+      "title": "Klanten Exporteren",
+      "description": "Download klantgegevens in Excel formaat",
+      "filename": "FreightMind_Klanten_{{date}}",
+      "success": "Klantgegevens succesvol geëxporteerd"
+    },
+    "filters": {
+      "all": "Alle Klanten",
+      "active": "Alleen Actief",
+      "inactive": "Alleen Inactief",
+      "byCity": "Filter op Stad",
+      "byCountry": "Filter op Land",
+      "byStatus": "Filter op Status"
+    },
+    "empty": {
+      "title": "Geen klanten gevonden",
+      "description": "Begin met het toevoegen van uw eerste klant aan de database",
+      "action": "Eerste Klant Toevoegen"
+    },
+    "validation": {
+      "invalidEmail": "Voer een geldig e-mailadres in",
+      "invalidPhone": "Voer een geldig telefoonnummer in",
+      "nameMinLength": "Naam moet minimaal 2 karakters zijn",
+      "addressMinLength": "Adres moet minimaal 5 karakters zijn"
+    }
   },
   "fleet": {
     "title": "Vlootbeheer",

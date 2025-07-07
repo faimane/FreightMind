@@ -62,15 +62,112 @@
   },
   "customers": {
     "title": "Müşteri Yönetimi",
-    "addNew": "Yeni Müşteri Ekle",
+    "subtitle": "Müşteri ilişkilerinizi ve iletişim bilgilerini yönetin",
+    "addNew": "Müşteri Ekle",
+    "newCustomer": "Yeni Müşteri",
+    "newCustomerDesc": "Veritabanına yeni bir müşteri ekleyin",
+    "search": "Müşteri ara...",
+    "searchPlaceholder": "İsim, e-posta veya müşteri ID'si ile ara",
     "details": "Müşteri Detayları",
-    "company": "Şirket",
+    "company": "Şirket Adı",
     "contact": "İletişim Kişisi",
-    "email": "E-posta",
-    "phone": "Telefon",
+    "contactPerson": "İletişim Kişisi",
+    "email": "E-posta Adresi",
+    "phone": "Telefon Numarası",
     "address": "Adres",
+    "city": "Şehir",
+    "country": "Ülke",
     "totalShipments": "Toplam Sevkiyat",
-    "lastOrder": "Son Sipariş"
+    "lastOrder": "Son Sipariş",
+    "created": "Müşteri Oluşturuldu",
+    "createdDesc": "Müşteri başarıyla oluşturuldu",
+    "updated": "Müşteri Güncellendi",
+    "updatedDesc": "Müşteri bilgileri güncellendi",
+    "deleted": "Müşteri Silindi",
+    "deletedDesc": "Müşteri veritabanından kaldırıldı",
+    "status": {
+      "active": "Aktif",
+      "inactive": "Pasif",
+      "pending": "Beklemede",
+      "suspended": "Askıya Alındı"
+    },
+    "stats": {
+      "totalCustomers": "Toplam Müşteri",
+      "activeAccounts": "Aktif Hesaplar",
+      "newThisMonth": "Bu Ay Yeni",
+      "totalRevenue": "Toplam Gelir"
+    },
+    "actions": {
+      "view": "Detayları Görüntüle",
+      "edit": "Müşteriyi Düzenle",
+      "delete": "Müşteriyi Sil",
+      "export": "Müşterileri Dışa Aktar",
+      "import": "Müşterileri İçe Aktar",
+      "downloadTemplate": "Şablon İndir",
+      "save": "Müşteriyi Kaydet",
+      "cancel": "İptal",
+      "confirm": "Onayla",
+      "reset": "Formu Sıfırla"
+    },
+    "form": {
+      "name": "Müşteri Adı",
+      "nameRequired": "Müşteri adı gereklidir",
+      "emailRequired": "E-posta adresi gereklidir",
+      "phoneRequired": "Telefon numarası gereklidir",
+      "addressRequired": "Adres gereklidir",
+      "companyOptional": "Şirket (Opsiyonel)",
+      "contactOptional": "İletişim Kişisi (Opsiyonel)",
+      "selectCountry": "Ülke Seçin",
+      "enterCity": "Şehir Girin"
+    },
+    "table": {
+      "customer": "Müşteri",
+      "contact": "İletişim",
+      "location": "Konum",
+      "activity": "Aktivite",
+      "shipments": "Sevkiyatlar",
+      "value": "Toplam Değer",
+      "joined": "Katılım Tarihi",
+      "lastActivity": "Son Aktivite"
+    },
+    "import": {
+      "title": "Müşteri İçe Aktar",
+      "description": "Birden fazla müşteriyi içe aktarmak için Excel veya CSV dosyası yükleyin",
+      "selectFile": "Dosya Seç",
+      "uploadFile": "Dosya Yükle",
+      "processing": "İçe aktarma işleniyor...",
+      "success": "İçe aktarma başarıyla tamamlandı",
+      "errors": "İçe aktarma hatalarla tamamlandı",
+      "template": "Şablon İndir",
+      "templateDesc": "Örnek verilerle içe aktarma şablonunu indirin",
+      "formats": "Desteklenen formatlar: .xlsx, .csv",
+      "requirements": "Gerekli sütunlar: Ad, E-posta, Telefon, Adres"
+    },
+    "export": {
+      "title": "Müşterileri Dışa Aktar",
+      "description": "Müşteri verilerini Excel formatında indirin",
+      "filename": "FreightMind_Müşteriler_{{date}}",
+      "success": "Müşteri verileri başarıyla dışa aktarıldı"
+    },
+    "filters": {
+      "all": "Tüm Müşteriler",
+      "active": "Sadece Aktif",
+      "inactive": "Sadece Pasif",
+      "byCity": "Şehire Göre Filtrele",
+      "byCountry": "Ülkeye Göre Filtrele",
+      "byStatus": "Duruma Göre Filtrele"
+    },
+    "empty": {
+      "title": "Müşteri bulunamadı",
+      "description": "Veritabanına ilk müşterinizi ekleyerek başlayın",
+      "action": "İlk Müşteriyi Ekle"
+    },
+    "validation": {
+      "invalidEmail": "Lütfen geçerli bir e-posta adresi girin",
+      "invalidPhone": "Lütfen geçerli bir telefon numarası girin",
+      "nameMinLength": "Ad en az 2 karakter olmalıdır",
+      "addressMinLength": "Adres en az 5 karakter olmalıdır"
+    }
   },
   "fleet": {
     "title": "Filo Yönetimi",
