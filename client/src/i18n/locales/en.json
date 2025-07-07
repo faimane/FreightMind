@@ -295,6 +295,23 @@
     "error": "Error",
     "success": "Success"
   },
+  "activities": {
+    "shipmentCreated": "New shipment created",
+    "shipmentCreatedDesc": "New shipment {{trackingNumber}} created from {{origin}} to {{destination}}",
+    "shipmentInTransit": "Shipment in transit",
+    "shipmentInTransitDesc": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
+    "inTransit": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
+    "deliveryCompleted": "Delivery completed",
+    "deliveryCompletedDesc": "Delivery completed for shipment {{trackingNumber}}",
+    "deliveredSuccess": "Shipment {{trackingNumber}} delivered successfully to {{destination}}",
+    "shipmentUpdated": "Shipment updated",
+    "shipmentUpdatedDesc": "Shipment {{trackingNumber}} status updated to {{status}}",
+    "paymentReceived": "Payment received",
+    "paymentReceivedDesc": "Payment received: ${{amount}} for shipment {{trackingNumber}}",
+    "customerUpdated": "Customer updated",
+    "customerUpdatedDesc": "Customer {{customerName}} updated shipping preferences",
+    "deliveryAlert": "Delivery alert"
+  },
   "analytics": {
     "recentActivities": "Recent Activities & Events",
     "realtimeTracking": "Real-time tracking of business activities and system events",

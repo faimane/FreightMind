@@ -372,48 +372,53 @@ export function registerRoutes(app: Express): Server {
       const activities = recentShipments.map((shipment: any, index: number) => {
         const customer = customers.find((c: any) => c.id === shipment.userId);
         
-        // Rotate through different activity types based on shipment status and index
+        // Generate activity types based on shipment status with translation keys
         let type = 'shipment_created';
-        let message = '';
+        let titleKey = '';
+        let descriptionKey = '';
+        let params = {};
 
         if (shipment.status === 'delivered') {
           type = 'shipment_delivered';
-          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} delivered successfully to ${shipment.destination || 'destination'}`;
+          titleKey = 'activities.deliveryCompleted';
+          descriptionKey = 'activities.deliveredSuccess';
+          params = { 
+            trackingNumber: shipment.trackingNumber || `#${shipment.id}`,
+            destination: shipment.destination || 'destination'
+          };
         } else if (shipment.status === 'in_transit') {
           type = 'shipment_in_transit';
-          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} is now in transit to ${shipment.destination || 'destination'}`;
+          titleKey = 'activities.shipmentInTransit';
+          descriptionKey = 'activities.inTransit';
+          params = { 
+            trackingNumber: shipment.trackingNumber || `#${shipment.id}`,
+            destination: shipment.destination || 'destination'
+          };
         } else if (shipment.status === 'pending') {
           type = 'shipment_created';
-          message = `New shipment ${shipment.trackingNumber || `#${shipment.id}`} created from ${shipment.origin || 'origin'} to ${shipment.destination || 'destination'}`;
+          titleKey = 'activities.shipmentCreated';
+          descriptionKey = 'activities.shipmentCreatedDesc';
+          params = { 
+            trackingNumber: shipment.trackingNumber || `#${shipment.id}`,
+            origin: shipment.origin || 'origin',
+            destination: shipment.destination || 'destination'
+          };
         } else {
           type = 'shipment_updated';
-          message = `Shipment ${shipment.trackingNumber || `#${shipment.id}`} status updated to ${shipment.status}`;
-        }
-
-        // Create title from activity type
-        let title = '';
-        switch (type) {
-          case 'shipment_created':
-            title = 'New shipment created';
-            break;
-          case 'shipment_delivered':
-            title = 'Delivery completed';
-            break;
-          case 'shipment_in_transit':
-            title = 'Shipment in transit';
-            break;
-          case 'shipment_updated':
-            title = 'Shipment updated';
-            break;
-          default:
-            title = 'Shipment activity';
+          titleKey = 'activities.shipmentUpdated';
+          descriptionKey = 'activities.shipmentUpdatedDesc';
+          params = { 
+            trackingNumber: shipment.trackingNumber || `#${shipment.id}`,
+            status: shipment.status
+          };
         }
 
         return {
           id: shipment.id,
           type,
-          title,
-          description: message,
+          titleKey,
+          descriptionKey,
+          params,
           timestamp: shipment.createdAt || new Date().toISOString(),
           user: customer?.name || customer?.fullName || 'System',
           status: shipment.status === 'delivered' ? 'success' : 

@@ -162,6 +162,23 @@
     "error": "Error",
     "success": "Éxito"
   },
+  "activities": {
+    "shipmentCreated": "Nuevo envío creado",
+    "shipmentCreatedDesc": "Nuevo envío {{trackingNumber}} creado de {{origin}} a {{destination}}",
+    "shipmentInTransit": "Envío en tránsito",
+    "shipmentInTransitDesc": "El envío {{trackingNumber}} está ahora en tránsito a {{destination}}",
+    "inTransit": "El envío {{trackingNumber}} está ahora en tránsito a {{destination}}",
+    "deliveryCompleted": "Entrega completada",
+    "deliveryCompletedDesc": "Entrega completada para el envío {{trackingNumber}}",
+    "deliveredSuccess": "Envío {{trackingNumber}} entregado exitosamente a {{destination}}",
+    "shipmentUpdated": "Envío actualizado",
+    "shipmentUpdatedDesc": "Estado del envío {{trackingNumber}} actualizado a {{status}}",
+    "paymentReceived": "Pago recibido",
+    "paymentReceivedDesc": "Pago recibido: {{amount}}€ para el envío {{trackingNumber}}",
+    "customerUpdated": "Cliente actualizado",
+    "customerUpdatedDesc": "El cliente {{customerName}} actualizó las preferencias de envío",
+    "deliveryAlert": "Alerta de entrega"
+  },
   "analytics": {
     "recentActivities": "Actividades y Eventos Recientes",
     "realtimeTracking": "Seguimiento en tiempo real de actividades comerciales y eventos del sistema",

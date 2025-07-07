@@ -524,18 +524,42 @@ router.get('/recent-activities', async (req, res) => {
       const type = activityTypes[index % activityTypes.length];
       
       let description = '';
+      let titleKey = '';
+      let descriptionKey = '';
+      let params = {};
+      
       switch (type) {
         case 'shipment':
-          description = `New shipment created: ${shipment.trackingNumber || shipment.id} from ${shipment.origin || 'Origin'} to ${shipment.destination || 'Destination'}`;
+          titleKey = 'activities.shipmentCreated';
+          descriptionKey = 'activities.shipmentCreatedDesc';
+          params = { 
+            trackingNumber: shipment.trackingNumber || shipment.id,
+            origin: shipment.origin || 'Origin',
+            destination: shipment.destination || 'Destination'
+          };
           break;
         case 'payment':
-          description = `Payment received: $${shipment.totalCost || 150} for shipment ${shipment.trackingNumber || shipment.id}`;
+          titleKey = 'activities.paymentReceived';
+          descriptionKey = 'activities.paymentReceivedDesc';
+          params = { 
+            amount: shipment.totalCost || 150,
+            trackingNumber: shipment.trackingNumber || shipment.id
+          };
           break;
         case 'customer':
-          description = `Customer ${customer?.name || 'Customer'} updated shipping preferences`;
+          titleKey = 'activities.customerUpdated';
+          descriptionKey = 'activities.customerUpdatedDesc';
+          params = { 
+            customerName: customer?.name || 'Customer'
+          };
           break;
         case 'alert':
-          description = `Delivery alert: Shipment ${shipment.trackingNumber || shipment.id} ${shipment.status === 'delivered' ? 'delivered successfully' : 'in transit'}`;
+          titleKey = 'activities.deliveryAlert';
+          descriptionKey = shipment.status === 'delivered' ? 'activities.deliveredSuccess' : 'activities.inTransit';
+          params = { 
+            trackingNumber: shipment.trackingNumber || shipment.id,
+            destination: shipment.destination || 'Destination'
+          };
           break;
       }
 
@@ -544,8 +568,9 @@ router.get('/recent-activities', async (req, res) => {
         type: type === 'shipment' ? 'shipment_created' : 
               type === 'payment' ? 'delivery_completed' : 
               type === 'customer' ? 'customer_added' : 'vehicle_maintenance',
-        title: description.split(':')[0],
-        description: description,
+        titleKey,
+        descriptionKey,
+        params,
         timestamp: shipment.createdAt || new Date().toISOString(),
         status: shipment.status === 'delivered' ? 'success' : 
                 shipment.status === 'delayed' ? 'warning' : 'info'
