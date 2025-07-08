@@ -17,6 +17,7 @@ import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
 import { healthRouter } from "./health";
+import elevationRouter from "./elevation-routes";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -28,6 +29,7 @@ import { requireAiAccess, requireDocumentAccess } from "../middleware/subscripti
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";
+import elevationRouter from "./elevation-routes";
 import axios from 'axios';
 import { db } from "../../db";
 import { users, shipments, shipmentProposals } from "../../shared/schema";
@@ -1811,6 +1813,44 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch traffic data",
         details: error.message 
       });
+    }
+  });
+
+  // Geocoding API for address to coordinates conversion (for elevation analysis)
+  app.get("/api/context/geocode", async (req, res) => {
+    try {
+      const { address } = req.query;
+      
+      if (!address) {
+        return res.status(400).json({ error: 'Address parameter is required' });
+      }
+
+      if (!process.env.GOOGLE_MAPS_API_KEY) {
+        return res.status(500).json({ error: 'Google Maps API key not configured' });
+      }
+
+      const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address as string)}&key=${process.env.GOOGLE_MAPS_API_KEY}`;
+      
+      const response = await fetch(geocodeUrl);
+      const data = await response.json();
+
+      if (data.status !== 'OK' || !data.results.length) {
+        return res.status(400).json({ error: 'Could not geocode address', details: data.status });
+      }
+
+      const result = data.results[0];
+      const { lat, lng } = result.geometry.location;
+
+      res.json({
+        lat,
+        lng,
+        formattedAddress: result.formatted_address,
+        addressComponents: result.address_components
+      });
+
+    } catch (error: any) {
+      log(`Geocoding error: ${error.message}`);
+      res.status(500).json({ error: 'Failed to geocode address' });
     }
   });
 
@@ -3886,6 +3926,9 @@ export function registerRoutes(app: Express): Server {
   });
 
   // 404 handler for API routes
+  // Elevation Analysis Routes
+  app.use("/api/elevation", elevationRouter);
+
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });
   });

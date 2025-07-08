@@ -1305,44 +1305,6 @@ export function registerRoutes(app: Express): Server {
   registerPlaidRoutes(app);
   registerFleetRoutes(app);
 
-  // Geocoding API for address to coordinates conversion
-  app.get("/api/context/geocode", async (req, res) => {
-    try {
-      const { address } = req.query;
-      
-      if (!address) {
-        return res.status(400).json({ error: 'Address parameter is required' });
-      }
-
-      if (!process.env.GOOGLE_MAPS_API_KEY) {
-        return res.status(500).json({ error: 'Google Maps API key not configured' });
-      }
-
-      const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address as string)}&key=${process.env.GOOGLE_MAPS_API_KEY}`;
-      
-      const response = await fetch(geocodeUrl);
-      const data = await response.json();
-
-      if (data.status !== 'OK' || !data.results.length) {
-        return res.status(400).json({ error: 'Could not geocode address', details: data.status });
-      }
-
-      const result = data.results[0];
-      const { lat, lng } = result.geometry.location;
-
-      res.json({
-        lat,
-        lng,
-        formattedAddress: result.formatted_address,
-        addressComponents: result.address_components
-      });
-
-    } catch (error) {
-      console.error('Geocoding error:', error);
-      res.status(500).json({ error: 'Failed to geocode address' });
-    }
-  });
-
   
   // DISABLED: Fleet tracking routes temporarily unavailable
   // app.use("/api/fleet-tracking", fleetTrackingRouter);
