@@ -199,8 +199,8 @@ export function AnalyticsDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Business Intelligence</h1>
-          <p className="text-gray-600 mt-1">Comprehensive analytics and performance insights</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Business Intelligence</h1>
+          <p className="text-gray-600 dark:text-gray-300 mt-1">Comprehensive analytics and performance insights</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Select value={timeRange} onValueChange={setTimeRange}>
@@ -226,7 +226,7 @@ export function AnalyticsDashboard() {
         {analyticsData?.kpis?.map((kpi) => (
           <Card key={kpi.id} className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-300">
                 {kpi.titleKey ? t(kpi.titleKey) : kpi.title}
               </CardTitle>
               <div className={`p-2 rounded-lg ${kpi.color}`}>
@@ -234,7 +234,7 @@ export function AnalyticsDashboard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 mb-1">
+              <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
                 {formatValue(kpi.value, kpi.unit)}
               </div>
               <div className="flex items-center space-x-2">
@@ -244,11 +244,11 @@ export function AnalyticsDashboard() {
                 }`}>
                   {Math.abs(kpi.change).toFixed(1)}%
                 </span>
-                <span className="text-sm text-gray-500">{t('dashboard.metrics.vsPreviousPeriod')}</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">{t('dashboard.metrics.vsPreviousPeriod')}</span>
               </div>
               {kpi.target && (
                 <div className="mt-2">
-                  <div className="flex justify-between items-center text-xs text-gray-500 mb-1">
+                  <div className="flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 mb-1">
                     <span>{t('dashboard.metrics.progressToTarget')}</span>
                     <span>{((kpi.value / kpi.target) * 100).toFixed(0)}%</span>
                   </div>
@@ -646,7 +646,7 @@ export function AnalyticsDashboard() {
                         <span className="text-red-700">{risk}</span>
                       </div>
                     )) || (
-                      <div className="text-sm text-gray-500">No current risk factors identified</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">No current risk factors identified</div>
                     )}
                   </div>
                 </div>
@@ -660,7 +660,7 @@ export function AnalyticsDashboard() {
                         <span className="text-green-700">{rec}</span>
                       </div>
                     )) || (
-                      <div className="text-sm text-gray-500">No recommendations available</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">No recommendations available</div>
                     )}
                   </div>
                 </div>
@@ -682,7 +682,7 @@ export function AnalyticsDashboard() {
         <CardContent>
           <div className="space-y-4">
             {!recentActivities?.activities || recentActivities.activities.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <p>{t('analytics.loadingActivities')}</p>
               </div>
@@ -701,12 +701,12 @@ export function AnalyticsDashboard() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium text-gray-900">{activity.title}</p>
-                      <p className="text-xs text-gray-500">{activity.timestamp}</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{activity.title}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{activity.timestamp}</p>
                     </div>
-                    <p className="text-sm text-gray-600 mt-1">{activity.description}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">{activity.description}</p>
                     {activity.metadata && (
-                      <div className="flex items-center mt-2 space-x-4 text-xs text-gray-500">
+                      <div className="flex items-center mt-2 space-x-4 text-xs text-gray-500 dark:text-gray-400">
                         {activity.metadata.amount && (
                           <span className="flex items-center">
                             <DollarSign className="w-3 h-3 mr-1" />

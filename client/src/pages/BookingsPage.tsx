@@ -362,7 +362,7 @@ export default function BookingsPage() {
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'bookings'
                 ? 'border-[#0E2C54] text-[#0E2C54]'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
             }`}
           >
             <div className="flex items-center space-x-2">
@@ -380,7 +380,7 @@ export default function BookingsPage() {
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
               activeTab === 'proposals'
                 ? 'border-[#24A8AF] text-[#24A8AF]'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
             }`}
           >
             <div className="flex items-center space-x-2">
@@ -800,7 +800,7 @@ export default function BookingsPage() {
               <CardContent className="p-12 text-center">
                 <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No Proposals Yet</h3>
-                <p className="text-gray-500">
+                <p className="text-gray-500 dark:text-gray-400">
                   Proposals from carriers will appear here once they respond to your booking requests.
                 </p>
               </CardContent>

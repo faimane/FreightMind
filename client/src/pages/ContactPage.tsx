@@ -204,7 +204,7 @@ export default function ContactPage() {
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
             Ready to Get Started?
           </h2>
-          <p className="text-xl text-blue-100 mb-8">
+          <p className="text-xl text-blue-50 dark:text-blue-100 mb-8">
             Join thousands of companies using FreightMind to optimize their logistics operations
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">

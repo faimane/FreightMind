@@ -290,7 +290,7 @@ export default function AccountSettingsPage() {
                       <h3 className="font-medium text-gray-900">
                         {userProfile?.fullName || userProfile?.username}
                       </h3>
-                      <p className="text-sm text-gray-500">{userProfile?.email}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{userProfile?.email}</p>
                       <p className="text-xs text-gray-400">
                         Member since {userProfile?.createdAt ? new Date(userProfile.createdAt).toLocaleDateString() : 'N/A'}
                       </p>

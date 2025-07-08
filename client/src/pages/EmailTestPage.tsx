@@ -87,7 +87,7 @@ export default function EmailTestPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-gray-900">FreightMind Email System</h1>
-        <p className="text-gray-600 mt-2">Test professional email templates with AWS SES integration</p>
+        <p className="text-gray-600 dark:text-gray-300 mt-2">Test professional email templates with AWS SES integration</p>
       </div>
 
       <Card>
@@ -275,15 +275,15 @@ export default function EmailTestPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div>
               <Label>Email Service</Label>
-              <p className="text-gray-600">AWS SES v2 (eu-central-1)</p>
+              <p className="text-gray-600 dark:text-gray-300">AWS SES v2 (eu-central-1)</p>
             </div>
             <div>
               <Label>From Address</Label>
-              <p className="text-gray-600">support@ushtc.co</p>
+              <p className="text-gray-600 dark:text-gray-300">support@ushtc.co</p>
             </div>
             <div>
               <Label>Template Engine</Label>
-              <p className="text-gray-600">FreightMind Professional Templates</p>
+              <p className="text-gray-600 dark:text-gray-300">FreightMind Professional Templates</p>
             </div>
             <div>
               <Label>Mode</Label>

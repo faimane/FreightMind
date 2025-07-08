@@ -17,10 +17,10 @@ export default function PrivacyPolicyPage() {
       {/* Content */}
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="bg-white rounded-lg shadow-lg p-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy for FreightMind</h1>
-          <p className="text-gray-600 mb-2">Effective Date: June 15, 2025</p>
-          <p className="text-gray-600 mb-8">Operated by: US High-Tech Conception LLC ("USHTC LLC")</p>
-          <p className="text-gray-600 mb-8">Contact Email: <a href="mailto:support@freightmind.co" className="text-blue-600 hover:text-blue-700">support@freightmind.co</a></p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Privacy Policy for FreightMind</h1>
+          <p className="text-gray-600 dark:text-gray-300 mb-2">Effective Date: June 15, 2025</p>
+          <p className="text-gray-600 dark:text-gray-300 mb-8">Operated by: US High-Tech Conception LLC ("USHTC LLC")</p>
+          <p className="text-gray-600 dark:text-gray-300 mb-8">Contact Email: <a href="mailto:support@freightmind.co" className="text-blue-600 hover:text-blue-700">support@freightmind.co</a></p>
 
           <div className="space-y-8">
             <section>
@@ -228,7 +228,7 @@ export default function PrivacyPolicyPage() {
           </div>
 
           <div className="mt-12 pt-8 border-t border-gray-200">
-            <p className="text-sm text-gray-500 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
               Last updated: June 15, 2025 | © 2025 US High-Tech Conception LLC. All rights reserved.
             </p>
           </div>
