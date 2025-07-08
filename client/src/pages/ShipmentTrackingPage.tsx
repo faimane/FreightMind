@@ -292,26 +292,26 @@ const ShipmentTrackingPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-3">
-                    <User className="h-4 w-4 text-gray-500" />
+                    <User className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                     <div>
                       <p className="font-medium">{shipment.customerName || 'N/A'}</p>
-                      <p className="text-sm text-gray-600">Customer</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">Customer</p>
                     </div>
                   </div>
                   
                   <div className="flex items-center gap-3">
-                    <Mail className="h-4 w-4 text-gray-500" />
+                    <Mail className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                     <div>
                       <p className="font-medium">{shipment.customerEmail || 'N/A'}</p>
-                      <p className="text-sm text-gray-600">Email</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">Email</p>
                     </div>
                   </div>
                   
                   <div className="flex items-center gap-3">
-                    <Phone className="h-4 w-4 text-gray-500" />
+                    <Phone className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                     <div>
                       <p className="font-medium">{shipment.customerPhone || 'N/A'}</p>
-                      <p className="text-sm text-gray-600">Phone</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">Phone</p>
                     </div>
                   </div>
                 </CardContent>

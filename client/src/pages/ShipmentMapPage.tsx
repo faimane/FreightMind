@@ -312,7 +312,7 @@ export default function ShipmentMapPage() {
                       <div className="flex items-center gap-2 text-sm">
                         <MapPin className="h-4 w-4 text-green-500 flex-shrink-0" />
                         <span className="text-gray-300 truncate">{shipment.origin}</span>
-                        <ArrowRight className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                        <ArrowRight className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0" />
                         <MapPin className="h-4 w-4 text-red-500 flex-shrink-0" />
                         <span className="text-gray-300 truncate">{shipment.destination}</span>
                       </div>
