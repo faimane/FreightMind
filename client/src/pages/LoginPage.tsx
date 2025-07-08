@@ -11,8 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Truck, Lock, User, Mail } from "lucide-react";
 import { useLocation } from "wouter";
-import { signInWithGoogle } from "@/lib/firebase";
-import { FcGoogle } from "react-icons/fc";
+
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -32,7 +31,6 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
@@ -127,99 +125,7 @@ export default function LoginPage() {
     }
   };
 
-  const onGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
-    
-    // Run comprehensive diagnostic first
-    await runAuthDiagnostic();
-    
-    try {
-      const user = await signInWithGoogle();
-      const idToken = await user.getIdToken();
-      
-      // Send the ID token to our backend for verification
-      const response = await fetch("/api/auth/firebase", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ idToken }),
-        credentials: 'include',
-      });
 
-      if (response.ok) {
-        toast({
-          title: "Sign In Successful",
-          description: "Welcome to FreightMind!",
-        });
-        // Force a page reload to ensure authentication state is updated
-        window.location.href = "/";
-      } else {
-        const error = await response.json();
-        toast({
-          title: "Sign In Failed",
-          description: error.message || "Google sign in failed",
-          variant: "destructive",
-        });
-      }
-    } catch (error: any) {
-      // Handle user cancellation gracefully
-      if (error.code === 'auth/popup-closed-by-user') {
-        return;
-      }
-      
-      // Enhanced error analysis
-      console.error('🔍 DETAILED ERROR ANALYSIS:');
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
-      console.error('Full error object:', error);
-      
-      if (error.code === 'auth/internal-error') {
-        console.error('🚨 CRITICAL: This indicates Firebase Console configuration issue');
-        console.error('Check the diagnostic results above for specific issues');
-      }
-      
-      toast({
-        title: "Sign In Failed",
-        description: "Check browser console for detailed diagnostic results.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
-  // Enhanced Authentication Diagnostic
-  const runAuthDiagnostic = async () => {
-    console.log('🔧 TARGETED GOOGLE AUTH DIAGNOSTIC');
-    console.log('====================================');
-    
-    const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
-    const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-    
-    console.log('Project:', projectId);
-    console.log('API Key:', apiKey?.substring(0, 15) + '...');
-    
-    console.log('\n🔍 DIAGNOSING GOOGLE PROVIDER CONFIG:');
-    console.log('Expected OAuth Client ID: 646163903170-142i3uh73t127qpeb7ojorv3l3tkq59l.apps.googleusercontent.com');
-    console.log('Expected OAuth Secret: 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');
-    
-    console.log('\n🚨 CRITICAL ISSUE IDENTIFIED:');
-    console.log('Google provider is enabled but OAuth credentials are missing');
-    console.log('');
-    console.log('TO FIX:');
-    console.log('1. Go to Firebase Console → Authentication → Sign-in method');
-    console.log('2. Click on "Google" row (not just the toggle)');
-    console.log('3. In the Google configuration dialog:');
-    console.log('   - Web client ID: 646163903170-142i3uh73t127qpeb7ojorv3l3tkq59l.apps.googleusercontent.com');
-    console.log('   - Web client secret: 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');
-    console.log('4. Click "Save"');
-    console.log('');
-    console.log('The Google provider toggle being ON is not enough.');
-    console.log('You must configure the OAuth credentials INSIDE the Google provider settings.');
-    
-    console.log('\n====================================');
-  };
 
   return (
     <div className="min-h-screen from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 bg-[#575757]">
@@ -294,33 +200,12 @@ export default function LoginPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                       {isLoading ? "Signing in..." : "Sign In"}
                     </Button>
                   </form>
                 </Form>
-                
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                      Or continue with
-                    </span>
-                  </div>
-                </div>
-                
-                <Button 
-                  variant="outline" 
-                  className="w-full" 
-                  onClick={onGoogleSignIn}
-                  disabled={isLoading || isGoogleLoading}
-                >
-                  <FcGoogle className="mr-2 h-4 w-4" />
-                  {isGoogleLoading ? "Signing in..." : "Sign in with Google"}
-                </Button>
-                
+
                 <div className="text-center">
                   <Link href="/forgot-password">
                     <Button variant="ghost" className="text-sm text-blue-600 hover:text-blue-800">
@@ -435,32 +320,12 @@ export default function LoginPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                       {isLoading ? "Creating account..." : "Sign Up"}
                     </Button>
                   </form>
                 </Form>
-                
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                      Or continue with
-                    </span>
-                  </div>
-                </div>
-                
-                <Button 
-                  variant="outline" 
-                  className="w-full" 
-                  onClick={onGoogleSignIn}
-                  disabled={isLoading || isGoogleLoading}
-                >
-                  <FcGoogle className="mr-2 h-4 w-4" />
-                  {isGoogleLoading ? "Signing in..." : "Sign in with Google"}
-                </Button>
+
               </TabsContent>
             </Tabs>
           </CardContent>
