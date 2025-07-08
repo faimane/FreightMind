@@ -315,10 +315,10 @@ export function ContextualAIInsights() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedLocation, setSelectedLocation] = useState('Paris, France');
+  const [selectedLocation, setSelectedLocation] = useState('');
   const [routeData, setRouteData] = useState({
-    origin: 'London, England, UK',
-    destination: 'Paris, Île-de-France, France'
+    origin: '',
+    destination: ''
   });
   const [routeType, setRouteType] = useState<'highway' | 'normal'>('highway');
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
