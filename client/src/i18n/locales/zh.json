@@ -29,7 +29,19 @@
     "quickActions": "快速操作",
     "createShipment": "创建货运",
     "viewAnalytics": "查看分析",
-    "manageFleet": "管理车队"
+    "manageFleet": "管理车队",
+    "metrics": {
+      "totalRevenue": "总收入",
+      "totalShipments": "总货运量",
+      "activeCustomers": "活跃客户",
+      "onTimeDelivery": "准时交付",
+      "revenueDescription": "已完成货运的收入",
+      "shipmentsDescription": "处理的总货运量",
+      "customersDescription": "有活跃货运的客户",
+      "onTimeDescription": "准时交付百分比",
+      "vsPreviousPeriod": "vs 上期",
+      "progressToTarget": "目标进度"
+    }
   },
   "shipments": {
     "title": "货运管理",

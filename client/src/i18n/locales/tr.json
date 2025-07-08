@@ -29,7 +29,19 @@
     "quickActions": "Hızlı İşlemler",
     "createShipment": "Sevkiyat Oluştur",
     "viewAnalytics": "Analitikleri Görüntüle",
-    "manageFleet": "Filoyu Yönet"
+    "manageFleet": "Filoyu Yönet",
+    "metrics": {
+      "totalRevenue": "Toplam Gelir",
+      "totalShipments": "Toplam Sevkiyat",
+      "activeCustomers": "Aktif Müşteriler",
+      "onTimeDelivery": "Zamanında Teslimat",
+      "revenueDescription": "Tamamlanan sevkiyatlardan elde edilen gelir",
+      "shipmentsDescription": "İşlenen toplam sevkiyat",
+      "customersDescription": "Aktif sevkiyatları olan müşteriler",
+      "onTimeDescription": "Zamanında teslimat yüzdesi",
+      "vsPreviousPeriod": "vs önceki dönem",
+      "progressToTarget": "Hedefe ilerleme"
+    }
   },
   "shipments": {
     "title": "Sevkiyat Yönetimi",

@@ -29,7 +29,19 @@
     "quickActions": "Schnellaktionen",
     "createShipment": "Sendung erstellen",
     "viewAnalytics": "Analysen anzeigen",
-    "manageFleet": "Flotte verwalten"
+    "manageFleet": "Flotte verwalten",
+    "metrics": {
+      "totalRevenue": "Gesamtumsatz",
+      "totalShipments": "Gesamtsendungen",
+      "activeCustomers": "Aktive Kunden",
+      "onTimeDelivery": "Pünktliche Lieferung",
+      "revenueDescription": "Umsatz aus abgeschlossenen Sendungen",
+      "shipmentsDescription": "Insgesamt verarbeitete Sendungen",
+      "customersDescription": "Kunden mit aktiven Sendungen",
+      "onTimeDescription": "Prozentsatz pünktlicher Lieferungen",
+      "vsPreviousPeriod": "vs. vorherige Periode",
+      "progressToTarget": "Fortschritt zum Ziel"
+    }
   },
   "shipments": {
     "title": "Sendungsmanagement",

@@ -47,7 +47,8 @@ import {
 
 interface KPIMetric {
   id: string;
-  title: string;
+  title?: string;
+  titleKey?: string;
   value: number;
   previousValue: number;
   change: number;
@@ -56,7 +57,8 @@ interface KPIMetric {
   target?: number;
   icon: React.ReactNode;
   color: string;
-  description: string;
+  description?: string;
+  descriptionKey?: string;
 }
 
 interface ChartData {
@@ -224,7 +226,7 @@ export function AnalyticsDashboard() {
           <Card key={kpi.id} className="relative overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">
-                {kpi.title}
+                {kpi.titleKey ? t(kpi.titleKey) : kpi.title}
               </CardTitle>
               <div className={`p-2 rounded-lg ${kpi.color}`}>
                 {kpi.icon}
@@ -241,12 +243,12 @@ export function AnalyticsDashboard() {
                 }`}>
                   {Math.abs(kpi.change).toFixed(1)}%
                 </span>
-                <span className="text-sm text-gray-500">vs previous period</span>
+                <span className="text-sm text-gray-500">{t('dashboard.metrics.vsPreviousPeriod')}</span>
               </div>
               {kpi.target && (
                 <div className="mt-2">
                   <div className="flex justify-between items-center text-xs text-gray-500 mb-1">
-                    <span>Progress to target</span>
+                    <span>{t('dashboard.metrics.progressToTarget')}</span>
                     <span>{((kpi.value / kpi.target) * 100).toFixed(0)}%</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-1.5">

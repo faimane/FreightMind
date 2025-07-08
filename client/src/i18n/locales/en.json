@@ -38,7 +38,19 @@
     "quickActions": "Quick Actions",
     "createShipment": "Create Shipment",
     "viewAnalytics": "View Analytics",
-    "manageFleet": "Manage Fleet"
+    "manageFleet": "Manage Fleet",
+    "metrics": {
+      "totalRevenue": "Total Revenue",
+      "totalShipments": "Total Shipments",
+      "activeCustomers": "Active Customers",
+      "onTimeDelivery": "On-Time Delivery",
+      "revenueDescription": "Revenue from completed shipments",
+      "shipmentsDescription": "Total shipments processed",
+      "customersDescription": "Customers with active shipments",
+      "onTimeDescription": "Percentage of on-time deliveries",
+      "vsPreviousPeriod": "vs previous period",
+      "progressToTarget": "Progress to target"
+    }
   },
   "shipments": {
     "title": "Shipment Management",
