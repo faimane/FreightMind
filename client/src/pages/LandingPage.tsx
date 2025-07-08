@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 export default function LandingPage() {
   const { t } = useTranslation();
@@ -31,6 +32,11 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white font-sans overflow-x-hidden">
+      {/* Language Selector - Fixed position */}
+      <div className="fixed top-4 right-4 z-50">
+        <LanguageSelector />
+      </div>
+      
       {/* Hero Section */}
       <section className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white py-12 sm:py-16 lg:py-20 px-4 sm:px-6 text-center">
         <div className="max-w-4xl mx-auto">
