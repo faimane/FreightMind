@@ -38,6 +38,11 @@ export const signInWithGoogle = async () => {
     console.log('Attempting Google sign-in...');
     console.log('Auth domain:', firebaseConfig.authDomain);
     console.log('Project ID:', firebaseConfig.projectId);
+    console.log('Current URL:', window.location.href);
+    
+    // Check Auth state
+    console.log('Auth instance:', auth);
+    console.log('Auth config:', auth.config);
     
     const result = await signInWithPopup(auth, googleProvider);
     console.log('Google sign-in successful:', result.user);
@@ -46,14 +51,20 @@ export const signInWithGoogle = async () => {
     console.error('Error signing in with Google:', error);
     console.error('Error code:', error.code);
     console.error('Error message:', error.message);
+    console.error('Error details:', error.customData);
     
     // Check for specific Firebase Auth errors
     if (error.code === 'auth/internal-error') {
       console.error('Firebase Internal Error - possible causes:');
       console.error('1. Google Authentication not enabled in Firebase Console');
       console.error('2. Domain not authorized in Firebase Console');
-      console.error('3. Invalid Firebase configuration');
-      console.error('4. Missing or incorrect API keys');
+      console.error('3. OAuth consent screen not configured');
+      console.error('4. Missing OAuth client ID/secret');
+      console.error('5. Invalid Firebase configuration');
+    }
+    
+    if (error.code === 'auth/configuration-not-found') {
+      console.error('OAuth configuration missing - check Firebase Console');
     }
     
     throw error;
