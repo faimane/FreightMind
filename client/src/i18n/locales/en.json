@@ -646,7 +646,8 @@
     "import": "Import",
     "add": "Add",
     "adjust": "Adjust",
-    "pleaseWait": "Please wait while we fetch your data..."
+    "pleaseWait": "Please wait while we fetch your data...",
+    "allStatus": "All Status"
   },
   "warehouse": {
     "title": "Warehouse Management",

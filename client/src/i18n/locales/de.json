@@ -511,7 +511,8 @@
     "import": "Importieren",
     "add": "Hinzufügen",
     "adjust": "Anpassen",
-    "pleaseWait": "Bitte warten Sie, während wir Ihre Daten abrufen..."
+    "pleaseWait": "Bitte warten Sie, während wir Ihre Daten abrufen...",
+    "allStatus": "Alle Status"
   },
   "warehouse": {
     "title": "Lagerverwaltung",

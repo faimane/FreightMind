@@ -624,7 +624,8 @@
     "import": "Importer",
     "add": "Ajouter",
     "adjust": "Ajuster",
-    "pleaseWait": "Veuillez patienter pendant que nous récupérons vos données..."
+    "pleaseWait": "Veuillez patienter pendant que nous récupérons vos données...",
+    "allStatus": "Tous les statuts"
   },
   "warehouse": {
     "title": "Gestion d'entrepôt",

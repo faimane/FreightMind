@@ -511,7 +511,8 @@
     "import": "导入",
     "add": "添加",
     "adjust": "调整",
-    "pleaseWait": "请稍候，我们正在获取您的数据..."
+    "pleaseWait": "请稍候，我们正在获取您的数据...",
+    "allStatus": "所有状态"
   },
   "warehouse": {
     "title": "仓库管理",

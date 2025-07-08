@@ -511,7 +511,8 @@
     "import": "Importeren",
     "add": "Toevoegen",
     "adjust": "Aanpassen",
-    "pleaseWait": "Even geduld terwijl we uw gegevens ophalen..."
+    "pleaseWait": "Even geduld terwijl we uw gegevens ophalen...",
+    "allStatus": "Alle Statussen"
   },
   "warehouse": {
     "title": "Magazijnbeheer",

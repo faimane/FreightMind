@@ -1754,11 +1754,11 @@ export default function WarehouseManagementPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Unit Price:</span>
-                      <span className="font-medium">${selectedItem.unitPrice.toFixed(2)}</span>
+                      <span className="font-medium">${(selectedItem?.unitPrice || 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Total Value:</span>
-                      <span className="font-medium">${selectedItem.totalValue.toFixed(2)}</span>
+                      <span className="font-medium">${(selectedItem?.totalValue || 0).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
