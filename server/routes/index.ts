@@ -34,6 +34,7 @@ import { users, shipments, shipmentProposals } from "../../shared/schema";
 import { eq } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
+import PDFDocument from 'pdfkit';
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -2527,9 +2528,6 @@ export function registerRoutes(app: Express): Server {
 
       log(`Generating PDF report for route: ${route.origin} -> ${route.destination}`);
 
-      // Import PDFKit for PDF generation
-      const PDFDocument = require('pdfkit');
-      
       // Create a new PDF document
       const doc = new PDFDocument();
       
