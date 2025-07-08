@@ -392,16 +392,16 @@ const FleetAssignmentCard: React.FC = () => {
                             </div>
                           )}
                           <div>
-                            <label className="block text-sm font-medium mb-2">
+                            <label className="block text-sm font-medium mb-2 text-gray-900 dark:text-white">
                               {t('fleet.selectVehicle')}
                             </label>
                             <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
-                              <SelectTrigger>
+                              <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                                 <SelectValue placeholder={t('fleet.selectVehiclePlaceholder')} />
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
                                 {vehicles.map((vehicle: Vehicle) => (
-                                  <SelectItem key={vehicle.id} value={vehicle.licensePlate}>
+                                  <SelectItem key={vehicle.id} value={vehicle.licensePlate} className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">
                                     {vehicle.licensePlate} - {vehicle.make} {vehicle.model} ({vehicle.capacity}kg)
                                   </SelectItem>
                                 ))}

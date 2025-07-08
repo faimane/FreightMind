@@ -422,14 +422,14 @@ export default function ShipmentManagementPage() {
                   Current Status: <span className="font-normal text-gray-900 dark:text-white">{selectedShipment.status.replace('_', ' ')}</span>
                 </label>
                 <Select value={newStatus} onValueChange={setNewStatus}>
-                  <SelectTrigger>
+                  <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                     <SelectValue placeholder="Select new status" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="in_transit">In Transit</SelectItem>
-                    <SelectItem value="delivered">Delivered</SelectItem>
-                    <SelectItem value="delayed">Delayed</SelectItem>
+                  <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                    <SelectItem value="pending" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Pending</SelectItem>
+                    <SelectItem value="in_transit" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">In Transit</SelectItem>
+                    <SelectItem value="delivered" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Delivered</SelectItem>
+                    <SelectItem value="delayed" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Delayed</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

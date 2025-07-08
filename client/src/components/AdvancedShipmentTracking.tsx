@@ -419,15 +419,15 @@ export function AdvancedShipmentTracking() {
                       <FormLabel>Priority</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                             <SelectValue placeholder="Select priority" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
-                          <SelectItem value="low">Low</SelectItem>
-                          <SelectItem value="medium">Medium</SelectItem>
-                          <SelectItem value="high">High</SelectItem>
-                          <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                          <SelectItem value="low" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Low</SelectItem>
+                          <SelectItem value="medium" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Medium</SelectItem>
+                          <SelectItem value="high" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">High</SelectItem>
+                          <SelectItem value="urgent" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Urgent</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -443,17 +443,17 @@ export function AdvancedShipmentTracking() {
                       <FormLabel>Shipment Type</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
-                          <SelectItem value="standard">Standard</SelectItem>
-                          <SelectItem value="express">Express</SelectItem>
-                          <SelectItem value="overnight">Overnight</SelectItem>
-                          <SelectItem value="international">International</SelectItem>
-                          <SelectItem value="fragile">Fragile</SelectItem>
-                          <SelectItem value="hazardous">Hazardous</SelectItem>
+                        <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                          <SelectItem value="standard" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Standard</SelectItem>
+                          <SelectItem value="express" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Express</SelectItem>
+                          <SelectItem value="overnight" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Overnight</SelectItem>
+                          <SelectItem value="international" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">International</SelectItem>
+                          <SelectItem value="fragile" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Fragile</SelectItem>
+                          <SelectItem value="hazardous" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Hazardous</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
