@@ -282,9 +282,9 @@ export function AnalyticsDashboard() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="w-5 h-5" />
-                  Revenue Trend
+                  {t('dashboard.charts.revenueTrend')}
                 </CardTitle>
-                <CardDescription>Monthly revenue performance over time</CardDescription>
+                <CardDescription>{t('dashboard.charts.revenueDescription')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -292,7 +292,7 @@ export function AnalyticsDashboard() {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
                     <YAxis />
-                    <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                    <Tooltip formatter={(value) => [`$${value}`, t('dashboard.charts.revenue')]} />
                     <Area 
                       type="monotone" 
                       dataKey="value" 
@@ -310,9 +310,9 @@ export function AnalyticsDashboard() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <PieChartIcon className="w-5 h-5" />
-                  Shipment Distribution
+                  {t('dashboard.charts.shipmentDistribution')}
                 </CardTitle>
-                <CardDescription>Current shipment status breakdown</CardDescription>
+                <CardDescription>{t('dashboard.charts.shipmentDescription')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -478,7 +478,7 @@ export function AnalyticsDashboard() {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
                     <YAxis />
-                    <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                    <Tooltip formatter={(value) => [`$${value}`, t('dashboard.charts.revenue')]} />
                     <Legend />
                     <Line 
                       type="monotone" 

@@ -37,12 +37,23 @@
       "onTimeDelivery": "Pünktliche Lieferung",
       "avgDeliveryTime": "Durchschn. Lieferzeit",
       "activeShipments": "Aktive Sendungen",
+      "totalCustomers": "Gesamtkunden",
+      "totalVehicles": "Gesamtfahrzeuge", 
+      "fleetStatus": "Flottenstatus",
+      "days": "Tage",
       "revenueDescription": "Umsatz aus abgeschlossenen Sendungen",
       "shipmentsDescription": "Insgesamt verarbeitete Sendungen",
       "customersDescription": "Kunden mit aktiven Sendungen",
       "onTimeDescription": "Prozentsatz pünktlicher Lieferungen",
       "vsPreviousPeriod": "vs. vorherige Periode",
       "progressToTarget": "Fortschritt zum Ziel"
+    },
+    "charts": {
+      "revenueTrend": "Umsatztrend",
+      "revenueDescription": "Monatliche Umsatzentwicklung über die Zeit",
+      "shipmentDistribution": "Sendungsverteilung",
+      "shipmentDescription": "Aktuelle Aufschlüsselung des Sendungsstatus",
+      "revenue": "Umsatz"
     }
   },
   "shipments": {

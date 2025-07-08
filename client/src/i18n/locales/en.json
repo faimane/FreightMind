@@ -46,12 +46,23 @@
       "onTimeDelivery": "On-Time Delivery",
       "avgDeliveryTime": "Avg Delivery Time",
       "activeShipments": "Active Shipments",
+      "totalCustomers": "Total Customers",
+      "totalVehicles": "Total Vehicles",
+      "fleetStatus": "Fleet Status",
+      "days": "days",
       "revenueDescription": "Revenue from completed shipments",
       "shipmentsDescription": "Total shipments processed",
       "customersDescription": "Customers with active shipments",
       "onTimeDescription": "Percentage of on-time deliveries",
       "vsPreviousPeriod": "vs previous period",
       "progressToTarget": "Progress to target"
+    },
+    "charts": {
+      "revenueTrend": "Revenue Trend",
+      "revenueDescription": "Monthly revenue performance over time",
+      "shipmentDistribution": "Shipment Distribution",
+      "shipmentDescription": "Current shipment status breakdown",
+      "revenue": "Revenue"
     }
   },
   "shipments": {

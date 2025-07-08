@@ -37,12 +37,23 @@
       "onTimeDelivery": "准时交付",
       "avgDeliveryTime": "平均交付时间",
       "activeShipments": "活跃货运",
+      "totalCustomers": "客户总数",
+      "totalVehicles": "车辆总数",
+      "fleetStatus": "车队状态",
+      "days": "天",
       "revenueDescription": "已完成货运的收入",
       "shipmentsDescription": "处理的总货运量",
       "customersDescription": "有活跃货运的客户",
       "onTimeDescription": "准时交付百分比",
       "vsPreviousPeriod": "vs 上期",
       "progressToTarget": "目标进度"
+    },
+    "charts": {
+      "revenueTrend": "收入趋势",
+      "revenueDescription": "月度收入表现随时间变化",
+      "shipmentDistribution": "货运分布",
+      "shipmentDescription": "当前货运状态分解",
+      "revenue": "收入"
     }
   },
   "shipments": {
