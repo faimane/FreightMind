@@ -11,6 +11,16 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
+// Debug Firebase configuration
+console.log('Firebase Config Debug:', {
+  apiKey: firebaseConfig.apiKey ? 'Set' : 'Missing',
+  authDomain: firebaseConfig.authDomain ? firebaseConfig.authDomain : 'Missing',
+  projectId: firebaseConfig.projectId ? firebaseConfig.projectId : 'Missing',
+  storageBucket: firebaseConfig.storageBucket ? firebaseConfig.storageBucket : 'Missing',
+  messagingSenderId: firebaseConfig.messagingSenderId ? 'Set' : 'Missing',
+  appId: firebaseConfig.appId ? 'Set' : 'Missing',
+});
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
@@ -25,10 +35,27 @@ googleProvider.setCustomParameters({
 
 export const signInWithGoogle = async () => {
   try {
+    console.log('Attempting Google sign-in...');
+    console.log('Auth domain:', firebaseConfig.authDomain);
+    console.log('Project ID:', firebaseConfig.projectId);
+    
     const result = await signInWithPopup(auth, googleProvider);
+    console.log('Google sign-in successful:', result.user);
     return result.user;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error signing in with Google:', error);
+    console.error('Error code:', error.code);
+    console.error('Error message:', error.message);
+    
+    // Check for specific Firebase Auth errors
+    if (error.code === 'auth/internal-error') {
+      console.error('Firebase Internal Error - possible causes:');
+      console.error('1. Google Authentication not enabled in Firebase Console');
+      console.error('2. Domain not authorized in Firebase Console');
+      console.error('3. Invalid Firebase configuration');
+      console.error('4. Missing or incorrect API keys');
+    }
+    
     throw error;
   }
 };
