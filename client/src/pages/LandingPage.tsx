@@ -40,6 +40,18 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white py-12 sm:py-16 lg:py-20 px-4 sm:px-6 text-center">
         <div className="max-w-4xl mx-auto">
+          <motion.div
+            variants={fadeUpVariants}
+            initial="hidden"
+            animate="visible"
+            className="flex justify-center mb-8"
+          >
+            <img 
+              src="/freightmind-logo.png" 
+              alt="FreightMind - Smart Logistics Management" 
+              className="h-24 sm:h-32 w-auto object-contain"
+            />
+          </motion.div>
           <motion.h1 
             variants={fadeUpVariants}
             initial="hidden"

@@ -2538,21 +2538,24 @@ export function registerRoutes(app: Express): Server {
       // Pipe the PDF to the response
       doc.pipe(res);
 
-      // Add FreightMind branding and header
-      doc.fontSize(24).fillColor('#2563eb').text('FreightMind', 50, 50);
-      doc.fontSize(16).fillColor('#374151').text('AI-Powered Logistics Intelligence Report', 50, 80);
+      // Add FreightMind logo and branding header
+      // Note: In production, you would embed the logo image here
+      // For now, we'll use enhanced text branding with the logo styling
+      doc.fontSize(28).fillColor('#0E2C54').text('FreightMind', 50, 50);
+      doc.fontSize(12).fillColor('#24A8AF').text('● SMART LOGISTICS PLATFORM ●', 50, 85);
+      doc.fontSize(16).fillColor('#374151').text('AI-Powered Logistics Intelligence Report', 50, 110);
       
       // Add generation timestamp
-      doc.fontSize(10).fillColor('#6b7280').text(`Generated on: ${new Date(timestamp).toLocaleString()}`, 50, 110);
+      doc.fontSize(10).fillColor('#6b7280').text(`Generated on: ${new Date(timestamp).toLocaleString()}`, 50, 135);
       
       // Add route information section
-      doc.fontSize(16).fillColor('#1f2937').text('Route Analysis', 50, 150);
+      doc.fontSize(16).fillColor('#1f2937').text('Route Analysis', 50, 165);
       doc.fontSize(12).fillColor('#374151')
-        .text(`Origin: ${route.origin}`, 50, 175)
-        .text(`Destination: ${route.destination}`, 50, 195)
-        .text(`Route Type: ${route.routeType || 'Highway'} routing strategy`, 50, 215);
+        .text(`Origin: ${route.origin}`, 50, 190)
+        .text(`Destination: ${route.destination}`, 50, 210)
+        .text(`Route Type: ${route.routeType || 'Highway'} routing strategy`, 50, 230);
 
-      let yPosition = 250;
+      let yPosition = 265;
 
       // Add contextual data sections
       if (weatherData) {
