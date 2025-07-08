@@ -45,6 +45,7 @@
       "activeCustomers": "Active Customers",
       "onTimeDelivery": "On-Time Delivery",
       "avgDeliveryTime": "Avg Delivery Time",
+      "activeShipments": "Active Shipments",
       "revenueDescription": "Revenue from completed shipments",
       "shipmentsDescription": "Total shipments processed",
       "customersDescription": "Customers with active shipments",
