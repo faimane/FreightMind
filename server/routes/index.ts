@@ -2516,6 +2516,184 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Download AI Insights PDF Report
+  app.post("/api/ai/download-insights-pdf", async (req, res) => {
+    try {
+      const { route, insights, weatherData, trafficData, airQualityData, selectedLocation, timestamp } = req.body;
+      
+      if (!insights || !route) {
+        return res.status(400).json({ error: "Insights data and route information are required" });
+      }
+
+      log(`Generating PDF report for route: ${route.origin} -> ${route.destination}`);
+
+      // Import PDFKit for PDF generation
+      const PDFDocument = require('pdfkit');
+      
+      // Create a new PDF document
+      const doc = new PDFDocument();
+      
+      // Set response headers for PDF download
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="FreightMind-AI-Insights-Report-${new Date().toISOString().split('T')[0]}.pdf"`);
+      
+      // Pipe the PDF to the response
+      doc.pipe(res);
+
+      // Add FreightMind branding and header
+      doc.fontSize(24).fillColor('#2563eb').text('FreightMind', 50, 50);
+      doc.fontSize(16).fillColor('#374151').text('AI-Powered Logistics Intelligence Report', 50, 80);
+      
+      // Add generation timestamp
+      doc.fontSize(10).fillColor('#6b7280').text(`Generated on: ${new Date(timestamp).toLocaleString()}`, 50, 110);
+      
+      // Add route information section
+      doc.fontSize(16).fillColor('#1f2937').text('Route Analysis', 50, 150);
+      doc.fontSize(12).fillColor('#374151')
+        .text(`Origin: ${route.origin}`, 50, 175)
+        .text(`Destination: ${route.destination}`, 50, 195)
+        .text(`Route Type: ${route.routeType || 'Highway'} routing strategy`, 50, 215);
+
+      let yPosition = 250;
+
+      // Add contextual data sections
+      if (weatherData) {
+        doc.fontSize(14).fillColor('#1f2937').text('Weather Conditions', 50, yPosition);
+        yPosition += 25;
+        doc.fontSize(10).fillColor('#374151')
+          .text(`Location: ${weatherData.location}`, 50, yPosition)
+          .text(`Temperature: ${weatherData.temperature}°C`, 50, yPosition + 15)
+          .text(`Description: ${weatherData.description}`, 50, yPosition + 30)
+          .text(`Wind Speed: ${weatherData.windSpeed} km/h`, 50, yPosition + 45)
+          .text(`Risk Level: ${weatherData.riskLevel?.toUpperCase() || 'Unknown'}`, 50, yPosition + 60);
+        yPosition += 90;
+      }
+
+      if (trafficData) {
+        doc.fontSize(14).fillColor('#1f2937').text('Traffic Information', 50, yPosition);
+        yPosition += 25;
+        doc.fontSize(10).fillColor('#374151')
+          .text(`Route: ${trafficData.origin} → ${trafficData.destination}`, 50, yPosition)
+          .text(`Current Conditions: ${trafficData.description || 'Normal traffic flow'}`, 50, yPosition + 15)
+          .text(`Estimated Delay: ${trafficData.delay || '0'} minutes`, 50, yPosition + 30);
+        yPosition += 60;
+      }
+
+      if (airQualityData) {
+        doc.fontSize(14).fillColor('#1f2937').text('Air Quality Index', 50, yPosition);
+        yPosition += 25;
+        doc.fontSize(10).fillColor('#374151')
+          .text(`Location: ${airQualityData.location}`, 50, yPosition)
+          .text(`AQI: ${airQualityData.aqi}`, 50, yPosition + 15)
+          .text(`PM2.5: ${airQualityData.pm25} μg/m³`, 50, yPosition + 30);
+        yPosition += 60;
+      }
+
+      // Add insights summary
+      if (insights.insights && insights.insights.length > 0) {
+        doc.fontSize(16).fillColor('#1f2937').text('AI Recommendations & Insights', 50, yPosition);
+        yPosition += 30;
+
+        // Group insights by severity
+        const criticalInsights = insights.insights.filter(i => i.severity === 'critical');
+        const warningInsights = insights.insights.filter(i => i.severity === 'warning');
+        const infoInsights = insights.insights.filter(i => i.severity === 'info');
+
+        // Critical alerts section
+        if (criticalInsights.length > 0) {
+          doc.fontSize(14).fillColor('#dc2626').text('🔴 Critical Alerts', 50, yPosition);
+          yPosition += 20;
+          
+          criticalInsights.forEach((insight, index) => {
+            if (yPosition > 700) {
+              doc.addPage();
+              yPosition = 50;
+            }
+            doc.fontSize(12).fillColor('#1f2937').text(`${index + 1}. ${insight.title}`, 70, yPosition);
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#374151').text(`${insight.description}`, 70, yPosition, { width: 450 });
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#059669').text(`Recommendation: ${insight.recommendation}`, 70, yPosition, { width: 450 });
+            yPosition += 30;
+          });
+        }
+
+        // Warning insights section
+        if (warningInsights.length > 0) {
+          doc.fontSize(14).fillColor('#d97706').text('⚠️ Warnings', 50, yPosition);
+          yPosition += 20;
+          
+          warningInsights.forEach((insight, index) => {
+            if (yPosition > 700) {
+              doc.addPage();
+              yPosition = 50;
+            }
+            doc.fontSize(12).fillColor('#1f2937').text(`${index + 1}. ${insight.title}`, 70, yPosition);
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#374151').text(`${insight.description}`, 70, yPosition, { width: 450 });
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#059669').text(`Recommendation: ${insight.recommendation}`, 70, yPosition, { width: 450 });
+            yPosition += 30;
+          });
+        }
+
+        // Optimization insights section
+        if (infoInsights.length > 0) {
+          doc.fontSize(14).fillColor('#2563eb').text('💡 Optimization Recommendations', 50, yPosition);
+          yPosition += 20;
+          
+          infoInsights.forEach((insight, index) => {
+            if (yPosition > 700) {
+              doc.addPage();
+              yPosition = 50;
+            }
+            doc.fontSize(12).fillColor('#1f2937').text(`${index + 1}. ${insight.title}`, 70, yPosition);
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#374151').text(`${insight.description}`, 70, yPosition, { width: 450 });
+            yPosition += 20;
+            doc.fontSize(10).fillColor('#059669').text(`Recommendation: ${insight.recommendation}`, 70, yPosition, { width: 450 });
+            yPosition += 30;
+          });
+        }
+
+        // Add summary statistics
+        yPosition += 20;
+        if (yPosition > 650) {
+          doc.addPage();
+          yPosition = 50;
+        }
+        
+        doc.fontSize(14).fillColor('#1f2937').text('Summary Statistics', 50, yPosition);
+        yPosition += 25;
+        
+        if (insights.summary) {
+          doc.fontSize(10).fillColor('#374151')
+            .text(`Total Insights: ${insights.summary.totalInsights || insights.insights.length}`, 50, yPosition)
+            .text(`Critical Alerts: ${insights.summary.criticalAlerts || criticalInsights.length}`, 50, yPosition + 15)
+            .text(`Warnings: ${insights.summary.warnings || warningInsights.length}`, 50, yPosition + 30)
+            .text(`Total ETA Impact: ${insights.summary.totalEtaModifier || 0} minutes`, 50, yPosition + 45);
+        }
+      }
+
+      // Add footer
+      doc.fontSize(8).fillColor('#6b7280')
+        .text('Generated by FreightMind AI-Powered Logistics Platform', 50, 750)
+        .text('© 2025 FreightMind - Intelligent Freight Management Solutions', 50, 765);
+
+      // Finalize the PDF
+      doc.end();
+
+      log(`PDF report generated successfully for ${route.origin} -> ${route.destination}`);
+      
+    } catch (error: any) {
+      log(`PDF generation error: ${error.message}`);
+      res.status(500).json({ 
+        error: "Failed to generate PDF report",
+        details: error.message 
+      });
+    }
+  });
+
   // User Profile Management APIs
   
   // Get user profile
