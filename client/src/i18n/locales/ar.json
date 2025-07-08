@@ -37,12 +37,23 @@
       "onTimeDelivery": "التسليم في الوقت المحدد",
       "avgDeliveryTime": "متوسط وقت التسليم",
       "activeShipments": "الشحنات النشطة",
+      "totalCustomers": "إجمالي العملاء",
+      "totalVehicles": "إجمالي المركبات",
+      "fleetStatus": "حالة الأسطول",
+      "days": "أيام",
       "revenueDescription": "الإيرادات من الشحنات المكتملة",
       "shipmentsDescription": "إجمالي الشحنات المُعالجة",
       "customersDescription": "العملاء ذوو الشحنات النشطة",
       "onTimeDescription": "نسبة التسليم في الوقت المحدد",
       "vsPreviousPeriod": "مقابل الفترة السابقة",
       "progressToTarget": "التقدم نحو الهدف"
+    },
+    "charts": {
+      "revenueTrend": "اتجاه الإيرادات",
+      "revenueDescription": "الأداء الشهري للإيرادات عبر الزمن",
+      "shipmentDistribution": "توزيع الشحنات",
+      "shipmentDescription": "تفصيل حالة الشحنات الحالية",
+      "revenue": "الإيرادات"
     }
   },
   "shipments": {

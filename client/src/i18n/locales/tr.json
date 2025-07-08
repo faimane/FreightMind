@@ -37,12 +37,23 @@
       "onTimeDelivery": "Zamanında Teslimat",
       "avgDeliveryTime": "Ortalama Teslimat Süresi",
       "activeShipments": "Aktif Sevkiyatlar",
+      "totalCustomers": "Toplam Müşteri",
+      "totalVehicles": "Toplam Araç",
+      "fleetStatus": "Filo Durumu",
+      "days": "gün",
       "revenueDescription": "Tamamlanan sevkiyatlardan elde edilen gelir",
       "shipmentsDescription": "İşlenen toplam sevkiyat",
       "customersDescription": "Aktif sevkiyatları olan müşteriler",
       "onTimeDescription": "Zamanında teslimat yüzdesi",
       "vsPreviousPeriod": "vs önceki dönem",
       "progressToTarget": "Hedefe ilerleme"
+    },
+    "charts": {
+      "revenueTrend": "Gelir Trendi",
+      "revenueDescription": "Zaman içinde aylık gelir performansı",
+      "shipmentDistribution": "Sevkiyat Dağılımı",
+      "shipmentDescription": "Mevcut sevkiyat durum dağılımı",
+      "revenue": "Gelir"
     }
   },
   "shipments": {

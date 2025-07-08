@@ -223,7 +223,7 @@ export function Dashboard() {
           />
           
           <MetricBlock
-            label="Total Customers"
+            label={t('dashboard.metrics.totalCustomers')}
             value={metrics?.totalCustomers?.toLocaleString() || '0'}
             icon={<Users className="w-5 h-5" />}
             trend={metrics?.customerGrowth && metrics.customerGrowth > 0 ? "up" : metrics?.customerGrowth && metrics.customerGrowth < 0 ? "down" : "neutral"}
@@ -231,16 +231,16 @@ export function Dashboard() {
           />
           
           <MetricBlock
-            label="Total Vehicles"
+            label={t('dashboard.metrics.totalVehicles')}
             value={metrics?.totalVehicles?.toLocaleString() || '0'}
             icon={<Truck className="w-5 h-5" />}
             trend="neutral"
-            trendValue="Fleet status"
+            trendValue={t('dashboard.metrics.fleetStatus')}
           />
           
           <MetricBlock
-            label="Avg Delivery Time"
-            value={`${metrics?.avgDeliveryTime || 2.5} days`}
+            label={t('dashboard.metrics.avgDeliveryTime')}
+            value={`${metrics?.avgDeliveryTime || 2.5} ${t('dashboard.metrics.days')}`}
             icon={<TrendingUp className="w-5 h-5" />}
             trend="down"
             trendValue="-5% faster"

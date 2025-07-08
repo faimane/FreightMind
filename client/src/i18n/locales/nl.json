@@ -37,12 +37,23 @@
       "onTimeDelivery": "Op Tijd Levering",
       "avgDeliveryTime": "Gemiddelde Levertijd",
       "activeShipments": "Actieve Zendingen",
+      "totalCustomers": "Totaal Klanten",
+      "totalVehicles": "Totaal Voertuigen",
+      "fleetStatus": "Vlootstatus",
+      "days": "dagen",
       "revenueDescription": "Omzet van voltooide zendingen",
       "shipmentsDescription": "Totaal verwerkte zendingen",
       "customersDescription": "Klanten met actieve zendingen",
       "onTimeDescription": "Percentage op tijd leveringen",
       "vsPreviousPeriod": "vs vorige periode",
       "progressToTarget": "Voortgang naar doel"
+    },
+    "charts": {
+      "revenueTrend": "Omzettrend",
+      "revenueDescription": "Maandelijkse omzetprestatie over tijd",
+      "shipmentDistribution": "Zendingenverdeling",
+      "shipmentDescription": "Huidige uitsplitsing van zendingsstatus",
+      "revenue": "Omzet"
     }
   },
   "shipments": {

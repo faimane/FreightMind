@@ -37,12 +37,23 @@
       "onTimeDelivery": "Entrega a Tiempo",
       "avgDeliveryTime": "Tiempo Promedio de Entrega",
       "activeShipments": "Envíos Activos",
+      "totalCustomers": "Total de Clientes",
+      "totalVehicles": "Total de Vehículos",
+      "fleetStatus": "Estado de la Flota",
+      "days": "días",
       "revenueDescription": "Ingresos de envíos completados",
       "shipmentsDescription": "Total de envíos procesados",
       "customersDescription": "Clientes con envíos activos",
       "onTimeDescription": "Porcentaje de entregas a tiempo",
       "vsPreviousPeriod": "vs período anterior",
       "progressToTarget": "Progreso hacia el objetivo"
+    },
+    "charts": {
+      "revenueTrend": "Tendencia de Ingresos",
+      "revenueDescription": "Rendimiento mensual de ingresos a lo largo del tiempo",
+      "shipmentDistribution": "Distribución de Envíos",
+      "shipmentDescription": "Desglose actual del estado de envíos",
+      "revenue": "Ingresos"
     }
   },
   "shipments": {
