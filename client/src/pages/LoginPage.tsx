@@ -129,6 +129,10 @@ export default function LoginPage() {
 
   const onGoogleSignIn = async () => {
     setIsGoogleLoading(true);
+    
+    // Run comprehensive diagnostic first
+    await runAuthDiagnostic();
+    
     try {
       const user = await signInWithGoogle();
       const idToken = await user.getIdToken();
@@ -161,18 +165,100 @@ export default function LoginPage() {
     } catch (error: any) {
       // Handle user cancellation gracefully
       if (error.code === 'auth/popup-closed-by-user') {
-        // User closed the popup, don't show error
         return;
+      }
+      
+      // Enhanced error analysis
+      console.error('🔍 DETAILED ERROR ANALYSIS:');
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
+      console.error('Full error object:', error);
+      
+      if (error.code === 'auth/internal-error') {
+        console.error('🚨 CRITICAL: This indicates Firebase Console configuration issue');
+        console.error('Check the diagnostic results above for specific issues');
       }
       
       toast({
         title: "Sign In Failed",
-        description: "Failed to sign in with Google. Please try again.",
+        description: "Check browser console for detailed diagnostic results.",
         variant: "destructive",
       });
     } finally {
       setIsGoogleLoading(false);
     }
+  };
+
+  // Comprehensive Authentication Diagnostic
+  const runAuthDiagnostic = async () => {
+    console.log('🔧 COMPREHENSIVE AUTH DIAGNOSTIC');
+    console.log('=====================================');
+    
+    const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
+    const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+    
+    console.log('📋 1. PROJECT VERIFICATION:');
+    console.log('Project ID:', projectId);
+    console.log('API Key:', apiKey?.substring(0, 15) + '...');
+    
+    // Test 1: Firebase Project Configuration
+    try {
+      console.log('\n🔍 2. TESTING FIREBASE PROJECT CONFIG:');
+      const configUrl = `https://identitytoolkit.googleapis.com/v1/projects/${projectId}/config?key=${apiKey}`;
+      const response = await fetch(configUrl);
+      const config = await response.json();
+      
+      if (response.ok) {
+        console.log('✅ Firebase project accessible');
+        
+        // Check Google provider
+        const providers = config.signIn?.allowedProviders || [];
+        const googleEnabled = providers.includes('google.com');
+        
+        console.log('Available sign-in providers:', providers);
+        console.log('Google provider enabled:', googleEnabled ? '✅ YES' : '❌ NO - ISSUE FOUND!');
+        
+        if (!googleEnabled) {
+          console.error('🚨 ROOT CAUSE IDENTIFIED:');
+          console.error('Google provider is NOT ENABLED in Firebase Console');
+          console.error('Solution: Firebase Console → Authentication → Sign-in method → Enable Google');
+        }
+        
+        // Check OAuth settings
+        if (config.oauth?.clientId) {
+          console.log('OAuth Client ID configured:', config.oauth.clientId.substring(0, 15) + '...');
+        } else {
+          console.error('❌ OAuth Client ID missing in Firebase config');
+        }
+        
+      } else {
+        console.error('❌ Firebase project config failed');
+        console.error('Error:', config);
+        
+        if (config.error?.code === 'INVALID_ARGUMENT') {
+          console.error('🚨 ISSUE: API Key invalid or from wrong project');
+        }
+      }
+    } catch (error) {
+      console.error('❌ Firebase config test failed:', error);
+    }
+    
+    // Test 2: Google OAuth Discovery
+    try {
+      console.log('\n🔍 3. TESTING GOOGLE OAUTH:');
+      const discoveryResponse = await fetch('https://accounts.google.com/.well-known/openid_configuration');
+      if (discoveryResponse.ok) {
+        console.log('✅ Google OAuth service accessible');
+      } else {
+        console.error('❌ Google OAuth service unreachable');
+      }
+    } catch (error) {
+      console.error('❌ Google OAuth test failed:', error);
+    }
+    
+    console.log('\n📊 DIAGNOSTIC COMPLETE');
+    console.log('Check results above for specific issues');
+    console.log('=====================================\n');
   };
 
   return (
