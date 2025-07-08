@@ -384,8 +384,8 @@ export default function DocumentManagementPage() {
         {/* Header */}
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Document Management</h1>
-            <p className="text-gray-600 mt-1">Create, manage, and generate shipping documents</p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Document Management</h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-1">Create, manage, and generate shipping documents</p>
           </div>
           <div className="flex gap-3">
             <Dialog open={showGenerateDocument} onOpenChange={setShowGenerateDocument}>
@@ -401,18 +401,18 @@ export default function DocumentManagementPage() {
                 </DialogHeader>
                 <div className="space-y-4">
                   <div>
-                    <Label>Document Type</Label>
+                    <Label className="text-gray-900 dark:text-white">Document Type</Label>
                     <Select onValueChange={(value) => setSelectedTemplate(value)}>
-                      <SelectTrigger className="flex items-center justify-between">
+                      <SelectTrigger className="flex items-center justify-between bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                         <SelectValue placeholder="Select document type" />
                         <ChevronDown className="h-4 w-4 opacity-50" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="bill_of_lading">Bill of Lading</SelectItem>
-                        <SelectItem value="commercial_invoice">Commercial Invoice</SelectItem>
-                        <SelectItem value="packing_list">Packing List</SelectItem>
-                        <SelectItem value="delivery_order">Delivery Order</SelectItem>
-                        <SelectItem value="cmr">CMR Document</SelectItem>
+                      <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                        <SelectItem value="bill_of_lading" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Bill of Lading</SelectItem>
+                        <SelectItem value="commercial_invoice" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Commercial Invoice</SelectItem>
+                        <SelectItem value="packing_list" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Packing List</SelectItem>
+                        <SelectItem value="delivery_order" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Delivery Order</SelectItem>
+                        <SelectItem value="cmr" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">CMR Document</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -574,14 +574,14 @@ export default function DocumentManagementPage() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Template Selection */}
                 <div>
-                  <Label>Document Template</Label>
+                  <Label className="text-gray-900 dark:text-white">Document Template</Label>
                   <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
                       <SelectValue placeholder="Select document template" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
                       {DOCUMENT_TEMPLATES.map(template => (
-                        <SelectItem key={template.id} value={template.id}>
+                        <SelectItem key={template.id} value={template.id} className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">
                           {template.name} - {template.description}
                         </SelectItem>
                       ))}
@@ -915,15 +915,15 @@ export default function DocumentManagementPage() {
                       <CardContent className="pt-6">
                         <div className="grid grid-cols-3 gap-4 text-center">
                           <div>
-                            <p className="text-sm text-gray-600">Total Weight</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Weight</p>
                             <p className="text-2xl font-bold">{calculateTotals().totalWeight.toFixed(2)} kg</p>
                           </div>
                           <div>
-                            <p className="text-sm text-gray-600">Total Goods Value</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Goods Value</p>
                             <p className="text-2xl font-bold">{documentForm.currency} {calculateTotals().totalValue.toFixed(2)}</p>
                           </div>
                           <div>
-                            <p className="text-sm text-gray-600">Total Charges</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Charges</p>
                             <p className="text-2xl font-bold">{documentForm.currency} {(
                               documentForm.customCharges.freightCharges + 
                               documentForm.customCharges.insurance + 

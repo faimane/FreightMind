@@ -204,14 +204,14 @@ export function AnalyticsDashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-32 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="24h">Last 24h</SelectItem>
-              <SelectItem value="7d">Last 7 days</SelectItem>
-              <SelectItem value="30d">Last 30 days</SelectItem>
-              <SelectItem value="90d">Last 90 days</SelectItem>
+            <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+              <SelectItem value="24h" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Last 24h</SelectItem>
+              <SelectItem value="7d" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Last 7 days</SelectItem>
+              <SelectItem value="30d" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Last 30 days</SelectItem>
+              <SelectItem value="90d" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Last 90 days</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => refetch()} size="sm">
