@@ -444,5 +444,53 @@
       "downloadFailed": "Descarga Fallida",
       "downloadFailedDesc": "No se pudo descargar la factura. Inténtalo de nuevo."
     }
+  },
+  "fleet": {
+    "title": "Gestión de Flota",
+    "vehicles": "Vehículos",
+    "drivers": "Conductores",
+    "assignment": "Gestión de Asignaciones",
+    "analytics": "Análisis",
+    "addVehicle": "Agregar Vehículo",
+    "editVehicle": "Editar Vehículo",
+    "deleteVehicle": "Eliminar Vehículo",
+    "vehicleDetails": "Detalles del Vehículo",
+    "licensePlate": "Placa",
+    "model": "Modelo",
+    "capacity": "Capacidad",
+    "fuelType": "Tipo de Combustible",
+    "mileage": "Kilometraje",
+    "lastMaintenance": "Último Mantenimiento",
+    "nextMaintenance": "Próximo Mantenimiento",
+    "status": {
+      "available": "Disponible",
+      "assigned": "Asignado",
+      "maintenance": "Mantenimiento",
+      "inactive": "Inactivo"
+    },
+    "priority": {
+      "urgent": "Urgente",
+      "high": "Alto",
+      "medium": "Medio",
+      "low": "Bajo"
+    },
+    "assignment": {
+      "success": "Asignación Exitosa",
+      "successDesc": "El envío ha sido asignado exitosamente al vehículo",
+      "error": "Asignación Fallida",
+      "errorDesc": "Hubo un error al asignar el envío al vehículo"
+    }
+  },
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "view": "Ver",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito"
   }
 }

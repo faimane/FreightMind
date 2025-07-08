@@ -444,5 +444,53 @@
       "downloadFailed": "فشل التحميل",
       "downloadFailedDesc": "لا يمكن تحميل الفاتورة. حاول مرة أخرى."
     }
+  },
+  "fleet": {
+    "title": "إدارة الأسطول",
+    "vehicles": "المركبات",
+    "drivers": "السائقون", 
+    "assignment": "إدارة التعيين",
+    "analytics": "التحليلات",
+    "addVehicle": "إضافة مركبة",
+    "editVehicle": "تعديل المركبة",
+    "deleteVehicle": "حذف المركبة",
+    "vehicleDetails": "تفاصيل المركبة",
+    "licensePlate": "رقم اللوحة",
+    "model": "الطراز",
+    "capacity": "السعة",
+    "fuelType": "نوع الوقود",
+    "mileage": "المسافة المقطوعة",
+    "lastMaintenance": "آخر صيانة",
+    "nextMaintenance": "الصيانة التالية",
+    "status": {
+      "available": "متاح",
+      "assigned": "مُعين",
+      "maintenance": "تحت الصيانة",
+      "inactive": "غير نشط"
+    },
+    "priority": {
+      "urgent": "عاجل",
+      "high": "عالي",
+      "medium": "متوسط",
+      "low": "منخفض"
+    },
+    "assignment": {
+      "success": "تم التعيين بنجاح",
+      "successDesc": "تم تعيين الشحنة للمركبة بنجاح",
+      "error": "فشل التعيين",
+      "errorDesc": "حدث خطأ أثناء تعيين الشحنة للمركبة"
+    }
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "view": "عرض",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "loading": "جاري التحميل...",
+    "error": "خطأ",
+    "success": "نجح"
   }
 }

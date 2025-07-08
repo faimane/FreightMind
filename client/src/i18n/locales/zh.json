@@ -444,5 +444,53 @@
       "downloadFailed": "下载失败",
       "downloadFailedDesc": "无法下载发票。请重试。"
     }
+  },
+  "fleet": {
+    "title": "车队管理",
+    "vehicles": "车辆",
+    "drivers": "司机",
+    "assignment": "分配管理",
+    "analytics": "分析报告",
+    "addVehicle": "添加车辆",
+    "editVehicle": "编辑车辆",
+    "deleteVehicle": "删除车辆",
+    "vehicleDetails": "车辆详情",
+    "licensePlate": "车牌号",
+    "model": "型号",
+    "capacity": "容量",
+    "fuelType": "燃料类型",
+    "mileage": "里程",
+    "lastMaintenance": "上次维护",
+    "nextMaintenance": "下次维护",
+    "status": {
+      "available": "可用",
+      "assigned": "已分配",
+      "maintenance": "维护中",
+      "inactive": "停用"
+    },
+    "priority": {
+      "urgent": "紧急",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    },
+    "assignment": {
+      "success": "分配成功",
+      "successDesc": "货运已成功分配给车辆",
+      "error": "分配失败", 
+      "errorDesc": "分配货运到车辆时出现错误"
+    }
+  },
+  "common": {
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "view": "查看",
+    "close": "关闭",
+    "confirm": "确认",
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功"
   }
 }

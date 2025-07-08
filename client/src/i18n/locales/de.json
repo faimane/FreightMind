@@ -444,5 +444,53 @@
       "downloadFailed": "Download fehlgeschlagen",
       "downloadFailedDesc": "Rechnung konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut."
     }
+  },
+  "fleet": {
+    "title": "Flottenmanagement",
+    "vehicles": "Fahrzeuge",
+    "drivers": "Fahrer",
+    "assignment": "Zuordnungsmanagement",
+    "analytics": "Analysen",
+    "addVehicle": "Fahrzeug hinzufügen",
+    "editVehicle": "Fahrzeug bearbeiten", 
+    "deleteVehicle": "Fahrzeug löschen",
+    "vehicleDetails": "Fahrzeugdetails",
+    "licensePlate": "Kennzeichen",
+    "model": "Modell",
+    "capacity": "Kapazität",
+    "fuelType": "Kraftstofftyp",
+    "mileage": "Kilometerstand",
+    "lastMaintenance": "Letzte Wartung",
+    "nextMaintenance": "Nächste Wartung",
+    "status": {
+      "available": "Verfügbar",
+      "assigned": "Zugewiesen",
+      "maintenance": "Wartung",
+      "inactive": "Inaktiv"
+    },
+    "priority": {
+      "urgent": "Dringend",
+      "high": "Hoch",
+      "medium": "Mittel",
+      "low": "Niedrig"
+    },
+    "assignment": {
+      "success": "Zuordnung erfolgreich",
+      "successDesc": "Sendung wurde erfolgreich dem Fahrzeug zugeordnet",
+      "error": "Zuordnung fehlgeschlagen",
+      "errorDesc": "Fehler beim Zuordnen der Sendung zum Fahrzeug"
+    }
+  },
+  "common": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "view": "Anzeigen",
+    "close": "Schließen",
+    "confirm": "Bestätigen",
+    "loading": "Wird geladen...",
+    "error": "Fehler",
+    "success": "Erfolg"
   }
 }

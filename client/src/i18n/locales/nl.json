@@ -444,5 +444,53 @@
       "downloadFailed": "Download Mislukt",
       "downloadFailedDesc": "Kan factuur niet downloaden. Probeer opnieuw."
     }
+  },
+  "fleet": {
+    "title": "Vlootbeheer",
+    "vehicles": "Voertuigen",
+    "drivers": "Chauffeurs",
+    "assignment": "Toewijzingsbeheer",
+    "analytics": "Analytics",
+    "addVehicle": "Voertuig Toevoegen",
+    "editVehicle": "Voertuig Bewerken",
+    "deleteVehicle": "Voertuig Verwijderen",
+    "vehicleDetails": "Voertuigdetails",
+    "licensePlate": "Kenteken",
+    "model": "Model",
+    "capacity": "Capaciteit",
+    "fuelType": "Brandstoftype",
+    "mileage": "Kilometerstand",
+    "lastMaintenance": "Laatste Onderhoud",
+    "nextMaintenance": "Volgend Onderhoud",
+    "status": {
+      "available": "Beschikbaar",
+      "assigned": "Toegewezen",
+      "maintenance": "Onderhoud",
+      "inactive": "Inactief"
+    },
+    "priority": {
+      "urgent": "Urgent",
+      "high": "Hoog",
+      "medium": "Gemiddeld",
+      "low": "Laag"
+    },
+    "assignment": {
+      "success": "Toewijzing Geslaagd",
+      "successDesc": "Zending is succesvol toegewezen aan het voertuig",
+      "error": "Toewijzing Mislukt",
+      "errorDesc": "Er was een fout bij het toewijzen van de zending aan het voertuig"
+    }
+  },
+  "common": {
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
+    "edit": "Bewerken",
+    "view": "Bekijken",
+    "close": "Sluiten",
+    "confirm": "Bevestigen",
+    "loading": "Laden...",
+    "error": "Fout",
+    "success": "Succes"
   }
 }
