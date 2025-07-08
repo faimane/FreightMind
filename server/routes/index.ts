@@ -2316,48 +2316,49 @@ export function registerRoutes(app: Express): Server {
         // Create unique timestamp to prevent duplicates
         const optimizationTimestamp = Date.now();
         
-        fallbackOptimizations.forEach((recommendation, index) => {
-          // Language-specific titles and impacts
-          const getLocalizedTitles = (lang: string, index: number) => {
-            const titles = {
-              'en': `Highway Route Optimization ${index + 1}`,
-              'fr': `Optimisation d'Itinéraire Autoroutier ${index + 1}`,
-              'de': `Autobahnrouten-Optimierung ${index + 1}`,
-              'es': `Optimización de Ruta de Autopista ${index + 1}`,
-              'zh': `高速公路路线优化 ${index + 1}`,
-              'ar': `تحسين طريق الطريق السريع ${index + 1}`,
-              'tr': `Otoyol Rota Optimizasyonu ${index + 1}`,
-              'nl': `Snelwegroute Optimalisatie ${index + 1}`
-            };
-            return titles[lang] || titles['en'];
+        // Create a single consolidated highway optimization insight instead of 3 separate ones
+        const getLocalizedTitle = (lang: string) => {
+          const titles = {
+            'en': 'Highway Route Optimization',
+            'fr': 'Optimisation d\'Itinéraire Autoroutier',
+            'de': 'Autobahnrouten-Optimierung',
+            'es': 'Optimización de Ruta de Autopista',
+            'zh': '高速公路路线优化',
+            'ar': 'تحسين طريق الطريق السريع',
+            'tr': 'Otoyol Rota Optimizasyonu',
+            'nl': 'Snelwegroute Optimalisatie'
           };
+          return titles[lang] || titles['en'];
+        };
 
-          const getLocalizedImpact = (lang: string) => {
-            const impacts = {
-              'en': 'Optimizes freight efficiency and reduces transit time',
-              'fr': 'Optimise l\'efficacité du fret et réduit le temps de transit',
-              'de': 'Optimiert die Frachteffekt und reduziert die Transitzeit',
-              'es': 'Optimiza la eficiencia del flete y reduce el tiempo de tránsito',
-              'zh': '优化货运效率并减少运输时间',
-              'ar': 'يحسن كفاءة الشحن ويقلل وقت العبور',
-              'tr': 'Kargo verimliliğini optimize eder ve geçiş süresini azaltır',
-              'nl': 'Optimaliseert vrachtefficiëntie en vermindert doorvoertijd'
-            };
-            return impacts[lang] || impacts['en'];
+        const getLocalizedImpact = (lang: string) => {
+          const impacts = {
+            'en': 'Optimizes freight efficiency and reduces transit time',
+            'fr': 'Optimise l\'efficacité du fret et réduit le temps de transit',
+            'de': 'Optimiert die Frachteffekt und reduziert die Transitzeit',
+            'es': 'Optimiza la eficiencia del flete y reduce el tiempo de tránsito',
+            'zh': '优化货运效率并减少运输时间',
+            'ar': 'يحسن كفاءة الشحن ويقلل وقت العبور',
+            'tr': 'Kargo verimliliğini optimize eder ve geçiş süresini azaltır',
+            'nl': 'Optimaliseert vrachtefficiëntie en vermindert doorvoertijd'
           };
+          return impacts[lang] || impacts['en'];
+        };
 
-          insights.push({
-            id: `highway-optimization-${optimizationTimestamp}-${index}`,
-            type: 'optimization',
-            title: getLocalizedTitles(language, index),
-            description: recommendation,
-            severity: 'info',
-            recommendation: recommendation,
-            impact: getLocalizedImpact(language),
-            eta_modifier: -8,
-            confidence: 0.90,
-            lastUpdated: new Date().toISOString()
-          });
+        // Combine all recommendations into a single description
+        const combinedDescription = fallbackOptimizations.join('. ') + '.';
+
+        insights.push({
+          id: `highway-optimization-${optimizationTimestamp}`,
+          type: 'optimization',
+          title: getLocalizedTitle(language),
+          description: combinedDescription,
+          severity: 'info',
+          recommendation: combinedDescription,
+          impact: getLocalizedImpact(language),
+          eta_modifier: -8,
+          confidence: 0.90,
+          lastUpdated: new Date().toISOString()
         });
       }
 
