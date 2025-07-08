@@ -16,6 +16,7 @@ import { registerFleetAssignmentRoutes } from "./fleet-assignment";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
+import { healthRouter } from "./health";
 
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
@@ -192,10 +193,8 @@ export function registerRoutes(app: Express): Server {
 
   // Session middleware is now configured in main server setup
   
-  // Health check endpoint
-  app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
-  });
+  // Health check endpoints for production monitoring
+  app.use(healthRouter);
 
   // User session route
   app.get("/api/user", async (req, res) => {
