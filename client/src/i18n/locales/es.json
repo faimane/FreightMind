@@ -29,7 +29,19 @@
     "quickActions": "Acciones Rápidas",
     "createShipment": "Crear Envío",
     "viewAnalytics": "Ver Análisis",
-    "manageFleet": "Gestionar Flota"
+    "manageFleet": "Gestionar Flota",
+    "metrics": {
+      "totalRevenue": "Ingresos Totales",
+      "totalShipments": "Total de Envíos",
+      "activeCustomers": "Clientes Activos",
+      "onTimeDelivery": "Entrega a Tiempo",
+      "revenueDescription": "Ingresos de envíos completados",
+      "shipmentsDescription": "Total de envíos procesados",
+      "customersDescription": "Clientes con envíos activos",
+      "onTimeDescription": "Porcentaje de entregas a tiempo",
+      "vsPreviousPeriod": "vs período anterior",
+      "progressToTarget": "Progreso hacia el objetivo"
+    }
   },
   "shipments": {
     "title": "Gestión de Envíos",

@@ -29,7 +29,19 @@
     "quickActions": "Actions rapides",
     "createShipment": "Créer une expédition",
     "viewAnalytics": "Voir les analyses",
-    "manageFleet": "Gérer la flotte"
+    "manageFleet": "Gérer la flotte",
+    "metrics": {
+      "totalRevenue": "Chiffre d'affaires total",
+      "totalShipments": "Total des expéditions",
+      "activeCustomers": "Clients actifs",
+      "onTimeDelivery": "Livraison à temps",
+      "revenueDescription": "Revenus des expéditions terminées",
+      "shipmentsDescription": "Total des expéditions traitées",
+      "customersDescription": "Clients avec expéditions actives",
+      "onTimeDescription": "Pourcentage de livraisons à temps",
+      "vsPreviousPeriod": "vs période précédente",
+      "progressToTarget": "Progression vers l'objectif"
+    }
   },
   "shipments": {
     "title": "Gestion des expéditions",

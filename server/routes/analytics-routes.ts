@@ -70,7 +70,7 @@ router.get('/advanced', async (req, res) => {
     const kpis = [
       {
         id: 'revenue',
-        title: 'Total Revenue',
+        titleKey: 'dashboard.metrics.totalRevenue',
         value: totalRevenue,
         previousValue: previousRevenue,
         change: Math.abs(revenueChange),
@@ -79,11 +79,11 @@ router.get('/advanced', async (req, res) => {
         target: totalRevenue * 1.2,
         icon: 'DollarSign',
         color: 'bg-green-100',
-        description: 'Revenue from completed shipments'
+        descriptionKey: 'dashboard.metrics.revenueDescription'
       },
       {
         id: 'shipments',
-        title: 'Total Shipments',
+        titleKey: 'dashboard.metrics.totalShipments',
         value: totalShipments,
         previousValue: previousShipments,
         change: Math.abs(shipmentChange),
@@ -92,11 +92,11 @@ router.get('/advanced', async (req, res) => {
         target: totalShipments * 1.15,
         icon: 'Package',
         color: 'bg-blue-100',
-        description: 'Total shipments processed'
+        descriptionKey: 'dashboard.metrics.shipmentsDescription'
       },
       {
         id: 'customers',
-        title: 'Active Customers',
+        titleKey: 'dashboard.metrics.activeCustomers',
         value: activeCustomers,
         previousValue: previousActiveCustomers,
         change: Math.abs(customerChange),
@@ -105,11 +105,11 @@ router.get('/advanced', async (req, res) => {
         target: activeCustomers * 1.1,
         icon: 'Users',
         color: 'bg-purple-100',
-        description: 'Customers with active shipments'
+        descriptionKey: 'dashboard.metrics.customersDescription'
       },
       {
         id: 'ontime',
-        title: 'On-Time Delivery',
+        titleKey: 'dashboard.metrics.onTimeDelivery',
         value: onTimeRate,
         previousValue: onTimeRate - 2.5,
         change: 2.5,

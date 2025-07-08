@@ -29,7 +29,19 @@
     "quickActions": "Snelle Acties",
     "createShipment": "Zending Maken",
     "viewAnalytics": "Analytics Bekijken",
-    "manageFleet": "Vloot Beheren"
+    "manageFleet": "Vloot Beheren",
+    "metrics": {
+      "totalRevenue": "Totale Omzet",
+      "totalShipments": "Totale Zendingen",
+      "activeCustomers": "Actieve Klanten",
+      "onTimeDelivery": "Op Tijd Levering",
+      "revenueDescription": "Omzet van voltooide zendingen",
+      "shipmentsDescription": "Totaal verwerkte zendingen",
+      "customersDescription": "Klanten met actieve zendingen",
+      "onTimeDescription": "Percentage op tijd leveringen",
+      "vsPreviousPeriod": "vs vorige periode",
+      "progressToTarget": "Voortgang naar doel"
+    }
   },
   "shipments": {
     "title": "Zendingbeheer",

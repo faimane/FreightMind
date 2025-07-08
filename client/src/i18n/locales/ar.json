@@ -29,7 +29,19 @@
     "quickActions": "إجراءات سريعة",
     "createShipment": "إنشاء شحنة",
     "viewAnalytics": "عرض التحليلات",
-    "manageFleet": "إدارة الأسطول"
+    "manageFleet": "إدارة الأسطول",
+    "metrics": {
+      "totalRevenue": "إجمالي الإيرادات",
+      "totalShipments": "إجمالي الشحنات",
+      "activeCustomers": "العملاء النشطون",
+      "onTimeDelivery": "التسليم في الوقت المحدد",
+      "revenueDescription": "الإيرادات من الشحنات المكتملة",
+      "shipmentsDescription": "إجمالي الشحنات المُعالجة",
+      "customersDescription": "العملاء ذوو الشحنات النشطة",
+      "onTimeDescription": "نسبة التسليم في الوقت المحدد",
+      "vsPreviousPeriod": "مقابل الفترة السابقة",
+      "progressToTarget": "التقدم نحو الهدف"
+    }
   },
   "shipments": {
     "title": "إدارة الشحنات",
