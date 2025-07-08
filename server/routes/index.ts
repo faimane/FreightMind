@@ -2540,9 +2540,9 @@ export function registerRoutes(app: Express): Server {
 
       // Add FreightMind logo and branding header
       // Note: In production, you would embed the logo image here
-      // For now, we'll use enhanced text branding with the logo styling
-      doc.fontSize(28).fillColor('#0E2C54').text('FreightMind', 50, 50);
-      doc.fontSize(12).fillColor('#24A8AF').text('● SMART LOGISTICS PLATFORM ●', 50, 85);
+      // For now, we'll use enhanced text branding with the new blue theme
+      doc.fontSize(28).fillColor('#0077B6').text('FreightMind', 50, 50);
+      doc.fontSize(12).fillColor('#00B4D8').text('● SMART LOGISTICS PLATFORM ●', 50, 85);
       doc.fontSize(16).fillColor('#374151').text('AI-Powered Logistics Intelligence Report', 50, 110);
       
       // Add generation timestamp
