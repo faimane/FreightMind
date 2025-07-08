@@ -193,10 +193,46 @@
     "maintenance": "Bakım",
     "addVehicle": "Araç Ekle",
     "addDriver": "Sürücü Ekle",
+    "availableVehicles": "Müsait Araçlar",
+    "unassignedShipments": "Atanmamış Sevkiyatlar",
+    "assign": "Ata",
+    "assignShipment": "Sevkiyat Ata",
+    "selectVehicle": "Araç Seç",
+    "selectVehiclePlaceholder": "Bir araç seçin...",
+    "confirmAssignment": "Atamayı Onayla",
+    "assigning": "Atanıyor...",
+    "weight": "Ağırlık",
+    "noAvailableVehicles": "Müsait araç yok",
+    "noUnassignedShipments": "Tüm sevkiyatlar atanmış",
+    "status": {
+      "available": "Müsait",
+      "active": "Aktif",
+      "assigned": "Atanmış",
+      "maintenance": "Bakım",
+      "inactive": "Pasif"
+    },
     "vehicleStatus": {
       "active": "Aktif",
       "maintenance": "Bakımda",
       "inactive": "Pasif"
+    },
+    "priority": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek",
+      "urgent": "Acil"
+    },
+    "metrics": {
+      "activeVehicles": "Aktif Araçlar",
+      "routeEfficiency": "Rota Verimliliği",
+      "utilizationRate": "Kullanım Oranı",
+      "onTimeDelivery": "Zamanında Teslimat"
+    },
+    "assignment": {
+      "success": "Atama Başarılı",
+      "successDesc": "Sevkiyat başarıyla araca atandı",
+      "error": "Atama Hatası",
+      "errorDesc": "Sevkiyat araca atanamadı"
     },
     "driverStatus": {
       "available": "Müsait",

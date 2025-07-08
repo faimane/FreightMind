@@ -193,10 +193,46 @@
     "maintenance": "Maintenance",
     "addVehicle": "Ajouter un véhicule",
     "addDriver": "Ajouter un conducteur",
+    "availableVehicles": "Véhicules disponibles",
+    "unassignedShipments": "Expéditions non assignées",
+    "assign": "Assigner",
+    "assignShipment": "Assigner l'expédition",
+    "selectVehicle": "Sélectionner un véhicule",
+    "selectVehiclePlaceholder": "Choisir un véhicule...",
+    "confirmAssignment": "Confirmer l'assignation",
+    "assigning": "Assignation en cours...",
+    "weight": "Poids",
+    "noAvailableVehicles": "Aucun véhicule disponible",
+    "noUnassignedShipments": "Toutes les expéditions sont assignées",
+    "status": {
+      "available": "Disponible",
+      "active": "Actif",
+      "assigned": "Assigné",
+      "maintenance": "En maintenance",
+      "inactive": "Inactif"
+    },
     "vehicleStatus": {
       "active": "Actif",
       "maintenance": "En maintenance",
       "inactive": "Inactif"
+    },
+    "priority": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée",
+      "urgent": "Urgent"
+    },
+    "metrics": {
+      "activeVehicles": "Véhicules actifs",
+      "routeEfficiency": "Efficacité des routes",
+      "utilizationRate": "Taux d'utilisation",
+      "onTimeDelivery": "Livraison à temps"
+    },
+    "assignment": {
+      "success": "Assignation réussie",
+      "successDesc": "L'expédition a été assignée avec succès au véhicule",
+      "error": "Erreur d'assignation",
+      "errorDesc": "Impossible d'assigner l'expédition au véhicule"
     },
     "driverStatus": {
       "available": "Disponible",

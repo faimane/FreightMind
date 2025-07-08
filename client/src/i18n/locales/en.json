@@ -206,10 +206,46 @@
     "maintenance": "Maintenance",
     "addVehicle": "Add Vehicle",
     "addDriver": "Add Driver",
+    "availableVehicles": "Available Vehicles",
+    "unassignedShipments": "Unassigned Shipments",
+    "assign": "Assign",
+    "assignShipment": "Assign Shipment",
+    "selectVehicle": "Select Vehicle",
+    "selectVehiclePlaceholder": "Choose a vehicle...",
+    "confirmAssignment": "Confirm Assignment",
+    "assigning": "Assigning...",
+    "weight": "Weight",
+    "noAvailableVehicles": "No vehicles available",
+    "noUnassignedShipments": "All shipments are assigned",
+    "status": {
+      "available": "Available",
+      "active": "Active",
+      "assigned": "Assigned",
+      "maintenance": "Maintenance",
+      "inactive": "Inactive"
+    },
     "vehicleStatus": {
       "active": "Active",
       "maintenance": "In Maintenance",
       "inactive": "Inactive"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "metrics": {
+      "activeVehicles": "Active Vehicles",
+      "routeEfficiency": "Route Efficiency",
+      "utilizationRate": "Utilization Rate",
+      "onTimeDelivery": "On-Time Delivery"
+    },
+    "assignment": {
+      "success": "Assignment Successful",
+      "successDesc": "Shipment successfully assigned to vehicle",
+      "error": "Assignment Error",
+      "errorDesc": "Failed to assign shipment to vehicle"
     },
     "driverStatus": {
       "available": "Available",

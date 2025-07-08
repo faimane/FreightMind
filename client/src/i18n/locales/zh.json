@@ -193,10 +193,46 @@
     "maintenance": "维护",
     "addVehicle": "添加车辆",
     "addDriver": "添加司机",
+    "availableVehicles": "可用车辆",
+    "unassignedShipments": "未分配货运",
+    "assign": "分配",
+    "assignShipment": "分配货运",
+    "selectVehicle": "选择车辆",
+    "selectVehiclePlaceholder": "选择一辆车辆...",
+    "confirmAssignment": "确认分配",
+    "assigning": "分配中...",
+    "weight": "重量",
+    "noAvailableVehicles": "没有可用车辆",
+    "noUnassignedShipments": "所有货运都已分配",
+    "status": {
+      "available": "可用",
+      "active": "活跃",
+      "assigned": "已分配",
+      "maintenance": "维护",
+      "inactive": "非活跃"
+    },
     "vehicleStatus": {
       "active": "活跃",
       "maintenance": "维护中",
       "inactive": "非活跃"
+    },
+    "priority": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "urgent": "紧急"
+    },
+    "metrics": {
+      "activeVehicles": "活跃车辆",
+      "routeEfficiency": "路线效率",
+      "utilizationRate": "利用率",
+      "onTimeDelivery": "准时送达"
+    },
+    "assignment": {
+      "success": "分配成功",
+      "successDesc": "货运已成功分配给车辆",
+      "error": "分配错误",
+      "errorDesc": "无法将货运分配给车辆"
     },
     "driverStatus": {
       "available": "可用",
