@@ -322,7 +322,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                     id="shipmentType"
                     value={bookingForm.shipmentType}
                     onChange={(e) => setBookingForm({...bookingForm, shipmentType: e.target.value as any})}
-                    className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm ring-offset-background focus:border-blue-500 focus:ring-blue-500"
+                    className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white ring-offset-background focus:border-blue-500 focus:ring-blue-500"
                   >
                     <option value="standard">{t('booking.standard', 'Standard')}</option>
                     <option value="express">{t('booking.express', 'Express')}</option>
@@ -336,7 +336,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                     id="transportMode"
                     value={bookingForm.transportMode}
                     onChange={(e) => setBookingForm({...bookingForm, transportMode: e.target.value as any})}
-                    className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm ring-offset-background focus:border-blue-500 focus:ring-blue-500"
+                    className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white ring-offset-background focus:border-blue-500 focus:ring-blue-500"
                   >
                     <option value="road">{t('booking.road', 'Road')}</option>
                     <option value="rail">{t('booking.rail', 'Rail')}</option>
