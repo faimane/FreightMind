@@ -11,6 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Truck, Lock, User, Mail } from "lucide-react";
 import { useLocation } from "wouter";
+import { signInWithGoogle } from "@/lib/firebase";
+import { FcGoogle } from "react-icons/fc";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -30,6 +32,7 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
@@ -124,6 +127,54 @@ export default function LoginPage() {
     }
   };
 
+  const onGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
+    try {
+      const user = await signInWithGoogle();
+      const idToken = await user.getIdToken();
+      
+      // Send the ID token to our backend for verification
+      const response = await fetch("/api/auth/firebase", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ idToken }),
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Sign In Successful",
+          description: "Welcome to FreightMind!",
+        });
+        // Force a page reload to ensure authentication state is updated
+        window.location.href = "/";
+      } else {
+        const error = await response.json();
+        toast({
+          title: "Sign In Failed",
+          description: error.message || "Google sign in failed",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      // Handle user cancellation gracefully
+      if (error.code === 'auth/popup-closed-by-user') {
+        // User closed the popup, don't show error
+        return;
+      }
+      
+      toast({
+        title: "Sign In Failed",
+        description: "Failed to sign in with Google. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 bg-[#575757]">
       <div className="w-full max-w-md">
@@ -197,11 +248,33 @@ export default function LoginPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
                       {isLoading ? "Signing in..." : "Sign In"}
                     </Button>
                   </form>
                 </Form>
+                
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">
+                      Or continue with
+                    </span>
+                  </div>
+                </div>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={onGoogleSignIn}
+                  disabled={isLoading || isGoogleLoading}
+                >
+                  <FcGoogle className="mr-2 h-4 w-4" />
+                  {isGoogleLoading ? "Signing in..." : "Sign in with Google"}
+                </Button>
+                
                 <div className="text-center">
                   <Link href="/forgot-password">
                     <Button variant="ghost" className="text-sm text-blue-600 hover:text-blue-800">
@@ -316,11 +389,32 @@ export default function LoginPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
                       {isLoading ? "Creating account..." : "Sign Up"}
                     </Button>
                   </form>
                 </Form>
+                
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">
+                      Or continue with
+                    </span>
+                  </div>
+                </div>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={onGoogleSignIn}
+                  disabled={isLoading || isGoogleLoading}
+                >
+                  <FcGoogle className="mr-2 h-4 w-4" />
+                  {isGoogleLoading ? "Signing in..." : "Sign in with Google"}
+                </Button>
               </TabsContent>
             </Tabs>
           </CardContent>
