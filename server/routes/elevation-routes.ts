@@ -137,6 +137,7 @@ function generateFuelEfficiencyMessage(analysis: ElevationAnalysis): string {
 
 // Route for elevation analysis
 router.post('/analyze', async (req, res) => {
+  console.log('Elevation analysis route hit:', req.body);
   try {
     const { startLat, startLng, endLat, endLng } = req.body;
 
