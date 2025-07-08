@@ -348,19 +348,7 @@ export function AnalyticsDashboard() {
               <CardDescription>Key performance indicators for operational excellence</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-green-600 mb-2">
-                    {analyticsData?.operationalEfficiency?.onTimeDelivery?.toFixed(1) || '0'}%
-                  </div>
-                  <div className="text-sm text-gray-600">On-Time Delivery</div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                    <div 
-                      className="bg-green-500 h-2 rounded-full"
-                      style={{ width: `${analyticsData?.operationalEfficiency?.onTimeDelivery || 0}%` }}
-                    ></div>
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="text-center">
                   <div className="text-3xl font-bold text-blue-600 mb-2">
                     {analyticsData?.operationalEfficiency?.customerSatisfaction?.toFixed(1) || '0'}%
@@ -370,18 +358,6 @@ export function AnalyticsDashboard() {
                     <div 
                       className="bg-blue-500 h-2 rounded-full"
                       style={{ width: `${analyticsData?.operationalEfficiency?.customerSatisfaction || 0}%` }}
-                    ></div>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-yellow-600 mb-2">
-                    {analyticsData?.operationalEfficiency?.fuelEfficiency?.toFixed(1) || '0'}%
-                  </div>
-                  <div className="text-sm text-gray-600">Fuel Efficiency</div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                    <div 
-                      className="bg-yellow-500 h-2 rounded-full"
-                      style={{ width: `${analyticsData?.operationalEfficiency?.fuelEfficiency || 0}%` }}
                     ></div>
                   </div>
                 </div>

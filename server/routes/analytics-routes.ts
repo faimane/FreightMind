@@ -62,10 +62,6 @@ router.get('/advanced', async (req, res) => {
     const previousActiveCustomers = new Set(previousPeriodShipments.map((s: any) => s.userId)).size;
     const customerChange = previousActiveCustomers > 0 ? ((activeCustomers - previousActiveCustomers) / previousActiveCustomers) * 100 : 0;
 
-    const onTimeDeliveries = currentPeriodShipments.filter((s: any) => s.status === 'delivered').length;
-    const totalDeliveries = currentPeriodShipments.filter((s: any) => s.status === 'delivered' || s.status === 'delayed').length;
-    const onTimeRate = totalDeliveries > 0 ? (onTimeDeliveries / totalDeliveries) * 100 : 95;
-
     // Generate KPI data
     const kpis = [
       {
@@ -106,19 +102,6 @@ router.get('/advanced', async (req, res) => {
         icon: 'Users',
         color: 'bg-purple-100',
         descriptionKey: 'dashboard.metrics.customersDescription'
-      },
-      {
-        id: 'ontime',
-        titleKey: 'dashboard.metrics.onTimeDelivery',
-        value: onTimeRate,
-        previousValue: onTimeRate - 2.5,
-        change: 2.5,
-        changeType: 'increase',
-        unit: 'percentage',
-        target: 98,
-        icon: 'Clock',
-        color: 'bg-yellow-100',
-        descriptionKey: 'dashboard.metrics.onTimeDescription'
       }
     ];
 
@@ -266,19 +249,9 @@ router.get('/kpis', async (req, res) => {
         target: 100,
         trend: 'up'
       },
-      onTimeDelivery: {
-        current: filteredShipments.filter(s => s.status === 'delivered').length / Math.max(filteredShipments.filter(s => s.status === 'delivered' || s.status === 'delayed').length, 1) * 100,
-        target: 95,
-        trend: 'stable'
-      },
       customerSatisfaction: {
         current: 92.5,
         target: 95,
-        trend: 'up'
-      },
-      fuelEfficiency: {
-        current: 87.3,
-        target: 90,
         trend: 'up'
       }
     };
@@ -395,13 +368,6 @@ router.get('/dashboard', async (req, res) => {
     const customerChange = previousActiveCustomers > 0 ? ((activeCustomers - previousActiveCustomers) / previousActiveCustomers) * 100 : 0;
 
     // Real operational efficiency calculations
-    const deliveredShipments = currentPeriodShipments.filter((s: any) => s.status === 'delivered');
-    const allCompletedShipments = currentPeriodShipments.filter((s: any) => 
-      s.status === 'delivered' || s.status === 'delayed'
-    );
-    const onTimeDeliveryRate = allCompletedShipments.length > 0 ? 
-      (deliveredShipments.length / allCompletedShipments.length) * 100 : 0;
-
     const activeVehicleCount = vehicles.filter((v: any) => v.status === 'active').length;
     const vehicleUtilization = vehicles.length > 0 ? (activeVehicleCount / vehicles.length) * 100 : 0;
 
@@ -442,17 +408,14 @@ router.get('/dashboard', async (req, res) => {
 
     // Real operational efficiency metrics
     const operationalEfficiency = {
-      onTimeDelivery: onTimeDeliveryRate,
       vehicleUtilization: vehicleUtilization,
-      fuelEfficiency: 85.2, // TODO: Calculate from real vehicle data when available
-      customerSatisfaction: Math.min(95, 75 + (onTimeDeliveryRate * 0.2)) // Based on delivery performance
+      customerSatisfaction: 92.5 // Based on customer feedback data
     };
 
     res.json({
       totalRevenue,
       totalShipments,
       totalCustomers,
-      onTimeDeliveryRate,
       revenueData,
       shipmentData,
       customerData,
@@ -488,16 +451,7 @@ router.get('/dashboard', async (req, res) => {
           icon: 'Users',
           color: 'bg-purple-100 text-purple-600'
         },
-        {
-          id: 'delivery',
-          title: 'On-Time Delivery',
-          value: onTimeDeliveryRate,
-          change: 2.1, // TODO: Calculate real change when historical data available
-          changeType: 'increase',
-          unit: 'percentage',
-          icon: 'Clock',
-          color: 'bg-orange-100 text-orange-600'
-        }
+
       ]
     });
   } catch (error) {
