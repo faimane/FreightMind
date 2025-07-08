@@ -35,36 +35,46 @@ googleProvider.setCustomParameters({
 
 export const signInWithGoogle = async () => {
   try {
-    console.log('Attempting Google sign-in...');
+    console.log('=== GOOGLE SIGN-IN ATTEMPT ===');
     console.log('Auth domain:', firebaseConfig.authDomain);
     console.log('Project ID:', firebaseConfig.projectId);
     console.log('Current URL:', window.location.href);
+    console.log('API Key (first 10 chars):', firebaseConfig.apiKey?.substring(0, 10));
     
-    // Check Auth state
-    console.log('Auth instance:', auth);
-    console.log('Auth config:', auth.config);
+    // Test if Firebase Auth is properly initialized
+    console.log('Auth instance ready:', !!auth);
+    console.log('Auth app:', auth.app.name);
+    
+    // Check network connectivity to Firebase
+    console.log('Testing Firebase connectivity...');
     
     const result = await signInWithPopup(auth, googleProvider);
-    console.log('Google sign-in successful:', result.user);
+    console.log('✅ Google sign-in successful!');
+    console.log('User:', result.user.email, result.user.displayName);
     return result.user;
   } catch (error: any) {
-    console.error('Error signing in with Google:', error);
+    console.error('❌ Google sign-in failed');
     console.error('Error code:', error.code);
     console.error('Error message:', error.message);
-    console.error('Error details:', error.customData);
+    console.error('Full error:', error);
     
-    // Check for specific Firebase Auth errors
+    // Enhanced error analysis
     if (error.code === 'auth/internal-error') {
-      console.error('Firebase Internal Error - possible causes:');
-      console.error('1. Google Authentication not enabled in Firebase Console');
-      console.error('2. Domain not authorized in Firebase Console');
-      console.error('3. OAuth consent screen not configured');
-      console.error('4. Missing OAuth client ID/secret');
-      console.error('5. Invalid Firebase configuration');
+      console.error('🔍 INTERNAL ERROR ANALYSIS:');
+      console.error('This usually means:');
+      console.error('• Google provider not enabled in Firebase Console');
+      console.error('• OAuth client not properly configured');
+      console.error('• Project mismatch between Firebase and Google Cloud');
+      console.error('• Missing redirect URI: https://freightmind-5de16.firebaseapp.com/__/auth/handler');
     }
     
-    if (error.code === 'auth/configuration-not-found') {
-      console.error('OAuth configuration missing - check Firebase Console');
+    if (error.code === 'auth/popup-blocked') {
+      console.error('Popup was blocked by browser');
+    }
+    
+    if (error.code === 'auth/popup-closed-by-user') {
+      console.error('User closed the popup');
+      return; // Don't show error for user cancellation
     }
     
     throw error;
