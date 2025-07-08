@@ -47,7 +47,7 @@ export default function LandingPage() {
             className="flex justify-center mb-8"
           >
             <img 
-              src="/freightmind-logo.png" 
+              src="/freightmind-logo.svg" 
               alt="FreightMind - Smart Logistics Management" 
               className="h-24 sm:h-32 w-auto object-contain"
             />
