@@ -1,23 +1,34 @@
 #!/bin/bash
 
-# FreightMind AWS Deployment Script
-# Deploy React frontend to S3 + CloudFront
-# Backend needs separate deployment to EC2/ECS/Lambda
+# FreightMind Production Frontend Deployment Script for AWS
+# Deploy React frontend to S3 + CloudFront with production optimizations
 
 set -e
 
-echo "🚀 FreightMind AWS Deployment Starting..."
+echo "🚀 FreightMind Frontend AWS Deployment Starting..."
 
 # Configuration
-S3_BUCKET="freightmind-frontend"
-CLOUDFRONT_DISTRIBUTION_ID="E236BKD426PNKF"  # Your existing distribution
-AWS_REGION="us-east-1"
+S3_BUCKET=${1:-"freightmind-frontend"}
+CLOUDFRONT_DISTRIBUTION_ID=${2:-"E236BKD426PNKF"}
+AWS_REGION=${3:-"us-east-1"}
+ENV=${4:-"production"}
+
+echo "   S3 Bucket: $S3_BUCKET"
+echo "   CloudFront ID: $CLOUDFRONT_DISTRIBUTION_ID"
+echo "   Region: $AWS_REGION"
+echo "   Environment: $ENV"
 
 # Check AWS CLI
 if ! command -v aws &> /dev/null; then
-    echo "❌ AWS CLI not found. Install with: pip install awscli"
+    echo "❌ AWS CLI not found. Install with: curl 'https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip' -o 'awscliv2.zip' && unzip awscliv2.zip && sudo ./aws/install"
     exit 1
 fi
+
+# Create production environment variables
+echo "📝 Setting up production environment..."
+export NODE_ENV=production
+export VITE_API_BASE_URL="https://your-api-domain.com"
+export VITE_ENVIRONMENT=production
 
 # Build React frontend for production
 echo "📦 Building React frontend..."

@@ -1,148 +1,309 @@
-# FreightMind Production Deployment Guide
+# FreightMind AWS Production Deployment Guide
 
-## Payment Integration Setup
+## 🚀 Complete Production Setup
 
-### Stripe Configuration
+This guide walks you through deploying FreightMind to AWS with production-ready infrastructure including ECS, RDS, CloudFront, and comprehensive monitoring.
 
-1. **Create Stripe Account**
-   - Sign up at https://stripe.com
-   - Complete business verification
-   - Enable live mode
+## Prerequisites
 
-2. **Get API Keys**
-   - Navigate to Developers > API keys
-   - Copy your publishable key (starts with `pk_live_`)
-   - Copy your secret key (starts with `sk_live_`)
+1. **AWS Account** with administrative access
+2. **AWS CLI** installed and configured
+3. **Docker** installed for container builds
+4. **Domain name** (optional but recommended)
 
-3. **Environment Variables**
-   ```bash
-   STRIPE_SECRET_KEY=sk_live_your_secret_key
-   VITE_STRIPE_PUBLIC_KEY=pk_live_your_publishable_key
-   STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
-   ```
-
-4. **Configure Webhooks**
-   - Go to Developers > Webhooks
-   - Add endpoint: `https://yourdomain.com/webhook/stripe`
-   - Select events: `payment_intent.succeeded`, `payment_intent.payment_failed`
-   - Copy webhook secret to environment
-
-### PayPal Configuration
-
-1. **Create PayPal Business Account**
-   - Sign up at https://developer.paypal.com
-   - Create a new app in your dashboard
-   - Switch to live mode for production
-
-2. **Get API Credentials**
-   - Navigate to your app settings
-   - Copy Client ID and Client Secret
-
-3. **Environment Variables**
-   ```bash
-   PAYPAL_CLIENT_ID=your_live_client_id
-   PAYPAL_CLIENT_SECRET=your_live_client_secret
-   ```
-
-4. **Configure Webhooks**
-   - In PayPal Developer Dashboard
-   - Add webhook URL: `https://yourdomain.com/webhook/paypal`
-   - Subscribe to: `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`
-
-## Database Setup
-
-### Production Database
-```sql
--- Ensure subscription tracking tables exist
-CREATE TABLE IF NOT EXISTS user_subscriptions (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER REFERENCES users(id),
-  plan_id VARCHAR(50) NOT NULL,
-  stripe_subscription_id VARCHAR(255),
-  paypal_subscription_id VARCHAR(255),
-  status VARCHAR(50) DEFAULT 'active',
-  current_period_start TIMESTAMP,
-  current_period_end TIMESTAMP,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Index for performance
-CREATE INDEX idx_user_subscriptions_user_id ON user_subscriptions(user_id);
-CREATE INDEX idx_user_subscriptions_status ON user_subscriptions(status);
-```
-
-## Security Configuration
-
-### HTTPS Setup
-- Ensure SSL certificate is properly configured
-- All payment endpoints require HTTPS
-- Update CORS settings for production domain
-
-### Environment Security
+### Install AWS CLI
 ```bash
-# Required for production
-NODE_ENV=production
-SESSION_SECRET=your_secure_session_secret_min_32_chars
-
-# Database
-DATABASE_URL=postgresql://user:password@host:port/database
-
-# Payment Processing
-STRIPE_SECRET_KEY=sk_live_...
-VITE_STRIPE_PUBLIC_KEY=pk_live_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-PAYPAL_CLIENT_ID=your_live_client_id
-PAYPAL_CLIENT_SECRET=your_live_client_secret
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
+aws configure
 ```
 
-## Deployment Checklist
+## 🏗️ Infrastructure Deployment
 
-### Pre-Deployment
-- [ ] Test all payment flows in sandbox/test mode
-- [ ] Verify webhook endpoints respond correctly
-- [ ] Test subscription creation and management
-- [ ] Validate error handling for failed payments
-- [ ] Confirm email notifications work
-- [ ] Test refund and cancellation flows
+### Option 1: Complete Automated Deployment (Recommended)
 
-### Payment Testing
-- [ ] Test successful Stripe payments
-- [ ] Test failed Stripe payments
-- [ ] Test successful PayPal payments
-- [ ] Test PayPal cancellations
-- [ ] Verify webhook delivery for both systems
-- [ ] Test subscription upgrades/downgrades
+Deploy the entire stack with one command:
 
-### Production Monitoring
-- [ ] Set up logging for payment events
-- [ ] Monitor webhook delivery success rates
-- [ ] Track payment failure rates
-- [ ] Set up alerts for payment system issues
-- [ ] Monitor subscription churn rates
+```bash
+./deploy-production.sh production us-east-1 yourdomain.com YOUR_DATABASE_PASSWORD
+```
 
-## Post-Deployment
+This script will:
+- Deploy complete AWS infrastructure (VPC, ECS, RDS, S3, CloudFront)
+- Set up security groups and load balancers
+- Deploy backend to ECS Fargate
+- Deploy frontend to S3 + CloudFront
+- Configure monitoring and health checks
+- Set up environment variables in Parameter Store
 
-### Payment Analytics
-- Track conversion rates by payment method
-- Monitor failed payment patterns
-- Analyze subscription upgrade/downgrade trends
-- Set up automated reconciliation between payment providers and internal records
+### Option 2: Manual Step-by-Step Deployment
 
-### Compliance
-- Ensure PCI DSS compliance (handled by Stripe/PayPal)
-- Implement proper data retention policies
-- Set up audit logs for payment transactions
-- Configure automated backup procedures
+#### Step 1: Deploy Infrastructure
 
-## Troubleshooting
+```bash
+aws cloudformation deploy \
+    --template-file infrastructure/cloudformation-template.yml \
+    --stack-name freightmind-production \
+    --parameter-overrides \
+        Environment=production \
+        DomainName=yourdomain.com \
+        DatabasePassword=YOUR_SECURE_PASSWORD \
+    --capabilities CAPABILITY_IAM \
+    --region us-east-1
+```
+
+#### Step 2: Deploy Backend
+
+```bash
+./aws-backend-deploy.sh ecs us-east-1 production
+```
+
+#### Step 3: Deploy Frontend
+
+```bash
+./aws-deploy.sh your-s3-bucket-name your-cloudfront-id us-east-1 production
+```
+
+## 🔐 Environment Variables Setup
+
+The deployment automatically configures these variables in AWS Parameter Store:
+
+### Required Variables
+- `/freightmind/database-url` - PostgreSQL connection string
+- `/freightmind/session-secret` - Session encryption key
+- `/freightmind/google-maps-key` - Google Maps API key
+
+### Optional Variables (add as needed)
+```bash
+# Stripe for payments
+aws ssm put-parameter --name "/freightmind/stripe-secret-key" --value "sk_live_..." --type "SecureString"
+
+# PayPal for payments
+aws ssm put-parameter --name "/freightmind/paypal-client-id" --value "YOUR_PAYPAL_ID" --type "SecureString"
+
+# Anthropic for AI features
+aws ssm put-parameter --name "/freightmind/anthropic-api-key" --value "sk-ant-..." --type "SecureString"
+
+# Firebase for OAuth
+aws ssm put-parameter --name "/freightmind/firebase-service-account" --value '{"type":"service_account"...}' --type "SecureString"
+```
+
+## 🌐 Domain Configuration
+
+### Set up Custom Domain
+
+1. **Purchase/configure domain** in Route 53 or external provider
+2. **Request SSL certificate** in AWS Certificate Manager:
+```bash
+aws acm request-certificate \
+    --domain-name yourdomain.com \
+    --subject-alternative-names *.yourdomain.com \
+    --validation-method DNS \
+    --region us-east-1
+```
+
+3. **Update CloudFront distribution** with custom domain
+4. **Configure Route 53** records:
+   - `app.yourdomain.com` → CloudFront distribution
+   - `api.yourdomain.com` → Application Load Balancer
+
+## 📊 Monitoring & Logging
+
+### CloudWatch Dashboards
+Access monitoring at: AWS Console → CloudWatch → Dashboards → FreightMind-production
+
+### Key Metrics
+- **ECS Service**: CPU, Memory, Task Count
+- **Load Balancer**: Request count, Response time, Error rate
+- **Database**: CPU, Memory, Connections
+- **CloudFront**: Cache hit ratio, Origin requests
+
+### Log Groups
+- `/ecs/production-freightmind` - Application logs
+- `/aws/rds/instance/production-freightmind-db/postgresql` - Database logs
+
+### Alarms
+- High CPU usage (>80%)
+- High memory usage (>80%)
+- Database connection failures
+- Load balancer 5xx errors
+
+## 🔧 Post-Deployment Configuration
+
+### 1. Database Setup
+```bash
+# Connect to your production database
+export DATABASE_URL="postgresql://postgres:PASSWORD@your-rds-endpoint:5432/freightmind"
+
+# Run migrations
+npm run db:push
+
+# Seed initial data
+npm run db:seed
+```
+
+### 2. Health Checks
+Verify services are running:
+```bash
+# Frontend health
+curl https://your-cloudfront-domain.com
+
+# Backend health
+curl https://your-alb-domain.com/health
+
+# API readiness
+curl https://your-alb-domain.com/ready
+```
+
+### 3. Configure Auto-Scaling
+
+Set up ECS service auto-scaling:
+```bash
+aws application-autoscaling register-scalable-target \
+    --service-namespace ecs \
+    --scalable-dimension ecs:service:DesiredCount \
+    --resource-id service/freightmind-cluster/freightmind-service \
+    --min-capacity 2 \
+    --max-capacity 10
+```
+
+## 🚦 Deployment Architecture
+
+```
+┌─────────────────┐    ┌──────────────────┐
+│   CloudFront    │────│   S3 Bucket      │
+│  (Global CDN)   │    │  (Frontend)      │
+└─────────────────┘    └──────────────────┘
+         │
+┌─────────────────┐    ┌──────────────────┐
+│       ALB       │────│   ECS Fargate    │
+│ (Load Balancer) │    │   (Backend)      │
+└─────────────────┘    └──────────────────┘
+         │                       │
+┌─────────────────┐    ┌──────────────────┐
+│       RDS       │────│  Parameter Store │
+│  (PostgreSQL)   │    │  (Environment)   │
+└─────────────────┘    └──────────────────┘
+```
+
+## 💰 Cost Optimization
+
+### Free Tier Eligible Resources
+- **t3.micro RDS** (750 hours/month)
+- **ECS Fargate** (limited free tier)
+- **CloudFront** (1TB transfer/month)
+- **S3** (5GB storage/month)
+
+### Production Costs (estimated monthly)
+- **ECS Fargate**: $30-50 (2 tasks, 1 vCPU, 2GB RAM)
+- **RDS t3.micro**: $15-20
+- **Load Balancer**: $20
+- **CloudFront**: $1-5 (depending on traffic)
+- **S3**: $1-3
+- **Total**: ~$67-98/month
+
+### Cost Optimization Tips
+1. Use **FARGATE_SPOT** for non-critical workloads
+2. Enable **RDS automated backup** with 7-day retention
+3. Configure **CloudFront caching** for static assets
+4. Use **S3 Intelligent Tiering** for file storage
+
+## 🔒 Security Best Practices
+
+### Network Security
+- VPC with public/private subnets
+- Security groups with minimal required access
+- RDS in private subnets only
+
+### Application Security
+- ECS tasks run as non-root user
+- Secrets stored in Parameter Store (encrypted)
+- HTTPS enforced via CloudFront and ALB
+- Helmet.js security headers
+
+### Monitoring Security
+- CloudTrail for API audit logging
+- VPC Flow Logs for network monitoring
+- AWS Config for compliance monitoring
+
+## 🔄 CI/CD Pipeline
+
+### GitHub Actions Example
+```yaml
+name: Deploy to AWS
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Deploy to AWS
+        run: ./deploy-production.sh production
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+```
+
+## 🆘 Troubleshooting
 
 ### Common Issues
-1. **Webhook Failures**: Check endpoint URLs and secret keys
-2. **Payment Declines**: Implement retry logic and user notifications
-3. **Subscription Sync**: Regular reconciliation between payment providers and database
-4. **API Rate Limits**: Implement proper retry mechanisms with exponential backoff
 
-### Support Contacts
-- Stripe Support: https://support.stripe.com
-- PayPal Developer Support: https://developer.paypal.com/support
+1. **ECS Task Health Check Failing**
+   ```bash
+   aws ecs describe-services --cluster freightmind-cluster --services freightmind-service
+   ```
+
+2. **Database Connection Issues**
+   ```bash
+   # Check security groups
+   aws ec2 describe-security-groups --group-names freightmind-db-sg
+   ```
+
+3. **Frontend Not Loading**
+   ```bash
+   # Check S3 bucket policy
+   aws s3api get-bucket-policy --bucket your-frontend-bucket
+   ```
+
+### Log Analysis
+```bash
+# View ECS logs
+aws logs filter-log-events --log-group-name /ecs/production-freightmind
+
+# View database logs
+aws rds describe-db-log-files --db-instance-identifier production-freightmind-db
+```
+
+## 📞 Support
+
+For deployment issues:
+1. Check CloudWatch logs for error details
+2. Verify security group configurations
+3. Ensure Parameter Store values are correct
+4. Review load balancer target group health
+
+## 🔄 Updates & Maintenance
+
+### Update Application
+```bash
+# Build and deploy new version
+./aws-backend-deploy.sh ecs us-east-1 production
+./aws-deploy.sh your-bucket your-cloudfront-id us-east-1 production
+```
+
+### Database Maintenance
+- Automated backups enabled (7-day retention)
+- Maintenance window: Sunday 3-4 AM UTC
+- Multi-AZ deployment recommended for production
+
+### Monitoring Maintenance
+- CloudWatch logs retained for 30 days
+- Metrics retention: 15 months
+- Set up SNS notifications for critical alarms
+
+---
+
+**Your FreightMind application is now production-ready on AWS with enterprise-grade infrastructure, monitoring, and security!** 🎉
