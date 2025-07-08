@@ -1,43 +1,52 @@
-# OAuth Configuration Clarification
+# 🚨 CRITICAL: OAuth Client Configuration Fix Required
 
-## 🔍 Firebase Auth vs Manual OAuth
+## Current Status
+✅ Firebase properly configured (API key, auth domain, project ID verified)
+✅ JavaScript origins added to OAuth client
+❌ **MISSING: Redirect URI in OAuth client**
 
-### **Firebase Auth (Current Setup - Recommended)**
-Firebase automatically handles OAuth client configuration. You don't need separate client ID/secret fields.
+## 📋 Exact Steps to Fix
 
-**Current environment variables are sufficient:**
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN`
-- `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_STORAGE_BUCKET`
-- `VITE_FIREBASE_MESSAGING_SENDER_ID`
-- `VITE_FIREBASE_APP_ID`
+### Step 1: Add Redirect URI to OAuth Client
+1. **Go back to your OAuth client** (where you took the screenshot)
+2. **In the "Authorized redirect URIs" section**, click **"Add URI"**
+3. **Add this EXACT URI**: `https://freightmind-5de16.firebaseapp.com/__/auth/handler`
+4. **Click "Save"**
 
-### **If You Want Manual OAuth (Alternative)**
-If you prefer to handle Google OAuth manually (without Firebase):
+### Step 2: Verify Firebase Console Settings
+1. Go to [Firebase Console](https://console.firebase.google.com/project/freightmind-5de16)
+2. **Authentication** → **Sign-in method** 
+3. **Click on "Google" row** (not just toggle)
+4. **Ensure it shows "Enabled"** (should be green/blue)
+5. **If not enabled**: Toggle ON and click "Save"
 
-**Required fields:**
-- `GOOGLE_CLIENT_ID` - OAuth 2.0 Client ID from Google Cloud Console
-- `GOOGLE_CLIENT_SECRET` - OAuth 2.0 Client Secret from Google Cloud Console
+### Step 3: Verify Project Match
+Ensure you're using the **same project** in both:
+- **Firebase Console**: `freightmind-5de16` ✓
+- **Google Cloud Console**: `freightmind-5de16` ✓
 
-## 🎯 Current Issue Resolution
+## 🎯 Root Cause Analysis
 
-Your current setup is correct. The issue is likely:
+The `auth/internal-error` occurs because:
+1. **Firebase Auth** tries to redirect to the OAuth handler
+2. **OAuth client** doesn't have the redirect URI authorized
+3. **Google rejects the request** → `auth/internal-error`
 
-1. **Google provider not enabled** in Firebase Console
-2. **OAuth consent screen not configured** in Google Cloud Console
+## 🔧 The Missing Redirect URI
 
-## 📋 Next Steps
+Your OAuth client screenshot shows:
+- ✅ **Authorized JavaScript origins**: `https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev`
+- ❌ **Missing**: `https://freightmind-5de16.firebaseapp.com/__/auth/handler`
 
-1. **Firebase Console** → Authentication → Sign-in method → Enable Google
-2. **Google Cloud Console** → OAuth consent screen → Configure app
-3. **Google Cloud Console** → Credentials → Add authorized origins/redirect URIs
+## 📝 After Adding Redirect URI
 
-You don't need additional client ID/secret environment variables for Firebase Auth.
+Once you add the redirect URI, test again. The authentication should work immediately.
 
-## 🤔 Which Approach Do You Prefer?
+## 🆘 If Still Failing
 
-- **Option A**: Continue with Firebase Auth (recommended, simpler)
-- **Option B**: Switch to manual Google OAuth (more complex, more control)
+If `auth/internal-error` persists after adding the redirect URI:
+1. **Check OAuth consent screen** is published
+2. **Verify same Google account** used for both Firebase and Google Cloud
+3. **Clear browser cache** and try again
 
-Current Firebase approach is industry standard and easier to maintain.
+The redirect URI is the most common cause of this specific error pattern.
