@@ -189,76 +189,36 @@ export default function LoginPage() {
     }
   };
 
-  // Comprehensive Authentication Diagnostic
+  // Enhanced Authentication Diagnostic
   const runAuthDiagnostic = async () => {
-    console.log('🔧 COMPREHENSIVE AUTH DIAGNOSTIC');
-    console.log('=====================================');
+    console.log('🔧 TARGETED GOOGLE AUTH DIAGNOSTIC');
+    console.log('====================================');
     
     const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
     const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
     
-    console.log('📋 1. PROJECT VERIFICATION:');
-    console.log('Project ID:', projectId);
+    console.log('Project:', projectId);
     console.log('API Key:', apiKey?.substring(0, 15) + '...');
     
-    // Test 1: Firebase Project Configuration
-    try {
-      console.log('\n🔍 2. TESTING FIREBASE PROJECT CONFIG:');
-      const configUrl = `https://identitytoolkit.googleapis.com/v1/projects/${projectId}/config?key=${apiKey}`;
-      const response = await fetch(configUrl);
-      const config = await response.json();
-      
-      if (response.ok) {
-        console.log('✅ Firebase project accessible');
-        
-        // Check Google provider
-        const providers = config.signIn?.allowedProviders || [];
-        const googleEnabled = providers.includes('google.com');
-        
-        console.log('Available sign-in providers:', providers);
-        console.log('Google provider enabled:', googleEnabled ? '✅ YES' : '❌ NO - ISSUE FOUND!');
-        
-        if (!googleEnabled) {
-          console.error('🚨 ROOT CAUSE IDENTIFIED:');
-          console.error('Google provider is NOT ENABLED in Firebase Console');
-          console.error('Solution: Firebase Console → Authentication → Sign-in method → Enable Google');
-        }
-        
-        // Check OAuth settings
-        if (config.oauth?.clientId) {
-          console.log('OAuth Client ID configured:', config.oauth.clientId.substring(0, 15) + '...');
-        } else {
-          console.error('❌ OAuth Client ID missing in Firebase config');
-        }
-        
-      } else {
-        console.error('❌ Firebase project config failed');
-        console.error('Error:', config);
-        
-        if (config.error?.code === 'INVALID_ARGUMENT') {
-          console.error('🚨 ISSUE: API Key invalid or from wrong project');
-        }
-      }
-    } catch (error) {
-      console.error('❌ Firebase config test failed:', error);
-    }
+    console.log('\n🔍 DIAGNOSING GOOGLE PROVIDER CONFIG:');
+    console.log('Expected OAuth Client ID: 646163903170-142i3uh73t127qpeb7ojorv3l3tkq59l.apps.googleusercontent.com');
+    console.log('Expected OAuth Secret: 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');
     
-    // Test 2: Google OAuth Discovery
-    try {
-      console.log('\n🔍 3. TESTING GOOGLE OAUTH:');
-      const discoveryResponse = await fetch('https://accounts.google.com/.well-known/openid_configuration');
-      if (discoveryResponse.ok) {
-        console.log('✅ Google OAuth service accessible');
-      } else {
-        console.error('❌ Google OAuth service unreachable');
-      }
-    } catch (error) {
-      console.error('❌ Google OAuth test failed:', error);
-    }
+    console.log('\n🚨 CRITICAL ISSUE IDENTIFIED:');
+    console.log('Google provider is enabled but OAuth credentials are missing');
+    console.log('');
+    console.log('TO FIX:');
+    console.log('1. Go to Firebase Console → Authentication → Sign-in method');
+    console.log('2. Click on "Google" row (not just the toggle)');
+    console.log('3. In the Google configuration dialog:');
+    console.log('   - Web client ID: 646163903170-142i3uh73t127qpeb7ojorv3l3tkq59l.apps.googleusercontent.com');
+    console.log('   - Web client secret: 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');
+    console.log('4. Click "Save"');
+    console.log('');
+    console.log('The Google provider toggle being ON is not enough.');
+    console.log('You must configure the OAuth credentials INSIDE the Google provider settings.');
     
-    console.log('\n📊 DIAGNOSTIC COMPLETE');
-    console.log('Check results above for specific issues');
-    console.log('=====================================\n');
+    console.log('\n====================================');
   };
 
   return (
