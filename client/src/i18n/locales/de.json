@@ -193,10 +193,46 @@
     "maintenance": "Wartung",
     "addVehicle": "Fahrzeug hinzufügen",
     "addDriver": "Fahrer hinzufügen",
+    "availableVehicles": "Verfügbare Fahrzeuge",
+    "unassignedShipments": "Nicht zugewiesene Sendungen",
+    "assign": "Zuweisen",
+    "assignShipment": "Sendung zuweisen",
+    "selectVehicle": "Fahrzeug auswählen",
+    "selectVehiclePlaceholder": "Fahrzeug wählen...",
+    "confirmAssignment": "Zuweisung bestätigen",
+    "assigning": "Zuweisen...",
+    "weight": "Gewicht",
+    "noAvailableVehicles": "Keine Fahrzeuge verfügbar",
+    "noUnassignedShipments": "Alle Sendungen sind zugewiesen",
+    "status": {
+      "available": "Verfügbar",
+      "active": "Aktiv",
+      "assigned": "Zugewiesen",
+      "maintenance": "Wartung",
+      "inactive": "Inaktiv"
+    },
     "vehicleStatus": {
       "active": "Aktiv",
       "maintenance": "In Wartung",
       "inactive": "Inaktiv"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "metrics": {
+      "activeVehicles": "Aktive Fahrzeuge",
+      "routeEfficiency": "Routeneffizienz",
+      "utilizationRate": "Auslastungsgrad",
+      "onTimeDelivery": "Pünktliche Lieferung"
+    },
+    "assignment": {
+      "success": "Zuweisung erfolgreich",
+      "successDesc": "Sendung erfolgreich dem Fahrzeug zugewiesen",
+      "error": "Zuweisungsfehler",
+      "errorDesc": "Sendung konnte nicht dem Fahrzeug zugewiesen werden"
     },
     "driverStatus": {
       "available": "Verfügbar",
