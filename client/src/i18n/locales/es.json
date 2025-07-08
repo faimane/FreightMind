@@ -511,7 +511,8 @@
     "import": "Importar",
     "add": "Añadir",
     "adjust": "Ajustar",
-    "pleaseWait": "Por favor espere mientras obtenemos sus datos..."
+    "pleaseWait": "Por favor espere mientras obtenemos sus datos...",
+    "allStatus": "Todos los Estados"
   },
   "warehouse": {
     "title": "Gestión de Almacenes",

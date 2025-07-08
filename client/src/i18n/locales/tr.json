@@ -511,7 +511,8 @@
     "import": "İçe Aktar",
     "add": "Ekle",
     "adjust": "Ayarla",
-    "pleaseWait": "Verilerinizi getirirken lütfen bekleyin..."
+    "pleaseWait": "Verilerinizi getirirken lütfen bekleyin...",
+    "allStatus": "Tüm Durumlar"
   },
   "warehouse": {
     "title": "Depo Yönetimi",
