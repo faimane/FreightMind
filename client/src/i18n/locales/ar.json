@@ -193,10 +193,46 @@
     "maintenance": "الصيانة",
     "addVehicle": "إضافة مركبة",
     "addDriver": "إضافة سائق",
+    "availableVehicles": "المركبات المتاحة",
+    "unassignedShipments": "الشحنات غير المخصصة",
+    "assign": "تخصيص",
+    "assignShipment": "تخصيص الشحنة",
+    "selectVehicle": "اختيار المركبة",
+    "selectVehiclePlaceholder": "اختر مركبة...",
+    "confirmAssignment": "تأكيد التخصيص",
+    "assigning": "جاري التخصيص...",
+    "weight": "الوزن",
+    "noAvailableVehicles": "لا توجد مركبات متاحة",
+    "noUnassignedShipments": "جميع الشحنات مخصصة",
+    "status": {
+      "available": "متاح",
+      "active": "نشط",
+      "assigned": "مخصص",
+      "maintenance": "صيانة",
+      "inactive": "غير نشط"
+    },
     "vehicleStatus": {
       "active": "نشط",
       "maintenance": "في الصيانة",
       "inactive": "غير نشط"
+    },
+    "priority": {
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "عالي",
+      "urgent": "عاجل"
+    },
+    "metrics": {
+      "activeVehicles": "المركبات النشطة",
+      "routeEfficiency": "كفاءة الطريق",
+      "utilizationRate": "معدل الاستخدام",
+      "onTimeDelivery": "التسليم في الوقت المحدد"
+    },
+    "assignment": {
+      "success": "نجح التخصيص",
+      "successDesc": "تم تخصيص الشحنة للمركبة بنجاح",
+      "error": "خطأ في التخصيص",
+      "errorDesc": "فشل في تخصيص الشحنة للمركبة"
     },
     "driverStatus": {
       "available": "متاح",
