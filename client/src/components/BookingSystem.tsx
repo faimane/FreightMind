@@ -35,7 +35,11 @@ interface BookingRequest {
   createdAt?: Date;
 }
 
-export function BookingSystem() {
+interface BookingSystemProps {
+  mode?: 'booking' | 'shipment';
+}
+
+export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -97,9 +101,17 @@ export function BookingSystem() {
       return apiRequest('POST', '/api/shipment-bookings', bookingData);
     },
     onSuccess: () => {
+      const successTitle = mode === 'shipment' 
+        ? t('notifications.shipmentCreated', 'Shipment created successfully')
+        : t('notifications.bookingCreated', 'Booking created successfully');
+      
+      const successDescription = mode === 'shipment'
+        ? t('notifications.shipmentCreatedDesc', 'Your shipment has been created successfully.')
+        : t('notifications.bookingCreatedDesc', 'Your booking request has been submitted.');
+
       toast({
-        title: t('notifications.bookingCreated', 'Booking created successfully'),
-        description: t('notifications.bookingCreatedDesc', 'Your booking request has been submitted.')
+        title: successTitle,
+        description: successDescription
       });
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       setBookingForm({
@@ -123,9 +135,13 @@ export function BookingSystem() {
       });
     },
     onError: () => {
+      const errorDescription = mode === 'shipment'
+        ? t('notifications.shipmentFailed', 'Failed to create shipment')
+        : t('notifications.bookingFailed', 'Failed to create booking');
+
       toast({
         title: t('common.error'),
-        description: t('notifications.bookingFailed', 'Failed to create booking'),
+        description: errorDescription,
         variant: 'destructive'
       });
     }
@@ -196,7 +212,10 @@ export function BookingSystem() {
               : 'text-gray-600 hover:text-gray-900'
           }`}
         >
-          {t('booking.createBooking', 'Create Booking')}
+          {mode === 'shipment' 
+            ? t('shipment.createShipment', 'Create Shipment')
+            : t('booking.createBooking', 'Create Booking')
+          }
         </button>
         <button
           onClick={() => setActiveTab('list')}
@@ -224,8 +243,18 @@ export function BookingSystem() {
       {activeTab === 'create' && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('booking.newBooking', 'New Booking Request')}</CardTitle>
-            <CardDescription>{t('booking.newBookingDesc', 'Fill in the details to create a new booking')}</CardDescription>
+            <CardTitle>
+              {mode === 'shipment' 
+                ? t('shipment.newShipment', 'New Shipment')
+                : t('booking.newBooking', 'New Booking Request')
+              }
+            </CardTitle>
+            <CardDescription>
+              {mode === 'shipment'
+                ? t('shipment.newShipmentDesc', 'Fill in the details to create a new shipment')
+                : t('booking.newBookingDesc', 'Fill in the details to create a new booking')
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -413,7 +442,12 @@ export function BookingSystem() {
                 className="w-full"
                 disabled={createBookingMutation.isPending}
               >
-                {createBookingMutation.isPending ? t('common.loading') : t('booking.submitBooking', 'Submit Booking Request')}
+                {createBookingMutation.isPending 
+                  ? t('common.loading') 
+                  : mode === 'shipment'
+                    ? t('shipment.createShipment', 'Create Shipment')
+                    : t('booking.submitBooking', 'Submit Booking Request')
+                }
               </Button>
             </form>
           </CardContent>

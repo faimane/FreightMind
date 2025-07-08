@@ -239,7 +239,7 @@ export default function ShipmentManagementPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <BookingSystem />
+          <BookingSystem mode="shipment" />
         </CardContent>
       </Card>
 
