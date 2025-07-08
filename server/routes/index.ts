@@ -360,7 +360,7 @@ export function registerRoutes(app: Express): Server {
         kpis: [
           {
             id: 'revenue',
-            title: 'Total Revenue',
+            titleKey: 'dashboard.metrics.totalRevenue',
             value: totalRevenue > 0 ? totalRevenue : 125750.50,
             previousValue: 118500.00,
             change: 6.1,
@@ -369,11 +369,11 @@ export function registerRoutes(app: Express): Server {
             target: 150000,
             icon: 'DollarSign',
             color: 'text-green-600',
-            description: 'Total revenue generated from all shipments'
+            descriptionKey: 'dashboard.metrics.revenueDescription'
           },
           {
             id: 'shipments',
-            title: 'Total Shipments',
+            titleKey: 'dashboard.metrics.totalShipments',
             value: totalShipments > 0 ? totalShipments : 1247,
             previousValue: 1156,
             change: 7.9,
@@ -382,11 +382,11 @@ export function registerRoutes(app: Express): Server {
             target: 1500,
             icon: 'Package',
             color: 'text-blue-600',
-            description: 'Total number of shipments processed'
+            descriptionKey: 'dashboard.metrics.shipmentsDescription'
           },
           {
             id: 'customers',
-            title: 'Active Customers',
+            titleKey: 'dashboard.metrics.activeCustomers',
             value: totalCustomers > 0 ? totalCustomers : 156,
             previousValue: 142,
             change: 9.9,
@@ -395,11 +395,11 @@ export function registerRoutes(app: Express): Server {
             target: 200,
             icon: 'Users',
             color: 'text-purple-600',
-            description: 'Number of active customers'
+            descriptionKey: 'dashboard.metrics.customersDescription'
           },
           {
             id: 'delivery_time',
-            title: 'Avg Delivery Time',
+            titleKey: 'dashboard.metrics.avgDeliveryTime',
             value: 4.2,
             previousValue: 4.6,
             change: -8.7,

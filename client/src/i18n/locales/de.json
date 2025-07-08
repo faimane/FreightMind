@@ -35,6 +35,7 @@
       "totalShipments": "Gesamtsendungen",
       "activeCustomers": "Aktive Kunden",
       "onTimeDelivery": "Pünktliche Lieferung",
+      "avgDeliveryTime": "Durchschn. Lieferzeit",
       "revenueDescription": "Umsatz aus abgeschlossenen Sendungen",
       "shipmentsDescription": "Insgesamt verarbeitete Sendungen",
       "customersDescription": "Kunden mit aktiven Sendungen",

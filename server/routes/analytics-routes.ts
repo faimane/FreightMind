@@ -118,7 +118,7 @@ router.get('/advanced', async (req, res) => {
         target: 98,
         icon: 'Clock',
         color: 'bg-yellow-100',
-        description: 'Percentage of on-time deliveries'
+        descriptionKey: 'dashboard.metrics.onTimeDescription'
       }
     ];
 

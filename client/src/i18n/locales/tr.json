@@ -35,6 +35,7 @@
       "totalShipments": "Toplam Sevkiyat",
       "activeCustomers": "Aktif Müşteriler",
       "onTimeDelivery": "Zamanında Teslimat",
+      "avgDeliveryTime": "Ortalama Teslimat Süresi",
       "revenueDescription": "Tamamlanan sevkiyatlardan elde edilen gelir",
       "shipmentsDescription": "İşlenen toplam sevkiyat",
       "customersDescription": "Aktif sevkiyatları olan müşteriler",
