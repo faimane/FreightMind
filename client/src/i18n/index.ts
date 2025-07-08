@@ -29,6 +29,7 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
+    lng: 'en', // Set default language to English
     debug: process.env.NODE_ENV === 'development',
     
     interpolation: {
