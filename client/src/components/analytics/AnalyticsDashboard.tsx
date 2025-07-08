@@ -111,9 +111,9 @@ export function AnalyticsDashboard() {
   });
 
   const { data: analyticsData, isLoading, refetch } = useQuery<AnalyticsData>({
-    queryKey: ['/api/analytics/dashboard', timeRange],
+    queryKey: ['/api/analytics/dashboard', timeRange, t('language.current')],
     queryFn: async () => {
-      const response = await fetch(`/api/analytics/dashboard?range=${timeRange}`, {
+      const response = await fetch(`/api/analytics/dashboard?range=${timeRange}&t=${Date.now()}`, {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('Failed to fetch analytics data');

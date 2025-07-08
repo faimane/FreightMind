@@ -36,6 +36,7 @@
       "activeCustomers": "Actieve Klanten",
       "onTimeDelivery": "Op Tijd Levering",
       "avgDeliveryTime": "Gemiddelde Levertijd",
+      "activeShipments": "Actieve Zendingen",
       "revenueDescription": "Omzet van voltooide zendingen",
       "shipmentsDescription": "Totaal verwerkte zendingen",
       "customersDescription": "Klanten met actieve zendingen",

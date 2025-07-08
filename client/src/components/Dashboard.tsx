@@ -61,9 +61,9 @@ export function Dashboard() {
 
   // Fetch dashboard analytics
   const { data: metrics, isLoading: metricsLoading } = useQuery({
-    queryKey: ['/api/analytics/dashboard', timeRange],
+    queryKey: ['/api/analytics/dashboard', timeRange, t('language.current')],
     queryFn: async () => {
-      const response = await fetch(`/api/analytics/dashboard?range=${timeRange}`, { 
+      const response = await fetch(`/api/analytics/dashboard?range=${timeRange}&t=${Date.now()}`, { 
         credentials: 'include' 
       });
       if (!response.ok) throw new Error('Failed to fetch dashboard metrics');
@@ -191,7 +191,7 @@ export function Dashboard() {
       <GlassCard>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <MetricBlock
-            label="Total Shipments"
+            label={t('dashboard.metrics.totalShipments')}
             value={metrics?.totalShipments?.toLocaleString() || '0'}
             icon={<Package className="w-5 h-5" />}
             trend="up"
@@ -199,7 +199,7 @@ export function Dashboard() {
           />
           
           <MetricBlock
-            label="Active Shipments"
+            label={t('dashboard.metrics.activeShipments')}
             value={metrics?.activeShipments?.toLocaleString() || '0'}
             icon={<Activity className="w-5 h-5" />}
             trend="up"
@@ -207,7 +207,7 @@ export function Dashboard() {
           />
           
           <MetricBlock
-            label="Total Revenue"
+            label={t('dashboard.metrics.totalRevenue')}
             value={`$${(metrics?.totalRevenue || 0).toLocaleString()}`}
             icon={<DollarSign className="w-5 h-5" />}
             trend={metrics?.revenueGrowth && metrics.revenueGrowth > 0 ? "up" : metrics?.revenueGrowth && metrics.revenueGrowth < 0 ? "down" : "neutral"}
@@ -215,7 +215,7 @@ export function Dashboard() {
           />
           
           <MetricBlock
-            label="On-Time Delivery"
+            label={t('dashboard.metrics.onTimeDelivery')}
             value={`${metrics?.onTimeDelivery || 95}%`}
             icon={<Clock className="w-5 h-5" />}
             trend="up"
