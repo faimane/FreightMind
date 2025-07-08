@@ -285,7 +285,7 @@ const RouteSegments: React.FC<{ segments: RouteSegment[] }> = ({ segments }) => 
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Route className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-medium bg-[#0d2250]">Traffic</span>
+                <span className="text-sm font-medium bg-[#ffffffff] text-[#0c204c]">Traffic</span>
               </div>
               <Badge className={getTrafficColor(segment.traffic.status)}>
                 {segment.traffic.status}
