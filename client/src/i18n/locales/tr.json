@@ -444,5 +444,53 @@
       "downloadFailed": "İndirme Başarısız",
       "downloadFailedDesc": "Fatura indirilemedi. Lütfen tekrar deneyin."
     }
+  },
+  "fleet": {
+    "title": "Filo Yönetimi",
+    "vehicles": "Araçlar",
+    "drivers": "Sürücüler",
+    "assignment": "Atama Yönetimi",
+    "analytics": "Analitik",
+    "addVehicle": "Araç Ekle",
+    "editVehicle": "Araç Düzenle",
+    "deleteVehicle": "Araç Sil",
+    "vehicleDetails": "Araç Detayları",
+    "licensePlate": "Plaka",
+    "model": "Model",
+    "capacity": "Kapasite",
+    "fuelType": "Yakıt Türü",
+    "mileage": "Kilometre",
+    "lastMaintenance": "Son Bakım",
+    "nextMaintenance": "Sonraki Bakım",
+    "status": {
+      "available": "Müsait",
+      "assigned": "Atanmış",
+      "maintenance": "Bakımda",
+      "inactive": "Pasif"
+    },
+    "priority": {
+      "urgent": "Acil",
+      "high": "Yüksek",
+      "medium": "Orta",
+      "low": "Düşük"
+    },
+    "assignment": {
+      "success": "Atama Başarılı",
+      "successDesc": "Sevkiyat başarıyla araca atandı",
+      "error": "Atama Başarısız",
+      "errorDesc": "Sevkiyatı araca atarken bir hata oluştu"
+    }
+  },
+  "common": {
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "view": "Görüntüle",
+    "close": "Kapat",
+    "confirm": "Onayla",
+    "loading": "Yükleniyor...",
+    "error": "Hata",
+    "success": "Başarılı"
   }
 }
