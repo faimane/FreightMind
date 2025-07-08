@@ -35,6 +35,7 @@
       "totalShipments": "Total de Envíos",
       "activeCustomers": "Clientes Activos",
       "onTimeDelivery": "Entrega a Tiempo",
+      "avgDeliveryTime": "Tiempo Promedio de Entrega",
       "revenueDescription": "Ingresos de envíos completados",
       "shipmentsDescription": "Total de envíos procesados",
       "customersDescription": "Clientes con envíos activos",

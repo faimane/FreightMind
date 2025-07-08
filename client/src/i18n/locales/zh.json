@@ -35,6 +35,7 @@
       "totalShipments": "总货运量",
       "activeCustomers": "活跃客户",
       "onTimeDelivery": "准时交付",
+      "avgDeliveryTime": "平均交付时间",
       "revenueDescription": "已完成货运的收入",
       "shipmentsDescription": "处理的总货运量",
       "customersDescription": "有活跃货运的客户",

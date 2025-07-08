@@ -41,9 +41,10 @@
     "manageFleet": "Manage Fleet",
     "metrics": {
       "totalRevenue": "Total Revenue",
-      "totalShipments": "Total Shipments",
+      "totalShipments": "Total Shipments", 
       "activeCustomers": "Active Customers",
       "onTimeDelivery": "On-Time Delivery",
+      "avgDeliveryTime": "Avg Delivery Time",
       "revenueDescription": "Revenue from completed shipments",
       "shipmentsDescription": "Total shipments processed",
       "customersDescription": "Customers with active shipments",

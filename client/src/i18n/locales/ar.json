@@ -35,6 +35,7 @@
       "totalShipments": "إجمالي الشحنات",
       "activeCustomers": "العملاء النشطون",
       "onTimeDelivery": "التسليم في الوقت المحدد",
+      "avgDeliveryTime": "متوسط وقت التسليم",
       "revenueDescription": "الإيرادات من الشحنات المكتملة",
       "shipmentsDescription": "إجمالي الشحنات المُعالجة",
       "customersDescription": "العملاء ذوو الشحنات النشطة",
