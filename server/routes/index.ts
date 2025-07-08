@@ -18,6 +18,10 @@ import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
 import { healthRouter } from "./health";
 
+// AWS SES Email configuration
+const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
+const SES_FROM_EMAIL = process.env.SES_FROM_EMAIL || 'noreply@yourdomain.com';
+
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
