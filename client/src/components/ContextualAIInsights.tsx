@@ -111,6 +111,26 @@ interface SubscriptionStatus {
   hasDocumentAccess: boolean;
 }
 
+interface ElevationPoint {
+  lat: number;
+  lng: number;
+  elevation?: number;
+  distance?: number;
+  cumulativeDistance?: number;
+  slope?: 'ascending' | 'descending' | 'flat';
+  elevationGain?: number;
+  elevationLoss?: number;
+}
+
+interface ElevationAnalysis {
+  route: ElevationPoint[];
+  totalDistance: number;
+  totalElevationGain: number;
+  totalElevationLoss: number;
+  fuelEfficiencyMessage: string;
+  routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+}
+
 // Helper functions for route details
 const getTrafficColor = (status: string) => {
   switch (status) {
@@ -359,6 +379,68 @@ export function ContextualAIInsights() {
       return response.json();
     },
     refetchInterval: 10 * 60 * 1000, // Refresh every 10 minutes
+  });
+
+  // Elevation analysis query
+  const { data: elevationAnalysis, isLoading: elevationLoading } = useQuery({
+    queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination],
+    queryFn: async () => {
+      if (!routeData.origin || !routeData.destination) {
+        throw new Error('Origin and destination are required for elevation analysis');
+      }
+
+      // Geocode addresses to get coordinates
+      const geocodeOrigin = async (address: string) => {
+        const response = await fetch(`/api/context/geocode?address=${encodeURIComponent(address)}`, {
+          credentials: 'include'
+        });
+        if (!response.ok) throw new Error('Failed to geocode origin');
+        return response.json();
+      };
+
+      const geocodeDestination = async (address: string) => {
+        const response = await fetch(`/api/context/geocode?address=${encodeURIComponent(address)}`, {
+          credentials: 'include'
+        });
+        if (!response.ok) throw new Error('Failed to geocode destination');
+        return response.json();
+      };
+
+      try {
+        const [originCoords, destCoords] = await Promise.all([
+          geocodeOrigin(routeData.origin),
+          geocodeDestination(routeData.destination)
+        ]);
+
+        const response = await fetch('/api/elevation/analyze', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            startLat: originCoords.lat,
+            startLng: originCoords.lng,
+            endLat: destCoords.lat,
+            endLng: destCoords.lng
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          throw new Error(errorData.error || 'Failed to analyze elevation');
+        }
+
+        return response.json();
+      } catch (error) {
+        console.error('Elevation analysis failed:', error);
+        throw error;
+      }
+    },
+    enabled: !!(routeData.origin && routeData.destination && routeData.origin.includes(',') && routeData.destination.includes(',')),
+    refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
+    retry: 1,
+    retryDelay: 2000,
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
@@ -703,10 +785,11 @@ export function ContextualAIInsights() {
               </div>
               <Button 
                 onClick={() => {
-                  // Refresh all data
+                  // Refresh all data including elevation analysis
                   queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
                   queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
                   queryClient.invalidateQueries({ queryKey: ['/api/context/traffic'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/elevation/analyze'] });
                   refreshInsights.mutate();
                 }}
                 disabled={refreshInsights.isPending}
@@ -794,6 +877,68 @@ export function ContextualAIInsights() {
               </div>
             ) : (
               <p className="text-gray-500">No air quality data available</p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Elevation Analysis */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-green-600" />
+              Elevation Analysis
+            </CardTitle>
+            <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {elevationLoading ? (
+              <div className="animate-pulse space-y-2">
+                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+              </div>
+            ) : elevationAnalysis ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="font-medium text-gray-700">Distance:</span>
+                    <br />
+                    <span className="text-gray-900">{elevationAnalysis.totalDistance} km</span>
+                  </div>
+                  <div>
+                    <span className="font-medium text-gray-700">Route Type:</span>
+                    <br />
+                    <Badge variant={
+                      elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
+                      elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
+                    }>
+                      {elevationAnalysis.routeProfile.replace('-', ' ')}
+                    </Badge>
+                  </div>
+                  <div>
+                    <span className="font-medium text-green-700">Elevation Gain:</span>
+                    <br />
+                    <span className="text-green-900 font-medium">↗ {elevationAnalysis.totalElevationGain} m</span>
+                  </div>
+                  <div>
+                    <span className="font-medium text-red-700">Elevation Loss:</span>
+                    <br />
+                    <span className="text-red-900 font-medium">↘ {elevationAnalysis.totalElevationLoss} m</span>
+                  </div>
+                </div>
+                <div className="mt-3 p-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm font-medium text-gray-700 mb-1">Fuel Efficiency Insight:</p>
+                  <p className="text-xs text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
+                </div>
+                <div className="text-xs text-gray-500">
+                  Sampled every 10km along route • {elevationAnalysis.route.length} points analyzed
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <p className="text-gray-500 text-sm">No elevation data available</p>
+                <p className="text-xs text-gray-400">Check your route addresses</p>
+              </div>
             )}
           </CardContent>
         </Card>

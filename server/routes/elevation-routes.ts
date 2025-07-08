@@ -1,0 +1,282 @@
+import express from 'express';
+import axios from 'axios';
+
+const router = express.Router();
+
+interface CoordinatePoint {
+  lat: number;
+  lng: number;
+  elevation?: number;
+  distance?: number;
+  cumulativeDistance?: number;
+  slope?: 'ascending' | 'descending' | 'flat';
+  elevationGain?: number;
+  elevationLoss?: number;
+}
+
+interface ElevationAnalysis {
+  route: CoordinatePoint[];
+  totalDistance: number;
+  totalElevationGain: number;
+  totalElevationLoss: number;
+  fuelEfficiencyMessage: string;
+  routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+}
+
+/**
+ * Calculates distance between two coordinates using Haversine formula
+ */
+function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371; // Earth's radius in kilometers
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLng/2) * Math.sin(dLng/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+/**
+ * Interpolates points along a route to sample every 10km
+ */
+function interpolateRoutePoints(routePoints: CoordinatePoint[], targetInterval: number = 10): CoordinatePoint[] {
+  if (routePoints.length < 2) return routePoints;
+
+  const sampledPoints: CoordinatePoint[] = [routePoints[0]];
+  let cumulativeDistance = 0;
+  let nextSampleDistance = targetInterval;
+
+  for (let i = 1; i < routePoints.length; i++) {
+    const segmentDistance = calculateDistance(
+      routePoints[i-1].lat, routePoints[i-1].lng,
+      routePoints[i].lat, routePoints[i].lng
+    );
+    
+    cumulativeDistance += segmentDistance;
+
+    // Check if we need to sample points in this segment
+    while (nextSampleDistance <= cumulativeDistance) {
+      const ratio = (nextSampleDistance - (cumulativeDistance - segmentDistance)) / segmentDistance;
+      const interpolatedPoint: CoordinatePoint = {
+        lat: routePoints[i-1].lat + ratio * (routePoints[i].lat - routePoints[i-1].lat),
+        lng: routePoints[i-1].lng + ratio * (routePoints[i].lng - routePoints[i-1].lng),
+        cumulativeDistance: nextSampleDistance
+      };
+      sampledPoints.push(interpolatedPoint);
+      nextSampleDistance += targetInterval;
+    }
+  }
+
+  // Always include the final point
+  const lastPoint = routePoints[routePoints.length - 1];
+  if (sampledPoints[sampledPoints.length - 1] !== lastPoint) {
+    lastPoint.cumulativeDistance = cumulativeDistance;
+    sampledPoints.push(lastPoint);
+  }
+
+  return sampledPoints;
+}
+
+/**
+ * Analyzes slope between consecutive elevation points
+ */
+function analyzeSlopeAndElevation(points: CoordinatePoint[]): CoordinatePoint[] {
+  let totalElevationGain = 0;
+  let totalElevationLoss = 0;
+
+  for (let i = 1; i < points.length; i++) {
+    const prevPoint = points[i-1];
+    const currentPoint = points[i];
+    
+    if (prevPoint.elevation !== undefined && currentPoint.elevation !== undefined) {
+      const elevationDiff = currentPoint.elevation - prevPoint.elevation;
+      const distance = calculateDistance(
+        prevPoint.lat, prevPoint.lng,
+        currentPoint.lat, currentPoint.lng
+      ) * 1000; // Convert to meters
+
+      // Calculate slope percentage
+      const slopePercent = distance > 0 ? (elevationDiff / distance) * 100 : 0;
+
+      // Determine slope type (threshold: 0.5% grade)
+      if (Math.abs(slopePercent) < 0.5) {
+        currentPoint.slope = 'flat';
+      } else if (slopePercent > 0) {
+        currentPoint.slope = 'ascending';
+        totalElevationGain += elevationDiff;
+      } else {
+        currentPoint.slope = 'descending';
+        totalElevationLoss += Math.abs(elevationDiff);
+      }
+
+      currentPoint.elevationGain = totalElevationGain;
+      currentPoint.elevationLoss = totalElevationLoss;
+    }
+  }
+
+  return points;
+}
+
+/**
+ * Generate fuel efficiency message based on elevation profile
+ */
+function generateFuelEfficiencyMessage(analysis: ElevationAnalysis): string {
+  const { totalElevationGain, totalElevationLoss, routeProfile } = analysis;
+  const netElevation = totalElevationGain - totalElevationLoss;
+
+  if (routeProfile === 'uphill-dominant') {
+    return `⛽ FUEL INTENSIVE ROUTE: Net elevation gain of ${Math.round(netElevation)}m. Expect 15-25% higher fuel consumption due to significant uphill sections. Consider route optimization or lighter loads.`;
+  } else if (routeProfile === 'downhill-dominant') {
+    return `⚡ FUEL EFFICIENT ROUTE: Net elevation loss of ${Math.round(Math.abs(netElevation))}m. Expect 10-15% fuel savings with opportunities for regenerative braking and gravity-assisted coasting.`;
+  } else {
+    return `⚖️ BALANCED ROUTE: Moderate elevation changes (${Math.round(Math.abs(netElevation))}m net). Standard fuel consumption expected with mixed terrain requiring normal driving techniques.`;
+  }
+}
+
+// Route for elevation analysis
+router.post('/analyze', async (req, res) => {
+  try {
+    const { startLat, startLng, endLat, endLng } = req.body;
+
+    if (!startLat || !startLng || !endLat || !endLng) {
+      return res.status(400).json({ 
+        error: 'Missing coordinates. Provide startLat, startLng, endLat, endLng' 
+      });
+    }
+
+    if (!process.env.GOOGLE_MAPS_API_KEY) {
+      return res.status(500).json({ 
+        error: 'Google Maps API key not configured' 
+      });
+    }
+
+    // Step 1: Get route from Google Directions API
+    const directionsUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${startLat},${startLng}&destination=${endLat},${endLng}&key=${process.env.GOOGLE_MAPS_API_KEY}`;
+    
+    const directionsResponse = await axios.get(directionsUrl);
+    
+    if (directionsResponse.data.status !== 'OK') {
+      return res.status(400).json({ 
+        error: 'Unable to calculate route', 
+        details: directionsResponse.data.status 
+      });
+    }
+
+    const route = directionsResponse.data.routes[0];
+    const totalDistance = route.legs.reduce((sum: number, leg: any) => sum + leg.distance.value, 0) / 1000; // Convert to km
+
+    // Step 2: Extract route points and interpolate every 10km
+    const routePoints: CoordinatePoint[] = [];
+    
+    // Decode polyline to get detailed route points
+    route.legs.forEach((leg: any) => {
+      leg.steps.forEach((step: any) => {
+        const decodedPoints = decodePolyline(step.polyline.points);
+        routePoints.push(...decodedPoints);
+      });
+    });
+
+    // Sample points every 10km
+    const sampledPoints = interpolateRoutePoints(routePoints, 10);
+
+    // Step 3: Get elevation data for sampled points
+    const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
+    const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${process.env.GOOGLE_MAPS_API_KEY}`;
+    
+    const elevationResponse = await axios.get(elevationUrl);
+    
+    if (elevationResponse.data.status !== 'OK') {
+      return res.status(400).json({ 
+        error: 'Unable to get elevation data', 
+        details: elevationResponse.data.status 
+      });
+    }
+
+    // Step 4: Combine elevation data with route points
+    const elevationResults = elevationResponse.data.results;
+    sampledPoints.forEach((point, index) => {
+      if (elevationResults[index]) {
+        point.elevation = Math.round(elevationResults[index].elevation);
+      }
+    });
+
+    // Step 5: Analyze slopes and calculate cumulative elevation changes
+    const analyzedPoints = analyzeSlopeAndElevation(sampledPoints);
+
+    const totalElevationGain = analyzedPoints[analyzedPoints.length - 1]?.elevationGain || 0;
+    const totalElevationLoss = analyzedPoints[analyzedPoints.length - 1]?.elevationLoss || 0;
+
+    // Determine route profile
+    let routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+    const netElevation = totalElevationGain - totalElevationLoss;
+    
+    if (netElevation > 200) {
+      routeProfile = 'uphill-dominant';
+    } else if (netElevation < -200) {
+      routeProfile = 'downhill-dominant';
+    } else {
+      routeProfile = 'balanced';
+    }
+
+    const analysis: ElevationAnalysis = {
+      route: analyzedPoints,
+      totalDistance: Math.round(totalDistance * 10) / 10,
+      totalElevationGain: Math.round(totalElevationGain),
+      totalElevationLoss: Math.round(totalElevationLoss),
+      fuelEfficiencyMessage: '',
+      routeProfile
+    };
+
+    analysis.fuelEfficiencyMessage = generateFuelEfficiencyMessage(analysis);
+
+    res.json(analysis);
+
+  } catch (error) {
+    console.error('Elevation analysis error:', error);
+    res.status(500).json({ 
+      error: 'Internal server error during elevation analysis',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * Decode Google Maps polyline encoding
+ */
+function decodePolyline(encoded: string): CoordinatePoint[] {
+  const points: CoordinatePoint[] = [];
+  let index = 0, len = encoded.length;
+  let lat = 0, lng = 0;
+
+  while (index < len) {
+    let b, shift = 0, result = 0;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    const dlat = ((result & 1) ? ~(result >> 1) : (result >> 1));
+    lat += dlat;
+
+    shift = 0;
+    result = 0;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    const dlng = ((result & 1) ? ~(result >> 1) : (result >> 1));
+    lng += dlng;
+
+    points.push({
+      lat: lat / 1E5,
+      lng: lng / 1E5
+    });
+  }
+
+  return points;
+}
+
+export default router;
