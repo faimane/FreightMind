@@ -30,7 +30,8 @@ import {
   Zap,
   RefreshCw,
   Eye,
-  Route
+  Route,
+  Download
 } from 'lucide-react';
 
 interface WeatherData {
@@ -448,6 +449,66 @@ export function ContextualAIInsights() {
     },
   });
 
+  // Download PDF report with all recommendations and insights
+  const downloadPDFReport = useMutation({
+    mutationFn: async () => {
+      if (!contextualInsights) {
+        throw new Error('No insights available to generate report');
+      }
+
+      const response = await fetch('/api/ai/download-insights-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          route: {
+            origin: routeData.origin,
+            destination: routeData.destination,
+            routeType: routeType
+          },
+          insights: contextualInsights,
+          weatherData: weatherData,
+          trafficData: trafficData,
+          airQualityData: airQualityData,
+          selectedLocation: selectedLocation,
+          timestamp: new Date().toISOString()
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(errorData.error || 'Failed to generate PDF report');
+      }
+
+      // Get the PDF blob and download it
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `FreightMind-AI-Insights-${routeData.origin.replace(/[^a-zA-Z0-9]/g, '-')}-to-${routeData.destination.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      return { success: true };
+    },
+    onSuccess: () => {
+      toast({
+        title: "PDF Generated",
+        description: "AI insights report downloaded successfully",
+      });
+    },
+    onError: (error) => {
+      console.error('Failed to generate PDF:', error);
+      toast({
+        title: "Download Failed",
+        description: `Unable to generate PDF report: ${error.message || 'Please try again.'}`,
+        variant: "destructive",
+      });
+    },
+  });
+
   const refreshAllData = () => {
     refetchWeather();
     queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
@@ -510,7 +571,27 @@ export function ContextualAIInsights() {
           </p>
         </div>
         
-        
+        <div className="flex gap-3">
+          <Button
+            onClick={() => downloadPDFReport.mutate()}
+            disabled={downloadPDFReport.isPending || !contextualInsights}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            {downloadPDFReport.isPending ? 'Generating...' : 'Download PDF Report'}
+          </Button>
+          
+          <Button
+            onClick={() => refreshInsights.mutate()}
+            disabled={refreshInsights.isPending}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
+            {refreshInsights.isPending ? 'Refreshing...' : 'Refresh Insights'}
+          </Button>
+        </div>
       </div>
 
       {/* Location and Route Controls */}
