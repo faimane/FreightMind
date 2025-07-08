@@ -246,4 +246,4 @@ export function setupAuthRoutes(app: Express) {
       res.status(500).json({ message: "Failed to reset password" });
     }
   });
-
+}
