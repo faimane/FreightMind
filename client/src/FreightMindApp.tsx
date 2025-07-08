@@ -202,11 +202,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
         <div className="px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <img 
-                src="/freightmind-logo.png" 
-                alt="FreightMind Logo" 
-                className="h-8 w-8 object-contain"
-              />
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
                 FreightMind
               </h1>
