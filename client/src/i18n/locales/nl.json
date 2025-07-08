@@ -193,10 +193,46 @@
     "maintenance": "Onderhoud",
     "addVehicle": "Voertuig Toevoegen",
     "addDriver": "Chauffeur Toevoegen",
+    "availableVehicles": "Beschikbare Voertuigen",
+    "unassignedShipments": "Niet-toegewezen Zendingen",
+    "assign": "Toewijzen",
+    "assignShipment": "Zending Toewijzen",
+    "selectVehicle": "Voertuig Selecteren",
+    "selectVehiclePlaceholder": "Kies een voertuig...",
+    "confirmAssignment": "Toewijzing Bevestigen",
+    "assigning": "Toewijzen...",
+    "weight": "Gewicht",
+    "noAvailableVehicles": "Geen voertuigen beschikbaar",
+    "noUnassignedShipments": "Alle zendingen zijn toegewezen",
+    "status": {
+      "available": "Beschikbaar",
+      "active": "Actief",
+      "assigned": "Toegewezen",
+      "maintenance": "Onderhoud",
+      "inactive": "Inactief"
+    },
     "vehicleStatus": {
       "active": "Actief",
       "maintenance": "In Onderhoud",
       "inactive": "Inactief"
+    },
+    "priority": {
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "high": "Hoog",
+      "urgent": "Urgent"
+    },
+    "metrics": {
+      "activeVehicles": "Actieve Voertuigen",
+      "routeEfficiency": "Route Efficiëntie",
+      "utilizationRate": "Gebruikspercentage",
+      "onTimeDelivery": "Op-tijd Levering"
+    },
+    "assignment": {
+      "success": "Toewijzing Succesvol",
+      "successDesc": "Zending succesvol toegewezen aan voertuig",
+      "error": "Toewijzingsfout",
+      "errorDesc": "Kon zending niet toewijzen aan voertuig"
     },
     "driverStatus": {
       "available": "Beschikbaar",
