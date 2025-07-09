@@ -293,18 +293,11 @@ export default function AccountSettingsPage() {
                             className="hidden"
                             id="profile-image-upload"
                           />
-                          <label htmlFor="profile-image-upload">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              className="h-8 w-8 rounded-full p-0 cursor-pointer"
-                              type="button"
-                              asChild
-                            >
-                              <span>
-                                <Camera className="w-4 h-4" />
-                              </span>
-                            </Button>
+                          <label 
+                            htmlFor="profile-image-upload"
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-gray-100 hover:bg-gray-200 border border-gray-300 cursor-pointer transition-colors"
+                          >
+                            <Camera className="w-4 h-4 text-gray-600" />
                           </label>
                         </div>
                       )}
