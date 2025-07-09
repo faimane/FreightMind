@@ -9,7 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import { CreditCard, Clock, CheckCircle, AlertTriangle, Truck, FileText, BarChart, Users } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
 
 interface TrialStatus {
   isTrialActive: boolean;
@@ -105,13 +106,19 @@ export default function SubscriptionPage() {
     },
     onSuccess: (data) => {
       console.log('Subscription created successfully:', data);
-      if (data.clientSecret) {
+      if (data.clientSecret && stripePromise) {
         setClientSecret(data.clientSecret);
         setShowPayment(true);
+      } else if (!stripePromise) {
+        toast({
+          title: "Payment Unavailable",
+          description: "Payment processing is currently not available. Please contact support.",
+          variant: "destructive",
+        });
       } else {
         toast({
-          title: "Configuration Error",
-          description: "Payment system not properly configured",
+          title: "Payment Setup Error", 
+          description: "Unable to initialize payment. Please try again or contact support.",
           variant: "destructive",
         });
       }
@@ -282,10 +289,19 @@ export default function SubscriptionPage() {
                     {createSubscription.isPending ? 'Setting up...' : 'Subscribe Now'}
                   </Button>
                 ) : (
-                  clientSecret && (
+                  clientSecret && stripePromise ? (
                     <Elements stripe={stripePromise} options={{ clientSecret }}>
                       <CheckoutForm onSuccess={handlePaymentSuccess} />
                     </Elements>
+                  ) : (
+                    <div className="text-center p-4 space-y-4">
+                      <p className="text-red-600">Payment system unavailable</p>
+                      <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <p className="text-sm text-yellow-800">
+                          Payment processing is currently not available. Please contact support.
+                        </p>
+                      </div>
+                    </div>
                   )
                 )}
               </div>
