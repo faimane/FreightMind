@@ -253,12 +253,16 @@ export default function DocumentManagementPage() {
       
       // Then automatically generate and download the PDF
       try {
+        // Get selected shipment data for origin/destination
+        const selectedShipmentData = selectedShipment && selectedShipment !== 'manual' ? 
+          shipments.find((s: any) => s.id === parseInt(selectedShipment)) : null;
+        
         const pdfResponse = await fetch('/api/documents/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ 
-            shipmentId: createdDocument.id || '1',
+            shipmentId: selectedShipment || createdDocument.id || '1',
             documentType: documentData.templateId || 'bol',
             documentData: {
               trackingNumber: createdDocument.documentNumber || `TRK-${Date.now()}`,
@@ -267,7 +271,10 @@ export default function DocumentManagementPage() {
               items: documentData.items,
               totalWeight: documentData.totalWeight,
               totalValue: documentData.totalValue,
-              currency: documentData.currency || 'USD'
+              currency: documentData.currency || 'USD',
+              origin: selectedShipmentData?.origin || documentData.additionalInfo?.portOfLoading || 'Not specified',
+              destination: selectedShipmentData?.destination || documentData.additionalInfo?.portOfDischarge || 'Not specified',
+              serviceType: selectedShipmentData?.shipmentType || 'Standard'
             }
           })
         });
@@ -322,12 +329,16 @@ export default function DocumentManagementPage() {
   // Generate document mutation with shipment data
   const generateDocumentMutation = useMutation({
     mutationFn: async ({ shipmentId, documentType }: { shipmentId?: string, documentType: string }) => {
+      // Get selected shipment data for origin/destination
+      const selectedShipmentData = selectedShipment && selectedShipment !== 'manual' ? 
+        shipments.find((s: any) => s.id === parseInt(selectedShipment)) : null;
+      
       const response = await fetch('/api/documents/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ 
-          shipmentId: shipmentId || '1',
+          shipmentId: selectedShipment || shipmentId || '1',
           documentType,
           documentData: {
             trackingNumber: `TRK-${Date.now()}`,
@@ -337,7 +348,10 @@ export default function DocumentManagementPage() {
             totalWeight: calculateTotals().totalWeight,
             totalValue: calculateTotals().totalValue,
             currency: documentForm.currency,
-            incoterms: documentForm.additionalInfo.incoterms || 'FOB'
+            incoterms: documentForm.additionalInfo.incoterms || 'FOB',
+            origin: selectedShipmentData?.origin || documentForm.additionalInfo?.portOfLoading || 'Not specified',
+            destination: selectedShipmentData?.destination || documentForm.additionalInfo?.portOfDischarge || 'Not specified',
+            serviceType: selectedShipmentData?.shipmentType || 'Standard'
           }
         })
       });
