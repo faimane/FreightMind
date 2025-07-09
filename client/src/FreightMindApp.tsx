@@ -30,6 +30,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import SubscriptionPage from './pages/SubscriptionPage';
+import PaymentTestPage from './pages/PaymentTestPage';
 import TrialBanner from './components/TrialBanner';
 import TrialExpiredModal from './components/TrialExpiredModal';
 // import ShipmentMapPage from './pages/ShipmentMapPage'; // DISABLED: Tracking feature temporarily disabled
@@ -90,6 +91,7 @@ function ResponsiveSidebar() {
   const accountMenu = [
     { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
     { label: 'Subscription', icon: <Star size={20} />, path: "/subscription", color: "text-blue-600" },
+    { label: 'Payment Test', icon: <CreditCard size={20} />, path: "/payment-test", color: "text-purple-600" },
     { label: t('navigation.settings'), icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
   ];
 
@@ -255,6 +257,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/billing" component={BillingPage} />
               <Route path="/subscription" component={SubscriptionPage} />
+              <Route path="/payment-test" component={PaymentTestPage} />
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
@@ -312,6 +315,7 @@ export function FreightMindApp() {
           <Route path="/settings" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/payment-test" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route component={LoginPage} />
         </Switch>
       </div>
