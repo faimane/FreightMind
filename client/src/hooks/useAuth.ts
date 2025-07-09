@@ -23,20 +23,28 @@ export function useAuth() {
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Query to check authentication status
+  // Only check auth once on app load and avoid constant retries
   const { data: user, isLoading: isCheckingAuth, error } = useQuery<User>({
     queryKey: ['/api/user'],
     queryFn: async () => {
-      const response = await fetch('/api/user', {
-        credentials: 'include',
-      });
-      if (!response.ok) {
-        throw new Error('Not authenticated');
+      try {
+        const response = await fetch('/api/user', {
+          credentials: 'include',
+        });
+        if (!response.ok) {
+          return null; // Return null for unauthenticated users
+        }
+        return response.json();
+      } catch (error) {
+        return null; // Return null on network errors too
       }
-      return response.json();
     },
     retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 30 * 60 * 1000, // 30 minutes cache
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: false,
+    enabled: true, // Only run once on component mount
   });
 
   const login = async (credentials: LoginCredentials): Promise<{ success: boolean; error?: string }> => {
