@@ -3975,8 +3975,12 @@ export function registerRoutes(app: Express): Server {
   // Document Management APIs
   
   // Get all documents
-  app.get("/api/documents", isAuthenticated, async (req, res) => {
+  app.get("/api/documents", async (req, res) => {
     try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       // For now, return demo documents as the database schema would need to be extended
       const demoDocuments = [
         {
@@ -4063,8 +4067,12 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Create new document
-  app.post("/api/documents", isAuthenticated, async (req, res) => {
+  app.post("/api/documents", async (req, res) => {
     try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const documentData = req.body;
       
       // Validate required fields
@@ -4096,8 +4104,12 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Delete document
-  app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/documents/:id", async (req, res) => {
     try {
+      if (!req.session.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const { id } = req.params;
       
       // In a real implementation, delete from database
