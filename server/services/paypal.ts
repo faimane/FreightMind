@@ -3,13 +3,17 @@ import { subscriptionPlans, userSubscriptions, paymentTransactions } from '@shar
 import { eq, and } from 'drizzle-orm';
 
 // Initialize PayPal settings
-const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
+const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, NODE_ENV } = process.env;
 
 // Make PayPal optional - if credentials are missing, payment method will be disabled in UI
 const isPayPalEnabled = !!(PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET);
 
+// Determine if we're using sandbox or production
+const isProduction = NODE_ENV === 'production';
+const paypalBaseUrl = isProduction ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+
 // Log PayPal configuration status
-console.log(`PayPal integration is ${isPayPalEnabled ? 'ENABLED' : 'DISABLED'}`);
+console.log(`PayPal integration is ${isPayPalEnabled ? 'ENABLED' : 'DISABLED'} (${isProduction ? 'PRODUCTION' : 'SANDBOX'})`);
 
 // No errors thrown - we'll check in each function if PayPal is enabled
 
@@ -28,8 +32,8 @@ async function getPayPalAccessToken() {
       `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
     ).toString("base64");
     
-    // Use production PayPal URL instead of sandbox
-    const response = await fetch('https://api-m.paypal.com/v1/oauth2/token', {
+    // Use appropriate PayPal URL based on environment
+    const response = await fetch(`${paypalBaseUrl}/v1/oauth2/token`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -39,14 +43,16 @@ async function getPayPalAccessToken() {
     });
     
     if (!response.ok) {
-      throw new Error(`Failed to get PayPal access token: ${response.statusText}`);
+      const errorText = await response.text();
+      console.error(`PayPal authentication failed (${response.status}):`, errorText);
+      return "PAYPAL_AUTH_ERROR";
     }
     
     const data = await response.json();
     return data.access_token;
   } catch (error) {
     console.error('Error getting PayPal access token:', error);
-    throw error;
+    return "PAYPAL_ERROR";
   }
 }
 
@@ -71,23 +77,28 @@ export async function getClientToken() {
     console.log("Getting PayPal access token...");
     const accessToken = await getPayPalAccessToken();
     
-    // If we got the special PAYPAL_DISABLED marker, return it
+    // Handle error cases from access token
     if (accessToken === "PAYPAL_DISABLED") {
       console.log("PayPal is disabled according to access token response");
       return "PAYPAL_DISABLED";
     }
     
-    if (!accessToken) {
-      console.log("PayPal access token is null, returning error marker");
+    if (accessToken === "PAYPAL_AUTH_ERROR" || accessToken === "PAYPAL_ERROR") {
+      console.log("PayPal access token failed, returning error marker");
+      return accessToken;
+    }
+    
+    if (!accessToken || typeof accessToken !== 'string') {
+      console.log("PayPal access token is invalid, returning error marker");
       return "PAYPAL_ERROR";
     }
     
     console.log("Successfully got PayPal access token");
     
-    // 2. First attempt: Use the identity/generate-token endpoint
+    // 2. First attempt: Use the identity/generate-token endpoint with correct environment URL
     try {
       console.log("Requesting client token from PayPal identity API...");
-      const response = await fetch('https://api-m.paypal.com/v1/identity/generate-token', {
+      const response = await fetch(`${paypalBaseUrl}/v1/identity/generate-token`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -155,9 +166,14 @@ export async function createPaypalOrder(amount: number, currency: string, userId
 
     // Get access token
     const accessToken = await getPayPalAccessToken();
+    
+    // Handle PayPal errors
+    if (accessToken === "PAYPAL_DISABLED" || accessToken === "PAYPAL_AUTH_ERROR" || accessToken === "PAYPAL_ERROR") {
+      throw new Error(`PayPal is not available: ${accessToken}`);
+    }
 
-    // Create order using the API directly
-    const response = await fetch('https://api-m.paypal.com/v2/checkout/orders', {
+    // Create order using the API directly with environment-specific URL
+    const response = await fetch(`${paypalBaseUrl}/v2/checkout/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -178,6 +194,8 @@ export async function createPaypalOrder(amount: number, currency: string, userId
     });
     
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`PayPal order creation failed (${response.status}):`, errorText);
       throw new Error(`Failed to create PayPal order: ${response.statusText}`);
     }
 
@@ -202,8 +220,13 @@ export async function capturePaypalOrder(orderId: string, userId: number) {
     // Get access token
     const accessToken = await getPayPalAccessToken();
     
-    // Attempt to capture the order
-    const response = await fetch(`https://api-m.paypal.com/v2/checkout/orders/${orderId}/capture`, {
+    // Handle PayPal errors
+    if (accessToken === "PAYPAL_DISABLED" || accessToken === "PAYPAL_AUTH_ERROR" || accessToken === "PAYPAL_ERROR") {
+      throw new Error(`PayPal is not available: ${accessToken}`);
+    }
+    
+    // Attempt to capture the order with environment-specific URL
+    const response = await fetch(`${paypalBaseUrl}/v2/checkout/orders/${orderId}/capture`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
