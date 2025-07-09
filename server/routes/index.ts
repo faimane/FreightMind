@@ -4140,6 +4140,57 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      // Charges and Pricing Information
+      if (documentData?.customCharges && (documentData.customCharges.freightCharges > 0 || documentData.customCharges.insurance > 0 || documentData.customCharges.otherCharges > 0)) {
+        yPos += 75;
+        
+        // Check if we need a new page
+        if (yPos > 600) {
+          doc.addPage();
+          yPos = 60;
+        }
+        
+        doc.fontSize(16).fillColor('#1f2937').text('Charges & Fees', 60, yPos);
+        doc.moveTo(60, yPos + 25).lineTo(300, yPos + 25).lineWidth(1).strokeColor('#d1d5db').stroke();
+        
+        yPos += 45;
+        doc.fontSize(12).fillColor('#374151');
+        
+        const currency = documentData.currency || 'USD';
+        
+        if (documentData.customCharges.freightCharges > 0) {
+          doc.text(`Freight Charges: ${currency} ${documentData.customCharges.freightCharges.toFixed(2)}`, 60, yPos);
+          yPos += 25;
+        }
+        
+        if (documentData.customCharges.insurance > 0) {
+          doc.text(`Insurance: ${currency} ${documentData.customCharges.insurance.toFixed(2)}`, 60, yPos);
+          yPos += 25;
+        }
+        
+        if (documentData.customCharges.otherCharges > 0) {
+          doc.text(`Other Charges: ${currency} ${documentData.customCharges.otherCharges.toFixed(2)}`, 60, yPos);
+          yPos += 25;
+        }
+        
+        if (documentData.customCharges.description) {
+          doc.text(`Description: ${documentData.customCharges.description}`, 60, yPos);
+          yPos += 25;
+        }
+        
+        // Calculate and display total charges
+        const totalCharges = (documentData.customCharges.freightCharges || 0) + 
+                           (documentData.customCharges.insurance || 0) + 
+                           (documentData.customCharges.otherCharges || 0);
+        
+        if (totalCharges > 0) {
+          doc.moveTo(60, yPos + 10).lineTo(300, yPos + 10).lineWidth(1).strokeColor('#d1d5db').stroke();
+          yPos += 30;
+          doc.fontSize(14).fillColor('#1f2937').text(`Total Charges: ${currency} ${totalCharges.toFixed(2)}`, 60, yPos);
+          yPos += 30;
+        }
+      }
+
       // Add signature section with proper spacing from content
       yPos += 50;
       if (yPos > 650) {

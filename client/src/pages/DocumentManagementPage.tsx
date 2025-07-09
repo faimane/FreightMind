@@ -272,6 +272,7 @@ export default function DocumentManagementPage() {
               totalWeight: documentData.totalWeight,
               totalValue: documentData.totalValue,
               currency: documentData.currency || 'USD',
+              customCharges: documentData.customCharges || { freightCharges: 0, insurance: 0, otherCharges: 0, description: '' },
               origin: selectedShipmentData?.origin || documentData.additionalInfo?.portOfLoading || 'Not specified',
               destination: selectedShipmentData?.destination || documentData.additionalInfo?.portOfDischarge || 'Not specified',
               serviceType: selectedShipmentData?.shipmentType || 'Standard'
@@ -348,6 +349,7 @@ export default function DocumentManagementPage() {
             totalWeight: calculateTotals().totalWeight,
             totalValue: calculateTotals().totalValue,
             currency: documentForm.currency,
+            customCharges: documentForm.customCharges || { freightCharges: 0, insurance: 0, otherCharges: 0, description: '' },
             incoterms: documentForm.additionalInfo.incoterms || 'FOB',
             origin: selectedShipmentData?.origin || documentForm.additionalInfo?.portOfLoading || 'Not specified',
             destination: selectedShipmentData?.destination || documentForm.additionalInfo?.portOfDischarge || 'Not specified',
