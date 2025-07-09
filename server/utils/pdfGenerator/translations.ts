@@ -94,6 +94,18 @@ export interface DocumentTranslations {
   // Signatures
   signature: string;
   date: string;
+  driverSignature: string;
+  recipientSignature: string;
+  shipperSignature: string;
+  carrierSignature: string;
+  
+  // Additional terms
+  insuranceTerms: string;
+  specialInstructions: string;
+  taxId: string;
+  registrationNumber: string;
+  containerNumber: string;
+  sealNumber: string;
 }
 
 const translations: Record<string, DocumentTranslations> = {
@@ -177,7 +189,17 @@ const translations: Record<string, DocumentTranslations> = {
     totalVolume: 'Total Volume',
     
     signature: 'Signature',
-    date: 'Date'
+    date: 'Date',
+    driverSignature: 'Driver Signature',
+    recipientSignature: 'Recipient Signature',
+    shipperSignature: 'Shipper Signature',
+    carrierSignature: 'Carrier Signature',
+    insuranceTerms: 'Insurance Terms',
+    specialInstructions: 'Special Instructions',
+    taxId: 'Tax ID',
+    registrationNumber: 'Registration Number',
+    containerNumber: 'Container Number',
+    sealNumber: 'Seal Number'
   },
   
   fr: {
@@ -260,7 +282,17 @@ const translations: Record<string, DocumentTranslations> = {
     totalVolume: 'Volume Total',
     
     signature: 'Signature',
-    date: 'Date'
+    date: 'Date',
+    driverSignature: 'Signature du Conducteur',
+    recipientSignature: 'Signature du Destinataire',
+    shipperSignature: 'Signature de l\'Expéditeur',
+    carrierSignature: 'Signature du Transporteur',
+    insuranceTerms: 'Conditions d\'Assurance',
+    specialInstructions: 'Instructions Spéciales',
+    taxId: 'Numéro Fiscal',
+    registrationNumber: 'Numéro d\'Enregistrement',
+    containerNumber: 'Numéro de Conteneur',
+    sealNumber: 'Numéro de Scellé'
   },
   
   es: {
@@ -343,7 +375,17 @@ const translations: Record<string, DocumentTranslations> = {
     totalVolume: 'Volumen Total',
     
     signature: 'Firma',
-    date: 'Fecha'
+    date: 'Fecha',
+    driverSignature: 'Firma del Conductor',
+    recipientSignature: 'Firma del Destinatario',
+    shipperSignature: 'Firma del Remitente',
+    carrierSignature: 'Firma del Transportista',
+    insuranceTerms: 'Términos de Seguro',
+    specialInstructions: 'Instrucciones Especiales',
+    taxId: 'ID Fiscal',
+    registrationNumber: 'Número de Registro',
+    containerNumber: 'Número de Contenedor',
+    sealNumber: 'Número de Sello'
   },
   
   de: {
@@ -426,7 +468,17 @@ const translations: Record<string, DocumentTranslations> = {
     totalVolume: 'Gesamtvolumen',
     
     signature: 'Unterschrift',
-    date: 'Datum'
+    date: 'Datum',
+    driverSignature: 'Fahrerunterschrift',
+    recipientSignature: 'Empfängerunterschrift',
+    shipperSignature: 'Versenderunterschrift',
+    carrierSignature: 'Befördererunterschrift',
+    insuranceTerms: 'Versicherungsbedingungen',
+    specialInstructions: 'Spezielle Anweisungen',
+    taxId: 'Steuernummer',
+    registrationNumber: 'Registrierungsnummer',
+    containerNumber: 'Containernummer',
+    sealNumber: 'Siegelnummer'
   },
   
   zh: {
@@ -509,15 +561,301 @@ const translations: Record<string, DocumentTranslations> = {
     totalVolume: '总体积',
     
     signature: '签名',
-    date: '日期'
+    date: '日期',
+    driverSignature: '司机签名',
+    recipientSignature: '收货人签名',
+    shipperSignature: '发货人签名',
+    carrierSignature: '承运人签名',
+    insuranceTerms: '保险条款',
+    specialInstructions: '特殊说明',
+    taxId: '税务编号',
+    registrationNumber: '注册号码',
+    containerNumber: '集装箱号',
+    sealNumber: '封条号'
   }
 };
 
-// Add simplified versions for other supported languages
-translations.ja = { ...translations.en }; // Japanese - would need proper translation
-translations.ar = { ...translations.en }; // Arabic - would need proper translation  
-translations.pt = { ...translations.en }; // Portuguese - would need proper translation
-translations.it = { ...translations.en }; // Italian - would need proper translation
+// Arabic translations
+translations.ar = {
+  billOfLading: 'بوليصة الشحن',
+  commercialInvoice: 'فاتورة تجارية',
+  packingList: 'قائمة التعبئة',
+  freightInvoice: 'فاتورة الشحن',
+  deliveryOrder: 'أمر التسليم',
+  proofOfDelivery: 'إثبات التسليم',
+  airWaybill: 'بوليصة الشحن الجوي',
+  seaWaybill: 'بوليصة الشحن البحري',
+  cmrDocument: 'CMR - وثيقة النقل البري',
+  
+  documentId: 'رقم الوثيقة',
+  issueDate: 'تاريخ الإصدار',
+  trackingNumber: 'رقم التتبع',
+  phone: 'الهاتف',
+  email: 'البريد الإلكتروني',
+  contact: 'شخص الاتصال',
+  regNumber: 'رقم التسجيل',
+  
+  shipper: 'الشاحن',
+  consignee: 'المرسل إليه',
+  carrier: 'الناقل',
+  driver: 'السائق',
+  notifyParty: 'الطرف المُخطر',
+  
+  origin: 'المنشأ',
+  destination: 'الوجهة',
+  portOfLoading: 'ميناء التحميل',
+  portOfDischarge: 'ميناء التفريغ',
+  airportOfDeparture: 'مطار المغادرة',
+  airportOfDestination: 'مطار الوصول',
+  placeOfTakeover: 'مكان الاستلام',
+  placeOfDelivery: 'مكان التسليم',
+  
+  cargoDetails: 'تفاصيل البضاعة',
+  description: 'الوصف',
+  quantity: 'الكمية',
+  unit: 'الوحدة',
+  weight: 'الوزن',
+  dimensions: 'الأبعاد',
+  packageType: 'نوع العبوة',
+  hsCode: 'رمز HS',
+  
+  amount: 'المبلغ',
+  currency: 'العملة',
+  unitPrice: 'سعر الوحدة',
+  totalValue: 'القيمة الإجمالية',
+  total: 'المجموع',
+  charges: 'الرسوم',
+  
+  vessel: 'السفينة',
+  voyage: 'الرحلة',
+  etd: 'وقت المغادرة المقدر',
+  eta: 'وقت الوصول المقدر',
+  flight: 'الطيران',
+  vehicle: 'المركبة',
+  plateNumber: 'رقم اللوحة',
+  vehicleType: 'نوع المركبة',
+  licenseNumber: 'رقم الرخصة',
+  name: 'الاسم',
+  
+  deliveryDate: 'تاريخ التسليم',
+  deliveryTime: 'وقت التسليم',
+  deliveryInstructions: 'تعليمات التسليم',
+  receivedBy: 'استلمه',
+  condition: 'الحالة',
+  good: 'جيد',
+  damaged: 'تالف',
+  partial: 'جزئي',
+  remarks: 'ملاحظات',
+  
+  terms: 'الأحكام والشروط',
+  paymentTerms: 'شروط الدفع',
+  freightTerms: 'شروط الشحن',
+  
+  totalPackages: 'إجمالي الطرود',
+  totalWeight: 'الوزن الإجمالي',
+  totalVolume: 'الحجم الإجمالي',
+  
+  signature: 'التوقيع',
+  date: 'التاريخ',
+  driverSignature: 'توقيع السائق',
+  recipientSignature: 'توقيع المستلم',
+  shipperSignature: 'توقيع الشاحن',
+  carrierSignature: 'توقيع الناقل',
+  insuranceTerms: 'شروط التأمين',
+  specialInstructions: 'تعليمات خاصة',
+  taxId: 'الرقم الضريبي',
+  registrationNumber: 'رقم التسجيل',
+  containerNumber: 'رقم الحاوية',
+  sealNumber: 'رقم الختم'
+};
+
+// Turkish translations
+translations.tr = {
+  billOfLading: 'Konşimento',
+  commercialInvoice: 'Ticari Fatura',
+  packingList: 'Ambalaj Listesi',
+  freightInvoice: 'Navlun Faturası',
+  deliveryOrder: 'Teslimat Emri',
+  proofOfDelivery: 'Teslimat Kanıtı',
+  airWaybill: 'Hava Kargo Senedi',
+  seaWaybill: 'Deniz Kargo Senedi',
+  cmrDocument: 'CMR - Karayolu Taşıma Belgesi',
+  
+  documentId: 'Belge Kimliği',
+  issueDate: 'Düzenleme Tarihi',
+  trackingNumber: 'Takip Numarası',
+  phone: 'Telefon',
+  email: 'E-posta',
+  contact: 'İletişim Kişisi',
+  regNumber: 'Kayıt Numarası',
+  
+  shipper: 'Gönderici',
+  consignee: 'Alıcı',
+  carrier: 'Taşıyıcı',
+  driver: 'Sürücü',
+  notifyParty: 'Bildirilecek Taraf',
+  
+  origin: 'Başlangıç',
+  destination: 'Varış',
+  portOfLoading: 'Yükleme Limanı',
+  portOfDischarge: 'Boşaltma Limanı',
+  airportOfDeparture: 'Kalkış Havaalanı',
+  airportOfDestination: 'Varış Havaalanı',
+  placeOfTakeover: 'Teslim Alma Yeri',
+  placeOfDelivery: 'Teslimat Yeri',
+  
+  cargoDetails: 'Kargo Detayları',
+  description: 'Açıklama',
+  quantity: 'Miktar',
+  unit: 'Birim',
+  weight: 'Ağırlık',
+  dimensions: 'Boyutlar',
+  packageType: 'Paket Tipi',
+  hsCode: 'HS Kodu',
+  
+  amount: 'Tutar',
+  currency: 'Para Birimi',
+  unitPrice: 'Birim Fiyat',
+  totalValue: 'Toplam Değer',
+  total: 'Toplam',
+  charges: 'Ücretler',
+  
+  vessel: 'Gemi',
+  voyage: 'Sefer',
+  etd: 'Tahmini Kalkış',
+  eta: 'Tahmini Varış',
+  flight: 'Uçuş',
+  vehicle: 'Araç',
+  plateNumber: 'Plaka Numarası',
+  vehicleType: 'Araç Tipi',
+  licenseNumber: 'Lisans Numarası',
+  name: 'Ad',
+  
+  deliveryDate: 'Teslimat Tarihi',
+  deliveryTime: 'Teslimat Zamanı',
+  deliveryInstructions: 'Teslimat Talimatları',
+  receivedBy: 'Teslim Alan',
+  condition: 'Durum',
+  good: 'İyi',
+  damaged: 'Hasarlı',
+  partial: 'Kısmi',
+  remarks: 'Açıklamalar',
+  
+  terms: 'Şartlar ve Koşullar',
+  paymentTerms: 'Ödeme Şartları',
+  freightTerms: 'Navlun Şartları',
+  
+  totalPackages: 'Toplam Paket',
+  totalWeight: 'Toplam Ağırlık',
+  totalVolume: 'Toplam Hacim',
+  
+  signature: 'İmza',
+  date: 'Tarih',
+  driverSignature: 'Sürücü İmzası',
+  recipientSignature: 'Alıcı İmzası',
+  shipperSignature: 'Gönderici İmzası',
+  carrierSignature: 'Taşıyıcı İmzası',
+  insuranceTerms: 'Sigorta Şartları',
+  specialInstructions: 'Özel Talimatlar',
+  taxId: 'Vergi Kimliği',
+  registrationNumber: 'Kayıt Numarası',
+  containerNumber: 'Konteyner Numarası',
+  sealNumber: 'Mühür Numarası'
+};
+
+// Dutch translations
+translations.nl = {
+  billOfLading: 'Cognossement',
+  commercialInvoice: 'Commerciële Factuur',
+  packingList: 'Paklijst',
+  freightInvoice: 'Vrachtfactuur',
+  deliveryOrder: 'Leveringsopdracht',
+  proofOfDelivery: 'Bewijs van Levering',
+  airWaybill: 'Luchtvrachtbrief',
+  seaWaybill: 'Zeevrachtbrief',
+  cmrDocument: 'CMR - Wegtransportdocument',
+  
+  documentId: 'Document ID',
+  issueDate: 'Uitgiftedatum',
+  trackingNumber: 'Trackingnummer',
+  phone: 'Telefoon',
+  email: 'E-mail',
+  contact: 'Contactpersoon',
+  regNumber: 'Registratienummer',
+  
+  shipper: 'Verzender',
+  consignee: 'Ontvanger',
+  carrier: 'Vervoerder',
+  driver: 'Chauffeur',
+  notifyParty: 'Te informeren partij',
+  
+  origin: 'Herkomst',
+  destination: 'Bestemming',
+  portOfLoading: 'Laadpoort',
+  portOfDischarge: 'Lospoort',
+  airportOfDeparture: 'Vertrekhaven',
+  airportOfDestination: 'Aankomsthaven',
+  placeOfTakeover: 'Overnameplek',
+  placeOfDelivery: 'Leveringsplek',
+  
+  cargoDetails: 'Vrachtdetails',
+  description: 'Beschrijving',
+  quantity: 'Aantal',
+  unit: 'Eenheid',
+  weight: 'Gewicht',
+  dimensions: 'Afmetingen',
+  packageType: 'Pakkettype',
+  hsCode: 'HS-code',
+  
+  amount: 'Bedrag',
+  currency: 'Valuta',
+  unitPrice: 'Eenheidsprijs',
+  totalValue: 'Totale waarde',
+  total: 'Totaal',
+  charges: 'Kosten',
+  
+  vessel: 'Schip',
+  voyage: 'Reis',
+  etd: 'Verwachte vertrek',
+  eta: 'Verwachte aankomst',
+  flight: 'Vlucht',
+  vehicle: 'Voertuig',
+  plateNumber: 'Kenteken',
+  vehicleType: 'Voertuigtype',
+  licenseNumber: 'Licentienummer',
+  name: 'Naam',
+  
+  deliveryDate: 'Leveringsdatum',
+  deliveryTime: 'Leveringstijd',
+  deliveryInstructions: 'Leveringsinstructies',
+  receivedBy: 'Ontvangen door',
+  condition: 'Conditie',
+  good: 'Goed',
+  damaged: 'Beschadigd',
+  partial: 'Gedeeltelijk',
+  remarks: 'Opmerkingen',
+  
+  terms: 'Voorwaarden',
+  paymentTerms: 'Betalingsvoorwaarden',
+  freightTerms: 'Vrachtvoorwaarden',
+  
+  totalPackages: 'Totaal pakketten',
+  totalWeight: 'Totaal gewicht',
+  totalVolume: 'Totaal volume',
+  
+  signature: 'Handtekening',
+  date: 'Datum',
+  driverSignature: 'Chauffeur handtekening',
+  recipientSignature: 'Ontvanger handtekening',
+  shipperSignature: 'Verzender handtekening',
+  carrierSignature: 'Vervoerder handtekening',
+  insuranceTerms: 'Verzekeringsvoorwaarden',
+  specialInstructions: 'Speciale instructies',
+  taxId: 'BTW-nummer',
+  registrationNumber: 'Registratienummer',
+  containerNumber: 'Containernummer',
+  sealNumber: 'Zegelnummer'
+};
 
 export function getDocumentTranslations(language: string): DocumentTranslations {
   return translations[language] || translations.en;
