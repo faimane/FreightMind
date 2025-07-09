@@ -36,7 +36,7 @@ import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddle
 import elevationRouter from "./elevation-routes";
 import axios from 'axios';
 import { db } from "../../db";
-import { users, shipments, shipmentProposals } from "../../shared/schema";
+import { users, shipments, shipmentProposals, paymentTransactions } from "../../shared/schema";
 import { eq } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
@@ -3095,13 +3095,12 @@ export function registerRoutes(app: Express): Server {
         trial_period_days: 0 // No additional trial since they've used the free trial
       });
 
-      // Update user subscription status
+      // Store subscription ID but DON'T mark as subscribed until payment is confirmed
       await db.update(users)
         .set({ 
           stripeSubscriptionId: subscription.id,
-          isSubscribed: true,
-          subscriptionStatus: 'active',
-          isTrial: false
+          subscriptionStatus: 'pending_payment'
+          // Keep isSubscribed: false and isTrial: true until payment succeeds
         })
         .where(eq(users.id, userId));
 
@@ -3136,6 +3135,38 @@ export function registerRoutes(app: Express): Server {
 
       // Handle subscription events
       switch (event.type) {
+        case 'invoice.payment_succeeded':
+          // ONLY mark user as subscribed when payment actually succeeds
+          const paidInvoice = event.data.object as any;
+          if (paidInvoice.subscription) {
+            const paidUser = await db.query.users.findFirst({
+              where: eq(users.stripeCustomerId, paidInvoice.customer)
+            });
+            
+            if (paidUser) {
+              console.log(`Payment confirmed for user ${paidUser.id} - activating subscription`);
+              await db.update(users)
+                .set({
+                  isSubscribed: true,
+                  subscriptionStatus: 'active',
+                  isTrial: false
+                })
+                .where(eq(users.id, paidUser.id));
+              
+              // Log successful payment transaction
+              await db.insert(paymentTransactions).values({
+                userId: paidUser.id,
+                amount: paidInvoice.amount_paid / 100, // Convert from cents
+                currency: paidInvoice.currency,
+                status: 'completed',
+                paymentMethod: 'stripe',
+                paymentIntentId: paidInvoice.payment_intent,
+                description: 'FreightMind Core Monthly Subscription'
+              });
+            }
+          }
+          break;
+
         case 'customer.subscription.updated':
         case 'customer.subscription.deleted':
           const subscription = event.data.object as any;
@@ -3147,11 +3178,12 @@ export function registerRoutes(app: Express): Server {
           });
 
           if (user) {
+            // Only mark as active if subscription is truly active AND payment succeeded
             const isActive = subscription.status === 'active';
             await db.update(users)
               .set({
                 subscriptionStatus: subscription.status,
-                isSubscribed: isActive,
+                isSubscribed: isActive && subscription.status === 'active',
                 stripeSubscriptionId: isActive ? subscription.id : null
               })
               .where(eq(users.id, user.id));
@@ -3159,9 +3191,20 @@ export function registerRoutes(app: Express): Server {
           break;
 
         case 'invoice.payment_failed':
-          const invoice = event.data.object as any;
-          // Handle failed payment - could send email notification
-          console.log('Payment failed for customer:', invoice.customer);
+          const failedInvoice = event.data.object as any;
+          const failedUser = await db.query.users.findFirst({
+            where: eq(users.stripeCustomerId, failedInvoice.customer)
+          });
+          
+          if (failedUser) {
+            console.log(`Payment failed for user ${failedUser.id} - marking subscription as failed`);
+            await db.update(users)
+              .set({
+                isSubscribed: false,
+                subscriptionStatus: 'payment_failed'
+              })
+              .where(eq(users.id, failedUser.id));
+          }
           break;
 
         default:
@@ -3172,6 +3215,68 @@ export function registerRoutes(app: Express): Server {
     } catch (error: any) {
       console.error('Webhook error:', error);
       res.status(500).json({ error: 'Webhook processing failed' });
+    }
+  });
+
+  // Payment verification endpoint for manual checks
+  app.post('/api/payments/verify-subscription', async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      
+      // Check if user has any successful payment transactions
+      const paymentCheck = await db.query.paymentTransactions.findFirst({
+        where: eq(paymentTransactions.userId, userId),
+        columns: { id: true, status: true, amount: true, createdAt: true }
+      });
+
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: { 
+          isSubscribed: true, 
+          subscriptionStatus: true, 
+          stripeSubscriptionId: true,
+          stripeCustomerId: true 
+        }
+      });
+
+      // Security check: If user is marked as subscribed but has no payment records
+      const hasValidPayment = paymentCheck && paymentCheck.status === 'completed';
+      const markedAsSubscribed = user?.isSubscribed;
+      
+      if (markedAsSubscribed && !hasValidPayment) {
+        console.warn(`SECURITY ALERT: User ${userId} marked as subscribed without payment confirmation`);
+        
+        // Reset user to trial status for security
+        await db.update(users)
+          .set({
+            isSubscribed: false,
+            subscriptionStatus: 'trial',
+            isTrial: true
+          })
+          .where(eq(users.id, userId));
+          
+        return res.json({
+          verified: false,
+          reason: 'subscription_reset_for_security',
+          message: 'Subscription status reset due to missing payment confirmation'
+        });
+      }
+
+      res.json({
+        verified: hasValidPayment && markedAsSubscribed,
+        hasPayment: hasValidPayment,
+        isSubscribed: markedAsSubscribed,
+        subscriptionStatus: user?.subscriptionStatus,
+        paymentDate: paymentCheck?.createdAt
+      });
+
+    } catch (error: any) {
+      console.error('Payment verification error:', error);
+      res.status(500).json({ error: 'Payment verification failed' });
     }
   });
 
