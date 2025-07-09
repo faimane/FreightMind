@@ -246,7 +246,7 @@ export function registerRoutes(app: Express): Server {
   // Health check endpoints for production monitoring
   app.use(healthRouter);
 
-  // User session route
+  // User session route with fresh data
   app.get("/api/user", async (req, res) => {
     try {
       console.log('Session check - Session ID:', req.sessionID);
@@ -254,14 +254,58 @@ export function registerRoutes(app: Express): Server {
       console.log('Session user:', req.session.user);
       
       // Check if user is authenticated via session
-      if (req.session && req.session.user) {
-        console.log('User found in session:', req.session.user.username);
-        return res.json(req.session.user);
+      if (!req.session || !req.session.user || !req.session.user.id) {
+        console.log('No user found in session');
+        return res.status(401).json({ message: "Not authenticated" });
       }
       
-      console.log('No user found in session');
-      // Return 401 for unauthenticated requests
-      res.status(401).json({ message: "Not authenticated" });
+      // Get fresh user data from database to avoid session cache issues
+      const freshUser = await db.query.users.findFirst({
+        where: eq(users.id, req.session.user.id),
+        columns: {
+          id: true,
+          username: true,
+          email: true,
+          fullName: true,
+          role: true,
+          companyName: true,
+          isTrial: true,
+          isSubscribed: true,
+          subscriptionStatus: true,
+          trialEndsAt: true,
+          isDeleted: true,
+          emailVerified: true,
+          createdAt: true
+        }
+      });
+
+      if (!freshUser || freshUser.isDeleted) {
+        // Clear invalid session
+        req.session.destroy(() => {});
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Update session with fresh data
+      const updatedUser = {
+        id: freshUser.id,
+        username: freshUser.username,
+        email: freshUser.email,
+        fullName: freshUser.fullName,
+        role: freshUser.role,
+        companyName: freshUser.companyName,
+        isTrial: freshUser.isTrial || false,
+        isSubscribed: freshUser.isSubscribed || false,
+        subscriptionStatus: freshUser.subscriptionStatus,
+        trialEndsAt: freshUser.trialEndsAt?.toISOString(),
+        isActive: !freshUser.isDeleted,
+        isVerified: freshUser.emailVerified || false,
+        createdAt: freshUser.createdAt.toISOString()
+      };
+
+      req.session.user = updatedUser;
+      console.log('User found with fresh data:', freshUser.username, 'Trial:', freshUser.isTrial, 'Subscribed:', freshUser.isSubscribed);
+      
+      res.json(updatedUser);
     } catch (error) {
       console.error('Error fetching user:', error);
       res.status(500).json({ message: "Internal server error" });
