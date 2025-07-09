@@ -291,27 +291,71 @@ export default function DocumentManagementPage() {
             const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
             
             if (isMobile) {
-              // For mobile devices, open PDF in new tab for better compatibility
-              const newWindow = window.open(url, '_blank');
-              if (newWindow) {
-                setTimeout(() => {
-                  try {
-                    newWindow.document.title = fileName;
-                  } catch (e) {
-                    // Ignore cross-origin errors
-                  }
-                }, 100);
+              // For mobile devices, use enhanced mobile handling
+              try {
+                const newWindow = window.open(url, '_blank');
                 
-                toast({
-                  title: 'PDF Opened',
-                  description: 'PDF opened in new tab. Use browser menu to download or share.',
-                });
-              } else {
-                // Fallback for mobile
+                if (newWindow && !newWindow.closed) {
+                  setTimeout(() => {
+                    try {
+                      newWindow.document.title = fileName;
+                    } catch (e) {
+                      // Ignore cross-origin errors
+                    }
+                  }, 100);
+                  
+                  toast({
+                    title: 'PDF Opened',
+                    description: 'PDF opened in new tab. Use browser menu to download or share.',
+                  });
+                } else {
+                  // Create clickable link for mobile users when popup is blocked
+                  const downloadLink = document.createElement('a');
+                  downloadLink.href = url;
+                  downloadLink.download = fileName;
+                  downloadLink.target = '_blank';
+                  downloadLink.style.position = 'fixed';
+                  downloadLink.style.top = '50%';
+                  downloadLink.style.left = '50%';
+                  downloadLink.style.transform = 'translate(-50%, -50%)';
+                  downloadLink.style.zIndex = '9999';
+                  downloadLink.style.padding = '15px 25px';
+                  downloadLink.style.backgroundColor = '#10b981';
+                  downloadLink.style.color = 'white';
+                  downloadLink.style.borderRadius = '8px';
+                  downloadLink.style.textDecoration = 'none';
+                  downloadLink.style.fontSize = '16px';
+                  downloadLink.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+                  downloadLink.textContent = `📄 Tap to Open: ${fileName.substring(0, 25)}...`;
+                  
+                  downloadLink.addEventListener('click', () => {
+                    setTimeout(() => {
+                      if (document.body.contains(downloadLink)) {
+                        document.body.removeChild(downloadLink);
+                      }
+                    }, 1000);
+                  });
+                  
+                  document.body.appendChild(downloadLink);
+                  
+                  setTimeout(() => {
+                    if (document.body.contains(downloadLink)) {
+                      document.body.removeChild(downloadLink);
+                    }
+                  }, 10000);
+                  
+                  toast({
+                    title: 'PDF Ready for Mobile',
+                    description: 'Tap the green button to open your PDF document.',
+                    duration: 8000,
+                  });
+                }
+              } catch (mobileError) {
+                console.error('Mobile PDF error:', mobileError);
                 window.location.href = url;
                 toast({
-                  title: 'PDF Ready',
-                  description: 'PDF download should start automatically.',
+                  title: 'PDF Loading',
+                  description: 'PDF is loading in your browser.',
                 });
               }
             } else {
@@ -439,28 +483,78 @@ export default function DocumentManagementPage() {
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         
         if (isMobile) {
-          // For mobile devices, open PDF in new tab/window for better compatibility
-          const newWindow = window.open(url, '_blank');
-          if (newWindow) {
-            // Try to set title for better UX
-            setTimeout(() => {
-              try {
-                newWindow.document.title = fileName;
-              } catch (e) {
-                // Ignore cross-origin errors
-              }
-            }, 100);
+          // For mobile devices, use multiple fallback approaches
+          try {
+            // First attempt: Try to open in new tab (may be blocked by popup blocker)
+            const newWindow = window.open(url, '_blank');
             
-            toast({
-              title: 'PDF Opened',
-              description: 'PDF opened in new tab. Use browser menu to download or share.',
-            });
-          } else {
-            // Fallback: try direct download
+            if (newWindow && !newWindow.closed) {
+              // New window opened successfully
+              setTimeout(() => {
+                try {
+                  newWindow.document.title = fileName;
+                } catch (e) {
+                  // Ignore cross-origin errors
+                }
+              }, 100);
+              
+              toast({
+                title: 'PDF Opened',
+                description: 'PDF opened in new tab. Use browser menu to download or share.',
+              });
+            } else {
+              // Popup was blocked or failed, use alternative approaches
+              
+              // Create a temporary link that user can click
+              const downloadLink = document.createElement('a');
+              downloadLink.href = url;
+              downloadLink.download = fileName;
+              downloadLink.target = '_blank';
+              downloadLink.style.position = 'fixed';
+              downloadLink.style.top = '50%';
+              downloadLink.style.left = '50%';
+              downloadLink.style.transform = 'translate(-50%, -50%)';
+              downloadLink.style.zIndex = '9999';
+              downloadLink.style.padding = '15px 25px';
+              downloadLink.style.backgroundColor = '#3b82f6';
+              downloadLink.style.color = 'white';
+              downloadLink.style.borderRadius = '8px';
+              downloadLink.style.textDecoration = 'none';
+              downloadLink.style.fontSize = '16px';
+              downloadLink.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+              downloadLink.textContent = `📱 Tap to Open PDF: ${fileName.substring(0, 30)}...`;
+              
+              // Add click handler to remove the link after clicking
+              downloadLink.addEventListener('click', () => {
+                setTimeout(() => {
+                  if (document.body.contains(downloadLink)) {
+                    document.body.removeChild(downloadLink);
+                  }
+                }, 1000);
+              });
+              
+              document.body.appendChild(downloadLink);
+              
+              // Auto-remove the link after 10 seconds if not clicked
+              setTimeout(() => {
+                if (document.body.contains(downloadLink)) {
+                  document.body.removeChild(downloadLink);
+                }
+              }, 10000);
+              
+              toast({
+                title: 'PDF Ready for Mobile',
+                description: 'Tap the blue button that appeared to open your PDF.',
+                duration: 8000,
+              });
+            }
+          } catch (mobileError) {
+            console.error('Mobile PDF handling error:', mobileError);
+            // Final fallback: direct navigation
             window.location.href = url;
             toast({
-              title: 'PDF Ready',
-              description: 'PDF download should start automatically.',
+              title: 'PDF Loading',
+              description: 'PDF is loading in your browser.',
             });
           }
         } else {
