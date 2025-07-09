@@ -30,7 +30,7 @@ export default function PayPalButton({
   currency,
   intent,
 }: PayPalButtonProps) {
-  const createOrder = async () => {
+  const createOrder = async (data: any, actions: any) => {
     const orderPayload = {
       amount: amount,
       currency: currency,
@@ -43,7 +43,7 @@ export default function PayPalButton({
       body: JSON.stringify(orderPayload),
     });
     const output = await response.json();
-    return { orderId: output.id };
+    return output.id;
   };
 
   const captureOrder = async (orderId: string) => {
@@ -59,9 +59,9 @@ export default function PayPalButton({
     return data;
   };
 
-  const onApprove = async (data: any) => {
+  const onApprove = async (data: any, actions: any) => {
     console.log("onApprove", data);
-    const orderData = await captureOrder(data.orderId);
+    const orderData = await captureOrder(data.orderID);
     console.log("Capture result", orderData);
     
     // Notify backend of successful payment
@@ -73,7 +73,7 @@ export default function PayPalButton({
         },
         credentials: 'include',
         body: JSON.stringify({
-          orderID: data.orderId,
+          orderID: data.orderID,
           payerID: data.payerID
         })
       });
@@ -100,9 +100,22 @@ export default function PayPalButton({
       try {
         if (!(window as any).paypal) {
           const script = document.createElement("script");
-          script.src = "https://www.paypal.com/web-sdk/v6/core";
+          // Use production PayPal Web SDK with live client ID
+          const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+          if (!clientId) {
+            throw new Error("PayPal Client ID not configured");
+          }
+          script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD&intent=capture&vault=false&commit=true`;
           script.async = true;
-          script.onload = () => initPayPal();
+          script.onload = () => {
+            // Give the SDK time to initialize
+            setTimeout(() => {
+              console.log("PayPal SDK loaded, checking components...");
+              console.log("window.paypal:", !!(window as any).paypal);
+              console.log("window.paypal.Buttons:", !!(window as any).paypal?.Buttons);
+              initPayPal();
+            }, 500);
+          };
           document.body.appendChild(script);
         } else {
           await initPayPal();
@@ -116,64 +129,45 @@ export default function PayPalButton({
   }, []);
   const initPayPal = async () => {
     try {
-      const clientTokenResponse = await fetch("/setup", { credentials: 'include' });
-      if (!clientTokenResponse.ok) {
-        throw new Error(`Failed to get client token: ${clientTokenResponse.status}`);
+      console.log("Initializing PayPal SDK...");
+      console.log("PayPal available:", !!(window as any).paypal);
+      console.log("PayPal.Buttons available:", !!(window as any).paypal?.Buttons);
+      
+      if (!(window as any).paypal) {
+        throw new Error("PayPal SDK not loaded");
       }
       
-      const tokenData = await clientTokenResponse.json();
-      const clientToken = tokenData.clientToken;
-      
-      if (!clientToken) {
-        throw new Error("No client token received from server");
+      if (!(window as any).paypal.Buttons) {
+        throw new Error("PayPal Buttons component not available");
       }
       
-      console.log("PayPal client token received, initializing SDK...");
-      
-      if (!(window as any).paypal || !(window as any).paypal.createInstance) {
-        throw new Error("PayPal SDK not loaded or createInstance method not available");
-      }
-      
-      const sdkInstance = await (window as any).paypal.createInstance({
-        clientToken,
-        components: ["paypal-payments"],
+      // Use standard PayPal Buttons for production
+      const paypalButtonsComponent = (window as any).paypal.Buttons({
+        createOrder: createOrder,
+        onApprove: onApprove,
+        onCancel: onCancel,
+        onError: onError,
+        style: {
+          layout: 'vertical',
+          color: 'blue',
+          shape: 'rect',
+          label: 'paypal'
+        }
       });
 
-      const paypalCheckout =
-            sdkInstance.createPayPalOneTimePaymentSession({
-              onApprove,
-              onCancel,
-              onError,
-            });
-
-      const onClick = async () => {
-        try {
-          const checkoutOptionsPromise = createOrder();
-          await paypalCheckout.start(
-            { paymentFlow: "auto" },
-            checkoutOptionsPromise,
-          );
-        } catch (e) {
-          console.error(e);
-        }
-      };
-
       const paypalButton = document.getElementById("paypal-button");
-
       if (paypalButton) {
-        paypalButton.addEventListener("click", onClick);
+        paypalButton.innerHTML = '';
+        await paypalButtonsComponent.render('#paypal-button');
+        console.log("PayPal button rendered successfully");
+      } else {
+        console.error("PayPal button container not found");
       }
-
-      return () => {
-        if (paypalButton) {
-          paypalButton.removeEventListener("click", onClick);
-        }
-      };
     } catch (e) {
-      console.error(e);
+      console.error("PayPal initialization error:", e);
     }
   };
 
-  return <paypal-button id="paypal-button"></paypal-button>;
+  return <div id="paypal-button" style={{ minHeight: '50px' }}></div>;
 }
 // <END_EXACT_CODE>
