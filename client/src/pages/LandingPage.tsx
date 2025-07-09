@@ -446,12 +446,12 @@ export default function LandingPage() {
             </p>
             <div className="flex gap-6">
               <motion.a 
-                href="#twitter" 
+                href="#facebook" 
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                {t('landing.footer.social.twitter')}
+                {t('landing.footer.social.facebook')}
               </motion.a>
               <motion.a 
                 href="#linkedin" 
