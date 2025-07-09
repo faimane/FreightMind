@@ -327,6 +327,32 @@ export default function DocumentManagementPage() {
     }
   });
 
+  // Delete document mutation
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to delete document');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Document Deleted',
+        description: 'Document has been successfully deleted.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: `Failed to delete document: ${error.message}`,
+        variant: 'destructive'
+      });
+    }
+  });
+
   // Generate document mutation with shipment data
   const generateDocumentMutation = useMutation({
     mutationFn: async ({ shipmentId, documentType }: { shipmentId?: string, documentType: string }) => {
@@ -1313,6 +1339,17 @@ export default function DocumentManagementPage() {
                             >
                               <Download className="h-4 w-4" />
                             </Button>
+                            {document.id.startsWith('doc-') && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => deleteDocumentMutation.mutate(document.id)}
+                                disabled={deleteDocumentMutation.isPending}
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
