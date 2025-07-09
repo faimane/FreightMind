@@ -32,6 +32,7 @@ import { requireAiAccess, requireDocumentAccess } from "../middleware/subscripti
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";
+import { requireActiveSubscription, checkTrialStatus } from '../middleware/trialMiddleware';
 import elevationRouter from "./elevation-routes";
 import axios from 'axios';
 import { db } from "../../db";
@@ -2936,6 +2937,159 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to generate PDF report",
         details: error.message 
       });
+    }
+  });
+
+  // Trial status endpoint
+  app.get("/api/user/trial-status", async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const trialStatus = await checkTrialStatus(req.session.user.id);
+      res.json(trialStatus);
+    } catch (error: any) {
+      console.error('Trial status error:', error);
+      res.status(500).json({ error: 'Failed to check trial status' });
+    }
+  });
+
+  // Stripe subscription creation
+  app.post('/api/payments/create-subscription', async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: 'Stripe not configured' });
+      }
+
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Create or retrieve Stripe customer
+      let customerId = user.stripeCustomerId;
+      
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.fullName,
+          metadata: {
+            userId: userId.toString()
+          }
+        });
+        customerId = customer.id;
+        
+        // Update user with Stripe customer ID
+        await db.update(users)
+          .set({ stripeCustomerId: customerId })
+          .where(eq(users.id, userId));
+      }
+
+      // Create subscription with FreightMind Core plan ($29/month)
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'FreightMind Core',
+              description: 'Complete logistics management platform'
+            },
+            unit_amount: 2900, // $29.00
+            recurring: {
+              interval: 'month'
+            }
+          }
+        }],
+        payment_behavior: 'default_incomplete',
+        expand: ['latest_invoice.payment_intent'],
+        trial_period_days: 0 // No additional trial since they've used the free trial
+      });
+
+      // Update user subscription status
+      await db.update(users)
+        .set({ 
+          stripeSubscriptionId: subscription.id,
+          isSubscribed: true,
+          subscriptionStatus: 'active',
+          isTrial: false
+        })
+        .where(eq(users.id, userId));
+
+      res.json({
+        subscriptionId: subscription.id,
+        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret
+      });
+
+    } catch (error: any) {
+      console.error('Subscription creation error:', error);
+      res.status(500).json({ error: 'Failed to create subscription', details: error.message });
+    }
+  });
+
+  // Stripe webhook to handle subscription updates
+  app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: 'Stripe not configured' });
+      }
+
+      const sig = req.headers['stripe-signature'] as string;
+      let event;
+
+      try {
+        // In production, you should use webhook signing secret
+        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET || '');
+      } catch (err: any) {
+        console.error('Webhook signature verification failed:', err.message);
+        return res.status(400).send(`Webhook Error: ${err.message}`);
+      }
+
+      // Handle subscription events
+      switch (event.type) {
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+          const subscription = event.data.object as any;
+          const customerId = subscription.customer;
+          
+          // Find user by Stripe customer ID
+          const user = await db.query.users.findFirst({
+            where: eq(users.stripeCustomerId, customerId)
+          });
+
+          if (user) {
+            const isActive = subscription.status === 'active';
+            await db.update(users)
+              .set({
+                subscriptionStatus: subscription.status,
+                isSubscribed: isActive,
+                stripeSubscriptionId: isActive ? subscription.id : null
+              })
+              .where(eq(users.id, user.id));
+          }
+          break;
+
+        case 'invoice.payment_failed':
+          const invoice = event.data.object as any;
+          // Handle failed payment - could send email notification
+          console.log('Payment failed for customer:', invoice.customer);
+          break;
+
+        default:
+          console.log('Unhandled webhook event type:', event.type);
+      }
+
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook error:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
     }
   });
 
