@@ -3104,9 +3104,30 @@ export function registerRoutes(app: Express): Server {
         })
         .where(eq(users.id, userId));
 
+      // Extract client secret for payment
+      const invoice = subscription.latest_invoice as any;
+      const paymentIntent = invoice?.payment_intent;
+      const clientSecret = paymentIntent?.client_secret;
+      
+      console.log('Subscription created:', {
+        subscriptionId: subscription.id,
+        invoiceId: invoice?.id,
+        paymentIntentId: paymentIntent?.id,
+        clientSecretAvailable: !!clientSecret,
+        paymentIntentStatus: paymentIntent?.status
+      });
+
+      if (!clientSecret) {
+        console.error('No client secret found in payment intent');
+        return res.status(500).json({ 
+          error: 'Payment setup failed - no client secret generated',
+          subscriptionId: subscription.id 
+        });
+      }
+
       res.json({
         subscriptionId: subscription.id,
-        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret
+        clientSecret: clientSecret
       });
 
     } catch (error: any) {
