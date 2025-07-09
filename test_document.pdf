@@ -1,1 +1,1 @@
-{"message":"Not authenticated"}
+{"error":"Authentication required","message":"Please log in to access document generation"}
