@@ -1,135 +1,105 @@
 import { Request, Response, NextFunction } from 'express';
-import { db } from '@db';
-import { users } from '@shared/schema';
+import { db } from '../../db';
+import { users } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 
-export interface TrialStatus {
-  isTrialActive: boolean;
-  trialEndsAt: Date | null;
-  daysRemaining: number;
-  isSubscribed: boolean;
-  subscriptionStatus: string;
-  needsPayment: boolean;
-}
-
-export async function checkTrialStatus(userId: number): Promise<TrialStatus> {
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId)
-  });
-
-  if (!user) {
-    throw new Error('User not found');
-  }
-
-  const now = new Date();
-  const trialEndsAt = user.trialEndsAt;
-  const isSubscribed = user.isSubscribed || false;
-  const subscriptionStatus = user.subscriptionStatus || 'trial';
-
-  // If user has active subscription, grant access
-  if (isSubscribed && subscriptionStatus === 'active') {
-    return {
-      isTrialActive: true,
-      trialEndsAt,
-      daysRemaining: 0,
-      isSubscribed: true,
-      subscriptionStatus,
-      needsPayment: false
-    };
-  }
-
-  // Check trial status
-  let isTrialActive = true;
-  let daysRemaining = 7;
-  let needsPayment = false;
-
-  if (trialEndsAt) {
-    const timeDiff = trialEndsAt.getTime() - now.getTime();
-    daysRemaining = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
-    
-    if (daysRemaining <= 0) {
-      isTrialActive = false;
-      needsPayment = true;
-      daysRemaining = 0;
-    }
-  } else {
-    // First time user - set trial end date
-    const trialEnd = new Date();
-    trialEnd.setDate(trialEnd.getDate() + 7);
-    
-    await db.update(users)
-      .set({ 
-        trialEndsAt: trialEnd,
-        isTrial: true 
-      })
-      .where(eq(users.id, userId));
-    
-    daysRemaining = 7;
-  }
-
-  return {
-    isTrialActive,
-    trialEndsAt,
-    daysRemaining,
-    isSubscribed,
-    subscriptionStatus,
-    needsPayment
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: number;
+    username: string;
+    email: string;
+    role: string;
   };
 }
 
-export const requireActiveSubscription = async (req: Request, res: Response, next: NextFunction) => {
+export async function checkTrialAccess(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    if (!req.session?.user?.id) {
-      return res.status(401).json({ 
-        error: 'Authentication required',
-        code: 'AUTH_REQUIRED'
-      });
+    // Skip trial check if user is not authenticated
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const userId = req.session.user.id;
-    const trialStatus = await checkTrialStatus(userId);
+    // Get user's trial status from database
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, req.user.id),
+      columns: {
+        id: true,
+        isTrial: true,
+        trialEndsAt: true,
+        isSubscribed: true,
+        subscriptionStatus: true,
+      }
+    });
 
-    // Allow access if trial is active or user is subscribed
-    if (trialStatus.isTrialActive || trialStatus.isSubscribed) {
-      // Attach trial status to request for use in routes
-      (req as any).trialStatus = trialStatus;
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Allow access if user has active subscription
+    if (user.isSubscribed && user.subscriptionStatus === 'active') {
       return next();
     }
 
-    // Trial expired and no active subscription
-    return res.status(402).json({
-      error: 'Subscription required',
-      code: 'TRIAL_EXPIRED',
-      message: 'Your 7-day free trial has expired. Please subscribe to continue using FreightMind.',
-      trialStatus
+    // Check if trial is still active
+    if (user.isTrial && user.trialEndsAt) {
+      const now = new Date();
+      const trialEnd = new Date(user.trialEndsAt);
+      
+      if (now <= trialEnd) {
+        // Trial is still active
+        return next();
+      } else {
+        // Trial has expired
+        return res.status(403).json({ 
+          message: 'Trial expired. Please subscribe to continue.',
+          code: 'TRIAL_EXPIRED'
+        });
+      }
+    }
+
+    // No trial or subscription - deny access
+    return res.status(403).json({ 
+      message: 'Access denied. Please subscribe to use this feature.',
+      code: 'SUBSCRIPTION_REQUIRED'
     });
 
   } catch (error) {
-    console.error('Trial check error:', error);
-    return res.status(500).json({ 
-      error: 'Failed to verify subscription status',
-      code: 'TRIAL_CHECK_ERROR'
+    console.error('Trial middleware error:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+// Middleware specifically for premium features
+export async function requireSubscription(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, req.user.id),
+      columns: {
+        isSubscribed: true,
+        subscriptionStatus: true,
+      }
     });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Only allow access with active subscription
+    if (user.isSubscribed && user.subscriptionStatus === 'active') {
+      return next();
+    }
+
+    return res.status(403).json({ 
+      message: 'Premium subscription required for this feature.',
+      code: 'PREMIUM_REQUIRED'
+    });
+
+  } catch (error) {
+    console.error('Subscription middleware error:', error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
-};
-
-export const requireActiveSubscriptionForRoute = (req: Request, res: Response, next: NextFunction) => {
-  // Skip trial check for authentication and subscription routes
-  const exemptRoutes = [
-    '/api/auth/',
-    '/api/user/trial-status',
-    '/api/payments/',
-    '/api/subscription',
-    '/api/login',
-    '/api/logout',
-    '/api/register'
-  ];
-
-  const isExempt = exemptRoutes.some(route => req.path.startsWith(route));
-  
-  if (isExempt) {
-    return next();
-  }
-
-  return requireActiveSubscription(req, res, next);
-};
+}
