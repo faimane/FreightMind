@@ -8,6 +8,9 @@ import { createServer, Server } from "http";
 import session from "express-session";
 import bcryptjs from "bcryptjs";
 import Stripe from "stripe";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 
 import driverLocationRouter from "./driver-location";
 import { registerDriverMobileRoutes } from "./driver-mobile-routes";
@@ -48,6 +51,38 @@ let stripe: Stripe | null = null;
 if (process.env.STRIPE_SECRET_KEY) {
   stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 }
+
+// Configure multer for file uploads
+const uploadsDir = path.join(process.cwd(), 'uploads', 'profile-images');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const multerStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsDir);
+  },
+  filename: (req, file, cb) => {
+    const userId = (req.session as any)?.user?.id || 'anonymous';
+    const ext = path.extname(file.originalname);
+    cb(null, `${userId}-${Date.now()}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage: multerStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, and GIF are allowed.'));
+    }
+  }
+});
 
 export function registerRoutes(app: Express): Server {
 
@@ -137,14 +172,18 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Profile image upload endpoint
-  app.post('/api/user/upload-profile-image', async (req, res) => {
+  app.post('/api/user/upload-profile-image', upload.single('profileImage'), async (req, res) => {
     try {
       if (!req.session?.user?.id) {
         return res.status(401).json({ error: 'Not authenticated' });
       }
 
-      // For now, return a mock URL - in production this would upload to cloud storage
-      const imageUrl = `/uploads/profile-images/${req.session.user.id}-${Date.now()}.jpg`;
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+
+      // Generate public URL for the uploaded image
+      const imageUrl = `/uploads/profile-images/${req.file.filename}`;
       
       // Update user profile with image URL
       await db.update(users)
@@ -157,6 +196,9 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ error: 'Failed to upload profile image' });
     }
   });
+
+  // Serve uploaded profile images
+  app.use('/uploads/profile-images', express.static(uploadsDir));
 
   // Get driver locations for a specific shipment
   app.get("/api/shipments/:id/driver-location", async (req, res) => {
