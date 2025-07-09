@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CreditCard, Clock, CheckCircle, AlertTriangle, Truck, FileText, BarChart, Users } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import PayPalButton from '@/components/PayPalButton';
 
 const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
 const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
@@ -82,6 +83,8 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
 
 export default function SubscriptionPage() {
   const [showPayment, setShowPayment] = useState(false);
+  const [showPayPal, setShowPayPal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'paypal'>('stripe');
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -101,14 +104,19 @@ export default function SubscriptionPage() {
 
   const createSubscription = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/payments/create-subscription');
+      const endpoint = paymentMethod === 'stripe' 
+        ? '/api/payments/create-subscription'
+        : '/api/payments/create-paypal-subscription';
+      const response = await apiRequest('POST', endpoint);
       return response;
     },
     onSuccess: (data) => {
       console.log('Subscription created successfully:', data);
-      if (data.clientSecret && stripePromise) {
+      if (paymentMethod === 'stripe' && data.clientSecret && stripePromise) {
         setClientSecret(data.clientSecret);
         setShowPayment(true);
+      } else if (paymentMethod === 'paypal') {
+        setShowPayPal(true);
       } else if (!stripePromise) {
         toast({
           title: "Payment Unavailable",
@@ -133,12 +141,14 @@ export default function SubscriptionPage() {
     },
   });
 
-  const handleSubscribe = () => {
+  const handleSubscribe = (method: 'stripe' | 'paypal') => {
+    setPaymentMethod(method);
     createSubscription.mutate();
   };
 
   const handlePaymentSuccess = () => {
     setShowPayment(false);
+    setShowPayPal(false);
     setClientSecret(null);
     queryClient.invalidateQueries({ queryKey: ['/api/user/trial-status'] });
     toast({
@@ -276,19 +286,37 @@ export default function SubscriptionPage() {
               </div>
             </div>
 
-            {/* Action Button */}
+            {/* Action Buttons */}
             {!isSubscribed && (
-              <div className="pt-4">
-                {!showPayment ? (
-                  <Button 
-                    onClick={handleSubscribe} 
-                    disabled={createSubscription.isPending}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg py-6"
-                  >
-                    <CreditCard className="w-5 h-5 mr-2" />
-                    {createSubscription.isPending ? 'Setting up...' : 'Subscribe Now'}
-                  </Button>
-                ) : (
+              <div className="pt-4 space-y-4">
+                {!showPayment && !showPayPal ? (
+                  <div className="space-y-3">
+                    <div className="text-center text-sm text-gray-600 dark:text-gray-400 mb-3">
+                      Choose your payment method:
+                    </div>
+                    {/* Stripe Payment Button */}
+                    <Button 
+                      onClick={() => handleSubscribe('stripe')} 
+                      disabled={createSubscription.isPending}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg py-6"
+                    >
+                      <CreditCard className="w-5 h-5 mr-2" />
+                      {createSubscription.isPending && paymentMethod === 'stripe' ? 'Setting up...' : 'Pay with Credit Card'}
+                    </Button>
+                    
+                    {/* PayPal Payment Button */}
+                    <Button 
+                      onClick={() => handleSubscribe('paypal')} 
+                      disabled={createSubscription.isPending}
+                      className="w-full bg-yellow-500 hover:bg-yellow-600 text-white text-lg py-6"
+                    >
+                      <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.298-.93 4.778-4.005 6.298-7.634 6.298h-2.19c-.524 0-.968.382-1.05.9L8.583 20.4a.641.641 0 0 0 .633.737h4.605a.641.641 0 0 0 .633-.54l1.071-6.797c.082-.518.526-.9 1.05-.9h2.19c3.64 0 6.704-1.52 7.634-6.298.23-1.18.052-2.25-.577-3.084z"/>
+                      </svg>
+                      {createSubscription.isPending && paymentMethod === 'paypal' ? 'Setting up...' : 'Pay with PayPal'}
+                    </Button>
+                  </div>
+                ) : showPayment ? (
                   clientSecret && stripePromise ? (
                     <Elements stripe={stripePromise} options={{ clientSecret }}>
                       <CheckoutForm onSuccess={handlePaymentSuccess} />
@@ -303,7 +331,33 @@ export default function SubscriptionPage() {
                       </div>
                     </div>
                   )
-                )}
+                ) : showPayPal ? (
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <h3 className="text-lg font-semibold mb-2">Complete Payment with PayPal</h3>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
+                        Click the PayPal button below to complete your $29/month subscription
+                      </p>
+                    </div>
+                    <div className="flex justify-center">
+                      <PayPalButton
+                        amount="29.00"
+                        currency="USD"
+                        intent="CAPTURE"
+                      />
+                    </div>
+                    <Button 
+                      onClick={() => {
+                        setShowPayPal(false);
+                        setPaymentMethod('stripe');
+                      }}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      Back to Payment Options
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
 
@@ -320,7 +374,7 @@ export default function SubscriptionPage() {
         {/* Additional Information */}
         <div className="text-center text-sm text-gray-600 dark:text-gray-400 space-y-2">
           <p>• No setup fees • Cancel anytime • 24/7 support included</p>
-          <p>• Secure payments powered by Stripe • All data encrypted</p>
+          <p>• Secure payments powered by Stripe & PayPal • All data encrypted</p>
         </div>
       </div>
     </div>

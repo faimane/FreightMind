@@ -37,6 +37,7 @@ import elevationRouter from "./elevation-routes";
 import axios from 'axios';
 import { db } from "../../db";
 import { users, shipments, shipmentProposals, paymentTransactions } from "../../shared/schema";
+import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "../paypal";
 import { eq } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
@@ -1579,151 +1580,93 @@ export function registerRoutes(app: Express): Server {
 
   // PayPal setup endpoint
   app.get("/setup", async (req, res) => {
-    try {
-      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
-        return res.status(500).json({ error: "PayPal not configured" });
-      }
-
-      // Generate proper PayPal client token for SDK
-      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
-      
-      const response = await fetch('https://api-m.sandbox.paypal.com/v1/identity/generate-token', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${auth}`,
-          'Accept': 'application/json',
-          'Accept-Language': 'en_US',
-        }
-      });
-
-      if (!response.ok) {
-        log(`PayPal API response: ${response.status} ${response.statusText}`);
-        const errorText = await response.text();
-        log(`PayPal API error body: ${errorText}`);
-        throw new Error(`PayPal API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      res.json({ clientToken: data.client_token });
-    } catch (error: any) {
-      log(`PayPal setup error: ${error.message}`);
-      res.status(500).json({ error: "Failed to generate PayPal client token" });
-    }
+    await loadPaypalDefault(req, res);
   });
 
   // PayPal order creation endpoint
   app.post("/order", async (req, res) => {
-    try {
-      const { amount, currency, intent } = req.body;
-      
-      if (!amount || !currency || !intent) {
-        return res.status(400).json({ error: "Missing required fields" });
-      }
-
-      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
-        return res.status(500).json({ error: "PayPal not configured" });
-      }
-
-      // Get PayPal access token
-      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
-      
-      const tokenResponse = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${auth}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'grant_type=client_credentials'
-      });
-
-      if (!tokenResponse.ok) {
-        log(`PayPal token error: ${tokenResponse.status} ${tokenResponse.statusText}`);
-        const errorText = await tokenResponse.text();
-        log(`PayPal token error body: ${errorText}`);
-        return res.status(500).json({ error: "PayPal authentication failed" });
-      }
-
-      const tokenData = await tokenResponse.json();
-      
-      if (!tokenData.access_token) {
-        log(`PayPal token missing: ${JSON.stringify(tokenData)}`);
-        return res.status(500).json({ error: "PayPal token not received" });
-      }
-
-      log(`PayPal access token received successfully`);
-      
-      // Create PayPal order
-      const orderResponse = await fetch('https://api-m.sandbox.paypal.com/v2/checkout/orders', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${tokenData.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          intent: intent,
-          purchase_units: [{
-            amount: {
-              currency_code: currency,
-              value: amount
-            }
-          }]
-        })
-      });
-
-      if (!orderResponse.ok) {
-        log(`PayPal order error: ${orderResponse.status} ${orderResponse.statusText}`);
-        const errorText = await orderResponse.text();
-        log(`PayPal order error body: ${errorText}`);
-        return res.status(500).json({ error: "PayPal order creation failed" });
-      }
-
-      const orderData = await orderResponse.json();
-      log(`PayPal order created: ${orderData.id}`);
-      res.json({ id: orderData.id });
-    } catch (error: any) {
-      log(`PayPal order creation error: ${error.message}`);
-      res.status(500).json({ error: "Failed to create PayPal order" });
-    }
+    await createPaypalOrder(req, res);
   });
 
   // PayPal order capture endpoint
   app.post("/order/:orderID/capture", async (req, res) => {
+    await capturePaypalOrder(req, res);
+  });
+
+  // PayPal subscription creation endpoint
+  app.post('/api/payments/create-paypal-subscription', async (req, res) => {
     try {
-      const { orderID } = req.params;
-      
-      if (!process.env.PAYPAL_CLIENT_ID || !process.env.PAYPAL_CLIENT_SECRET) {
-        return res.status(500).json({ error: "PayPal not configured" });
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
       }
 
-      // Get PayPal access token
-      const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+      const userId = req.session.user.id;
+      const user = await storage.getUser(userId);
       
-      const tokenResponse = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${auth}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'grant_type=client_credentials'
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Store pending PayPal subscription
+      await db.update(users)
+        .set({ 
+          subscriptionStatus: 'pending_payment'
+          // Keep isSubscribed: false and isTrial: true until payment succeeds
+        })
+        .where(eq(users.id, userId));
+
+      res.json({
+        message: 'PayPal subscription initiated',
+        amount: '29.00',
+        currency: 'USD'
       });
 
-      const tokenData = await tokenResponse.json();
-      
-      // Capture PayPal order
-      const captureResponse = await fetch(`https://api-m.sandbox.paypal.com/v2/checkout/orders/${orderID}/capture`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${tokenData.access_token}`,
-          'Content-Type': 'application/json',
-        }
-      });
-
-      const captureData = await captureResponse.json();
-      log(`PayPal order captured: ${orderID}`);
-      res.json(captureData);
     } catch (error: any) {
-      log(`PayPal order capture error: ${error.message}`);
-      res.status(500).json({ error: "Failed to capture PayPal order" });
+      console.error('PayPal subscription creation error:', error);
+      res.status(500).json({ error: 'Failed to create PayPal subscription', details: error.message });
+    }
+  });
+
+  // PayPal payment success webhook
+  app.post('/api/payments/paypal-success', async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { orderID, payerID } = req.body;
+      const userId = req.session.user.id;
+
+      if (!orderID) {
+        return res.status(400).json({ error: 'Missing order ID' });
+      }
+
+      // Mark user as subscribed after successful PayPal payment
+      await db.update(users)
+        .set({
+          isSubscribed: true,
+          subscriptionStatus: 'active',
+          isTrial: false
+        })
+        .where(eq(users.id, userId));
+
+      // Log successful payment transaction
+      await db.insert(paymentTransactions).values({
+        userId: userId,
+        amount: 29.00,
+        currency: 'USD',
+        status: 'completed',
+        paymentMethod: 'paypal',
+        paypalOrderId: orderID,
+        description: 'FreightMind Core Monthly Subscription via PayPal'
+      });
+
+      console.log(`PayPal payment confirmed for user ${userId} - activating subscription`);
+      res.json({ success: true, message: 'Subscription activated successfully' });
+
+    } catch (error: any) {
+      console.error('PayPal success handler error:', error);
+      res.status(500).json({ error: 'Failed to process PayPal payment' });
     }
   });
 
