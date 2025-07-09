@@ -4309,8 +4309,8 @@ export function registerRoutes(app: Express): Server {
         }
       ];
       
-      // Combine demo documents with created documents
-      const allDocuments = [...demoDocuments, ...createdDocuments];
+      // Combine created documents with demo documents (created first)
+      const allDocuments = [...createdDocuments, ...demoDocuments];
       
       res.json(allDocuments);
     } catch (error: any) {
@@ -4384,10 +4384,16 @@ export function registerRoutes(app: Express): Server {
       
       const { id } = req.params;
       
-      // In a real implementation, delete from database
-      log(`Document deleted: ${id} by user ${(req.session.user as any).id}`);
-      
-      res.json({ message: "Document deleted successfully" });
+      // Find and remove from created documents array
+      const index = createdDocuments.findIndex(doc => doc.id === id);
+      if (index !== -1) {
+        createdDocuments.splice(index, 1);
+        log(`Document deleted: ${id} by user ${(req.session.user as any).id}`);
+        res.json({ message: "Document deleted successfully" });
+      } else {
+        // Cannot delete demo documents
+        res.status(400).json({ message: "Cannot delete demo documents" });
+      }
     } catch (error: any) {
       log(`Error deleting document: ${error.message}`);
       res.status(500).json({ message: "Failed to delete document" });
