@@ -190,23 +190,6 @@ export function LanguageSelector() {
                 </button>
               ))}
             </div>
-            
-            <div className="p-4 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-slate-50">
-              <div className="flex items-center justify-between">
-                <div className="text-xs text-gray-600">
-                  <div className="font-semibold">FreightMind International</div>
-                  <div className="text-gray-500">Global Logistics Platform</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs px-2 py-1 bg-white">
-                    {languages.length} Languages
-                  </Badge>
-                  <Badge variant="secondary" className="text-xs px-2 py-1">
-                    v2.0
-                  </Badge>
-                </div>
-              </div>
-            </div>
           </div>
         </>
       )}
