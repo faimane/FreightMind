@@ -2947,7 +2947,36 @@ export function registerRoutes(app: Express): Server {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const trialStatus = await checkTrialStatus(req.session.user.id);
+      // Get user's trial status from database
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, req.session.user.id),
+        columns: {
+          id: true,
+          isTrial: true,
+          trialEndsAt: true,
+          isSubscribed: true,
+          subscriptionStatus: true,
+        }
+      });
+
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const now = new Date();
+      const trialEnd = user.trialEndsAt ? new Date(user.trialEndsAt) : null;
+      const isTrialActive = user.isTrial && trialEnd && now <= trialEnd;
+      const daysRemaining = trialEnd ? Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0;
+      const needsPayment = !user.isSubscribed && (!isTrialActive || (user.isTrial && trialEnd && now > trialEnd));
+
+      const trialStatus = {
+        isTrialActive,
+        trialEndsAt: user.trialEndsAt,
+        daysRemaining,
+        isSubscribed: user.isSubscribed,
+        subscriptionStatus: user.subscriptionStatus || 'trial',
+        needsPayment
+      };
       res.json(trialStatus);
     } catch (error: any) {
       console.error('Trial status error:', error);
