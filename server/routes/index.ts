@@ -3877,12 +3877,14 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "Missing required field: documentType" });
       }
 
-      // Fetch actual shipment data from database
-      const shipmentsResult = await storage.getAllShipments();
-      const shipment = shipmentsResult.shipments.find((s: any) => s.trackingNumber === trackingNumber || s.id === parseInt(shipmentId));
-      
-      if (!shipment) {
-        return res.status(404).json({ message: "Shipment not found" });
+      // Try to fetch shipment data from database, but don't require it
+      let shipment = null;
+      try {
+        const shipmentsResult = await storage.getAllShipments();
+        shipment = shipmentsResult.shipments.find((s: any) => s.trackingNumber === trackingNumber || s.id === parseInt(shipmentId));
+      } catch (error) {
+        // Continue without shipment data if database query fails
+        log(`Could not fetch shipment data: ${error}`);
       }
 
       // Generate PDF document based on shipment information
@@ -3891,8 +3893,9 @@ export function registerRoutes(app: Express): Server {
       const doc = new PDFDocument();
       
       // Set response headers for PDF download
+      const filename = `${trackingNumber}_${documentType || 'document'}.pdf`;
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${trackingNumber}_${documentType || 'document'}.pdf"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       
       // Pipe the PDF to response
       doc.pipe(res);
@@ -3955,41 +3958,27 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      // Add signature section
+      doc.fontSize(12).text('Authorized Signature: ____________________', 50, 680);
+      doc.text(`Date: ${new Date().toLocaleDateString()}`, 50, 700);
+
       // Footer
       doc.fontSize(10);
       doc.text('FreightMind Logistics - Professional Shipping Solutions', 50, 750);
       doc.text('Contact: support@freightmind.com | Phone: 1-800-FREIGHT', 50, 765);
 
-      // Add terms and conditions
-      doc.fontSize(14).text('Terms and Conditions', 50, 690);
-      doc.moveTo(50, 710).lineTo(300, 710).stroke();
-      
-      doc.fontSize(10);
-      doc.text('1. This document serves as proof of shipment booking with FreightMind Logistics.', 50, 730);
-      doc.text('2. All pricing information must be completed before finalizing shipment.', 50, 745);
-      doc.text('3. For tracking updates, visit our website or contact customer service.', 50, 760);
-
-      // Add signature section on next page
-      doc.addPage();
-      doc.fontSize(12).text('Authorized Signature: ____________________', 50, 50);
-      doc.text(`Date: ${new Date().toLocaleDateString()}`, 50, 80);
-
-      // Add footer
-      doc.fontSize(8).text('FreightMind Logistics - Professional Shipping Solutions', 50, 750);
-      doc.text('Contact: support@freightmind.com | Phone: 1-800-FREIGHT', 50, 765);
-
       // Finalize the PDF
       doc.end();
 
-      log(`Generated ${documentType || 'bill_of_lading'} document for shipment ${trackingNumber}`);
+      log(`Generated ${documentType || 'bill_of_lading'} document for tracking ${trackingNumber}`);
 
     } catch (error: any) {
       log(`Document generation error: ${error.message}`);
-      res.status(500).json({ message: "Failed to generate document" });
+      console.error('Full error details:', error);
+      res.status(500).json({ message: "Failed to generate document", error: error.message });
     }
   });
 
-  // 404 handler for API routes
   // Document Management APIs
   
   // Get all documents

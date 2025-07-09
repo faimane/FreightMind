@@ -268,7 +268,10 @@ export default function DocumentManagementPage() {
           }
         })
       });
-      if (!response.ok) throw new Error('Failed to generate document');
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to generate document: ${errorText}`);
+      }
       return response.blob();
     },
     onSuccess: (blob, variables) => {
