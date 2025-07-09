@@ -219,7 +219,7 @@ export default function DocumentManagementPage() {
   });
 
   // Fetch shipments for origin/destination selection
-  const { data: shipments = [] } = useQuery({
+  const { data: shipmentsData } = useQuery({
     queryKey: ['/api/shipments'],
     queryFn: async () => {
       const response = await fetch('/api/shipments', { credentials: 'include' });
@@ -227,6 +227,9 @@ export default function DocumentManagementPage() {
       return response.json();
     },
   });
+
+  // Extract shipments array from response
+  const shipments = shipmentsData?.shipments || [];
 
   // Create document mutation
   const createDocumentMutation = useMutation({
