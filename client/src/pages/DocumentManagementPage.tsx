@@ -228,12 +228,70 @@ export default function DocumentManagementPage() {
       if (!response.ok) throw new Error('Failed to create document');
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (createdDocument, documentData) => {
+      // First show success message for document creation
       toast({
         title: 'Document Created',
         description: 'Document has been successfully created.'
       });
       queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      
+      // Then automatically generate and download the PDF
+      try {
+        const pdfResponse = await fetch('/api/documents/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ 
+            shipmentId: createdDocument.id || '1',
+            documentType: documentData.templateId || 'bol',
+            documentData: {
+              trackingNumber: createdDocument.documentNumber || `TRK-${Date.now()}`,
+              shipper: documentData.shipper,
+              consignee: documentData.consignee,
+              items: documentData.items,
+              totalWeight: documentData.totalWeight,
+              totalValue: documentData.totalValue,
+              currency: documentData.currency || 'USD'
+            }
+          })
+        });
+        
+        if (pdfResponse.ok) {
+          const blob = await pdfResponse.blob();
+          if (blob && blob.size > 0) {
+            // Download the PDF
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `FreightMind_${documentData.templateId || 'document'}_${Date.now()}.pdf`;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            
+            // Clean up
+            setTimeout(() => {
+              try {
+                window.URL.revokeObjectURL(url);
+                if (document.body.contains(a)) {
+                  document.body.removeChild(a);
+                }
+              } catch (cleanupError) {
+                console.warn('Cleanup error:', cleanupError);
+              }
+            }, 500);
+            
+            toast({
+              title: 'PDF Downloaded',
+              description: 'Document PDF has been automatically downloaded.'
+            });
+          }
+        }
+      } catch (pdfError) {
+        console.warn('PDF generation failed:', pdfError);
+        // Don't show error to user since document was created successfully
+      }
+      
       setShowCreateDocument(false);
       resetForm();
     },
