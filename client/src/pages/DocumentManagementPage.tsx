@@ -1301,21 +1301,21 @@ export default function DocumentManagementPage() {
                 filteredDocuments.map((document: Document) => (
                   <Card key={document.id} className="hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <div className="p-2 bg-blue-100 rounded-lg">
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="flex items-center space-x-4 min-w-0 flex-1">
+                          <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
                             <FileText className="h-6 w-6 text-blue-600" />
                           </div>
-                          <div>
-                            <h3 className="font-semibold flex items-center gap-2">
-                              {document.documentNumber}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-semibold flex flex-col sm:flex-row sm:items-center gap-2">
+                              <span className="truncate">{document.documentNumber}</span>
                               {document.id.startsWith('doc-001') || document.id.startsWith('doc-002') ? (
-                                <Badge variant="secondary" className="text-xs">Demo</Badge>
+                                <Badge variant="secondary" className="text-xs w-fit">Demo</Badge>
                               ) : (
-                                <Badge variant="outline" className="text-xs">User Created</Badge>
+                                <Badge variant="outline" className="text-xs w-fit">User Created</Badge>
                               )}
                             </h3>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-gray-600 truncate">
                               {document.shipper?.name} → {document.consignee?.name}
                             </p>
                             <p className="text-xs text-gray-500">
@@ -1323,17 +1323,19 @@ export default function DocumentManagementPage() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center space-x-3">
-                          <Badge className={`${getStatusColor(document.status)} text-white`}>
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                          <Badge className={`${getStatusColor(document.status)} text-white w-fit`}>
                             {document.status}
                           </Badge>
-                          <div className="flex space-x-1">
+                          <div className="flex flex-wrap gap-1">
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => setSelectedDocument(document)}
+                              className="flex items-center gap-1"
                             >
                               <Eye className="h-4 w-4" />
+                              <span className="hidden sm:inline">View</span>
                             </Button>
                             <Button
                               variant="outline"
@@ -1343,8 +1345,10 @@ export default function DocumentManagementPage() {
                                 documentType: document.type 
                               })}
                               disabled={generateDocumentMutation.isPending}
+                              className="flex items-center gap-1"
                             >
                               <Download className="h-4 w-4" />
+                              <span className="hidden sm:inline">Download</span>
                             </Button>
                             {document.id.startsWith('doc-') && (
                               <Button
@@ -1352,9 +1356,10 @@ export default function DocumentManagementPage() {
                                 size="sm"
                                 onClick={() => deleteDocumentMutation.mutate(document.id)}
                                 disabled={deleteDocumentMutation.isPending}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 flex items-center gap-1"
                               >
                                 <Trash2 className="h-4 w-4" />
+                                <span className="hidden sm:inline">Delete</span>
                               </Button>
                             )}
                           </div>

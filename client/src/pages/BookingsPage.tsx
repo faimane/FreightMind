@@ -334,12 +334,12 @@ export default function BookingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">{t('booking.title', 'Shipment Bookings')}</h1>
-          <p className="text-gray-600">{t('booking.subtitle', 'Manage your shipping requests and bookings')}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">{t('booking.title', 'Shipment Bookings')}</h1>
+          <p className="text-sm lg:text-base text-gray-600 mt-1">{t('booking.subtitle', 'Manage your shipping requests and bookings')}</p>
         </div>
         <Button
           onClick={() => {
@@ -347,16 +347,17 @@ export default function BookingsPage() {
             setEditingBooking(null);
             resetForm();
           }}
-          className="flex items-center space-x-2"
+          className="flex items-center gap-2 w-full sm:w-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>{t('booking.newBooking', 'New Booking')}</span>
+          <span className="hidden sm:inline">{t('booking.newBooking', 'New Booking')}</span>
+          <span className="sm:hidden">New</span>
         </Button>
       </div>
 
       {/* Tabs Navigation */}
       <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
+        <nav className="-mb-px flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
           <button
             onClick={() => setActiveTab('bookings')}
             className={`py-2 px-1 border-b-2 font-medium text-sm ${
@@ -401,8 +402,8 @@ export default function BookingsPage() {
         <>
           {/* Search and Filters */}
           <Card>
-            <CardContent className="p-6">
-              <div className="flex gap-4">
+            <CardContent className="p-4 lg:p-6">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
@@ -412,11 +413,11 @@ export default function BookingsPage() {
                     className="pl-10"
                   />
                 </div>
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
                   >
                     <option value="all">{t('common.allStatus', 'All Status')}</option>
                     <option value="pending">{t('shipments.status.pending', 'Pending')}</option>
