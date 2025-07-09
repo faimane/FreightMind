@@ -104,10 +104,20 @@ export default function SubscriptionPage() {
       return response;
     },
     onSuccess: (data) => {
-      setClientSecret(data.clientSecret);
-      setShowPayment(true);
+      console.log('Subscription created successfully:', data);
+      if (data.clientSecret) {
+        setClientSecret(data.clientSecret);
+        setShowPayment(true);
+      } else {
+        toast({
+          title: "Configuration Error",
+          description: "Payment system not properly configured",
+          variant: "destructive",
+        });
+      }
     },
     onError: (error: any) => {
+      console.error('Subscription creation failed:', error);
       toast({
         title: "Subscription Error",
         description: error.message || "Failed to create subscription",
