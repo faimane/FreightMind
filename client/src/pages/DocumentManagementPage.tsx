@@ -1307,7 +1307,14 @@ export default function DocumentManagementPage() {
                             <FileText className="h-6 w-6 text-blue-600" />
                           </div>
                           <div>
-                            <h3 className="font-semibold">{document.documentNumber}</h3>
+                            <h3 className="font-semibold flex items-center gap-2">
+                              {document.documentNumber}
+                              {document.id.startsWith('doc-001') || document.id.startsWith('doc-002') ? (
+                                <Badge variant="secondary" className="text-xs">Demo</Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-xs">User Created</Badge>
+                              )}
+                            </h3>
                             <p className="text-sm text-gray-600">
                               {document.shipper?.name} → {document.consignee?.name}
                             </p>
