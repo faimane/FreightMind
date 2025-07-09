@@ -1002,26 +1002,56 @@ export function registerRoutes(app: Express): Server {
       const shipmentsData = [
         {
           id: 1,
-          trackingNumber: "FM-2024-001",
-          origin: "New York, NY",
-          destination: "Boston, MA",
+          trackingNumber: "FM-2025-001",
+          origin: "New York, NY, USA",
+          destination: "London, UK",
           status: "in_transit",
-          estimatedDelivery: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+          estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date().toISOString()
         },
         {
           id: 2,
-          trackingNumber: "FM-2024-002", 
-          origin: "Los Angeles, CA",
-          destination: "Seattle, WA",
+          trackingNumber: "FM-2025-002", 
+          origin: "Los Angeles, CA, USA",
+          destination: "Tokyo, Japan",
+          status: "pending",
+          estimatedDelivery: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 3,
+          trackingNumber: "FM-2025-003",
+          origin: "Hamburg, Germany",
+          destination: "Shanghai, China",
           status: "delivered",
-          estimatedDelivery: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+          estimatedDelivery: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+        },
+        {
+          id: 4,
+          trackingNumber: "FM-2025-004",
+          origin: "Dubai, UAE",
+          destination: "Mumbai, India",
+          status: "in_transit",
+          estimatedDelivery: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
           createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 5,
+          trackingNumber: "FM-2025-005",
+          origin: "São Paulo, Brazil",
+          destination: "Miami, FL, USA",
+          status: "pending",
+          estimatedDelivery: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
           updatedAt: new Date().toISOString()
         }
       ];
-      res.json({ shipments: shipmentsData });
+      res.json(shipmentsData);
     } catch (error) {
       log(`Error fetching shipments: ${error}`);
       res.status(500).json({ message: "Failed to fetch shipments" });
