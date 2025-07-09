@@ -273,20 +273,43 @@ export default function AccountSettingsPage() {
                   {/* Avatar Section */}
                   <div className="flex items-center gap-6">
                     <div className="relative">
-                      <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
-                        {userProfile?.fullName?.charAt(0) || userProfile?.username?.charAt(0) || 'U'}
-                      </div>
+                      {imagePreview || userProfile?.profileImageUrl ? (
+                        <img
+                          src={imagePreview || userProfile?.profileImageUrl}
+                          alt="Profile"
+                          className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+                          {userProfile?.fullName?.charAt(0) || userProfile?.username?.charAt(0) || 'U'}
+                        </div>
+                      )}
                       {isEditing && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full p-0"
-                        >
-                          <Camera className="w-4 h-4" />
-                        </Button>
+                        <div className="absolute -bottom-2 -right-2">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageSelect}
+                            className="hidden"
+                            id="profile-image-upload"
+                          />
+                          <label htmlFor="profile-image-upload">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="h-8 w-8 rounded-full p-0 cursor-pointer"
+                              type="button"
+                              asChild
+                            >
+                              <span>
+                                <Camera className="w-4 h-4" />
+                              </span>
+                            </Button>
+                          </label>
+                        </div>
                       )}
                     </div>
-                    <div>
+                    <div className="flex-1">
                       <h3 className="font-medium text-gray-900">
                         {userProfile?.fullName || userProfile?.username}
                       </h3>
@@ -294,6 +317,29 @@ export default function AccountSettingsPage() {
                       <p className="text-xs text-gray-400">
                         Member since {userProfile?.createdAt ? new Date(userProfile.createdAt).toLocaleDateString() : 'N/A'}
                       </p>
+                      {profileImage && (
+                        <div className="mt-2 flex gap-2">
+                          <Button
+                            size="sm"
+                            onClick={handleImageUpload}
+                            disabled={uploadProfileImage.isPending}
+                            className="text-xs"
+                          >
+                            {uploadProfileImage.isPending ? 'Uploading...' : 'Save Photo'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setProfileImage(null);
+                              setImagePreview(null);
+                            }}
+                            className="text-xs"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
