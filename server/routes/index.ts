@@ -2970,6 +2970,7 @@ export function registerRoutes(app: Express): Server {
         bio: user.bio || '',
         timezone: user.timezone || 'UTC',
         language: user.language || 'en',
+        profileImageUrl: user.profileImageUrl, // Add profile image URL
         createdAt: user.createdAt,
         lastLogin: user.lastLogin
       });

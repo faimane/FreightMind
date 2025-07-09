@@ -68,6 +68,8 @@ export default function AccountSettingsPage() {
       if (!response.ok) throw new Error('Failed to fetch profile');
       return response.json();
     },
+    refetchOnWindowFocus: true,
+    staleTime: 0, // Always refetch when component mounts
   });
 
   // Profile form
@@ -105,12 +107,14 @@ export default function AccountSettingsPage() {
       if (!response.ok) throw new Error('Failed to upload image');
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Profile Image Updated",
         description: "Your profile image has been successfully updated",
       });
+      // Force refresh the profile data
       queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+      queryClient.refetchQueries({ queryKey: ['/api/user/profile'] });
       setProfileImage(null);
       setImagePreview(null);
     },
@@ -278,12 +282,26 @@ export default function AccountSettingsPage() {
                           src={imagePreview || userProfile?.profileImageUrl}
                           alt="Profile"
                           className="w-20 h-20 rounded-full object-cover border-2 border-gray-200"
+                          key={userProfile?.profileImageUrl + Date.now()} // Force re-render when URL changes
+                          onLoad={() => console.log('Image loaded:', imagePreview || userProfile?.profileImageUrl)}
+                          onError={(e) => {
+                            console.error('Image failed to load:', imagePreview || userProfile?.profileImageUrl);
+                            // If image fails to load, hide it and show initials fallback
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
                         />
                       ) : (
                         <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
                           {userProfile?.fullName?.charAt(0) || userProfile?.username?.charAt(0) || 'U'}
                         </div>
                       )}
+                      {/* Always show fallback that becomes visible when image fails */}
+                      <div 
+                        className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold absolute top-0 left-0"
+                        style={{ display: (imagePreview || userProfile?.profileImageUrl) ? 'none' : 'flex' }}
+                      >
+                        {userProfile?.fullName?.charAt(0) || userProfile?.username?.charAt(0) || 'U'}
+                      </div>
                       {isEditing && (
                         <div className="absolute -bottom-2 -right-2">
                           <input
