@@ -134,6 +134,9 @@ export interface DocumentData {
     freightTerms?: string;
     insuranceTerms?: string;
     specialInstructions?: string;
+    generalTerms?: string;
+    liabilityTerms?: string;
+    forceMapleureTerms?: string;
   };
   
   // Signatures
