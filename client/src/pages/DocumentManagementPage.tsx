@@ -276,29 +276,47 @@ export default function DocumentManagementPage() {
     },
     onSuccess: (blob, variables) => {
       // Check if we got a valid PDF blob
-      if (blob.size === 0) {
+      if (!blob || blob.size === 0) {
         toast({
           title: 'Error',
-          description: 'Empty PDF received. Please try again.',
+          description: 'Empty or invalid PDF received. Please try again.',
           variant: 'destructive'
         });
         return;
       }
 
-      // Download the generated PDF
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      
-      // Clean up
-      setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      }, 100);
+      // Create downloadable URL and trigger download
+      try {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        
+        // Force download
+        a.click();
+        
+        // Clean up after a short delay
+        setTimeout(() => {
+          try {
+            window.URL.revokeObjectURL(url);
+            if (document.body.contains(a)) {
+              document.body.removeChild(a);
+            }
+          } catch (cleanupError) {
+            console.warn('Cleanup error:', cleanupError);
+          }
+        }, 500);
+      } catch (downloadError) {
+        console.error('Download error:', downloadError);
+        toast({
+          title: 'Download Error',
+          description: 'Failed to download PDF. Please try again.',
+          variant: 'destructive'
+        });
+        return;
+      }
       
       toast({
         title: 'Document Downloaded',
