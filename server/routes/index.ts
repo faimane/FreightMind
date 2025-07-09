@@ -3021,17 +3021,19 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
-      // Create a price first, then subscription
+      // Create a product first, then price
+      const product = await stripe.products.create({
+        name: 'FreightMind Core',
+        description: 'Complete logistics management platform'
+      });
+
       const price = await stripe.prices.create({
         currency: 'usd',
         unit_amount: 2900, // $29.00
         recurring: {
           interval: 'month',
         },
-        product_data: {
-          name: 'FreightMind Core',
-          description: 'Complete logistics management platform'
-        },
+        product: product.id,
       });
 
       // Create subscription with the price

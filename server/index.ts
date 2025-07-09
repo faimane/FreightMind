@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { registerRoutes } from "./routes/index";
+import { setupAuthRoutes } from "./routes/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
 
@@ -124,6 +125,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Setup authentication routes first
+  setupAuthRoutes(app);
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
