@@ -100,9 +100,7 @@ export default function PayPalButton({
       try {
         if (!(window as any).paypal) {
           const script = document.createElement("script");
-          script.src = import.meta.env.PROD
-            ? "https://www.paypal.com/web-sdk/v6/core"
-            : "https://www.sandbox.paypal.com/web-sdk/v6/core";
+          script.src = "https://www.paypal.com/web-sdk/v6/core";
           script.async = true;
           script.onload = () => initPayPal();
           document.body.appendChild(script);
@@ -118,11 +116,24 @@ export default function PayPalButton({
   }, []);
   const initPayPal = async () => {
     try {
-      const clientToken: string = await fetch("/setup", { credentials: 'include' })
-        .then((res) => res.json())
-        .then((data) => {
-          return data.clientToken;
-        });
+      const clientTokenResponse = await fetch("/setup", { credentials: 'include' });
+      if (!clientTokenResponse.ok) {
+        throw new Error(`Failed to get client token: ${clientTokenResponse.status}`);
+      }
+      
+      const tokenData = await clientTokenResponse.json();
+      const clientToken = tokenData.clientToken;
+      
+      if (!clientToken) {
+        throw new Error("No client token received from server");
+      }
+      
+      console.log("PayPal client token received, initializing SDK...");
+      
+      if (!(window as any).paypal || !(window as any).paypal.createInstance) {
+        throw new Error("PayPal SDK not loaded or createInstance method not available");
+      }
+      
       const sdkInstance = await (window as any).paypal.createInstance({
         clientToken,
         components: ["paypal-payments"],
