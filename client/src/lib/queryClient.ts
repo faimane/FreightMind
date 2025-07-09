@@ -46,5 +46,5 @@ export async function apiRequest(method: string, url: string, data?: any) {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
   
-  return response;
+  return response.json();
 }
