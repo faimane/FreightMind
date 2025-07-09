@@ -707,7 +707,7 @@ export default function WarehouseManagementPage() {
   const filteredItems = inventoryData?.items?.filter((item: InventoryItem) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          item.sku.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesWarehouse = selectedWarehouse === 'all' || item.location.warehouse === selectedWarehouse;
+    const matchesWarehouse = selectedWarehouse === 'all' || item.location?.warehouse === selectedWarehouse;
     const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
     const matchesStock = stockFilter === 'all' || item.status === stockFilter;
     
