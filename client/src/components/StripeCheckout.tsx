@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+let stripePromise: Promise<any> | null = null;
+
+if (stripePublicKey) {
+  stripePromise = loadStripe(stripePublicKey);
+} else {
+  console.warn('VITE_STRIPE_PUBLIC_KEY not configured - payment system will be disabled');
 }
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface CheckoutFormProps {
   onSuccess?: () => void;
@@ -77,8 +81,16 @@ interface StripeCheckoutProps {
 export default function StripeCheckout({ amount, planName, onSuccess }: StripeCheckoutProps) {
   const [clientSecret, setClientSecret] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Check if Stripe is configured
+    if (!stripePromise) {
+      setError("Payment system not properly configured");
+      setLoading(false);
+      return;
+    }
+
     // Create PaymentIntent as soon as the component loads
     fetch("/api/create-payment-intent", {
       method: "POST",
@@ -89,11 +101,14 @@ export default function StripeCheckout({ amount, planName, onSuccess }: StripeCh
       .then((data) => {
         if (data.clientSecret) {
           setClientSecret(data.clientSecret);
+        } else if (data.error) {
+          setError(data.error);
         }
         setLoading(false);
       })
       .catch((error) => {
         console.error("Error creating payment intent:", error);
+        setError("Failed to initialize payment system");
         setLoading(false);
       });
   }, [amount, planName]);
@@ -102,6 +117,22 @@ export default function StripeCheckout({ amount, planName, onSuccess }: StripeCh
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center p-4 space-y-4">
+        <p className="text-red-600">Payment System Error</p>
+        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+          <p className="text-sm text-yellow-800">
+            {error}
+          </p>
+          <p className="text-xs text-yellow-700 mt-2">
+            Please contact support if this issue persists.
+          </p>
+        </div>
       </div>
     );
   }
@@ -120,6 +151,19 @@ export default function StripeCheckout({ amount, planName, onSuccess }: StripeCh
   }
 
   // Production Stripe Elements integration
+  if (!stripePromise) {
+    return (
+      <div className="text-center p-4 space-y-4">
+        <p className="text-red-600">Payment system is not available</p>
+        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+          <p className="text-sm text-yellow-800">
+            Stripe is not configured. Please contact support to enable payments.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Elements stripe={stripePromise} options={{ clientSecret }}>
       <CheckoutForm onSuccess={onSuccess} />
