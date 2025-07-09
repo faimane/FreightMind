@@ -58,7 +58,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com", "https://accounts.google.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
-      connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "https://accounts.google.com", "wss:", "ws:"],
+      connectSrc: ["'self'", "https://api.stripe.com", "https://api.paypal.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "https://accounts.google.com", "wss:", "ws:"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
@@ -80,7 +80,7 @@ app.use(helmet({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
-// Configure session middleware with memory store for development
+// Configure session middleware with memory store for now (will switch to PostgreSQL after fixing conflicts)
 app.use(session({
   secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
   resave: false,

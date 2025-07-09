@@ -47,7 +47,7 @@ if (isPayPalEnabled) {
     });
     ordersController = new OrdersController(client);
     oAuthAuthorizationController = new OAuthAuthorizationController(client);
-    console.log(`PayPal SDK initialized (${process.env.NODE_ENV === "production" ? "PRODUCTION" : "SANDBOX"})`);
+    console.log(`PayPal SDK initialized (PRODUCTION)`);
   } catch (error) {
     console.error("PayPal SDK initialization failed:", error);
     console.log("PayPal payment functionality will be disabled");

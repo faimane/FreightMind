@@ -1593,6 +1593,14 @@ export function registerRoutes(app: Express): Server {
     await capturePaypalOrder(req, res);
   });
 
+  // PayPal Configuration endpoint for frontend
+  app.get("/api/paypal/config", (req, res) => {
+    res.json({
+      clientId: process.env.PAYPAL_CLIENT_ID || null,
+      environment: "production"
+    });
+  });
+
   // PayPal subscription creation endpoint
   app.post('/api/payments/create-paypal-subscription', async (req, res) => {
     try {

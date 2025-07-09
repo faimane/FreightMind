@@ -98,13 +98,16 @@ export default function PayPalButton({
   useEffect(() => {
     const loadPayPalSDK = async () => {
       try {
-        const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
-        if (!clientId) {
-          console.error("PayPal Client ID not configured");
+        // Get PayPal config from backend
+        const response = await fetch('/api/paypal/config');
+        const config = await response.json();
+        
+        if (!config.clientId) {
+          console.error('PayPal Client ID not configured');
           return;
         }
         
-        console.log("Loading PayPal SDK with client ID:", clientId.substring(0, 10) + "...");
+        console.log("Loading PayPal SDK with client ID:", config.clientId.substring(0, 10) + "...");
         
         // Remove existing PayPal script if present
         const existingScript = document.querySelector('script[src*="paypal.com/sdk/js"]');
@@ -114,7 +117,7 @@ export default function PayPalButton({
         
         if (!(window as any).paypal) {
           const script = document.createElement("script");
-          script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD&intent=capture`;
+          script.src = `https://www.paypal.com/sdk/js?client-id=${config.clientId}&currency=USD&intent=capture`;
           script.async = true;
           script.onload = () => {
             console.log("PayPal SDK loaded successfully");
