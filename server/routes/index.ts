@@ -2967,15 +2967,19 @@ export function registerRoutes(app: Express): Server {
       const trialEnd = user.trialEndsAt ? new Date(user.trialEndsAt) : null;
       const isTrialActive = user.isTrial && trialEnd && now <= trialEnd;
       const daysRemaining = trialEnd ? Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0;
-      const needsPayment = !user.isSubscribed && (!isTrialActive || (user.isTrial && trialEnd && now > trialEnd));
+      
+      // Trial users can always access subscription functionality (no immediate payment required)
+      const needsPayment = !user.isSubscribed && user.isTrial && trialEnd && now > trialEnd;
+      const canAccessSubscription = true; // Always allow trial users to access subscription
 
       const trialStatus = {
         isTrialActive,
         trialEndsAt: user.trialEndsAt,
         daysRemaining,
-        isSubscribed: user.isSubscribed,
+        isSubscribed: user.isSubscribed || false,
         subscriptionStatus: user.subscriptionStatus || 'trial',
-        needsPayment
+        needsPayment,
+        canAccessSubscription
       };
       res.json(trialStatus);
     } catch (error: any) {
@@ -4646,6 +4650,88 @@ export function registerRoutes(app: Express): Server {
     });
   });
   
+  // Payment testing endpoints
+  
+  // Stripe Payment Intent for testing
+  app.post("/api/payments/stripe/create-payment-intent", async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      const { amount } = req.body;
+      
+      if (!amount || amount < 1) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          test_payment: "true",
+          source: "payment_test_page"
+        }
+      });
+
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      console.error("Stripe payment intent error:", error);
+      res.status(500).json({ error: "Failed to create payment intent: " + error.message });
+    }
+  });
+
+  // PayPal Order Creation for testing
+  app.post("/api/payments/paypal/create-order", async (req, res) => {
+    try {
+      const { amount } = req.body;
+      
+      if (!amount || amount < 1) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      // Simulate PayPal order creation for testing
+      const orderId = `PAYPAL_TEST_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
+      // In production, this would integrate with PayPal SDK
+      res.json({
+        orderId,
+        amount,
+        currency: "USD",
+        status: "created",
+        timestamp: new Date().toISOString()
+      });
+    } catch (error: any) {
+      console.error("PayPal order creation error:", error);
+      res.status(500).json({ error: "Failed to create PayPal order: " + error.message });
+    }
+  });
+
+  // PayPal Order Capture for testing
+  app.post("/api/payments/paypal/capture-order", async (req, res) => {
+    try {
+      const { orderId } = req.body;
+      
+      if (!orderId) {
+        return res.status(400).json({ error: "Order ID required" });
+      }
+
+      // Simulate PayPal order capture
+      res.json({
+        orderId,
+        status: "completed",
+        capturedAt: new Date().toISOString(),
+        transactionId: `TXN_${Date.now()}`
+      });
+    } catch (error: any) {
+      console.error("PayPal capture error:", error);
+      res.status(500).json({ error: "Failed to capture PayPal order: " + error.message });
+    }
+  });
+
   // Create HTTP server
   const httpServer = createServer(app);
   
