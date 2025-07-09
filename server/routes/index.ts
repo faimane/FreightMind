@@ -32,7 +32,7 @@ import { requireAiAccess, requireDocumentAccess } from "../middleware/subscripti
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";
-import { requireActiveSubscription, checkTrialStatus } from '../middleware/trialMiddleware';
+import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
 import elevationRouter from "./elevation-routes";
 import axios from 'axios';
 import { db } from "../../db";
@@ -2992,21 +2992,24 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
-      // Create subscription with FreightMind Core plan ($29/month)
+      // Create a price first, then subscription
+      const price = await stripe.prices.create({
+        currency: 'usd',
+        unit_amount: 2900, // $29.00
+        recurring: {
+          interval: 'month',
+        },
+        product_data: {
+          name: 'FreightMind Core',
+          description: 'Complete logistics management platform'
+        },
+      });
+
+      // Create subscription with the price
       const subscription = await stripe.subscriptions.create({
         customer: customerId,
         items: [{
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'FreightMind Core',
-              description: 'Complete logistics management platform'
-            },
-            unit_amount: 2900, // $29.00
-            recurring: {
-              interval: 'month'
-            }
-          }
+          price: price.id,
         }],
         payment_behavior: 'default_incomplete',
         expand: ['latest_invoice.payment_intent'],

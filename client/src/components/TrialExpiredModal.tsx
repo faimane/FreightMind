@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -15,11 +16,31 @@ interface TrialExpiredModalProps {
   onClose: () => void;
 }
 
-export default function TrialExpiredModal({ isOpen, onClose }: TrialExpiredModalProps) {
+export default function TrialExpiredModal() {
+  const [isOpen, setIsOpen] = useState(false);
+  const { data: trialStatus } = useQuery({
+    queryKey: ['/api/user/trial-status'],
+    queryFn: async () => {
+      const response = await fetch('/api/user/trial-status');
+      if (!response.ok) throw new Error('Failed to fetch trial status');
+      return response.json();
+    },
+    refetchInterval: 30000,
+    retry: false,
+  });
+
+  // Show modal when trial has expired and user needs payment
+  useEffect(() => {
+    if (trialStatus?.needsPayment && !trialStatus?.isSubscribed) {
+      setIsOpen(true);
+    } else {
+      setIsOpen(false);
+    }
+  }, [trialStatus]);
   const [location, setLocation] = useLocation();
 
   const handleSubscribe = () => {
-    onClose();
+    setIsOpen(false);
     setLocation('/billing');
   };
 
@@ -28,7 +49,7 @@ export default function TrialExpiredModal({ isOpen, onClose }: TrialExpiredModal
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">

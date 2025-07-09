@@ -87,7 +87,15 @@ export default function SubscriptionPage() {
 
   const { data: trialStatus, isLoading } = useQuery<TrialStatus>({
     queryKey: ['/api/user/trial-status'],
+    queryFn: async () => {
+      const response = await fetch('/api/user/trial-status');
+      if (!response.ok) {
+        throw new Error('Failed to fetch trial status');
+      }
+      return response.json();
+    },
     refetchInterval: 30000,
+    retry: false,
   });
 
   const createSubscription = useMutation({
