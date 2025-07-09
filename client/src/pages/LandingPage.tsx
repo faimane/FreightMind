@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { LanguageSelector } from '../components/LanguageSelector';
+import FreightMindLandingLogo from '../assets/FreightMindLandingLogo.svg';
 
 export default function LandingPage() {
   const { t } = useTranslation();
@@ -47,9 +48,9 @@ export default function LandingPage() {
             className="flex justify-center mb-8"
           >
             <img 
-              src="/freightmind-logo.png" 
+              src={FreightMindLandingLogo} 
               alt="FreightMind - Smart Logistics Management" 
-              className="h-24 sm:h-32 w-auto object-contain"
+              className="h-32 sm:h-40 w-auto object-contain"
             />
           </motion.div>
           <motion.h1 
