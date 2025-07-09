@@ -8,9 +8,9 @@ const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, NODE_ENV } = process.env;
 // Make PayPal optional - if credentials are missing, payment method will be disabled in UI
 const isPayPalEnabled = !!(PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET);
 
-// Determine if we're using sandbox or production
-const isProduction = NODE_ENV === 'production';
-const paypalBaseUrl = isProduction ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+// Force production mode since live credentials are provided
+const isProduction = true;
+const paypalBaseUrl = 'https://api-m.paypal.com';
 
 // Log PayPal configuration status
 console.log(`PayPal integration is ${isPayPalEnabled ? 'ENABLED' : 'DISABLED'} (${isProduction ? 'PRODUCTION' : 'SANDBOX'})`);
