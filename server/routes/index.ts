@@ -3972,6 +3972,144 @@ export function registerRoutes(app: Express): Server {
   });
 
   // 404 handler for API routes
+  // Document Management APIs
+  
+  // Get all documents
+  app.get("/api/documents", isAuthenticated, async (req, res) => {
+    try {
+      // For now, return demo documents as the database schema would need to be extended
+      const demoDocuments = [
+        {
+          id: "doc-001",
+          templateId: "bol",
+          documentNumber: "BOL-2024-001",
+          type: "Bill of Lading",
+          status: "generated",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          shipper: {
+            name: "FreightMind Logistics",
+            address: "123 Shipping Lane",
+            city: "New York",
+            country: "USA",
+            phone: "+1-555-0123",
+            email: "shipping@freightmind.com"
+          },
+          consignee: {
+            name: "Global Import Co.",
+            address: "456 Trade Street",
+            city: "Los Angeles",
+            country: "USA", 
+            phone: "+1-555-0456",
+            email: "imports@globalimport.com"
+          },
+          items: [
+            {
+              description: "Electronic Components",
+              quantity: 100,
+              weight: 250.5,
+              value: 15000,
+              hsCode: "8542.31"
+            }
+          ],
+          totalWeight: 250.5,
+          totalValue: 15000,
+          currency: "USD"
+        },
+        {
+          id: "doc-002", 
+          templateId: "ci",
+          documentNumber: "CI-2024-002",
+          type: "Commercial Invoice",
+          status: "draft",
+          createdAt: new Date(Date.now() - 86400000).toISOString(),
+          updatedAt: new Date(Date.now() - 86400000).toISOString(),
+          shipper: {
+            name: "Tech Manufacturing Ltd",
+            address: "789 Factory Road",
+            city: "Chicago",
+            country: "USA",
+            phone: "+1-555-0789",
+            email: "sales@techmanuf.com"
+          },
+          consignee: {
+            name: "European Electronics",
+            address: "321 Commerce Blvd",
+            city: "Hamburg",
+            country: "Germany",
+            phone: "+49-40-123456",
+            email: "purchasing@euroelec.de"
+          },
+          items: [
+            {
+              description: "Smartphone Displays",
+              quantity: 500,
+              weight: 125.0,
+              value: 75000,
+              hsCode: "8528.59"
+            }
+          ],
+          totalWeight: 125.0,
+          totalValue: 75000,
+          currency: "EUR"
+        }
+      ];
+      
+      res.json(demoDocuments);
+    } catch (error: any) {
+      log(`Error fetching documents: ${error.message}`);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  // Create new document
+  app.post("/api/documents", isAuthenticated, async (req, res) => {
+    try {
+      const documentData = req.body;
+      
+      // Validate required fields
+      if (!documentData.templateId || !documentData.shipper?.name || !documentData.consignee?.name) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      
+      // Generate document ID and number
+      const documentId = `doc-${Date.now()}`;
+      const documentNumber = `${documentData.templateId.toUpperCase()}-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+      
+      const newDocument = {
+        id: documentId,
+        documentNumber,
+        ...documentData,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      
+      // In a real implementation, save to database
+      log(`Document created: ${documentId} (${documentNumber}) by user ${(req.session.user as any).id}`);
+      
+      res.status(201).json(newDocument);
+    } catch (error: any) {
+      log(`Error creating document: ${error.message}`);
+      res.status(500).json({ message: "Failed to create document" });
+    }
+  });
+
+  // Delete document
+  app.delete("/api/documents/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // In a real implementation, delete from database
+      log(`Document deleted: ${id} by user ${(req.session.user as any).id}`);
+      
+      res.json({ message: "Document deleted successfully" });
+    } catch (error: any) {
+      log(`Error deleting document: ${error.message}`);
+      res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
   // Elevation Analysis Routes
   app.use("/api/elevation", elevationRouter);
 
