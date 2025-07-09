@@ -283,31 +283,61 @@ export default function DocumentManagementPage() {
         if (pdfResponse.ok) {
           const blob = await pdfResponse.blob();
           if (blob && blob.size > 0) {
-            // Download the PDF
+            // Enhanced mobile-friendly PDF download
             const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `FreightMind_${documentData.templateId || 'document'}_${Date.now()}.pdf`;
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
+            const fileName = `FreightMind_${documentData.templateId || 'document'}_${Date.now()}.pdf`;
+            
+            // Check if we're on a mobile device
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            if (isMobile) {
+              // For mobile devices, open PDF in new tab for better compatibility
+              const newWindow = window.open(url, '_blank');
+              if (newWindow) {
+                setTimeout(() => {
+                  try {
+                    newWindow.document.title = fileName;
+                  } catch (e) {
+                    // Ignore cross-origin errors
+                  }
+                }, 100);
+                
+                toast({
+                  title: 'PDF Opened',
+                  description: 'PDF opened in new tab. Use browser menu to download or share.',
+                });
+              } else {
+                // Fallback for mobile
+                window.location.href = url;
+                toast({
+                  title: 'PDF Ready',
+                  description: 'PDF download should start automatically.',
+                });
+              }
+            } else {
+              // Desktop: Use traditional download
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fileName;
+              a.style.display = 'none';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              
+              toast({
+                title: 'PDF Downloaded',
+                description: 'Document PDF has been downloaded to your device.',
+              });
+            }
             
             // Clean up
             setTimeout(() => {
               try {
                 window.URL.revokeObjectURL(url);
-                if (document.body.contains(a)) {
-                  document.body.removeChild(a);
-                }
               } catch (cleanupError) {
                 console.warn('Cleanup error:', cleanupError);
               }
-            }, 500);
-            
-            toast({
-              title: 'PDF Downloaded',
-              description: 'Document PDF has been automatically downloaded.'
-            });
+            }, 5000);
           }
         }
       } catch (pdfError) {
@@ -400,34 +430,69 @@ export default function DocumentManagementPage() {
         return;
       }
 
-      // Create downloadable URL and trigger download
+      // Enhanced mobile-friendly PDF download
       try {
         const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
-        a.style.display = 'none';
-        document.body.appendChild(a);
+        const fileName = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
         
-        // Force download
-        a.click();
+        // Check if we're on a mobile device
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         
-        // Clean up after a short delay
+        if (isMobile) {
+          // For mobile devices, open PDF in new tab/window for better compatibility
+          const newWindow = window.open(url, '_blank');
+          if (newWindow) {
+            // Try to set title for better UX
+            setTimeout(() => {
+              try {
+                newWindow.document.title = fileName;
+              } catch (e) {
+                // Ignore cross-origin errors
+              }
+            }, 100);
+            
+            toast({
+              title: 'PDF Opened',
+              description: 'PDF opened in new tab. Use browser menu to download or share.',
+            });
+          } else {
+            // Fallback: try direct download
+            window.location.href = url;
+            toast({
+              title: 'PDF Ready',
+              description: 'PDF download should start automatically.',
+            });
+          }
+        } else {
+          // Desktop: Use traditional download approach
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          
+          toast({
+            title: 'PDF Downloaded',
+            description: 'PDF document has been downloaded to your device.',
+          });
+        }
+        
+        // Clean up after delay
         setTimeout(() => {
           try {
             window.URL.revokeObjectURL(url);
-            if (document.body.contains(a)) {
-              document.body.removeChild(a);
-            }
           } catch (cleanupError) {
             console.warn('Cleanup error:', cleanupError);
           }
-        }, 500);
+        }, 5000); // Longer delay for mobile
+        
       } catch (downloadError) {
         console.error('Download error:', downloadError);
         toast({
           title: 'Download Error',
-          description: 'Failed to download PDF. Please try again.',
+          description: 'Failed to process PDF. Please try again.',
           variant: 'destructive'
         });
         return;
