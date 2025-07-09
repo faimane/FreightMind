@@ -4412,9 +4412,15 @@ export function registerRoutes(app: Express): Server {
       
       // Set response headers for PDF download
       const filename = `FreightMind_${documentType || 'document'}_${trackingNumber}.pdf`;
+      // Set mobile-friendly response headers for PDF
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
       
       // Pipe the PDF to response
       doc.pipe(res);
