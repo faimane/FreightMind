@@ -25,7 +25,8 @@ import {
   Eye,
   Edit,
   Trash2,
-  Copy
+  Copy,
+  Ship
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
@@ -137,6 +138,7 @@ export default function DocumentManagementPage() {
   const [showCreateDocument, setShowCreateDocument] = useState(false);
   const [showGenerateDocument, setShowGenerateDocument] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
+  const [selectedShipment, setSelectedShipment] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [documentForm, setDocumentForm] = useState({
@@ -212,6 +214,16 @@ export default function DocumentManagementPage() {
     queryFn: async () => {
       const response = await fetch('/api/documents', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch documents');
+      return response.json();
+    },
+  });
+
+  // Fetch shipments for origin/destination selection
+  const { data: shipments = [] } = useQuery({
+    queryKey: ['/api/shipments'],
+    queryFn: async () => {
+      const response = await fetch('/api/shipments', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch shipments');
       return response.json();
     },
   });
@@ -392,6 +404,35 @@ export default function DocumentManagementPage() {
     }
   });
 
+  // Handle shipment selection to populate origin/destination
+  const handleShipmentSelection = (shipmentId: string) => {
+    setSelectedShipment(shipmentId);
+    
+    if (shipmentId && shipmentId !== 'manual') {
+      const selectedShipmentData = shipments.find((s: any) => s.id === parseInt(shipmentId));
+      if (selectedShipmentData) {
+        setDocumentForm(prev => ({
+          ...prev,
+          additionalInfo: {
+            ...prev.additionalInfo,
+            portOfLoading: selectedShipmentData.origin || '',
+            portOfDischarge: selectedShipmentData.destination || ''
+          }
+        }));
+      }
+    } else if (shipmentId === 'manual') {
+      // Clear the fields for manual entry
+      setDocumentForm(prev => ({
+        ...prev,
+        additionalInfo: {
+          ...prev.additionalInfo,
+          portOfLoading: '',
+          portOfDischarge: ''
+        }
+      }));
+    }
+  };
+
   const resetForm = () => {
     setDocumentForm({
       templateId: '',
@@ -406,6 +447,7 @@ export default function DocumentManagementPage() {
       }
     });
     setSelectedTemplate('');
+    setSelectedShipment('');
   };
 
   const addItem = () => {
@@ -682,6 +724,41 @@ export default function DocumentManagementPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Shipment Selection for Origin/Destination */}
+                <div>
+                  <Label className="text-gray-900 dark:text-white">Select Shipment for Origin/Destination</Label>
+                  <Select value={selectedShipment} onValueChange={handleShipmentSelection}>
+                    <SelectTrigger className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
+                      <SelectValue placeholder="Choose shipment or enter manually" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                      <SelectItem value="manual" className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700">
+                        ✏️ Enter Manually
+                      </SelectItem>
+                      {shipments.length > 0 ? (
+                        shipments.map((shipment: any) => (
+                          <SelectItem 
+                            key={shipment.id} 
+                            value={shipment.id.toString()} 
+                            className="text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
+                          >
+                            🚚 {shipment.trackingNumber} - {shipment.origin} → {shipment.destination}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no_shipments" disabled className="text-gray-500">
+                          No shipments available
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  {selectedShipment && selectedShipment !== 'manual' && selectedShipment !== 'no_shipments' && (
+                    <p className="text-sm text-green-600 mt-2">
+                      ✓ Origin and destination will be populated from selected shipment
+                    </p>
+                  )}
                 </div>
 
                 {selectedTemplate && (
@@ -1001,6 +1078,88 @@ export default function DocumentManagementPage() {
                               <SelectItem value="JPY">JPY</SelectItem>
                             </SelectContent>
                           </Select>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Transport Information */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Ship className="h-5 w-5" />
+                          Transport Information
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="portOfLoading">Port of Loading / Origin</Label>
+                          <Input
+                            id="portOfLoading"
+                            value={documentForm.additionalInfo.portOfLoading}
+                            onChange={(e) => setDocumentForm(prev => ({
+                              ...prev,
+                              additionalInfo: { ...prev.additionalInfo, portOfLoading: e.target.value }
+                            }))}
+                            placeholder={selectedShipment && selectedShipment !== 'manual' ? "Auto-populated from shipment" : "Enter port of loading"}
+                            className={selectedShipment && selectedShipment !== 'manual' ? "bg-green-50 border-green-300" : ""}
+                          />
+                          {selectedShipment && selectedShipment !== 'manual' && (
+                            <p className="text-xs text-green-600 mt-1">✓ Populated from selected shipment</p>
+                          )}
+                        </div>
+                        <div>
+                          <Label htmlFor="portOfDischarge">Port of Discharge / Destination</Label>
+                          <Input
+                            id="portOfDischarge"
+                            value={documentForm.additionalInfo.portOfDischarge}
+                            onChange={(e) => setDocumentForm(prev => ({
+                              ...prev,
+                              additionalInfo: { ...prev.additionalInfo, portOfDischarge: e.target.value }
+                            }))}
+                            placeholder={selectedShipment && selectedShipment !== 'manual' ? "Auto-populated from shipment" : "Enter port of discharge"}
+                            className={selectedShipment && selectedShipment !== 'manual' ? "bg-green-50 border-green-300" : ""}
+                          />
+                          {selectedShipment && selectedShipment !== 'manual' && (
+                            <p className="text-xs text-green-600 mt-1">✓ Populated from selected shipment</p>
+                          )}
+                        </div>
+                        <div>
+                          <Label htmlFor="incoterms">Incoterms</Label>
+                          <Select 
+                            value={documentForm.additionalInfo.incoterms} 
+                            onValueChange={(value) => setDocumentForm(prev => ({
+                              ...prev,
+                              additionalInfo: { ...prev.additionalInfo, incoterms: value }
+                            }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Incoterms" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="FOB">FOB - Free on Board</SelectItem>
+                              <SelectItem value="CIF">CIF - Cost, Insurance & Freight</SelectItem>
+                              <SelectItem value="CFR">CFR - Cost and Freight</SelectItem>
+                              <SelectItem value="EXW">EXW - Ex Works</SelectItem>
+                              <SelectItem value="FCA">FCA - Free Carrier</SelectItem>
+                              <SelectItem value="CPT">CPT - Carriage Paid To</SelectItem>
+                              <SelectItem value="CIP">CIP - Carriage and Insurance Paid To</SelectItem>
+                              <SelectItem value="DAP">DAP - Delivered at Place</SelectItem>
+                              <SelectItem value="DPU">DPU - Delivered at Place Unloaded</SelectItem>
+                              <SelectItem value="DDP">DDP - Delivered Duty Paid</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label htmlFor="vesselVoyage">Vessel/Voyage</Label>
+                          <Input
+                            id="vesselVoyage"
+                            value={documentForm.additionalInfo.vesselVoyage}
+                            onChange={(e) => setDocumentForm(prev => ({
+                              ...prev,
+                              additionalInfo: { ...prev.additionalInfo, vesselVoyage: e.target.value }
+                            }))}
+                            placeholder="Enter vessel and voyage number"
+                          />
                         </div>
                       </CardContent>
                     </Card>
