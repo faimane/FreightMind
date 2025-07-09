@@ -217,7 +217,7 @@ export default function ShipmentManagementPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -254,15 +254,15 @@ export default function ShipmentManagementPage() {
         <CardContent>
           <div className="space-y-4">
             {mockShipments.map((shipment) => (
-              <div key={shipment.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
+              <div key={shipment.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     {getStatusIcon(shipment.status)}
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-gray-900 dark:text-white truncate">
                         {shipment.trackingNumber}
                       </h3>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
                         {shipment.customerName}
                       </p>
                     </div>
@@ -287,30 +287,36 @@ export default function ShipmentManagementPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end mt-4 space-x-2">
+                <div className="flex flex-col sm:flex-row justify-end mt-4 gap-2">
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => handleViewDetails(shipment)}
+                    className="w-full sm:w-auto"
                   >
                     <Eye className="w-4 h-4 mr-1" />
-                    View Details
+                    <span className="hidden sm:inline">View Details</span>
+                    <span className="sm:hidden">Details</span>
                   </Button>
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => handleGenerateDocument(shipment)}
+                    className="w-full sm:w-auto"
                   >
                     <Download className="w-4 h-4 mr-1" />
-                    Generate Documents
+                    <span className="hidden sm:inline">Generate Documents</span>
+                    <span className="sm:hidden">Generate</span>
                   </Button>
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => handleUpdateStatus(shipment)}
+                    className="w-full sm:w-auto"
                   >
                     <Edit className="w-4 h-4 mr-1" />
-                    Update Status
+                    <span className="hidden sm:inline">Update Status</span>
+                    <span className="sm:hidden">Update</span>
                   </Button>
                 </div>
               </div>
@@ -321,13 +327,13 @@ export default function ShipmentManagementPage() {
 
       {/* View Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Shipment Details</DialogTitle>
           </DialogHeader>
           {selectedShipment && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4 lg:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Tracking Number</label>
                   <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedShipment.trackingNumber}</p>
@@ -342,7 +348,7 @@ export default function ShipmentManagementPage() {
                 </div>
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Customer</label>
                   <p className="text-base text-gray-900 dark:text-white">{selectedShipment.customerName}</p>
