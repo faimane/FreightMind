@@ -19,56 +19,80 @@ import { Request, Response } from "express";
 
 const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
 
-if (!PAYPAL_CLIENT_ID) {
-  throw new Error("Missing PAYPAL_CLIENT_ID");
+// Make PayPal optional to prevent server startup failures
+const isPayPalEnabled = !!(PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET);
+
+let client: Client | null = null;
+let ordersController: OrdersController | null = null;
+let oAuthAuthorizationController: OAuthAuthorizationController | null = null;
+
+if (isPayPalEnabled) {
+  try {
+    client = new Client({
+      clientCredentialsAuthCredentials: {
+        oAuthClientId: PAYPAL_CLIENT_ID!,
+        oAuthClientSecret: PAYPAL_CLIENT_SECRET!,
+      },
+      timeout: 0,
+      environment:
+                    process.env.NODE_ENV === "production"
+                      ? Environment.Production
+                      : Environment.Sandbox,
+      logging: {
+        logLevel: LogLevel.Info,
+        logRequest: {
+          logBody: true,
+        },
+        logResponse: {
+          logHeaders: true,
+        },
+      },
+    });
+    ordersController = new OrdersController(client);
+    oAuthAuthorizationController = new OAuthAuthorizationController(client);
+    console.log(`PayPal SDK initialized (${process.env.NODE_ENV === "production" ? "PRODUCTION" : "SANDBOX"})`);
+  } catch (error) {
+    console.error("PayPal SDK initialization failed:", error);
+    console.log("PayPal payment functionality will be disabled");
+  }
+} else {
+  console.log("PayPal credentials not found - PayPal payment functionality will be disabled");
 }
-if (!PAYPAL_CLIENT_SECRET) {
-  throw new Error("Missing PAYPAL_CLIENT_SECRET");
-}
-const client = new Client({
-  clientCredentialsAuthCredentials: {
-    oAuthClientId: PAYPAL_CLIENT_ID,
-    oAuthClientSecret: PAYPAL_CLIENT_SECRET,
-  },
-  timeout: 0,
-  environment:
-                process.env.NODE_ENV === "production"
-                  ? Environment.Production
-                  : Environment.Sandbox,
-  logging: {
-    logLevel: LogLevel.Info,
-    logRequest: {
-      logBody: true,
-    },
-    logResponse: {
-      logHeaders: true,
-    },
-  },
-});
-const ordersController = new OrdersController(client);
-const oAuthAuthorizationController = new OAuthAuthorizationController(client);
 
 /* Token generation helpers */
 
 export async function getClientToken() {
-  const auth = Buffer.from(
-    `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
-  ).toString("base64");
+  if (!isPayPalEnabled || !oAuthAuthorizationController) {
+    throw new Error("PayPal is not available");
+  }
 
-  const { result } = await oAuthAuthorizationController.requestToken(
-    {
-      authorization: `Basic ${auth}`,
-    },
-    { intent: "sdk_init", response_type: "client_token" },
-  );
+  try {
+    const auth = Buffer.from(
+      `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
+    ).toString("base64");
 
-  return result.accessToken;
+    const { result } = await oAuthAuthorizationController.requestToken(
+      {
+        authorization: `Basic ${auth}`,
+      },
+      { intent: "sdk_init", response_type: "client_token" },
+    );
+
+    return result.accessToken;
+  } catch (error) {
+    console.error("PayPal client token error:", error);
+    throw new Error("Failed to get PayPal client token");
+  }
 }
 
 /*  Process transactions */
 
 export async function createPaypalOrder(req: Request, res: Response) {
   try {
+    if (!isPayPalEnabled || !ordersController) {
+      return res.status(503).json({ error: "PayPal is not available" });
+    }
+
     const { amount, currency, intent } = req.body;
 
     if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
@@ -121,6 +145,10 @@ export async function createPaypalOrder(req: Request, res: Response) {
 
 export async function capturePaypalOrder(req: Request, res: Response) {
   try {
+    if (!isPayPalEnabled || !ordersController) {
+      return res.status(503).json({ error: "PayPal is not available" });
+    }
+
     const { orderID } = req.params;
     const collect = {
       id: orderID,
@@ -135,15 +163,24 @@ export async function capturePaypalOrder(req: Request, res: Response) {
 
     res.status(httpStatusCode).json(jsonResponse);
   } catch (error) {
-    console.error("Failed to create order:", error);
+    console.error("Failed to capture order:", error);
     res.status(500).json({ error: "Failed to capture order." });
   }
 }
 
 export async function loadPaypalDefault(req: Request, res: Response) {
-  const clientToken = await getClientToken();
-  res.json({
-    clientToken,
-  });
+  try {
+    if (!isPayPalEnabled) {
+      return res.status(503).json({ error: "PayPal is not available" });
+    }
+
+    const clientToken = await getClientToken();
+    res.json({
+      clientToken,
+    });
+  } catch (error) {
+    console.error("Failed to get PayPal client token:", error);
+    res.status(500).json({ error: "PayPal setup failed" });
+  }
 }
 // <END_EXACT_CODE>
