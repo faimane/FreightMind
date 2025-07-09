@@ -275,26 +275,42 @@ export default function DocumentManagementPage() {
       return response.blob();
     },
     onSuccess: (blob, variables) => {
+      // Check if we got a valid PDF blob
+      if (blob.size === 0) {
+        toast({
+          title: 'Error',
+          description: 'Empty PDF received. Please try again.',
+          variant: 'destructive'
+        });
+        return;
+      }
+
       // Download the generated PDF
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${variables.documentType}_${Date.now()}.pdf`;
+      a.download = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
+      a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      
+      // Clean up
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      }, 100);
       
       toast({
-        title: 'Document Generated',
-        description: 'Document has been generated and downloaded.'
+        title: 'Document Downloaded',
+        description: 'PDF document has been generated and downloaded automatically.'
       });
       setShowGenerateDocument(false);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Document generation error:', error);
       toast({
         title: 'Error',
-        description: 'Failed to generate document. Please try again.',
+        description: `Failed to generate document: ${error.message}`,
         variant: 'destructive'
       });
     }
