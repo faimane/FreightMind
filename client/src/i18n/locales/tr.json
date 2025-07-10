@@ -657,6 +657,14 @@
     "routeDestinationPlaceholder": "Hedef adresini girin",
     "finalDestination": "Son Hedef",
     "routeTypeSelection": "Rota Türü Seçimi",
-    "downloadPDFReport": "PDF Raporu İndir"
+    "downloadPDFReport": "PDF Raporu İndir",
+    "refreshInsights": "Öngörüleri Yenile",
+    "refreshing": "Yenileniyor...",
+    "riskLevel": "Risk Seviyesi",
+    "risk": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    }
   }
 }

@@ -792,6 +792,14 @@
     "routeDestinationPlaceholder": "Enter destination address",
     "finalDestination": "Final Destination",
     "routeTypeSelection": "Route Type Selection",
-    "downloadPDFReport": "Download PDF Report"
+    "downloadPDFReport": "Download PDF Report",
+    "refreshInsights": "Refresh Insights",
+    "refreshing": "Refreshing...",
+    "riskLevel": "Risk Level",
+    "risk": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    }
   }
 }

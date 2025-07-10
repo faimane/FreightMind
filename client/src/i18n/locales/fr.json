@@ -770,6 +770,14 @@
     "routeDestinationPlaceholder": "Entrez l'adresse de destination",
     "finalDestination": "Destination Finale",
     "routeTypeSelection": "Sélection du Type d'Itinéraire",
-    "downloadPDFReport": "Télécharger le Rapport PDF"
+    "downloadPDFReport": "Télécharger le Rapport PDF",
+    "refreshInsights": "Actualiser les Aperçus",
+    "refreshing": "Actualisation...",
+    "riskLevel": "Niveau de Risque",
+    "risk": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé"
+    }
   }
 }

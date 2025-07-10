@@ -657,6 +657,14 @@
     "routeDestinationPlaceholder": "Voer bestemmingsadres in",
     "finalDestination": "Eindbestemming",
     "routeTypeSelection": "Route Type Selectie",
-    "downloadPDFReport": "PDF Rapport Downloaden"
+    "downloadPDFReport": "PDF Rapport Downloaden",
+    "refreshInsights": "Inzichten Vernieuwen",
+    "refreshing": "Vernieuwen...",
+    "riskLevel": "Risiconiveau",
+    "risk": {
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "high": "Hoog"
+    }
   }
 }
