@@ -657,6 +657,14 @@
     "routeDestinationPlaceholder": "أدخل عنوان الوجهة",
     "finalDestination": "الوجهة النهائية",
     "routeTypeSelection": "اختيار نوع المسار",
-    "downloadPDFReport": "تحميل تقرير PDF"
+    "downloadPDFReport": "تحميل تقرير PDF",
+    "refreshInsights": "تحديث الرؤى",
+    "refreshing": "جاري التحديث...",
+    "riskLevel": "مستوى المخاطر",
+    "risk": {
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "عالي"
+    }
   }
 }

@@ -657,6 +657,14 @@
     "routeDestinationPlaceholder": "输入目的地地址",
     "finalDestination": "最终目的地",
     "routeTypeSelection": "路线类型选择",
-    "downloadPDFReport": "下载PDF报告"
+    "downloadPDFReport": "下载PDF报告",
+    "refreshInsights": "刷新洞察",
+    "refreshing": "刷新中...",
+    "riskLevel": "风险等级",
+    "risk": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    }
   }
 }

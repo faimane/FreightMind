@@ -657,6 +657,14 @@
     "routeDestinationPlaceholder": "Geben Sie die Zieladresse ein",
     "finalDestination": "Endpunkt",
     "routeTypeSelection": "Routentyp-Auswahl",
-    "downloadPDFReport": "PDF-Bericht herunterladen"
+    "downloadPDFReport": "PDF-Bericht herunterladen",
+    "refreshInsights": "Einblicke aktualisieren",
+    "refreshing": "Aktualisierung...",
+    "riskLevel": "Risikostufe",
+    "risk": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    }
   }
 }
