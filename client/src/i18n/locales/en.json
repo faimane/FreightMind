@@ -780,6 +780,18 @@
     "segments": "Segments",
     "kilometer": "Kilometer",
     "etaImpact": "ETA Impact",
-    "weather": "Weather"
+    "weather": "Weather",
+    "locationRouteConfig": "Location & Route Configuration",
+    "monitorLocation": "Monitor Location",
+    "monitorLocationPlaceholder": "Enter a location to monitor",
+    "realTimeMonitoring": "Real-time Monitoring",
+    "routeOrigin": "Route Origin",
+    "routeOriginPlaceholder": "Enter origin address",
+    "startingPoint": "Starting Point",
+    "routeDestination": "Route Destination",
+    "routeDestinationPlaceholder": "Enter destination address",
+    "finalDestination": "Final Destination",
+    "routeTypeSelection": "Route Type Selection",
+    "downloadPDFReport": "Download PDF Report"
   }
 }
