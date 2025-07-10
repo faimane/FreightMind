@@ -437,7 +437,10 @@ export function ContextualAIInsights() {
         throw error;
       }
     },
-    enabled: !!(routeData.origin && routeData.destination && routeData.origin.includes(',') && routeData.destination.includes(',')),
+    enabled: !!(routeData.origin && routeData.destination && (
+      (routeData.origin.includes(',') || routeData.destination.includes(',')) ||
+      (routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2)
+    )),
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
     retry: 1,
     retryDelay: 2000,
@@ -451,9 +454,12 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required');
       }
       
-      // Ensure addresses contain commas (city, country format)
-      if (!routeData.origin.includes(',') || !routeData.destination.includes(',')) {
-        throw new Error('Please provide complete addresses with city and country');
+      // More flexible address validation for international use including Arabic
+      const hasMinimumWords = routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2;
+      const hasCommas = routeData.origin.includes(',') || routeData.destination.includes(',');
+      
+      if (!hasCommas && !hasMinimumWords) {
+        throw new Error('Please provide complete addresses (e.g., "الرياض السعودية" or "Paris, France")');
       }
       
       try {
@@ -472,7 +478,10 @@ export function ContextualAIInsights() {
         throw error;
       }
     },
-    enabled: !!(routeData.origin && routeData.destination && routeData.origin.includes(',') && routeData.destination.includes(',')),
+    enabled: !!(routeData.origin && routeData.destination && (
+      (routeData.origin.includes(',') || routeData.destination.includes(',')) ||
+      (routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2)
+    )),
     refetchInterval: 20 * 60 * 1000, // Refresh every 20 minutes
     retry: 2, // Retry failed requests twice
     retryDelay: 1000, // Wait 1 second between retries
@@ -486,9 +495,12 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required');
       }
       
-      // Ensure addresses contain commas (city, country format)
-      if (!routeData.origin.includes(',') || !routeData.destination.includes(',')) {
-        throw new Error('Please provide complete addresses with city and country');
+      // More flexible address validation for international use including Arabic
+      const hasMinimumWords = routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2;
+      const hasCommas = routeData.origin.includes(',') || routeData.destination.includes(',');
+      
+      if (!hasCommas && !hasMinimumWords) {
+        throw new Error('Please provide complete addresses (e.g., "الرياض السعودية" or "Paris, France")');
       }
       
       try {

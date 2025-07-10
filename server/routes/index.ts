@@ -2391,28 +2391,54 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
       }
 
-      // Validate address completeness (must contain comma for city, country format)
-      if (!String(origin).includes(',') || !String(destination).includes(',')) {
+      // Improved address validation that supports various formats including Arabic
+      const originStr = String(origin).trim();
+      const destinationStr = String(destination).trim();
+      
+      // Check if addresses are too short (less than 3 characters)
+      if (originStr.length < 3 || destinationStr.length < 3) {
         return res.status(400).json({ 
-          error: "Please provide complete addresses with city and country (e.g., 'Paris, France')",
+          error: "Please provide more complete address information",
           route: {
-            origin: String(origin),
-            destination: String(destination),
+            origin: originStr,
+            destination: destinationStr,
             segments: [],
             distance: 0
           },
           insights: []
         });
       }
+      
+      // For addresses without commas, try to provide helpful guidance but still process
+      let processWithFallback = false;
+      if (!originStr.includes(',') || !destinationStr.includes(',')) {
+        // Check if it might be a complete address despite no comma (for Arabic/other languages)
+        const hasMultipleWords = originStr.split(/\s+/).length >= 2 && destinationStr.split(/\s+/).length >= 2;
+        if (hasMultipleWords) {
+          processWithFallback = true;
+          log(`Processing addresses without commas: ${originStr} -> ${destinationStr}`);
+        } else {
+          return res.status(400).json({ 
+            error: "Please provide complete addresses with city and country (e.g., 'الرياض، السعودية' or 'Paris, France')",
+            route: {
+              origin: originStr,
+              destination: destinationStr,
+              segments: [],
+              distance: 0
+            },
+            insights: []
+          });
+        }
+      }
 
       // Fetch real-time contextual data
       const [originWeather, destinationWeather] = await Promise.all([
-        getWeatherByLocationName(origin as string).catch(() => null),
-        getWeatherByLocationName(destination as string).catch(() => null)
+        getWeatherByLocationName(originStr).catch(() => null),
+        getWeatherByLocationName(destinationStr).catch(() => null)
       ]);
 
       // Generate route segments for detailed analysis (single call, cached)
-      const routeSegments = await generateRouteSegments(origin as string, destination as string, routeType as string, language as string);
+      const routeSegments = await generateRouteSegments(originStr, destinationStr, routeType as string, language as string);
       const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
 
       // Generate contextual insights based on real data
@@ -2480,7 +2506,7 @@ export function registerRoutes(app: Express): Server {
             'de': 'Autobahnrouten-Optimierung',
             'es': 'Optimización de Ruta de Autopista',
             'zh': '高速公路路线优化',
-            'ar': 'تحسين طريق الطريق السريع',
+            'ar': 'تحسين المسار السريع',
             'tr': 'Otoyol Rota Optimizasyonu',
             'nl': 'Snelwegroute Optimalisatie'
           };
@@ -2494,7 +2520,7 @@ export function registerRoutes(app: Express): Server {
             'de': 'Optimiert die Frachteffekt und reduziert die Transitzeit',
             'es': 'Optimiza la eficiencia del flete y reduce el tiempo de tránsito',
             'zh': '优化货运效率并减少运输时间',
-            'ar': 'يحسن كفاءة الشحن ويقلل وقت العبور',
+            'ar': 'يحسن كفاءة الشحن ويقلل من وقت النقل',
             'tr': 'Kargo verimliliğini optimize eder ve geçiş süresini azaltır',
             'nl': 'Optimaliseert vrachtefficiëntie en vermindert doorvoertijd'
           };
@@ -2518,26 +2544,68 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Weather-based insights
+      // Weather-based insights with localization
       if (originWeather) {
         if (originWeather.riskLevel === 'high') {
+          const getLocalizedWeatherTitle = (lang: string, location: string) => {
+            const titles = {
+              'en': `High weather risk at origin: ${location}`,
+              'fr': `Risque météorologique élevé à l'origine: ${location}`,
+              'de': `Hohes Wetterrisiko am Ursprung: ${location}`,
+              'es': `Alto riesgo meteorológico en origen: ${location}`,
+              'zh': `出发地天气风险高: ${location}`,
+              'ar': `خطر جوي عالي في نقطة الانطلاق: ${location}`,
+              'tr': `Başlangıç noktasında yüksek hava durumu riski: ${location}`,
+              'nl': `Hoog weerrisico bij vertrekpunt: ${location}`
+            };
+            return titles[lang] || titles['en'];
+          };
+          
+          const getLocalizedWeatherRecommendation = (lang: string) => {
+            const recommendations = {
+              'en': 'Consider delaying departure or using alternative route due to adverse weather conditions',
+              'fr': 'Envisagez de retarder le départ ou d\'utiliser un itinéraire alternatif en raison des conditions météorologiques défavorables',
+              'de': 'Erwägen Sie eine Verzögerung der Abreise oder die Nutzung einer alternativen Route aufgrund ungünstiger Wetterbedingungen',
+              'es': 'Considere retrasar la salida o usar una ruta alternativa debido a condiciones climáticas adversas',
+              'zh': '由于恶劣天气条件，考虑延迟出发或使用替代路线',
+              'ar': 'فكر في تأخير المغادرة أو استخدام طريق بديل بسبب الظروف الجوية السيئة',
+              'tr': 'Olumsuz hava koşulları nedeniyle hareket gecikmesi veya alternatif rota kullanmayı düşünün',
+              'nl': 'Overweeg vertrek uit te stellen of een alternatieve route te gebruiken vanwege slechte weersomstandigheden'
+            };
+            return recommendations[lang] || recommendations['en'];
+          };
+          
           insights.push({
             id: `weather-origin-${Date.now()}`,
             type: 'weather',
-            title: `High weather risk at origin: ${origin}`,
+            title: getLocalizedWeatherTitle(language, originStr),
             description: `Current conditions: ${originWeather.description}. Temperature: ${originWeather.temperature}°C, Wind: ${originWeather.windSpeed} km/h`,
             severity: 'warning',
-            recommendation: `Consider delaying departure or using alternative route due to adverse weather conditions`,
+            recommendation: getLocalizedWeatherRecommendation(language),
             impact: 'May cause 30-60 minute delays',
             eta_modifier: 45,
             confidence: 0.85,
             lastUpdated: new Date().toISOString()
           });
         } else if (originWeather.windSpeed > 25) {
+          const getLocalizedWindTitle = (lang: string, location: string) => {
+            const titles = {
+              'en': `High wind speeds detected at ${location}`,
+              'fr': `Vitesses de vent élevées détectées à ${location}`,
+              'de': `Hohe Windgeschwindigkeiten bei ${location} erkannt`,
+              'es': `Altas velocidades de viento detectadas en ${location}`,
+              'zh': `在${location}检测到高风速`,
+              'ar': `سرعات رياح عالية مكتشفة في ${location}`,
+              'tr': `${location}'da yüksek rüzgar hızları tespit edildi`,
+              'nl': `Hoge windsnelheden gedetecteerd bij ${location}`
+            };
+            return titles[lang] || titles['en'];
+          };
+          
           insights.push({
             id: `weather-wind-${Date.now()}`,
             type: 'weather',
-            title: `High wind speeds detected at ${origin}`,
+            title: getLocalizedWindTitle(language, originStr),
             description: `Wind speed: ${originWeather.windSpeed} km/h. Exercise caution with high-profile vehicles`,
             severity: 'warning',
             recommendation: 'Use reinforced packaging and secure cargo properly',
@@ -2551,10 +2619,24 @@ export function registerRoutes(app: Express): Server {
 
       if (destinationWeather) {
         if (destinationWeather.riskLevel === 'medium' || destinationWeather.riskLevel === 'high') {
+          const getLocalizedDestWeatherTitle = (lang: string, location: string) => {
+            const titles = {
+              'en': `Weather conditions at destination: ${location}`,
+              'fr': `Conditions météorologiques à destination: ${location}`,
+              'de': `Wetterbedingungen am Zielort: ${location}`,
+              'es': `Condiciones climáticas en el destino: ${location}`,
+              'zh': `目的地天气条件: ${location}`,
+              'ar': `الظروف الجوية في الوجهة: ${location}`,
+              'tr': `Hedef noktadaki hava durumu: ${location}`,
+              'nl': `Weersomstandigheden op bestemming: ${location}`
+            };
+            return titles[lang] || titles['en'];
+          };
+          
           insights.push({
             id: `weather-destination-${Date.now()}`,
             type: 'weather',
-            title: `Weather conditions at destination: ${destination}`,
+            title: getLocalizedDestWeatherTitle(language, destinationStr),
             description: `${destinationWeather.description}. Temperature: ${destinationWeather.temperature}°C`,
             severity: destinationWeather.riskLevel === 'high' ? 'warning' : 'info',
             recommendation: destinationWeather.riskLevel === 'high' 
