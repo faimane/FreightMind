@@ -645,6 +645,18 @@
     "segments": "القطاعات",
     "kilometer": "الكيلومتر",
     "etaImpact": "تأثير الوقت المتوقع",
-    "weather": "الطقس"
+    "weather": "الطقس",
+    "locationRouteConfig": "إعدادات الموقع والمسار",
+    "monitorLocation": "مراقبة الموقع",
+    "monitorLocationPlaceholder": "أدخل موقعاً للمراقبة",
+    "realTimeMonitoring": "المراقبة في الوقت الفعلي",
+    "routeOrigin": "نقطة بداية المسار",
+    "routeOriginPlaceholder": "أدخل عنوان نقطة البداية",
+    "startingPoint": "نقطة البداية",
+    "routeDestination": "وجهة المسار",
+    "routeDestinationPlaceholder": "أدخل عنوان الوجهة",
+    "finalDestination": "الوجهة النهائية",
+    "routeTypeSelection": "اختيار نوع المسار",
+    "downloadPDFReport": "تحميل تقرير PDF"
   }
 }
