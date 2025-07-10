@@ -653,10 +653,10 @@ export function ContextualAIInsights() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
             <Brain className="w-8 h-8 text-blue-600" />
-            Contextual AI Insights
+            {t('aiInsights.title')}
           </h1>
           <p className="text-gray-600 mt-1">
-            Real-time weather, traffic, and air quality aware logistics intelligence
+            {t('aiInsights.subtitle')}
           </p>
         </div>
         
@@ -668,7 +668,7 @@ export function ContextualAIInsights() {
             className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            {downloadPDFReport.isPending ? 'Generating...' : 'Download PDF Report'}
+            {downloadPDFReport.isPending ? t('aiInsights.generating') : t('aiInsights.downloadPDFReport')}
           </Button>
           
           <Button
@@ -678,7 +678,7 @@ export function ContextualAIInsights() {
             className="flex items-center gap-2"
           >
             <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-            {refreshInsights.isPending ? 'Refreshing...' : 'Refresh Insights'}
+            {refreshInsights.isPending ? t('aiInsights.refreshing') : t('aiInsights.refreshInsights')}
           </Button>
         </div>
       </div>
@@ -688,7 +688,7 @@ export function ContextualAIInsights() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MapPin className="w-5 h-5" />
-            Location & Route Configuration
+            {t('aiInsights.locationRouteConfig')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -696,35 +696,35 @@ export function ContextualAIInsights() {
             <div className="space-y-1">
               <AddressAutocomplete
                 id="monitor-location"
-                label="Monitor Location"
+                label={t('aiInsights.monitorLocation')}
                 value={selectedLocation}
                 onChange={(value) => setSelectedLocation(value)}
-                placeholder="Enter any address worldwide (e.g., Paris, France)"
+                placeholder={t('aiInsights.monitorLocationPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-blue-500"
               />
-              <p className="text-xs text-gray-500">Real-time weather and air quality monitoring</p>
+              <p className="text-xs text-gray-500">{t('aiInsights.realTimeMonitoring')}</p>
             </div>
             <div className="space-y-1">
               <AddressAutocomplete
                 id="route-origin"
-                label="Route Origin"
+                label={t('aiInsights.routeOrigin')}
                 value={routeData.origin}
                 onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
-                placeholder="Enter pickup address worldwide (e.g., London, UK)"
+                placeholder={t('aiInsights.routeOriginPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-green-500"
               />
-              <p className="text-xs text-gray-500">Starting point for route analysis</p>
+              <p className="text-xs text-gray-500">{t('aiInsights.startingPoint')}</p>
             </div>
             <div className="space-y-1">
               <AddressAutocomplete
                 id="route-destination"
-                label="Route Destination"
+                label={t('aiInsights.routeDestination')}
                 value={routeData.destination}
                 onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
-                placeholder="Enter delivery address worldwide (e.g., Berlin, Germany)"
+                placeholder={t('aiInsights.routeDestinationPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
               />
-              <p className="text-xs text-gray-500">Final destination for route planning</p>
+              <p className="text-xs text-gray-500">{t('aiInsights.finalDestination')}</p>
             </div>
           </div>
           
@@ -732,7 +732,7 @@ export function ContextualAIInsights() {
           <div className="mt-6">
             <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
               <Route className="w-4 h-4" />
-              Route Type Selection
+              {t('aiInsights.routeTypeSelection')}
             </Label>
             <div className="flex gap-4">
               <div 
@@ -752,9 +752,9 @@ export function ContextualAIInsights() {
                   className="w-4 h-4 text-blue-600"
                 />
                 <label htmlFor="highway" className="cursor-pointer">
-                  <div className="font-medium">Highway Route</div>
+                  <div className="font-medium">{t('aiInsights.highwayRoute')}</div>
                   <div className="text-xs text-gray-500">
-                    Prioritizes major highways and motorways
+                    {t('aiInsights.highwayRouteDesc')}
                   </div>
                 </label>
               </div>
@@ -776,9 +776,9 @@ export function ContextualAIInsights() {
                   className="w-4 h-4 text-green-600"
                 />
                 <label htmlFor="normal" className="cursor-pointer">
-                  <div className="font-medium">Normal Route</div>
+                  <div className="font-medium">{t('aiInsights.normalRoute')}</div>
                   <div className="text-xs text-gray-500">
-                    Balanced routing through cities and highways
+                    {t('aiInsights.normalRouteDesc')}
                   </div>
                 </label>
               </div>
@@ -804,7 +804,7 @@ export function ContextualAIInsights() {
                 className="transition-all duration-200"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-                Refresh Data
+                {t('aiInsights.refreshData')}
               </Button>
             </div>
           </div>
@@ -818,7 +818,7 @@ export function ContextualAIInsights() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {weatherData && getWeatherIcon(weatherData.description)}
-              Weather Conditions
+{t('aiInsights.weatherConditions')}
             </CardTitle>
             <CardDescription>{selectedLocation}</CardDescription>
           </CardHeader>
@@ -833,7 +833,7 @@ export function ContextualAIInsights() {
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-bold text-blue-900">{weatherData.temperature}°C</span>
                   <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'}>
-                    {weatherData.riskLevel} risk
+{t('aiInsights.riskLevel', { level: t(`aiInsights.risk.${weatherData.riskLevel}`) })}
                   </Badge>
                 </div>
                 <p className="text-sm font-semibold text-slate-700 capitalize">{weatherData.description}</p>
@@ -849,7 +849,7 @@ export function ContextualAIInsights() {
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500">No weather data available</p>
+              <p className="text-gray-500 text-sm">{t('aiInsights.noWeatherData')}</p>
             )}
           </CardContent>
         </Card>
@@ -859,7 +859,7 @@ export function ContextualAIInsights() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="w-5 h-5 text-purple-600" />
-              Air Quality Index
+              {t('aiInsights.airQualityIndex')}
             </CardTitle>
             <CardDescription>{selectedLocation}</CardDescription>
           </CardHeader>
@@ -883,7 +883,7 @@ export function ContextualAIInsights() {
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500">No air quality data available</p>
+              <p className="text-gray-500 text-sm">{t('aiInsights.noAirQualityData')}</p>
             )}
           </CardContent>
         </Card>
@@ -893,7 +893,7 @@ export function ContextualAIInsights() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-green-600" />
-              Elevation Analysis
+              {t('aiInsights.elevationAnalysis')}
             </CardTitle>
             <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
           </CardHeader>
@@ -908,12 +908,12 @@ export function ContextualAIInsights() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span className="font-medium text-gray-700">Distance:</span>
+                    {t('aiInsights.distance')}:
                     <br />
                     <span className="text-gray-900">{elevationAnalysis.totalDistance} km</span>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-700">Route Type:</span>
+                    {t('aiInsights.routeType')}:
                     <br />
                     <Badge variant={
                       elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
@@ -923,28 +923,28 @@ export function ContextualAIInsights() {
                     </Badge>
                   </div>
                   <div>
-                    <span className="font-medium text-green-700">Elevation Gain:</span>
+                    {t('aiInsights.elevationGain')}:
                     <br />
                     <span className="text-green-900 font-medium">↗ {elevationAnalysis.totalElevationGain} m</span>
                   </div>
                   <div>
-                    <span className="font-medium text-red-700">Elevation Loss:</span>
+                    <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
                     <br />
                     <span className="text-red-900 font-medium">↘ {elevationAnalysis.totalElevationLoss} m</span>
                   </div>
                 </div>
                 <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm font-medium text-gray-700 mb-1">Fuel Efficiency Insight:</p>
+                  <p className="text-sm font-medium text-gray-700 mb-1">{t('aiInsights.fuelEfficiencyInsight')}:</p>
                   <p className="text-xs text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
                 </div>
                 <div className="text-xs text-gray-500">
-                  Sampled every 10km along route • {elevationAnalysis.route.length} points analyzed
+                  {t('aiInsights.routeSampling', { points: elevationAnalysis.route.length })}
                 </div>
               </div>
             ) : (
               <div className="text-center py-4">
-                <p className="text-gray-500 text-sm">No elevation data available</p>
-                <p className="text-xs text-gray-400">Check your route addresses</p>
+                <p className="text-gray-500 text-sm">{t('aiInsights.noElevationData')}</p>
+                <p className="text-xs text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
               </div>
             )}
           </CardContent>
@@ -955,7 +955,7 @@ export function ContextualAIInsights() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Route className="w-5 h-5 text-orange-600" />
-              Traffic Analysis
+              {t('aiInsights.trafficAnalysis')}
             </CardTitle>
             <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
           </CardHeader>
@@ -969,25 +969,25 @@ export function ContextualAIInsights() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <Badge className={getTrafficColor(trafficData.congestionLevel)}>
-                    {trafficData.congestionLevel} traffic
+                    {t(`aiInsights.traffic.${trafficData.congestionLevel}`)} {t('aiInsights.traffic.label')}
                   </Badge>
                   <span className="text-sm text-gray-600">
-                    +{trafficData.estimatedDelay}min delay
+                    +{trafficData.estimatedDelay}{t('aiInsights.minutesDelay')}
                   </span>
                 </div>
                 <div className="text-sm space-y-1">
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4" />
-                    Travel time: {Math.floor(trafficData.travelTime / 60)}h {trafficData.travelTime % 60}m
+                    {t('aiInsights.travelTime')}: {Math.floor(trafficData.travelTime / 60)}h {trafficData.travelTime % 60}m
                   </div>
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4" />
-                    Speed reduction: {trafficData.speedReduction}%
+                    {t('aiInsights.speedReduction')}: {trafficData.speedReduction}%
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500">No traffic data available</p>
+              <p className="text-gray-500">{t('aiInsights.noTrafficData')}</p>
             )}
           </CardContent>
         </Card>
@@ -998,10 +998,10 @@ export function ContextualAIInsights() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="w-5 h-5 text-green-600" />
-            Smart Recommendations
+            {t('aiInsights.smartRecommendations')}
           </CardTitle>
           <CardDescription>
-            AI-generated insights based on current weather, traffic, and air quality conditions
+            {t('aiInsights.smartRecommendationsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -1021,7 +1021,7 @@ export function ContextualAIInsights() {
                 <div>
                   <h4 className="flex items-center gap-2 text-sm font-semibold text-red-700 mb-3">
                     <AlertTriangle className="w-4 h-4" />
-                    Critical Alerts
+                    {t('aiInsights.criticalAlerts')}
                   </h4>
                   <div className="space-y-3">
                     {contextualInsights.insights
@@ -1038,7 +1038,7 @@ export function ContextualAIInsights() {
                 <div>
                   <h4 className="flex items-center gap-2 text-sm font-semibold text-orange-700 mb-3">
                     <AlertTriangle className="w-4 h-4" />
-                    Recommendations
+                    {t('aiInsights.recommendations')}
                   </h4>
                   <div className="space-y-3">
                     {contextualInsights.insights
@@ -1055,7 +1055,7 @@ export function ContextualAIInsights() {
                 <div>
                   <h4 className="flex items-center gap-2 text-sm font-semibold text-blue-700 mb-3">
                     <CheckCircle className="w-4 h-4" />
-                    Optimizations
+                    {t('aiInsights.optimizations')}
                   </h4>
                   <div className="space-y-3">
                     {contextualInsights.insights
@@ -1070,16 +1070,14 @@ export function ContextualAIInsights() {
           ) : (
             <div className="text-center py-8">
               <TrendingUp className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Contextual Insights Available</h3>
-              <p className="text-gray-600 mb-4">
-                Generate AI recommendations to see context-aware insights based on current conditions
-              </p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">{t('aiInsights.noInsightsTitle')}</h3>
+              <p className="text-gray-600 mb-4">{t('aiInsights.noInsightsDesc')}</p>
               <Button 
                 onClick={() => refreshInsights.mutate()}
                 disabled={refreshInsights.isPending}
               >
                 <Zap className="w-4 h-4 mr-2" />
-                Refresh Analysis
+                {t('aiInsights.refreshAnalysis')}
               </Button>
             </div>
           )}
