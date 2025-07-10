@@ -2383,7 +2383,9 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
-      const { origin, destination, routeType = 'highway', language = 'en' } = req.query;
+      const { origin, destination, routeType = 'highway', language = 'en', refresh } = req.query;
+      
+      log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${refresh ? ', Refresh: true' : ''})`);
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
