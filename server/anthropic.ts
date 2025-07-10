@@ -738,14 +738,24 @@ Provide real cities along the ${routeType} route in JSON format with all text co
   "estimatedDuration": "4 hours",
   "routeDescription": "${routeType === 'highway' ? 'Highway-optimized' : 'Normal'} route summary",
   "optimizationRecommendations": [
-    "${routeType === 'highway' ? 'Highway efficiency tip 1' : 'Normal route tip 1'}",
-    "${routeType === 'highway' ? 'Highway efficiency tip 2' : 'Normal route tip 2'}", 
-    "${routeType === 'highway' ? 'Highway efficiency tip 3' : 'Normal route tip 3'}"
+    "Localized optimization tip 1 in ${language}",
+    "Localized optimization tip 2 in ${language}", 
+    "Localized optimization tip 3 in ${language}"
   ]
 }
 
+EXAMPLE LOCALIZED RECOMMENDATIONS BY LANGUAGE:
+English: "Use major highway corridors for optimal freight efficiency"
+French: "Utilisez les corridors autoroutiers principaux pour une efficacité optimale du fret"
+Arabic: "استخدم الممرات الرئيسية للطرق السريعة لتحقيق الكفاءة المثلى للشحن"
+Spanish: "Use corredores de autopistas principales para eficiencia óptima de carga"
+German: "Nutzen Sie Hauptautobahnkorridore für optimale Frachteffekt"
+Chinese: "使用主要高速公路走廊以获得最佳货运效率"
+Turkish: "Optimal kargo verimliliği için ana otoyol koridorlarını kullanın"
+Dutch: "Gebruik hoofdsnelwegcorridors voor optimale vrachtefficiëntie"
+
 Focus: Major highways (A-roads, M-roads, Interstates), real places every 50km, 3 optimization tips.
-All descriptions and recommendations MUST be in the requested language.`;
+ALL descriptions and recommendations MUST be entirely in ${language} - this is critical for the user experience.`;
 
     const response = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
@@ -755,7 +765,17 @@ All descriptions and recommendations MUST be in the requested language.`;
           role: "user",
           content: prompt
         }
-      ]
+      ],
+      system: `You are an expert international logistics route analyst with deep knowledge of global highway systems and freight transportation networks. You must provide all text content in the language specified in the prompt.
+
+CRITICAL LANGUAGE REQUIREMENTS:
+1. ALL text values in the JSON response MUST be in the requested language (${language})
+2. Use appropriate logistics terminology for each language
+3. The JSON field names remain in English, but all content must be localized
+4. Optimization recommendations must use proper freight and logistics terminology for the target language
+5. Route descriptions should reflect local highway naming conventions
+
+You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Turkish, Dutch and provide culturally appropriate logistics terminology for each language.`
     });
 
     const content = response.content[0];
@@ -786,18 +806,62 @@ All descriptions and recommendations MUST be in the requested language.`;
   } catch (error) {
     console.error('Error getting real route cities:', error);
     
-    // Enhanced fallback with basic geographical logic
+    // Enhanced fallback with basic geographical logic and localized recommendations
     const cities = generateGeographicalFallback(origin, destination);
+    
+    // Generate localized fallback optimization recommendations
+    const getLocalizedFallbackOptimizations = (lang: string) => {
+      const optimizations = {
+        'en': [
+          "Use major highway corridors for optimal freight efficiency",
+          "Consider highway rest stops for mandatory driver breaks",
+          "Plan routing to avoid urban centers and traffic congestion"
+        ],
+        'fr': [
+          "Utilisez les corridors autoroutiers principaux pour une efficacité optimale du fret",
+          "Considérez les aires de repos autoroutières pour les pauses obligatoires des conducteurs",
+          "Planifiez les itinéraires pour éviter les centres urbains et la congestion routière"
+        ],
+        'de': [
+          "Nutzen Sie Hauptautobahnkorridore für optimale Frachteffekt",
+          "Berücksichtigen Sie Autobahnraststätten für obligatorische Fahrerpausen",
+          "Planen Sie Routen, um Stadtzentren und Verkehrsstaus zu vermeiden"
+        ],
+        'es': [
+          "Use corredores de autopistas principales para eficiencia óptima de carga",
+          "Considere áreas de descanso en autopistas para descansos obligatorios de conductores",
+          "Planifique rutas para evitar centros urbanos y congestión de tráfico"
+        ],
+        'zh': [
+          "使用主要高速公路走廊以获得最佳货运效率",
+          "考虑高速公路休息站以满足司机强制休息要求",
+          "规划路线以避开城市中心和交通拥堵"
+        ],
+        'ar': [
+          "استخدم الممرات الرئيسية للطرق السريعة لتحقيق الكفاءة المثلى للشحن",
+          "اعتبر محطات راحة الطرق السريعة للاستراحات الإجبارية للسائقين",
+          "خطط للطرق لتجنب مراكز المدن وازدحام المرور"
+        ],
+        'tr': [
+          "Optimal kargo verimliliği için ana otoyol koridorlarını kullanın",
+          "Şoförlerin zorunlu molaları için otoyol dinlenme alanlarını göz önünde bulundurun",
+          "Şehir merkezlerini ve trafik sıkışıklığını önlemek için rota planlayın"
+        ],
+        'nl': [
+          "Gebruik hoofdsnelwegcorridors voor optimale vrachtefficiëntie",
+          "Overweeg snelwegrastplaatsen voor verplichte chauffeurspauzes",
+          "Plan routes om stadscentra en verkeersopstoppingen te vermijden"
+        ]
+      };
+      return optimizations[lang] || optimizations['en'];
+    };
+    
     return {
       cities,
       totalDistance: cities.length * 50,
       estimatedDuration: `${Math.ceil(cities.length * 0.75)} hours`,
       routeDescription: `Route from ${origin} to ${destination} via major highways and main roads`,
-      optimizationRecommendations: [
-        "Use major highway corridors for optimal freight efficiency",
-        "Consider highway rest stops for mandatory driver breaks",
-        "Plan routing to avoid urban centers and traffic congestion"
-      ]
+      optimizationRecommendations: getLocalizedFallbackOptimizations(language)
     };
   }
 }
