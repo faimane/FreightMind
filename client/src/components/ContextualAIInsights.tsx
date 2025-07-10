@@ -492,15 +492,10 @@ export function ContextualAIInsights() {
       }
       
       try {
-        const response = await fetch('/api/ai/generate-contextual-insights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            origin: routeData.origin,
-            destination: routeData.destination,
-            routeType: routeType
-          })
+        // Use the GET endpoint with proper language parameter (same as the main query)
+        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&language=${i18n.language}&refresh=true`, {
+          method: 'GET',
+          credentials: 'include'
         });
         
         if (!response.ok) {
