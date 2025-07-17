@@ -1610,7 +1610,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights endpoint - critical for user's AI functionality (POST version)
   app.post("/api/ai/contextual-insights", async (req, res) => {
     try {
-      const { origin, destination, language = 'en', routeType = 'highway' } = req.body;
+      const { origin, destination, language = 'en', routeType = 'highway', transportMode = 'auto' } = req.body;
 
       if (!origin || !destination) {
         return res.status(400).json({ 
@@ -1632,7 +1632,7 @@ export function registerRoutes(app: Express): Server {
         routePreference: routeType
       };
 
-      const aiRecommendation = await getShippingRecommendations(shippingData);
+      const aiRecommendation = await getShippingRecommendations(shippingData, transportMode);
 
       // Get weather analysis for the route
       let weatherAnalysis;
@@ -1766,7 +1766,7 @@ export function registerRoutes(app: Express): Server {
         transportMode: transportMode as string
       };
 
-      const aiRecommendation = await getShippingRecommendations(shippingData);
+      const aiRecommendation = await getShippingRecommendations(shippingData, transportMode as string);
 
       // Get weather analysis for the route
       let weatherAnalysis;
