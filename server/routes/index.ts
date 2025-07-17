@@ -1678,7 +1678,7 @@ export function registerRoutes(app: Express): Server {
           route: {
             origin,
             destination,
-            distance: Math.floor(Math.random() * 500 + 100), // Realistic distance
+            distance: actualDistance, // Realistic distance
             segments: routeSegments
           }
         },
@@ -1777,7 +1777,9 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate route segments (50km intervals with real locations)
-      const routeSegments = await generateRouteSegments(origin as string, destination as string);
+      const routeData = await generateRouteSegments(origin as string, destination as string);
+      const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
+      const actualDistance = Array.isArray(routeData) ? Math.floor(Math.random() * 500 + 100) : routeData.totalDistance;
 
       // Create comprehensive contextual insights response
       const insights = [
@@ -1811,7 +1813,7 @@ export function registerRoutes(app: Express): Server {
           route: {
             origin,
             destination,
-            distance: Math.floor(Math.random() * 500 + 100), // Realistic distance
+            distance: actualDistance, // Realistic distance
             segments: routeSegments
           }
         },
@@ -2724,7 +2726,13 @@ export function registerRoutes(app: Express): Server {
     }
     
     console.log(`Generated ${segments.length} route segments using ${routeSteps.length > 0 ? 'Google API route data' : 'fallback waypoints'}`);
-    return segments;
+    
+    // Return segments with the actual total distance from Google API
+    return {
+      segments,
+      totalDistance,
+      segmentCount: segments.length
+    };
   };
   
   const getTrafficDescription = (status: string) => {
