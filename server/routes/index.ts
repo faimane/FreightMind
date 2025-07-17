@@ -21,6 +21,7 @@ import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
 import { healthRouter } from "./health";
 import elevationRouter from "./elevation-routes";
+import { optimizationRoutes as optimizationRouter } from "./optimization";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -5171,6 +5172,10 @@ export function registerRoutes(app: Express): Server {
 
   // Elevation Analysis Routes
   app.use("/api/elevation", elevationRouter);
+  
+  // Multimodal Optimization Routes  
+  app.use("/api/optimization", optimizationRouter);
+  app.use("/api/multimodal", optimizationRouter);
 
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });

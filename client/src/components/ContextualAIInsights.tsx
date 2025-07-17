@@ -183,48 +183,48 @@ const InsightCard: React.FC<{ insight: ContextualInsight }> = ({ insight }) => {
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case 'critical':
-        return <AlertTriangle className="w-4 h-4 text-red-600" />;
+        return <AlertTriangle className="w-5 h-5 text-red-600" />;
       case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-orange-600" />;
+        return <AlertTriangle className="w-5 h-5 text-orange-600" />;
       case 'info':
-        return <CheckCircle className="w-4 h-4 text-blue-600" />;
+        return <CheckCircle className="w-5 h-5 text-blue-600" />;
       default:
-        return <CheckCircle className="w-4 h-4 text-gray-600" />;
+        return <CheckCircle className="w-5 h-5 text-gray-600" />;
     }
   };
 
   return (
-    <div className={`p-4 border-l-4 rounded-lg transition-all hover:shadow-md ${getSeverityStyle(insight.severity)}`}>
+    <div className={`p-5 border-l-4 rounded-lg transition-all hover:shadow-md ${getSeverityStyle(insight.severity)}`}>
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-3 mb-3">
             {getSeverityIcon(insight.severity)}
-            <h3 className="font-semibold text-gray-900">{insight.title}</h3>
-            <Badge variant="default" className={`text-xs ${insight.severity === 'critical' ? 'bg-red-100 text-red-800' : insight.severity === 'warning' ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'}`}>
+            <h3 className="font-semibold text-lg text-gray-900">{insight.title}</h3>
+            <Badge variant="default" className={`text-sm ${insight.severity === 'critical' ? 'bg-red-100 text-red-800' : insight.severity === 'warning' ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'}`}>
               {insight.type.replace('_', ' ').toUpperCase()}
             </Badge>
           </div>
-          <p className="text-sm text-gray-700 mb-3 leading-relaxed">{insight.description}</p>
+          <p className="text-base text-gray-700 mb-4 leading-relaxed">{insight.description}</p>
           
-          <div className="bg-white/70 p-3 rounded-md mb-3">
-            <h4 className="text-sm font-medium text-gray-900 mb-1">{t('aiInsights.recommendation')}</h4>
-            <p className="text-sm text-blue-700 font-medium">{insight.recommendation}</p>
+          <div className="bg-white/70 p-4 rounded-md mb-4">
+            <h4 className="text-base font-medium text-gray-900 mb-2">{t('aiInsights.recommendation')}</h4>
+            <p className="text-base text-blue-700 font-medium">{insight.recommendation}</p>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 text-xs text-gray-600">
+          <div className="grid grid-cols-3 gap-4 text-sm text-gray-600">
             <div>
               <span className="font-medium">{t('aiInsights.impact')}:</span><br />
-              <span className="text-gray-800">{insight.impact}</span>
+              <span className="text-gray-800 text-base">{insight.impact}</span>
             </div>
             <div>
               <span className="font-medium">{t('aiInsights.etaChange')}:</span><br />
-              <span className={`font-semibold ${insight.eta_modifier > 0 ? 'text-red-600' : insight.eta_modifier < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+              <span className={`font-semibold text-base ${insight.eta_modifier > 0 ? 'text-red-600' : insight.eta_modifier < 0 ? 'text-green-600' : 'text-gray-600'}`}>
                 {insight.eta_modifier > 0 ? '+' : ''}{insight.eta_modifier} {t('aiInsights.minutes')}
               </span>
             </div>
             <div>
               <span className="font-medium">{t('aiInsights.confidence')}:</span><br />
-              <span className="text-gray-800">{Math.round(insight.confidence * 100)}%</span>
+              <span className="text-gray-800 text-base">{Math.round(insight.confidence * 100)}%</span>
             </div>
           </div>
         </div>
@@ -815,6 +815,68 @@ export function ContextualAIInsights() {
 
       {/* Real-time Context Cards */}
       <div className="grid lg:grid-cols-3 gap-6">
+        {/* Elevation Analysis - MOVED TO TOP */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-green-600" />
+              {t('aiInsights.elevationAnalysis')}
+            </CardTitle>
+            <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {elevationLoading ? (
+              <div className="animate-pulse space-y-2">
+                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+              </div>
+            ) : elevationAnalysis ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    {t('aiInsights.distance')}:
+                    <br />
+                    <span className="text-gray-900 font-semibold text-lg">{elevationAnalysis.totalDistance} km</span>
+                  </div>
+                  <div>
+                    {t('aiInsights.routeType')}:
+                    <br />
+                    <Badge variant={
+                      elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
+                      elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
+                    } className="text-sm">
+                      {elevationAnalysis.routeProfile.replace('-', ' ')}
+                    </Badge>
+                  </div>
+                  <div>
+                    {t('aiInsights.elevationGain')}:
+                    <br />
+                    <span className="text-green-900 font-medium text-lg">↗ {elevationAnalysis.totalElevationGain} m</span>
+                  </div>
+                  <div>
+                    <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
+                    <br />
+                    <span className="text-red-900 font-medium text-lg">↘ {elevationAnalysis.totalElevationLoss} m</span>
+                  </div>
+                </div>
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                  <p className="text-base font-medium text-gray-700 mb-2">{t('aiInsights.fuelEfficiencyInsight')}:</p>
+                  <p className="text-sm text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
+                </div>
+                <div className="text-sm text-gray-500">
+                  {t('aiInsights.routeSampling', { points: elevationAnalysis.route.length })}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <p className="text-gray-500 text-base">{t('aiInsights.noElevationData')}</p>
+                <p className="text-sm text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Weather Widget */}
         <Card>
           <CardHeader>
@@ -822,7 +884,7 @@ export function ContextualAIInsights() {
               {weatherData && getWeatherIcon(weatherData.description)}
 {t('aiInsights.weatherConditions')}
             </CardTitle>
-            <CardDescription>{selectedLocation}</CardDescription>
+            <CardDescription className="text-base">{selectedLocation}</CardDescription>
           </CardHeader>
           <CardContent>
             {weatherLoading ? (
@@ -834,12 +896,12 @@ export function ContextualAIInsights() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-bold text-blue-900">{weatherData.temperature}°C</span>
-                  <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'}>
+                  <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'} className="text-sm">
 {t('aiInsights.riskLevel', { level: t(`aiInsights.risk.${weatherData.riskLevel}`) })}
                   </Badge>
                 </div>
-                <p className="text-sm font-semibold text-slate-700 capitalize">{weatherData.description}</p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <p className="text-base font-semibold text-slate-700 capitalize">{weatherData.description}</p>
+                <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="flex items-center gap-1 text-blue-700">
                     <Wind className="w-3 h-3 text-blue-600" />
                     <span className="font-medium">{weatherData.windSpeed} km/h</span>
@@ -851,7 +913,7 @@ export function ContextualAIInsights() {
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">{t('aiInsights.noWeatherData')}</p>
+              <p className="text-gray-500 text-base">{t('aiInsights.noWeatherData')}</p>
             )}
           </CardContent>
         </Card>
@@ -863,7 +925,7 @@ export function ContextualAIInsights() {
               <Activity className="w-5 h-5 text-purple-600" />
               {t('aiInsights.airQualityIndex')}
             </CardTitle>
-            <CardDescription>{selectedLocation}</CardDescription>
+            <CardDescription className="text-base">{selectedLocation}</CardDescription>
           </CardHeader>
           <CardContent>
             {aqiLoading ? (
@@ -877,77 +939,15 @@ export function ContextualAIInsights() {
                   <span className="text-2xl font-bold">{airQualityData.aqi}</span>
                   <div className={`w-4 h-4 rounded-full ${getAQIColor(airQualityData.aqi)}`}></div>
                 </div>
-                <p className="text-sm text-gray-600">{airQualityData.category}</p>
-                <p className="text-xs text-gray-500">{airQualityData.healthAdvice}</p>
-                <div className="grid grid-cols-2 gap-1 text-xs">
+                <p className="text-base text-gray-600">{airQualityData.category}</p>
+                <p className="text-sm text-gray-500">{airQualityData.healthAdvice}</p>
+                <div className="grid grid-cols-2 gap-1 text-sm">
                   <div>PM2.5: {airQualityData.pm25}</div>
                   <div>PM10: {airQualityData.pm10}</div>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">{t('aiInsights.noAirQualityData')}</p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Elevation Analysis */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-              {t('aiInsights.elevationAnalysis')}
-            </CardTitle>
-            <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {elevationLoading ? (
-              <div className="animate-pulse space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-                <div className="h-4 bg-gray-200 rounded w-2/3"></div>
-              </div>
-            ) : elevationAnalysis ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    {t('aiInsights.distance')}:
-                    <br />
-                    <span className="text-gray-900">{elevationAnalysis.totalDistance} km</span>
-                  </div>
-                  <div>
-                    {t('aiInsights.routeType')}:
-                    <br />
-                    <Badge variant={
-                      elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
-                      elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
-                    }>
-                      {elevationAnalysis.routeProfile.replace('-', ' ')}
-                    </Badge>
-                  </div>
-                  <div>
-                    {t('aiInsights.elevationGain')}:
-                    <br />
-                    <span className="text-green-900 font-medium">↗ {elevationAnalysis.totalElevationGain} m</span>
-                  </div>
-                  <div>
-                    <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
-                    <br />
-                    <span className="text-red-900 font-medium">↘ {elevationAnalysis.totalElevationLoss} m</span>
-                  </div>
-                </div>
-                <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm font-medium text-gray-700 mb-1">{t('aiInsights.fuelEfficiencyInsight')}:</p>
-                  <p className="text-xs text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
-                </div>
-                <div className="text-xs text-gray-500">
-                  {t('aiInsights.routeSampling', { points: elevationAnalysis.route.length })}
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-4">
-                <p className="text-gray-500 text-sm">{t('aiInsights.noElevationData')}</p>
-                <p className="text-xs text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
-              </div>
+              <p className="text-gray-500 text-base">{t('aiInsights.noAirQualityData')}</p>
             )}
           </CardContent>
         </Card>
@@ -959,7 +959,7 @@ export function ContextualAIInsights() {
               <Route className="w-5 h-5 text-orange-600" />
               {t('aiInsights.trafficAnalysis')}
             </CardTitle>
-            <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
+            <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
           </CardHeader>
           <CardContent>
             {trafficLoading ? (
@@ -968,28 +968,28 @@ export function ContextualAIInsights() {
                 <div className="h-4 bg-gray-200 rounded w-1/2"></div>
               </div>
             ) : trafficData ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <Badge className={getTrafficColor(trafficData.congestionLevel)}>
+                  <Badge className={`${getTrafficColor(trafficData.congestionLevel)} text-sm`}>
                     {t(`aiInsights.traffic.${trafficData.congestionLevel}`)} {t('aiInsights.traffic.label')}
                   </Badge>
-                  <span className="text-sm text-gray-600">
+                  <span className="text-base text-gray-600 font-medium">
                     +{trafficData.estimatedDelay}{t('aiInsights.minutesDelay')}
                   </span>
                 </div>
-                <div className="text-sm space-y-1">
+                <div className="text-base space-y-2">
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    {t('aiInsights.travelTime')}: {Math.floor(trafficData.travelTime / 60)}h {trafficData.travelTime % 60}m
+                    <Clock className="w-5 h-5" />
+                    <span className="font-medium">{t('aiInsights.travelTime')}: {Math.floor(trafficData.travelTime / 60)}h {trafficData.travelTime % 60}m</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Truck className="w-4 h-4" />
-                    {t('aiInsights.speedReduction')}: {trafficData.speedReduction}%
+                    <Truck className="w-5 h-5" />
+                    <span className="font-medium">{t('aiInsights.speedReduction')}: {trafficData.speedReduction}%</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500">{t('aiInsights.noTrafficData')}</p>
+              <p className="text-gray-500 text-base">{t('aiInsights.noTrafficData')}</p>
             )}
           </CardContent>
         </Card>
@@ -1021,11 +1021,11 @@ export function ContextualAIInsights() {
               {/* Critical Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'critical').length > 0 && (
                 <div>
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-red-700 mb-3">
-                    <AlertTriangle className="w-4 h-4" />
+                  <h4 className="flex items-center gap-2 text-base font-semibold text-red-700 mb-4">
+                    <AlertTriangle className="w-5 h-5" />
                     {t('aiInsights.criticalAlerts')}
                   </h4>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {contextualInsights.insights
                       .filter((i: ContextualInsight) => i.severity === 'critical')
                       .map((insight: ContextualInsight) => (
@@ -1038,11 +1038,11 @@ export function ContextualAIInsights() {
               {/* Warning Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'warning').length > 0 && (
                 <div>
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-orange-700 mb-3">
-                    <AlertTriangle className="w-4 h-4" />
+                  <h4 className="flex items-center gap-2 text-base font-semibold text-orange-700 mb-4">
+                    <AlertTriangle className="w-5 h-5" />
                     {t('aiInsights.recommendations')}
                   </h4>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {contextualInsights.insights
                       .filter((i: ContextualInsight) => i.severity === 'warning')
                       .map((insight: ContextualInsight) => (
@@ -1055,11 +1055,11 @@ export function ContextualAIInsights() {
               {/* Info Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'info').length > 0 && (
                 <div>
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-blue-700 mb-3">
-                    <CheckCircle className="w-4 h-4" />
+                  <h4 className="flex items-center gap-2 text-base font-semibold text-blue-700 mb-4">
+                    <CheckCircle className="w-5 h-5" />
                     {t('aiInsights.optimizations')}
                   </h4>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {contextualInsights.insights
                       .filter((i: ContextualInsight) => i.severity === 'info')
                       .map((insight: ContextualInsight) => (
