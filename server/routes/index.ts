@@ -2403,7 +2403,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Helper function to generate route segments with 50km intervals
+  // Helper function to generate route segments with 50km intervals using Google API for route and Claude for recommendations
   const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway', language: string = 'en') => {
     // Validate inputs
     if (!origin || !destination) {
@@ -2417,53 +2417,103 @@ export function registerRoutes(app: Express): Server {
     }
 
     const segments = [];
-    // Generate realistic distances based on route type and distance
-    const baseDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600))); // 150-1200km range
-    const totalDistance = baseDistance;
-    const segmentCount = Math.ceil(totalDistance / 50); // Ensure we have enough segments for entire route
     
-    console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination}`);
-    
-    // Try to get real cities from Claude AI first
-    let realCities: any[] = [];
+    // Use Google API to get actual route data
+    let totalDistance = 0;
+    let routeSteps: any[] = [];
     let optimizationRecommendations: string[] = [];
     
     try {
-      const { getRealRouteCities } = await import('../anthropic');
-      const realRouteData = await getRealRouteCities(origin, destination, language, routeType);
-      
-      if (realRouteData.cities && realRouteData.cities.length > 0) {
-        realCities = realRouteData.cities;
-        console.log(`Successfully got ${realCities.length} real cities from Claude for ${origin} -> ${destination}`);
+      // Get route data from Google API
+      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (googleMapsApiKey) {
+        const routeResponse = await fetch(
+          `https://maps.googleapis.com/maps/api/directions/json?` +
+          `origin=${encodeURIComponent(origin)}&` +
+          `destination=${encodeURIComponent(destination)}&` +
+          `mode=driving&` +
+          `avoid=${routeType === 'highway' ? 'tolls' : ''}&` +
+          `key=${googleMapsApiKey}`
+        );
+        
+        const routeData = await routeResponse.json();
+        
+        if (routeData.status === 'OK' && routeData.routes.length > 0) {
+          const route = routeData.routes[0];
+          totalDistance = Math.round(route.legs[0].distance.value / 1000); // Convert to km
+          
+          // Extract route steps for generating waypoints
+          if (route.legs[0].steps) {
+            routeSteps = route.legs[0].steps;
+          }
+          
+          console.log(`Google API: Route ${origin} -> ${destination} = ${totalDistance}km with ${routeSteps.length} steps`);
+        } else {
+          console.log(`Google API failed: ${routeData.status}, using fallback distance`);
+          totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+        }
+      } else {
+        console.log('Google Maps API key not available, using fallback distance');
+        totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
       }
-      
-      if (realRouteData.optimizationRecommendations) {
-        optimizationRecommendations = realRouteData.optimizationRecommendations;
-      }
-    } catch (claudeError) {
-      console.log(`Claude route analysis failed for ${origin} -> ${destination}: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
+    } catch (error) {
+      console.log(`Google API error: ${error instanceof Error ? error.message : 'Unknown error'}, using fallback distance`);
+      totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
     }
     
-    // Generate route-specific waypoints with real places between cities
+    // Get optimization recommendations from Claude AI (separate from route generation)
+    try {
+      const { getRealRouteCities } = await import('../anthropic');
+      const claudeData = await getRealRouteCities(origin, destination, language, routeType);
+      
+      if (claudeData.optimizationRecommendations) {
+        optimizationRecommendations = claudeData.optimizationRecommendations;
+        console.log(`Claude AI: Got ${optimizationRecommendations.length} optimization recommendations`);
+      }
+    } catch (claudeError) {
+      console.log(`Claude recommendations failed: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
+    }
+    
+    const segmentCount = Math.ceil(totalDistance / 50);
+    console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination}`);
+    
+    // Generate route-specific waypoints based on Google route steps
     const generateLocationName = (index: number, total: number) => {
       const progress = index / total;
       
       if (index === 0) return `${origin} - Departure Point`;
       if (index === total - 1) return `${destination} - Arrival Zone`;
       
-      // Use Claude's real cities if available, but ensure we have enough for all segments
-      if (realCities.length > 0) {
-        // Map segments to available cities, cycling through if needed
-        const adjustedIndex = (index - 1) % realCities.length;
-        if (adjustedIndex >= 0 && realCities[adjustedIndex]) {
-          const city = realCities[adjustedIndex];
-          // Add segment number to differentiate when cycling through cities
-          const segmentSuffix = realCities.length < (total - 2) ? ` (Segment ${index})` : '';
-          return `${city.name}, ${city.country}${segmentSuffix}`;
+      // Use Google route steps to generate realistic waypoints
+      if (routeSteps.length > 0) {
+        const targetDistance = index * 50; // Target distance in km
+        let cumulativeDistance = 0;
+        
+        // Find the appropriate step based on cumulative distance
+        for (let stepIndex = 0; stepIndex < routeSteps.length; stepIndex++) {
+          const step = routeSteps[stepIndex];
+          const stepDistanceKm = step.distance.value / 1000;
+          
+          if (cumulativeDistance + stepDistanceKm >= targetDistance) {
+            // Extract location information from step
+            const instruction = step.html_instructions.replace(/<[^>]*>/g, ''); // Remove HTML tags
+            
+            // Try to extract meaningful location names from instructions
+            const locationMatch = instruction.match(/(?:toward|to|on|via)\s+([A-Z][^,]+)/i);
+            if (locationMatch) {
+              return `${locationMatch[1]} (${targetDistance}km)`;
+            }
+            
+            // Fallback to simplified instruction
+            const simplifiedInstruction = instruction.substring(0, 50).replace(/\b(Head|Continue|Turn|Keep|Take|Merge)\b/gi, '').trim();
+            return `${simplifiedInstruction || 'Highway Junction'} (${targetDistance}km)`;
+          }
+          
+          cumulativeDistance += stepDistanceKm;
         }
       }
       
-      // Route-specific waypoint generation based on origin-destination pairs
+      // Fallback: Generate highway-focused waypoints when Google route steps are not available
       const generateRealRouteWaypoints = (origin: string, destination: string, progress: number) => {
         const cleanOrigin = origin.toLowerCase().replace(/[^a-z]/g, '');
         const cleanDest = destination.toLowerCase().replace(/[^a-z]/g, '');
@@ -2589,8 +2639,7 @@ export function registerRoutes(app: Express): Server {
           }
         }
         
-        // If still no match, generate highway-focused generic waypoints
-        // Generate enough waypoints to cover the entire route (at least 20 waypoints)
+        // Generate highway-focused generic waypoints as fallback
         if (!waypoints) {
           const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G', 'H', 'R', 'D'];
           const highwayNumbers = Array.from({length: 20}, (_, i) => (i + 1) * 5 + Math.floor(Math.random() * 95));
@@ -2604,7 +2653,7 @@ export function registerRoutes(app: Express): Server {
             'River Bridge', 'Desert Crossing', 'Forest Route'
           ];
           
-          // Generate at least 25 unique waypoints to ensure full route coverage
+          // Generate enough waypoints to ensure full route coverage
           waypoints = Array.from({ length: Math.max(25, segmentCount + 5) }, (_, i) => {
             const prefix = highwayPrefixes[i % highwayPrefixes.length];
             const number = highwayNumbers[i % highwayNumbers.length];
@@ -2613,7 +2662,7 @@ export function registerRoutes(app: Express): Server {
           });
         }
         
-        // Select waypoint based on progress along route, ensuring we don't exceed array bounds
+        // Select waypoint based on progress along route
         const waypointIndex = Math.max(0, Math.min(
           Math.floor(progress * (waypoints.length - 1)), 
           waypoints.length - 1
@@ -2622,6 +2671,7 @@ export function registerRoutes(app: Express): Server {
         return waypoints[waypointIndex];
       };
       
+      // Use fallback route generation only when Google route steps are not available
       return generateRealRouteWaypoints(origin, destination, progress);
     };
     
@@ -2673,6 +2723,7 @@ export function registerRoutes(app: Express): Server {
       }
     }
     
+    console.log(`Generated ${segments.length} route segments using ${routeSteps.length > 0 ? 'Google API route data' : 'fallback waypoints'}`);
     return segments;
   };
   

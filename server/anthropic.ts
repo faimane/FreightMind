@@ -715,33 +715,22 @@ export async function getRealRouteCities(
 
     const languageInstruction = getLanguageInstructions(language);
 
-    const prompt = `Route analysis from "${origin}" to "${destination}":
+    const prompt = `Logistics optimization analysis for route from "${origin}" to "${destination}":
 
-IMPORTANT: Only proceed if both addresses are complete with city and country names.
 ${languageInstruction}
 
 Route Type: ${routeType}
 Strategy: ${routeStrategyInstruction}
 
-Provide real cities along the ${routeType} route in JSON format with all text content in the requested language:
+Provide ONLY optimization recommendations in JSON format with all text content in the requested language.
+Do NOT provide route cities or waypoints - focus only on logistics optimization advice:
 {
-  "cities": [
-    {
-      "name": "Real City",
-      "country": "Country", 
-      "kmFromOrigin": 50,
-      "routeType": "${routeType === 'highway' ? 'Highway designation' : 'Road designation'}",
-      "description": "Brief ${routeType} route description"
-    }
-  ],
-  "totalDistance": 350,
-  "estimatedDuration": "4 hours",
-  "routeDescription": "${routeType === 'highway' ? 'Highway-optimized' : 'Normal'} route summary",
   "optimizationRecommendations": [
     "Localized optimization tip 1 in ${language}",
     "Localized optimization tip 2 in ${language}", 
     "Localized optimization tip 3 in ${language}"
-  ]
+  ],
+  "routeDescription": "${routeType === 'highway' ? 'Highway-optimized' : 'Normal'} logistics strategy summary"
 }
 
 EXAMPLE LOCALIZED RECOMMENDATIONS BY LANGUAGE:
@@ -754,8 +743,8 @@ Chinese: "使用主要高速公路走廊以获得最佳货运效率"
 Turkish: "Optimal kargo verimliliği için ana otoyol koridorlarını kullanın"
 Dutch: "Gebruik hoofdsnelwegcorridors voor optimale vrachtefficiëntie"
 
-Focus: Major highways (A-roads, M-roads, Interstates), real places every 50km, 3 optimization tips.
-ALL descriptions and recommendations MUST be entirely in ${language} - this is critical for the user experience.`;
+Focus: Freight efficiency, truck routing optimization, logistics best practices for ${routeType} routes.
+ALL recommendations MUST be entirely in ${language} - this is critical for the user experience.`;
 
     const response = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
@@ -796,13 +785,22 @@ You are fluent in all major languages including English, French, Spanish, Arabic
       throw new Error('Invalid JSON response from Claude');
     }
 
+    // Create response structure compatible with route generation system
+    const routeResponse = {
+      cities: [], // Empty - Google API handles route generation now
+      totalDistance: 0, // Not provided by optimization-only Claude response
+      estimatedDuration: "N/A", // Not provided by optimization-only Claude response
+      routeDescription: parsedResponse.routeDescription || "Logistics optimization analysis",
+      optimizationRecommendations: parsedResponse.optimizationRecommendations || []
+    };
+
     // Store in cache for faster future responses
     routeCache.set(cacheKey, {
-      data: parsedResponse,
+      data: routeResponse,
       timestamp: Date.now()
     });
 
-    return parsedResponse;
+    return routeResponse;
   } catch (error) {
     console.error('Error getting real route cities:', error);
     
