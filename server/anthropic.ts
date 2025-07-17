@@ -92,7 +92,8 @@ export interface ShippingRecommendation {
  * Generate personalized shipping recommendations using AI
  */
 export async function getShippingRecommendations(
-  data: ShippingData
+  data: ShippingData,
+  transportMode?: string
 ): Promise<ShippingRecommendation> {
   try {
     logger.info("Starting getShippingRecommendations function with data:", {
@@ -265,6 +266,34 @@ export async function getShippingRecommendations(
     // Format the language declaration for more prominence
     const languageInstruction = `OUTPUT LANGUAGE: ${language.toUpperCase()} - ALL TEXT MUST BE ENTIRELY IN THIS LANGUAGE`;
     
+    // Determine transport mode for realistic delivery time calculations
+    const effectiveTransportMode = transportMode || data.shipmentType || 'auto';
+    
+    // Calculate realistic delivery time baselines based on transport mode
+    const getDeliveryTimeGuidance = (mode: string, origin: string, destination: string) => {
+      const isIntercontinental = origin.toLowerCase().includes('usa') && destination.toLowerCase().includes('morocco') ||
+                                destination.toLowerCase().includes('usa') && origin.toLowerCase().includes('morocco');
+      
+      switch (mode) {
+        case 'air':
+        case 'airfreight':
+          return isIntercontinental 
+            ? "Air freight: 1-3 days (intercontinental flights with customs clearance)"
+            : "Air freight: 0.5-1 days (regional flights with processing time)";
+        case 'sea':
+        case 'maritime':
+          return isIntercontinental
+            ? "Sea freight: 14-28 days (transoceanic shipping with port processing)"
+            : "Sea freight: 7-14 days (regional maritime shipping)";
+        case 'ground':
+        case 'auto':
+        default:
+          return isIntercontinental
+            ? "Ground transport: Not feasible for intercontinental routes - recommend air or sea"
+            : "Ground transport: 1-7 days (depending on distance and road conditions)";
+      }
+    };
+
     // Create enhanced prompt with contextual analysis
     const prompt = `
 You are an expert AI logistics advisor for FreightMind. Analyze the following comprehensive shipping data and provide intelligent recommendations that optimize delivery time, cost, and risk.
@@ -277,7 +306,11 @@ Destination: ${data.destination}
 Package Weight: ${data.weight} kg
 Package Dimensions: ${data.dimensions || 'Not specified'}
 Current Shipment Type: ${data.shipmentType}
+Transport Mode: ${effectiveTransportMode}
 Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
+
+## TRANSPORT MODE DELIVERY TIME GUIDANCE:
+${getDeliveryTimeGuidance(effectiveTransportMode, data.origin, data.destination)}
 
 ## CONTEXTUAL DATA:
 ${JSON.stringify(contextualData, null, 2)}
@@ -312,6 +345,13 @@ Key logistics terms in ${language}:
 - Route: ${localizedTerms.route || 'route'}
 - Tracking: ${localizedTerms.tracking || 'tracking'}
 
+IMPORTANT DELIVERY TIME CALCULATIONS:
+- Use the transport mode guidance above to provide REALISTIC delivery times
+- For air freight intercontinental: 1-3 days maximum
+- For sea freight intercontinental: 14-28 days
+- For ground transport: Only feasible within same continent (1-7 days)
+- Always consider customs clearance, port processing, and weather delays
+
 Based on this information, please provide shipping recommendations in the following JSON format:
 {
   "recommendedShipmentType": string, // e.g., "express", "standard", "priority", "maritime", "airfreight"
@@ -320,8 +360,8 @@ Based on this information, please provide shipping recommendations in the follow
     "max": number  // maximum estimated cost in USD
   },
   "estimatedDeliveryDays": {
-    "min": number, // minimum estimated delivery days
-    "max": number  // maximum estimated delivery days
+    "min": number, // minimum estimated delivery days (MUST be realistic for transport mode)
+    "max": number  // maximum estimated delivery days (MUST be realistic for transport mode)
   },
   "packagingTips": string[], // list of packaging recommendations
   "routeOptimizations": string[], // suggestions for optimizing the route
