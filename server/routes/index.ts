@@ -2258,6 +2258,9 @@ export function registerRoutes(app: Express): Server {
         } else if ((originStr.includes('madrid') && destStr.includes('barcelona')) ||
                    (originStr.includes('barcelona') && destStr.includes('madrid'))) {
           estimatedDistance = 621;
+        } else if ((originStr.includes('new york') || originStr.includes('usa')) && 
+                   (destStr.includes('morocco') || destStr.includes('agadir'))) {
+          estimatedDistance = 6800; // Intercontinental air freight distance
         } else {
           // Rough estimation based on string length/complexity
           estimatedDistance = Math.max(150, Math.min(1200, (originStr.length + destStr.length) * 15));
@@ -2266,17 +2269,38 @@ export function registerRoutes(app: Express): Server {
         console.log('Distance estimation fallback used');
       }
       
-      // Realistic freight vehicle speeds (km/h)
-      const avgFreightSpeed = congestionLevel === 'high' ? 65 : congestionLevel === 'medium' ? 75 : 85;
-      const speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
+      // Check if this is an intercontinental air freight route
+      const isIntercontinental = estimatedDistance > 3000 || 
+                                 ((originStr.includes('usa') || originStr.includes('new york')) && 
+                                  (destStr.includes('morocco') || destStr.includes('africa')));
       
-      // Calculate travel time in minutes based on distance and freight speed
-      const baseTravelTimeMinutes = Math.round((estimatedDistance / avgFreightSpeed) * 60);
-      const travelTime = Math.floor(baseTravelTimeMinutes * (1 + speedReduction / 100));
+      let avgFreightSpeed, speedReduction, travelTime;
+      
+      if (isIntercontinental) {
+        // Air freight - use flight times and airport delays
+        avgFreightSpeed = 800; // Commercial aircraft cruise speed
+        const baseFlightTime = Math.round((estimatedDistance / avgFreightSpeed) * 60);
+        const airportDelay = congestionLevel === 'high' ? 120 : congestionLevel === 'medium' ? 60 : 30;
+        travelTime = baseFlightTime + airportDelay; // Add airport processing time
+        speedReduction = 0; // No speed reduction for air freight
+      } else {
+        // Ground freight - use truck speeds
+        avgFreightSpeed = congestionLevel === 'high' ? 65 : congestionLevel === 'medium' ? 75 : 85;
+        speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
+        
+        // Calculate travel time in minutes based on distance and freight speed
+        const baseTravelTimeMinutes = Math.round((estimatedDistance / avgFreightSpeed) * 60);
+        travelTime = Math.floor(baseTravelTimeMinutes * (1 + speedReduction / 100));
+      }
       
 
 
-      const alternativeRoutes = [
+      // Generate appropriate alternative routes based on transport mode
+      const alternativeRoutes = isIntercontinental ? [
+        `Direct flight ${origin} → ${destination}`,
+        `Via European hub (Frankfurt/Paris) ${origin} → ${destination}`,
+        `Via Middle East hub (Dubai/Doha) ${origin} → ${destination}`
+      ] : [
         `Via Highway 101 ${origin} → ${destination}`,
         `Via Interstate 5 ${origin} → ${destination}`,
         `Via Coastal Route ${origin} → ${destination}`
@@ -2486,16 +2510,61 @@ export function registerRoutes(app: Express): Server {
           
           console.log(`Google API: Route ${origin} -> ${destination} = ${totalDistance}km with ${routeSteps.length} steps`);
         } else {
-          console.log(`Google API failed: ${routeData.status}, using fallback distance`);
-          totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+          console.log(`Google API failed: ${routeData.status}, detecting route type for fallback`);
+          // For intercontinental routes, use realistic air distances
+          const originLower = origin.toLowerCase();
+          const destLower = destination.toLowerCase();
+          
+          if ((originLower.includes('new york') || originLower.includes('usa')) && 
+              (destLower.includes('morocco') || destLower.includes('agadir'))) {
+            totalDistance = 6800; // NYC to Morocco air distance
+            console.log('Intercontinental air freight route detected: 6800km');
+          } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
+                     (originLower.includes('africa') && destLower.includes('europe'))) {
+            totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
+            console.log(`Intercontinental route detected: ${totalDistance}km`);
+          } else {
+            totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+            console.log(`Regional route detected: ${totalDistance}km`);
+          }
         }
       } else {
-        console.log('Google Maps API key not available, using fallback distance');
-        totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+        console.log('Google Maps API key not available, detecting route type for fallback');
+        // For intercontinental routes, use realistic air distances
+        const originLower = origin.toLowerCase();
+        const destLower = destination.toLowerCase();
+        
+        if ((originLower.includes('new york') || originLower.includes('usa')) && 
+            (destLower.includes('morocco') || destLower.includes('agadir'))) {
+          totalDistance = 6800; // NYC to Morocco air distance
+          console.log('No API: Intercontinental air freight route detected: 6800km');
+        } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
+                   (originLower.includes('africa') && destLower.includes('europe'))) {
+          totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
+          console.log(`No API: Intercontinental route detected: ${totalDistance}km`);
+        } else {
+          totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+          console.log(`No API: Regional route detected: ${totalDistance}km`);
+        }
       }
     } catch (error) {
-      console.log(`Google API error: ${error instanceof Error ? error.message : 'Unknown error'}, using fallback distance`);
-      totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+      console.log(`Google API error: ${error instanceof Error ? error.message : 'Unknown error'}, detecting route type for fallback`);
+      // For intercontinental routes, use realistic air distances
+      const originLower = origin.toLowerCase();
+      const destLower = destination.toLowerCase();
+      
+      if ((originLower.includes('new york') || originLower.includes('usa')) && 
+          (destLower.includes('morocco') || destLower.includes('agadir'))) {
+        totalDistance = 6800; // NYC to Morocco air distance
+        console.log('Error fallback: Intercontinental air freight route detected: 6800km');
+      } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
+                 (originLower.includes('africa') && destLower.includes('europe'))) {
+        totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
+        console.log(`Error fallback: Intercontinental route detected: ${totalDistance}km`);
+      } else {
+        totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+        console.log(`Error fallback: Regional route detected: ${totalDistance}km`);
+      }
     }
     
     // Get optimization recommendations from Claude AI (separate from route generation)
@@ -2646,15 +2715,25 @@ export function registerRoutes(app: Express): Server {
         
         let waypoints: string[] | undefined;
         
-        // Direct object access for exact matches
-        if (routeDatabase.hasOwnProperty(routeKey1)) {
-          waypoints = routeDatabase[routeKey1 as keyof typeof routeDatabase];
-        } else if (routeDatabase.hasOwnProperty(routeKey2)) {
-          waypoints = routeDatabase[routeKey2 as keyof typeof routeDatabase];
+        // Check if this is an intercontinental route FIRST before checking route database
+        const isIntercontinental = totalDistance > 3000 || 
+                                   ((cleanOrigin.includes('usa') || cleanOrigin.includes('newyork')) && 
+                                    (cleanDest.includes('morocco') || cleanDest.includes('agadir')));
+        
+
+        
+        if (!isIntercontinental) {
+          // Only check route database for regional routes
+          // Direct object access for exact matches
+          if (routeDatabase.hasOwnProperty(routeKey1)) {
+            waypoints = routeDatabase[routeKey1 as keyof typeof routeDatabase];
+          } else if (routeDatabase.hasOwnProperty(routeKey2)) {
+            waypoints = routeDatabase[routeKey2 as keyof typeof routeDatabase];
+          }
         }
         
         // If no specific route found, check partial matches with better priority
-        if (!waypoints) {
+        if (!waypoints && !isIntercontinental) {
           // First, try to find routes that include both cities
           for (const [route, points] of Object.entries(routeDatabase)) {
             if (route.includes(cleanOrigin.substring(0, 6)) && 
@@ -2676,27 +2755,49 @@ export function registerRoutes(app: Express): Server {
           }
         }
         
-        // Generate highway-focused generic waypoints as fallback
+        // Generate appropriate waypoints based on route type
         if (!waypoints) {
-          const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G', 'H', 'R', 'D'];
-          const highwayNumbers = Array.from({length: 20}, (_, i) => (i + 1) * 5 + Math.floor(Math.random() * 95));
-          const facilityTypes = [
-            'Highway Interchange', 'Service Plaza', 'Junction', 'Rest Area',
-            'Toll Plaza', 'Border Crossing', 'Ring Road', 'Expressway Hub',
-            'Port Access Road', 'Airport Connector', 'Industrial Bypass',
-            'Highway Mile Marker', 'Truck Stop', 'Freight Terminal',
-            'Logistics Hub', 'Distribution Center', 'Countryside Junction',
-            'Rural Intersection', 'Mountain Pass', 'Valley Crossing',
-            'River Bridge', 'Desert Crossing', 'Forest Route'
-          ];
-          
-          // Generate enough waypoints to ensure full route coverage
-          waypoints = Array.from({ length: Math.max(25, segmentCount + 5) }, (_, i) => {
-            const prefix = highwayPrefixes[i % highwayPrefixes.length];
-            const number = highwayNumbers[i % highwayNumbers.length];
-            const facility = facilityTypes[i % facilityTypes.length];
-            return `${prefix}${number} ${facility}`;
-          });
+          if (isIntercontinental) {
+            // Air freight waypoints - airports and flight corridors
+            const airFreightWaypoints = [
+              'JFK International Airport Departure',
+              'North Atlantic Flight Corridor Entry',
+              'Greenland Airspace Transit',
+              'Iceland Waypoint BIKF',
+              'UK Airspace Entry',
+              'European Flight Corridor',
+              'French Airspace Transit',
+              'Spanish Airspace Transit',
+              'Gibraltar Strait Crossing',
+              'Moroccan Airspace Entry',
+              'Casablanca Mohammed V Airport Hub',
+              'Southwest Morocco Approach',
+              'Agadir-Al Massira Airport Arrival'
+            ];
+            waypoints = airFreightWaypoints;
+
+          } else {
+            // Ground freight waypoints
+            const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G', 'H', 'R', 'D'];
+            const highwayNumbers = Array.from({length: 20}, (_, i) => (i + 1) * 5 + Math.floor(Math.random() * 95));
+            const facilityTypes = [
+              'Highway Interchange', 'Service Plaza', 'Junction', 'Rest Area',
+              'Toll Plaza', 'Border Crossing', 'Ring Road', 'Expressway Hub',
+              'Port Access Road', 'Airport Connector', 'Industrial Bypass',
+              'Highway Mile Marker', 'Truck Stop', 'Freight Terminal',
+              'Logistics Hub', 'Distribution Center', 'Countryside Junction',
+              'Rural Intersection', 'Mountain Pass', 'Valley Crossing',
+              'River Bridge', 'Desert Crossing', 'Forest Route'
+            ];
+            
+            // Generate enough waypoints to ensure full route coverage
+            waypoints = Array.from({ length: Math.max(25, segmentCount + 5) }, (_, i) => {
+              const prefix = highwayPrefixes[i % highwayPrefixes.length];
+              const number = highwayNumbers[i % highwayNumbers.length];
+              const facility = facilityTypes[i % facilityTypes.length];
+              return `${prefix}${number} ${facility}`;
+            });
+          }
         }
         
         // Select waypoint based on progress along route
