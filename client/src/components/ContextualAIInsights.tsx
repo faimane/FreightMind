@@ -928,23 +928,127 @@ export function ContextualAIInsights() {
 
       {/* Real-time Context Cards */}
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Elevation Analysis - MOVED TO TOP */}
+        {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-              {t('aiInsights.elevationAnalysis')}
+              {transportMode === 'air' ? (
+                <>
+                  <Plane className="w-5 h-5 text-blue-600" />
+                  {t('aiInsights.airportAnalysis')}
+                </>
+              ) : transportMode === 'sea' ? (
+                <>
+                  <Ship className="w-5 h-5 text-cyan-600" />
+                  {t('aiInsights.harborAnalysis')}
+                </>
+              ) : (
+                <>
+                  <TrendingUp className="w-5 h-5 text-green-600" />
+                  {t('aiInsights.elevationAnalysis')}
+                </>
+              )}
             </CardTitle>
             <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
           </CardHeader>
           <CardContent>
-            {elevationLoading ? (
+            {transportMode === 'air' ? (
+              // Airport Analysis Content
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    {t('aiInsights.originAirport')}:
+                    <br />
+                    <span className="text-blue-900 font-semibold text-lg">
+                      {routeData.origin.includes('Morocco') ? 'TNG - Ibn Battuta Airport' : 
+                       routeData.origin.includes('New York') ? 'JFK - John F. Kennedy' :
+                       routeData.origin.includes('London') ? 'LHR - Heathrow' :
+                       'Major Airport'}
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.destinationAirport')}:
+                    <br />
+                    <span className="text-blue-900 font-semibold text-lg">
+                      {routeData.destination.includes('Morocco') ? 'AGA - Al Massira Airport' :
+                       routeData.destination.includes('Europe') ? 'CDG - Charles de Gaulle' :
+                       routeData.destination.includes('America') ? 'LAX - Los Angeles Intl' :
+                       'Destination Airport'}
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.flightDistance')}:
+                    <br />
+                    <span className="text-green-900 font-medium text-lg">
+                      {contextualInsights?.insights?.[1]?.route?.distance || '~850'} km
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.flightTime')}:
+                    <br />
+                    <span className="text-blue-900 font-medium text-lg">
+                      ~{Math.ceil((contextualInsights?.insights?.[1]?.route?.distance || 850) / 800)}h {Math.ceil(((contextualInsights?.insights?.[1]?.route?.distance || 850) % 800) / 13)}m
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                  <p className="text-base font-medium text-blue-700 mb-2">{t('aiInsights.airFreightNote')}:</p>
+                  <p className="text-sm text-blue-600 leading-relaxed">{t('aiInsights.airFreightDescription')}</p>
+                </div>
+              </div>
+            ) : transportMode === 'sea' ? (
+              // Harbor Analysis Content
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    {t('aiInsights.originPort')}:
+                    <br />
+                    <span className="text-cyan-900 font-semibold text-lg">
+                      {routeData.origin.includes('Morocco') ? 'Port of Tangier' : 
+                       routeData.origin.includes('Europe') ? 'Port of Rotterdam' :
+                       routeData.origin.includes('Asia') ? 'Port of Shanghai' :
+                       'Major Port'}
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.destinationPort')}:
+                    <br />
+                    <span className="text-cyan-900 font-semibold text-lg">
+                      {routeData.destination.includes('Morocco') ? 'Port of Casablanca' :
+                       routeData.destination.includes('Europe') ? 'Port of Hamburg' :
+                       routeData.destination.includes('America') ? 'Port of Los Angeles' :
+                       'Destination Port'}
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.seaDistance')}:
+                    <br />
+                    <span className="text-green-900 font-medium text-lg">
+                      {Math.ceil((contextualInsights?.insights?.[1]?.route?.distance || 850) * 1.3)} nm
+                    </span>
+                  </div>
+                  <div>
+                    {t('aiInsights.transitTime')}:
+                    <br />
+                    <span className="text-cyan-900 font-medium text-lg">
+                      {Math.ceil((contextualInsights?.insights?.[1]?.route?.distance || 850) / 600)}-{Math.ceil((contextualInsights?.insights?.[1]?.route?.distance || 850) / 400)} days
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4 p-3 bg-cyan-50 rounded-lg">
+                  <p className="text-base font-medium text-cyan-700 mb-2">{t('aiInsights.seaFreightNote')}:</p>
+                  <p className="text-sm text-cyan-600 leading-relaxed">{t('aiInsights.seaFreightDescription')}</p>
+                </div>
+              </div>
+            ) : elevationLoading ? (
+              // Elevation Loading State
               <div className="animate-pulse space-y-2">
                 <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                 <div className="h-4 bg-gray-200 rounded w-1/2"></div>
                 <div className="h-4 bg-gray-200 rounded w-2/3"></div>
               </div>
             ) : elevationAnalysis ? (
+              // Elevation Analysis Content
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
@@ -982,6 +1086,7 @@ export function ContextualAIInsights() {
                 </div>
               </div>
             ) : (
+              // No Elevation Data
               <div className="text-center py-4">
                 <p className="text-gray-500 text-base">{t('aiInsights.noElevationData')}</p>
                 <p className="text-sm text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
