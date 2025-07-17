@@ -2830,13 +2830,72 @@ export function registerRoutes(app: Express): Server {
           }
         }
         
-        // Select waypoint based on progress along route
-        const waypointIndex = Math.max(0, Math.min(
-          Math.floor(progress * (waypoints.length - 1)), 
-          waypoints.length - 1
-        ));
-        
-        return waypoints[waypointIndex];
+        // Generate transport-mode-specific waypoints
+        if (transportMode === 'air') {
+          // Air freight waypoints - airports and flight corridors
+          const airFreightWaypoints = [
+            'Origin Airport Departure Terminal',
+            'Ground Crew Check-in Area',
+            'Cargo Loading Zone',
+            'Runway Pre-departure Zone',
+            'Takeoff - Initial Climb Phase',
+            'Cruise Altitude - Flight Level 350',
+            'Trans-Atlantic Flight Corridor',
+            'International Airspace Transit',
+            'European Airspace Entry',
+            'Air Traffic Control Handoff',
+            'Destination Airport Approach',
+            'Final Approach - Landing Phase',
+            'Cargo Unloading Terminal',
+            'Customs Clearance Zone',
+            'Destination Airport Arrival'
+          ];
+          
+          // Select waypoint based on progress along air route
+          const waypointIndex = Math.max(0, Math.min(
+            Math.floor(progress * (airFreightWaypoints.length - 1)), 
+            airFreightWaypoints.length - 1
+          ));
+          
+          return airFreightWaypoints[waypointIndex];
+          
+        } else if (transportMode === 'sea') {
+          // Sea freight waypoints - ports and shipping lanes
+          const seaFreightWaypoints = [
+            'Origin Port Loading Terminal',
+            'Container Loading Operations',
+            'Port Authority Clearance',
+            'Harbor Departure Zone',
+            'Coastal Waters Navigation',
+            'Open Ocean Transit',
+            'International Shipping Lane',
+            'Mid-Ocean Navigation Point',
+            'Continental Shelf Approach',
+            'Destination Coastal Waters',
+            'Harbor Pilot Boarding',
+            'Port Approach Channel',
+            'Container Unloading Terminal',
+            'Destination Port Clearance',
+            'Final Delivery Zone'
+          ];
+          
+          // Select waypoint based on progress along sea route
+          const waypointIndex = Math.max(0, Math.min(
+            Math.floor(progress * (seaFreightWaypoints.length - 1)), 
+            seaFreightWaypoints.length - 1
+          ));
+          
+          return seaFreightWaypoints[waypointIndex];
+          
+        } else {
+          // Ground freight waypoints (existing logic)
+          const waypointIndex = Math.max(0, Math.min(
+            Math.floor(progress * (waypoints.length - 1)), 
+            waypoints.length - 1
+          ));
+          
+          return waypoints[waypointIndex];
+        }
       };
       
       // Use fallback route generation only when Google route steps are not available
