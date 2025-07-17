@@ -2417,8 +2417,12 @@ export function registerRoutes(app: Express): Server {
     }
 
     const segments = [];
-    const totalDistance = 250 + Math.floor(Math.random() * 300); // Random distance between 250-550km
-    const segmentCount = Math.ceil(totalDistance / 50);
+    // Generate realistic distances based on route type and distance
+    const baseDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600))); // 150-1200km range
+    const totalDistance = baseDistance;
+    const segmentCount = Math.ceil(totalDistance / 50); // Ensure we have enough segments for entire route
+    
+    console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination}`);
     
     // Try to get real cities from Claude AI first
     let realCities: any[] = [];
@@ -2447,12 +2451,15 @@ export function registerRoutes(app: Express): Server {
       if (index === 0) return `${origin} - Departure Point`;
       if (index === total - 1) return `${destination} - Arrival Zone`;
       
-      // Use Claude's real cities if available
+      // Use Claude's real cities if available, but ensure we have enough for all segments
       if (realCities.length > 0) {
-        const cityIndex = Math.min(index - 1, realCities.length - 1);
-        if (cityIndex >= 0 && realCities[cityIndex]) {
-          const city = realCities[cityIndex];
-          return `${city.name}, ${city.country}`;
+        // Map segments to available cities, cycling through if needed
+        const adjustedIndex = (index - 1) % realCities.length;
+        if (adjustedIndex >= 0 && realCities[adjustedIndex]) {
+          const city = realCities[adjustedIndex];
+          // Add segment number to differentiate when cycling through cities
+          const segmentSuffix = realCities.length < (total - 2) ? ` (Segment ${index})` : '';
+          return `${city.name}, ${city.country}${segmentSuffix}`;
         }
       }
       
@@ -2583,26 +2590,32 @@ export function registerRoutes(app: Express): Server {
         }
         
         // If still no match, generate highway-focused generic waypoints
+        // Generate enough waypoints to cover the entire route (at least 20 waypoints)
         if (!waypoints) {
-          const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G'];
-          const highwayNumbers = Array.from({length: 10}, (_, i) => (i + 1) * 10);
+          const highwayPrefixes = ['A', 'M', 'E', 'I', 'N', 'AP', 'G', 'H', 'R', 'D'];
+          const highwayNumbers = Array.from({length: 20}, (_, i) => (i + 1) * 5 + Math.floor(Math.random() * 95));
           const facilityTypes = [
             'Highway Interchange', 'Service Plaza', 'Junction', 'Rest Area',
             'Toll Plaza', 'Border Crossing', 'Ring Road', 'Expressway Hub',
-            'Port Access Road', 'Airport Connector', 'Industrial Bypass'
+            'Port Access Road', 'Airport Connector', 'Industrial Bypass',
+            'Highway Mile Marker', 'Truck Stop', 'Freight Terminal',
+            'Logistics Hub', 'Distribution Center', 'Countryside Junction',
+            'Rural Intersection', 'Mountain Pass', 'Valley Crossing',
+            'River Bridge', 'Desert Crossing', 'Forest Route'
           ];
           
-          waypoints = Array.from({ length: 6 }, (_, i) => {
-            const prefix = highwayPrefixes[Math.floor(Math.random() * highwayPrefixes.length)];
-            const number = highwayNumbers[Math.floor(Math.random() * highwayNumbers.length)];
-            const facility = facilityTypes[Math.floor(Math.random() * facilityTypes.length)];
+          // Generate at least 25 unique waypoints to ensure full route coverage
+          waypoints = Array.from({ length: Math.max(25, segmentCount + 5) }, (_, i) => {
+            const prefix = highwayPrefixes[i % highwayPrefixes.length];
+            const number = highwayNumbers[i % highwayNumbers.length];
+            const facility = facilityTypes[i % facilityTypes.length];
             return `${prefix}${number} ${facility}`;
           });
         }
         
-        // Select waypoint based on progress along route
+        // Select waypoint based on progress along route, ensuring we don't exceed array bounds
         const waypointIndex = Math.max(0, Math.min(
-          Math.floor(progress * waypoints.length), 
+          Math.floor(progress * (waypoints.length - 1)), 
           waypoints.length - 1
         ));
         
@@ -2621,8 +2634,11 @@ export function registerRoutes(app: Express): Server {
     
     const trafficStatuses = ['smooth', 'moderate', 'heavy', 'congested'];
     
+    // Generate segments every 50km plus start and end points
     for (let i = 0; i <= segmentCount; i++) {
-      const kmMarker = Math.min(i * 50, totalDistance);
+      const kmMarker = i * 50;
+      // Ensure we don't exceed total distance for the final segment
+      const actualKmMarker = Math.min(kmMarker, totalDistance);
       const weather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
       const trafficStatus = trafficStatuses[Math.floor(Math.random() * trafficStatuses.length)];
       
@@ -2636,8 +2652,8 @@ export function registerRoutes(app: Express): Server {
       else if (weather.condition === 'foggy') etaImpact += 15;
       
       segments.push({
-        kmMarker,
-        nearestLocation: generateLocationName(i, segmentCount),
+        kmMarker: actualKmMarker,
+        nearestLocation: generateLocationName(i, segmentCount + 1), // +1 to include final segment
         traffic: {
           status: trafficStatus,
           description: getTrafficDescription(trafficStatus)
@@ -2650,6 +2666,11 @@ export function registerRoutes(app: Express): Server {
         },
         etaImpact
       });
+      
+      // Log segment generation for debugging
+      if (i % 5 === 0 || i === segmentCount) {
+        console.log(`Generated segment ${i}: ${actualKmMarker}km - ${generateLocationName(i, segmentCount + 1)}`);
+      }
     }
     
     return segments;
