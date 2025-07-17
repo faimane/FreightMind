@@ -31,7 +31,10 @@ import {
   RefreshCw,
   Eye,
   Route,
-  Download
+  Download,
+  Plane,
+  Ship,
+  Car
 } from 'lucide-react';
 
 interface WeatherData {
@@ -323,6 +326,7 @@ export function ContextualAIInsights() {
     destination: ''
   });
   const [routeType, setRouteType] = useState<'highway' | 'normal'>('highway');
+  const [transportMode, setTransportMode] = useState<'auto' | 'air' | 'sea' | 'ground'>('auto');
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
 
   // Check subscription status
@@ -449,7 +453,7 @@ export function ContextualAIInsights() {
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
-    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, i18n.language],
+    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language],
     queryFn: async () => {
       // Validate that we have proper addresses before making the API call
       if (!routeData.origin || !routeData.destination) {
@@ -465,7 +469,7 @@ export function ContextualAIInsights() {
       }
       
       try {
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&language=${i18n.language}`, { 
+        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}`, { 
           credentials: 'include' 
         });
         
@@ -507,7 +511,7 @@ export function ContextualAIInsights() {
       
       try {
         // Use the GET endpoint with proper language parameter (same as the main query)
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&language=${i18n.language}&refresh=true`, {
+        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}&refresh=true`, {
           method: 'GET',
           credentials: 'include'
         });
@@ -781,6 +785,115 @@ export function ContextualAIInsights() {
                   <div className="font-medium">{t('aiInsights.normalRoute')}</div>
                   <div className="text-xs text-gray-500">
                     {t('aiInsights.normalRouteDesc')}
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+          
+          {/* Transport Mode Selection */}
+          <div className="mt-6">
+            <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              {t('aiInsights.transportModeSelection')}
+            </Label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div 
+                className={`flex flex-col items-center space-y-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  transportMode === 'auto' 
+                    ? 'border-purple-500 bg-purple-50 text-purple-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setTransportMode('auto')}
+              >
+                <input
+                  type="radio"
+                  id="auto-mode"
+                  name="transportMode"
+                  checked={transportMode === 'auto'}
+                  onChange={() => setTransportMode('auto')}
+                  className="w-4 h-4 text-purple-600"
+                />
+                <Brain className="w-6 h-6" />
+                <label htmlFor="auto-mode" className="cursor-pointer text-center">
+                  <div className="font-medium text-sm">{t('aiInsights.autoMode')}</div>
+                  <div className="text-xs text-gray-500">
+                    {t('aiInsights.autoModeDesc')}
+                  </div>
+                </label>
+              </div>
+              
+              <div 
+                className={`flex flex-col items-center space-y-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  transportMode === 'air' 
+                    ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setTransportMode('air')}
+              >
+                <input
+                  type="radio"
+                  id="air-mode"
+                  name="transportMode"
+                  checked={transportMode === 'air'}
+                  onChange={() => setTransportMode('air')}
+                  className="w-4 h-4 text-blue-600"
+                />
+                <Plane className="w-6 h-6" />
+                <label htmlFor="air-mode" className="cursor-pointer text-center">
+                  <div className="font-medium text-sm">{t('aiInsights.airFreight')}</div>
+                  <div className="text-xs text-gray-500">
+                    {t('aiInsights.airFreightDesc')}
+                  </div>
+                </label>
+              </div>
+              
+              <div 
+                className={`flex flex-col items-center space-y-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  transportMode === 'sea' 
+                    ? 'border-cyan-500 bg-cyan-50 text-cyan-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setTransportMode('sea')}
+              >
+                <input
+                  type="radio"
+                  id="sea-mode"
+                  name="transportMode"
+                  checked={transportMode === 'sea'}
+                  onChange={() => setTransportMode('sea')}
+                  className="w-4 h-4 text-cyan-600"
+                />
+                <Ship className="w-6 h-6" />
+                <label htmlFor="sea-mode" className="cursor-pointer text-center">
+                  <div className="font-medium text-sm">{t('aiInsights.seaFreight')}</div>
+                  <div className="text-xs text-gray-500">
+                    {t('aiInsights.seaFreightDesc')}
+                  </div>
+                </label>
+              </div>
+              
+              <div 
+                className={`flex flex-col items-center space-y-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                  transportMode === 'ground' 
+                    ? 'border-green-500 bg-green-50 text-green-700' 
+                    : 'border-gray-300 hover:border-gray-400'
+                }`}
+                onClick={() => setTransportMode('ground')}
+              >
+                <input
+                  type="radio"
+                  id="ground-mode"
+                  name="transportMode"
+                  checked={transportMode === 'ground'}
+                  onChange={() => setTransportMode('ground')}
+                  className="w-4 h-4 text-green-600"
+                />
+                <Car className="w-6 h-6" />
+                <label htmlFor="ground-mode" className="cursor-pointer text-center">
+                  <div className="font-medium text-sm">{t('aiInsights.groundFreight')}</div>
+                  <div className="text-xs text-gray-500">
+                    {t('aiInsights.groundFreightDesc')}
                   </div>
                 </label>
               </div>

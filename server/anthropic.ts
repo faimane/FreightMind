@@ -661,7 +661,8 @@ export async function getRealRouteCities(
   origin: string,
   destination: string,
   language: string = 'en',
-  routeType: string = 'highway'
+  routeType: string = 'highway',
+  transportMode: string = 'auto'
 ): Promise<{
   cities: Array<{
     name: string;
@@ -677,7 +678,7 @@ export async function getRealRouteCities(
 }> {
   try {
     // Check cache first for faster response
-    const cacheKey = `${origin}-${destination}-${routeType}`.toLowerCase().replace(/\s+/g, '-');
+    const cacheKey = `${origin}-${destination}-${routeType}-${transportMode}`.toLowerCase().replace(/\s+/g, '-');
     const cachedData = routeCache.get(cacheKey);
     
     if (cachedData && (Date.now() - cachedData.timestamp) < CACHE_DURATION) {
@@ -694,9 +695,23 @@ export async function getRealRouteCities(
       throw new Error(`Destination "${destination}" appears incomplete. Please provide full address with city and country.`);
     }
 
-    const routeStrategyInstruction = routeType === 'highway' 
-      ? 'Focus on major highways, interstates, and expressways for maximum freight efficiency. Prioritize truck-friendly routes with highway infrastructure.'
-      : 'Use normal routing with a mix of highways and secondary roads. Consider scenic routes and local roads that provide good connectivity.';
+    // Transport mode-specific strategy instructions
+    const getTransportModeStrategy = (transportMode: string, routeType: string) => {
+      switch (transportMode) {
+        case 'air':
+          return 'Focus on airport-to-airport air freight corridors. Prioritize major airports, cargo hubs, and flight routes. Consider air traffic patterns and cargo capacity.';
+        case 'sea':
+          return 'Focus on port-to-port shipping routes via major sea lanes. Prioritize container ports, shipping corridors, and maritime logistics hubs.';
+        case 'ground':
+        case 'auto':
+        default:
+          return routeType === 'highway' 
+            ? 'Focus on major highways, interstates, and expressways for maximum freight efficiency. Prioritize truck-friendly routes with highway infrastructure.'
+            : 'Use normal routing with a mix of highways and secondary roads. Consider scenic routes and local roads that provide good connectivity.';
+      }
+    };
+    
+    const routeStrategyInstruction = getTransportModeStrategy(transportMode, routeType);
 
     // Language-specific prompt generation
     const getLanguageInstructions = (lang: string) => {
@@ -719,16 +734,17 @@ export async function getRealRouteCities(
 
 ${languageInstruction}
 
+Transport Mode: ${transportMode}
 Route Type: ${routeType}
 Strategy: ${routeStrategyInstruction}
 
 Provide ONLY optimization recommendations in JSON format with all text content in the requested language.
-Do NOT provide route cities or waypoints - focus only on logistics optimization advice:
+Focus on ${transportMode} freight optimization - do NOT provide route cities or waypoints:
 {
   "optimizationRecommendations": [
-    "Localized optimization tip 1 in ${language}",
-    "Localized optimization tip 2 in ${language}", 
-    "Localized optimization tip 3 in ${language}"
+    "Localized ${transportMode} optimization tip 1 in ${language}",
+    "Localized ${transportMode} optimization tip 2 in ${language}", 
+    "Localized ${transportMode} optimization tip 3 in ${language}"
   ],
   "routeDescription": "${routeType === 'highway' ? 'Highway-optimized' : 'Normal'} logistics strategy summary"
 }

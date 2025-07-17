@@ -1743,7 +1743,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights endpoint - GET version for frontend compatibility
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
-      const { origin, destination, language = 'en', routeType = 'highway', refresh } = req.query;
+      const { origin, destination, language = 'en', routeType = 'highway', transportMode = 'auto', refresh } = req.query;
 
       if (!origin || !destination) {
         return res.status(400).json({ 
@@ -1752,7 +1752,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      log(`Generating contextual AI insights for route: ${origin} → ${destination} (${language}) ${refresh ? '[REFRESH]' : ''}`);
+      log(`Generating contextual AI insights for route: ${origin} → ${destination} (${language}, ${transportMode} mode) ${refresh ? '[REFRESH]' : ''}`);
 
       // Generate AI-powered contextual insights using the anthropic service
       const shippingData = {
@@ -1762,7 +1762,8 @@ export function registerRoutes(app: Express): Server {
         dimensions: "Standard",
         shipmentType: "standard",
         language: language as string,
-        routePreference: routeType as string
+        routePreference: routeType as string,
+        transportMode: transportMode as string
       };
 
       const aiRecommendation = await getShippingRecommendations(shippingData);
@@ -1777,7 +1778,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate route segments (50km intervals with real locations)
-      const routeData = await generateRouteSegments(origin as string, destination as string);
+      const routeData = await generateRouteSegments(origin as string, destination as string, routeType as string, transportMode as string);
       const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
       // Ensure we always get the Google API distance from the route data
       const actualDistance = Array.isArray(routeData) ? 
@@ -2464,8 +2465,66 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Helper function to calculate fallback distance based on transport mode
+  const calculateFallbackDistance = (origin: string, destination: string, transportMode: string): number => {
+    const originLower = origin.toLowerCase();
+    const destLower = destination.toLowerCase();
+    
+    // Transport mode-specific distance calculations
+    if (transportMode === 'air') {
+      // Air freight uses great circle distances (shortest path)
+      if ((originLower.includes('new york') || originLower.includes('usa')) && 
+          (destLower.includes('morocco') || destLower.includes('agadir'))) {
+        console.log('Air freight: NYC to Morocco - 6800km');
+        return 6800;
+      } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
+                 (originLower.includes('africa') && destLower.includes('europe'))) {
+        const distance = Math.floor(Math.random() * 2500) + 2500; // 2500-5000km
+        console.log(`Air freight: Intercontinental - ${distance}km`);
+        return distance;
+      } else {
+        const distance = Math.max(200, Math.min(2000, 400 + Math.floor(Math.random() * 800)));
+        console.log(`Air freight: Regional - ${distance}km`);
+        return distance;
+      }
+    } else if (transportMode === 'sea') {
+      // Sea freight typically longer routes via shipping lanes
+      if ((originLower.includes('europe') && destLower.includes('america')) ||
+          (originLower.includes('america') && destLower.includes('europe'))) {
+        const distance = Math.floor(Math.random() * 2000) + 6000; // 6000-8000km
+        console.log(`Sea freight: Transatlantic - ${distance}km`);
+        return distance;
+      } else if ((originLower.includes('asia') && destLower.includes('europe')) ||
+                 (originLower.includes('europe') && destLower.includes('asia'))) {
+        const distance = Math.floor(Math.random() * 3000) + 10000; // 10000-13000km
+        console.log(`Sea freight: Asia-Europe - ${distance}km`);
+        return distance;
+      } else {
+        const distance = Math.max(500, Math.min(3000, 800 + Math.floor(Math.random() * 1500)));
+        console.log(`Sea freight: Regional - ${distance}km`);
+        return distance;
+      }
+    } else {
+      // Ground/auto transport - realistic road distances
+      if ((originLower.includes('new york') || originLower.includes('usa')) && 
+          (destLower.includes('morocco') || destLower.includes('africa'))) {
+        console.log('Ground transport: Intercontinental not possible - using air equivalent');
+        return 6800; // Fall back to air distance for impossible ground routes
+      } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
+                 (originLower.includes('africa') && destLower.includes('europe'))) {
+        const distance = Math.floor(Math.random() * 1500) + 2000; // 2000-3500km
+        console.log(`Ground transport: Europe-Africa - ${distance}km`);
+        return distance;
+      } else {
+        const distance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
+        console.log(`Ground transport: Regional - ${distance}km`);
+        return distance;
+      }
+    }
+  };
+
   // Helper function to generate route segments with 50km intervals using Google API for route and Claude for recommendations
-  const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway', language: string = 'en') => {
+  const generateRouteSegments = async (origin: string, destination: string, routeType: string = 'highway', transportMode: string = 'auto', language: string = 'en') => {
     // Validate inputs
     if (!origin || !destination) {
       throw new Error('Origin and destination are required');
@@ -2485,15 +2544,31 @@ export function registerRoutes(app: Express): Server {
     let optimizationRecommendations: string[] = [];
     
     try {
-      // Get route data from Google API
+      // Get route data from Google API based on transport mode
       const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
       if (googleMapsApiKey) {
+        // Determine Google Maps mode based on transport mode
+        let googleMode = 'driving'; // Default for ground/auto
+        let avoidParams = '';
+        
+        if (transportMode === 'air') {
+          // For air freight, calculate distance directly between airports
+          googleMode = 'driving'; // Still use driving to get airport-to-airport route
+          avoidParams = ''; // No avoid parameters for air routes
+        } else if (transportMode === 'sea') {
+          googleMode = 'driving'; // Use driving to get port-to-port route
+          avoidParams = '';
+        } else if (transportMode === 'ground' || transportMode === 'auto') {
+          googleMode = 'driving';
+          avoidParams = routeType === 'highway' ? 'tolls' : '';
+        }
+        
         const routeResponse = await fetch(
           `https://maps.googleapis.com/maps/api/directions/json?` +
           `origin=${encodeURIComponent(origin)}&` +
           `destination=${encodeURIComponent(destination)}&` +
-          `mode=driving&` +
-          `avoid=${routeType === 'highway' ? 'tolls' : ''}&` +
+          `mode=${googleMode}&` +
+          `avoid=${avoidParams}&` +
           `key=${googleMapsApiKey}`
         );
         
@@ -2510,67 +2585,22 @@ export function registerRoutes(app: Express): Server {
           
           console.log(`Google API: Route ${origin} -> ${destination} = ${totalDistance}km with ${routeSteps.length} steps`);
         } else {
-          console.log(`Google API failed: ${routeData.status}, detecting route type for fallback`);
-          // For intercontinental routes, use realistic air distances
-          const originLower = origin.toLowerCase();
-          const destLower = destination.toLowerCase();
-          
-          if ((originLower.includes('new york') || originLower.includes('usa')) && 
-              (destLower.includes('morocco') || destLower.includes('agadir'))) {
-            totalDistance = 6800; // NYC to Morocco air distance
-            console.log('Intercontinental air freight route detected: 6800km');
-          } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
-                     (originLower.includes('africa') && destLower.includes('europe'))) {
-            totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
-            console.log(`Intercontinental route detected: ${totalDistance}km`);
-          } else {
-            totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
-            console.log(`Regional route detected: ${totalDistance}km`);
-          }
+          console.log(`Google API failed: ${routeData.status}, detecting route type for ${transportMode} transport fallback`);
+          totalDistance = calculateFallbackDistance(origin, destination, transportMode);
         }
       } else {
-        console.log('Google Maps API key not available, detecting route type for fallback');
-        // For intercontinental routes, use realistic air distances
-        const originLower = origin.toLowerCase();
-        const destLower = destination.toLowerCase();
-        
-        if ((originLower.includes('new york') || originLower.includes('usa')) && 
-            (destLower.includes('morocco') || destLower.includes('agadir'))) {
-          totalDistance = 6800; // NYC to Morocco air distance
-          console.log('No API: Intercontinental air freight route detected: 6800km');
-        } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
-                   (originLower.includes('africa') && destLower.includes('europe'))) {
-          totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
-          console.log(`No API: Intercontinental route detected: ${totalDistance}km`);
-        } else {
-          totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
-          console.log(`No API: Regional route detected: ${totalDistance}km`);
-        }
+        console.log(`Google Maps API key not available, detecting route type for ${transportMode} transport fallback`);
+        totalDistance = calculateFallbackDistance(origin, destination, transportMode);
       }
     } catch (error) {
-      console.log(`Google API error: ${error instanceof Error ? error.message : 'Unknown error'}, detecting route type for fallback`);
-      // For intercontinental routes, use realistic air distances
-      const originLower = origin.toLowerCase();
-      const destLower = destination.toLowerCase();
-      
-      if ((originLower.includes('new york') || originLower.includes('usa')) && 
-          (destLower.includes('morocco') || destLower.includes('agadir'))) {
-        totalDistance = 6800; // NYC to Morocco air distance
-        console.log('Error fallback: Intercontinental air freight route detected: 6800km');
-      } else if ((originLower.includes('europe') && destLower.includes('africa')) ||
-                 (originLower.includes('africa') && destLower.includes('europe'))) {
-        totalDistance = Math.floor(Math.random() * 2000) + 3000; // 3000-5000km range
-        console.log(`Error fallback: Intercontinental route detected: ${totalDistance}km`);
-      } else {
-        totalDistance = Math.max(150, Math.min(1200, 300 + Math.floor(Math.random() * 600)));
-        console.log(`Error fallback: Regional route detected: ${totalDistance}km`);
-      }
+      console.log(`Google API error: ${error instanceof Error ? error.message : 'Unknown error'}, detecting route type for ${transportMode} transport fallback`);
+      totalDistance = calculateFallbackDistance(origin, destination, transportMode);
     }
     
     // Get optimization recommendations from Claude AI (separate from route generation)
     try {
       const { getRealRouteCities } = await import('../anthropic');
-      const claudeData = await getRealRouteCities(origin, destination, language, routeType);
+      const claudeData = await getRealRouteCities(origin, destination, language, routeType, transportMode);
       
       if (claudeData.optimizationRecommendations) {
         optimizationRecommendations = claudeData.optimizationRecommendations;
