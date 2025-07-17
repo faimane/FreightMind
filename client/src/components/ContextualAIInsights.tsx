@@ -387,9 +387,12 @@ export function ContextualAIInsights() {
     refetchInterval: 10 * 60 * 1000, // Refresh every 10 minutes
   });
 
-  // Elevation analysis query
+  // Elevation analysis query - only for ground/auto transport modes
   const { data: elevationAnalysis, isLoading: elevationLoading } = useQuery({
     queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination],
+    enabled: !!routeData.origin && !!routeData.destination && 
+             routeData.origin.includes(',') && routeData.destination.includes(',') &&
+             transportMode !== 'air' && transportMode !== 'sea', // Disable for air/sea modes
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) {
         throw new Error('Origin and destination are required for elevation analysis');
@@ -443,10 +446,6 @@ export function ContextualAIInsights() {
         throw error;
       }
     },
-    enabled: !!(routeData.origin && routeData.destination && (
-      (routeData.origin.includes(',') || routeData.destination.includes(',')) ||
-      (routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2)
-    )),
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
     retry: 1,
     retryDelay: 2000,
