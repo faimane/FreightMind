@@ -388,13 +388,24 @@ export function ContextualAIInsights() {
   });
 
   // Elevation analysis query - enabled for ground/auto transport modes AND ground segments in mixed-mode
-  const { data: elevationAnalysis, isLoading: elevationLoading } = useQuery({
+  const { data: elevationAnalysis, isLoading: elevationLoading, error: elevationError } = useQuery({
     queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination, transportMode],
     enabled: !!routeData.origin && !!routeData.destination && 
-             routeData.origin.includes(',') && routeData.destination.includes(','), // Enable for all modes (ground segments will be analyzed in mixed-mode)
+             routeData.origin.includes(',') && routeData.destination.includes(',') &&
+             (transportMode === 'ground' || transportMode === 'auto'), // Only for ground/auto transport
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) {
         throw new Error('Origin and destination are required for elevation analysis');
+      }
+
+      // Validate addresses are specific cities, not states/countries
+      const isValidAddress = (addr: string) => {
+        const parts = addr.split(',').map(p => p.trim());
+        return parts.length >= 2 && parts[0].length > 0 && !parts[0].match(/^(USA|UK|Canada|France|Germany|Spain|Italy|Wyoming|California|Texas|Alaska)$/i);
+      };
+
+      if (!isValidAddress(routeData.origin) || !isValidAddress(routeData.destination)) {
+        throw new Error('Please provide specific city addresses (e.g., "New York, NY, USA" not "Wyoming, USA")');
       }
 
       try {
