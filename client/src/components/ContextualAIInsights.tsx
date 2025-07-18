@@ -397,41 +397,10 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required for elevation analysis');
       }
 
-      // Geocode addresses to get coordinates
-      const geocodeOrigin = async (address: string) => {
-        const response = await fetch(`/api/context/geocode?address=${encodeURIComponent(address)}`, {
-          credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to geocode origin');
-        return response.json();
-      };
-
-      const geocodeDestination = async (address: string) => {
-        const response = await fetch(`/api/context/geocode?address=${encodeURIComponent(address)}`, {
-          credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to geocode destination');
-        return response.json();
-      };
-
       try {
-        const [originCoords, destCoords] = await Promise.all([
-          geocodeOrigin(routeData.origin),
-          geocodeDestination(routeData.destination)
-        ]);
-
-        const response = await fetch('/api/elevation/analyze', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            startLat: originCoords.lat,
-            startLng: originCoords.lng,
-            endLat: destCoords.lat,
-            endLng: destCoords.lng
-          })
+        const response = await fetch(`/api/elevation/analyze?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}`, {
+          method: 'GET',
+          credentials: 'include'
         });
 
         if (!response.ok) {

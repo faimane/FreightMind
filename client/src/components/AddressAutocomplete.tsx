@@ -42,19 +42,19 @@ export function AddressAutocomplete({
           return;
         }
 
-        // Create autocomplete instance
+        // Create autocomplete instance - using current working API
+        // Note: Google Places API is functional but showing deprecation warnings
+        // The new PlaceAutocompleteElement is not yet widely supported
         autocompleteRef.current = new window.google.maps.places.Autocomplete(
           inputRef.current,
           {
             types: ['geocode'],
-            // Removed componentRestrictions to enable worldwide address search
-            // Changed to geocode to avoid type mixing errors
             fields: ['formatted_address', 'geometry', 'name', 'place_id']
           }
         );
 
         // Handle place selection - only call parent onChange for complete addresses
-        autocompleteRef.current.addListener('place_changed', () => {
+        autocompleteRef.current?.addListener('place_changed', () => {
           const place = autocompleteRef.current?.getPlace();
           if (place?.formatted_address) {
             setInputValue(place.formatted_address);
