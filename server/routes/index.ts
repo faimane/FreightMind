@@ -2261,11 +2261,13 @@ export function registerRoutes(app: Express): Server {
       // Calculate realistic travel time based on actual distance and freight vehicle speeds
       // Try to get actual distance, fallback to estimation
       let estimatedDistance = 500; // Default fallback
+      
+      // Declare variables outside try block to avoid scope issues
+      const originStr = String(origin).toLowerCase();
+      const destStr = String(destination).toLowerCase();
+      
       try {
         // Simple distance estimation based on origin/destination (can be enhanced with actual route API)
-        const originStr = String(origin).toLowerCase();
-        const destStr = String(destination).toLowerCase();
-        
         // Known route distances for common test routes
         if ((originStr.includes('tangier') && destStr.includes('agadir')) || 
             (originStr.includes('agadir') && destStr.includes('tangier'))) {
