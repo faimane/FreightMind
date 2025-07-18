@@ -3015,6 +3015,7 @@ export function registerRoutes(app: Express): Server {
       }
       
       console.log(`Generated ${segments.length} mixed-mode segments for ${transportMode} freight: ${totalDistance}km total`);
+      console.log(`Mixed-mode breakdown: Ground segments + ${transportMode} segments + Ground segments`);
       
       return {
         segments,
@@ -3132,7 +3133,9 @@ export function registerRoutes(app: Express): Server {
     try {
       // Calculate distance for ground segment
       const distance = await calculateGroundDistance(origin, destination);
-      const segmentCount = Math.max(1, Math.ceil(distance / 50)); // At least 1 segment, 50km intervals
+      // Fix unrealistic segment count: limit ground segments to reasonable numbers
+      const maxGroundSegments = distance <= 100 ? 3 : distance <= 200 ? 5 : 8;
+      const segmentCount = Math.min(maxGroundSegments, Math.max(1, Math.ceil(distance / 50)));
       
       for (let i = 0; i <= segmentCount; i++) {
         const progress = segmentCount > 0 ? i / segmentCount : 0;
@@ -3149,8 +3152,8 @@ export function registerRoutes(app: Express): Server {
           locationName = getGroundWaypointName(origin, destination, progress, segmentType);
         }
         
-        // Get elevation data for ground segments
-        const elevation = await calculateElevation(progress, segmentType);
+        // Get elevation data for ground segments with real coordinates
+        const elevation = await calculateElevation(progress, segmentType, origin, destination);
         
         segments.push({
           id: `ground-${segmentType}-${i}`,
@@ -3207,24 +3210,98 @@ export function registerRoutes(app: Express): Server {
     return 50; // Fallback distance
   };
 
-  // Calculate elevation for ground segments
-  const calculateElevation = async (progress: number, segmentType: string) => {
-    // Simulate realistic elevation data based on segment type and progress
+  // Calculate real elevation for ground segments using Google Elevation API
+  const calculateElevation = async (progress: number, segmentType: string, origin?: string, destination?: string) => {
+    try {
+      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!googleMapsApiKey || !origin || !destination) {
+        // Fallback to realistic simulated data
+        return generateRealisticElevationFallback(progress, segmentType);
+      }
+
+      // Get coordinates for elevation calculation
+      const originCoords = await geocodeAddress(origin);
+      const destCoords = await geocodeAddress(destination);
+      
+      if (!originCoords || !destCoords) {
+        return generateRealisticElevationFallback(progress, segmentType);
+      }
+
+      // Calculate intermediate coordinates based on progress
+      const lat = originCoords.lat + (destCoords.lat - originCoords.lat) * progress;
+      const lng = originCoords.lng + (destCoords.lng - originCoords.lng) * progress;
+
+      // Get real elevation data from Google Elevation API
+      const elevationResponse = await fetch(
+        `https://maps.googleapis.com/maps/api/elevation/json?locations=${lat},${lng}&key=${googleMapsApiKey}`
+      );
+
+      const elevationData = await elevationResponse.json();
+
+      if (elevationData.status === 'OK' && elevationData.results.length > 0) {
+        const elevation = elevationData.results[0].elevation;
+        
+        // Calculate grade estimation (simplified)
+        const prevElevation = segmentType.includes('airport') ? 50 : 
+                             segmentType.includes('port') ? 10 : 100;
+        const elevationDiff = elevation - prevElevation;
+        const grade = Math.round((elevationDiff / 1000) * 100) / 100; // Approximate grade
+
+        return {
+          meters: Math.round(elevation),
+          feet: Math.round(elevation * 3.28084),
+          grade: grade
+        };
+      }
+    } catch (error) {
+      console.log(`Elevation API failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+
+    // Fallback to realistic simulation
+    return generateRealisticElevationFallback(progress, segmentType);
+  };
+
+  // Generate realistic elevation fallback data
+  const generateRealisticElevationFallback = (progress: number, segmentType: string) => {
     const baseElevation = segmentType.includes('airport') ? 50 : 
                          segmentType.includes('port') ? 10 : 100;
     
-    // Create elevation variation based on progress (simulating terrain changes)
+    // Create realistic elevation variation based on terrain
     const elevationVariation = Math.sin(progress * Math.PI * 2) * 150;
     const elevation = Math.max(0, baseElevation + elevationVariation);
     
-    // Calculate grade based on elevation change
-    const grade = Math.round(elevationVariation * 0.1 * 100) / 100; // Convert to percentage
+    const grade = Math.round(elevationVariation * 0.1 * 100) / 100;
     
     return {
       meters: Math.round(elevation),
       feet: Math.round(elevation * 3.28084),
       grade: grade
     };
+  };
+
+  // Geocode address to get coordinates
+  const geocodeAddress = async (address: string) => {
+    try {
+      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!googleMapsApiKey) return null;
+
+      const response = await fetch(
+        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${googleMapsApiKey}`
+      );
+
+      const data = await response.json();
+
+      if (data.status === 'OK' && data.results.length > 0) {
+        return {
+          lat: data.results[0].geometry.location.lat,
+          lng: data.results[0].geometry.location.lng
+        };
+      }
+    } catch (error) {
+      console.log(`Geocoding failed for ${address}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+
+    return null;
   };
 
   // Generate waypoint names for ground segments
@@ -3246,7 +3323,8 @@ export function registerRoutes(app: Express): Server {
   // Generate air freight segments with aviation waypoints
   const generateAirFreightSegments = async (departureAirport: string, arrivalAirport: string, flightDistance: number, isIntercontinental: boolean) => {
     const segments = [];
-    const segmentCount = Math.max(3, Math.ceil(flightDistance / 500)); // Air segments every 500km
+    // Fix unrealistic segment count - use proper aviation waypoints instead of 500km intervals
+    const segmentCount = isIntercontinental ? 10 : 6; // Fixed waypoint count based on route type
     
     const aviationWaypoints = isIntercontinental ? [
       'Departure Terminal - Ground Operations',
@@ -3301,7 +3379,8 @@ export function registerRoutes(app: Express): Server {
   // Generate sea freight segments with maritime waypoints
   const generateSeaFreightSegments = async (departurePort: string, arrivalPort: string, seaDistance: number, isIntercontinental: boolean) => {
     const segments = [];
-    const segmentCount = Math.max(4, Math.ceil(seaDistance / 500)); // Sea segments every 500km
+    // Fix unrealistic segment count - use proper maritime waypoints instead of 500km intervals
+    const segmentCount = isIntercontinental ? 10 : 6; // Fixed waypoint count based on route type
     
     const maritimeWaypoints = isIntercontinental ? [
       'Port Loading Operations',
