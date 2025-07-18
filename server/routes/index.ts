@@ -2272,6 +2272,9 @@ export function registerRoutes(app: Express): Server {
         if ((originStr.includes('tangier') && destStr.includes('agadir')) || 
             (originStr.includes('agadir') && destStr.includes('tangier'))) {
           estimatedDistance = 844; // Tangier-Agadir actual distance
+        } else if ((originStr.includes('tangier') && destStr.includes('kenitra')) || 
+                   (originStr.includes('kenitra') && destStr.includes('tangier'))) {
+          estimatedDistance = 207; // Tangier-Kenitra actual distance
         } else if ((originStr.includes('casablanca') && destStr.includes('rabat')) ||
                    (originStr.includes('rabat') && destStr.includes('casablanca'))) {
           estimatedDistance = 87;
