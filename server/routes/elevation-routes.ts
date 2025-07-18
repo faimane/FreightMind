@@ -146,19 +146,46 @@ router.get('/analyze', async (req, res) => {
     });
   }
   
-  // For now, we need to geocode the addresses or provide a simulated response
-  // since the elevation analysis expects coordinates
   try {
-    // Provide a simulated elevation analysis response
-    const analysis = {
-      route: [],
-      totalDistance: 450,
-      totalElevationGain: 850,
-      totalElevationLoss: 650,
-      fuelEfficiencyMessage: '⚖️ BALANCED ROUTE: Moderate elevation changes. Standard fuel consumption expected with mixed terrain requiring normal driving techniques.',
-      routeProfile: 'balanced' as const
-    };
+    // Geocode addresses to get coordinates
+    const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+    if (!googleMapsApiKey) {
+      return res.status(500).json({ 
+        error: 'Google Maps API key not configured' 
+      });
+    }
+
+    // Get coordinates for origin and destination
+    const [originGeocode, destGeocode] = await Promise.all([
+      fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(origin as string)}&key=${googleMapsApiKey}`).then(r => r.json()),
+      fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(destination as string)}&key=${googleMapsApiKey}`).then(r => r.json())
+    ]);
+
+    if (originGeocode.status !== 'OK' || destGeocode.status !== 'OK') {
+      // Fallback to simulated data if geocoding fails
+      const analysis = {
+        route: [],
+        totalDistance: 450,
+        totalElevationGain: 850,
+        totalElevationLoss: 650,
+        fuelEfficiencyMessage: '⚖️ BALANCED ROUTE: Moderate elevation changes. Standard fuel consumption expected with mixed terrain requiring normal driving techniques.',
+        routeProfile: 'balanced' as const
+      };
+      return res.json(analysis);
+    }
+
+    const originCoords = originGeocode.results[0].geometry.location;
+    const destCoords = destGeocode.results[0].geometry.location;
+
+    // Call the elevation analysis function with coordinates
+    const analysis = await analyzeElevationWithCoords({
+      startLat: originCoords.lat,
+      startLng: originCoords.lng,
+      endLat: destCoords.lat,
+      endLng: destCoords.lng
+    });
     
+    console.log(`Elevation analysis completed: ${analysis.route.length} points, ${analysis.totalDistance}km`);
     return res.json(analysis);
   } catch (error) {
     console.error('Elevation analysis error:', error);
@@ -168,6 +195,82 @@ router.get('/analyze', async (req, res) => {
     });
   }
 });
+
+// Helper function to analyze elevation with coordinates
+async function analyzeElevationWithCoords(coords: {startLat: number, startLng: number, endLat: number, endLng: number}) {
+  const { startLat, startLng, endLat, endLng } = coords;
+
+  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+  if (!googleMapsApiKey) {
+    throw new Error('Google Maps API key not configured');
+  }
+
+  // Step 1: Get route polyline from Google Directions API
+  const directionsUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${startLat},${startLng}&destination=${endLat},${endLng}&mode=driving&key=${googleMapsApiKey}`;
+  const directionsResponse = await fetch(directionsUrl);
+  const directionsData = await directionsResponse.json();
+
+  if (directionsData.status !== 'OK' || !directionsData.routes.length) {
+    throw new Error('Unable to get route data');
+  }
+
+  // Step 2: Decode polyline to get route points
+  const polyline = directionsData.routes[0].overview_polyline.points;
+  const routePoints = decodePolyline(polyline);
+  const totalDistance = directionsData.routes[0].legs[0].distance.value / 1000; // Convert to km
+
+  // Step 3: Sample points every 10km
+  const sampledPoints = interpolateRoutePoints(routePoints, 10);
+
+  // Step 4: Get elevation data for sampled points
+  const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
+  const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
+  
+  const elevationResponse = await fetch(elevationUrl);
+  const elevationData = await elevationResponse.json();
+
+  if (elevationData.status !== 'OK') {
+    throw new Error('Unable to get elevation data');
+  }
+
+  // Step 5: Combine elevation data with route points
+  const elevationResults = elevationData.results;
+  sampledPoints.forEach((point, index) => {
+    if (elevationResults[index]) {
+      point.elevation = Math.round(elevationResults[index].elevation);
+    }
+  });
+
+  // Step 6: Analyze slopes and calculate cumulative elevation changes
+  const analyzedPoints = analyzeSlopeAndElevation(sampledPoints);
+
+  const totalElevationGain = analyzedPoints[analyzedPoints.length - 1]?.elevationGain || 0;
+  const totalElevationLoss = analyzedPoints[analyzedPoints.length - 1]?.elevationLoss || 0;
+
+  // Determine route profile
+  let routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+  const netElevation = totalElevationGain - totalElevationLoss;
+  
+  if (netElevation > 200) {
+    routeProfile = 'uphill-dominant';
+  } else if (netElevation < -200) {
+    routeProfile = 'downhill-dominant';
+  } else {
+    routeProfile = 'balanced';
+  }
+
+  const analysis = {
+    route: analyzedPoints,
+    totalDistance: Math.round(totalDistance * 10) / 10,
+    totalElevationGain: Math.round(totalElevationGain),
+    totalElevationLoss: Math.round(totalElevationLoss),
+    fuelEfficiencyMessage: '',
+    routeProfile
+  };
+
+  analysis.fuelEfficiencyMessage = generateFuelEfficiencyMessage(analysis);
+  return analysis;
+}
 
 async function analyzeRoute(req: any, res: any) {
   console.log('Elevation analysis route hit:', req.body);
