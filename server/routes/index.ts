@@ -1684,7 +1684,10 @@ export function registerRoutes(app: Express): Server {
             origin,
             destination,
             distance: actualDistance, // Realistic distance
-            segments: routeSegments
+            segments: routeSegments,
+            segmentCount: segmentCount,
+            transportMode: transportMode,
+            mixedMode: isMixedMode
           }
         },
         {
@@ -1785,6 +1788,12 @@ export function registerRoutes(app: Express): Server {
       // Generate route segments (50km intervals with real locations)
       const routeData = await generateRouteSegments(origin as string, destination as string, routeType as string, transportMode as string);
       const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
+      
+      // Calculate consistent route metadata
+      const segmentCount = Array.isArray(routeData) ? routeData.length : routeData.segmentCount || routeSegments?.length || 0;
+      const isMixedMode = Array.isArray(routeData) ? false : routeData.mixedMode || false;
+      
+
       // Ensure we always get the Google API distance from the route data
       const actualDistance = Array.isArray(routeData) ? 
         Math.ceil(routeData.length * 50) : // Fallback: estimate from 50km segments
@@ -1823,7 +1832,10 @@ export function registerRoutes(app: Express): Server {
             origin,
             destination,
             distance: actualDistance, // Realistic distance
-            segments: routeSegments
+            segments: routeSegments,
+            segmentCount: segmentCount,
+            transportMode: transportMode,
+            mixedMode: isMixedMode
           }
         },
         {
@@ -3906,7 +3918,10 @@ export function registerRoutes(app: Express): Server {
           origin: origin as string,
           destination: destination as string,
           distance: totalDistance,
-          segments: routeSegments
+          segments: routeSegments,
+            segmentCount: segmentCount,
+            transportMode: transportMode,
+            mixedMode: isMixedMode
         }
       });
 
@@ -3928,7 +3943,10 @@ export function registerRoutes(app: Express): Server {
             origin: origin as string,
             destination: destination as string,
             distance: totalDistance,
-            segments: routeSegments
+            segments: routeSegments,
+            segmentCount: segmentCount,
+            transportMode: transportMode,
+            mixedMode: isMixedMode
           }
         });
       }
@@ -3951,7 +3969,10 @@ export function registerRoutes(app: Express): Server {
             origin: origin as string,
             destination: destination as string,
             distance: totalDistance,
-            segments: routeSegments
+            segments: routeSegments,
+            segmentCount: segmentCount,
+            transportMode: transportMode,
+            mixedMode: isMixedMode
           }
         });
       }
