@@ -3032,28 +3032,25 @@ export function registerRoutes(app: Express): Server {
     }
   };
 
-  // Get air freight routes with airports and distances
+  // Get air freight routes with airports and real Google API distances
   const getAirFreightRoutes = async (origin: string, destination: string, isIntercontinental: boolean) => {
     const airportMappings = {
-      'new york': { airport: 'John F. Kennedy International Airport (JFK), New York', distance: 25 },
-      'usa': { airport: 'John F. Kennedy International Airport (JFK), New York', distance: 25 },
-      'morocco': { airport: 'Mohammed V International Airport (CMN), Casablanca', distance: 35 },
-      'agadir': { airport: 'Agadir-Al Massira Airport (AGA), Agadir', distance: 20 },
-      'cairo': { airport: 'Cairo International Airport (CAI), Cairo', distance: 30 },
-      'egypt': { airport: 'Cairo International Airport (CAI), Cairo', distance: 30 }
+      'new york': { airport: 'John F. Kennedy International Airport (JFK), New York' },
+      'usa': { airport: 'John F. Kennedy International Airport (JFK), New York' },
+      'morocco': { airport: 'Mohammed V International Airport (CMN), Casablanca' },
+      'agadir': { airport: 'Agadir-Al Massira Airport (AGA), Agadir' },
+      'cairo': { airport: 'Cairo International Airport (CAI), Cairo' },
+      'egypt': { airport: 'Cairo International Airport (CAI), Cairo' }
     };
     
     // Find nearest airports
     let departureAirport = 'International Airport (Departure)';
     let arrivalAirport = 'International Airport (Arrival)';
-    let originToAirport = 50; // Default distance
-    let airportToDestination = 50;
     
     // Match origin to airport
     for (const [key, value] of Object.entries(airportMappings)) {
       if (origin.toLowerCase().includes(key)) {
         departureAirport = value.airport;
-        originToAirport = value.distance;
         break;
       }
     }
@@ -3062,13 +3059,18 @@ export function registerRoutes(app: Express): Server {
     for (const [key, value] of Object.entries(airportMappings)) {
       if (destination.toLowerCase().includes(key)) {
         arrivalAirport = value.airport;
-        airportToDestination = value.distance;
         break;
       }
     }
     
-    // Calculate flight distance
-    const flightDistance = isIntercontinental ? 6800 : 1500; // Realistic air distances
+    // Calculate real distances using Google API
+    const originToAirport = await calculateGroundDistance(origin, departureAirport);
+    const airportToDestination = await calculateGroundDistance(arrivalAirport, destination);
+    
+    // Calculate flight distance using great circle distance between airports
+    const flightDistance = await calculateAirDistance(departureAirport, arrivalAirport);
+    
+    console.log(`Air freight distances: Ground ${originToAirport}km → Flight ${flightDistance}km → Ground ${airportToDestination}km`);
     
     return {
       departureAirport,
@@ -3079,28 +3081,25 @@ export function registerRoutes(app: Express): Server {
     };
   };
 
-  // Get sea freight routes with ports and distances
+  // Get sea freight routes with ports and real Google API distances
   const getSeaFreightRoutes = async (origin: string, destination: string, isIntercontinental: boolean) => {
     const portMappings = {
-      'new york': { port: 'Port of New York and New Jersey', distance: 40 },
-      'usa': { port: 'Port of New York and New Jersey', distance: 40 },
-      'morocco': { port: 'Port of Casablanca', distance: 45 },
-      'tangier': { port: 'Tanger Med Port', distance: 25 },
-      'cairo': { port: 'Port of Alexandria', distance: 220 },
-      'egypt': { port: 'Port of Alexandria', distance: 220 }
+      'new york': { port: 'Port of New York and New Jersey' },
+      'usa': { port: 'Port of New York and New Jersey' },
+      'morocco': { port: 'Port of Casablanca' },
+      'tangier': { port: 'Tanger Med Port' },
+      'cairo': { port: 'Port of Alexandria' },
+      'egypt': { port: 'Port of Alexandria' }
     };
     
     // Find nearest ports
     let departurePort = 'International Shipping Port (Departure)';
     let arrivalPort = 'International Shipping Port (Arrival)';
-    let originToPort = 60; // Default distance
-    let portToDestination = 60;
     
     // Match origin to port
     for (const [key, value] of Object.entries(portMappings)) {
       if (origin.toLowerCase().includes(key)) {
         departurePort = value.port;
-        originToPort = value.distance;
         break;
       }
     }
@@ -3109,13 +3108,18 @@ export function registerRoutes(app: Express): Server {
     for (const [key, value] of Object.entries(portMappings)) {
       if (destination.toLowerCase().includes(key)) {
         arrivalPort = value.port;
-        portToDestination = value.distance;
         break;
       }
     }
     
-    // Calculate sea distance in nautical miles converted to km
-    const seaDistance = isIntercontinental ? 6200 : 900; // Realistic sea distances
+    // Calculate real distances using Google API
+    const originToPort = await calculateGroundDistance(origin, departurePort);
+    const portToDestination = await calculateGroundDistance(arrivalPort, destination);
+    
+    // Calculate sea distance using great circle distance between ports
+    const seaDistance = await calculateSeaDistance(departurePort, arrivalPort);
+    
+    console.log(`Sea freight distances: Ground ${originToPort}km → Sea ${seaDistance}km → Ground ${portToDestination}km`);
     
     return {
       departurePort,
@@ -3302,6 +3306,83 @@ export function registerRoutes(app: Express): Server {
     }
 
     return null;
+  };
+
+  // Calculate air distance between airports using great circle distance
+  const calculateAirDistance = async (departureAirport: string, arrivalAirport: string) => {
+    try {
+      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!googleMapsApiKey) {
+        // Fallback distance calculation based on route type
+        if (departureAirport.includes('JFK') && arrivalAirport.includes('Cairo')) return 11000;
+        if (departureAirport.includes('JFK') && arrivalAirport.includes('Morocco')) return 6800;
+        return 1500; // Default regional distance
+      }
+
+      // Get coordinates for both airports
+      const depCoords = await geocodeAddress(departureAirport);
+      const arrCoords = await geocodeAddress(arrivalAirport);
+
+      if (!depCoords || !arrCoords) {
+        // Fallback to realistic estimates
+        if (departureAirport.includes('JFK') && arrivalAirport.includes('Cairo')) return 11000;
+        if (departureAirport.includes('JFK') && arrivalAirport.includes('Morocco')) return 6800;
+        return 1500;
+      }
+
+      // Calculate great circle distance
+      const distance = calculateGreatCircleDistance(depCoords.lat, depCoords.lng, arrCoords.lat, arrCoords.lng);
+      return Math.round(distance);
+
+    } catch (error) {
+      console.log(`Air distance calculation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      return 1500; // Fallback
+    }
+  };
+
+  // Calculate sea distance between ports using great circle distance
+  const calculateSeaDistance = async (departurePort: string, arrivalPort: string) => {
+    try {
+      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      if (!googleMapsApiKey) {
+        // Fallback distance calculation based on route type
+        if (departurePort.includes('New York') && arrivalPort.includes('Alexandria')) return 10500;
+        if (departurePort.includes('New York') && arrivalPort.includes('Casablanca')) return 6200;
+        return 900; // Default regional distance
+      }
+
+      // Get coordinates for both ports
+      const depCoords = await geocodeAddress(departurePort);
+      const arrCoords = await geocodeAddress(arrivalPort);
+
+      if (!depCoords || !arrCoords) {
+        // Fallback to realistic estimates
+        if (departurePort.includes('New York') && arrivalPort.includes('Alexandria')) return 10500;
+        if (departurePort.includes('New York') && arrivalPort.includes('Casablanca')) return 6200;
+        return 900;
+      }
+
+      // Calculate great circle distance for sea routes (accounts for major shipping lanes)
+      const distance = calculateGreatCircleDistance(depCoords.lat, depCoords.lng, arrCoords.lat, arrCoords.lng);
+      // Add 20% for realistic sea route deviations around land masses
+      return Math.round(distance * 1.2);
+
+    } catch (error) {
+      console.log(`Sea distance calculation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      return 900; // Fallback
+    }
+  };
+
+  // Calculate great circle distance between two coordinates
+  const calculateGreatCircleDistance = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+    const R = 6371; // Earth's radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
   };
 
   // Generate waypoint names for ground segments

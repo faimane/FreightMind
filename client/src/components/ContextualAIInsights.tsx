@@ -387,12 +387,11 @@ export function ContextualAIInsights() {
     refetchInterval: 10 * 60 * 1000, // Refresh every 10 minutes
   });
 
-  // Elevation analysis query - only for ground/auto transport modes
+  // Elevation analysis query - enabled for ground/auto transport modes AND ground segments in mixed-mode
   const { data: elevationAnalysis, isLoading: elevationLoading } = useQuery({
-    queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination],
+    queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination, transportMode],
     enabled: !!routeData.origin && !!routeData.destination && 
-             routeData.origin.includes(',') && routeData.destination.includes(',') &&
-             transportMode !== 'air' && transportMode !== 'sea', // Disable for air/sea modes
+             routeData.origin.includes(',') && routeData.destination.includes(','), // Enable for all modes (ground segments will be analyzed in mixed-mode)
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) {
         throw new Error('Origin and destination are required for elevation analysis');

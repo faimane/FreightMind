@@ -665,6 +665,32 @@
       "low": "Düşük",
       "medium": "Orta",
       "high": "Yüksek"
+    },
+    "transportPhase": {
+      "groundToAirport": "Havaalanına Kara Nakliyesi",
+      "groundToPort": "Limana Kara Nakliyesi",
+      "airportToGround": "Havaalanından Kara Nakliyesi",
+      "portToGround": "Limandan Kara Nakliyesi",
+      "departureToAirport": "Kalkıştan Havaalanına",
+      "departureToPort": "Kalkıştan Limana",
+      "airportToArrival": "Havaalanından Varışa",
+      "portToArrival": "Limandan Varışa"
+    },
+    "elevation": {
+      "analysis": "Yükseklik Analizi",
+      "gain": "Yükseklik Kazancı",
+      "loss": "Yükseklik Kaybı",
+      "profile": "Rota Profili",
+      "meters": "metre",
+      "feet": "feet",
+      "grade": "Eğim",
+      "groundSegments": "Kara Segmentleri",
+      "terrain": "Arazi Analizi",
+      "totalGain": "Toplam Yükseklik Kazancı",
+      "totalLoss": "Toplam Yükseklik Kaybı",
+      "averageGrade": "Ortalama Eğim",
+      "maxElevation": "Maksimum Yükseklik",
+      "minElevation": "Minimum Yükseklik"
     }
   }
 }

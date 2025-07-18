@@ -665,6 +665,32 @@
       "low": "低",
       "medium": "中",
       "high": "高"
+    },
+    "transportPhase": {
+      "groundToAirport": "地面运输到机场",
+      "groundToPort": "地面运输到港口",
+      "airportToGround": "机场到地面运输",
+      "portToGround": "港口到地面运输",
+      "departureToAirport": "出发到机场",
+      "departureToPort": "出发到港口",
+      "airportToArrival": "机场到到达",
+      "portToArrival": "港口到到达"
+    },
+    "elevation": {
+      "analysis": "海拔分析",
+      "gain": "海拔增益",
+      "loss": "海拔损失",
+      "profile": "路线剖面",
+      "meters": "米",
+      "feet": "英尺",
+      "grade": "坡度",
+      "groundSegments": "地面段",
+      "terrain": "地形分析",
+      "totalGain": "总海拔增益",
+      "totalLoss": "总海拔损失",
+      "averageGrade": "平均坡度",
+      "maxElevation": "最大海拔",
+      "minElevation": "最小海拔"
     }
   }
 }

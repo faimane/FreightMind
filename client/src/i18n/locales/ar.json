@@ -665,6 +665,32 @@
       "low": "منخفض",
       "medium": "متوسط",
       "high": "عالي"
+    },
+    "transportPhase": {
+      "groundToAirport": "النقل البري إلى المطار",
+      "groundToPort": "النقل البري إلى الميناء",
+      "airportToGround": "المطار إلى النقل البري",
+      "portToGround": "الميناء إلى النقل البري",
+      "departureToAirport": "المغادرة إلى المطار",
+      "departureToPort": "المغادرة إلى الميناء",
+      "airportToArrival": "المطار إلى الوصول",
+      "portToArrival": "الميناء إلى الوصول"
+    },
+    "elevation": {
+      "analysis": "تحليل الارتفاع",
+      "gain": "مكسب الارتفاع",
+      "loss": "فقدان الارتفاع",
+      "profile": "ملف الطريق",
+      "meters": "متر",
+      "feet": "قدم",
+      "grade": "انحدار",
+      "groundSegments": "قطاعات أرضية",
+      "terrain": "تحليل التضاريس",
+      "totalGain": "إجمالي مكسب الارتفاع",
+      "totalLoss": "إجمالي فقدان الارتفاع",
+      "averageGrade": "متوسط الانحدار",
+      "maxElevation": "أقصى ارتفاع",
+      "minElevation": "أدنى ارتفاع"
     }
   }
 }

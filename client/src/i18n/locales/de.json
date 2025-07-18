@@ -665,6 +665,32 @@
       "low": "Niedrig",
       "medium": "Mittel",
       "high": "Hoch"
+    },
+    "transportPhase": {
+      "groundToAirport": "Bodentransport zum Flughafen",
+      "groundToPort": "Bodentransport zum Hafen",
+      "airportToGround": "Flughafen zum Bodentransport",
+      "portToGround": "Hafen zum Bodentransport",
+      "departureToAirport": "Abfahrt zum Flughafen",
+      "departureToPort": "Abfahrt zum Hafen",
+      "airportToArrival": "Flughafen zur Ankunft",
+      "portToArrival": "Hafen zur Ankunft"
+    },
+    "elevation": {
+      "analysis": "Höhenanalyse",
+      "gain": "Höhengewinn",
+      "loss": "Höhenverlust",
+      "profile": "Routenprofil",
+      "meters": "Meter",
+      "feet": "Fuß",
+      "grade": "Steigung",
+      "groundSegments": "Bodensegmente",
+      "terrain": "Geländeanalyse",
+      "totalGain": "Gesamthöhengewinn",
+      "totalLoss": "Gesamthöhenverlust",
+      "averageGrade": "Durchschnittliche Steigung",
+      "maxElevation": "Maximale Höhe",
+      "minElevation": "Minimale Höhe"
     }
   }
 }
