@@ -665,6 +665,32 @@
       "low": "Laag",
       "medium": "Gemiddeld",
       "high": "Hoog"
+    },
+    "transportPhase": {
+      "groundToAirport": "Grondvervoer naar Luchthaven",
+      "groundToPort": "Grondvervoer naar Haven",
+      "airportToGround": "Luchthaven naar Grondvervoer",
+      "portToGround": "Haven naar Grondvervoer",
+      "departureToAirport": "Vertrek naar Luchthaven",
+      "departureToPort": "Vertrek naar Haven",
+      "airportToArrival": "Luchthaven naar Aankomst",
+      "portToArrival": "Haven naar Aankomst"
+    },
+    "elevation": {
+      "analysis": "Hoogteanalyse",
+      "gain": "Hoogtewinst",
+      "loss": "Hoogteverlies",
+      "profile": "Routeprofiel",
+      "meters": "meter",
+      "feet": "voet",
+      "grade": "Helling",
+      "groundSegments": "Grondsegmenten",
+      "terrain": "Terreinanalyse",
+      "totalGain": "Totale Hoogtewinst",
+      "totalLoss": "Totaal Hoogteverlies",
+      "averageGrade": "Gemiddelde Helling",
+      "maxElevation": "Maximale Hoogte",
+      "minElevation": "Minimale Hoogte"
     }
   }
 }
