@@ -1644,7 +1644,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate route segments (50km intervals with real locations)
-      const routeSegments = await generateRouteSegments(origin, destination);
+      const routeData = await generateRouteSegments(origin, destination, routeType, transportMode);
+      const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
+      // Ensure we always get the Google API distance from the route data
+      const actualDistance = Array.isArray(routeData) ? 
+        Math.ceil(routeData.length * 50) : // Fallback: estimate from 50km segments
+        routeData.totalDistance || 500; // Use Google API distance or default
 
       // Create comprehensive contextual insights response
       const insights = [
