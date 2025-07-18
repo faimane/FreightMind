@@ -2620,8 +2620,10 @@ export function registerRoutes(app: Express): Server {
       console.log(`Claude recommendations failed: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
     }
     
-    const segmentCount = Math.ceil(totalDistance / 50);
-    console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination}`);
+    // Use 200km intervals for long routes (>1000km), 50km for shorter routes
+    const segmentInterval = totalDistance > 1000 ? 200 : 50;
+    const segmentCount = Math.ceil(totalDistance / segmentInterval);
+    console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination} (${segmentInterval}km intervals)`);
     
     // Generate route-specific waypoints based on Google route steps
     const generateLocationName = (index: number, total: number) => {
@@ -2632,7 +2634,7 @@ export function registerRoutes(app: Express): Server {
       
       // Use Google route steps to generate realistic waypoints
       if (routeSteps.length > 0) {
-        const targetDistance = index * 50; // Target distance in km
+        const targetDistance = index * segmentInterval; // Target distance in km
         let cumulativeDistance = 0;
         
         // Find the appropriate step based on cumulative distance
@@ -2921,9 +2923,9 @@ export function registerRoutes(app: Express): Server {
     
     const trafficStatuses = ['smooth', 'moderate', 'heavy', 'congested'];
     
-    // Generate segments every 50km plus start and end points
+    // Generate segments using dynamic interval plus start and end points
     for (let i = 0; i <= segmentCount; i++) {
-      const kmMarker = i * 50;
+      const kmMarker = i * segmentInterval;
       // Ensure we don't exceed total distance for the final segment
       const actualKmMarker = Math.min(kmMarker, totalDistance);
       const weather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
