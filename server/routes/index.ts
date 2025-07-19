@@ -3133,7 +3133,9 @@ export function registerRoutes(app: Express): Server {
       'usa': { airport: 'John F. Kennedy International Airport (JFK), New York' },
       'london': { airport: 'Heathrow Airport (LHR), London' },
       'uk': { airport: 'Heathrow Airport (LHR), London' },
-      'morocco': { airport: 'Mohammed V International Airport (CMN), Casablanca' },
+      'tangier': { airport: 'Ibn Battuta Airport (TNG), Tangier' },
+      'morocco': { airport: 'Ibn Battuta Airport (TNG), Tangier' }, // Use closest airport for Morocco
+      'casablanca': { airport: 'Mohammed V International Airport (CMN), Casablanca' },
       'agadir': { airport: 'Agadir-Al Massira Airport (AGA), Agadir' },
       'cairo': { airport: 'Cairo International Airport (CAI), Cairo' },
       'egypt': { airport: 'Cairo International Airport (CAI), Cairo' },

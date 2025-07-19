@@ -65,6 +65,7 @@ export const GLOBAL_AIRPORTS: Airport[] = [
   // Africa
   { code: 'JNB', name: 'OR Tambo International Airport', city: 'Johannesburg', country: 'South Africa', continent: 'Africa', coordinates: { lat: -26.1367, lng: 28.2411 }, type: 'international' },
   { code: 'CPT', name: 'Cape Town International Airport', city: 'Cape Town', country: 'South Africa', continent: 'Africa', coordinates: { lat: -33.9715, lng: 18.6021 }, type: 'international' },
+  { code: 'TNG', name: 'Ibn Battuta Airport', city: 'Tangier', country: 'Morocco', continent: 'Africa', coordinates: { lat: 35.7269, lng: -5.9167 }, type: 'international' },
   { code: 'CMN', name: 'Mohammed V International Airport', city: 'Casablanca', country: 'Morocco', continent: 'Africa', coordinates: { lat: 33.3675, lng: -7.5898 }, type: 'international' },
   { code: 'AGA', name: 'Al Massira Airport', city: 'Agadir', country: 'Morocco', continent: 'Africa', coordinates: { lat: 30.3811, lng: -9.5467 }, type: 'international' },
   

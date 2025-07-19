@@ -1,0 +1,227 @@
+Tangier, Morocco - Departure Point
+Kilometer 0
+
+min
+ETA Impact
+
+Traffic
+moderate
+Ground transport conditions
+
+🌧️
+Weather
+27°C
+Ground route weather
+98
+Highway Junction 25%
+Kilometer 98
+
+min
+ETA Impact
+
+Traffic
+moderate
+Ground transport conditions
+
+☀️
+Weather
+30°C
+Ground route weather
+195
+Airport Access Road 50%
+Kilometer 195
+
+min
+ETA Impact
+
+Traffic
+moderate
+Ground transport conditions
+
+☀️
+Weather
+27°C
+Ground route weather
+293
+Terminal Approach 75%
+Kilometer 293
+
+min
+ETA Impact
+
+Traffic
+light
+Ground transport conditions
+
+☀️
+Weather
+17°C
+Ground route weather
+390
+Mohammed V International Airport (CMN), Casablanca - Connection
+Kilometer 390
+
+min
+ETA Impact
+
+Traffic
+heavy
+Ground transport conditions
+
+☀️
+Weather
+20°C
+Ground route weather
+0
+CMN Departure Terminal - Ground Operations
+Kilometer 0
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-24°C
+Flight level conditions
+174
+CMN Runway Departure - Takeoff Phase
+Kilometer 174
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-34°C
+Flight level conditions
+347
+Regional Airspace - Flight Level 250
+Kilometer 347
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-33°C
+Flight level conditions
+521
+Direct Flight Path
+Kilometer 521
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-34°C
+Flight level conditions
+694
+MAD Approach Zone - Descent
+Kilometer 694
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-35°C
+Flight level conditions
+868
+MAD Arrival Terminal - Ground Operations
+Kilometer 868
+
+min
+ETA Impact
+
+Traffic
+optimal
+Air traffic control managed
+
+☀️
+Weather
+-31°C
+Flight level conditions
+0
+Madrid-Barajas Airport (MAD), Madrid - Starting Ground Transport
+Kilometer 0
+
+min
+ETA Impact
+
+Traffic
+light
+Ground transport conditions
+
+🌧️
+Weather
+27°C
+Ground route weather
+90
+Airport Exit 25%
+Kilometer 90
+
+min
+ETA Impact
+
+Traffic
+heavy
+Ground transport conditions
+
+☀️
+Weather
+17°C
+Ground route weather
+180
+City Highway 50%
+Kilometer 180
+
+min
+ETA Impact
+
+Traffic
+light
+Ground transport conditions
+
+☀️
+Weather
+23°C
+Ground route weather
+270
+Urban Junction 75%
+Kilometer 270
+
+min
+ETA Impact
+
+Traffic
+moderate
+Ground transport conditions
+
+☀️
+Weather
+32°C
+Ground route weather
+360
+Valencia, Spain Airport - Arrival
+Kilometer 360
