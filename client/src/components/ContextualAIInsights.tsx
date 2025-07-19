@@ -1026,7 +1026,7 @@ export function ContextualAIInsights() {
             ) : elevationAnalysis ? (
               // Elevation Analysis Content
               (<div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="grid grid-cols-2 gap-3 text-[16px]">
                   <div>
                     {t('aiInsights.distance')}:
                     <br />
