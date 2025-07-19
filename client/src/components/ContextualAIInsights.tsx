@@ -936,20 +936,25 @@ export function ContextualAIInsights() {
                     {t('aiInsights.originAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {routeData.origin.includes('Morocco') ? 'TNG - Ibn Battuta Airport' : 
-                       routeData.origin.includes('New York') ? 'JFK - John F. Kennedy' :
-                       routeData.origin.includes('London') ? 'LHR - Heathrow' :
-                       'Major Airport'}
+                      {contextualInsights?.insights?.[1]?.route?.airportData?.departureAirport || 
+                       (routeData.origin.includes('Morocco') ? 'TNG - Ibn Battuta Airport' : 
+                        routeData.origin.includes('New York') ? 'JFK - John F. Kennedy' :
+                        routeData.origin.includes('London') ? 'LHR - Heathrow' :
+                        'Major Airport')}
                     </span>
                   </div>
                   <div>
                     {t('aiInsights.destinationAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {routeData.destination.includes('Morocco') ? 'AGA - Al Massira Airport' :
-                       routeData.destination.includes('Europe') ? 'CDG - Charles de Gaulle' :
-                       routeData.destination.includes('America') ? 'LAX - Los Angeles Intl' :
-                       'Destination Airport'}
+                      {contextualInsights?.insights?.[1]?.route?.airportData?.arrivalAirport || 
+                       (routeData.destination.includes('Valencia') ? 'VLC - Valencia Airport' :
+                        routeData.destination.includes('Barcelona') ? 'BCN - Barcelona-El Prat' :
+                        routeData.destination.includes('Madrid') ? 'MAD - Madrid-Barajas' :
+                        routeData.destination.includes('Morocco') ? 'AGA - Al Massira Airport' :
+                        routeData.destination.includes('Europe') ? 'CDG - Charles de Gaulle' :
+                        routeData.destination.includes('America') ? 'LAX - Los Angeles Intl' :
+                        'Destination Airport')}
                     </span>
                   </div>
                   <div>
