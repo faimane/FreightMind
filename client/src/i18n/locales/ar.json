@@ -692,5 +692,17 @@
       "maxElevation": "أقصى ارتفاع",
       "minElevation": "أدنى ارتفاع"
     }
+  },
+  "shipment": {
+    "createShipment": "إنشاء شحنة",
+    "newShipment": "شحنة جديدة",
+    "trackShipment": "تتبع الشحنة",
+    "editShipment": "تحرير الشحنة",
+    "deleteShipment": "حذف الشحنة",
+    "shipmentDetails": "تفاصيل الشحنة",
+    "shipmentList": "قائمة الشحنات",
+    "allShipments": "جميع الشحنات",
+    "activeShipments": "الشحنات النشطة",
+    "completedShipments": "الشحنات المكتملة"
   }
 }

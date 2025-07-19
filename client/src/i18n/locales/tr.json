@@ -692,5 +692,17 @@
       "maxElevation": "Maksimum Yükseklik",
       "minElevation": "Minimum Yükseklik"
     }
+  },
+  "shipment": {
+    "createShipment": "Gönderi Oluştur",
+    "newShipment": "Yeni Gönderi",
+    "trackShipment": "Gönderi Takip Et",
+    "editShipment": "Gönderi Düzenle",
+    "deleteShipment": "Gönderi Sil",
+    "shipmentDetails": "Gönderi Detayları",
+    "shipmentList": "Gönderi Listesi",
+    "allShipments": "Tüm Gönderiler",
+    "activeShipments": "Aktif Gönderiler",
+    "completedShipments": "Tamamlanan Gönderiler"
   }
 }
