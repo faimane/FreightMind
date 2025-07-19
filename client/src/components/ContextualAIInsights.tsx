@@ -666,7 +666,6 @@ export function ContextualAIInsights() {
           </Button>
         </div>
       </div>
-
       {/* Location and Route Controls */}
       <Card>
         <CardHeader>
@@ -903,7 +902,6 @@ export function ContextualAIInsights() {
           </div>
         </CardContent>
       </Card>
-
       {/* Real-time Context Cards */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
@@ -932,7 +930,7 @@ export function ContextualAIInsights() {
           <CardContent>
             {transportMode === 'air' ? (
               // Airport Analysis Content
-              <div className="space-y-4">
+              (<div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     {t('aiInsights.originAirport')}:
@@ -973,10 +971,10 @@ export function ContextualAIInsights() {
                   <p className="text-base font-medium text-blue-700 mb-2">{t('aiInsights.airFreightNote')}:</p>
                   <p className="text-sm text-blue-600 leading-relaxed">{t('aiInsights.airFreightDescription')}</p>
                 </div>
-              </div>
+              </div>)
             ) : transportMode === 'sea' ? (
               // Harbor Analysis Content
-              <div className="space-y-4">
+              (<div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     {t('aiInsights.originPort')}:
@@ -1017,17 +1015,17 @@ export function ContextualAIInsights() {
                   <p className="text-base font-medium text-cyan-700 mb-2">{t('aiInsights.seaFreightNote')}:</p>
                   <p className="text-sm text-cyan-600 leading-relaxed">{t('aiInsights.seaFreightDescription')}</p>
                 </div>
-              </div>
+              </div>)
             ) : elevationLoading ? (
               // Elevation Loading State
-              <div className="animate-pulse space-y-2">
+              (<div className="animate-pulse space-y-2">
                 <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                 <div className="h-4 bg-gray-200 rounded w-1/2"></div>
                 <div className="h-4 bg-gray-200 rounded w-2/3"></div>
-              </div>
+              </div>)
             ) : elevationAnalysis ? (
               // Elevation Analysis Content
-              <div className="space-y-4">
+              (<div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     {t('aiInsights.distance')}:
@@ -1044,7 +1042,7 @@ export function ContextualAIInsights() {
                       {elevationAnalysis.routeProfile.replace('-', ' ')}
                     </Badge>
                   </div>
-                  <div>
+                  <div className="text-[16px]">
                     {t('aiInsights.elevationGain')}:
                     <br />
                     <span className="text-green-900 font-medium text-lg">↗ {elevationAnalysis.totalElevationGain} m</span>
@@ -1062,13 +1060,13 @@ export function ContextualAIInsights() {
                 <div className="text-sm text-gray-500">
                   {t('aiInsights.routeSampling', { points: elevationAnalysis.route.length })}
                 </div>
-              </div>
+              </div>)
             ) : (
               // No Elevation Data
-              <div className="text-center py-4">
+              (<div className="text-center py-4">
                 <p className="text-gray-500 text-base">{t('aiInsights.noElevationData')}</p>
                 <p className="text-sm text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
-              </div>
+              </div>)
             )}
           </CardContent>
         </Card>
@@ -1190,7 +1188,6 @@ export function ContextualAIInsights() {
           </CardContent>
         </Card>
       </div>
-
       {/* Contextual AI Insights */}
       <Card>
         <CardHeader>
