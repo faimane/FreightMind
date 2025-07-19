@@ -1053,7 +1053,7 @@ export function ContextualAIInsights() {
                     <span className="text-red-900 font-medium text-lg">↘ {elevationAnalysis.totalElevationLoss} m</span>
                   </div>
                 </div>
-                <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
                   <p className="text-base font-medium text-gray-700 mb-2">{t('aiInsights.fuelEfficiencyInsight')}:</p>
                   <p className="text-sm text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
                 </div>
