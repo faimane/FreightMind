@@ -692,5 +692,17 @@
       "maxElevation": "Maximale Höhe",
       "minElevation": "Minimale Höhe"
     }
+  },
+  "shipment": {
+    "createShipment": "Sendung Erstellen",
+    "newShipment": "Neue Sendung",
+    "trackShipment": "Sendung Verfolgen",
+    "editShipment": "Sendung Bearbeiten",
+    "deleteShipment": "Sendung Löschen",
+    "shipmentDetails": "Sendungsdetails",
+    "shipmentList": "Sendungsliste",
+    "allShipments": "Alle Sendungen",
+    "activeShipments": "Aktive Sendungen",
+    "completedShipments": "Abgeschlossene Sendungen"
   }
 }

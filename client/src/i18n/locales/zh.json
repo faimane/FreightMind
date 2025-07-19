@@ -692,5 +692,17 @@
       "maxElevation": "最大海拔",
       "minElevation": "最小海拔"
     }
+  },
+  "shipment": {
+    "createShipment": "创建运输",
+    "newShipment": "新运输",
+    "trackShipment": "跟踪运输",
+    "editShipment": "编辑运输",
+    "deleteShipment": "删除运输",
+    "shipmentDetails": "运输详情",
+    "shipmentList": "运输列表",
+    "allShipments": "所有运输",
+    "activeShipments": "活动运输",
+    "completedShipments": "已完成运输"
   }
 }

@@ -805,5 +805,17 @@
       "maxElevation": "Élévation Maximale",
       "minElevation": "Élévation Minimale"
     }
+  },
+  "shipment": {
+    "createShipment": "Créer Expédition",
+    "newShipment": "Nouvelle Expédition",
+    "trackShipment": "Suivre Expédition",
+    "editShipment": "Modifier Expédition",
+    "deleteShipment": "Supprimer Expédition",
+    "shipmentDetails": "Détails de l'Expédition",
+    "shipmentList": "Liste des Expéditions",
+    "allShipments": "Toutes les Expéditions",
+    "activeShipments": "Expéditions Actives",
+    "completedShipments": "Expéditions Terminées"
   }
 }
