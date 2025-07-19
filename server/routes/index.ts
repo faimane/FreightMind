@@ -3222,8 +3222,8 @@ export function registerRoutes(app: Express): Server {
         
         segments.push({
           id: `ground-${segmentType}-${i}`,
-          distance: kmMarker,
-          location: locationName,
+          kmMarker: kmMarker,
+          nearestLocation: locationName,
           traffic: {
             status: Math.random() > 0.7 ? 'heavy' : Math.random() > 0.4 ? 'moderate' : 'light',
             description: 'Ground transport conditions'
@@ -3494,8 +3494,8 @@ export function registerRoutes(app: Express): Server {
       
       segments.push({
         id: `air-${i}`,
-        distance: kmMarker,
-        location: aviationWaypoints[i],
+        kmMarker: kmMarker,
+        nearestLocation: aviationWaypoints[i],
         traffic: {
           status: 'optimal',
           description: 'Air traffic control managed'
@@ -3550,8 +3550,8 @@ export function registerRoutes(app: Express): Server {
       
       segments.push({
         id: `sea-${i}`,
-        distance: kmMarker,
-        location: maritimeWaypoints[i],
+        kmMarker: kmMarker,
+        nearestLocation: maritimeWaypoints[i],
         traffic: {
           status: 'optimal',
           description: 'Maritime traffic managed'
@@ -3582,8 +3582,8 @@ export function registerRoutes(app: Express): Server {
     
     segments.push({
       id: `ground-fallback-${segmentType}`,
-      distance: fallbackDistance,
-      location: `${origin} → ${destination} (Ground Transport)`,
+      kmMarker: fallbackDistance,
+      nearestLocation: `${origin} → ${destination} (Ground Transport)`,
       traffic: { status: 'moderate', description: 'Standard ground transport' },
       weather: { condition: 'clear', temperature: 20, description: 'Normal conditions' },
       elevation: { meters: 100, feet: 328, grade: 0 },
