@@ -3182,7 +3182,8 @@ export function registerRoutes(app: Express): Server {
       'usa': { port: 'Port of New York and New Jersey' },
       'rotterdam': { port: 'Port of Rotterdam' },
       'netherlands': { port: 'Port of Rotterdam' },
-      'morocco': { port: 'Port of Casablanca' },
+      'morocco': { port: 'Tanger Med Port' },
+      'kenitra': { port: 'Tanger Med Port' },
       'tangier': { port: 'Tanger Med Port' },
       'cairo': { port: 'Port of Alexandria' },
       'egypt': { port: 'Port of Alexandria' },
@@ -3190,7 +3191,10 @@ export function registerRoutes(app: Express): Server {
       'spain': { port: 'Port of Valencia' },
       'france': { port: 'Port of Le Havre' },
       'versailles': { port: 'Port of Le Havre' },
-      'paris': { port: 'Port of Le Havre' }
+      'paris': { port: 'Port of Le Havre' },
+      'belgium': { port: 'Port of Antwerp' },
+      'beringen': { port: 'Port of Antwerp' },
+      'antwerp': { port: 'Port of Antwerp' }
     };
     
     // Find nearest ports
@@ -3238,9 +3242,9 @@ export function registerRoutes(app: Express): Server {
     try {
       // Calculate distance for ground segment
       const distance = await calculateGroundDistance(origin, destination);
-      // Fix unrealistic segment count: limit ground segments to reasonable numbers
-      const maxGroundSegments = distance <= 100 ? 3 : distance <= 200 ? 5 : 8;
-      const segmentCount = Math.min(maxGroundSegments, Math.max(1, Math.ceil(distance / 50)));
+      // Improve ground segment calculation for better accuracy
+      const maxGroundSegments = distance <= 100 ? 2 : distance <= 500 ? 4 : distance <= 1000 ? 6 : 8;
+      const segmentCount = Math.min(maxGroundSegments, Math.max(1, Math.ceil(distance / 100)));
       
       for (let i = 0; i <= segmentCount; i++) {
         const progress = segmentCount > 0 ? i / segmentCount : 0;
@@ -3297,7 +3301,8 @@ export function registerRoutes(app: Express): Server {
     try {
       const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
       if (!googleMapsApiKey) {
-        return 50; // Fallback distance
+        console.log(`No Google API key, using realistic fallback for ${origin} → ${destination}`);
+        return calculateFallbackDistance(origin, destination, 'ground');
       }
       
       const routeResponse = await fetch(
@@ -3305,19 +3310,24 @@ export function registerRoutes(app: Express): Server {
         `origin=${encodeURIComponent(origin)}&` +
         `destination=${encodeURIComponent(destination)}&` +
         `mode=driving&` +
+        `avoid=tolls&` +
         `key=${googleMapsApiKey}`
       );
       
       const routeData = await routeResponse.json();
       
       if (routeData.status === 'OK' && routeData.routes.length > 0) {
-        return Math.round(routeData.routes[0].legs[0].distance.value / 1000); // Convert to km
+        const distance = Math.round(routeData.routes[0].legs[0].distance.value / 1000);
+        console.log(`Google API Ground distance: ${origin} → ${destination} = ${distance}km`);
+        return distance;
+      } else {
+        console.log(`Google API error: ${routeData.status} for ${origin} → ${destination}`);
+        return calculateFallbackDistance(origin, destination, 'ground');
       }
     } catch (error) {
       console.log(`Distance calculation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      return calculateFallbackDistance(origin, destination, 'ground');
     }
-    
-    return 50; // Fallback distance
   };
 
   // Calculate real elevation for ground segments using Google Elevation API
