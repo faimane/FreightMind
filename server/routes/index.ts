@@ -42,6 +42,7 @@ import { eq } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
 import PDFDocument from 'pdfkit';
+import { GLOBAL_AIRPORTS, GLOBAL_HARBOURS, findNearestAirport, findNearestHarbour, getCountryContinent } from '../data/global-transport-hubs.js';
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -1678,7 +1679,7 @@ export function registerRoutes(app: Express): Server {
           recommendation: aiRecommendation.costSavingTips?.[0] || 'Optimize route timing for better efficiency',
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
           eta_modifier: -15, // Optimization typically saves time
-          confidence: aiRecommendation.confidenceScore || 82,
+          confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
           lastUpdated: new Date().toISOString(),
           route: {
             origin,
@@ -1828,7 +1829,7 @@ export function registerRoutes(app: Express): Server {
           recommendation: aiRecommendation.costSavingTips?.[0] || 'Optimize route timing for better efficiency',
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
           eta_modifier: -15, // Optimization typically saves time
-          confidence: aiRecommendation.confidenceScore || 82,
+          confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
           lastUpdated: new Date().toISOString(),
           route: {
             origin,
@@ -3063,11 +3064,11 @@ export function registerRoutes(app: Express): Server {
         totalDistance = airFreightData.originToAirport + airFreightData.flightDistance + airFreightData.airportToDestination;
         
       } else if (transportMode === 'sea') {
-        // Sea freight mixed-mode: Ground → Port → Shipping → Port → Ground
-        seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
+        // Enhanced sea freight mixed-mode using global transport hubs
+        seaFreightData = await getSeaFreightRoutes(origin, destination, false);
         
         // Part 1: Ground transport to departure port (with elevation)
-        const departureCityForPort = origin.includes('Morocco') ? 'Tangier, Morocco' : origin;
+        const departureCityForPort = seaFreightData.departurePort?.city || 'Tangier, Morocco';
         const groundToPortSegments = await generateGroundSegments(origin, departureCityForPort, 'departure_to_port', routeType);
         segments.push(...groundToPortSegments);
         
@@ -3076,7 +3077,7 @@ export function registerRoutes(app: Express): Server {
         segments.push(...seaSegments);
         
         // Part 3: Ground transport from arrival port (with elevation)
-        const arrivalCityForPort = destination.includes('France') ? 'Le Havre, France' : destination.includes('Belgium') ? 'Antwerp, Belgium' : destination;
+        const arrivalCityForPort = seaFreightData.arrivalPort?.city || (destination.includes('France') ? 'Le Havre, France' : destination.includes('Belgium') ? 'Antwerp, Belgium' : destination);
         const portToGroundSegments = await generateGroundSegments(arrivalCityForPort, destination, 'port_to_arrival', routeType);
         segments.push(...portToGroundSegments);
         
