@@ -1683,11 +1683,13 @@ export function registerRoutes(app: Express): Server {
           route: {
             origin,
             destination,
-            distance: actualDistance, // Realistic distance
+            totalDistance: actualDistance, // Realistic distance
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
-            mixedMode: isMixedMode
+            mixedMode: isMixedMode,
+            airportData: routeData?.airportData || null,
+            portData: routeData?.portData || null
           }
         },
         {
@@ -1831,11 +1833,13 @@ export function registerRoutes(app: Express): Server {
           route: {
             origin,
             destination,
-            distance: actualDistance, // Realistic distance
+            totalDistance: actualDistance, // Realistic distance
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
-            mixedMode: isMixedMode
+            mixedMode: isMixedMode,
+            airportData: routeData?.airportData || null,
+            portData: routeData?.portData || null
           }
         },
         {
@@ -3063,7 +3067,8 @@ export function registerRoutes(app: Express): Server {
         seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
         
         // Part 1: Ground transport to departure port (with elevation)
-        const groundToPortSegments = await generateGroundSegments(origin, seaFreightData.departurePort, 'departure_to_port', routeType);
+        const departureCityForPort = origin.includes('Morocco') ? 'Tangier, Morocco' : origin;
+        const groundToPortSegments = await generateGroundSegments(origin, departureCityForPort, 'departure_to_port', routeType);
         segments.push(...groundToPortSegments);
         
         // Part 2: Sea freight segments (maritime waypoints)
@@ -3071,7 +3076,8 @@ export function registerRoutes(app: Express): Server {
         segments.push(...seaSegments);
         
         // Part 3: Ground transport from arrival port (with elevation)
-        const portToGroundSegments = await generateGroundSegments(seaFreightData.arrivalPort, destination, 'port_to_arrival', routeType);
+        const arrivalCityForPort = destination.includes('France') ? 'Le Havre, France' : destination.includes('Belgium') ? 'Antwerp, Belgium' : destination;
+        const portToGroundSegments = await generateGroundSegments(arrivalCityForPort, destination, 'port_to_arrival', routeType);
         segments.push(...portToGroundSegments);
         
         totalDistance = seaFreightData.originToPort + seaFreightData.seaDistance + seaFreightData.portToDestination;
@@ -3217,14 +3223,18 @@ export function registerRoutes(app: Express): Server {
       }
     }
     
-    // Calculate real distances using Google API
-    const originToPort = await calculateGroundDistance(origin, departurePort);
-    const portToDestination = await calculateGroundDistance(arrivalPort, destination);
+    // Calculate real distances using Google API - use city names instead of port names for Google API
+    const departureCityForPort = origin.includes('Morocco') ? 'Tangier, Morocco' : origin;
+    const arrivalCityForPort = destination.includes('France') ? 'Le Havre, France' : destination.includes('Belgium') ? 'Antwerp, Belgium' : destination;
+    
+    const originToPort = await calculateGroundDistance(origin, departureCityForPort);
+    const portToDestination = await calculateGroundDistance(arrivalCityForPort, destination);
     
     // Calculate sea distance using great circle distance between ports
     const seaDistance = await calculateSeaDistance(departurePort, arrivalPort);
     
     console.log(`Sea freight distances: Ground ${originToPort}km → Sea ${seaDistance}km → Ground ${portToDestination}km`);
+    console.log(`Port mapping: ${origin} → ${departurePort} | ${destination} → ${arrivalPort}`);
     
     return {
       departurePort,
@@ -4026,7 +4036,9 @@ export function registerRoutes(app: Express): Server {
           segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
-            mixedMode: isMixedMode
+            mixedMode: isMixedMode,
+            airportData: routeData?.airportData || null,
+            portData: routeData?.portData || null
         }
       });
 
@@ -4051,7 +4063,9 @@ export function registerRoutes(app: Express): Server {
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
-            mixedMode: isMixedMode
+            mixedMode: isMixedMode,
+            airportData: routeData?.airportData || null,
+            portData: routeData?.portData || null
           }
         });
       }
@@ -4077,7 +4091,9 @@ export function registerRoutes(app: Express): Server {
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
-            mixedMode: isMixedMode
+            mixedMode: isMixedMode,
+            airportData: routeData?.airportData || null,
+            portData: routeData?.portData || null
           }
         });
       }
