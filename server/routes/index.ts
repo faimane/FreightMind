@@ -2637,9 +2637,25 @@ export function registerRoutes(app: Express): Server {
       console.log(`Claude recommendations failed: ${claudeError instanceof Error ? claudeError.message : 'Unknown error'}`);
     }
     
-    // Use 200km intervals for long routes (>1000km), 50km for shorter routes
-    const segmentInterval = totalDistance > 1000 ? 200 : 50;
-    const segmentCount = Math.ceil(totalDistance / segmentInterval);
+    // Intelligent segmentation with 10-point maximum limit
+    const maxSegments = 10;
+    let segmentInterval;
+    let segmentCount;
+    
+    if (totalDistance <= 500) {
+      // Short routes: 50km intervals
+      segmentInterval = 50;
+      segmentCount = Math.min(Math.ceil(totalDistance / segmentInterval), maxSegments);
+    } else if (totalDistance <= 2000) {
+      // Medium routes: Dynamic interval to stay under 10 segments
+      segmentInterval = Math.ceil(totalDistance / maxSegments);
+      segmentCount = Math.min(Math.ceil(totalDistance / segmentInterval), maxSegments);
+    } else {
+      // Long routes: Dynamic interval to stay under 10 segments  
+      segmentInterval = Math.ceil(totalDistance / maxSegments);
+      segmentCount = maxSegments;
+    }
+    
     console.log(`Generating ${segmentCount} segments for ${totalDistance}km route: ${origin} -> ${destination} (${segmentInterval}km intervals)`);
     
     // Generate route-specific waypoints based on Google route steps
