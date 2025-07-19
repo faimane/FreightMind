@@ -41,6 +41,7 @@ export const GLOBAL_AIRPORTS: Airport[] = [
   { code: 'AMS', name: 'Amsterdam Airport Schiphol', city: 'Amsterdam', country: 'Netherlands', continent: 'Europe', coordinates: { lat: 52.3105, lng: 4.7683 }, type: 'international' },
   { code: 'MAD', name: 'Adolfo Suárez Madrid–Barajas Airport', city: 'Madrid', country: 'Spain', continent: 'Europe', coordinates: { lat: 40.4839, lng: -3.5680 }, type: 'international' },
   { code: 'BCN', name: 'Barcelona-El Prat Airport', city: 'Barcelona', country: 'Spain', continent: 'Europe', coordinates: { lat: 41.2971, lng: 2.0833 }, type: 'international' },
+  { code: 'VLC', name: 'Valencia Airport', city: 'Valencia', country: 'Spain', continent: 'Europe', coordinates: { lat: 39.4893, lng: -0.4816 }, type: 'international' },
   { code: 'FCO', name: 'Leonardo da Vinci–Fiumicino Airport', city: 'Rome', country: 'Italy', continent: 'Europe', coordinates: { lat: 41.8003, lng: 12.2389 }, type: 'international' },
   { code: 'ZUR', name: 'Zurich Airport', city: 'Zurich', country: 'Switzerland', continent: 'Europe', coordinates: { lat: 47.4647, lng: 8.5492 }, type: 'international' },
   { code: 'VIE', name: 'Vienna International Airport', city: 'Vienna', country: 'Austria', continent: 'Europe', coordinates: { lat: 48.1103, lng: 16.5697 }, type: 'international' },
