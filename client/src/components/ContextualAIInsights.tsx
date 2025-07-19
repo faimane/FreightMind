@@ -227,7 +227,7 @@ const InsightCard: React.FC<{ insight: ContextualInsight }> = ({ insight }) => {
             </div>
             <div>
               <span className="font-medium">{t('aiInsights.confidence')}:</span><br />
-              <span className="text-gray-800 text-base">{Math.round(insight.confidence * 100)}%</span>
+              <span className="text-gray-800 text-base">{Math.min(Math.round(insight.confidence <= 1 ? insight.confidence * 100 : insight.confidence), 100)}%</span>
             </div>
           </div>
         </div>
@@ -249,7 +249,7 @@ const InsightCard: React.FC<{ insight: ContextualInsight }> = ({ insight }) => {
                 <div className="flex items-center gap-4 text-sm text-gray-600 mt-2">
                   <span>{t('aiInsights.distance')}: {insight.route.distance}km</span>
                   <span>{t('aiInsights.segments')}: {insight.route.segments.length}</span>
-                  <span>{t('aiInsights.confidence')}: {Math.round(insight.confidence * 100)}%</span>
+                  <span>{t('aiInsights.confidence')}: {Math.min(Math.round(insight.confidence <= 1 ? insight.confidence * 100 : insight.confidence), 100)}%</span>
                 </div>
               </DialogHeader>
               <RouteSegments segments={insight.route.segments} />
