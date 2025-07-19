@@ -3078,12 +3078,38 @@ export function registerRoutes(app: Express): Server {
       console.log(`Generated ${segments.length} mixed-mode segments for ${transportMode} freight: ${totalDistance}km total`);
       console.log(`Mixed-mode breakdown: Ground segments + ${transportMode} segments + Ground segments`);
       
+      // Include airport/port data for frontend display
+      let airportData = null;
+      let portData = null;
+      
+      if (transportMode === 'air') {
+        const airFreightData = await getAirFreightRoutes(origin, destination, isIntercontinental);
+        airportData = {
+          departureAirport: airFreightData.departureAirport,
+          arrivalAirport: airFreightData.arrivalAirport,
+          originToAirport: airFreightData.originToAirport,
+          airportToDestination: airFreightData.airportToDestination,
+          flightDistance: airFreightData.flightDistance
+        };
+      } else if (transportMode === 'sea') {
+        const seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
+        portData = {
+          departurePort: seaFreightData.departurePort,
+          arrivalPort: seaFreightData.arrivalPort,
+          originToPort: seaFreightData.originToPort,
+          portToDestination: seaFreightData.portToDestination,
+          seaDistance: seaFreightData.seaDistance
+        };
+      }
+
       return {
         segments,
         totalDistance,
         segmentCount: segments.length,
         transportMode,
-        mixedMode: true
+        mixedMode: true,
+        airportData,
+        portData
       };
       
     } catch (error) {
@@ -3098,10 +3124,14 @@ export function registerRoutes(app: Express): Server {
     const airportMappings = {
       'new york': { airport: 'John F. Kennedy International Airport (JFK), New York' },
       'usa': { airport: 'John F. Kennedy International Airport (JFK), New York' },
+      'london': { airport: 'Heathrow Airport (LHR), London' },
+      'uk': { airport: 'Heathrow Airport (LHR), London' },
       'morocco': { airport: 'Mohammed V International Airport (CMN), Casablanca' },
       'agadir': { airport: 'Agadir-Al Massira Airport (AGA), Agadir' },
       'cairo': { airport: 'Cairo International Airport (CAI), Cairo' },
-      'egypt': { airport: 'Cairo International Airport (CAI), Cairo' }
+      'egypt': { airport: 'Cairo International Airport (CAI), Cairo' },
+      'barcelona': { airport: 'Barcelona-El Prat Airport (BCN), Barcelona' },
+      'spain': { airport: 'Madrid-Barajas Airport (MAD), Madrid' }
     };
     
     // Find nearest airports
@@ -3147,10 +3177,14 @@ export function registerRoutes(app: Express): Server {
     const portMappings = {
       'new york': { port: 'Port of New York and New Jersey' },
       'usa': { port: 'Port of New York and New Jersey' },
+      'rotterdam': { port: 'Port of Rotterdam' },
+      'netherlands': { port: 'Port of Rotterdam' },
       'morocco': { port: 'Port of Casablanca' },
       'tangier': { port: 'Tanger Med Port' },
       'cairo': { port: 'Port of Alexandria' },
-      'egypt': { port: 'Port of Alexandria' }
+      'egypt': { port: 'Port of Alexandria' },
+      'barcelona': { port: 'Port of Barcelona' },
+      'spain': { port: 'Port of Valencia' }
     };
     
     // Find nearest ports
@@ -3210,9 +3244,14 @@ export function registerRoutes(app: Express): Server {
         if (i === 0) {
           locationName = `${origin} - ${segmentType.includes('departure') ? 'Departure Point' : 'Starting Ground Transport'}`;
         } else if (i === segmentCount) {
-          const endType = segmentType.includes('airport') ? 'Airport' : 
-                         segmentType.includes('port') ? 'Port' : 'Final Destination';
-          locationName = `${destination} - ${endType} ${segmentType.includes('arrival') ? 'Arrival' : 'Connection'}`;
+          // For airport/port connections, display the actual airport/port name
+          if (segmentType.includes('airport')) {
+            locationName = `${destination.includes('Airport') ? destination : destination + ' Airport'} - ${segmentType.includes('arrival') ? 'Arrival' : 'Connection'}`;
+          } else if (segmentType.includes('port')) {
+            locationName = `${destination.includes('Port') ? destination : destination + ' Port'} - ${segmentType.includes('arrival') ? 'Arrival' : 'Connection'}`;
+          } else {
+            locationName = `${destination} - Final Destination`;
+          }
         } else {
           locationName = getGroundWaypointName(origin, destination, progress, segmentType);
         }
@@ -3468,24 +3507,28 @@ export function registerRoutes(app: Express): Server {
     // Fix unrealistic segment count - use proper aviation waypoints instead of 500km intervals
     const segmentCount = isIntercontinental ? 10 : 6; // Fixed waypoint count based on route type
     
+    // Extract airport codes for display
+    const depCode = departureAirport.match(/\(([A-Z]{3})\)/)?.[1] || 'DEP';
+    const arrCode = arrivalAirport.match(/\(([A-Z]{3})\)/)?.[1] || 'ARR';
+    
     const aviationWaypoints = isIntercontinental ? [
-      'Departure Terminal - Ground Operations',
-      'Runway Departure - Takeoff Phase',
+      `${depCode} Departure Terminal - Ground Operations`,
+      `${depCode} Runway Departure - Takeoff Phase`,
       'Initial Climb - Flight Level 100',
       'Cruise Altitude - Flight Level 350',
       'Trans-Atlantic Flight Corridor',
       'European Airspace Entry',
       'Continental Approach Zone',
       'Descent Phase - Flight Level 100',
-      'Final Approach - Landing Phase',
-      'Arrival Terminal - Ground Operations'
+      `${arrCode} Final Approach - Landing Phase`,
+      `${arrCode} Arrival Terminal - Ground Operations`
     ] : [
-      'Departure Terminal - Ground Operations',
-      'Runway Departure - Takeoff Phase',
+      `${depCode} Departure Terminal - Ground Operations`,
+      `${depCode} Runway Departure - Takeoff Phase`,
       'Regional Airspace - Flight Level 250',
       'Direct Flight Path',
-      'Approach Zone - Descent',
-      'Arrival Terminal - Ground Operations'
+      `${arrCode} Approach Zone - Descent`,
+      `${arrCode} Arrival Terminal - Ground Operations`
     ];
     
     for (let i = 0; i < aviationWaypoints.length; i++) {
@@ -3524,24 +3567,28 @@ export function registerRoutes(app: Express): Server {
     // Fix unrealistic segment count - use proper maritime waypoints instead of 500km intervals
     const segmentCount = isIntercontinental ? 10 : 6; // Fixed waypoint count based on route type
     
+    // Extract port names for display
+    const depPortName = departurePort.includes('Port of') ? departurePort.replace('Port of ', '') : departurePort.split(' ')[0];
+    const arrPortName = arrivalPort.includes('Port of') ? arrivalPort.replace('Port of ', '') : arrivalPort.split(' ')[0];
+    
     const maritimeWaypoints = isIntercontinental ? [
-      'Port Loading Operations',
-      'Harbor Departure Zone',
+      `${depPortName} Port Loading Operations`,
+      `${depPortName} Harbor Departure Zone`,
       'Coastal Waters Exit',
       'Continental Shelf Crossing',
       'Mid-Atlantic Shipping Lane',
       'International Waters Transit',
       'Mediterranean Entry',
       'Suez Canal Transit',
-      'Harbor Pilot Boarding',
-      'Port Unloading Operations'
+      `${arrPortName} Harbor Pilot Boarding`,
+      `${arrPortName} Port Unloading Operations`
     ] : [
-      'Port Loading Operations',
-      'Harbor Departure Zone',
+      `${depPortName} Port Loading Operations`,
+      `${depPortName} Harbor Departure Zone`,
       'Regional Shipping Lane',
       'Mid-Ocean Navigation Point',
-      'Harbor Pilot Boarding',
-      'Port Unloading Operations'
+      `${arrPortName} Harbor Pilot Boarding`,
+      `${arrPortName} Port Unloading Operations`
     ];
     
     for (let i = 0; i < maritimeWaypoints.length; i++) {
