@@ -692,5 +692,17 @@
       "maxElevation": "Maximale Hoogte",
       "minElevation": "Minimale Hoogte"
     }
+  },
+  "shipment": {
+    "createShipment": "Zending Maken",
+    "newShipment": "Nieuwe Zending",
+    "trackShipment": "Zending Volgen",
+    "editShipment": "Zending Bewerken",
+    "deleteShipment": "Zending Verwijderen",
+    "shipmentDetails": "Zendingdetails",
+    "shipmentList": "Zendinglijst",
+    "allShipments": "Alle Zendingen",
+    "activeShipments": "Actieve Zendingen",
+    "completedShipments": "Voltooide Zendingen"
   }
 }
