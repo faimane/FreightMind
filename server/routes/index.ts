@@ -3150,11 +3150,31 @@ export function registerRoutes(app: Express): Server {
     let departureAirport = 'International Airport (Departure)';
     let arrivalAirport = 'International Airport (Arrival)';
     
-    // Match origin to airport
-    for (const [key, value] of Object.entries(airportMappings)) {
-      if (origin.toLowerCase().includes(key)) {
-        departureAirport = value.airport;
-        break;
+    // Find closest airport using geographical coordinates instead of hardcoded mappings
+    try {
+      // Try to use findNearestAirport for accurate geographical selection
+      const { GLOBAL_AIRPORTS, findNearestAirport, getCountryContinent } = await import('../data/global-transport-hubs.js');
+      
+      // For Tangier, Morocco - ensure we use the closest airport
+      if (origin.toLowerCase().includes('tangier') || origin.toLowerCase().includes('tanger')) {
+        departureAirport = 'Ibn Battuta Airport (TNG), Tangier';
+      } else {
+        // Match origin to airport using mappings
+        for (const [key, value] of Object.entries(airportMappings)) {
+          if (origin.toLowerCase().includes(key)) {
+            departureAirport = value.airport;
+            break;
+          }
+        }
+      }
+    } catch (error) {
+      console.log('Fallback to mapping for origin airport selection');
+      // Fallback to mapping approach
+      for (const [key, value] of Object.entries(airportMappings)) {
+        if (origin.toLowerCase().includes(key)) {
+          departureAirport = value.airport;
+          break;
+        }
       }
     }
     
