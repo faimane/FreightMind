@@ -3139,9 +3139,9 @@ export function registerRoutes(app: Express): Server {
       'agadir': { airport: 'Agadir-Al Massira Airport (AGA), Agadir' },
       'cairo': { airport: 'Cairo International Airport (CAI), Cairo' },
       'egypt': { airport: 'Cairo International Airport (CAI), Cairo' },
+      'valencia': { airport: 'Valencia Airport (VLC), Valencia' },
       'barcelona': { airport: 'Barcelona-El Prat Airport (BCN), Barcelona' },
       'madrid': { airport: 'Madrid-Barajas Airport (MAD), Madrid' },
-      'valencia': { airport: 'Valencia Airport (VLC), Valencia' },
       'spain': { airport: 'Madrid-Barajas Airport (MAD), Madrid' },
       'france': { airport: 'Charles de Gaulle Airport (CDG), Paris' },
       'versailles': { airport: 'Charles de Gaulle Airport (CDG), Paris' },
@@ -3182,18 +3182,22 @@ export function registerRoutes(app: Express): Server {
     
     // Find closest destination airport using geographical coordinates
     try {
-      // For specific cities, ensure we use the closest airport
-      if (destination.toLowerCase().includes('madrid')) {
-        arrivalAirport = 'Adolfo Suárez Madrid–Barajas Airport (MAD), Madrid';
+      // For specific cities, ensure we use the closest airport (check BEFORE generic country mapping)
+      if (destination.toLowerCase().includes('valencia')) {
+        arrivalAirport = 'Valencia Airport (VLC), Valencia';
+        console.log('Valencia detected - using Valencia Airport (VLC)');
       } else if (destination.toLowerCase().includes('barcelona')) {
         arrivalAirport = 'Barcelona-El Prat Airport (BCN), Barcelona';
-      } else if (destination.toLowerCase().includes('valencia')) {
-        arrivalAirport = 'Valencia Airport (VLC), Valencia';
+        console.log('Barcelona detected - using Barcelona-El Prat Airport (BCN)');
+      } else if (destination.toLowerCase().includes('madrid')) {
+        arrivalAirport = 'Adolfo Suárez Madrid–Barajas Airport (MAD), Madrid';
+        console.log('Madrid detected - using Madrid-Barajas Airport (MAD)');
       } else {
         // Match destination to airport using mappings
         for (const [key, value] of Object.entries(airportMappings)) {
           if (destination.toLowerCase().includes(key)) {
             arrivalAirport = value.airport;
+            console.log(`Mapping match: ${key} -> ${value.airport}`);
             break;
           }
         }
