@@ -1644,6 +1644,23 @@ export function registerRoutes(app: Express): Server {
         weatherAnalysis = null;
       }
 
+      // Create translation function for fallback text (POST endpoint)
+      const getLocalizedFallbackPost = (key: string, lang: string = 'en'): string => {
+        const translations: Record<string, Record<string, string>> = {
+          'monitor_weather': {
+            'en': 'Monitor weather conditions along route',
+            'fr': 'Surveiller les conditions météorologiques le long du trajet',
+            'es': 'Monitorear condiciones climáticas a lo largo de la ruta',
+            'ar': 'مراقبة أحوال الطقس على طول الطريق',
+            'zh': '监控沿途天气状况',
+            'de': 'Wetterbedingungen entlang der Route überwachen',
+            'tr': 'Rota boyunca hava durumunu izleyin',
+            'nl': 'Weersomstandigheden langs de route monitoren'
+          }
+        };
+        return translations[key]?.[lang] || translations[key]?.['en'] || key;
+      };
+
       // Generate route segments (50km intervals with real locations)
       const routeData = await generateRouteSegments(origin, destination, routeType, transportMode);
       const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
@@ -1663,7 +1680,7 @@ export function registerRoutes(app: Express): Server {
             'Weather data analysis for optimal route planning',
           severity: weatherAnalysis?.routeRiskLevel === 'high' ? 'critical' : 
                    weatherAnalysis?.routeRiskLevel === 'medium' ? 'warning' : 'info',
-          recommendation: weatherAnalysis?.weatherRecommendations?.[0] || 'Monitor weather conditions along route',
+          recommendation: weatherAnalysis?.weatherRecommendations?.[0] || getLocalizedFallbackPost('monitor_weather', language),
           impact: `Delay risk: ${weatherAnalysis?.delayRisk || 15}%`,
           eta_modifier: weatherAnalysis?.routeRiskLevel === 'high' ? 45 : 
                        weatherAnalysis?.routeRiskLevel === 'medium' ? 20 : 0,
@@ -1765,6 +1782,64 @@ export function registerRoutes(app: Express): Server {
 
       log(`Generating contextual AI insights for route: ${origin} → ${destination} (${language}, ${transportMode} mode) ${refresh ? '[REFRESH]' : ''}`);
 
+      // Create translation function for fallback text
+      const getLocalizedFallback = (key: string, lang: string = 'en'): string => {
+        const translations: Record<string, Record<string, string>> = {
+          'monitor_weather': {
+            'en': 'Monitor weather conditions along route',
+            'fr': 'Surveiller les conditions météorologiques le long du trajet',
+            'es': 'Monitorear condiciones climáticas a lo largo de la ruta',
+            'ar': 'مراقبة أحوال الطقس على طول الطريق',
+            'zh': '监控沿途天气状况',
+            'de': 'Wetterbedingungen entlang der Route überwachen',
+            'tr': 'Rota boyunca hava durumunu izleyin',
+            'nl': 'Weersomstandigheden langs de route monitoren'
+          },
+          'route_optimization': {
+            'en': 'Route optimization available',
+            'fr': 'Optimisation de trajet disponible',
+            'es': 'Optimización de ruta disponible',
+            'ar': 'تحسين المسار متاح',
+            'zh': '路线优化可用',
+            'de': 'Routenoptimierung verfügbar',
+            'tr': 'Rota optimizasyonu mevcut',
+            'nl': 'Route-optimalisatie beschikbaar'
+          },
+          'route_timing': {
+            'en': 'Optimize route timing for better efficiency',
+            'fr': 'Optimiser le timing du trajet pour une meilleure efficacité',
+            'es': 'Optimizar tiempo de ruta para mayor eficiencia',
+            'ar': 'تحسين توقيت المسار لزيادة الكفاءة',
+            'zh': '优化路线时机以提高效率',
+            'de': 'Route-Timing für bessere Effizienz optimieren',
+            'tr': 'Daha iyi verimlilik için rota zamanlamasını optimize edin',
+            'nl': 'Route-timing optimaliseren voor betere efficiëntie'
+          },
+          'traffic_analysis': {
+            'en': 'Traffic analysis complete',
+            'fr': 'Analyse du trafic terminée',
+            'es': 'Análisis de tráfico completado',
+            'ar': 'تحليل المرور مكتمل',
+            'zh': '交通分析完成',
+            'de': 'Verkehrsanalyse abgeschlossen',
+            'tr': 'Trafik analizi tamamlandı',
+            'nl': 'Verkeersanalyse voltooid'
+          },
+          'traffic_favorable': {
+            'en': 'Current traffic conditions are favorable',
+            'fr': 'Les conditions de circulation actuelles sont favorables',
+            'es': 'Las condiciones de tráfico actuales son favorables',
+            'ar': 'ظروف المرور الحالية مناسبة',
+            'zh': '当前交通状况良好',
+            'de': 'Aktuelle Verkehrsbedingungen sind günstig',
+            'tr': 'Mevcut trafik koşulları elverişli',
+            'nl': 'Huidige verkeersomstandigheden zijn gunstig'
+          }
+        };
+        
+        return translations[key]?.[lang] || translations[key]?.['en'] || key;
+      };
+
       // Generate AI-powered contextual insights using the anthropic service
       const shippingData = {
         origin: origin as string,
@@ -1813,7 +1888,7 @@ export function registerRoutes(app: Express): Server {
             'Weather data analysis for optimal route planning',
           severity: weatherAnalysis?.routeRiskLevel === 'high' ? 'critical' : 
                    weatherAnalysis?.routeRiskLevel === 'medium' ? 'warning' : 'info',
-          recommendation: weatherAnalysis?.weatherRecommendations?.[0] || 'Monitor weather conditions along route',
+          recommendation: weatherAnalysis?.weatherRecommendations?.[0] || getLocalizedFallback('monitor_weather', language as string),
           impact: `Delay risk: ${weatherAnalysis?.delayRisk || 15}%`,
           eta_modifier: weatherAnalysis?.routeRiskLevel === 'high' ? 45 : 
                        weatherAnalysis?.routeRiskLevel === 'medium' ? 20 : 0,
