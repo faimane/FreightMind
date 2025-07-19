@@ -2587,7 +2587,9 @@ export function registerRoutes(app: Express): Server {
           avoidParams = '';
         } else if (transportMode === 'ground' || transportMode === 'auto') {
           googleMode = 'driving';
-          avoidParams = routeType === 'highway' ? 'tolls' : '';
+          // Highway mode: prefer highways (no avoid params)
+          // Normal mode: avoid tolls to use regular roads
+          avoidParams = routeType === 'highway' ? '' : 'tolls';
         }
         
         const routeResponse = await fetch(
@@ -2679,13 +2681,32 @@ export function registerRoutes(app: Express): Server {
             // Extract location information from step
             const instruction = step.html_instructions.replace(/<[^>]*>/g, ''); // Remove HTML tags
             
-            // Try to extract meaningful location names from instructions
-            const locationMatch = instruction.match(/(?:toward|to|on|via)\s+([A-Z][^,]+)/i);
-            if (locationMatch) {
-              return `${locationMatch[1]} (${targetDistance}km)`;
+            // Enhanced highway route extraction with better patterns
+            // 1. First priority: Extract highway numbers (A1, M20, I-95, etc.)
+            const highwayMatch = instruction.match(/\b([AM]\d+|I-\d+|Route\s+\d+|Highway\s+\d+|N\d+|P\d+)\b/i);
+            if (highwayMatch) {
+              const highway = highwayMatch[1];
+              // Extract additional context (service areas, junctions, etc.)
+              const contextMatch = instruction.match(/(?:toward|to|via|Junction|Service|Interchange)\s+([A-Za-z\s]+)/i);
+              const context = contextMatch ? contextMatch[1].trim() : 'Highway Corridor';
+              return `${highway} ${context} (${targetDistance}km)`;
             }
             
-            // Fallback to simplified instruction
+            // 2. Second priority: Extract city/town names
+            const locationMatch = instruction.match(/(?:toward|to|on|via)\s+([A-Z][^,<]+)/i);
+            if (locationMatch) {
+              return `${locationMatch[1].trim()} (${targetDistance}km)`;
+            }
+            
+            // 3. Third priority: Extract street names but format as highway-style
+            const streetMatch = instruction.match(/(?:on|onto)\s+([A-Z][^<,]+)/i);
+            if (streetMatch) {
+              const street = streetMatch[1].trim();
+              // Convert street names to highway-style format
+              return `${street} Highway Corridor (${targetDistance}km)`;
+            }
+            
+            // 4. Last resort: Simplified instruction
             const simplifiedInstruction = instruction.substring(0, 50).replace(/\b(Head|Continue|Turn|Keep|Take|Merge)\b/gi, '').trim();
             return `${simplifiedInstruction || 'Highway Junction'} (${targetDistance}km)`;
           }
