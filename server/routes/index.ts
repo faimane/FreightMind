@@ -3030,6 +3030,8 @@ export function registerRoutes(app: Express): Server {
   const generateMixedModeRouteSegments = async (origin: string, destination: string, transportMode: string, routeType: string, language: string) => {
     const segments = [];
     let totalDistance = 0;
+    let airFreightData = null;
+    let seaFreightData = null;
     
     try {
       // Determine if this is intercontinental route
@@ -3040,7 +3042,7 @@ export function registerRoutes(app: Express): Server {
       
       if (transportMode === 'air') {
         // Air freight mixed-mode: Ground → Airport → Flight → Airport → Ground
-        const airFreightData = await getAirFreightRoutes(origin, destination, isIntercontinental);
+        airFreightData = await getAirFreightRoutes(origin, destination, isIntercontinental);
         
         // Part 1: Ground transport to departure airport (with elevation)
         const groundToAirportSegments = await generateGroundSegments(origin, airFreightData.departureAirport, 'departure_to_airport', routeType);
@@ -3058,7 +3060,7 @@ export function registerRoutes(app: Express): Server {
         
       } else if (transportMode === 'sea') {
         // Sea freight mixed-mode: Ground → Port → Shipping → Port → Ground
-        const seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
+        seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
         
         // Part 1: Ground transport to departure port (with elevation)
         const groundToPortSegments = await generateGroundSegments(origin, seaFreightData.departurePort, 'departure_to_port', routeType);
@@ -3078,12 +3080,11 @@ export function registerRoutes(app: Express): Server {
       console.log(`Generated ${segments.length} mixed-mode segments for ${transportMode} freight: ${totalDistance}km total`);
       console.log(`Mixed-mode breakdown: Ground segments + ${transportMode} segments + Ground segments`);
       
-      // Include airport/port data for frontend display
+      // Include airport/port data for frontend display (use already fetched data)
       let airportData = null;
       let portData = null;
       
-      if (transportMode === 'air') {
-        const airFreightData = await getAirFreightRoutes(origin, destination, isIntercontinental);
+      if (transportMode === 'air' && airFreightData) {
         airportData = {
           departureAirport: airFreightData.departureAirport,
           arrivalAirport: airFreightData.arrivalAirport,
@@ -3091,8 +3092,7 @@ export function registerRoutes(app: Express): Server {
           airportToDestination: airFreightData.airportToDestination,
           flightDistance: airFreightData.flightDistance
         };
-      } else if (transportMode === 'sea') {
-        const seaFreightData = await getSeaFreightRoutes(origin, destination, isIntercontinental);
+      } else if (transportMode === 'sea' && seaFreightData) {
         portData = {
           departurePort: seaFreightData.departurePort,
           arrivalPort: seaFreightData.arrivalPort,
@@ -3131,7 +3131,10 @@ export function registerRoutes(app: Express): Server {
       'cairo': { airport: 'Cairo International Airport (CAI), Cairo' },
       'egypt': { airport: 'Cairo International Airport (CAI), Cairo' },
       'barcelona': { airport: 'Barcelona-El Prat Airport (BCN), Barcelona' },
-      'spain': { airport: 'Madrid-Barajas Airport (MAD), Madrid' }
+      'spain': { airport: 'Madrid-Barajas Airport (MAD), Madrid' },
+      'france': { airport: 'Charles de Gaulle Airport (CDG), Paris' },
+      'versailles': { airport: 'Charles de Gaulle Airport (CDG), Paris' },
+      'paris': { airport: 'Charles de Gaulle Airport (CDG), Paris' }
     };
     
     // Find nearest airports
@@ -3184,7 +3187,10 @@ export function registerRoutes(app: Express): Server {
       'cairo': { port: 'Port of Alexandria' },
       'egypt': { port: 'Port of Alexandria' },
       'barcelona': { port: 'Port of Barcelona' },
-      'spain': { port: 'Port of Valencia' }
+      'spain': { port: 'Port of Valencia' },
+      'france': { port: 'Port of Le Havre' },
+      'versailles': { port: 'Port of Le Havre' },
+      'paris': { port: 'Port of Le Havre' }
     };
     
     // Find nearest ports
