@@ -529,13 +529,27 @@ export function ContextualAIInsights() {
         throw new Error('No insights available to download');
       }
 
-      // Prepare route data for PDF generation
+      // Prepare route data for PDF generation including elevation data
       const pdfRouteData = {
         origin: routeData.origin,
         destination: routeData.destination,
         distance: contextualInsights.route?.totalDistance || 'Unknown',
         transportMode: transportMode,
-        segments: contextualInsights.route?.segments || []
+        segments: contextualInsights.route?.segments || [],
+        elevationData: contextualInsights.elevation ? {
+          maxElevation: contextualInsights.elevation.maxElevation,
+          totalGain: contextualInsights.elevation.totalGain,
+          points: contextualInsights.elevation.points?.length || 0
+        } : null,
+        weatherData: contextualInsights.weather ? {
+          conditions: contextualInsights.weather.description,
+          temperature: `${contextualInsights.weather.temperature}°C`,
+          description: `Humidity: ${contextualInsights.weather.humidity}%, Wind: ${contextualInsights.weather.windSpeed}km/h`
+        } : null,
+        trafficData: contextualInsights.traffic ? {
+          congestion: contextualInsights.traffic.congestionLevel,
+          delays: `${contextualInsights.traffic.estimatedDelay}min delay`
+        } : null
       };
 
       // Transform insights to the format expected by PDF generator
@@ -568,23 +582,70 @@ export function ContextualAIInsights() {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // Handle PDF download
+      // Handle PDF download with mobile device detection
       const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      const filename = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      
+      // Check if mobile device
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      
+      if (isMobile) {
+        // For mobile devices, create a download link with multiple fallbacks
+        const url = window.URL.createObjectURL(blob);
+        
+        // Try multiple methods for mobile download
+        try {
+          // Method 1: Direct assignment (works on some mobile browsers)
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          
+          // For mobile Safari and some Android browsers
+          if (typeof link.download === 'undefined') {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('href', url);
+          }
+          
+          link.click();
+          document.body.removeChild(link);
+          
+          // Clean up after delay
+          setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+          
+        } catch (error) {
+          // Fallback: Open in new window for mobile
+          const newWindow = window.open(url, '_blank');
+          if (!newWindow) {
+            // Final fallback: Navigate to the blob URL
+            window.location.assign(url);
+          }
+          setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+        }
+      } else {
+        // Desktop: Direct download
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+      }
 
       return true;
     },
     onSuccess: () => {
+      // Detect mobile device for appropriate success message
+      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      
       toast({
         title: t('aiInsights.reportGenerated'),
-        description: "Your comprehensive AI recommendations report has been downloaded",
+        description: isMobile 
+          ? "PDF report opened in new tab. Use your browser's download option to save the file."
+          : "Your comprehensive AI recommendations report has been downloaded",
       });
     },
     onError: (error) => {

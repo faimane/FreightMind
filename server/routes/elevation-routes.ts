@@ -227,10 +227,24 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
   
   const elevationResponse = await fetch(elevationUrl);
-  const elevationData = await elevationResponse.json();
+  
+  // Check if response is OK and contains JSON
+  if (!elevationResponse.ok) {
+    throw new Error(`Elevation API returned ${elevationResponse.status}: ${elevationResponse.statusText}`);
+  }
+  
+  const responseText = await elevationResponse.text();
+  let elevationData;
+  
+  try {
+    elevationData = JSON.parse(responseText);
+  } catch (error) {
+    console.error('Failed to parse elevation response:', responseText.substring(0, 200));
+    throw new Error('Invalid response format from elevation API');
+  }
 
   if (elevationData.status !== 'OK') {
-    throw new Error('Unable to get elevation data');
+    throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
   }
 
   // Step 5: Combine elevation data with route points
