@@ -398,14 +398,29 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required for elevation analysis');
       }
 
-      // Validate addresses are specific cities, not states/countries
+      // Improved validation - allow specific cities and state capitals
       const isValidAddress = (addr: string) => {
         const parts = addr.split(',').map(p => p.trim());
-        return parts.length >= 2 && parts[0].length > 0 && !parts[0].match(/^(USA|UK|Canada|France|Germany|Spain|Italy|Wyoming|California|Texas|Alaska)$/i);
+        if (parts.length < 2) return false;
+        
+        // Allow state capitals and major cities even if they match state names
+        const majorCities = ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego', 'Dallas', 'San Jose'];
+        const stateCapitals = ['Albany', 'Austin', 'Boston', 'Denver', 'Atlanta', 'Sacramento', 'Tallahassee', 'Springfield', 'Columbus', 'Cheyenne'];
+        
+        // Check if first part is a major city or state capital
+        const firstPart = parts[0];
+        if (majorCities.some(city => firstPart.toLowerCase().includes(city.toLowerCase())) ||
+            stateCapitals.some(capital => firstPart.toLowerCase().includes(capital.toLowerCase()))) {
+          return true;
+        }
+        
+        // Reject obvious country/state-only references
+        const invalidPatterns = /^(USA|UK|Canada|France|Germany|Spain|Italy|Wyoming|California|Texas|Alaska|Florida|Nevada)$/i;
+        return parts[0].length > 0 && !invalidPatterns.test(parts[0]);
       };
 
       if (!isValidAddress(routeData.origin) || !isValidAddress(routeData.destination)) {
-        throw new Error('Please provide specific city addresses (e.g., "New York, NY, USA" not "Wyoming, USA")');
+        throw new Error('Please provide specific city addresses (e.g., "Cheyenne, WY, USA" instead of "Wyoming, USA")');
       }
 
       try {
@@ -534,7 +549,7 @@ export function ContextualAIInsights() {
         hasWeatherData: !!weatherData,
         hasTrafficData: !!trafficData,
         hasAirQualityData: !!airQualityData,
-        hasElevationData: !!elevationData
+        hasElevationData: !!elevationAnalysis
       });
 
       if (!routeData.origin || !routeData.destination) {
@@ -573,10 +588,10 @@ export function ContextualAIInsights() {
           pm25: airQualityData.pm25,
           pm10: airQualityData.pm10
         } : null,
-        elevationData: elevationData ? {
-          maxElevation: elevationData.maxElevation,
-          totalGain: elevationData.totalGain,
-          points: elevationData.points?.length || elevationData.totalPoints || 0
+        elevationData: elevationAnalysis ? {
+          maxElevation: elevationAnalysis.maxElevation,
+          totalGain: elevationAnalysis.totalElevationGain,
+          points: elevationAnalysis.route?.length || 0
         } : null
       };
 
@@ -606,7 +621,7 @@ export function ContextualAIInsights() {
           weatherData: weatherData,
           trafficData: trafficData,
           airQualityData: airQualityData,
-          elevationData: elevationData,
+          elevationData: elevationAnalysis,
           language: i18n.language
         }),
       });
