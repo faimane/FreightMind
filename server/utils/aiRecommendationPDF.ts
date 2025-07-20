@@ -74,7 +74,8 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
       const cleanText = (text: string) => {
         if (!text) return '';
         return text
-          .replace(/[!@#$%^&*()_+\-=\[\]{};':"\\|<>]/g, '') // Remove problematic symbols but keep periods, commas, question marks
+          .replace(/[!'@#$%^&*()_+\-=\[\]{};:"\\|<>]/g, '') // Remove exclamation marks, quotes and other problematic symbols
+          .replace(/^\s*['"]?\s*/, '') // Remove quotes and spaces at beginning
           .replace(/\s+/g, ' ') // Replace multiple spaces with single space
           .trim();
       };
@@ -468,8 +469,9 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         // Show all recommendations in order
         data.recommendations.forEach((rec, index) => {
-          // Check if we need a new page for this recommendation (more conservative)
-          if (currentY > 600) {
+          // Check if we need a new page for this recommendation - prevent blank pages
+          const cardHeight = 100;
+          if (currentY + cardHeight > 680) { // More conservative boundary to prevent content overflow
             doc.addPage();
             currentY = 80;
           }
