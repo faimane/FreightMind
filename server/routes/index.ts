@@ -6113,6 +6113,57 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Test endpoint for AI Recommendation PDF generation (bypasses auth for testing)
+  app.post("/api/ai-recommendations/generate-pdf-test", async (req, res) => {
+    try {
+      const { routeData, recommendations, language = 'en' } = req.body;
+      
+      if (!routeData || !recommendations) {
+        return res.status(400).json({ message: "Missing required fields: routeData, recommendations" });
+      }
+
+      // Import the PDF generator
+      const { generateAIRecommendationPDF } = await import('../utils/aiRecommendationPDF');
+
+      // Use test user data for testing
+      const userData = {
+        name: 'Test User',
+        company: 'FreightMind Demo',
+        email: 'demo@freightmind.co'
+      };
+
+      // Generate PDF
+      const pdfBuffer = await generateAIRecommendationPDF({
+        routeData,
+        recommendations,
+        generatedAt: new Date(),
+        language,
+        user: userData
+      });
+
+      // Set headers for PDF download
+      const filename = `FreightMind_AI_Recommendations_${routeData.origin?.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination?.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+      res.send(pdfBuffer);
+
+      log(`Test AI Recommendations PDF generated for route ${routeData.origin} to ${routeData.destination}`);
+    } catch (error: any) {
+      log(`Error generating test AI recommendations PDF: ${error.message}`);
+      res.status(500).json({ 
+        message: "Failed to generate AI recommendations PDF", 
+        error: error.message 
+      });
+    }
+  });
+
   // AI Recommendation PDF generation endpoint
   app.post("/api/ai-recommendations/generate-pdf", async (req, res) => {
     try {
