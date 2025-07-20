@@ -525,129 +525,33 @@ export function ContextualAIInsights() {
   // Download PDF report with all recommendations and insights
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
-      console.log('PDF Generation Debug - Data structure check:', {
+      console.log('HTML Report Generation - Data structure check:', {
         contextualInsights: contextualInsights,
-        contextualInsightsType: typeof contextualInsights,
         hasInsights: !!contextualInsights?.insights,
-        insightsIsArray: Array.isArray(contextualInsights?.insights),
         insightsLength: contextualInsights?.insights?.length || 0,
         hasOrigin: !!routeData.origin,
         hasDestination: !!routeData.destination
       });
 
       if (!contextualInsights?.insights || !Array.isArray(contextualInsights.insights) || !routeData.origin || !routeData.destination) {
-        throw new Error('No insights available to download - data structure issue');
+        throw new Error('No insights available to generate report - data structure issue');
       }
 
-      // Prepare route data for PDF generation including elevation data
-      const pdfRouteData = {
-        origin: routeData.origin,
-        destination: routeData.destination,
-        distance: (() => {
-          // Extract distance from the route optimization insight in contextualInsights.insights array
-          const insights = contextualInsights.insights || [];
-          const routeInsight = insights.find(insight => insight.type === 'route_optimization');
-          if (routeInsight?.route?.totalDistance) {
-            return `${routeInsight.route.totalDistance}km`;
-          }
-          // Fallback to any insight that has route distance data
-          const anyRouteData = insights.find(item => item.route?.totalDistance);
-          if (anyRouteData?.route?.totalDistance) {
-            return `${anyRouteData.route.totalDistance}km`;
-          }
-          return 'Distance calculation in progress';
-        })(),
-        transportMode: transportMode,
-        segments: (() => {
-          const insights = contextualInsights.insights || [];
-          const routeInsight = insights.find(insight => insight.route?.segments);
-          return routeInsight?.route?.segments || [];
-        })(),
-        elevationData: contextualInsights.elevation ? {
-          maxElevation: contextualInsights.elevation.maxElevation,
-          totalGain: contextualInsights.elevation.totalGain,
-          points: contextualInsights.elevation.points?.length || 0
-        } : null,
-        weatherData: (() => {
-          const insights = contextualInsights.insights || [];
-          const weatherInsight = insights.find(insight => insight.type === 'weather');
-          return weatherInsight ? {
-            conditions: weatherInsight.title || 'Weather conditions',
-            temperature: weatherInsight.description || 'Temperature data',
-            description: weatherInsight.recommendation || 'Weather analysis'
-          } : null;
-        })(),
-        trafficData: (() => {
-          const insights = contextualInsights.insights || [];
-          const trafficInsight = insights.find(insight => insight.type === 'traffic');
-          return trafficInsight ? {
-            congestion: trafficInsight.severity === 'critical' ? 'High' : 'Moderate',
-            delays: trafficInsight.description || 'Traffic analysis'
-          } : null;
-        })()
-      };
-
-      // Transform insights to the format expected by PDF generator
-      const recommendations = contextualInsights.insights.map((insight: ContextualInsight) => ({
-        id: insight.id,
-        title: insight.title,
-        description: insight.description,
-        severity: insight.severity,
-        confidence: insight.confidence,
-        impact: insight.impact,
-        recommendation: insight.recommendation,
-        category: insight.type
-      }));
-
-      // Make direct fetch call since apiRequest doesn't support blob responses
-      const response = await fetch('/api/ai-recommendations/generate-pdf', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          routeData: pdfRouteData,
-          recommendations,
-          language: i18n.language
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      // Handle PDF download - automatic download for all devices
-      const blob = await response.blob();
-      const filename = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
-      
-      // Create download URL and trigger automatic download
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.style.display = 'none';
-      
-      // Append to body, click, and remove
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      // Clean up the URL after a short delay
-      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-
-      return true;
+      // Generate HTML report and open in new tab instead of PDF
+      const reportUrl = '/report.html';
+      window.open(reportUrl, '_blank');
+      return { success: true };
     },
     onSuccess: () => {
       toast({
-        title: t('aiInsights.reportGenerated'),
-        description: "Your comprehensive AI recommendations report has been downloaded automatically",
+        title: "AI Recommendations Report Generated",
+        description: "Your comprehensive AI recommendations report has opened in a new tab",
       });
     },
     onError: (error) => {
-      console.error('Failed to download PDF report:', error);
+      console.error('Failed to generate HTML report:', error);
       toast({
-        title: t('aiInsights.reportError'),
+        title: "Report Generation Failed",
         description: error.message || 'Please try again',
         variant: "destructive",
       });
