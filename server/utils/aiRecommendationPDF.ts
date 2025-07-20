@@ -70,10 +70,19 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
       doc.on('data', chunk => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
 
+      // Helper function to clean text and remove problematic symbols but keep punctuation
+      const cleanText = (text: string) => {
+        if (!text) return '';
+        return text
+          .replace(/[!@#$%^&*()_+\-=\[\]{};':"\\|<>]/g, '') // Remove problematic symbols but keep periods, commas, question marks
+          .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+          .trim();
+      };
+
       // Helper function for translations with Arabic text handling
       const t = (key: string, fallback: string) => {
         const text = getLocalizedFallback(key, data.language, fallback);
-        return text;
+        return cleanText(text);
       };
 
       // Text rendering function with Arabic support
@@ -459,8 +468,8 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         // Show all recommendations in order
         data.recommendations.forEach((rec, index) => {
-          // Check if we need a new page for this recommendation
-          if (currentY > 650) {
+          // Check if we need a new page for this recommendation (more conservative)
+          if (currentY > 600) {
             doc.addPage();
             currentY = 80;
           }
@@ -482,7 +491,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
              .fill();
 
           // Title with proper truncation and spacing
-          let title = rec.title || `Recommendation ${index + 1}`;
+          let title = cleanText(rec.title) || `Recommendation ${index + 1}`;
           if (title.length > 50) {
             title = title.substring(0, 50) + '...';
           }
@@ -509,7 +518,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
           }
 
           // Description with proper line spacing
-          let description = rec.description || '';
+          let description = cleanText(rec.description) || '';
           if (description.length > 110) { // More conservative length
             description = description.substring(0, 110) + '...';
           }
@@ -524,8 +533,8 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
             renderText(description, 70, currentY + 35, { align: 'left', width: 450 });
           }
 
-          // Recommendation with arrow symbol and proper spacing
-          let recommendation = rec.recommendation || rec.impact || '';
+          // Recommendation with arrow symbol and proper spacing 
+          let recommendation = cleanText(rec.recommendation || rec.impact) || '';
           if (recommendation.length > 120) { // Conservative length
             recommendation = recommendation.substring(0, 120) + '...';
           }
@@ -583,12 +592,24 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         }
       }
 
-      // Generate the document
+      // Generate the document - avoid blank pages
       addHeader();
       addDocumentInfo();
-      addExecutiveSummary();
-      addRecommendations();
-      addFooter();
+      
+      // Only add sections if they have content
+      if (data.recommendations && data.recommendations.length > 0) {
+        addExecutiveSummary();
+        addRecommendations();
+      } else {
+        doc.fontSize(14)
+           .fillColor(colors.secondary)
+           .text('No AI recommendations available for this route analysis.', 60, currentY + 20);
+      }
+      
+      // Only add footer if we have content
+      if (doc.bufferedPageRange().count > 0) {
+        addFooter();
+      }
 
       doc.end();
     } catch (error) {
