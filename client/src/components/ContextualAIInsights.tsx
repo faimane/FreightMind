@@ -526,6 +526,14 @@ export function ContextualAIInsights() {
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
       if (!contextualInsights?.insights || !routeData.origin || !routeData.destination) {
+        console.error('PDF Generation Error - Missing data:', {
+          hasInsights: !!contextualInsights?.insights,
+          insightsLength: contextualInsights?.insights?.length || 0,
+          hasOrigin: !!routeData.origin,
+          hasDestination: !!routeData.destination,
+          routeData,
+          contextualInsights
+        });
         throw new Error('No insights available to download');
       }
 
@@ -534,36 +542,47 @@ export function ContextualAIInsights() {
         origin: routeData.origin,
         destination: routeData.destination,
         distance: (() => {
-          // Extract distance from the route optimization insight
-          const routeInsight = contextualInsights.find(insight => insight.type === 'route_optimization');
+          // Extract distance from the route optimization insight in contextualInsights.insights array
+          const insights = contextualInsights.insights || [];
+          const routeInsight = insights.find(insight => insight.type === 'route_optimization');
           if (routeInsight?.route?.totalDistance) {
             return `${routeInsight.route.totalDistance}km`;
           }
-          // Check if contextualInsights is an array and get the first route data
-          if (Array.isArray(contextualInsights)) {
-            const routeData = contextualInsights.find(item => item.route?.totalDistance);
-            if (routeData?.route?.totalDistance) {
-              return `${routeData.route.totalDistance}km`;
-            }
+          // Fallback to any insight that has route distance data
+          const anyRouteData = insights.find(item => item.route?.totalDistance);
+          if (anyRouteData?.route?.totalDistance) {
+            return `${anyRouteData.route.totalDistance}km`;
           }
-          return '2861km'; // Use the known Google API distance as fallback
+          return 'Distance calculation in progress';
         })(),
         transportMode: transportMode,
-        segments: contextualInsights.route?.segments || [],
+        segments: (() => {
+          const insights = contextualInsights.insights || [];
+          const routeInsight = insights.find(insight => insight.route?.segments);
+          return routeInsight?.route?.segments || [];
+        })(),
         elevationData: contextualInsights.elevation ? {
           maxElevation: contextualInsights.elevation.maxElevation,
           totalGain: contextualInsights.elevation.totalGain,
           points: contextualInsights.elevation.points?.length || 0
         } : null,
-        weatherData: contextualInsights.weather ? {
-          conditions: contextualInsights.weather.description,
-          temperature: `${contextualInsights.weather.temperature}°C`,
-          description: `Humidity: ${contextualInsights.weather.humidity}%, Wind: ${contextualInsights.weather.windSpeed}km/h`
-        } : null,
-        trafficData: contextualInsights.traffic ? {
-          congestion: contextualInsights.traffic.congestionLevel,
-          delays: `${contextualInsights.traffic.estimatedDelay}min delay`
-        } : null
+        weatherData: (() => {
+          const insights = contextualInsights.insights || [];
+          const weatherInsight = insights.find(insight => insight.type === 'weather');
+          return weatherInsight ? {
+            conditions: weatherInsight.title || 'Weather conditions',
+            temperature: weatherInsight.description || 'Temperature data',
+            description: weatherInsight.recommendation || 'Weather analysis'
+          } : null;
+        })(),
+        trafficData: (() => {
+          const insights = contextualInsights.insights || [];
+          const trafficInsight = insights.find(insight => insight.type === 'traffic');
+          return trafficInsight ? {
+            congestion: trafficInsight.severity === 'critical' ? 'High' : 'Moderate',
+            delays: trafficInsight.description || 'Traffic analysis'
+          } : null;
+        })()
       };
 
       // Transform insights to the format expected by PDF generator
