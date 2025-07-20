@@ -704,5 +704,116 @@
     "allShipments": "Alle Zendingen",
     "activeShipments": "Actieve Zendingen",
     "completedShipments": "Voltooide Zendingen"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Slimme",
+      "logistics": "Logistiek",
+      "management": "Beheer",
+      "description": "Stroomlijn uw vrachtoperaties met intelligente route-optimalisatie en geautomatiseerd logistiek beheer aangedreven door geavanceerde AI-technologie.",
+      "getStarted": "Aan de Slag",
+      "learnMore": "Meer Weten"
+    },
+    "features": {
+      "title": "Intelligente Logistiek Aangedreven door",
+      "ai": "AI",
+      "description": "Transformeer uw vrachtoperaties met geavanceerde kunstmatige intelligentie die leert, aanpast en elk aspect van uw toeleveringsketen optimaliseert.",
+      "smartRouting": {
+        "title": "Slimme Routeplanning",
+        "description": "Optimaliseer leveringsroutes met intelligente algoritmen die rekening houden met realtime verkeer, weersomstandigheden en operationele beperkingen om kosten te verlagen en efficiëntie te verbeteren."
+      },
+      "realTimeTracking": {
+        "title": "Realtime Tracking",
+        "description": "Volg zendingen via meerdere transportmodi met live GPS-updates, geautomatiseerde meldingen en uitgebreide zichtbaarheid door de hele toeleveringsketen."
+      },
+      "documentation": {
+        "title": "Slimme Documentatie",
+        "description": "Genereer automatisch verzendlabels, douaneformulieren en compliance-documenten met AI-aangedreven sjablonen die nauwkeurigheid en regelgevingsnaleving voor alle bestemmingen garanderen."
+      },
+      "bookingSharing": {
+        "title": "Boeken & Sociaal Delen",
+        "description": "Versimpel zendingboekingen met eén-klik planning en deel logistieke mijlpalen op sociale media om klantvertrouwen op te bouwen en merkzichtbaarheid te vergroten."
+      }
+    },
+    "faq": {
+      "title": "Veelgestelde Vragen",
+      "subtitle": "Alles wat u moet weten over FreightMind's AI-aangedreven logistiek platform.",
+      "questions": {
+        "efficiency": {
+          "question": "Hoe verbetert FreightMind's AI de verzendefficiëntie?",
+          "answer": "Onze AI-algoritmen analyseren historische data, realtime omstandigheden en voorspellende modellen om routes te optimaliseren, vertragingen te verminderen en kosten te minimaliseren. Het systeem leert voortdurend van uw operaties om steeds nauwkeurigere aanbevelingen te bieden."
+        },
+        "modes": {
+          "question": "Welke transportmodi ondersteunt FreightMind?",
+          "answer": "FreightMind ondersteunt alle grote transportmodi inclusief vrachtwagens, spoor, luchtvracht en zeevracht. Ons platform biedt geünificeerde zichtbaarheid en beheer over uw gehele multimodale toeleveringsketennetwerk."
+        },
+        "roi": {
+          "question": "Wat voor ROI kan ik verwachten met FreightMind?",
+          "answer": "Bedrijven zien typisch 25-40% verlaging van verzendkosten, 60% snellere offertebehandeling, 90% verbetering in leveringsnauwkeurigheid en 50% verlaging van administratieve kosten binnen de eerste 3 maanden."
+        },
+        "scalability": {
+          "question": "Hoe schaalt FreightMind met mijn bedrijfsgroei?",
+          "answer": "FreightMind is gebouwd voor enterprise schaalbaarheid. Of u nu 10 pakketten of 10.000 containers per maand verzendt, onze cloudinfrastructuur schaalt automatisch."
+        },
+        "implementation": {
+          "question": "Hoe snel kan ik FreightMind implementeren in mijn operaties?",
+          "answer": "De meeste bedrijven zijn binnen 24-48 uur volledig operationeel. Onze snelle implementatie omvat geautomatiseerde datamigratie, voorgeconfigureerde workflows en uitgebreide teamtraining."
+        },
+        "analytics": {
+          "question": "Welke business intelligence biedt FreightMind?",
+          "answer": "Krachtige analyses inclusief kostenoptimalisatie-inzichten, vervoerder prestatiescorecards, CO2-voetafdruk tracking en aanpasbare executive dashboards."
+        },
+        "automation": {
+          "question": "Hoeveel handmatig werk kan FreightMind elimineren?",
+          "answer": "Automatiseert tot 80% van handmatige logistieke taken: intelligente vervoerderselectie, geautomatiseerde boekingsbevestigingen en slimme documentgeneratie."
+        },
+        "warehouse": {
+          "question": "Welke magazijnbeheer mogelijkheden biedt FreightMind?",
+          "answer": "Geavanceerd magazijnbeheer omvat realtime voorraadtracking over meerdere locaties, geautomatiseerde voorraadniveau monitoring en ruimtebenutting optimalisatie."
+        },
+        "mobile": {
+          "question": "Biedt FreightMind mobiele apps voor chauffeurs?",
+          "answer": "De FreightMind Driver mobiele app biedt realtime GPS-tracking, bewijs van levering vastlegging en tweerichtings communicatie met dispatching."
+        },
+        "pricing": {
+          "question": "Hoe flexibel zijn FreightMind's prijs- en factureringsopties?",
+          "answer": "Schaalbare prijsniveaus van Starter (€39/maand) tot Enterprise (€199/maand) met flexibele factureringscycli en gratis proefversies."
+        }
+      }
+    },
+    "cta": {
+      "title": "Klaar om Uw Logistieke Operaties te Transformeren?",
+      "description": "Sluit u aan bij duizenden bedrijven die FreightMind's AI gebruiken om kosten te verlagen, efficiëntie te verbeteren en uitzonderlijke klantervaringen te leveren door hun toeleveringsketen.",
+      "startTrial": "Gratis Proefversie Starten",
+      "scheduleDemo": "Demo Plannen"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "Het leidende AI-aangedreven logistiek platform ontworpen om vrachtkosten te verlagen, operaties te stroomlijnen en uw toeleveringsketen efficiëntie te transformeren.",
+        "email": "E-mail",
+        "phone": "Telefoon"
+      },
+      "product": {
+        "title": "Product",
+        "features": "Functies",
+        "pricing": "Prijzen",
+        "integrations": "Integraties",
+        "api": "API Documentatie"
+      },
+      "legal": {
+        "title": "Bedrijf",
+        "about": "Over Ons",
+        "careers": "Carrières",
+        "privacy": "Privacybeleid",
+        "terms": "Gebruiksvoorwaarden"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2025 FreightMind. Alle rechten voorbehouden."
+    }
   }
 }

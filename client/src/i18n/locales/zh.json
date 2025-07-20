@@ -704,5 +704,116 @@
     "allShipments": "所有运输",
     "activeShipments": "活动运输",
     "completedShipments": "已完成运输"
+  },
+  "landing": {
+    "hero": {
+      "smart": "智能",
+      "logistics": "物流",
+      "management": "管理",
+      "description": "通过智能路线优化和由尖端AI技术驱动的自动化物流管理，简化您的货运业务。",
+      "getStarted": "开始使用",
+      "learnMore": "了解更多"
+    },
+    "features": {
+      "title": "智能物流由",
+      "ai": "AI",
+      "description": "通过学习、适应并优化供应链每个方面的尖端人工智能，转变您的货运操作。",
+      "smartRouting": {
+        "title": "智能路线规划",
+        "description": "通过考虑实时交通、天气条件和运营约束的智能算法优化配送路线，降低成本并提高效率。"
+      },
+      "realTimeTracking": {
+        "title": "实时追踪",
+        "description": "通过实时GPS更新、自动通知和整个供应链的全面可见性，跟踪跨多种运输方式的货运。"
+      },
+      "documentation": {
+        "title": "智能文档",
+        "description": "使用AI驱动的模板自动生成运输标签、海关表格和合规文档，确保所有目的地的准确性和监管合规性。"
+      },
+      "bookingSharing": {
+        "title": "预订和社交分享",
+        "description": "通过一键调度简化货运预订，在社交媒体上分享物流里程碑，建立客户信任并增强品牌知名度。"
+      }
+    },
+    "faq": {
+      "title": "常见问题",
+      "subtitle": "关于FreightMind AI驱动物流平台的所有需要了解的信息。",
+      "questions": {
+        "efficiency": {
+          "question": "FreightMind的AI如何提高运输效率？",
+          "answer": "我们的AI算法分析历史数据、实时条件和预测模型来优化路线、减少延误并最小化成本。系统持续从您的运营中学习，提供越来越准确的建议。"
+        },
+        "modes": {
+          "question": "FreightMind支持哪些运输方式？",
+          "answer": "FreightMind支持所有主要运输方式，包括卡车、铁路、航空货运和海运。我们的平台为您的整个多式联运供应链网络提供统一的可见性和管理。"
+        },
+        "roi": {
+          "question": "使用FreightMind我能期待什么样的ROI？",
+          "answer": "公司通常在前3个月内看到运输成本减少25-40%，报价处理速度提高60%，交付准确性改善90%，行政开销减少50%。"
+        },
+        "scalability": {
+          "question": "FreightMind如何随着我的业务增长而扩展？",
+          "answer": "FreightMind专为企业级可扩展性而构建。无论您每月运输10个包裹还是10,000个集装箱，我们的云基础设施都会自动扩展。"
+        },
+        "implementation": {
+          "question": "我多快能在运营中实施FreightMind？",
+          "answer": "大多数公司在24-48小时内完全投入运营。我们的快速部署包括自动数据迁移、预配置的工作流程和全面的团队培训。"
+        },
+        "analytics": {
+          "question": "FreightMind提供什么商业智能？",
+          "answer": "强大的分析包括成本优化洞察、承运商绩效记分卡、碳足迹跟踪和可定制的执行仪表板。"
+        },
+        "automation": {
+          "question": "FreightMind能消除多少手动工作？",
+          "answer": "自动化多达80%的手动物流任务：智能承运商选择、自动预订确认和智能文档生成。"
+        },
+        "warehouse": {
+          "question": "FreightMind提供哪些仓库管理能力？",
+          "answer": "高级仓库管理包括跨多个位置的实时库存跟踪、自动库存水平监控和空间利用优化。"
+        },
+        "mobile": {
+          "question": "FreightMind为司机提供移动应用吗？",
+          "answer": "FreightMind司机移动应用提供实时GPS跟踪、交付证明捕获和与调度的双向通信。"
+        },
+        "pricing": {
+          "question": "FreightMind的定价和计费选项有多灵活？",
+          "answer": "从入门版（¥280/月）到企业版（¥1400/月）的可扩展定价层级，具有灵活的计费周期和免费试用。"
+        }
+      }
+    },
+    "cta": {
+      "title": "准备好转变您的物流运营了吗？",
+      "description": "加入数千家使用FreightMind的AI来降低成本、提高效率并在整个供应链中提供卓越客户体验的公司。",
+      "startTrial": "开始免费试用",
+      "scheduleDemo": "安排演示"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "领先的AI驱动物流平台，旨在降低货运成本、简化运营并转变您的供应链效率。",
+        "email": "邮箱",
+        "phone": "电话"
+      },
+      "product": {
+        "title": "产品",
+        "features": "功能",
+        "pricing": "定价",
+        "integrations": "集成",
+        "api": "API文档"
+      },
+      "legal": {
+        "title": "公司",
+        "about": "关于我们",
+        "careers": "职业",
+        "privacy": "隐私政策",
+        "terms": "使用条款"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2025 FreightMind. 版权所有。"
+    }
   }
 }

@@ -704,5 +704,116 @@
     "allShipments": "Todos los Envíos",
     "activeShipments": "Envíos Activos",
     "completedShipments": "Envíos Completados"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Logística",
+      "logistics": "Inteligente",
+      "management": "Moderna",
+      "description": "Optimización inteligente de rutas y gestión automatizada de logística impulsada por tecnología de IA de vanguardia.",
+      "getStarted": "Comenzar",
+      "learnMore": "Saber Más"
+    },
+    "features": {
+      "title": "Logística Inteligente Impulsada por",
+      "ai": "IA",
+      "description": "Transforma tus operaciones de carga con inteligencia artificial de vanguardia que aprende, se adapta y optimiza cada aspecto de tu cadena de suministro.",
+      "smartRouting": {
+        "title": "Planificación Inteligente de Rutas",
+        "description": "Optimiza rutas de entrega con algoritmos inteligentes que consideran tráfico en tiempo real, condiciones climáticas y restricciones operacionales para reducir costos y mejorar eficiencia."
+      },
+      "realTimeTracking": {
+        "title": "Seguimiento en Tiempo Real",
+        "description": "Rastrea envíos a través de múltiples modos de transporte con actualizaciones GPS en vivo, notificaciones automatizadas y visibilidad completa en toda la cadena de suministro."
+      },
+      "documentation": {
+        "title": "Documentación Inteligente",
+        "description": "Genera automáticamente etiquetas de envío, formularios aduaneros y documentos de cumplimiento con plantillas impulsadas por IA que aseguran precisión y cumplimiento regulatorio para todos los destinos."
+      },
+      "bookingSharing": {
+        "title": "Reserva y Compartir Social",
+        "description": "Simplifica la reserva de envíos con programación de un clic y comparte hitos logísticos en redes sociales para construir confianza del cliente y mejorar visibilidad de marca."
+      }
+    },
+    "faq": {
+      "title": "Preguntas Frecuentes",
+      "subtitle": "Todo lo que necesitas saber sobre la plataforma logística impulsada por IA de FreightMind.",
+      "questions": {
+        "efficiency": {
+          "question": "¿Cómo mejora la IA de FreightMind la eficiencia del transporte?",
+          "answer": "Nuestros algoritmos de IA analizan datos históricos, condiciones en tiempo real y modelos predictivos para optimizar rutas, reducir retrasos y minimizar costos. El sistema aprende continuamente de tus operaciones para proporcionar recomendaciones cada vez más precisas."
+        },
+        "modes": {
+          "question": "¿Qué modos de transporte soporta FreightMind?",
+          "answer": "FreightMind soporta todos los principales modos de transporte incluyendo camiones, ferrocarril, carga aérea y flete marítimo. Nuestra plataforma proporciona visibilidad unificada y gestión a través de toda tu red de cadena de suministro multimodal."
+        },
+        "roi": {
+          "question": "¿Qué tipo de ROI puedo esperar con FreightMind?",
+          "answer": "Las empresas típicamente ven 25-40% reducción en costos de envío, 60% procesamiento más rápido de cotizaciones, 90% mejora en precisión de entrega y 50% reducción en gastos administrativos en los primeros 3 meses."
+        },
+        "scalability": {
+          "question": "¿Cómo escala FreightMind con el crecimiento de mi negocio?",
+          "answer": "FreightMind está construido para escalabilidad empresarial. Ya sea que envíes 10 paquetes o 10,000 contenedores mensualmente, nuestra infraestructura en la nube se escala automáticamente."
+        },
+        "implementation": {
+          "question": "¿Qué tan rápido puedo implementar FreightMind en mis operaciones?",
+          "answer": "La mayoría de empresas están completamente operacionales en 24-48 horas. Nuestro despliegue rápido incluye migración automatizada de datos, flujos de trabajo preconfigurados y capacitación integral del equipo."
+        },
+        "analytics": {
+          "question": "¿Qué inteligencia empresarial proporciona FreightMind?",
+          "answer": "Analíticas poderosas incluyendo insights de optimización de costos, tarjetas de puntuación de rendimiento de transportistas, seguimiento de huella de carbono y dashboards ejecutivos personalizables."
+        },
+        "automation": {
+          "question": "¿Cuánto trabajo manual puede eliminar FreightMind?",
+          "answer": "Automatiza hasta 80% de tareas logísticas manuales: selección inteligente de transportistas, confirmaciones de reserva automatizadas y generación inteligente de documentos."
+        },
+        "warehouse": {
+          "question": "¿Qué capacidades de gestión de almacén ofrece FreightMind?",
+          "answer": "Gestión avanzada de almacén incluye seguimiento de inventario en tiempo real, monitoreo automatizado de niveles de stock y optimización de utilización de espacio."
+        },
+        "mobile": {
+          "question": "¿FreightMind proporciona apps móviles para conductores?",
+          "answer": "La app móvil FreightMind Driver proporciona seguimiento GPS en tiempo real, captura de prueba de entrega y comunicación bidireccional con despacho."
+        },
+        "pricing": {
+          "question": "¿Qué tan flexibles son las opciones de precios de FreightMind?",
+          "answer": "Niveles de precios escalables desde Starter (39€/mes) hasta Enterprise (199€/mes) con ciclos de facturación flexibles y pruebas gratuitas."
+        }
+      }
+    },
+    "cta": {
+      "title": "¿Listo para Transformar tus Operaciones Logísticas?",
+      "description": "Únete a miles de empresas que usan la IA de FreightMind para reducir costos, mejorar eficiencia y entregar experiencias excepcionales al cliente.",
+      "startTrial": "Iniciar Prueba Gratuita",
+      "scheduleDemo": "Programar Demo"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "La plataforma logística líder impulsada por IA diseñada para reducir costos de flete, optimizar operaciones y transformar la eficiencia de tu cadena de suministro.",
+        "email": "Correo",
+        "phone": "Teléfono"
+      },
+      "product": {
+        "title": "Producto",
+        "features": "Características",
+        "pricing": "Precios",
+        "integrations": "Integraciones",
+        "api": "Documentación API"
+      },
+      "legal": {
+        "title": "Empresa",
+        "about": "Acerca de",
+        "careers": "Carreras",
+        "privacy": "Política de Privacidad",
+        "terms": "Términos de Uso"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2025 FreightMind. Todos los derechos reservados."
+    }
   }
 }
