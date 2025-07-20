@@ -469,8 +469,10 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         // Show all recommendations in order
         data.recommendations.forEach((rec, index) => {
+          // Recommendation card height for spacing calculations
+          const cardHeight = 100; // Increased height to prevent overlapping
+          
           // Check if we need a new page for this recommendation - prevent blank pages
-          const cardHeight = 100;
           if (currentY + cardHeight > 680) { // More conservative boundary to prevent content overflow
             doc.addPage();
             currentY = 80;
@@ -478,9 +480,6 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
           const severityColor = rec.severity === 'critical' ? colors.critical : 
                                rec.severity === 'warning' ? colors.warning : colors.info;
-
-          // Recommendation card with proper spacing and severity-based styling
-          const cardHeight = 100; // Increased height to prevent overlapping
           
           // Draw card background
           doc.fillColor('#f8fafc')
