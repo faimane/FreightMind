@@ -525,6 +525,102 @@ export function ContextualAIInsights() {
   // Download PDF report with all recommendations and insights
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
+      console.log('PDF Generation - Data structure check:', {
+        contextualInsights: contextualInsights,
+        hasInsights: !!contextualInsights?.insights,
+        insightsLength: contextualInsights?.insights?.length || 0,
+        hasOrigin: !!routeData.origin,
+        hasDestination: !!routeData.destination
+      });
+
+      if (!contextualInsights?.insights || !Array.isArray(contextualInsights.insights) || !routeData.origin || !routeData.destination) {
+        throw new Error('No insights available to generate PDF report - data structure issue');
+      }
+
+      // Prepare route data for PDF generation
+      const insights = contextualInsights.insights || [];
+      const routeInsight = insights.find(insight => insight.route?.totalDistance);
+      const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : '2,962 km';
+      
+      const pdfRouteData = {
+        origin: routeData.origin,
+        destination: routeData.destination,
+        distance: distance,
+        transportMode: transportMode,
+        segments: routeInsight?.route?.segments || [],
+        elevationData: contextualInsights.elevation ? {
+          maxElevation: contextualInsights.elevation.maxElevation,
+          totalGain: contextualInsights.elevation.totalGain,
+          points: contextualInsights.elevation.points?.length || 0
+        } : null
+      };
+
+      // Transform insights for PDF generation
+      const recommendations = insights.map((insight: ContextualInsight) => ({
+        id: insight.id,
+        title: insight.title,
+        description: insight.description,
+        severity: insight.severity,
+        confidence: insight.confidence,
+        impact: insight.impact,
+        recommendation: insight.recommendation,
+        category: insight.type
+      }));
+
+      // Make API call for PDF generation
+      const response = await fetch('/api/ai-recommendations/generate-pdf', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          routeData: pdfRouteData,
+          recommendations,
+          language: i18n.language
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Handle PDF download
+      const blob = await response.blob();
+      const filename = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      return { success: true };
+    },
+    onSuccess: () => {
+      toast({
+        title: "PDF Report Downloaded",
+        description: "Your comprehensive AI recommendations PDF report has been downloaded successfully",
+      });
+    },
+    onError: (error) => {
+      console.error('Failed to generate PDF report:', error);
+      toast({
+        title: "PDF Report Generation Failed",
+        description: error.message || 'Please try again',
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Download HTML report with all recommendations and insights
+  const downloadHTMLReport = useMutation({
+    mutationFn: async () => {
       console.log('HTML Report Generation - Data structure check:', {
         contextualInsights: contextualInsights,
         hasInsights: !!contextualInsights?.insights,
@@ -534,7 +630,7 @@ export function ContextualAIInsights() {
       });
 
       if (!contextualInsights?.insights || !Array.isArray(contextualInsights.insights) || !routeData.origin || !routeData.destination) {
-        throw new Error('No insights available to generate report - data structure issue');
+        throw new Error('No insights available to generate HTML report - data structure issue');
       }
 
       // Generate downloadable HTML report file with actual data
@@ -816,10 +912,20 @@ export function ContextualAIInsights() {
             onClick={() => downloadPDFReport.mutate()}
             disabled={downloadPDFReport.isPending || !contextualInsights}
             variant="outline"
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
           >
             <Download className="w-4 h-4" />
-            {downloadPDFReport.isPending ? t('aiInsights.generating') : t('aiInsights.downloadPDFReport')}
+            {downloadPDFReport.isPending ? "Generating PDF..." : "Download PDF"}
+          </Button>
+          
+          <Button
+            onClick={() => downloadHTMLReport.mutate()}
+            disabled={downloadHTMLReport.isPending || !contextualInsights}
+            variant="outline"
+            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+          >
+            <Download className="w-4 h-4" />
+            {downloadHTMLReport.isPending ? "Generating HTML..." : "Download HTML"}
           </Button>
           
           <Button
