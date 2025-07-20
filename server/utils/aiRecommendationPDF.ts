@@ -75,8 +75,11 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         if (!text) return '';
         return text
           .replace(/[!'@#$%^&*()_+\-=\[\]{};:"\\|<>]/g, '') // Remove exclamation marks, quotes and other problematic symbols
+          .replace(/[!]+/g, '') // Extra removal of exclamation marks
+          .replace(/['"'"`´]/g, '') // Remove all types of quotes
           .replace(/^\s*['"]?\s*/, '') // Remove quotes and spaces at beginning
           .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+          .replace(/^\s*[-–—•]\s*/, '') // Remove bullet points and dashes at start
           .trim();
       };
 
@@ -470,25 +473,29 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         // Show all recommendations in order
         data.recommendations.forEach((rec, index) => {
           // Recommendation card height for spacing calculations
-          const cardHeight = 100; // Increased height to prevent overlapping
+          const cardHeight = 120; // Increased to accommodate all content
           
-          // Check if we need a new page for this recommendation - prevent blank pages
-          if (currentY + cardHeight > 680) { // More conservative boundary to prevent content overflow
-            doc.addPage();
-            currentY = 80;
+          // More conservative page break check - only add page if absolutely necessary
+          if (currentY + cardHeight > 650) { // Even more conservative boundary
+            // Only add page if we're not at the beginning of content
+            if (currentY > 150) {
+              doc.addPage();
+              currentY = 80; // Start new page with proper margin
+            }
           }
 
           const severityColor = rec.severity === 'critical' ? colors.critical : 
                                rec.severity === 'warning' ? colors.warning : colors.info;
           
-          // Draw card background
+          // Draw card background - use actual height needed
+          const actualCardHeight = 100; // Fixed height for consistency
           doc.fillColor('#f8fafc')
-             .rect(60, currentY, 475, cardHeight)
+             .rect(60, currentY, 475, actualCardHeight)
              .fill();
           
           // Draw severity indicator border
           doc.fillColor(severityColor)
-             .rect(60, currentY, 4, cardHeight)
+             .rect(60, currentY, 4, actualCardHeight)
              .fill();
 
           // Title with proper truncation and spacing
@@ -552,7 +559,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
             renderText(recommendationText, 70, currentY + 65, { align: 'left', width: 450 });
           }
 
-          currentY += cardHeight + 20; // Increased spacing between cards
+          currentY += actualCardHeight + 20; // Use actual card height for proper spacing
         });
 
         currentY += 10;
