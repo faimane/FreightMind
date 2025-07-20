@@ -582,70 +582,31 @@ export function ContextualAIInsights() {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // Handle PDF download with mobile device detection
+      // Handle PDF download - automatic download for all devices
       const blob = await response.blob();
       const filename = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
       
-      // Check if mobile device
-      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      // Create download URL and trigger automatic download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
       
-      if (isMobile) {
-        // For mobile devices, create a download link with multiple fallbacks
-        const url = window.URL.createObjectURL(blob);
-        
-        // Try multiple methods for mobile download
-        try {
-          // Method 1: Direct assignment (works on some mobile browsers)
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = filename;
-          link.style.display = 'none';
-          document.body.appendChild(link);
-          
-          // For mobile Safari and some Android browsers
-          if (typeof link.download === 'undefined') {
-            link.setAttribute('target', '_blank');
-            link.setAttribute('href', url);
-          }
-          
-          link.click();
-          document.body.removeChild(link);
-          
-          // Clean up after delay
-          setTimeout(() => window.URL.revokeObjectURL(url), 10000);
-          
-        } catch (error) {
-          // Fallback: Open in new window for mobile
-          const newWindow = window.open(url, '_blank');
-          if (!newWindow) {
-            // Final fallback: Navigate to the blob URL
-            window.location.assign(url);
-          }
-          setTimeout(() => window.URL.revokeObjectURL(url), 10000);
-        }
-      } else {
-        // Desktop: Direct download
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      }
+      // Append to body, click, and remove
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the URL after a short delay
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 
       return true;
     },
     onSuccess: () => {
-      // Detect mobile device for appropriate success message
-      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      
       toast({
         title: t('aiInsights.reportGenerated'),
-        description: isMobile 
-          ? "PDF report opened in new tab. Use your browser's download option to save the file."
-          : "Your comprehensive AI recommendations report has been downloaded",
+        description: "Your comprehensive AI recommendations report has been downloaded automatically",
       });
     },
     onError: (error) => {
