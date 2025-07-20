@@ -525,16 +525,18 @@ export function ContextualAIInsights() {
   // Download PDF report with all recommendations and insights
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
-      if (!contextualInsights?.insights || !routeData.origin || !routeData.destination) {
-        console.error('PDF Generation Error - Missing data:', {
-          hasInsights: !!contextualInsights?.insights,
-          insightsLength: contextualInsights?.insights?.length || 0,
-          hasOrigin: !!routeData.origin,
-          hasDestination: !!routeData.destination,
-          routeData,
-          contextualInsights
-        });
-        throw new Error('No insights available to download');
+      console.log('PDF Generation Debug - Data structure check:', {
+        contextualInsights: contextualInsights,
+        contextualInsightsType: typeof contextualInsights,
+        hasInsights: !!contextualInsights?.insights,
+        insightsIsArray: Array.isArray(contextualInsights?.insights),
+        insightsLength: contextualInsights?.insights?.length || 0,
+        hasOrigin: !!routeData.origin,
+        hasDestination: !!routeData.destination
+      });
+
+      if (!contextualInsights?.insights || !Array.isArray(contextualInsights.insights) || !routeData.origin || !routeData.destination) {
+        throw new Error('No insights available to download - data structure issue');
       }
 
       // Prepare route data for PDF generation including elevation data
