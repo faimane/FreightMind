@@ -849,6 +849,10 @@
       "averageGrade": "Average Grade",
       "maxElevation": "Max Elevation",
       "minElevation": "Min Elevation"
-    }
+    },
+    "downloadReport": "Download AI Report",
+    "downloadingReport": "Generating Report...",
+    "reportGenerated": "AI Recommendations Report Downloaded Successfully",
+    "reportError": "Failed to Generate AI Recommendations Report"
   }
 }
