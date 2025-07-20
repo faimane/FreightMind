@@ -6164,6 +6164,62 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Test endpoint for Arabic PDF - REMOVE AFTER TESTING  
+  app.post("/api/ai-recommendations/test-arabic-pdf", async (req, res) => {
+    try {
+      const { generateAIRecommendationPDF } = await import('../utils/aiRecommendationPDF');
+
+      const testData = {
+        routeData: {
+          origin: "طنجة، المغرب",
+          destination: "القنيطرة، المغرب",
+          distance: "208كم",
+          transportMode: "ground",
+          elevationData: {
+            maxElevation: 145,
+            totalGain: 892,
+            points: 42
+          },
+          weatherData: {
+            conditions: "صافي",
+            temperature: "22°C",
+            description: "رياح خفيفة، رؤية جيدة"
+          },
+          segments: [
+            {kmMarker: 0, nearestLocation: "طنجة - نقطة الانطلاق"},
+            {kmMarker: 50, nearestLocation: "الطريق السيار A1"},
+            {kmMarker: 208, nearestLocation: "القنيطرة - وصول"}
+          ]
+        },
+        recommendations: [
+          {
+            id: "1",
+            title: "تحسين الطريق السريع",
+            description: "يوصى باستخدام الطريق السيار A1 للحصول على أفضل كفاءة وسرعة",
+            severity: "info",
+            confidence: 94,
+            impact: "توفير 15% من الوقت",
+            recommendation: "استخدم الطريق السيار A1",
+            category: "route-optimization"
+          }
+        ],
+        generatedAt: new Date(),
+        language: "ar",
+        user: { name: 'مستخدم تجريبي', company: 'فرايت مايند', email: 'test@freightmind.co' }
+      };
+
+      const pdfBuffer = await generateAIRecommendationPDF(testData);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'inline; filename="Arabic_Test_Report.pdf"');
+      res.send(pdfBuffer);
+
+    } catch (error: any) {
+      console.error('Arabic PDF test error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // AI Recommendation PDF generation endpoint
   app.post("/api/ai-recommendations/generate-pdf", async (req, res) => {
     try {
