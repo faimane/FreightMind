@@ -284,7 +284,54 @@
     "recommendations": "التوصيات الذكية",
     "optimizeRoute": "تحسين الطريق",
     "predictDelivery": "توقع وقت التسليم",
-    "suggestCarrier": "اقتراح أفضل ناقل"
+    "suggestCarrier": "اقتراح أفضل ناقل",
+    "insights": {
+      "traffic": {
+        "title": "تحليل المرور",
+        "description": "تم تحليل ظروف المرور الفعلية لتحديد أفضل وقت للانطلاق",
+        "recommendation": "ظروف المرور الحالية مناسبة",
+        "impact": "تأخيرات طفيفة متوقعة",
+        "favorableConditions": "ظروف المرور الحالية مناسبة",
+        "minimalDelays": "تأخيرات طفيفة متوقعة"
+      },
+      "riskAssessment": {
+        "title": "تقييم المخاطر",
+        "description": "مراقبة حالة الطرق في المناطق الجبلية",
+        "recommendation": "استخدم مواد تعبئة قياسية مقاومة للرطوبة",
+        "impact": "احتمال تعطيل الخدمة",
+        "roadConditions": "مراقبة حالة الطرق في المناطق الجبلية بين {{origin}} و{{destination}}",
+        "packagingTips": "استخدم مواد تعبئة قياسية مقاومة للرطوبة",
+        "potentialDisruption": "احتمال تعطيل الخدمة"
+      },
+      "fuelEfficiency": {
+        "title": "نصيحة كفاءة الوقود",
+        "balancedRoute": "⚖️ طريق متوازن: تغيرات ارتفاع متوسطة ({{elevation}}م صافي). استهلاك وقود عادي متوقع مع تضاريس مختلطة تتطلب تقنيات قيادة عادية.",
+        "routeSample": "عينة الطريق ({{points}} نقطة)",
+        "standardConsumption": "استهلاك وقود عادي متوقع",
+        "mixedTerrain": "تضاريس مختلطة تتطلب تقنيات قيادة عادية"
+      },
+      "weather": {
+        "title": "تحليل الطقس",
+        "description": "تم تحليل الظروف الجوية على طول المسار",
+        "monitoring": "مراقبة أحوال الطقس على طول الطريق"
+      },
+      "elevation": {
+        "title": "تحليل الارتفاع",
+        "description": "تم تحليل التضاريس والارتفاعات على طول المسار"
+      },
+      "common": {
+        "recommendation": "التوصية",
+        "impact": "التأثير",
+        "confidence": "الثقة",
+        "severity": "الخطورة",
+        "critical": "حرج",
+        "warning": "تحذير",
+        "info": "معلومات",
+        "low": "منخفض",
+        "medium": "متوسط", 
+        "high": "عالي"
+      }
+    }
   },
   "billing": {
     "title": "الفواتير والمدفوعات",

@@ -1690,10 +1690,10 @@ export function registerRoutes(app: Express): Server {
         {
           id: `route-${Date.now()}`,
           type: 'route_optimization',
-          title: aiRecommendation.routeOptimizations?.[0] || 'Route optimization available',
-          description: aiRecommendation.routeOptimizations?.[1] || 'AI-powered route analysis completed',
+          title: aiRecommendation.routeOptimizations?.[0] || 'getLocalizedFallback("route_optimization_title", language as string)',
+          description: aiRecommendation.routeOptimizations?.[1] || 'getLocalizedFallback("route_analysis_description", language as string)',
           severity: 'info',
-          recommendation: aiRecommendation.costSavingTips?.[0] || 'Optimize route timing for better efficiency',
+          recommendation: aiRecommendation.costSavingTips?.[0] || 'getLocalizedFallback("timing_optimization", language as string)',
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
           eta_modifier: -15, // Optimization typically saves time
           confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
@@ -1713,11 +1713,11 @@ export function registerRoutes(app: Express): Server {
         {
           id: `traffic-${Date.now()}`,
           type: 'traffic',
-          title: 'Traffic analysis complete',
-          description: 'Real-time traffic conditions analyzed for optimal departure timing',
+          title: 'getLocalizedFallback("traffic", language as string)',
+          description: 'getLocalizedFallback("traffic_analysis_title", language as string)',
           severity: 'info',
-          recommendation: 'Current traffic conditions are favorable',
-          impact: 'Minimal delays expected',
+          recommendation: 'getLocalizedFallback("traffic_favorable", language as string)',
+          impact: 'getLocalizedFallback("minimal_delays", language as string)',
           eta_modifier: 10,
           confidence: 78,
           lastUpdated: new Date().toISOString()
@@ -1729,7 +1729,7 @@ export function registerRoutes(app: Express): Server {
         insights.push({
           id: `risk-${Date.now()}`,
           type: 'risk_assessment',
-          title: 'Risk assessment completed',
+          title: 'getLocalizedFallback("risk_assessment_title", language as string)',
           description: aiRecommendation.risksToMitigate[0],
           severity: 'warning',
           recommendation: aiRecommendation.packagingTips?.[0] || 'Follow standard packaging guidelines',
@@ -1782,48 +1782,19 @@ export function registerRoutes(app: Express): Server {
 
       log(`Generating contextual AI insights for route: ${origin} → ${destination} (${language}, ${transportMode} mode) ${refresh ? '[REFRESH]' : ''}`);
 
-      // Create translation function for fallback text
-      const getLocalizedFallback = (key: string, lang: string = 'en'): string => {
+      // Create comprehensive translation function for all AI recommendation content
+      const getLocalizedFallback = (key: string, lang: string = 'en', params: Record<string, any> = {}): string => {
         const translations: Record<string, Record<string, string>> = {
-          'monitor_weather': {
-            'en': 'Monitor weather conditions along route',
-            'fr': 'Surveiller les conditions météorologiques le long du trajet',
-            'es': 'Monitorear condiciones climáticas a lo largo de la ruta',
-            'ar': 'مراقبة أحوال الطقس على طول الطريق',
-            'zh': '监控沿途天气状况',
-            'de': 'Wetterbedingungen entlang der Route überwachen',
-            'tr': 'Rota boyunca hava durumunu izleyin',
-            'nl': 'Weersomstandigheden langs de route monitoren'
-          },
-          'route_optimization': {
-            'en': 'Route optimization available',
-            'fr': 'Optimisation de trajet disponible',
-            'es': 'Optimización de ruta disponible',
-            'ar': 'تحسين المسار متاح',
-            'zh': '路线优化可用',
-            'de': 'Routenoptimierung verfügbar',
-            'tr': 'Rota optimizasyonu mevcut',
-            'nl': 'Route-optimalisatie beschikbaar'
-          },
-          'route_timing': {
-            'en': 'Optimize route timing for better efficiency',
-            'fr': 'Optimiser le timing du trajet pour une meilleure efficacité',
-            'es': 'Optimizar tiempo de ruta para mayor eficiencia',
-            'ar': 'تحسين توقيت المسار لزيادة الكفاءة',
-            'zh': '优化路线时机以提高效率',
-            'de': 'Route-Timing für bessere Effizienz optimieren',
-            'tr': 'Daha iyi verimlilik için rota zamanlamasını optimize edin',
-            'nl': 'Route-timing optimaliseren voor betere efficiëntie'
-          },
-          'traffic_analysis': {
-            'en': 'Traffic analysis complete',
-            'fr': 'Analyse du trafic terminée',
-            'es': 'Análisis de tráfico completado',
-            'ar': 'تحليل المرور مكتمل',
-            'zh': '交通分析完成',
-            'de': 'Verkehrsanalyse abgeschlossen',
-            'tr': 'Trafik analizi tamamlandı',
-            'nl': 'Verkeersanalyse voltooid'
+          // Traffic Analysis Translations
+          'traffic_analysis_title': {
+            'en': 'Real-time traffic conditions analyzed for optimal departure timing',
+            'fr': 'Conditions de trafic en temps réel analysées pour un timing de départ optimal',
+            'es': 'Condiciones de tráfico en tiempo real analizadas para tiempo de salida óptimo',
+            'ar': 'تم تحليل ظروف المرور الفعلية لتحديد أفضل وقت للانطلاق',
+            'zh': '实时交通状况分析以确定最佳出发时间',
+            'de': 'Echtzeit-Verkehrsbedingungen für optimale Abfahrtszeit analysiert',
+            'tr': 'Optimal kalkış zamanı için gerçek zamanlı trafik koşulları analiz edildi',
+            'nl': 'Real-time verkeersomstandigheden geanalyseerd voor optimale vertrektijd'
           },
           'traffic_favorable': {
             'en': 'Current traffic conditions are favorable',
@@ -1834,11 +1805,161 @@ export function registerRoutes(app: Express): Server {
             'de': 'Aktuelle Verkehrsbedingungen sind günstig',
             'tr': 'Mevcut trafik koşulları elverişli',
             'nl': 'Huidige verkeersomstandigheden zijn gunstig'
+          },
+          'minimal_delays': {
+            'en': 'Minimal delays expected',
+            'fr': 'Retards minimes attendus',
+            'es': 'Retrasos mínimos esperados',
+            'ar': 'تأخيرات طفيفة متوقعة',
+            'zh': '预计延误很少',
+            'de': 'Minimale Verzögerungen erwartet',
+            'tr': 'Minimum gecikmeler bekleniyor',
+            'nl': 'Minimale vertragingen verwacht'
+          },
+          // Risk Assessment Translations
+          'risk_assessment_title': {
+            'en': 'RISK ASSESSMENT',
+            'fr': 'ÉVALUATION DES RISQUES',
+            'es': 'EVALUACIÓN DE RIESGOS',
+            'ar': 'تقييم المخاطر',
+            'zh': '风险评估',
+            'de': 'RISIKOBEWERTUNG',
+            'tr': 'RİSK DEĞERLENDİRMESİ',
+            'nl': 'RISICO-EVALUATIE'
+          },
+          'road_conditions_monitoring': {
+            'en': 'Monitor road conditions in mountainous areas between {{origin}} and {{destination}}',
+            'fr': 'Surveiller les conditions routières dans les zones montagneuses entre {{origin}} et {{destination}}',
+            'es': 'Monitorear condiciones de carretera en áreas montañosas entre {{origin}} y {{destination}}',
+            'ar': 'مراقبة حالة الطرق في المناطق الجبلية بين {{origin}} و{{destination}}',
+            'zh': '监控{{origin}}和{{destination}}之间山区的路况',
+            'de': 'Straßenbedingungen in Berggebieten zwischen {{origin}} und {{destination}} überwachen',
+            'tr': '{{origin}} ve {{destination}} arasındaki dağlık alanlardaki yol koşullarını izleyin',
+            'nl': 'Wegomstandigheden in bergachtige gebieden tussen {{origin}} en {{destination}} monitoren'
+          },
+          'packaging_recommendation': {
+            'en': 'Use standard moisture-resistant packaging materials',
+            'fr': 'Utilisez des matériaux d\'emballage standard résistants à l\'humidité',
+            'es': 'Use materiales de empaque estándar resistentes a la humedad',
+            'ar': 'استخدم مواد تعبئة قياسية مقاومة للرطوبة',
+            'zh': '使用标准防潮包装材料',
+            'de': 'Verwenden Sie Standard-feuchtigkeitsbeständige Verpackungsmaterialien',
+            'tr': 'Standart nem dirençli ambalaj malzemeleri kullanın',
+            'nl': 'Gebruik standaard vochtbestendige verpakkingsmaterialen'
+          },
+          'potential_disruption': {
+            'en': 'Potential service disruption',
+            'fr': 'Perturbation potentielle du service',
+            'es': 'Posible interrupción del servicio',
+            'ar': 'احتمال تعطيل الخدمة',
+            'zh': '可能的服务中断',
+            'de': 'Mögliche Serviceunterbrechung',
+            'tr': 'Potansiyel servis kesintisi',
+            'nl': 'Mogelijke serviceverstoring'
+          },
+          // Fuel Efficiency Translations
+          'fuel_efficiency_title': {
+            'en': 'Fuel Efficiency Tip:',
+            'fr': 'Conseil d\'efficacité énergétique:',
+            'es': 'Consejo de eficiencia de combustible:',
+            'ar': 'نصيحة كفاءة الوقود:',
+            'zh': '燃油效率提示：',
+            'de': 'Kraftstoffeffizienz-Tipp:',
+            'tr': 'Yakıt Verimliliği İpucu:',
+            'nl': 'Brandstofefficiëntie Tip:'
+          },
+          'balanced_route': {
+            'en': '⚖️ BALANCED ROUTE: Moderate elevation changes ({{elevation}}m net). Standard fuel consumption expected with mixed terrain requiring normal driving techniques.',
+            'fr': '⚖️ ROUTE ÉQUILIBRÉE: Changements d\'altitude modérés ({{elevation}}m net). Consommation standard attendue avec terrain mixte nécessitant des techniques de conduite normales.',
+            'es': '⚖️ RUTA EQUILIBRADA: Cambios de elevación moderados ({{elevation}}m neto). Consumo estándar esperado con terreno mixto que requiere técnicas de manejo normales.',
+            'ar': '⚖️ طريق متوازن: تغيرات ارتفاع متوسطة ({{elevation}}م صافي). استهلاك وقود عادي متوقع مع تضاريس مختلطة تتطلب تقنيات قيادة عادية.',
+            'zh': '⚖️ 平衡路线：中等海拔变化（净{{elevation}}米）。混合地形预计标准油耗，需要正常驾驶技术。',
+            'de': '⚖️ AUSGEWOGENE ROUTE: Moderate Höhenänderungen ({{elevation}}m netto). Standard-Kraftstoffverbrauch erwartet bei gemischtem Gelände mit normalen Fahrtechniken.',
+            'tr': '⚖️ DENGELİ ROTA: Orta yükseklik değişiklikleri ({{elevation}}m net). Normal sürüş teknikleri gerektiren karışık arazi ile standart yakıt tüketimi bekleniyor.',
+            'nl': '⚖️ GEBALANCEERDE ROUTE: Matige hoogteverschillen ({{elevation}}m netto). Standaard brandstofverbruik verwacht met gemengd terrein dat normale rijtechnieken vereist.'
+          },
+          'route_sample': {
+            'en': 'Route sample ({{points}} points)',
+            'fr': 'Échantillon de route ({{points}} points)',
+            'es': 'Muestra de ruta ({{points}} puntos)',
+            'ar': 'عينة الطريق ({{points}} نقطة)',
+            'zh': '路线样本（{{points}}个点）',
+            'de': 'Routenprobe ({{points}} Punkte)',
+            'tr': 'Rota örneği ({{points}} nokta)',
+            'nl': 'Route sample ({{points}} punten)'
+          },
+          // Common Terms
+          'recommendation': {
+            'en': 'Recommendation',
+            'fr': 'Recommandation',
+            'es': 'Recomendación',
+            'ar': 'التوصية',
+            'zh': '建议',
+            'de': 'Empfehlung',
+            'tr': 'Öneriler',
+            'nl': 'Aanbeveling'
+          },
+          'impact': {
+            'en': 'Impact:',
+            'fr': 'Impact:',
+            'es': 'Impacto:',
+            'ar': 'التأثير:',
+            'zh': '影响：',
+            'de': 'Auswirkung:',
+            'tr': 'Etki:',
+            'nl': 'Impact:'
+          },
+          'traffic': {
+            'en': 'TRAFFIC',
+            'fr': 'TRAFIC',
+            'es': 'TRÁFICO',
+            'ar': 'المرور',
+            'zh': '交通',
+            'de': 'VERKEHR',
+            'tr': 'TRAFİK',
+            'nl': 'VERKEER'
           }
         };
         
-        return translations[key]?.[lang] || translations[key]?.['en'] || key;
+        let translation = translations[key]?.[lang] || translations[key]?.['en'] || key;
+        
+        // Replace parameters in translation
+        if (params) {
+          Object.keys(params).forEach(param => {
+            translation = translation.replace(new RegExp(`{{${param}}}`, 'g'), params[param]);
+          });
+        }
+        
+        return translation;
       };
+
+      // Helper function to generate translated traffic insights
+      const createTrafficInsight = (language: string) => ({
+        id: `traffic-${Date.now()}`,
+        type: 'traffic',
+        title: getLocalizedFallback('traffic', language),
+        description: getLocalizedFallback('traffic_analysis_title', language),
+        severity: 'info',
+        recommendation: getLocalizedFallback('traffic_favorable', language),
+        impact: getLocalizedFallback('minimal_delays', language),
+        eta_modifier: 10,
+        confidence: 78,
+        lastUpdated: new Date().toISOString()
+      });
+
+      // Helper function to generate translated risk assessment insights
+      const createRiskAssessmentInsight = (language: string, aiRecommendation: any, origin: string, destination: string) => ({
+        id: `risk-${Date.now()}`,
+        type: 'risk_assessment',
+        title: getLocalizedFallback('risk_assessment_title', language),
+        description: getLocalizedFallback('road_conditions_monitoring', language, { origin, destination }),
+        severity: 'warning',
+        recommendation: aiRecommendation.packagingTips?.[0] || getLocalizedFallback('packaging_recommendation', language),
+        impact: getLocalizedFallback('potential_disruption', language),
+        eta_modifier: 30,
+        confidence: 75,
+        lastUpdated: new Date().toISOString()
+      });
 
       // Generate AI-powered contextual insights using the anthropic service
       const shippingData = {
@@ -1898,10 +2019,10 @@ export function registerRoutes(app: Express): Server {
         {
           id: `route-${Date.now()}`,
           type: 'route_optimization',
-          title: aiRecommendation.routeOptimizations?.[0] || 'Route optimization available',
-          description: aiRecommendation.routeOptimizations?.[1] || 'AI-powered route analysis completed',
+          title: aiRecommendation.routeOptimizations?.[0] || 'getLocalizedFallback("route_optimization_title", language as string)',
+          description: aiRecommendation.routeOptimizations?.[1] || 'getLocalizedFallback("route_analysis_description", language as string)',
           severity: 'info',
-          recommendation: aiRecommendation.costSavingTips?.[0] || 'Optimize route timing for better efficiency',
+          recommendation: aiRecommendation.costSavingTips?.[0] || 'getLocalizedFallback("timing_optimization", language as string)',
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
           eta_modifier: -15, // Optimization typically saves time
           confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
@@ -1921,11 +2042,11 @@ export function registerRoutes(app: Express): Server {
         {
           id: `traffic-${Date.now()}`,
           type: 'traffic',
-          title: 'Traffic analysis complete',
-          description: 'Real-time traffic conditions analyzed for optimal departure timing',
+          title: 'getLocalizedFallback("traffic", language as string)',
+          description: 'getLocalizedFallback("traffic_analysis_title", language as string)',
           severity: 'info',
-          recommendation: 'Current traffic conditions are favorable',
-          impact: 'Minimal delays expected',
+          recommendation: 'getLocalizedFallback("traffic_favorable", language as string)',
+          impact: 'getLocalizedFallback("minimal_delays", language as string)',
           eta_modifier: 10,
           confidence: 78,
           lastUpdated: new Date().toISOString()
@@ -1937,7 +2058,7 @@ export function registerRoutes(app: Express): Server {
         insights.push({
           id: `risk-${Date.now()}`,
           type: 'risk_assessment',
-          title: 'Risk assessment completed',
+          title: 'getLocalizedFallback("risk_assessment_title", language as string)',
           description: aiRecommendation.risksToMitigate[0],
           severity: 'warning',
           recommendation: aiRecommendation.packagingTips?.[0] || 'Follow standard packaging guidelines',
