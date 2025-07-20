@@ -525,58 +525,67 @@ export function ContextualAIInsights() {
   // Download PDF report with all recommendations and insights
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
-      if (!contextualInsights) {
-        throw new Error('No insights available to generate report');
+      if (!contextualInsights?.insights || !routeData.origin || !routeData.destination) {
+        throw new Error('No insights available to download');
       }
 
-      const response = await fetch('/api/ai/download-insights-pdf', {
+      // Prepare route data for PDF generation
+      const pdfRouteData = {
+        origin: routeData.origin,
+        destination: routeData.destination,
+        distance: contextualInsights.route?.totalDistance || 'Unknown',
+        transportMode: transportMode,
+        segments: contextualInsights.route?.segments || []
+      };
+
+      // Transform insights to the format expected by PDF generator
+      const recommendations = contextualInsights.insights.map((insight: ContextualInsight) => ({
+        id: insight.id,
+        title: insight.title,
+        description: insight.description,
+        severity: insight.severity,
+        confidence: insight.confidence,
+        impact: insight.impact,
+        recommendation: insight.recommendation,
+        category: insight.type
+      }));
+
+      const response = await apiRequest('/api/ai-recommendations/generate-pdf', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
-          route: {
-            origin: routeData.origin,
-            destination: routeData.destination,
-            routeType: routeType
-          },
-          insights: contextualInsights,
-          weatherData: weatherData,
-          trafficData: trafficData,
-          airQualityData: airQualityData,
-          selectedLocation: selectedLocation,
-          timestamp: new Date().toISOString()
-        })
+          routeData: pdfRouteData,
+          recommendations,
+          language: i18n.language
+        }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to generate PDF report');
-      }
-
-      // Get the PDF blob and download it
+      // Handle PDF download
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `FreightMind-AI-Insights-${routeData.origin.replace(/[^a-zA-Z0-9]/g, '-')}-to-${routeData.destination.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      return { success: true };
+      return true;
     },
     onSuccess: () => {
       toast({
-        title: "PDF Generated",
-        description: "AI insights report downloaded successfully",
+        title: t('aiInsights.reportGenerated'),
+        description: "Your comprehensive AI recommendations report has been downloaded",
       });
     },
     onError: (error) => {
-      console.error('Failed to generate PDF:', error);
+      console.error('Failed to download PDF report:', error);
       toast({
-        title: "Download Failed",
-        description: `Unable to generate PDF report: ${error.message || 'Please try again.'}`,
+        title: t('aiInsights.reportError'),
+        description: error.message || 'Please try again',
         variant: "destructive",
       });
     },
@@ -882,22 +891,34 @@ export function ContextualAIInsights() {
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
               </div>
-              <Button 
-                onClick={() => {
-                  // Refresh all data including elevation analysis
-                  queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/context/traffic'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/elevation/analyze'] });
-                  refreshInsights.mutate();
-                }}
-                disabled={refreshInsights.isPending}
-                size="sm"
-                className="transition-all duration-200"
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-                {t('aiInsights.refreshData')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button 
+                  onClick={() => downloadPDFReport.mutate()}
+                  disabled={downloadPDFReport.isPending || !contextualInsights?.insights?.length}
+                  size="sm"
+                  variant="outline"
+                  className="transition-all duration-200"
+                >
+                  <Download className={`w-4 h-4 mr-2 ${downloadPDFReport.isPending ? 'animate-pulse' : ''}`} />
+                  {downloadPDFReport.isPending ? t('aiInsights.downloadingReport') : t('aiInsights.downloadReport')}
+                </Button>
+                <Button 
+                  onClick={() => {
+                    // Refresh all data including elevation analysis
+                    queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
+                    queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
+                    queryClient.invalidateQueries({ queryKey: ['/api/context/traffic'] });
+                    queryClient.invalidateQueries({ queryKey: ['/api/elevation/analyze'] });
+                    refreshInsights.mutate();
+                  }}
+                  disabled={refreshInsights.isPending}
+                  size="sm"
+                  className="transition-all duration-200"
+                >
+                  <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
+                  {t('aiInsights.refreshData')}
+                </Button>
+              </div>
             </div>
           </div>
         </CardContent>

@@ -738,7 +738,11 @@
       "averageGrade": "متوسط الانحدار",
       "maxElevation": "أقصى ارتفاع",
       "minElevation": "أدنى ارتفاع"
-    }
+    },
+    "downloadReport": "تحميل تقرير الذكي الاصطناعي",
+    "downloadingReport": "جاري إنشاء التقرير...",
+    "reportGenerated": "تم تحميل تقرير توصيات الذكي الاصطناعي بنجاح",
+    "reportError": "فشل في إنشاء تقرير توصيات الذكي الاصطناعي"
   },
   "shipment": {
     "createShipment": "إنشاء شحنة",
