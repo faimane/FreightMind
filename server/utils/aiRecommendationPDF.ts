@@ -197,42 +197,6 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
     }
   });
 }
-        }
-
-        // Add line separator
-        doc.strokeColor(colors.primary)
-           .lineWidth(2)
-           .moveTo(60, currentY + 58)
-           .lineTo(535, currentY + 58)
-           .stroke();
-
-        currentY += 85;
-      }
-
-      // Document information section
-      function addDocumentInfo() {
-        // Route Information Section
-        doc.font('Helvetica-Bold')
-           .fontSize(16)
-           .fillColor(colors.dark);
-           
-        const routeInfoTitle = t('route_information', 'Route Information');
-        if (isRTL) {
-          renderText(routeInfoTitle, 60, currentY, { align: 'right', width: 475 });
-        } else {
-          renderText(routeInfoTitle, 60, currentY, { align: 'left' });
-        }
-        
-        currentY += 25;
-
-        // Single column layout to prevent overlapping
-        const startY = currentY;
-
-        // Basic Route Info with proper spacing
-        const basicRouteInfo = [
-          [t('origin', 'Origin'), data.routeData.origin || 'Not specified'],
-          [t('destination', 'Destination'), data.routeData.destination || 'Not specified'],
-          [t('distance', 'Distance'), data.routeData.distance || 'Not calculated'],
           [t('transport_mode', 'Transport Mode'), data.routeData.transportMode || 'ground']
         ];
 
