@@ -704,5 +704,116 @@
     "allShipments": "Tüm Gönderiler",
     "activeShipments": "Aktif Gönderiler",
     "completedShipments": "Tamamlanan Gönderiler"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Akıllı",
+      "logistics": "Lojistik",
+      "management": "Yönetimi",
+      "description": "En ileri AI teknolojisi ile desteklenen akıllı rota optimizasyonu ve otomatik lojistik yönetimi ile nakliye operasyonlarınızı kolaylaştırın.",
+      "getStarted": "Başlayın",
+      "learnMore": "Daha Fazla Öğrenin"
+    },
+    "features": {
+      "title": "Akıllı Lojistik",
+      "ai": "AI",
+      "description": "Tedarik zincirinizin her yönünü öğrenen, uyarlayan ve optimize eden son teknoloji yapay zeka ile nakliye operasyonlarınızı dönüştürün.",
+      "smartRouting": {
+        "title": "Akıllı Rota Planlaması",
+        "description": "Gerçek zamanlı trafik, hava koşulları ve operasyonel kısıtlamaları göz önünde bulunduran akıllı algoritmalar ile teslimat rotalarını optimize edin, maliyetleri azaltın ve verimliliği artırın."
+      },
+      "realTimeTracking": {
+        "title": "Gerçek Zamanlı Takip",
+        "description": "Canlı GPS güncellemeleri, otomatik bildirimler ve tüm tedarik zincirinde kapsamlı görünürlük ile gönderileri birden fazla taşıma modu üzerinden takip edin."
+      },
+      "documentation": {
+        "title": "Akıllı Belgelendirme",
+        "description": "Tüm destinasyonlar için doğruluk ve düzenleyici uyumluluk sağlayan AI destekli şablonlar ile nakliye etiketleri, gümrük formları ve uyumluluk belgelerini otomatik olarak oluşturun."
+      },
+      "bookingSharing": {
+        "title": "Rezervasyon ve Sosyal Paylaşım",
+        "description": "Tek tıkla zamanlama ile gönderi rezervasyonunu basitleştirin ve müşteri güvenini inşa etmek ve marka görünürlüğünü artırmak için lojistik kilometre taşlarını sosyal medyada paylaşın."
+      }
+    },
+    "faq": {
+      "title": "Sıkça Sorulan Sorular",
+      "subtitle": "FreightMind'in AI destekli lojistik platformu hakkında bilmeniz gereken her şey.",
+      "questions": {
+        "efficiency": {
+          "question": "FreightMind'in AI'sı nakliye verimliliğini nasıl artırır?",
+          "answer": "AI algoritmalarımız rotaları optimize etmek, gecikmeleri azaltmak ve maliyetleri minimize etmek için geçmiş verileri, gerçek zamanlı koşulları ve tahmin modellerini analiz eder. Sistem, giderek daha doğru öneriler sağlamak için operasyonlarınızdan sürekli öğrenir."
+        },
+        "modes": {
+          "question": "FreightMind hangi taşıma modlarını destekler?",
+          "answer": "FreightMind kamyon, demiryolu, hava kargo ve deniz taşımacılığı dahil tüm ana taşıma modlarını destekler. Platformumuz, tüm çok modlu tedarik zinciri ağınız boyunca birleşik görünürlük ve yönetim sağlar."
+        },
+        "roi": {
+          "question": "FreightMind ile ne tür ROI bekleyebilirim?",
+          "answer": "Şirketler tipik olarak ilk 3 ayda %25-40 nakliye maliyeti azalması, %60 daha hızlı teklif işleme, %90 teslimat doğruluğu iyileşmesi ve %50 idari gider azalması görür."
+        },
+        "scalability": {
+          "question": "FreightMind işletme büyümemle nasıl ölçeklenir?",
+          "answer": "FreightMind kurumsal ölçeklenebilirlik için tasarlanmıştır. Aylık 10 paket veya 10.000 konteyner gönderiyor olun, bulut altyapımız otomatik olarak ölçeklenir."
+        },
+        "implementation": {
+          "question": "FreightMind'i operasyonlarıma ne kadar hızlı uygulayabilirim?",
+          "answer": "Çoğu şirket 24-48 saat içinde tamamen operasyonel hale gelir. Hızlı dağıtımımız otomatik veri göçü, önceden yapılandırılmış iş akışları ve kapsamlı ekip eğitimi içerir."
+        },
+        "analytics": {
+          "question": "FreightMind hangi iş zekası sağlar?",
+          "answer": "Maliyet optimizasyon öngörüleri, taşıyıcı performans karne kartları, karbon ayak izi takibi ve özelleştirilebilir yönetici panelları dahil güçlü analizler."
+        },
+        "automation": {
+          "question": "FreightMind ne kadar manuel işi ortadan kaldırabilir?",
+          "answer": "Manuel lojistik görevlerinin %80'ine kadarını otomatikleştirir: akıllı taşıyıcı seçimi, otomatik rezervasyon onayları ve akıllı belge oluşturma."
+        },
+        "warehouse": {
+          "question": "FreightMind hangi depo yönetimi yetenekleri sunar?",
+          "answer": "Gelişmiş depo yönetimi, birden fazla lokasyonda gerçek zamanlı envanter takibi, otomatik stok seviyesi izleme ve alan kullanımı optimizasyonu içerir."
+        },
+        "mobile": {
+          "question": "FreightMind sürücüler için mobil uygulamalar sağlıyor mu?",
+          "answer": "FreightMind Driver mobil uygulaması gerçek zamanlı GPS takibi, teslimat kanıtı yakalama ve sevkiyat ile çift yönlü iletişim sağlar."
+        },
+        "pricing": {
+          "question": "FreightMind'in fiyatlandırma ve faturalandırma seçenekleri ne kadar esnek?",
+          "answer": "Başlangıç (₺1.200/ay) seviyesinden Kurumsal (₺6.000/ay) seviyesine kadar ölçeklenebilir fiyatlandırma katmanları, esnek faturalandırma döngüleri ve ücretsiz deneme sürümleri."
+        }
+      }
+    },
+    "cta": {
+      "title": "Lojistik Operasyonlarınızı Dönüştürmeye Hazır Mısınız?",
+      "description": "Maliyetleri azaltmak, verimliliği artırmak ve tedarik zinciri boyunca olağanüstü müşteri deneyimleri sunmak için FreightMind'in AI'sını kullanan binlerce şirkete katılın.",
+      "startTrial": "Ücretsiz Deneme Başlat",
+      "scheduleDemo": "Demo Planla"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "Nakliye maliyetlerini azaltmak, operasyonları kolaylaştırmak ve tedarik zinciri verimliliğinizi dönüştürmek için tasarlanmış önde gelen AI destekli lojistik platformu.",
+        "email": "E-posta",
+        "phone": "Telefon"
+      },
+      "product": {
+        "title": "Ürün",
+        "features": "Özellikler",
+        "pricing": "Fiyatlandırma",
+        "integrations": "Entegrasyonlar",
+        "api": "API Dokümantasyonu"
+      },
+      "legal": {
+        "title": "Şirket",
+        "about": "Hakkımızda",
+        "careers": "Kariyer",
+        "privacy": "Gizlilik Politikası",
+        "terms": "Kullanım Şartları"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2025 FreightMind. Tüm hakları saklıdır."
+    }
   }
 }

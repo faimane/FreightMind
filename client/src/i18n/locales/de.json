@@ -704,5 +704,116 @@
     "allShipments": "Alle Sendungen",
     "activeShipments": "Aktive Sendungen",
     "completedShipments": "Abgeschlossene Sendungen"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Intelligente",
+      "logistics": "Logistik",
+      "management": "Verwaltung",
+      "description": "Optimieren Sie Ihre Frachtoperationen mit intelligenter Routenplanung und automatisierter Logistikverwaltung, angetrieben von modernster KI-Technologie.",
+      "getStarted": "Loslegen",
+      "learnMore": "Mehr erfahren"
+    },
+    "features": {
+      "title": "Intelligente Logistik angetrieben von",
+      "ai": "KI",
+      "description": "Transformieren Sie Ihre Frachtoperationen mit modernster künstlicher Intelligenz, die lernt, sich anpasst und jeden Aspekt Ihrer Lieferkette optimiert.",
+      "smartRouting": {
+        "title": "Intelligente Routenplanung",
+        "description": "Optimieren Sie Lieferrouten mit intelligenten Algorithmen, die Echtzeitverkehr, Wetterbedingungen und betriebliche Einschränkungen berücksichtigen, um Kosten zu reduzieren und Effizienz zu steigern."
+      },
+      "realTimeTracking": {
+        "title": "Echtzeit-Verfolgung",
+        "description": "Verfolgen Sie Sendungen über mehrere Transportmodi mit Live-GPS-Updates, automatischen Benachrichtigungen und umfassender Sichtbarkeit in der gesamten Lieferkette."
+      },
+      "documentation": {
+        "title": "Intelligente Dokumentation",
+        "description": "Generieren Sie automatisch Versandetiketten, Zollformulare und Compliance-Dokumente mit KI-gestützten Vorlagen, die Genauigkeit und regulatorische Compliance für alle Ziele gewährleisten."
+      },
+      "bookingSharing": {
+        "title": "Buchung & Social Sharing",
+        "description": "Vereinfachen Sie die Sendungsbuchung mit Ein-Klick-Terminplanung und teilen Sie logistische Meilensteine in sozialen Medien, um Kundenvertrauen aufzubauen und Marktpräsenz zu verbessern."
+      }
+    },
+    "faq": {
+      "title": "Häufig gestellte Fragen",
+      "subtitle": "Alles was Sie über FreightMinds KI-gestützte Logistikplattform wissen müssen.",
+      "questions": {
+        "efficiency": {
+          "question": "Wie verbessert FreightMinds KI die Versandeffzienz?",
+          "answer": "Unsere KI-Algorithmen analysieren historische Daten, Echtzeitbedingungen und Vorhersagemodelle zur Routenoptimierung, Verzögerungsreduzierung und Kostenminimierung. Das System lernt kontinuierlich aus Ihren Operationen für zunehmend genaue Empfehlungen."
+        },
+        "modes": {
+          "question": "Welche Transportmodi unterstützt FreightMind?",
+          "answer": "FreightMind unterstützt alle großen Transportmodi einschließlich LKW, Bahn, Luftfracht und Seefracht. Unsere Plattform bietet einheitliche Sichtbarkeit und Verwaltung über Ihr gesamtes multimodales Lieferkettennetzwerk."
+        },
+        "roi": {
+          "question": "Welchen ROI kann ich mit FreightMind erwarten?",
+          "answer": "Unternehmen sehen typischerweise 25-40% Reduzierung der Versandkosten, 60% schnellere Angebotserstellung, 90% Verbesserung der Liefergenauigkeit und 50% Reduzierung des Verwaltungsaufwands in den ersten 3 Monaten."
+        },
+        "scalability": {
+          "question": "Wie skaliert FreightMind mit meinem Unternehmenswachstum?",
+          "answer": "FreightMind ist für Unternehmensskalierbarkeit entwickelt. Ob Sie 10 Pakete oder 10.000 Container monatlich versenden, unsere Cloud-Infrastruktur skaliert automatisch."
+        },
+        "implementation": {
+          "question": "Wie schnell kann ich FreightMind in meinen Betrieb implementieren?",
+          "answer": "Die meisten Unternehmen sind innerhalb von 24-48 Stunden vollständig betriebsbereit. Unser schneller Einsatz umfasst automatisierte Datenmigration, vorkonfigurierte Workflows und umfassende Teamschulung."
+        },
+        "analytics": {
+          "question": "Welche Business Intelligence bietet FreightMind?",
+          "answer": "Leistungsstarke Analysen einschließlich Kostenoptimierungseinblicke, Carrier-Performance-Scorecards, CO2-Fußabdruck-Tracking und anpassbare Executive Dashboards."
+        },
+        "automation": {
+          "question": "Wie viel manuelle Arbeit kann FreightMind eliminieren?",
+          "answer": "Automatisiert bis zu 80% manueller Logistikaufgaben: intelligente Carrier-Auswahl, automatisierte Buchungsbestätigungen und intelligente Dokumentgenerierung."
+        },
+        "warehouse": {
+          "question": "Welche Lagerverwaltungsfähigkeiten bietet FreightMind?",
+          "answer": "Erweiterte Lagerverwaltung umfasst Echtzeit-Inventarverfolgung, automatisierte Bestandsüberwachung und Raumnutzungsoptimierung."
+        },
+        "mobile": {
+          "question": "Stellt FreightMind mobile Apps für Fahrer bereit?",
+          "answer": "Die FreightMind Driver App bietet Echtzeit-GPS-Tracking, Liefernachweis-Erfassung und bidirektionale Kommunikation mit der Leitstelle."
+        },
+        "pricing": {
+          "question": "Wie flexibel sind FreightMinds Preis- und Abrechnungsoptionen?",
+          "answer": "Skalierbare Preisstufen von Starter (39€/Monat) bis Enterprise (199€/Monat) mit flexiblen Abrechnungszyklen und kostenlosen Testversionen."
+        }
+      }
+    },
+    "cta": {
+      "title": "Bereit, Ihre Logistikoperationen zu transformieren?",
+      "description": "Schließen Sie sich Tausenden von Unternehmen an, die FreightMinds KI nutzen, um Kosten zu reduzieren, Effizienz zu verbessern und außergewöhnliche Kundenerfahrungen zu liefern.",
+      "startTrial": "Kostenlose Testversion starten",
+      "scheduleDemo": "Demo planen"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "Die führende KI-gestützte Logistikplattform zur Reduzierung von Frachtkosten, Optimierung von Operationen und Transformation Ihrer Lieferketteneffizienz.",
+        "email": "E-Mail",
+        "phone": "Telefon"
+      },
+      "product": {
+        "title": "Produkt",
+        "features": "Funktionen",
+        "pricing": "Preise",
+        "integrations": "Integrationen",
+        "api": "API-Dokumentation"
+      },
+      "legal": {
+        "title": "Unternehmen",
+        "about": "Über uns",
+        "careers": "Karriere",
+        "privacy": "Datenschutzrichtlinie",
+        "terms": "Nutzungsbedingungen"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2025 FreightMind. Alle Rechte vorbehalten."
+    }
   }
 }
