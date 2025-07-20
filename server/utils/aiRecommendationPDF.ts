@@ -70,12 +70,17 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
       doc.on('data', chunk => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
 
-      // Helper function to clean text and remove problematic symbols but keep punctuation
+      // Helper function to clean text and remove ALL problematic symbols including exclamation marks
       const cleanText = (text: string) => {
         if (!text) return '';
         return text
-          .replace(/[!'@#$%^&*()_+\-=\[\]{};:"\\|<>]/g, '') // Remove exclamation marks, quotes and other problematic symbols
-          .replace(/[!]+/g, '') // Extra removal of exclamation marks
+          // Remove ALL exclamation marks first - multiple passes
+          .replace(/!/g, '') 
+          .replace(/！/g, '') // Unicode exclamation
+          .replace(/‼/g, '') // Double exclamation
+          .replace(/❗/g, '') // Heavy exclamation
+          // Remove other problematic symbols
+          .replace(/['@#$%^&*()_+\-=\[\]{};:"\\|<>]/g, '') 
           .replace(/['"'"`´]/g, '') // Remove all types of quotes
           .replace(/^\s*['"]?\s*/, '') // Remove quotes and spaces at beginning
           .replace(/\s+/g, ' ') // Replace multiple spaces with single space
@@ -89,8 +94,11 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         return cleanText(text);
       };
 
-      // Text rendering function with Arabic support
+      // Text rendering function with Arabic support and automatic text cleaning
       const renderText = (text: string, x: number, y: number, options: any = {}) => {
+        // Always clean text before rendering to remove any remaining problematic characters
+        const cleanedText = cleanText(text);
+        
         if (isRTL) {
           // Set font to Arabic if available
           try {
@@ -106,10 +114,10 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
             align: options.align === 'left' ? 'right' : options.align === 'right' ? 'left' : options.align,
           };
           
-          return doc.text(text, x, y, adjustedOptions);
+          return doc.text(cleanedText, x, y, adjustedOptions);
         } else {
           doc.font('Helvetica');
-          return doc.text(text, x, y, options);
+          return doc.text(cleanedText, x, y, options);
         }
       };
 
@@ -472,13 +480,13 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         // Show all recommendations in order
         data.recommendations.forEach((rec, index) => {
-          // Recommendation card height for spacing calculations
-          const cardHeight = 120; // Increased to accommodate all content
+          // Consistent card height for all calculations
+          const actualCardHeight = 100; // Fixed height used throughout
           
-          // More conservative page break check - only add page if absolutely necessary
-          if (currentY + cardHeight > 650) { // Even more conservative boundary
-            // Only add page if we're not at the beginning of content
-            if (currentY > 150) {
+          // Very conservative page break check - prevent blank pages
+          if (currentY + actualCardHeight + 20 > 680) { // Check total space needed including margin
+            // Only add page if we have meaningful content already on current page
+            if (currentY > 200) {
               doc.addPage();
               currentY = 80; // Start new page with proper margin
             }
@@ -499,7 +507,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
              .fill();
 
           // Title with proper truncation and spacing
-          let title = cleanText(rec.title) || `Recommendation ${index + 1}`;
+          let title = rec.title || `Recommendation ${index + 1}`;
           if (title.length > 50) {
             title = title.substring(0, 50) + '...';
           }
@@ -526,7 +534,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
           }
 
           // Description with proper line spacing
-          let description = cleanText(rec.description) || '';
+          let description = rec.description || '';
           if (description.length > 110) { // More conservative length
             description = description.substring(0, 110) + '...';
           }
@@ -542,7 +550,7 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
           }
 
           // Recommendation with arrow symbol and proper spacing 
-          let recommendation = cleanText(rec.recommendation || rec.impact) || '';
+          let recommendation = rec.recommendation || rec.impact || '';
           if (recommendation.length > 120) { // Conservative length
             recommendation = recommendation.substring(0, 120) + '...';
           }
@@ -614,10 +622,8 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
            .text('No AI recommendations available for this route analysis.', 60, currentY + 20);
       }
       
-      // Only add footer if we have content
-      if (doc.bufferedPageRange().count > 0) {
-        addFooter();
-      }
+      // Add footer to existing pages only - never creates new pages
+      addFooter();
 
       doc.end();
     } catch (error) {
