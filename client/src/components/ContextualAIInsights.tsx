@@ -525,33 +525,58 @@ export function ContextualAIInsights() {
   // Download PDF report with all recommendations and insights
   const downloadPDFReport = useMutation({
     mutationFn: async () => {
-      console.log('PDF Generation - Data structure check:', {
+      console.log('Enhanced PDF Generation - Complete data structure check:', {
         contextualInsights: contextualInsights,
         hasInsights: !!contextualInsights?.insights,
         insightsLength: contextualInsights?.insights?.length || 0,
         hasOrigin: !!routeData.origin,
-        hasDestination: !!routeData.destination
+        hasDestination: !!routeData.destination,
+        hasWeatherData: !!weatherData,
+        hasTrafficData: !!trafficData,
+        hasAirQualityData: !!airQualityData,
+        hasElevationData: !!elevationData
       });
 
-      if (!contextualInsights?.insights || !Array.isArray(contextualInsights.insights) || !routeData.origin || !routeData.destination) {
-        throw new Error('No insights available to generate PDF report - data structure issue');
+      if (!routeData.origin || !routeData.destination) {
+        throw new Error('Route data required for PDF generation');
       }
 
-      // Prepare route data for PDF generation
+      // Prepare comprehensive route data with all environmental information
       const insights = contextualInsights.insights || [];
       const routeInsight = insights.find(insight => insight.route?.totalDistance);
-      const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : '2,962 km';
+      const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : 'N/A';
       
-      const pdfRouteData = {
+      const enhancedRouteData = {
         origin: routeData.origin,
         destination: routeData.destination,
         distance: distance,
         transportMode: transportMode,
         segments: routeInsight?.route?.segments || [],
-        elevationData: contextualInsights.elevation ? {
-          maxElevation: contextualInsights.elevation.maxElevation,
-          totalGain: contextualInsights.elevation.totalGain,
-          points: contextualInsights.elevation.points?.length || 0
+        weatherData: weatherData ? {
+          temperature: weatherData.temperature,
+          description: weatherData.description,
+          conditions: weatherData.conditions,
+          riskLevel: weatherData.riskLevel,
+          windSpeed: weatherData.windSpeed,
+          humidity: weatherData.humidity
+        } : null,
+        trafficData: trafficData ? {
+          congestionLevel: trafficData.congestionLevel,
+          estimatedDelay: trafficData.estimatedDelay,
+          travelTime: trafficData.travelTime,
+          speedReduction: trafficData.speedReduction
+        } : null,
+        airQualityData: airQualityData ? {
+          aqi: airQualityData.aqi,
+          category: airQualityData.category,
+          healthAdvice: airQualityData.healthAdvice,
+          pm25: airQualityData.pm25,
+          pm10: airQualityData.pm10
+        } : null,
+        elevationData: elevationData ? {
+          maxElevation: elevationData.maxElevation,
+          totalGain: elevationData.totalGain,
+          points: elevationData.points?.length || elevationData.totalPoints || 0
         } : null
       };
 
@@ -567,7 +592,7 @@ export function ContextualAIInsights() {
         category: insight.type
       }));
 
-      // Make API call for PDF generation
+      // Make enhanced API call for PDF generation with all data
       const response = await fetch('/api/ai-recommendations/generate-pdf', {
         method: 'POST',
         headers: {
@@ -575,8 +600,13 @@ export function ContextualAIInsights() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          routeData: pdfRouteData,
+          routeData: enhancedRouteData,
           recommendations,
+          contextualInsights: contextualInsights,
+          weatherData: weatherData,
+          trafficData: trafficData,
+          airQualityData: airQualityData,
+          elevationData: elevationData,
           language: i18n.language
         }),
       });
@@ -587,7 +617,7 @@ export function ContextualAIInsights() {
 
       // Handle PDF download
       const blob = await response.blob();
-      const filename = `FreightMind_AI_Recommendations_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      const filename = `FreightMind_AI_Report_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
       
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -605,7 +635,7 @@ export function ContextualAIInsights() {
     onSuccess: () => {
       toast({
         title: "PDF Report Downloaded",
-        description: "Your comprehensive AI recommendations PDF report has been downloaded successfully",
+        description: "Your comprehensive AI insights report with weather, traffic, and elevation data has been downloaded successfully",
       });
     },
     onError: (error) => {
