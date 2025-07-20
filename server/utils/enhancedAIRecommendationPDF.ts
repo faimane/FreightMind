@@ -1,0 +1,599 @@
+import PDFDocument from 'pdfkit';
+
+interface RouteData {
+  origin: string;
+  destination: string;
+  distance: string;
+  transportMode?: string;
+  elevationData?: {
+    maxElevation?: number;
+    totalGain?: number;
+    points?: number;
+  };
+  weatherData?: {
+    temperature?: number;
+    description?: string;
+    conditions?: string;
+    riskLevel?: string;
+    windSpeed?: number;
+    humidity?: number;
+  };
+  trafficData?: {
+    congestionLevel?: string;
+    estimatedDelay?: number;
+    travelTime?: number;
+    speedReduction?: number;
+  };
+  airQualityData?: {
+    aqi?: number;
+    category?: string;
+    healthAdvice?: string;
+    pm25?: number;
+    pm10?: number;
+  };
+  segments?: Array<{
+    kmMarker?: number;
+    nearestLocation?: string;
+    location?: string;
+  }>;
+}
+
+interface User {
+  name?: string;
+  company?: string;
+  email?: string;
+  fullName?: string;
+  username?: string;
+}
+
+interface Recommendation {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'critical' | 'warning' | 'info';
+  confidence?: number;
+  impact?: string;
+  recommendation?: string;
+  category?: string;
+}
+
+interface EnhancedPDFData {
+  routeData: RouteData;
+  recommendations: Recommendation[];
+  generatedAt: Date;
+  language: string;
+  user?: User;
+  contextualInsights?: any;
+  weatherData?: any;
+  trafficData?: any;
+  airQualityData?: any;
+  elevationData?: any;
+}
+
+function t(key: string, fallback: string): string {
+  return fallback; // Enhanced fallback system can be added later
+}
+
+export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    try {
+      const doc = new PDFDocument({
+        size: 'A4',
+        margin: 50,
+        bufferPages: true
+      });
+
+      const buffers: Buffer[] = [];
+      doc.on('data', (chunk) => buffers.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(buffers)));
+
+      const colors = {
+        primary: '#1e40af',
+        secondary: '#6b7280',
+        dark: '#1f2937',
+        light: '#f8fafc',
+        critical: '#dc2626',
+        warning: '#f59e0b',
+        info: '#3b82f6',
+        success: '#059669'
+      };
+
+      let currentY = 50;
+      const pageWidth = 545;
+      const marginX = 50;
+
+      // Helper function to check page space and add new page if needed
+      function checkPageSpace(requiredHeight: number) {
+        if (currentY + requiredHeight > 750) {
+          doc.addPage();
+          currentY = 50;
+        }
+      }
+
+      // Enhanced Header Section (matching HTML)
+      function addHeader() {
+        // Background header bar
+        doc.fillColor(colors.primary)
+           .rect(0, 0, 595, 120)
+           .fill();
+
+        // FreightMind logo area (blue circle with truck icon simulation)
+        doc.fillColor('#ffffff')
+           .circle(297, 60, 25)
+           .fill();
+        
+        doc.fillColor(colors.primary)
+           .fontSize(20)
+           .text('🚛', 287, 45);
+
+        // Main title
+        doc.fillColor('#ffffff')
+           .fontSize(24)
+           .font('Helvetica-Bold')
+           .text('FreightMind | AI Insights Recommendations Report', marginX, 35, {
+             align: 'center',
+             width: pageWidth
+           });
+
+        // Subtitle
+        doc.fontSize(14)
+           .font('Helvetica')
+           .text('Optimizing route efficiency using elevation, weather & traffic analysis', marginX, 65, {
+             align: 'center',
+             width: pageWidth
+           });
+
+        currentY = 140;
+      }
+
+      // Route Information Section (matching HTML grid layout)
+      function addRouteInformation() {
+        checkPageSpace(120);
+        
+        // Section header
+        doc.fillColor(colors.dark)
+           .fontSize(18)
+           .font('Helvetica-Bold')
+           .text('🛣️  Route Information', marginX, currentY);
+        
+        currentY += 30;
+
+        // White background box
+        doc.fillColor(colors.light)
+           .rect(marginX, currentY, pageWidth, 80)
+           .fill()
+           .strokeColor('#e5e7eb')
+           .rect(marginX, currentY, pageWidth, 80)
+           .stroke();
+
+        // Left column
+        const leftX = marginX + 20;
+        const rightX = marginX + 280;
+        let itemY = currentY + 15;
+
+        const leftItems = [
+          ['Origin:', data.routeData.origin],
+          ['Destination:', data.routeData.destination],
+          ['Distance:', data.routeData.distance]
+        ];
+
+        const rightItems = [
+          ['Mode:', data.routeData.transportMode || 'ground'],
+          ['Generated At:', data.generatedAt.toLocaleString()],
+          ['Language:', data.language === 'en' ? 'English' : data.language.toUpperCase()]
+        ];
+
+        // Render left column
+        leftItems.forEach(([label, value]) => {
+          doc.fillColor(colors.secondary)
+             .fontSize(11)
+             .font('Helvetica-Bold')
+             .text(label, leftX, itemY);
+          
+          doc.fillColor(colors.dark)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(String(value), leftX + 80, itemY, { width: 160 });
+          
+          itemY += 18;
+        });
+
+        // Render right column
+        itemY = currentY + 15;
+        rightItems.forEach(([label, value]) => {
+          doc.fillColor(colors.secondary)
+             .fontSize(11)
+             .font('Helvetica-Bold')
+             .text(label, rightX, itemY);
+          
+          doc.fillColor(colors.dark)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(String(value), rightX + 80, itemY, { width: 160 });
+          
+          itemY += 18;
+        });
+
+        currentY += 100;
+      }
+
+      // User Information Section (matching HTML)
+      function addUserInformation() {
+        if (!data.user || (!data.user.name && !data.user.fullName && !data.user.username)) {
+          return;
+        }
+
+        checkPageSpace(80);
+
+        doc.fillColor(colors.dark)
+           .fontSize(16)
+           .font('Helvetica-Bold')
+           .text('👤  User Information', marginX, currentY);
+        
+        currentY += 25;
+
+        // White background box
+        doc.fillColor(colors.light)
+           .rect(marginX, currentY, pageWidth, 50)
+           .fill()
+           .strokeColor('#e5e7eb')
+           .rect(marginX, currentY, pageWidth, 50)
+           .stroke();
+
+        const userName = data.user.fullName || data.user.name || data.user.username;
+        
+        doc.fillColor(colors.dark)
+           .fontSize(12)
+           .font('Helvetica-Bold')
+           .text(userName, marginX + 20, currentY + 15);
+        
+        if (data.user.email) {
+          doc.fillColor(colors.secondary)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(data.user.email, marginX + 20, currentY + 30);
+        }
+
+        currentY += 70;
+      }
+
+      // Route Segments Section (matching HTML)
+      function addRouteSegments() {
+        if (!data.routeData.segments || data.routeData.segments.length === 0) {
+          return;
+        }
+
+        checkPageSpace(120);
+
+        doc.fillColor(colors.dark)
+           .fontSize(16)
+           .font('Helvetica-Bold')
+           .text('🛤️  Route Segments', marginX, currentY);
+        
+        currentY += 25;
+
+        // Background box
+        doc.fillColor('#f0f9ff')
+           .rect(marginX, currentY, pageWidth, 60)
+           .fill()
+           .strokeColor('#e0f2fe')
+           .rect(marginX, currentY, pageWidth, 60)
+           .stroke();
+
+        const segments = data.routeData.segments.slice(0, 3);
+        const routeText = segments.map(s => s.nearestLocation || s.location).join(' → ');
+        
+        doc.fillColor(colors.dark)
+           .fontSize(12)
+           .font('Helvetica-Bold')
+           .text('Primary Route:', marginX + 15, currentY + 15);
+        
+        doc.fillColor(colors.dark)
+           .fontSize(11)
+           .font('Helvetica')
+           .text(routeText, marginX + 15, currentY + 30, { width: pageWidth - 30 });
+        
+        doc.fillColor(colors.secondary)
+           .fontSize(10)
+           .text(`(${data.routeData.segments.length} segments)`, marginX + 15, currentY + 45);
+
+        currentY += 80;
+      }
+
+      // Executive Summary Dashboard (matching HTML metrics)
+      function addExecutiveSummary() {
+        checkPageSpace(120);
+
+        doc.fillColor(colors.dark)
+           .fontSize(16)
+           .font('Helvetica-Bold')
+           .text('📊  Executive Summary', marginX, currentY);
+        
+        currentY += 30;
+
+        const totalRecs = data.recommendations.length;
+        const criticalCount = data.recommendations.filter(r => r.severity === 'critical').length;
+        const warningCount = data.recommendations.filter(r => r.severity === 'warning').length;
+        const infoCount = data.recommendations.filter(r => r.severity === 'info').length;
+
+        // Create 4-card layout
+        const cardWidth = (pageWidth - 60) / 4;
+        const cardHeight = 70;
+
+        const metrics = [
+          { value: totalRecs, label: 'Total Recommendations', color: colors.primary, bg: '#eff6ff' },
+          { value: criticalCount, label: '🔴 Critical Alerts', color: colors.critical, bg: '#fef2f2' },
+          { value: warningCount, label: '🟠 Warnings', color: colors.warning, bg: '#fffbeb' },
+          { value: infoCount, label: '✅ Optimizations', color: colors.success, bg: '#f0fdf4' }
+        ];
+
+        metrics.forEach((metric, index) => {
+          const cardX = marginX + (index * (cardWidth + 15));
+          
+          // Card background
+          doc.fillColor(metric.bg)
+             .rect(cardX, currentY, cardWidth, cardHeight)
+             .fill()
+             .strokeColor('#e5e7eb')
+             .rect(cardX, currentY, cardWidth, cardHeight)
+             .stroke();
+
+          // Large number
+          doc.fillColor(metric.color)
+             .fontSize(24)
+             .font('Helvetica-Bold')
+             .text(String(metric.value), cardX, currentY + 15, {
+               align: 'center',
+               width: cardWidth
+             });
+
+          // Label
+          doc.fillColor(colors.secondary)
+             .fontSize(9)
+             .font('Helvetica')
+             .text(metric.label, cardX + 5, currentY + 45, {
+               align: 'center',
+               width: cardWidth - 10
+             });
+        });
+
+        currentY += 90;
+      }
+
+      // Environmental Data Section (weather, traffic, air quality)
+      function addEnvironmentalData() {
+        const hasWeather = data.weatherData || data.routeData.weatherData;
+        const hasTraffic = data.trafficData || data.routeData.trafficData;
+        const hasAirQuality = data.airQualityData || data.routeData.airQualityData;
+        
+        if (!hasWeather && !hasTraffic && !hasAirQuality) {
+          return;
+        }
+
+        checkPageSpace(150);
+
+        doc.fillColor(colors.dark)
+           .fontSize(16)
+           .font('Helvetica-Bold')
+           .text('🌤️  Environmental Conditions', marginX, currentY);
+        
+        currentY += 30;
+
+        // Weather data
+        if (hasWeather) {
+          const weather = data.weatherData || data.routeData.weatherData;
+          
+          doc.fillColor('#dbeafe')
+             .rect(marginX, currentY, pageWidth, 40)
+             .fill()
+             .strokeColor('#bfdbfe')
+             .rect(marginX, currentY, pageWidth, 40)
+             .stroke();
+
+          doc.fillColor(colors.primary)
+             .fontSize(12)
+             .font('Helvetica-Bold')
+             .text('🌡️ Weather Conditions', marginX + 15, currentY + 10);
+          
+          const weatherText = `${weather.temperature || 'N/A'}°C - ${weather.description || weather.conditions || 'Clear'}`;
+          doc.fillColor(colors.dark)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(weatherText, marginX + 15, currentY + 25);
+
+          currentY += 50;
+        }
+
+        // Traffic data
+        if (hasTraffic) {
+          const traffic = data.trafficData || data.routeData.trafficData;
+          
+          doc.fillColor('#fef3c7')
+             .rect(marginX, currentY, pageWidth, 40)
+             .fill()
+             .strokeColor('#fde68a')
+             .rect(marginX, currentY, pageWidth, 40)
+             .stroke();
+
+          doc.fillColor(colors.warning)
+             .fontSize(12)
+             .font('Helvetica-Bold')
+             .text('🚦 Traffic Analysis', marginX + 15, currentY + 10);
+          
+          const trafficText = `${traffic.congestionLevel || 'Normal'} congestion - +${traffic.estimatedDelay || 0} min delay`;
+          doc.fillColor(colors.dark)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(trafficText, marginX + 15, currentY + 25);
+
+          currentY += 50;
+        }
+
+        // Air quality data
+        if (hasAirQuality) {
+          const airQuality = data.airQualityData || data.routeData.airQualityData;
+          
+          doc.fillColor('#f3e8ff')
+             .rect(marginX, currentY, pageWidth, 40)
+             .fill()
+             .strokeColor('#e9d5ff')
+             .rect(marginX, currentY, pageWidth, 40)
+             .stroke();
+
+          doc.fillColor('#7c3aed')
+             .fontSize(12)
+             .font('Helvetica-Bold')
+             .text('💨 Air Quality Index', marginX + 15, currentY + 10);
+          
+          const aqiText = `AQI: ${airQuality.aqi || 'N/A'} - ${airQuality.category || 'Unknown'}`;
+          doc.fillColor(colors.dark)
+             .fontSize(11)
+             .font('Helvetica')
+             .text(aqiText, marginX + 15, currentY + 25);
+
+          currentY += 50;
+        }
+      }
+
+      // Enhanced AI Recommendations Section (matching HTML structure)
+      function addAIRecommendations() {
+        if (!data.recommendations || data.recommendations.length === 0) {
+          checkPageSpace(60);
+          doc.fillColor(colors.dark)
+             .fontSize(16)
+             .font('Helvetica-Bold')
+             .text('💡  AI Recommendations', marginX, currentY);
+          
+          currentY += 30;
+          doc.fillColor(colors.secondary)
+             .fontSize(12)
+             .text('No AI recommendations available for this route analysis.', marginX, currentY);
+          return;
+        }
+
+        checkPageSpace(80);
+
+        doc.fillColor(colors.dark)
+           .fontSize(16)
+           .font('Helvetica-Bold')
+           .text('💡  AI Recommendations', marginX, currentY);
+        
+        currentY += 30;
+
+        // Group recommendations by severity
+        const critical = data.recommendations.filter(r => r.severity === 'critical');
+        const warnings = data.recommendations.filter(r => r.severity === 'warning');
+        const info = data.recommendations.filter(r => r.severity === 'info');
+
+        // Render each group
+        [
+          { items: critical, title: '🔴 Critical Alerts', color: colors.critical },
+          { items: warnings, title: '🟠 Warnings', color: colors.warning },
+          { items: info, title: '✅ Optimizations', color: colors.info }
+        ].forEach(group => {
+          if (group.items.length === 0) return;
+
+          checkPageSpace(40);
+          
+          doc.fillColor(group.color)
+             .fontSize(14)
+             .font('Helvetica-Bold')
+             .text(group.title, marginX, currentY);
+          
+          currentY += 25;
+
+          group.items.forEach(rec => {
+            checkPageSpace(90);
+
+            // Card background
+            doc.fillColor(colors.light)
+               .rect(marginX, currentY, pageWidth, 80)
+               .fill()
+               .strokeColor('#e5e7eb')
+               .rect(marginX, currentY, pageWidth, 80)
+               .stroke();
+
+            // Severity indicator stripe
+            doc.fillColor(group.color)
+               .rect(marginX, currentY, 4, 80)
+               .fill();
+
+            // Title
+            doc.fillColor(colors.dark)
+               .fontSize(12)
+               .font('Helvetica-Bold')
+               .text(rec.title, marginX + 15, currentY + 10, { width: pageWidth - 120 });
+
+            // Confidence badge
+            if (rec.confidence) {
+              doc.fillColor(group.color)
+                 .fontSize(9)
+                 .text(`${rec.confidence}%`, marginX + pageWidth - 80, currentY + 12);
+            }
+
+            // Description
+            doc.fillColor(colors.secondary)
+               .fontSize(10)
+               .font('Helvetica')
+               .text(rec.description, marginX + 15, currentY + 30, { width: pageWidth - 30 });
+
+            // Recommendation
+            if (rec.recommendation) {
+              doc.fillColor(group.color)
+                 .fontSize(10)
+                 .text(`→ ${rec.recommendation}`, marginX + 15, currentY + 55, { width: pageWidth - 30 });
+            }
+
+            currentY += 90;
+          });
+
+          currentY += 10;
+        });
+      }
+
+      // Footer function
+      function addFooter() {
+        const pageCount = doc.bufferedPageRange().count;
+        for (let i = 0; i < pageCount; i++) {
+          doc.switchToPage(i);
+          
+          // Footer line
+          doc.strokeColor(colors.secondary)
+             .lineWidth(1)
+             .moveTo(marginX, 770)
+             .lineTo(marginX + pageWidth, 770)
+             .stroke();
+
+          // Footer text
+          doc.fontSize(9)
+             .fillColor(colors.secondary)
+             .text(
+               `Generated by FreightMind AI | Page ${i + 1} of ${pageCount} | Report ID: FM-AI-${data.generatedAt.toISOString().replace(/[:.]/g, '').slice(0, -1)}`,
+               marginX,
+               780,
+               { width: pageWidth, align: 'center' }
+             );
+
+          // Copyright
+          doc.fontSize(8)
+             .text('© 2025 FreightMind Logistics', marginX, 795, { width: pageWidth, align: 'center' });
+        }
+      }
+
+      // Generate the complete document
+      addHeader();
+      addRouteInformation();
+      addUserInformation();
+      addRouteSegments();
+      addExecutiveSummary();
+      addEnvironmentalData();
+      addAIRecommendations();
+      addFooter();
+
+      doc.end();
+
+    } catch (error) {
+      reject(error);
+    }
+  });
+}

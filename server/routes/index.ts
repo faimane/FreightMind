@@ -6220,40 +6220,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // AI Recommendation PDF generation endpoint
+  // Enhanced AI Recommendation PDF generation endpoint with full HTML parity
   app.post("/api/ai-recommendations/generate-pdf", async (req, res) => {
     try {
       if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { routeData, recommendations, language = 'en' } = req.body;
+      const { 
+        routeData, 
+        recommendations, 
+        contextualInsights,
+        weatherData,
+        trafficData,
+        airQualityData,
+        elevationData,
+        language = 'en' 
+      } = req.body;
       
-      if (!routeData || !recommendations) {
-        return res.status(400).json({ message: "Missing required fields: routeData, recommendations" });
+      if (!routeData) {
+        return res.status(400).json({ message: "Missing required field: routeData" });
       }
 
-      // Import the PDF generator
-      const { generateAIRecommendationPDF } = await import('../utils/aiRecommendationPDF');
+      // Import the enhanced PDF generator
+      const { generateEnhancedAIRecommendationPDF } = await import('../utils/enhancedAIRecommendationPDF');
 
       // Prepare user data from session
       const userData = {
         name: req.session.user.fullName || req.session.user.firstName || req.session.user.username,
+        fullName: req.session.user.fullName,
+        username: req.session.user.username,
         company: req.session.user.companyName,
         email: req.session.user.email
       };
 
-      // Generate PDF
-      const pdfBuffer = await generateAIRecommendationPDF({
-        routeData,
-        recommendations,
+      // Enhanced route data with environmental information
+      const enhancedRouteData = {
+        ...routeData,
+        weatherData: weatherData || routeData.weatherData,
+        trafficData: trafficData || routeData.trafficData,
+        airQualityData: airQualityData || routeData.airQualityData,
+        elevationData: elevationData || routeData.elevationData,
+        segments: routeData.segments || []
+      };
+
+      // Use recommendations from contextual insights if available
+      const finalRecommendations = recommendations || 
+        (contextualInsights?.insights ? contextualInsights.insights : []);
+
+      // Generate enhanced PDF with full data
+      const pdfBuffer = await generateEnhancedAIRecommendationPDF({
+        routeData: enhancedRouteData,
+        recommendations: finalRecommendations,
         generatedAt: new Date(),
         language,
-        user: userData
+        user: userData,
+        contextualInsights,
+        weatherData,
+        trafficData,
+        airQualityData,
+        elevationData
       });
 
       // Set headers for PDF download
-      const filename = `FreightMind_AI_Recommendations_${routeData.origin?.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination?.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      const filename = `FreightMind_AI_Report_${routeData.origin?.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination?.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
@@ -6265,11 +6295,11 @@ export function registerRoutes(app: Express): Server {
 
       res.send(pdfBuffer);
 
-      log(`AI Recommendations PDF generated for route ${routeData.origin} to ${routeData.destination} by user ${req.session.user.id}`);
+      log(`Enhanced AI Recommendations PDF generated for route ${routeData.origin} to ${routeData.destination} by user ${req.session.user.id}`);
     } catch (error: any) {
-      log(`Error generating AI recommendations PDF: ${error.message}`);
+      log(`Error generating enhanced AI recommendations PDF: ${error.message}`);
       res.status(500).json({ 
-        message: "Failed to generate AI recommendations PDF", 
+        message: "Failed to generate enhanced AI recommendations PDF", 
         error: error.message 
       });
     }
