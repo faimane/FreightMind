@@ -49,12 +49,56 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         bufferPages: true
       });
 
+      // Check if Arabic language to set RTL layout
+      const isRTL = data.language === 'ar';
+      
+      // Register Arabic font for proper text rendering
+      if (isRTL) {
+        try {
+          // Try to register Arial Unicode font for better Arabic support
+          const arialPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+          if (require('fs').existsSync(arialPath)) {
+            doc.registerFont('Arabic', arialPath);
+          }
+        } catch (e) {
+          // If custom font fails, PDFKit will fall back to default
+          console.log('Using default font for Arabic text');
+        }
+      }
+
       const chunks: Buffer[] = [];
       doc.on('data', chunk => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
 
-      // Helper function for translations
-      const t = (key: string, fallback: string) => getLocalizedFallback(key, data.language, fallback);
+      // Helper function for translations with Arabic text handling
+      const t = (key: string, fallback: string) => {
+        const text = getLocalizedFallback(key, data.language, fallback);
+        return text;
+      };
+
+      // Text rendering function with Arabic support
+      const renderText = (text: string, x: number, y: number, options: any = {}) => {
+        if (isRTL) {
+          // Set font to Arabic if available
+          try {
+            doc.font('Arabic');
+          } catch (e) {
+            // Use default font with special handling for Arabic
+            doc.font('Helvetica');
+          }
+          
+          // For RTL text, adjust alignment
+          const adjustedOptions = {
+            ...options,
+            align: options.align === 'left' ? 'right' : options.align === 'right' ? 'left' : options.align,
+          };
+          
+          return doc.text(text, x, y, adjustedOptions);
+        } else {
+          doc.font('Helvetica');
+          return doc.text(text, x, y, options);
+        }
+      };
 
       // Colors
       const colors = {
@@ -71,30 +115,52 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
       // Header with FreightMind branding
       function addHeader() {
-        doc.fontSize(24)
-           .fillColor(colors.primary)
-           .text('FreightMind', 60, currentY, { align: 'left' });
+        // FreightMind logo/title with proper font
+        doc.font('Helvetica-Bold')
+           .fontSize(24)
+           .fillColor(colors.primary);
         
-        doc.fontSize(14)
-           .fillColor(colors.secondary)
-           .text(t('ai_insights_report', 'AI Insights & Recommendations Report'), 60, currentY + 30);
+        if (isRTL) {
+          doc.text('FreightMind', 350, currentY, { align: 'right', width: 185 });
+        } else {
+          doc.text('FreightMind', 60, currentY, { align: 'left' });
+        }
+
+        // Report title with Arabic support
+        doc.font('Helvetica')
+           .fontSize(14)
+           .fillColor(colors.secondary);
+        
+        const reportTitle = t('ai_insights_report', 'AI Insights & Recommendations Report');
+        if (isRTL) {
+          renderText(reportTitle, 60, currentY + 30, { align: 'right', width: 475 });
+        } else {
+          renderText(reportTitle, 60, currentY + 30, { align: 'left' });
+        }
 
         // Add line separator
         doc.strokeColor(colors.primary)
            .lineWidth(2)
-           .moveTo(60, currentY + 55)
-           .lineTo(535, currentY + 55)
+           .moveTo(60, currentY + 58)
+           .lineTo(535, currentY + 58)
            .stroke();
 
-        currentY += 80;
+        currentY += 85;
       }
 
       // Document information section
       function addDocumentInfo() {
         // Route Information Section
-        doc.fontSize(16)
-           .fillColor(colors.dark)
-           .text(t('route_information', 'Route Information'), 60, currentY);
+        doc.font('Helvetica-Bold')
+           .fontSize(16)
+           .fillColor(colors.dark);
+           
+        const routeInfoTitle = t('route_information', 'Route Information');
+        if (isRTL) {
+          renderText(routeInfoTitle, 60, currentY, { align: 'right', width: 475 });
+        } else {
+          renderText(routeInfoTitle, 60, currentY, { align: 'left' });
+        }
         
         currentY += 25;
 
@@ -113,13 +179,28 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         basicRouteInfo.forEach(([label, value], index) => {
           const yPos = startY + (index * 18);
-          doc.fontSize(10)
-             .fillColor(colors.secondary)
-             .text(`${label}:`, leftColumnX, yPos, { width: 100 });
           
-          doc.fontSize(10)
-             .fillColor(colors.dark)
-             .text(String(value), leftColumnX + 100, yPos, { width: 135 });
+          // Label
+          doc.font('Helvetica-Bold')
+             .fontSize(10)
+             .fillColor(colors.secondary);
+          
+          if (isRTL) {
+            renderText(`${label}:`, leftColumnX, yPos, { align: 'right', width: 100 });
+          } else {
+            renderText(`${label}:`, leftColumnX, yPos, { align: 'left', width: 100 });
+          }
+          
+          // Value
+          doc.font('Helvetica')
+             .fontSize(10)
+             .fillColor(colors.dark);
+          
+          if (isRTL) {
+            renderText(String(value), leftColumnX - 35, yPos, { align: 'right', width: 135 });
+          } else {
+            renderText(String(value), leftColumnX + 100, yPos, { align: 'left', width: 135 });
+          }
         });
 
         // Right column - Additional Data
@@ -140,13 +221,28 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
         additionalInfo.forEach(([label, value], index) => {
           const yPos = rightY + (index * 18);
-          doc.fontSize(10)
-             .fillColor(colors.secondary)
-             .text(`${label}:`, rightColumnX, yPos, { width: 80 });
           
-          doc.fontSize(10)
-             .fillColor(colors.dark)
-             .text(String(value), rightColumnX + 80, yPos, { width: 155 });
+          // Label
+          doc.font('Helvetica-Bold')
+             .fontSize(10)
+             .fillColor(colors.secondary);
+          
+          if (isRTL) {
+            renderText(`${label}:`, rightColumnX + 155, yPos, { align: 'right', width: 80 });
+          } else {
+            renderText(`${label}:`, rightColumnX, yPos, { align: 'left', width: 80 });
+          }
+          
+          // Value
+          doc.font('Helvetica')
+             .fontSize(10)
+             .fillColor(colors.dark);
+          
+          if (isRTL) {
+            renderText(String(value), rightColumnX, yPos, { align: 'right', width: 155 });
+          } else {
+            renderText(String(value), rightColumnX + 80, yPos, { align: 'left', width: 155 });
+          }
         });
 
         // Update currentY to the bottom of both columns
@@ -298,9 +394,16 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
           return;
         }
 
-        doc.fontSize(16)
-           .fillColor(colors.dark)
-           .text(t('recommendations', 'AI Recommendations'), 60, currentY);
+        doc.font('Helvetica-Bold')
+           .fontSize(16)
+           .fillColor(colors.dark);
+           
+        const recommendationsTitle = t('recommendations', 'AI Recommendations');
+        if (isRTL) {
+          renderText(recommendationsTitle, 60, currentY, { align: 'right', width: 475 });
+        } else {
+          renderText(recommendationsTitle, 60, currentY, { align: 'left' });
+        }
         
         currentY += 20;
 
@@ -316,49 +419,77 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
                                rec.severity === 'warning' ? colors.warning : colors.info;
 
           // Recommendation card with severity-based border
-          const cardHeight = 85;
+          const cardHeight = 90;
           doc.rect(60, currentY - 2, 475, cardHeight)
              .fillAndStroke('#fafafa', severityColor)
              .lineWidth(2);
 
           // Recommendation number and title
-          doc.fontSize(12)
-             .fillColor(colors.dark)
-             .text(`${index + 1}. ${rec.title}`, 70, currentY + 8, { width: 400 });
-
-          // Severity badge
-          doc.fontSize(9)
-             .fillColor(severityColor)
-             .text(`[${rec.severity.toUpperCase()}]`, 470, currentY + 8);
+          doc.font('Helvetica-Bold')
+             .fontSize(12)
+             .fillColor(colors.dark);
+             
+          const titleText = `${index + 1}. ${rec.title}`;
+          if (isRTL) {
+            renderText(titleText, 70, currentY + 8, { align: 'right', width: 380 });
+            // Severity badge for RTL
+            doc.fontSize(9)
+               .fillColor(severityColor)
+               .text(`[${rec.severity.toUpperCase()}]`, 70, currentY + 8);
+          } else {
+            renderText(titleText, 70, currentY + 8, { align: 'left', width: 380 });
+            // Severity badge for LTR
+            doc.fontSize(9)
+               .fillColor(severityColor)
+               .text(`[${rec.severity.toUpperCase()}]`, 450, currentY + 8);
+          }
 
           // Confidence score
           if (rec.confidence) {
             doc.fontSize(9)
-               .fillColor(colors.secondary)
-               .text(`${rec.confidence}%`, 470, currentY + 20);
+               .fillColor(colors.secondary);
+            if (isRTL) {
+              doc.text(`${rec.confidence}%`, 450, currentY + 22);
+            } else {
+              doc.text(`${rec.confidence}%`, 450, currentY + 22);
+            }
           }
 
           // Description (truncate if too long)
           let description = rec.description || '';
-          if (description.length > 180) {
-            description = description.substring(0, 180) + '...';
+          if (description.length > 160) {
+            description = description.substring(0, 160) + '...';
           }
           
-          doc.fontSize(10)
-             .fillColor(colors.dark)
-             .text(description, 70, currentY + 26, { width: 390 });
+          doc.font('Helvetica')
+             .fontSize(10)
+             .fillColor(colors.dark);
+          
+          if (isRTL) {
+            renderText(description, 70, currentY + 28, { align: 'right', width: 390 });
+          } else {
+            renderText(description, 70, currentY + 28, { align: 'left', width: 390 });
+          }
 
           // Recommendation text
           let recommendation = rec.recommendation || rec.impact || '';
-          if (recommendation.length > 160) {
-            recommendation = recommendation.substring(0, 160) + '...';
+          if (recommendation.length > 140) {
+            recommendation = recommendation.substring(0, 140) + '...';
           }
           
           doc.fontSize(10)
-             .fillColor(severityColor)
-             .text(`→ ${recommendation}`, 70, currentY + 50, { width: 390 });
+             .fillColor(severityColor);
+             
+          const arrowSymbol = isRTL ? '←' : '→';
+          const recommendationText = `${arrowSymbol} ${recommendation}`;
+          
+          if (isRTL) {
+            renderText(recommendationText, 70, currentY + 52, { align: 'right', width: 390 });
+          } else {
+            renderText(recommendationText, 70, currentY + 52, { align: 'left', width: 390 });
+          }
 
-          currentY += cardHeight + 8;
+          currentY += cardHeight + 10;
         });
 
         currentY += 10;
