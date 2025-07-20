@@ -91,100 +91,191 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
       // Document information section
       function addDocumentInfo() {
-        const startY = currentY;
-        
+        // Route Information Section
         doc.fontSize(16)
            .fillColor(colors.dark)
            .text(t('route_information', 'Route Information'), 60, currentY);
         
         currentY += 25;
 
-        // Route details in a structured format
-        const routeInfo = [
-          [t('origin', 'Origin'), data.routeData.origin],
-          [t('destination', 'Destination'), data.routeData.destination],
-          [t('distance', 'Distance'), data.routeData.distance],
-          [t('transport_mode', 'Transport Mode'), data.routeData.transportMode],
+        // Create two columns for better layout
+        const leftColumnX = 60;
+        const rightColumnX = 300;
+        const startY = currentY;
+
+        // Left column - Basic Route Info
+        const basicRouteInfo = [
+          [t('origin', 'Origin'), data.routeData.origin || 'Not specified'],
+          [t('destination', 'Destination'), data.routeData.destination || 'Not specified'],
+          [t('distance', 'Distance'), data.routeData.distance || 'Not calculated'],
+          [t('transport_mode', 'Transport Mode'), data.routeData.transportMode || 'ground']
+        ];
+
+        basicRouteInfo.forEach(([label, value], index) => {
+          const yPos = startY + (index * 18);
+          doc.fontSize(10)
+             .fillColor(colors.secondary)
+             .text(`${label}:`, leftColumnX, yPos, { width: 100 });
+          
+          doc.fontSize(10)
+             .fillColor(colors.dark)
+             .text(String(value), leftColumnX + 100, yPos, { width: 135 });
+        });
+
+        // Right column - Additional Data
+        const rightY = startY;
+        const additionalInfo = [
           [t('generated_at', 'Generated At'), data.generatedAt.toLocaleString()],
           [t('report_language', 'Report Language'), data.language.toUpperCase()]
         ];
 
-        routeInfo.forEach(([label, value]) => {
-          doc.fontSize(11)
-             .fillColor(colors.secondary)
-             .text(`${label}:`, 60, currentY, { width: 120, align: 'left' });
-          
-          doc.fontSize(11)
-             .fillColor(colors.dark)
-             .text(value, 180, currentY, { width: 355 });
-          
-          currentY += 18;
-        });
-
-        // Add user information if available
-        if (data.user?.name || data.user?.company) {
-          currentY += 10;
-          doc.fontSize(16)
-             .fillColor(colors.dark)
-             .text(t('generated_for', 'Generated For'), 60, currentY);
-          
-          currentY += 25;
-
-          if (data.user.name) {
-            doc.fontSize(11)
-               .fillColor(colors.secondary)
-               .text(`${t('contact_person', 'Contact Person')}:`, 60, currentY, { width: 120 });
-            
-            doc.fontSize(11)
-               .fillColor(colors.dark)
-               .text(data.user.name, 180, currentY, { width: 355 });
-            
-            currentY += 18;
-          }
-
-          if (data.user.company) {
-            doc.fontSize(11)
-               .fillColor(colors.secondary)
-               .text(`${t('company', 'Company')}:`, 60, currentY, { width: 120 });
-            
-            doc.fontSize(11)
-               .fillColor(colors.dark)
-               .text(data.user.company, 180, currentY, { width: 355 });
-            
-            currentY += 18;
-          }
-
-          if (data.user.email) {
-            doc.fontSize(11)
-               .fillColor(colors.secondary)
-               .text(`${t('email', 'Email')}:`, 60, currentY, { width: 120 });
-            
-            doc.fontSize(11)
-               .fillColor(colors.dark)
-               .text(data.user.email, 180, currentY, { width: 355 });
-            
-            currentY += 18;
-          }
+        // Add elevation data if available
+        if (data.routeData.elevationData) {
+          const elevation = data.routeData.elevationData;
+          additionalInfo.push(
+            ['Max Elevation', `${elevation.maxElevation || 0}m`],
+            ['Elevation Gain', `${elevation.totalGain || 0}m`]
+          );
         }
 
-        currentY += 20;
+        additionalInfo.forEach(([label, value], index) => {
+          const yPos = rightY + (index * 18);
+          doc.fontSize(10)
+             .fillColor(colors.secondary)
+             .text(`${label}:`, rightColumnX, yPos, { width: 80 });
+          
+          doc.fontSize(10)
+             .fillColor(colors.dark)
+             .text(String(value), rightColumnX + 80, yPos, { width: 155 });
+        });
+
+        // Update currentY to the bottom of both columns
+        const leftColumnHeight = basicRouteInfo.length * 18;
+        const rightColumnHeight = additionalInfo.length * 18;
+        currentY = startY + Math.max(leftColumnHeight, rightColumnHeight) + 15;
+
+        // Weather and Traffic data if available
+        if (data.routeData.weatherData || data.routeData.trafficData) {
+          doc.fontSize(14)
+             .fillColor(colors.dark)
+             .text(t('route_conditions', 'Route Conditions'), 60, currentY);
+          
+          currentY += 20;
+
+          if (data.routeData.weatherData) {
+            const weather = data.routeData.weatherData;
+            doc.fontSize(10)
+               .fillColor(colors.secondary)
+               .text('Weather:', 60, currentY);
+            
+            doc.fontSize(10)
+               .fillColor(colors.dark)
+               .text(`${weather.conditions || weather.description || 'Clear'} - ${weather.temperature || 'N/A'}`, 120, currentY);
+            
+            currentY += 16;
+          }
+
+          if (data.routeData.trafficData) {
+            const traffic = data.routeData.trafficData;
+            doc.fontSize(10)
+               .fillColor(colors.secondary)
+               .text('Traffic:', 60, currentY);
+            
+            doc.fontSize(10)
+               .fillColor(colors.dark)
+               .text(`${traffic.congestion || 'Normal'} - ${traffic.delays || 'No delays'}`, 120, currentY);
+            
+            currentY += 16;
+          }
+          
+          currentY += 10;
+        }
+
+        // User information if available (only show if data exists)
+        if (data.user && (data.user.name || data.user.company || data.user.email)) {
+          doc.fontSize(14)
+             .fillColor(colors.dark)
+             .text(t('user_information', 'User Information'), 60, currentY);
+          
+          currentY += 20;
+
+          const userInfo = [];
+          if (data.user.name) userInfo.push(['Name', data.user.name]);
+          if (data.user.company) userInfo.push(['Company', data.user.company]);
+          if (data.user.email) userInfo.push(['Email', data.user.email]);
+
+          userInfo.forEach(([label, value]) => {
+            doc.fontSize(10)
+               .fillColor(colors.secondary)
+               .text(`${label}:`, 60, currentY, { width: 80 });
+            
+            doc.fontSize(10)
+               .fillColor(colors.dark)
+               .text(value, 140, currentY, { width: 395 });
+            
+            currentY += 16;
+          });
+          
+          currentY += 10;
+        }
+
+        // Route segments if available
+        if (data.routeData.segments && data.routeData.segments.length > 0) {
+          doc.fontSize(14)
+             .fillColor(colors.dark)
+             .text(t('route_segments', 'Route Segments'), 60, currentY);
+          
+          currentY += 20;
+
+          const segments = data.routeData.segments.slice(0, 8); // Limit to first 8 segments to save space
+          segments.forEach((segment, index) => {
+            if (currentY > 700) {
+              doc.addPage();
+              currentY = 80;
+            }
+
+            const kmMarker = segment.kmMarker || (index * 50);
+            const location = segment.nearestLocation || segment.location || `Segment ${index + 1}`;
+            
+            doc.fontSize(9)
+               .fillColor(colors.secondary)
+               .text(`${kmMarker}km:`, 60, currentY, { width: 50 });
+            
+            doc.fontSize(9)
+               .fillColor(colors.dark)
+               .text(location, 110, currentY, { width: 425 });
+            
+            currentY += 14;
+          });
+
+          if (data.routeData.segments.length > 8) {
+            doc.fontSize(9)
+               .fillColor(colors.secondary)
+               .text(`... and ${data.routeData.segments.length - 8} more segments`, 60, currentY);
+            currentY += 14;
+          }
+          
+          currentY += 15;
+        }
       }
 
-      // Executive summary section
+      // Executive summary section (only if recommendations exist)
       function addExecutiveSummary() {
+        if (!data.recommendations || data.recommendations.length === 0) {
+          return; // Skip if no recommendations
+        }
+
         doc.fontSize(16)
            .fillColor(colors.dark)
            .text(t('executive_summary', 'Executive Summary'), 60, currentY);
         
-        currentY += 25;
+        currentY += 20;
 
         const criticalCount = data.recommendations.filter(r => r.severity === 'critical').length;
         const warningCount = data.recommendations.filter(r => r.severity === 'warning').length;
         const infoCount = data.recommendations.filter(r => r.severity === 'info').length;
 
-        const summaryText = t('executive_summary_text', 
-          `This AI-powered logistics analysis has identified ${data.recommendations.length} recommendations for optimizing your route from ${data.routeData.origin} to ${data.routeData.destination}. The analysis includes ${criticalCount} critical alerts, ${warningCount} warnings, and ${infoCount} optimization suggestions.`
-        );
+        const summaryText = `This AI-powered logistics analysis identified ${data.recommendations.length} recommendations for optimizing your route. Analysis breakdown: ${criticalCount} critical alerts, ${warningCount} warnings, and ${infoCount} optimization suggestions.`;
 
         doc.fontSize(11)
            .fillColor(colors.dark)
@@ -195,81 +286,82 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
 
       // Recommendations section
       function addRecommendations() {
+        if (!data.recommendations || data.recommendations.length === 0) {
+          doc.fontSize(16)
+             .fillColor(colors.dark)
+             .text('No AI Recommendations Available', 60, currentY);
+          
+          doc.fontSize(11)
+             .fillColor(colors.secondary)
+             .text('No specific recommendations were generated for this route analysis.', 60, currentY + 25);
+          
+          return;
+        }
+
         doc.fontSize(16)
            .fillColor(colors.dark)
-           .text(t('ai_recommendations', 'AI Recommendations'), 60, currentY);
+           .text(t('recommendations', 'AI Recommendations'), 60, currentY);
         
-        currentY += 25;
+        currentY += 20;
 
-        // Group recommendations by severity
-        const groupedRecommendations = {
-          critical: data.recommendations.filter(r => r.severity === 'critical'),
-          warning: data.recommendations.filter(r => r.severity === 'warning'),
-          info: data.recommendations.filter(r => r.severity === 'info')
-        };
-
-        // Process each severity group
-        ['critical', 'warning', 'info'].forEach(severity => {
-          const recs = groupedRecommendations[severity as keyof typeof groupedRecommendations];
-          if (recs.length === 0) return;
-
-          // Check if we need a new page
+        // Show all recommendations in order
+        data.recommendations.forEach((rec, index) => {
+          // Check if we need a new page for this recommendation
           if (currentY > 650) {
             doc.addPage();
             currentY = 80;
           }
 
-          const severityTitle = t(`severity_${severity}`, severity.charAt(0).toUpperCase() + severity.slice(1));
-          const severityColor = colors[severity as keyof typeof colors];
+          const severityColor = rec.severity === 'critical' ? colors.critical : 
+                               rec.severity === 'warning' ? colors.warning : colors.info;
 
-          doc.fontSize(14)
+          // Recommendation card with severity-based border
+          const cardHeight = 85;
+          doc.rect(60, currentY - 2, 475, cardHeight)
+             .fillAndStroke('#fafafa', severityColor)
+             .lineWidth(2);
+
+          // Recommendation number and title
+          doc.fontSize(12)
+             .fillColor(colors.dark)
+             .text(`${index + 1}. ${rec.title}`, 70, currentY + 8, { width: 400 });
+
+          // Severity badge
+          doc.fontSize(9)
              .fillColor(severityColor)
-             .text(`${severityTitle} (${recs.length})`, 60, currentY);
-          
-          currentY += 25;
+             .text(`[${rec.severity.toUpperCase()}]`, 470, currentY + 8);
 
-          recs.forEach((rec, index) => {
-            // Check if we need a new page for this recommendation
-            if (currentY > 600) {
-              doc.addPage();
-              currentY = 80;
-            }
-
-            // Recommendation card background
-            doc.rect(60, currentY - 5, 475, 120)
-               .fillAndStroke(colors.light, '#e2e8f0')
-               .lineWidth(1);
-
-            // Recommendation title
-            doc.fontSize(12)
-               .fillColor(colors.dark)
-               .text(`${index + 1}. ${rec.title}`, 70, currentY + 5, { width: 455 });
-
-            // Category and confidence
-            doc.fontSize(10)
+          // Confidence score
+          if (rec.confidence) {
+            doc.fontSize(9)
                .fillColor(colors.secondary)
-               .text(`${t('category', 'Category')}: ${rec.category} | ${t('confidence', 'Confidence')}: ${rec.confidence}%`, 70, currentY + 25);
+               .text(`${rec.confidence}%`, 470, currentY + 20);
+          }
 
-            // Description
-            doc.fontSize(10)
-               .fillColor(colors.dark)
-               .text(`${t('description', 'Description')}: ${rec.description}`, 70, currentY + 40, { width: 455 });
+          // Description (truncate if too long)
+          let description = rec.description || '';
+          if (description.length > 180) {
+            description = description.substring(0, 180) + '...';
+          }
+          
+          doc.fontSize(10)
+             .fillColor(colors.dark)
+             .text(description, 70, currentY + 26, { width: 390 });
 
-            // Impact
-            doc.fontSize(10)
-               .fillColor(colors.dark)
-               .text(`${t('impact', 'Impact')}: ${rec.impact}`, 70, currentY + 60, { width: 455 });
+          // Recommendation text
+          let recommendation = rec.recommendation || rec.impact || '';
+          if (recommendation.length > 160) {
+            recommendation = recommendation.substring(0, 160) + '...';
+          }
+          
+          doc.fontSize(10)
+             .fillColor(severityColor)
+             .text(`→ ${recommendation}`, 70, currentY + 50, { width: 390 });
 
-            // Recommendation
-            doc.fontSize(10)
-               .fillColor(severityColor)
-               .text(`${t('recommendation', 'Recommendation')}: ${rec.recommendation}`, 70, currentY + 80, { width: 455 });
-
-            currentY += 130;
-          });
-
-          currentY += 10;
+          currentY += cardHeight + 8;
         });
+
+        currentY += 10;
       }
 
       // Footer function
