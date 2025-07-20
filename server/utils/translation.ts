@@ -258,6 +258,46 @@ const translations: TranslationKeys = {
     zh: '共',
     tr: 'of',
     nl: 'van'
+  },
+  max_elevation: {
+    en: 'Max Elevation',
+    ar: 'أقصى ارتفاع',
+    fr: 'Altitude maximale',
+    es: 'Elevación Máxima',
+    de: 'Maximale Höhe',
+    zh: '最大海拔',
+    tr: 'Maksimum Yükselti',
+    nl: 'Maximale Hoogte'
+  },
+  elevation_gain: {
+    en: 'Elevation Gain',
+    ar: 'زيادة الارتفاع',
+    fr: 'Gain d\'altitude',
+    es: 'Ganancia de Elevación',
+    de: 'Höhengewinn',
+    zh: '海拔增益',
+    tr: 'Yükselti Kazancı',
+    nl: 'Hoogte Winst'
+  },
+  weather: {
+    en: 'Weather',
+    ar: 'الطقس',
+    fr: 'Météo',
+    es: 'Clima',
+    de: 'Wetter',
+    zh: '天气',
+    tr: 'Hava Durumu',
+    nl: 'Weer'
+  },
+  traffic: {
+    en: 'Traffic',
+    ar: 'المرور',
+    fr: 'Trafic',
+    es: 'Tráfico',
+    de: 'Verkehr',
+    zh: '交通',
+    tr: 'Trafik',
+    nl: 'Verkeer'
   }
 };
 

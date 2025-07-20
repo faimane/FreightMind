@@ -533,7 +533,10 @@ export function ContextualAIInsights() {
       const pdfRouteData = {
         origin: routeData.origin,
         destination: routeData.destination,
-        distance: contextualInsights.route?.totalDistance || 'Unknown',
+        distance: contextualInsights.route?.totalDistance ? `${contextualInsights.route.totalDistance}km` : 
+                 contextualInsights.route?.distance || 
+                 contextualInsights.distance || 
+                 'Not calculated',
         transportMode: transportMode,
         segments: contextualInsights.route?.segments || [],
         elevationData: contextualInsights.elevation ? {
