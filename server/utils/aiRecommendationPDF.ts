@@ -41,122 +41,162 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
       const doc = new PDFDocument({
         size: 'A4',
         margins: {
-          top: 80,
-          bottom: 80,
+          top: 60,
+          bottom: 60,
           left: 60,
           right: 60
-        },
-        bufferPages: true
-      });
-
-      // Check if Arabic language to set RTL layout
-      const isRTL = data.language === 'ar';
-      
-      // Register Arabic font for proper text rendering
-      if (isRTL) {
-        try {
-          // Try to register Arial Unicode font for better Arabic support
-          const arialPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
-          if (require('fs').existsSync(arialPath)) {
-            doc.registerFont('Arabic', arialPath);
-          }
-        } catch (e) {
-          // If custom font fails, PDFKit will fall back to default
-          console.log('Using default font for Arabic text');
         }
-      }
+      });
 
       const chunks: Buffer[] = [];
       doc.on('data', chunk => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
 
-      // Helper function to clean text and remove ALL problematic symbols including exclamation marks
-      const cleanText = (text: string) => {
-        if (!text) return '';
-        return text
-          // Remove ALL exclamation marks first - multiple passes
-          .replace(/!/g, '') 
-          .replace(/！/g, '') // Unicode exclamation
-          .replace(/‼/g, '') // Double exclamation
-          .replace(/❗/g, '') // Heavy exclamation
-          // Remove other problematic symbols
-          .replace(/['@#$%^&*()_+\-=\[\]{};:"\\|<>]/g, '') 
-          .replace(/['"'"`´]/g, '') // Remove all types of quotes
-          .replace(/^\s*['"]?\s*/, '') // Remove quotes and spaces at beginning
-          .replace(/\s+/g, ' ') // Replace multiple spaces with single space
-          .replace(/^\s*[-–—•]\s*/, '') // Remove bullet points and dashes at start
-          .trim();
-      };
+      let yPosition = 60;
+      const pageWidth = 535; // A4 width minus margins
+      const lineHeight = 20;
 
-      // Helper function for translations with Arabic text handling
-      const t = (key: string, fallback: string) => {
-        const text = getLocalizedFallback(key, data.language, fallback);
-        return cleanText(text);
-      };
-
-      // Text rendering function with Arabic support and automatic text cleaning
-      const renderText = (text: string, x: number, y: number, options: any = {}) => {
-        // Always clean text before rendering to remove any remaining problematic characters
-        const cleanedText = cleanText(text);
-        
-        if (isRTL) {
-          // Set font to Arabic if available
-          try {
-            doc.font('Arabic');
-          } catch (e) {
-            // Use default font with special handling for Arabic
-            doc.font('Helvetica');
-          }
-          
-          // For RTL text, adjust alignment
-          const adjustedOptions = {
-            ...options,
-            align: options.align === 'left' ? 'right' : options.align === 'right' ? 'left' : options.align,
-          };
-          
-          return doc.text(cleanedText, x, y, adjustedOptions);
-        } else {
-          doc.font('Helvetica');
-          return doc.text(cleanedText, x, y, options);
+      // Helper to add new page if needed
+      const checkPageSpace = (requiredSpace: number) => {
+        if (yPosition + requiredSpace > 700) {
+          doc.addPage();
+          yPosition = 60;
         }
       };
 
-      // Colors
-      const colors = {
-        primary: '#2563eb',
-        secondary: '#64748b',
-        critical: '#dc2626',
-        warning: '#f59e0b',
-        info: '#059669',
-        light: '#f8fafc',
-        dark: '#1e293b'
-      };
+      // HEADER SECTION - Exact HTML match
+      doc.fontSize(24).fillColor('#1f2937').text('FreightMind | AI Insights Recommendations Report', 60, yPosition, { align: 'center' });
+      yPosition += 35;
+      doc.fontSize(16).fillColor('#6b7280').text('Optimizing route efficiency using elevation, weather & traffic analysis', 60, yPosition, { align: 'center' });
+      yPosition += 50;
 
-      let currentY = 80;
+      // ROUTE INFORMATION SECTION - Exact HTML match
+      doc.fontSize(18).fillColor('#1f2937').text('🛣️ Route Information', 60, yPosition);
+      yPosition += 30;
+      
+      // Route details in two columns like HTML
+      doc.fontSize(12).fillColor('#374151').text('Origin:', 60, yPosition);
+      doc.fontSize(14).fillColor('#1f2937').text(data.routeData.origin, 120, yPosition);
+      doc.fontSize(12).fillColor('#374151').text('Distance:', 300, yPosition);
+      doc.fontSize(14).fillColor('#1f2937').text(data.routeData.distance, 360, yPosition);
+      yPosition += 25;
+      
+      doc.fontSize(12).fillColor('#374151').text('Destination:', 60, yPosition);
+      doc.fontSize(14).fillColor('#1f2937').text(data.routeData.destination, 120, yPosition);
+      doc.fontSize(12).fillColor('#374151').text('Transport Mode:', 300, yPosition);
+      doc.fontSize(14).fillColor('#1f2937').text(data.routeData.transportMode.charAt(0).toUpperCase() + data.routeData.transportMode.slice(1), 400, yPosition);
+      yPosition += 40;
 
-      // Header with FreightMind branding
-      function addHeader() {
-        // FreightMind logo/title with proper font
-        doc.font('Helvetica-Bold')
-           .fontSize(24)
-           .fillColor(colors.primary);
-        
-        if (isRTL) {
-          doc.text('FreightMind', 350, currentY, { align: 'right', width: 185 });
-        } else {
-          doc.text('FreightMind', 60, currentY, { align: 'left' });
+      // USER INFORMATION SECTION - Exact HTML match (if user exists)
+      if (data.user) {
+        checkPageSpace(60);
+        doc.fontSize(18).fillColor('#1f2937').text('👤 User Information', 60, yPosition);
+        yPosition += 30;
+        doc.fontSize(14).fillColor('#374151').text(data.user.name || 'Unknown User', 60, yPosition);
+        yPosition += 20;
+        if (data.user.email) {
+          doc.fontSize(12).fillColor('#6b7280').text(data.user.email, 60, yPosition);
+          yPosition += 30;
         }
+      }
 
-        // Report title with Arabic support
-        doc.font('Helvetica')
-           .fontSize(14)
-           .fillColor(colors.secondary);
+      // ROUTE SEGMENTS SECTION - Exact HTML match (if segments exist)
+      if (data.routeData.segments && data.routeData.segments.length > 0) {
+        checkPageSpace(80);
+        doc.fontSize(18).fillColor('#1f2937').text('🛣️ Route Segments', 60, yPosition);
+        yPosition += 30;
+        const primaryRoute = data.routeData.segments.slice(0, 3).map(s => s.nearestLocation).join(' → ');
+        doc.fontSize(12).fillColor('#374151').text('Primary Route: ', 60, yPosition);
+        doc.fontSize(12).fillColor('#1f2937').text(primaryRoute, 150, yPosition);
+        yPosition += 20;
+        doc.fontSize(10).fillColor('#6b7280').text(`(${data.routeData.segments.length} segments)`, 60, yPosition);
+        yPosition += 40;
+      }
+
+      // EXECUTIVE SUMMARY SECTION - Exact HTML match
+      checkPageSpace(100);
+      doc.fontSize(18).fillColor('#1f2937').text('📊 Executive Summary', 60, yPosition);
+      yPosition += 30;
+      
+      const criticalCount = data.recommendations.filter(r => r.severity === 'critical').length;
+      const warningCount = data.recommendations.filter(r => r.severity === 'warning').length;
+      const optimizationCount = data.recommendations.filter(r => r.severity === 'info' || r.severity === 'optimization').length;
+      
+      // Summary stats in grid like HTML
+      doc.fontSize(20).fillColor('#2563eb').text(data.recommendations.length.toString(), 60, yPosition);
+      doc.fontSize(10).fillColor('#6b7280').text('Total Recommendations', 60, yPosition + 25);
+      
+      doc.fontSize(20).fillColor('#dc2626').text(criticalCount.toString(), 160, yPosition);
+      doc.fontSize(10).fillColor('#6b7280').text('🔴 Critical Alerts', 160, yPosition + 25);
+      
+      doc.fontSize(20).fillColor('#d97706').text(warningCount.toString(), 280, yPosition);
+      doc.fontSize(10).fillColor('#6b7280').text('🟠 Warnings', 280, yPosition + 25);
+      
+      doc.fontSize(20).fillColor('#059669').text(optimizationCount.toString(), 400, yPosition);
+      doc.fontSize(10).fillColor('#6b7280').text('✅ Optimizations', 400, yPosition + 25);
+      yPosition += 60;
+
+      // AI RECOMMENDATIONS SECTION - Exact HTML match
+      checkPageSpace(80);
+      doc.fontSize(18).fillColor('#1f2937').text('💡 AI Recommendations', 60, yPosition);
+      yPosition += 40;
+
+      // Process each recommendation exactly like HTML
+      data.recommendations.forEach((rec, index) => {
+        checkPageSpace(120);
         
-        const reportTitle = t('ai_insights_report', 'AI Insights & Recommendations Report');
-        if (isRTL) {
-          renderText(reportTitle, 60, currentY + 30, { align: 'right', width: 475 });
-        } else {
-          renderText(reportTitle, 60, currentY + 30, { align: 'left' });
+        // Severity color and icon like HTML
+        let severityColor = '#059669'; // green for default
+        let severityIcon = '📦';
+        if (rec.severity === 'critical') {
+          severityColor = '#dc2626';
+          severityIcon = '🔴';
+        } else if (rec.severity === 'warning') {
+          severityColor = '#d97706';
+          severityIcon = '🟠';
+        }
+        
+        // Category icon like HTML
+        let categoryIcon = '📦';
+        if (rec.category?.includes('weather')) categoryIcon = '⛅';
+        else if (rec.category?.includes('traffic')) categoryIcon = '🚦';
+        else if (rec.category?.includes('route')) categoryIcon = '📍';
+        
+        // Title with icon like HTML
+        doc.fontSize(16).fillColor('#1f2937').text(`${categoryIcon} ${rec.title}`, 60, yPosition);
+        
+        // Severity badge like HTML
+        doc.fontSize(10).fillColor(severityColor).text(`${rec.severity?.toUpperCase() || 'INFO'} • ${rec.confidence}%`, 400, yPosition + 2);
+        yPosition += 25;
+        
+        // Description like HTML
+        doc.fontSize(11).fillColor('#374151').text(rec.description, 60, yPosition, { width: 470 });
+        yPosition += 20;
+        
+        // Recommendation like HTML
+        if (rec.recommendation) {
+          doc.fontSize(11).fillColor('#1f2937').text(`💡 ${rec.recommendation}`, 60, yPosition, { width: 470 });
+          yPosition += 25;
+        }
+        
+        yPosition += 15; // Space between recommendations
+      });
+
+      // FOOTER SECTION - Exact HTML match
+      yPosition += 30;
+      checkPageSpace(40);
+      doc.fontSize(10).fillColor('#6b7280').text(
+        `Generated by FreightMind AI | Report ID: FM-AI-${new Date().toISOString().replace(/[:.]/g, '').slice(0, -1)} | © 2025 FreightMind Logistics`,
+        60, yPosition, { align: 'center', width: pageWidth }
+      );
+
+      doc.end();
+
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
         }
 
         // Add line separator
