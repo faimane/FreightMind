@@ -496,7 +496,6 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
                                rec.severity === 'warning' ? colors.warning : colors.info;
           
           // Draw card background - use actual height needed
-          const actualCardHeight = 100; // Fixed height for consistency
           doc.fillColor('#f8fafc')
              .rect(60, currentY, 475, actualCardHeight)
              .fill();
