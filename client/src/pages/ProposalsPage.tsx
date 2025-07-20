@@ -52,9 +52,12 @@ export default function ProposalsPage() {
   // Accept proposal mutation
   const acceptProposalMutation = useMutation({
     mutationFn: async (proposalId: number) => {
-      const response = await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/accept`);
-      if (!response.ok) throw new Error('Failed to accept proposal');
-      return response.json();
+      try {
+        return await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/accept`);
+      } catch (error) {
+        console.error('Accept mutation error:', error);
+        throw new Error(`Failed to accept proposal: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
@@ -75,9 +78,12 @@ export default function ProposalsPage() {
   // Reject proposal mutation
   const rejectProposalMutation = useMutation({
     mutationFn: async (proposalId: number) => {
-      const response = await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/reject`);
-      if (!response.ok) throw new Error('Failed to reject proposal');
-      return response.json();
+      try {
+        return await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/reject`);
+      } catch (error) {
+        console.error('Reject mutation error:', error);
+        throw new Error(`Failed to reject proposal: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
