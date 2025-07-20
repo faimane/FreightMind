@@ -164,12 +164,10 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         
         currentY += 25;
 
-        // Create two columns for better layout
-        const leftColumnX = 60;
-        const rightColumnX = 300;
+        // Single column layout to prevent overlapping
         const startY = currentY;
 
-        // Left column - Basic Route Info
+        // Basic Route Info with proper spacing
         const basicRouteInfo = [
           [t('origin', 'Origin'), data.routeData.origin || 'Not specified'],
           [t('destination', 'Destination'), data.routeData.destination || 'Not specified'],
@@ -178,33 +176,42 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         ];
 
         basicRouteInfo.forEach(([label, value], index) => {
-          const yPos = startY + (index * 18);
+          const yPos = startY + (index * 22);
+          
+          // Ensure we don't exceed page bounds
+          if (yPos > 720) {
+            doc.addPage();
+            currentY = 80;
+            return;
+          }
           
           // Label
           doc.font('Helvetica-Bold')
-             .fontSize(10)
+             .fontSize(11)
              .fillColor(colors.secondary);
           
           if (isRTL) {
-            renderText(`${label}:`, leftColumnX, yPos, { align: 'right', width: 100 });
+            renderText(`${label}:`, 60, yPos, { align: 'right', width: 150 });
           } else {
-            renderText(`${label}:`, leftColumnX, yPos, { align: 'left', width: 100 });
+            renderText(`${label}:`, 60, yPos, { align: 'left', width: 150 });
           }
           
-          // Value
+          // Value with proper spacing
           doc.font('Helvetica')
              .fontSize(10)
              .fillColor(colors.dark);
           
           if (isRTL) {
-            renderText(String(value), leftColumnX - 35, yPos, { align: 'right', width: 135 });
+            renderText(String(value), 220, yPos, { align: 'right', width: 315 });
           } else {
-            renderText(String(value), leftColumnX + 100, yPos, { align: 'left', width: 135 });
+            renderText(String(value), 220, yPos, { align: 'left', width: 315 });
           }
         });
 
-        // Right column - Additional Data
-        const rightY = startY;
+        // Continue with additional info in single column after route info
+        currentY = startY + (basicRouteInfo.length * 22) + 15;
+        
+        // Additional information section
         const additionalInfo = [
           [t('generated_at', 'Generated At'), data.generatedAt.toLocaleString()],
           [t('report_language', 'Report Language'), data.language.toUpperCase()]
@@ -214,23 +221,30 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
         if (data.routeData.elevationData) {
           const elevation = data.routeData.elevationData;
           additionalInfo.push(
-            ['Max Elevation', `${elevation.maxElevation || 0}m`],
-            ['Elevation Gain', `${elevation.totalGain || 0}m`]
+            [t('max_elevation', 'Max Elevation'), `${elevation.maxElevation || 0}m`],
+            [t('elevation_gain', 'Elevation Gain'), `${elevation.totalGain || 0}m`]
           );
         }
 
         additionalInfo.forEach(([label, value], index) => {
-          const yPos = rightY + (index * 18);
+          const yPos = currentY + (index * 22);
+          
+          // Ensure we don't exceed page bounds
+          if (yPos > 720) {
+            doc.addPage();
+            currentY = 80;
+            return;
+          }
           
           // Label
           doc.font('Helvetica-Bold')
-             .fontSize(10)
+             .fontSize(11)
              .fillColor(colors.secondary);
           
           if (isRTL) {
-            renderText(`${label}:`, rightColumnX + 155, yPos, { align: 'right', width: 80 });
+            renderText(`${label}:`, 60, yPos, { align: 'right', width: 150 });
           } else {
-            renderText(`${label}:`, rightColumnX, yPos, { align: 'left', width: 80 });
+            renderText(`${label}:`, 60, yPos, { align: 'left', width: 150 });
           }
           
           // Value
@@ -239,52 +253,88 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
              .fillColor(colors.dark);
           
           if (isRTL) {
-            renderText(String(value), rightColumnX, yPos, { align: 'right', width: 155 });
+            renderText(String(value), 220, yPos, { align: 'right', width: 315 });
           } else {
-            renderText(String(value), rightColumnX + 80, yPos, { align: 'left', width: 155 });
+            renderText(String(value), 220, yPos, { align: 'left', width: 315 });
           }
         });
 
-        // Update currentY to the bottom of both columns
-        const leftColumnHeight = basicRouteInfo.length * 18;
-        const rightColumnHeight = additionalInfo.length * 18;
-        currentY = startY + Math.max(leftColumnHeight, rightColumnHeight) + 15;
+        // Update currentY properly
+        currentY = currentY + (additionalInfo.length * 22) + 20;
 
-        // Weather and Traffic data if available
+        // Weather and Traffic data if available with proper spacing
         if (data.routeData.weatherData || data.routeData.trafficData) {
-          doc.fontSize(14)
-             .fillColor(colors.dark)
-             .text(t('route_conditions', 'Route Conditions'), 60, currentY);
+          // Check page boundaries before adding section
+          if (currentY > 650) {
+            doc.addPage();
+            currentY = 80;
+          }
           
-          currentY += 20;
+          doc.fontSize(14)
+             .fillColor(colors.dark);
+          
+          const routeConditionsTitle = t('route_conditions', 'Route Conditions');
+          if (isRTL) {
+            renderText(routeConditionsTitle, 60, currentY, { align: 'right', width: 475 });
+          } else {
+            renderText(routeConditionsTitle, 60, currentY, { align: 'left' });
+          }
+          
+          currentY += 25;
 
           if (data.routeData.weatherData) {
             const weather = data.routeData.weatherData;
-            doc.fontSize(10)
-               .fillColor(colors.secondary)
-               .text('Weather:', 60, currentY);
+            
+            doc.fontSize(11)
+               .fillColor(colors.secondary);
+            
+            const weatherLabel = t('weather', 'Weather');
+            if (isRTL) {
+              renderText(`${weatherLabel}:`, 60, currentY, { align: 'right', width: 150 });
+            } else {
+              renderText(`${weatherLabel}:`, 60, currentY, { align: 'left', width: 150 });
+            }
             
             doc.fontSize(10)
-               .fillColor(colors.dark)
-               .text(`${weather.conditions || weather.description || 'Clear'} - ${weather.temperature || 'N/A'}`, 120, currentY);
+               .fillColor(colors.dark);
             
-            currentY += 16;
+            const weatherText = `${weather.conditions || weather.description || 'Clear'} - ${weather.temperature || 'N/A'}`;
+            if (isRTL) {
+              renderText(weatherText, 220, currentY, { align: 'right', width: 315 });
+            } else {
+              renderText(weatherText, 220, currentY, { align: 'left', width: 315 });
+            }
+            
+            currentY += 22;
           }
 
           if (data.routeData.trafficData) {
             const traffic = data.routeData.trafficData;
-            doc.fontSize(10)
-               .fillColor(colors.secondary)
-               .text('Traffic:', 60, currentY);
+            
+            doc.fontSize(11)
+               .fillColor(colors.secondary);
+            
+            const trafficLabel = t('traffic', 'Traffic');
+            if (isRTL) {
+              renderText(`${trafficLabel}:`, 60, currentY, { align: 'right', width: 150 });
+            } else {
+              renderText(`${trafficLabel}:`, 60, currentY, { align: 'left', width: 150 });
+            }
             
             doc.fontSize(10)
-               .fillColor(colors.dark)
-               .text(`${traffic.congestion || 'Normal'} - ${traffic.delays || 'No delays'}`, 120, currentY);
+               .fillColor(colors.dark);
             
-            currentY += 16;
+            const trafficText = `${traffic.congestion || 'Normal'} - ${traffic.delays || 'No delays'}`;
+            if (isRTL) {
+              renderText(trafficText, 220, currentY, { align: 'right', width: 315 });
+            } else {
+              renderText(trafficText, 220, currentY, { align: 'left', width: 315 });
+            }
+            
+            currentY += 22;
           }
           
-          currentY += 10;
+          currentY += 15;
         }
 
         // User information if available (only show if data exists)
@@ -418,47 +468,50 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
           const severityColor = rec.severity === 'critical' ? colors.critical : 
                                rec.severity === 'warning' ? colors.warning : colors.info;
 
-          // Recommendation card with severity-based border
-          const cardHeight = 90;
-          doc.rect(60, currentY - 2, 475, cardHeight)
-             .fillAndStroke('#fafafa', severityColor)
-             .lineWidth(2);
+          // Recommendation card with proper spacing and severity-based styling
+          const cardHeight = 100; // Increased height to prevent overlapping
+          
+          // Draw card background
+          doc.fillColor('#f8fafc')
+             .rect(60, currentY, 475, cardHeight)
+             .fill();
+          
+          // Draw severity indicator border
+          doc.fillColor(severityColor)
+             .rect(60, currentY, 4, cardHeight)
+             .fill();
 
-          // Recommendation number and title
+          // Title with proper truncation and spacing
+          let title = rec.title || `Recommendation ${index + 1}`;
+          if (title.length > 50) {
+            title = title.substring(0, 50) + '...';
+          }
+          
           doc.font('Helvetica-Bold')
-             .fontSize(12)
+             .fontSize(11)
              .fillColor(colors.dark);
              
-          const titleText = `${index + 1}. ${rec.title}`;
           if (isRTL) {
-            renderText(titleText, 70, currentY + 8, { align: 'right', width: 380 });
-            // Severity badge for RTL
-            doc.fontSize(9)
-               .fillColor(severityColor)
-               .text(`[${rec.severity.toUpperCase()}]`, 70, currentY + 8);
+            renderText(title, 70, currentY + 12, { align: 'right', width: 350 });
           } else {
-            renderText(titleText, 70, currentY + 8, { align: 'left', width: 380 });
-            // Severity badge for LTR
-            doc.fontSize(9)
-               .fillColor(severityColor)
-               .text(`[${rec.severity.toUpperCase()}]`, 450, currentY + 8);
+            renderText(title, 70, currentY + 12, { align: 'left', width: 350 });
           }
 
-          // Confidence score
-          if (rec.confidence) {
-            doc.fontSize(9)
-               .fillColor(colors.secondary);
-            if (isRTL) {
-              doc.text(`${rec.confidence}%`, 450, currentY + 22);
-            } else {
-              doc.text(`${rec.confidence}%`, 450, currentY + 22);
-            }
+          // Severity and confidence badges (right side)
+          const badgeText = `${rec.severity.toUpperCase()} • ${rec.confidence || 80}%`;
+          doc.fontSize(9)
+             .fillColor(severityColor);
+          
+          if (isRTL) {
+            renderText(badgeText, 430, currentY + 14, { align: 'left', width: 90 });
+          } else {
+            renderText(badgeText, 430, currentY + 14, { align: 'right', width: 90 });
           }
 
-          // Description (truncate if too long)
+          // Description with proper line spacing
           let description = rec.description || '';
-          if (description.length > 160) {
-            description = description.substring(0, 160) + '...';
+          if (description.length > 110) { // More conservative length
+            description = description.substring(0, 110) + '...';
           }
           
           doc.font('Helvetica')
@@ -466,30 +519,30 @@ export function generateAIRecommendationPDF(data: AIRecommendationPDFData): Prom
              .fillColor(colors.dark);
           
           if (isRTL) {
-            renderText(description, 70, currentY + 28, { align: 'right', width: 390 });
+            renderText(description, 70, currentY + 35, { align: 'right', width: 450 });
           } else {
-            renderText(description, 70, currentY + 28, { align: 'left', width: 390 });
+            renderText(description, 70, currentY + 35, { align: 'left', width: 450 });
           }
 
-          // Recommendation text
+          // Recommendation with arrow symbol and proper spacing
           let recommendation = rec.recommendation || rec.impact || '';
-          if (recommendation.length > 140) {
-            recommendation = recommendation.substring(0, 140) + '...';
+          if (recommendation.length > 120) { // Conservative length
+            recommendation = recommendation.substring(0, 120) + '...';
           }
           
           doc.fontSize(10)
              .fillColor(severityColor);
              
-          const arrowSymbol = isRTL ? '←' : '→';
-          const recommendationText = `${arrowSymbol} ${recommendation}`;
+          const arrowSymbol = isRTL ? '← ' : '→ ';
+          const recommendationText = `${arrowSymbol}${recommendation}`;
           
           if (isRTL) {
-            renderText(recommendationText, 70, currentY + 52, { align: 'right', width: 390 });
+            renderText(recommendationText, 70, currentY + 65, { align: 'right', width: 450 });
           } else {
-            renderText(recommendationText, 70, currentY + 52, { align: 'left', width: 390 });
+            renderText(recommendationText, 70, currentY + 65, { align: 'left', width: 450 });
           }
 
-          currentY += cardHeight + 10;
+          currentY += cardHeight + 20; // Increased spacing between cards
         });
 
         currentY += 10;
