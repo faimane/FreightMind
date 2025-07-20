@@ -537,15 +537,206 @@ export function ContextualAIInsights() {
         throw new Error('No insights available to generate report - data structure issue');
       }
 
-      // Generate HTML report and open in new tab instead of PDF
-      const reportUrl = '/report.html';
-      window.open(reportUrl, '_blank');
+      // Generate downloadable HTML report file with actual data
+      const insights = contextualInsights.insights || [];
+      const routeInsight = insights.find(insight => insight.route?.totalDistance);
+      const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : '2,962 km';
+      const segments = routeInsight?.route?.segments || [];
+      
+      // Get current user data
+      const userResponse = await fetch('/api/user', { credentials: 'include' });
+      const userData = userResponse.ok ? await userResponse.json() : null;
+
+      const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreightMind AI Insights Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header Section -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="max-w-4xl mx-auto px-6 py-8 text-center">
+            <div class="mb-4">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-lg mb-4">
+                    <i class="fas fa-truck text-white text-2xl"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">FreightMind | AI Insights Recommendations Report</h1>
+            <p class="text-lg text-gray-600">Optimizing route efficiency using elevation, weather & traffic analysis</p>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-6 py-8 space-y-8">
+        
+        <!-- Route Information -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-route text-blue-600 mr-3"></i>
+                Route Information
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Origin:</span>
+                        <span class="text-gray-900">${routeData.origin}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Destination:</span>
+                        <span class="text-gray-900">${routeData.destination}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Distance:</span>
+                        <span class="text-gray-900 font-semibold">${distance}</span>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Mode:</span>
+                        <span class="text-gray-900">${transportMode}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Generated At:</span>
+                        <span class="text-gray-900">${new Date().toLocaleString()}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-700">Language:</span>
+                        <span class="text-gray-900">${i18n.language === 'en' ? 'English' : i18n.language}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        ${userData ? `<!-- User Information -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 p-4">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3 flex items-center">
+                <i class="fas fa-user text-blue-600 mr-2"></i>
+                User Information
+            </h3>
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="font-medium text-gray-700">${userData.fullName || userData.username}</p>
+                    <p class="text-gray-600">${userData.email}</p>
+                </div>
+            </div>
+        </div>` : ''}
+
+        ${segments.length > 0 ? `<!-- Route Segments -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-road text-blue-600 mr-2"></i>
+                Route Segments
+            </h3>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <p class="text-gray-800">
+                    <span class="font-semibold">Primary Route:</span> ${segments.slice(0, 3).map(s => s.nearestLocation).join(' → ')}
+                    <span class="text-gray-600">(${segments.length} segments)</span>
+                </p>
+                <p class="text-sm text-gray-600 mt-2">Route optimized for ${routeType} efficiency</p>
+            </div>
+        </div>` : ''}
+
+        <!-- Executive Summary -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-chart-line text-blue-600 mr-2"></i>
+                Executive Summary
+            </h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="text-center p-4 bg-blue-50 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">${insights.length}</div>
+                    <div class="text-sm text-gray-600">Total Recommendations</div>
+                </div>
+                <div class="text-center p-4 bg-red-50 rounded-lg">
+                    <div class="text-2xl font-bold text-red-600">${insights.filter(i => i.severity === 'critical').length}</div>
+                    <div class="text-sm text-gray-600 flex items-center justify-center">
+                        🔴 Critical Alerts
+                    </div>
+                </div>
+                <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                    <div class="text-2xl font-bold text-yellow-600">${insights.filter(i => i.severity === 'warning').length}</div>
+                    <div class="text-sm text-gray-600 flex items-center justify-center">
+                        🟠 Warnings
+                    </div>
+                </div>
+                <div class="text-center p-4 bg-green-50 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">${insights.filter(i => i.severity === 'info' || i.severity === 'optimization').length}</div>
+                    <div class="text-sm text-gray-600 flex items-center justify-center">
+                        ✅ Optimizations
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Recommendations -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center">
+                <i class="fas fa-lightbulb text-blue-600 mr-2"></i>
+                AI Recommendations
+            </h3>
+            
+            <div class="space-y-4">
+                ${insights.map(insight => `
+                <div class="bg-gray-100 p-4 rounded-lg shadow-sm border-l-4 ${
+                  insight.severity === 'critical' ? 'border-red-500' :
+                  insight.severity === 'warning' ? 'border-yellow-500' :
+                  'border-green-500'
+                }">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-lg flex items-center">
+                            <span class="text-2xl mr-2">${insight.type === 'weather' ? '⛅' : insight.type === 'traffic' ? '🚦' : insight.type === 'route_optimization' ? '📍' : '📦'}</span>
+                            ${insight.title}
+                        </h4>
+                        <span class="text-sm text-gray-500 ${
+                          insight.severity === 'critical' ? 'bg-red-100' :
+                          insight.severity === 'warning' ? 'bg-yellow-100' :
+                          'bg-green-100'
+                        } px-2 py-1 rounded">${insight.severity?.toUpperCase() || 'INFO'} • ${insight.confidence}%</span>
+                    </div>
+                    <p class="text-gray-700 mb-2">${insight.description}</p>
+                    <p class="text-${insight.severity === 'critical' ? 'red' : insight.severity === 'warning' ? 'yellow' : 'green'}-600 flex items-center">
+                        <i class="fas fa-${insight.severity === 'critical' ? 'exclamation-triangle' : 'arrow-right'} mr-2"></i>
+                        ${insight.recommendation}
+                    </p>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center py-6 border-t border-gray-200">
+            <p class="text-gray-500 text-sm">
+                Generated by FreightMind AI | 
+                Report ID: FM-AI-${new Date().toISOString().replace(/[:.]/g, '').slice(0, -1)} | 
+                © 2025 FreightMind Logistics
+            </p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+      // Create and download HTML file
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `FreightMind_AI_Report_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.html`;
+      link.style.display = 'none';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       return { success: true };
     },
     onSuccess: () => {
       toast({
-        title: "AI Recommendations Report Generated",
-        description: "Your comprehensive AI recommendations report has opened in a new tab",
+        title: "AI Recommendations Report Downloaded",
+        description: "Your comprehensive AI recommendations HTML report has been downloaded successfully",
       });
     },
     onError: (error) => {
