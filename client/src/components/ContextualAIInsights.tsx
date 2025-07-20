@@ -550,17 +550,23 @@ export function ContextualAIInsights() {
         category: insight.type
       }));
 
-      const response = await apiRequest('/api/ai-recommendations/generate-pdf', {
+      // Make direct fetch call since apiRequest doesn't support blob responses
+      const response = await fetch('/api/ai-recommendations/generate-pdf', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           routeData: pdfRouteData,
           recommendations,
           language: i18n.language
         }),
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       // Handle PDF download
       const blob = await response.blob();
