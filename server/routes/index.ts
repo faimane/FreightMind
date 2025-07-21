@@ -6282,16 +6282,27 @@ export function registerRoutes(app: Express): Server {
         elevationData
       });
 
-      // Set headers for PDF download
+      // Set headers for PDF download with mobile compatibility
       const filename = `FreightMind_AI_Report_${routeData.origin?.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination?.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
       
+      // Check if request is from mobile device
+      const userAgent = req.headers['user-agent'] || '';
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
+      
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('Content-Disposition', isMobile ? `inline; filename="${filename}"` : `attachment; filename="${filename}"`);
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
       res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Type');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      
+      // Additional mobile-friendly headers
+      if (isMobile) {
+        res.setHeader('Content-Transfer-Encoding', 'binary');
+        res.setHeader('Accept-Ranges', 'bytes');
+      }
 
       res.send(pdfBuffer);
 
