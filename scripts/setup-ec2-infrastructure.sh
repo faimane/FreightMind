@@ -48,90 +48,12 @@ aws s3api put-bucket-policy --bucket $S3_BUCKET --policy file:///tmp/s3-bucket-p
 echo "✅ S3 bucket configured for static website hosting"
 
 echo "2️⃣ Creating CloudFront distribution..."
-cat > /tmp/cloudfront-config.json << EOF
-{
-    "CallerReference": "$PROJECT_NAME-$(date +%s)",
-    "Aliases": {
-        "Quantity": 0
-    },
-    "DefaultRootObject": "index.html",
-    "Comment": "FreightMind Frontend Distribution",
-    "Enabled": true,
-    "Origins": {
-        "Quantity": 1,
-        "Items": [
-            {
-                "Id": "S3-$S3_BUCKET",
-                "DomainName": "$S3_BUCKET.s3-website-$AWS_REGION.amazonaws.com",
-                "CustomOriginConfig": {
-                    "HTTPPort": 80,
-                    "HTTPSPort": 443,
-                    "OriginProtocolPolicy": "http-only"
-                }
-            }
-        ]
-    },
-    "DefaultCacheBehavior": {
-        "TargetOriginId": "S3-$S3_BUCKET",
-        "ViewerProtocolPolicy": "redirect-to-https",
-        "MinTTL": 0,
-        "DefaultTTL": 86400,
-        "MaxTTL": 31536000,
-        "ForwardedValues": {
-            "QueryString": false,
-            "Cookies": {
-                "Forward": "none"
-            },
-            "Headers": {
-                "Quantity": 0
-            }
-        },
-        "TrustedSigners": {
-            "Enabled": false,
-            "Quantity": 0
-        },
-        "Compress": true
-    },
-    "CacheBehaviors": {
-        "Quantity": 1,
-        "Items": [
-            {
-                "PathPattern": "/api/*",
-                "TargetOriginId": "EC2-Backend",
-                "ViewerProtocolPolicy": "redirect-to-https",
-                "MinTTL": 0,
-                "DefaultTTL": 0,
-                "MaxTTL": 0,
-                "ForwardedValues": {
-                    "QueryString": true,
-                    "Cookies": {
-                        "Forward": "all"
-                    },
-                    "Headers": {
-                        "Quantity": 1,
-                        "Items": ["*"]
-                    }
-                }
-            }
-        ]
-    },
-    "CustomErrorResponses": {
-        "Quantity": 1,
-        "Items": [
-            {
-                "ErrorCode": 404,
-                "ResponsePagePath": "/index.html",
-                "ResponseCode": "200",
-                "ErrorCachingMinTTL": 300
-            }
-        ]
-    },
-    "PriceClass": "PriceClass_100"
-}
-EOF
 
-CLOUDFRONT_ID=$(aws cloudfront create-distribution --distribution-config file:///tmp/cloudfront-config.json --query 'Distribution.Id' --output text)
-echo "✅ CloudFront distribution created: $CLOUDFRONT_ID"
+# Wait for EC2 instance to get public IP first for backend origin
+echo "⏳ Waiting for EC2 instance to be launched first..."
+
+# We'll create CloudFront after EC2 is ready
+CLOUDFRONT_SETUP_REQUIRED=true
 
 echo "3️⃣ Creating EC2 key pair..."
 KEY_NAME="${PROJECT_NAME}-keypair"
@@ -233,6 +155,102 @@ aws ec2 wait instance-running --instance-ids $INSTANCE_ID
 # Get instance public IP
 INSTANCE_IP=$(aws ec2 describe-instances --instance-ids $INSTANCE_ID --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
 echo "✅ EC2 instance running at: $INSTANCE_IP"
+
+# Now create CloudFront distribution with proper origins
+echo "2️⃣ Creating CloudFront distribution with EC2 backend..."
+cat > /tmp/cloudfront-config.json << EOF
+{
+    "CallerReference": "$PROJECT_NAME-$(date +%s)",
+    "Aliases": {
+        "Quantity": 0
+    },
+    "DefaultRootObject": "index.html",
+    "Comment": "FreightMind Frontend Distribution",
+    "Enabled": true,
+    "Origins": {
+        "Quantity": 2,
+        "Items": [
+            {
+                "Id": "S3-$S3_BUCKET",
+                "DomainName": "$S3_BUCKET.s3-website-$AWS_REGION.amazonaws.com",
+                "CustomOriginConfig": {
+                    "HTTPPort": 80,
+                    "HTTPSPort": 443,
+                    "OriginProtocolPolicy": "http-only"
+                }
+            },
+            {
+                "Id": "EC2-Backend",
+                "DomainName": "$INSTANCE_IP",
+                "CustomOriginConfig": {
+                    "HTTPPort": 80,
+                    "HTTPSPort": 443,
+                    "OriginProtocolPolicy": "http-only"
+                }
+            }
+        ]
+    },
+    "DefaultCacheBehavior": {
+        "TargetOriginId": "S3-$S3_BUCKET",
+        "ViewerProtocolPolicy": "redirect-to-https",
+        "MinTTL": 0,
+        "DefaultTTL": 86400,
+        "MaxTTL": 31536000,
+        "ForwardedValues": {
+            "QueryString": false,
+            "Cookies": {
+                "Forward": "none"
+            },
+            "Headers": {
+                "Quantity": 0
+            }
+        },
+        "TrustedSigners": {
+            "Enabled": false,
+            "Quantity": 0
+        },
+        "Compress": true
+    },
+    "CacheBehaviors": {
+        "Quantity": 1,
+        "Items": [
+            {
+                "PathPattern": "/api/*",
+                "TargetOriginId": "EC2-Backend",
+                "ViewerProtocolPolicy": "redirect-to-https",
+                "MinTTL": 0,
+                "DefaultTTL": 0,
+                "MaxTTL": 0,
+                "ForwardedValues": {
+                    "QueryString": true,
+                    "Cookies": {
+                        "Forward": "all"
+                    },
+                    "Headers": {
+                        "Quantity": 1,
+                        "Items": ["*"]
+                    }
+                }
+            }
+        ]
+    },
+    "CustomErrorResponses": {
+        "Quantity": 1,
+        "Items": [
+            {
+                "ErrorCode": 404,
+                "ResponsePagePath": "/index.html",
+                "ResponseCode": "200",
+                "ErrorCachingMinTTL": 300
+            }
+        ]
+    },
+    "PriceClass": "PriceClass_100"
+}
+EOF
+
+CLOUDFRONT_ID=$(aws cloudfront create-distribution --distribution-config file:///tmp/cloudfront-config.json --query 'Distribution.Id' --output text)
+echo "✅ CloudFront distribution created: $CLOUDFRONT_ID"
 
 echo "7️⃣ Setting up RDS PostgreSQL database..."
 DB_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
@@ -338,6 +356,7 @@ echo "🌐 Your application will be accessible at:"
 if [ ! -z "$DOMAIN_NAME" ]; then
     echo "   - Custom domain: https://$DOMAIN_NAME"
 fi
+CLOUDFRONT_DOMAIN=$(aws cloudfront get-distribution --id $CLOUDFRONT_ID --query 'Distribution.DomainName' --output text)
 echo "   - CloudFront: https://$CLOUDFRONT_DOMAIN"
 echo "   - EC2 direct: http://$INSTANCE_IP"
 echo ""

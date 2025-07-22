@@ -178,26 +178,64 @@ After successful deployment:
 
 ## 🆘 Support and Troubleshooting
 
+### Automated Troubleshooting Scripts
+
+#### CloudFront Issues
+```bash
+# Fix CloudFront sync problems
+./scripts/fix-cloudfront-sync.sh
+
+# Verify CloudFront deployment status
+./scripts/verify-cloudfront-deployment.sh
+```
+
+#### GitHub Actions Issues  
+```bash
+# Configure GitHub secrets
+./scripts/setup-github-secrets.sh yourusername/freightmind
+
+# Set up application secrets
+./scripts/setup-secrets.sh
+```
+
 ### Documentation
-- **[EC2-DEPLOYMENT-GUIDE.md](EC2-DEPLOYMENT-GUIDE.md)** - Complete deployment instructions
+- **[EC2-DEPLOYMENT-GUIDE.md](EC2-DEPLOYMENT-GUIDE.md)** - Complete deployment instructions with CloudFront troubleshooting
 - **[GITHUB-DEPLOYMENT-SETUP.md](GITHUB-DEPLOYMENT-SETUP.md)** - Repository configuration guide
 - **[REPOSITORY-SETUP-GUIDE.md](REPOSITORY-SETUP-GUIDE.md)** - Step-by-step setup
 
 ### Common Issues
-- **Deployment fails**: Check GitHub Actions logs
-- **Application not accessible**: Verify security groups and EC2 status
-- **Database connection**: Check RDS security groups and connectivity
+
+#### CloudFront Problems
+- **403 errors**: S3 bucket policy issues → Run `./scripts/fix-cloudfront-sync.sh`
+- **API calls fail**: Cache behavior misconfiguration → Check `/api/*` routing
+- **Old content**: Need cache invalidation → GitHub Actions handles automatically
+
+#### GitHub Actions Problems  
+- **Deployment fails**: Missing secrets → Run `./scripts/setup-github-secrets.sh`
+- **S3 sync fails**: Bucket access issues → Verify AWS credentials
+- **Health check fails**: Backend not running → Check EC2 systemd logs
+
+#### Infrastructure Problems
+- **EC2 not accessible**: Security groups → Verify ports 22, 80, 443, 5000
+- **Database connection**: RDS connectivity → Check VPC security groups
+- **Domain issues**: DNS propagation → Wait 24-48 hours for Route 53
 
 ### Debug Commands
 ```bash
 # Infrastructure status
 aws cloudformation describe-stacks --stack-name freightmind-infrastructure
 
+# CloudFront distribution status
+aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='FreightMind Frontend Distribution']"
+
 # Service status  
 aws ec2 describe-instances --filters "Name=tag:Name,Values=freightmind-server"
 
 # Database status
 aws rds describe-db-instances --db-instance-identifier freightmind-db
+
+# Test complete deployment
+curl -f https://[cloudfront-domain]/api/health
 ```
 
 ## ✨ Features Preserved
