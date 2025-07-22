@@ -86,33 +86,53 @@ PAYPAL_CLIENT_ID=your_paypal_client_id (optional)
 PAYPAL_CLIENT_SECRET=your_paypal_client_secret (optional)
 ```
 
-## Deployment
+## Quick Deployment to AWS
 
-### AWS Deployment with GitHub Actions
+### Cost-Optimized AWS Deployment (~$35-45/month)
 
-This project includes complete AWS deployment automation using GitHub Actions, ECS Fargate, and RDS.
+Complete automated deployment using EC2, S3, and Route 53:
 
-#### Quick Deploy to AWS:
 ```bash
-# Set up AWS infrastructure
-chmod +x scripts/deploy.sh
+# 1. Set up GitHub repository (automated)
+./scripts/setup-github-repository.sh freightmind yourusername yourdomain.com
+
+# 2. Set up AWS infrastructure  
+./scripts/setup-ec2-infrastructure.sh yourdomain.com
+
+# 3. Configure GitHub secrets (follow the prompts)
+./scripts/setup-github-secrets.sh yourusername/freightmind
+
+# 4. Configure application secrets
+./scripts/setup-secrets.sh
+
+# 5. Deploy
+git push origin main
+```
+
+Your application will be live in 5-10 minutes with:
+- **Frontend**: Global CDN via CloudFront  
+- **Backend**: EC2 instance with nginx reverse proxy
+- **Database**: Managed PostgreSQL RDS
+- **Monitoring**: Automated health checks and logging
+- **SSL**: Automatic HTTPS via CloudFront
+- **Scaling**: Ready for auto-scaling configuration
+
+### Alternative: ECS Fargate Deployment (~$50-70/month)
+
+For enterprise-grade deployment with full containerization:
+
+```bash
+# Set up ECS infrastructure
 ./scripts/deploy.sh production
 
-# Configure secrets in AWS Parameter Store
-chmod +x scripts/setup-secrets.sh
+# Configure secrets
 ./scripts/setup-secrets.sh
 ```
 
-#### Manual GitHub Setup:
-1. Push code to GitHub
-2. Add AWS credentials to GitHub Secrets:
-   - `AWS_ACCESS_KEY_ID`
-   - `AWS_SECRET_ACCESS_KEY` 
-   - `SUBNET_IDS` (comma-separated)
-   - `SECURITY_GROUP_ID`
-3. Push to main branch - automatic deployment will begin
-
-See `deployment-guide.md` for detailed instructions.
+### Documentation
+- **[EC2 Deployment Guide](EC2-DEPLOYMENT-GUIDE.md)** - Detailed EC2/S3/Route53 setup
+- **[GitHub Repository Setup](GITHUB-DEPLOYMENT-SETUP.md)** - Complete repository configuration
+- **[Repository Setup Guide](REPOSITORY-SETUP-GUIDE.md)** - Step-by-step setup instructions
 
 ### Local Docker Deployment
 ```bash
