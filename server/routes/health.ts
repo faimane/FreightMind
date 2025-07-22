@@ -1,52 +1,44 @@
 import { Router } from 'express';
-import { db } from '../../db/index.js';
 
 const router = Router();
 
-// Health check endpoint for AWS Load Balancer
+// Health check endpoint for AWS ALB and monitoring
 router.get('/health', async (req, res) => {
   try {
-    // Check database connection
-    await db.execute('SELECT 1');
-    
-    res.status(200).json({
+    // Basic health check response
+    const healthStatus = {
       status: 'healthy',
       timestamp: new Date().toISOString(),
-      environment: process.env.NODE_ENV || 'development',
       uptime: process.uptime(),
+      environment: process.env.NODE_ENV || 'development',
       version: process.env.npm_package_version || '1.0.0'
-    });
+    };
+
+    // Optional: Add database connectivity check
+    if (process.env.DATABASE_URL) {
+      try {
+        // Import database connection
+        const { db } = await import('../../db');
+        // Simple query to verify database connectivity
+        await db.query.users.findFirst();
+        healthStatus.database = 'connected';
+      } catch (dbError) {
+        healthStatus.database = 'disconnected';
+        // Still return 200 for basic health check, log the error
+        console.warn('Database health check failed:', dbError);
+      }
+    }
+
+    res.status(200).json(healthStatus);
   } catch (error) {
     console.error('Health check failed:', error);
     res.status(503).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
-      error: 'Database connection failed'
-    });
-  }
-});
-
-// Readiness check
-router.get('/ready', async (req, res) => {
-  try {
-    // Check if all services are ready
-    await db.execute('SELECT 1');
-    
-    res.status(200).json({
-      status: 'ready',
-      timestamp: new Date().toISOString(),
-      checks: {
-        database: 'ok',
-        memory: process.memoryUsage(),
-        cpu: process.cpuUsage()
-      }
-    });
-  } catch (error) {
-    res.status(503).json({
-      status: 'not ready',
       error: error.message
     });
   }
 });
 
-export { router as healthRouter };
+export const healthRouter = router;
+export default router;
