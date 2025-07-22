@@ -263,6 +263,61 @@ aws autoscaling create-auto-scaling-group --auto-scaling-group-name freightmind-
 
 ## Troubleshooting
 
+### CloudFront and S3 Issues
+
+#### CloudFront Sync Problems
+**Problem**: Frontend deployment fails or CloudFront shows errors
+**Solution**: Run the CloudFront fix script:
+```bash
+./scripts/fix-cloudfront-sync.sh
+```
+This script will:
+- Create S3 bucket if missing
+- Configure proper bucket policies  
+- Set up CloudFront distribution
+- Test sync functionality
+
+#### S3 Access Denied (403 Errors)
+**Problem**: Frontend shows 403 errors
+**Solution**: Fix bucket permissions and verify setup:
+```bash
+./scripts/verify-cloudfront-deployment.sh
+```
+
+#### API Calls Fail Through CloudFront
+**Problem**: Frontend loads but API calls fail
+**Diagnosis**:
+```bash
+# Test EC2 directly
+curl http://[EC2-IP]/api/health
+
+# Test through CloudFront  
+curl https://[cloudfront-domain]/api/health
+```
+**Solution**: Verify CloudFront cache behaviors route `/api/*` to EC2 origin
+
+### GitHub Actions Issues
+
+#### Deployment Pipeline Fails
+**Problem**: GitHub Actions deployment fails
+**Solutions**:
+1. Verify all secrets are configured:
+```bash
+./scripts/setup-github-secrets.sh yourusername/freightmind
+```
+
+2. Check CloudFront deployment status:
+```bash
+./scripts/verify-cloudfront-deployment.sh
+```
+
+#### Missing Environment Variables
+**Problem**: Application fails to start due to missing config
+**Solution**: Configure application secrets:
+```bash
+./scripts/setup-secrets.sh
+```
+
 ### Common Issues
 
 1. **Deployment Fails**:
@@ -273,6 +328,9 @@ aws autoscaling create-auto-scaling-group --auto-scaling-group-name freightmind-
 2. **Application Won't Start**:
    - Check systemd logs: `sudo journalctl -u freightmind`
    - Verify database connectivity
+
+3. **Old Content Displayed**:
+   - Create CloudFront invalidation: `aws cloudfront create-invalidation --distribution-id [ID] --paths "/*"`
    - Check environment variables
 
 3. **Frontend Not Loading**:

@@ -64,6 +64,12 @@ echo "   Description: S3 bucket name for frontend assets"
 echo "   Example: freightmind-frontend-assets-123456789"
 echo ""
 
+echo "🔧 Troubleshooting CloudFront Issues:"
+echo "If you encounter CloudFront sync problems:"
+echo "   Run: ./scripts/fix-cloudfront-sync.sh"
+echo "   This will diagnose and fix common CloudFront configuration issues"
+echo ""
+
 echo ""
 echo "📱 How to Add Secrets to GitHub:"
 echo "-------------------------------"
@@ -86,7 +92,11 @@ aws ec2 describe-instances --filters "Name=tag:Name,Values=freightmind-server" -
 aws cloudfront list-distributions --query 'DistributionList.Items[?Comment==`FreightMind Frontend Distribution`].Id' --output text
 
 # Get S3 bucket name:
-aws s3 ls | grep freightmind-frontend
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+echo "freightmind-frontend-assets-$ACCOUNT_ID"
+
+# Fix CloudFront sync issues (if any):
+./scripts/fix-cloudfront-sync.sh
 
 # Display SSH private key:
 cat freightmind-keypair.pem
