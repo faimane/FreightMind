@@ -106,7 +106,9 @@ ANTHROPIC_API_KEY - AI features (optional)
 
 ### Production Deployment
 
-#### AWS Deployment (Recommended)
+#### AWS Deployment Options
+
+##### Option A: ECS Fargate (Enterprise Scale)
 - **GitHub Actions CI/CD**: Automated deployment pipeline with testing
 - **ECS Fargate**: Containerized application hosting with auto-scaling
 - **RDS PostgreSQL**: Managed database with automated backups
@@ -115,21 +117,55 @@ ANTHROPIC_API_KEY - AI features (optional)
 - **Parameter Store**: Secure environment variable management
 - **Cost**: ~$50-70/month for production setup
 
+##### Option B: EC2/S3/Route53 (Cost-Optimized)
+- **GitHub Actions CI/CD**: Automated deployment to EC2 and S3
+- **EC2 Instance**: Single server hosting with nginx reverse proxy
+- **S3 + CloudFront**: Frontend assets with global CDN
+- **RDS PostgreSQL**: Managed database with automated backups
+- **Route 53**: Custom domain DNS management
+- **Parameter Store**: Secure environment variable management
+- **Cost**: ~$35-45/month for production setup
+
 #### Deployment Files
-- `.github/workflows/deploy.yml` - CI/CD pipeline automation
+
+##### ECS Fargate Deployment:
+- `.github/workflows/deploy.yml` - ECS CI/CD pipeline automation
 - `Dockerfile.production` - Multi-stage Docker build
 - `.aws/cloudformation-infrastructure.yml` - Complete AWS infrastructure
 - `.aws/task-definition.json` - ECS task configuration
-- `scripts/deploy.sh` - Automated deployment script
+- `scripts/deploy.sh` - Automated ECS deployment script
 - `scripts/setup-secrets.sh` - AWS secrets configuration
 
+##### EC2/S3/Route53 Deployment:
+- `.github/workflows/deploy-ec2.yml` - EC2/S3 CI/CD pipeline
+- `scripts/setup-ec2-infrastructure.sh` - Complete AWS infrastructure setup
+- `scripts/setup-github-secrets.sh` - GitHub repository secrets helper
+- `EC2-DEPLOYMENT-GUIDE.md` - Comprehensive EC2 deployment documentation
+
 #### Quick Deploy Commands
+
+##### ECS Fargate Deployment:
 ```bash
 # Set up AWS infrastructure and deploy
 ./scripts/deploy.sh production
 
 # Configure application secrets
 ./scripts/setup-secrets.sh
+```
+
+##### EC2/S3/Route53 Deployment:
+```bash
+# Set up AWS infrastructure
+./scripts/setup-ec2-infrastructure.sh yourdomain.com
+
+# Configure GitHub secrets helper
+./scripts/setup-github-secrets.sh username/repo-name
+
+# Configure application secrets
+./scripts/setup-secrets.sh
+
+# Deploy via GitHub Actions
+git push origin main
 ```
 
 #### Alternative Deployments
