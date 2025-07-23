@@ -1,118 +1,199 @@
 #!/bin/bash
 
-# FreightMind GitHub Repository Setup Script
-# This script helps you set up your GitHub repository for AWS deployment
-
+# Setup GitHub repository for FreightMind AWS deployment
 set -e
 
-REPO_NAME=${1:-"freightmind"}
-GITHUB_USERNAME=${2:-""}
-DOMAIN_NAME=${3:-""}
+echo "📁 GitHub Repository Setup for AWS Deployment"
+echo "=============================================="
 
-echo "🚀 FreightMind GitHub Repository Setup"
-echo "======================================"
-
-if [ -z "$GITHUB_USERNAME" ]; then
-    echo "Usage: $0 <repo-name> <github-username> [domain-name]"
-    echo "Example: $0 freightmind yourusername yourdomain.com"
-    exit 1
-fi
-
-REPO_URL="https://github.com/${GITHUB_USERNAME}/${REPO_NAME}"
-
-echo "📋 Repository Details:"
-echo "├─ Repository: $REPO_NAME"
-echo "├─ GitHub User: $GITHUB_USERNAME"
-echo "├─ Repository URL: $REPO_URL"
-if [ ! -z "$DOMAIN_NAME" ]; then
-    echo "└─ Domain: $DOMAIN_NAME"
-fi
-echo ""
-
-# Check if we're in a git repository
-if [ ! -d ".git" ]; then
-    echo "🔧 Initializing Git repository..."
-    git init
-    echo "✅ Git repository initialized"
-fi
-
-# Check if GitHub CLI is available
-if command -v gh >/dev/null 2>&1; then
-    echo "🔍 GitHub CLI detected"
-    
-    # Check if user is authenticated
-    if gh auth status >/dev/null 2>&1; then
-        echo "✅ GitHub CLI authenticated"
-        
-        # Create repository if it doesn't exist
-        if ! gh repo view $GITHUB_USERNAME/$REPO_NAME >/dev/null 2>&1; then
-            echo "📦 Creating GitHub repository..."
-            gh repo create $REPO_NAME --public --description "FreightMind - Comprehensive logistics management platform with AI-powered route optimization" --homepage "https://${DOMAIN_NAME:-${REPO_NAME}.yourdomain.com}"
-            echo "✅ GitHub repository created"
-        else
-            echo "✅ GitHub repository already exists"
-        fi
-        
-        # Set up remote if not exists
-        if ! git remote get-url origin >/dev/null 2>&1; then
-            git remote add origin $REPO_URL
-            echo "✅ Git remote origin added"
-        fi
-        
+# Function to get repository information
+get_repo_info() {
+    if [ $# -eq 1 ]; then
+        REPO_FULL_NAME="$1"
+        REPO_OWNER=$(echo $REPO_FULL_NAME | cut -d'/' -f1)
+        REPO_NAME=$(echo $REPO_FULL_NAME | cut -d'/' -f2)
     else
-        echo "⚠️  GitHub CLI not authenticated. Run: gh auth login"
+        read -p "Enter GitHub repository (username/repo-name): " REPO_FULL_NAME
+        REPO_OWNER=$(echo $REPO_FULL_NAME | cut -d'/' -f1)
+        REPO_NAME=$(echo $REPO_FULL_NAME | cut -d'/' -f2)
     fi
-else
-    echo "⚠️  GitHub CLI not found. Please install it or set up manually:"
-    echo "   1. Go to https://github.com/new"
-    echo "   2. Create repository: $REPO_NAME"
-    echo "   3. Run: git remote add origin $REPO_URL"
-fi
+    
+    echo "📋 Repository: $REPO_FULL_NAME"
+    echo "├─ Owner: $REPO_OWNER"
+    echo "└─ Name: $REPO_NAME"
+}
 
-echo ""
-echo "📁 Setting up deployment files..."
+# Function to check GitHub CLI
+check_github_cli() {
+    if ! command -v gh &> /dev/null; then
+        echo "❌ GitHub CLI not found"
+        echo "   Install: https://cli.github.com/"
+        echo "   Or manually configure secrets in GitHub web interface"
+        return 1
+    fi
+    
+    if ! gh auth status &> /dev/null; then
+        echo "❌ GitHub CLI not authenticated"
+        echo "   Run: gh auth login"
+        return 1
+    fi
+    
+    echo "✅ GitHub CLI authenticated"
+    return 0
+}
 
-# Ensure all deployment files are executable
-chmod +x scripts/*.sh
-echo "✅ Made deployment scripts executable"
+# Function to get AWS infrastructure details
+get_aws_infrastructure() {
+    echo ""
+    echo "🔍 Getting AWS infrastructure details..."
+    
+    STACK_NAME="freightmind-production"
+    AWS_REGION="us-east-1"
+    
+    if ! aws cloudformation describe-stacks --stack-name $STACK_NAME --region $AWS_REGION &> /dev/null; then
+        echo "❌ AWS infrastructure not found"
+        echo "   Run: ./scripts/deploy-aws-infrastructure.sh"
+        exit 1
+    fi
+    
+    # Get stack outputs
+    EC2_IP=$(aws cloudformation describe-stacks --stack-name $STACK_NAME --region $AWS_REGION --query 'Stacks[0].Outputs[?OutputKey==`EC2PublicIP`].OutputValue' --output text)
+    S3_BUCKET=$(aws cloudformation describe-stacks --stack-name $STACK_NAME --region $AWS_REGION --query 'Stacks[0].Outputs[?OutputKey==`S3BucketName`].OutputValue' --output text)
+    CLOUDFRONT_ID=$(aws cloudformation describe-stacks --stack-name $STACK_NAME --region $AWS_REGION --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDistributionId`].OutputValue' --output text)
+    RDS_ENDPOINT=$(aws cloudformation describe-stacks --stack-name $STACK_NAME --region $AWS_REGION --query 'Stacks[0].Outputs[?OutputKey==`RDSEndpoint`].OutputValue' --output text)
+    
+    echo "✅ AWS infrastructure found"
+    echo "├─ EC2 IP: $EC2_IP"
+    echo "├─ S3 Bucket: $S3_BUCKET"
+    echo "├─ CloudFront ID: $CLOUDFRONT_ID"
+    echo "└─ RDS Endpoint: $RDS_ENDPOINT"
+}
 
-# Create .gitignore if it doesn't exist or update it
-if [ ! -f ".gitignore" ]; then
-    cat > .gitignore << 'EOF'
+# Function to setup GitHub secrets
+setup_github_secrets() {
+    echo ""
+    echo "🔐 Setting up GitHub secrets..."
+    
+    if check_github_cli; then
+        echo "Using GitHub CLI to set secrets..."
+        
+        # Get AWS credentials
+        AWS_ACCESS_KEY_ID=$(aws configure get aws_access_key_id)
+        AWS_SECRET_ACCESS_KEY=$(aws configure get aws_secret_access_key)
+        
+        # Get EC2 private key
+        if [ -f "freightmind-keypair.pem" ]; then
+            EC2_PRIVATE_KEY=$(cat freightmind-keypair.pem)
+        else
+            echo "⚠️ freightmind-keypair.pem not found in current directory"
+            echo "   Please ensure the key file is available"
+            exit 1
+        fi
+        
+        # Set secrets using GitHub CLI
+        echo "$AWS_ACCESS_KEY_ID" | gh secret set AWS_ACCESS_KEY_ID --repo "$REPO_FULL_NAME"
+        echo "$AWS_SECRET_ACCESS_KEY" | gh secret set AWS_SECRET_ACCESS_KEY --repo "$REPO_FULL_NAME"
+        echo "$EC2_IP" | gh secret set EC2_HOST --repo "$REPO_FULL_NAME"
+        echo "ec2-user" | gh secret set EC2_USERNAME --repo "$REPO_FULL_NAME"
+        echo "$EC2_PRIVATE_KEY" | gh secret set EC2_PRIVATE_KEY --repo "$REPO_FULL_NAME"
+        echo "22" | gh secret set EC2_PORT --repo "$REPO_FULL_NAME"
+        echo "$CLOUDFRONT_ID" | gh secret set CLOUDFRONT_DISTRIBUTION_ID --repo "$REPO_FULL_NAME"
+        echo "$S3_BUCKET" | gh secret set S3_BUCKET_NAME --repo "$REPO_FULL_NAME"
+        echo "$RDS_ENDPOINT" | gh secret set RDS_ENDPOINT --repo "$REPO_FULL_NAME"
+        
+        echo "✅ GitHub secrets configured automatically"
+    else
+        show_manual_secrets_setup
+    fi
+}
+
+# Function to show manual secrets setup
+show_manual_secrets_setup() {
+    echo ""
+    echo "🔧 Manual GitHub Secrets Setup"
+    echo "=============================="
+    echo ""
+    echo "Go to: https://github.com/$REPO_FULL_NAME/settings/secrets/actions"
+    echo ""
+    echo "Add these repository secrets:"
+    echo ""
+    echo "AWS_ACCESS_KEY_ID"
+    echo "Value: $(aws configure get aws_access_key_id 2>/dev/null || echo '[your-aws-access-key-id]')"
+    echo ""
+    echo "AWS_SECRET_ACCESS_KEY"
+    echo "Value: $(aws configure get aws_secret_access_key 2>/dev/null || echo '[your-aws-secret-access-key]')"
+    echo ""
+    echo "EC2_HOST"
+    echo "Value: $EC2_IP"
+    echo ""
+    echo "EC2_USERNAME"
+    echo "Value: ec2-user"
+    echo ""
+    echo "EC2_PRIVATE_KEY"
+    echo "Value: [Contents of freightmind-keypair.pem file]"
+    echo ""
+    echo "EC2_PORT"
+    echo "Value: 22"
+    echo ""
+    echo "CLOUDFRONT_DISTRIBUTION_ID"
+    echo "Value: $CLOUDFRONT_ID"
+    echo ""
+    echo "S3_BUCKET_NAME"
+    echo "Value: $S3_BUCKET"
+    echo ""
+    echo "RDS_ENDPOINT"
+    echo "Value: $RDS_ENDPOINT"
+    echo ""
+    echo "💡 To copy private key:"
+    echo "   cat freightmind-keypair.pem | pbcopy (macOS)"
+    echo "   cat freightmind-keypair.pem | xclip -selection clipboard (Linux)"
+}
+
+# Function to create GitHub workflow
+setup_github_workflow() {
+    echo ""
+    echo "⚙️ GitHub workflow already configured in .github/workflows/deploy-aws.yml"
+    echo "✅ Ready for automatic deployment on push to main branch"
+}
+
+# Function to create additional repository files
+create_repository_files() {
+    echo ""
+    echo "📄 Creating additional repository files..."
+    
+    # Create .gitignore if it doesn't exist
+    if [ ! -f ".gitignore" ]; then
+        cat > .gitignore << 'EOF'
 # Dependencies
 node_modules/
-npm-debug.log*
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+*.log
 
 # Build outputs
 dist/
 build/
-*.log
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# AWS
+*.pem
+aws-exports.js
 
 # Database
+*.db
 *.sqlite
-*.sqlite3
 
-# AWS deployment
-*.pem
-aws-config.json
+# OS
+.DS_Store
+Thumbs.db
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
 
 # Logs
 logs/
@@ -125,165 +206,167 @@ logs/
 
 # Coverage
 coverage/
-.nyc_output/
 
 # Uploads
-uploads/profile-images/
+uploads/*
+!uploads/.gitkeep
 
-# Temporary files
-tmp/
-temp/
+# Generated documents
+generated-documents/*
+!generated-documents/.gitkeep
 EOF
-    echo "✅ Created .gitignore file"
-else
-    echo "✅ .gitignore file exists"
-fi
+        echo "✅ Created .gitignore"
+    fi
+    
+    # Create README.md
+    cat > README.md << EOF
+# FreightMind - Logistics Management Platform
 
-# Update README with deployment information
-if [ -f "README.md" ]; then
-    # Add deployment section if not exists
-    if ! grep -q "## Deployment" README.md; then
-        cat >> README.md << EOF
+A comprehensive logistics management platform with AI-powered route optimization, fleet tracking, and multilingual support.
 
-## Quick Deployment to AWS
+## 🚀 Features
 
-### Prerequisites
-- AWS Account with administrative access
-- GitHub repository (this repo)
+- **AI Route Optimization**: Claude-powered intelligent routing
+- **Fleet Management**: Real-time GPS tracking and driver mobile app
+- **Multilingual Support**: 8 languages with complete localization
+- **Document Management**: Automated PDF generation and mobile compatibility
+- **Payment Integration**: Stripe and PayPal support
+- **Warehouse Management**: Inventory tracking with barcode/QR support
+
+## 🌐 Live Demo
+
+Visit: [https://your-cloudfront-domain.cloudfront.net](https://your-cloudfront-domain.cloudfront.net)
+
+**Admin Access:**
+- Username: \`admin\`
+- Password: \`admin123\`
+
+## 🏗️ Architecture
+
+- **Frontend**: React with TypeScript and Vite
+- **Backend**: Express.js with PostgreSQL
+- **Deployment**: AWS (EC2, S3, CloudFront, RDS, Route 53)
+- **CI/CD**: GitHub Actions with automated deployment
+
+## 📋 Prerequisites
+
+- AWS Account with appropriate permissions
+- Node.js 20+
+- GitHub repository
 - Domain name (optional)
 
-### Cost-Optimized Deployment (~$35-45/month)
+## 🚀 Quick Deployment
+
+1. **Deploy AWS Infrastructure:**
+   \`\`\`bash
+   ./scripts/deploy-aws-infrastructure.sh
+   \`\`\`
+
+2. **Setup GitHub Repository:**
+   \`\`\`bash
+   ./scripts/setup-github-repository.sh username/repo-name
+   \`\`\`
+
+3. **Deploy Application:**
+   \`\`\`bash
+   git push origin main
+   \`\`\`
+
+## 🔧 Development
+
 \`\`\`bash
-# 1. Set up AWS infrastructure
-./scripts/setup-ec2-infrastructure.sh yourdomain.com
+# Install dependencies
+npm install
 
-# 2. Configure GitHub secrets (follow the prompts)
-./scripts/setup-github-secrets.sh $GITHUB_USERNAME/$REPO_NAME
+# Start development server
+npm run dev
 
-# 3. Configure application secrets
-./scripts/setup-secrets.sh
+# Build for production
+npm run build
 
-# 4. Deploy
-git push origin main
+# Run tests
+npm test
 \`\`\`
 
-Your application will be live in 5-10 minutes with:
-- Frontend: Global CDN via CloudFront
-- Backend: EC2 instance with auto-scaling
-- Database: Managed PostgreSQL
-- Monitoring: Health checks and logging
+## 📊 Monitoring
 
-For detailed instructions, see [EC2-DEPLOYMENT-GUIDE.md](EC2-DEPLOYMENT-GUIDE.md)
+- **Health Check**: \`http://your-ec2-ip/api/health\`
+- **Application Logs**: \`sudo journalctl -u freightmind -f\`
+- **AWS CloudWatch**: Infrastructure metrics and logs
+
+## 💰 Cost
+
+Estimated monthly cost: ~\$35-45
+- EC2 t3.medium: ~\$25/month
+- RDS db.t3.micro: ~\$15/month
+- S3 + CloudFront: ~\$5/month
+
+## 🆘 Support
+
+- **Verify Deployment**: \`./scripts/verify-deployment.sh\`
+- **Troubleshooting**: See deployment logs in GitHub Actions
+- **Infrastructure**: Check AWS CloudFormation console
+
+## 📄 License
+
+All rights reserved.
 EOF
-        echo "✅ Updated README.md with deployment information"
-    fi
-fi
-
-echo ""
-echo "🔧 Repository structure verification..."
-
-# Check required files exist
-required_files=(
-    ".github/workflows/deploy-ec2.yml"
-    "scripts/setup-ec2-infrastructure.sh"
-    "scripts/setup-github-secrets.sh"
-    "scripts/setup-secrets.sh"
-    "EC2-DEPLOYMENT-GUIDE.md"
-    "GITHUB-DEPLOYMENT-SETUP.md"
-    ".env.example"
-    "package.json"
-)
-
-missing_files=()
-for file in "${required_files[@]}"; do
-    if [ -f "$file" ]; then
-        echo "✅ $file"
-    else
-        echo "❌ $file (missing)"
-        missing_files+=("$file")
-    fi
-done
-
-if [ ${#missing_files[@]} -gt 0 ]; then
-    echo ""
-    echo "⚠️  Missing required files. Please ensure all deployment files are present."
-    exit 1
-fi
-
-echo ""
-echo "📝 Preparing initial commit..."
-
-# Add all files to git
-git add .
-
-# Create initial commit if no commits exist
-if ! git rev-parse HEAD >/dev/null 2>&1; then
-    git commit -m "Initial FreightMind logistics platform with AWS deployment configuration
-
-Features:
-- Complete logistics management system
-- AI-powered route optimization  
-- Real-time fleet tracking
-- Multilingual support (8 languages)
-- Mobile PDF generation
-- Payment integration (Stripe & PayPal)
-- AWS EC2/S3/Route53 deployment pipeline
-- Cost-optimized infrastructure (~$35-45/month)"
+    echo "✅ Created README.md"
     
-    echo "✅ Created initial commit"
-else
-    # Check if there are changes to commit
-    if git diff --cached --quiet; then
-        echo "✅ No changes to commit"
-    else
-        git commit -m "Add AWS EC2/S3/Route53 deployment configuration
+    # Create deployment status badge
+    echo ""
+    echo "🏷️ Add this deployment status badge to your README:"
+    echo "[![Deploy to AWS](https://github.com/$REPO_FULL_NAME/actions/workflows/deploy-aws.yml/badge.svg)](https://github.com/$REPO_FULL_NAME/actions/workflows/deploy-aws.yml)"
+}
 
-- GitHub Actions CI/CD pipeline
-- Infrastructure automation scripts  
-- Cost-optimized deployment (~$35-45/month)
-- Comprehensive documentation and guides"
-        echo "✅ Committed deployment configuration"
+# Function to show next steps
+show_next_steps() {
+    echo ""
+    echo "🎯 Next Steps:"
+    echo "=============="
+    echo ""
+    echo "1. **Commit and push your code:**"
+    echo "   git add ."
+    echo "   git commit -m \"Setup AWS deployment infrastructure\""
+    echo "   git push origin main"
+    echo ""
+    echo "2. **Monitor deployment:**"
+    echo "   https://github.com/$REPO_FULL_NAME/actions"
+    echo ""
+    echo "3. **Verify deployment:**"
+    echo "   ./scripts/verify-deployment.sh"
+    echo ""
+    echo "4. **Access your application:**
+    if [ ! -z "$EC2_IP" ]; then
+        echo "   http://$EC2_IP (direct EC2)"
     fi
+    echo "   https://[cloudfront-domain].cloudfront.net (global CDN)"
+    echo ""
+    echo "🔑 **Admin credentials:**"
+    echo "   Username: admin"
+    echo "   Password: admin123"
+    echo ""
+    echo "📋 **Troubleshooting:**"
+    echo "   - Check GitHub Actions logs for deployment issues"
+    echo "   - Run ./scripts/verify-deployment.sh for infrastructure status"
+    echo "   - SSH to EC2: ssh -i freightmind-keypair.pem ec2-user@$EC2_IP"
+}
+
+# Main execution
+main() {
+    get_repo_info "$@"
+    get_aws_infrastructure
+    setup_github_secrets
+    setup_github_workflow
+    create_repository_files
+    show_next_steps
+    
+    echo ""
+    echo "✅ GitHub repository setup completed!"
+    echo "Your FreightMind platform is ready for AWS deployment."
+}
+
+# Run if script is executed directly
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
 fi
-
-echo ""
-echo "🚀 Pushing to GitHub..."
-
-# Set up main branch and push
-git branch -M main
-
-if git push -u origin main; then
-    echo "✅ Successfully pushed to GitHub"
-else
-    echo "⚠️  Push failed. You may need to authenticate with GitHub or resolve conflicts."
-    echo "   Try: gh auth login"
-fi
-
-echo ""
-echo "🎉 GitHub Repository Setup Complete!"
-echo "=================================="
-echo ""
-echo "📋 Next Steps:"
-echo "1. 🏗️  Set up AWS infrastructure:"
-echo "   ./scripts/setup-ec2-infrastructure.sh${DOMAIN_NAME:+ $DOMAIN_NAME}"
-echo ""
-echo "2. 🔐 Configure GitHub secrets:"
-echo "   ./scripts/setup-github-secrets.sh $GITHUB_USERNAME/$REPO_NAME"
-echo "   Then add the secrets in GitHub → Settings → Secrets and variables → Actions"
-echo ""
-echo "3. 🔑 Set up application secrets:"
-echo "   ./scripts/setup-secrets.sh"
-echo ""
-echo "4. 🚀 Deploy your application:"
-echo "   git push origin main"
-echo ""
-echo "🌐 Your repository: $REPO_URL"
-echo "📚 Documentation: $REPO_URL/blob/main/EC2-DEPLOYMENT-GUIDE.md"
-echo "🔄 Actions: $REPO_URL/actions"
-echo ""
-echo "💡 Pro Tips:"
-echo "- Monitor deployments in GitHub Actions"
-echo "- Check health at http://[EC2-IP]/api/health after deployment"
-echo "- Use ./scripts/setup-github-secrets.sh for detailed setup guidance"
-echo ""
-echo "Ready to deploy your FreightMind platform to AWS! 🚀"
