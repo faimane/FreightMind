@@ -1,73 +1,42 @@
-# FreightMind - AI-Powered Logistics Management Platform
+# 🚚 FreightMind - Intelligent Logistics Management Platform
 
-FreightMind is a comprehensive logistics management platform that leverages advanced AI and geospatial technologies to provide intelligent route planning, real-time tracking, and comprehensive analytics for global transportation needs.
+A comprehensive logistics management SaaS platform with AI-powered route optimization, real-time fleet tracking, and multilingual support.
 
-## Features
+## ✨ Features
 
-### Core Functionality
-- **Advanced Route Optimization**: AI-powered route planning with multi-modal transport support
-- **Real-time GPS Tracking**: Live fleet tracking with driver mobile app integration
-- **Intelligent Analytics**: Comprehensive dashboard with predictive insights
-- **Document Generation**: Automated creation of bills of lading, invoices, and logistics documents
-- **Warehouse Management**: Complete inventory tracking with barcode/QR code support
-- **Payment Integration**: Stripe and PayPal payment processing
+- **AI Route Optimization** - Claude-powered intelligent routing with real highway analysis
+- **Real-time Fleet Tracking** - GPS tracking with mobile driver app integration
+- **Multilingual Support** - Complete localization in 8 languages
+- **Document Management** - Automated PDF generation for logistics documents
+- **Payment Integration** - Stripe and PayPal subscription management
+- **Warehouse Management** - Inventory tracking with barcode support
+- **Mobile Compatibility** - Enhanced mobile PDF downloads and responsive design
 
-### AI-Powered Features
-- **Contextual AI Insights**: Real-time traffic, weather, and elevation analysis
-- **Route Recommendations**: Claude AI-powered logistics optimization
-- **Multi-language Support**: 8-language interface (English, French, German, Spanish, Chinese, Arabic, Turkish, Dutch)
-- **PDF Report Generation**: Comprehensive AI insights with mobile-friendly downloads
+## 🏗️ Architecture
 
-### Transport Modes
-- Ground freight with highway optimization
-- Air freight with global airport database
-- Sea freight with international port routing
-- Mixed-mode transport for intercontinental shipments
+- **Frontend**: React with TypeScript, Vite, Tailwind CSS
+- **Backend**: Express.js with TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Authentication**: Session-based with optional Firebase OAuth
+- **Infrastructure**: AWS deployment with EC2, RDS, S3, CloudFront
 
-## Technology Stack
+## 🚀 Quick Start
 
-### Frontend
-- React with TypeScript
-- Vite build system
-- Tailwind CSS with Radix UI components
-- TanStack React Query for data management
-- Wouter for routing
+### Local Development
 
-### Backend
-- Express.js with TypeScript
-- PostgreSQL with Drizzle ORM
-- Session-based authentication
-- WebSocket for real-time tracking
-- RESTful API architecture
-
-### External Integrations
-- Google Maps API for geocoding and routing
-- Anthropic Claude for AI recommendations
-- Stripe & PayPal for payments
-- AWS SES for email notifications
-- Firebase for authentication (optional)
-
-## Quick Start
-
-### Prerequisites
-- Node.js 20+
-- PostgreSQL 16+
-- Google Maps API key
-
-### Installation
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/freightmind.git
+# Clone repository
+git clone https://github.com/YOUR_USERNAME/freightmind.git
 cd freightmind
 
 # Install dependencies
 npm install
 
-# Set up environment variables
+# Setup environment
 cp .env.example .env
-# Edit .env with your configuration
+# Configure your environment variables
 
-# Initialize database
+# Setup database
 npm run db:push
 npm run db:seed
 
@@ -75,199 +44,117 @@ npm run db:seed
 npm run dev
 ```
 
-### Environment Variables
-```env
-DATABASE_URL=postgresql://user:pass@localhost:5432/freightmind
-GOOGLE_MAPS_API_KEY=your_google_maps_api_key
-SESSION_SECRET=your_session_secret
-ANTHROPIC_API_KEY=your_anthropic_api_key (optional)
-STRIPE_SECRET_KEY=your_stripe_key (optional)
-PAYPAL_CLIENT_ID=your_paypal_client_id (optional)
-PAYPAL_CLIENT_SECRET=your_paypal_client_secret (optional)
-```
-
-## Quick Deployment to AWS
-
-### Cost-Optimized AWS Deployment (~$35-45/month)
-
-Complete automated deployment using EC2, S3, and Route 53:
+### AWS Deployment
 
 ```bash
-# 1. Set up GitHub repository (automated)
-./scripts/setup-github-repository.sh freightmind yourusername yourdomain.com
+# Deploy infrastructure
+./scripts/deploy-aws-infrastructure.sh
 
-# 2. Set up AWS infrastructure  
-./scripts/setup-ec2-infrastructure.sh yourdomain.com
+# Setup GitHub integration
+./scripts/setup-github-repository.sh username/repository-name
 
-# 3. Configure GitHub secrets (follow the prompts)
-./scripts/setup-github-secrets.sh yourusername/freightmind
-
-# 4. Configure application secrets
-./scripts/setup-secrets.sh
-
-# 5. Deploy
+# Deploy application
 git push origin main
 ```
 
-Your application will be live in 5-10 minutes with:
-- **Frontend**: Global CDN via CloudFront  
-- **Backend**: EC2 instance with nginx reverse proxy
-- **Database**: Managed PostgreSQL RDS
-- **Monitoring**: Automated health checks and logging
-- **SSL**: Automatic HTTPS via CloudFront
-- **Scaling**: Ready for auto-scaling configuration
+## 🌐 Deployment Options
 
-### Alternative: ECS Fargate Deployment (~$50-70/month)
+### Option 1: AWS Production Deployment
+- **Cost**: ~$35-45/month
+- **Features**: Auto-scaling, global CDN, enterprise security
+- **Infrastructure**: EC2, RDS, S3, CloudFront, Route 53
 
-For enterprise-grade deployment with full containerization:
+### Option 2: Replit Deployment
+- **Cost**: Free tier available
+- **Features**: Zero configuration, instant deployment
+- **Domain**: `.replit.app` subdomain included
 
-```bash
-# Set up ECS infrastructure
-./scripts/deploy.sh production
+## 📊 Tech Stack
 
-# Configure secrets
-./scripts/setup-secrets.sh
+| Category | Technology |
+|----------|------------|
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS |
+| **Backend** | Express.js, TypeScript, Drizzle ORM |
+| **Database** | PostgreSQL |
+| **Authentication** | Express Sessions, Firebase (optional) |
+| **Payments** | Stripe, PayPal |
+| **AI/ML** | Anthropic Claude, Google Maps API |
+| **Infrastructure** | AWS (EC2, RDS, S3, CloudFront) |
+| **CI/CD** | GitHub Actions |
+
+## 🔧 Environment Variables
+
+### Required
+```env
+DATABASE_URL=postgresql://user:password@host:port/database
+SESSION_SECRET=your-secure-session-secret
+NODE_ENV=production
 ```
 
-### Documentation
-- **[EC2 Deployment Guide](EC2-DEPLOYMENT-GUIDE.md)** - Detailed EC2/S3/Route53 setup
-- **[GitHub Repository Setup](GITHUB-DEPLOYMENT-SETUP.md)** - Complete repository configuration
-- **[Repository Setup Guide](REPOSITORY-SETUP-GUIDE.md)** - Step-by-step setup instructions
-
-### Local Docker Deployment
-```bash
-# Build production image
-docker build -t freightmind -f Dockerfile.production .
-
-# Run with docker-compose (create docker-compose.yml first)
-docker-compose up -d
+### Optional Services
+```env
+GOOGLE_MAPS_API_KEY=your-google-maps-key
+STRIPE_SECRET_KEY=your-stripe-secret-key
+PAYPAL_CLIENT_ID=your-paypal-client-id
+PAYPAL_CLIENT_SECRET=your-paypal-client-secret
+ANTHROPIC_API_KEY=your-anthropic-api-key
 ```
 
-## Architecture
+## 📚 Documentation
 
-### Database Schema
-- **Users & Authentication**: Role-based access (admin, manager, driver)
-- **Shipments**: Complete lifecycle tracking with status updates
-- **Fleet Management**: Vehicle assignment and GPS tracking
-- **Warehouse Operations**: Inventory management with locations
-- **Documents**: Generated logistics documents storage
-- **Analytics**: KPI tracking and reporting
+- [AWS Deployment Guide](./AWS_DEPLOYMENT_STEPS.md)
+- [GitHub Setup Guide](./GITHUB-DEPLOYMENT-SETUP.md)
+- [Infrastructure Overview](./AWS_DEPLOYMENT_SUMMARY.md)
+- [Troubleshooting Guide](./QUICK_FIX_GUIDE.md)
 
-### API Endpoints
-- `/api/auth/*` - Authentication and session management
-- `/api/shipments/*` - Shipment CRUD operations
-- `/api/fleet/*` - Vehicle and driver management  
-- `/api/analytics/*` - Dashboard and reporting data
-- `/api/ai/*` - AI insights and route optimization
-- `/api/documents/*` - Document generation and management
+## 🔐 Security
 
-### Real-time Features
-- WebSocket connections for live GPS tracking
-- Real-time shipment status updates
-- Live dashboard metrics
-- Mobile driver app synchronization
+- VPC isolation with private database subnets
+- Encrypted secrets in AWS Parameter Store
+- Session-based authentication with secure cookies
+- HTTPS termination via CloudFront
+- Minimal IAM permissions with least privilege
 
-## Development
+## 🌍 Internationalization
 
-### Project Structure
-```
-freightmind/
-├── client/                 # React frontend
-│   ├── src/components/     # Reusable UI components
-│   ├── src/pages/         # Application pages
-│   └── src/lib/           # Utilities and configurations
-├── server/                # Express backend
-│   ├── routes/            # API route handlers
-│   └── utils/             # Server utilities
-├── db/                    # Database configuration
-├── shared/                # Shared TypeScript types
-├── .github/workflows/     # CI/CD automation
-└── .aws/                  # AWS deployment configs
-```
+Full support for 8 languages:
+- English, French, German, Spanish
+- Chinese, Arabic, Turkish, Dutch
 
-### Available Scripts
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run db:push` - Update database schema
-- `npm run db:seed` - Seed database with sample data
-- `npm run docker:build` - Build Docker image
+## 📱 Mobile Support
 
-### Contributing
+- Responsive design for all screen sizes
+- Enhanced PDF downloads for mobile devices
+- Progressive Web App capabilities
+- Mobile driver application integration
+
+## 🤝 Contributing
+
 1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
 
-## Mobile Support
+## 📄 License
 
-FreightMind includes a companion driver mobile app with features:
-- GPS location tracking
-- Shipment status updates  
-- Route navigation
-- Document scanning
-- Offline capability
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## API Documentation
+## 🆘 Support
 
-RESTful API with comprehensive endpoint documentation available at `/api/docs` when running the server.
+For support and questions:
+- Create an issue in this repository
+- Check the troubleshooting documentation
+- Review the deployment guides
 
-### Authentication
-Session-based authentication with secure cookie storage. API endpoints require valid session.
+## 🎯 Production Ready
 
-### Rate Limiting  
-Implemented per-endpoint rate limiting to prevent abuse.
+This platform is production-ready with:
+- Comprehensive test coverage
+- Automated deployment pipeline
+- Professional AWS infrastructure
+- Security best practices
+- Monitoring and logging
+- Cost-optimized resource utilization
 
-## Monitoring & Analytics
-
-- CloudWatch integration for AWS deployments
-- Custom analytics dashboard
-- Performance monitoring
-- Error tracking and alerting
-
-## Security
-
-- HTTPS/TLS encryption in production
-- SQL injection prevention via ORM
-- XSS protection headers
-- CSRF protection
-- Session security hardening
-- Input validation and sanitization
-
-## Cost Optimization
-
-### AWS Production (~$50-70/month)
-- ECS Fargate: $25/month
-- RDS PostgreSQL: $15/month  
-- Application Load Balancer: $20/month
-- Data transfer: $5-10/month
-
-### Scaling Options
-- Auto-scaling ECS services
-- RDS read replicas
-- CloudFront CDN distribution
-- Multi-region deployment
-
-## Support
-
-For issues and questions:
-1. Check the deployment guide
-2. Review AWS CloudWatch logs
-3. Verify environment variables
-4. Test database connectivity  
-5. Check GitHub Actions workflow logs
-
-## License
-
-MIT License - see LICENSE file for details.
-
-## Acknowledgments
-
-- Built with modern web technologies
-- Powered by AI for intelligent logistics
-- Designed for global freight operations
-- Optimized for cloud deployment
-
----
-
-**FreightMind** - Intelligent Logistics Management for the Digital Age
+Deploy your logistics platform in minutes with enterprise-grade infrastructure!
