@@ -10,6 +10,7 @@
     "check": "tsc",
     "db:push": "drizzle-kit push --force --config=./drizzle.config.ts",
     "db:seed": "tsx db/seed.ts"
+    "test": "echo \"No tests defined\" && exit 0"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.37.0",
