@@ -4,7 +4,7 @@ import { EmailTemplates, EmailTemplateData } from './email-templates';
 // Initialize AWS SES v2 client
 let sesClient: SESv2Client;
 
-const awsRegion = process.env.AWS_REGION === 'eu-east-1' ? 'eu-central-1' : process.env.AWS_REGION || 'eu-central-1';
+const awsRegion = process.env.AWS_REGION || 'us-east-1';
 
 if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
   sesClient = new SESv2Client({
@@ -28,7 +28,7 @@ const isAWSSESConfigured = !!(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_S
 
 console.log(`[DEBUG] AWS SES configured: ${isAWSSESConfigured}`);
 console.log(`[DEBUG] From Email: ${FROM_EMAIL}`);
-console.log(`[DEBUG] AWS Region: ${process.env.AWS_REGION || 'us-east-1'}`);
+console.log(`[DEBUG] AWS Region: ${awsRegion}`);
 
 interface EmailOptions {
   to: string;
