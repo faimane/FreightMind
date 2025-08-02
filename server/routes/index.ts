@@ -1264,32 +1264,48 @@ export function registerRoutes(app: Express): Server {
   // Customers routes with demo data
   app.get("/api/customers", async (req, res) => {
     try {
-      const customersData = [
-        {
-          id: 1,
-          name: "Global Corporation",
-          email: "contact@globalcorp.com",
-          phone: "+1-555-0123",
-          address: "123 Business Ave, New York, NY 10001",
-          type: "enterprise",
-          createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: 2,
-          name: "Tech Solutions Inc",
-          email: "info@techsolutions.com",
-          phone: "+1-555-0456",
-          address: "456 Innovation Blvd, San Francisco, CA 94105",
-          type: "business",
-          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ];
-      res.json({ customers: customersData });
+      const customersData = await storage.getAllCustomers();
+      const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
+      res.json({ data: customers });
     } catch (error) {
       log(`Error fetching customers: ${error}`);
       res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  // POST endpoint for creating customers
+  app.post("/api/customers", async (req, res) => {
+    try {
+      const { name, email, phone, address, company, contactPerson } = req.body;
+      
+      // Validate required fields
+      if (!name || !email || !phone || !address) {
+        return res.status(400).json({ message: "Missing required fields: name, email, phone, address" });
+      }
+
+      // Create customer object
+      const customerData = {
+        name: name || company || 'Unknown Customer',
+        email,
+        phone,
+        address,
+        company: company || name,
+        contactPerson: contactPerson || name,
+        status: 'active',
+        customerId: `CUST-${Date.now()}`,
+        shipmentCount: 0,
+        totalValue: 0,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+
+      // Save customer using storage service
+      const newCustomer = await storage.createCustomer(customerData);
+      
+      res.status(201).json(newCustomer);
+    } catch (error) {
+      log(`Error creating customer: ${error}`);
+      res.status(500).json({ message: "Failed to create customer" });
     }
   });
 
