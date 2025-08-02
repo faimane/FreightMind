@@ -63,8 +63,14 @@ export function CustomersPage() {
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
-    mutationFn: (customerData: CustomerFormData) => 
-      apiRequest('POST', '/api/customers', customerData),
+    mutationFn: (customerData: CustomerFormData) => {
+      // Ensure name field is populated from company if not provided
+      const dataToSend = {
+        ...customerData,
+        name: customerData.name || customerData.company || customerData.contactPerson
+      };
+      return apiRequest('POST', '/api/customers', dataToSend);
+    },
     onSuccess: () => {
       toast({
         title: t('customers.created', 'Customer Created'),
@@ -180,7 +186,7 @@ export function CustomersPage() {
                   <Input
                     id="company"
                     value={formData.company}
-                    onChange={(e) => setFormData({...formData, company: e.target.value})}
+                    onChange={(e) => setFormData({...formData, company: e.target.value, name: e.target.value})}
                     required
                   />
                 </div>
@@ -291,7 +297,7 @@ export function CustomersPage() {
                         <p className="text-sm text-gray-500">{customer.customerId}</p>
                       </div>
                       <Badge 
-                        variant={customer.status === 'active' ? 'default' : 'secondary'}
+                        variant={customer.status === 'active' ? 'success' : 'default'}
                         className={customer.status === 'active' ? 'bg-green-100 text-green-800' : ''}
                       >
                         {customer.status}
