@@ -204,7 +204,17 @@
       "invalidEmail": "Please enter a valid email address",
       "invalidPhone": "Please enter a valid phone number",
       "nameMinLength": "Name must be at least 2 characters",
-      "addressMinLength": "Address must be at least 5 characters"
+      "addressMinLength": "Address must be at least 5 characters",
+      "createFailed": "Failed to create customer"
+    },
+    "form": {
+      "processing": "Creating...",
+      "name": "Company Name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "city": "City",
+      "country": "Country"
     }
   },
   "bookingFeed": {
@@ -287,7 +297,61 @@
     "location": "Location",
     "totalCapacity": "Total Capacity",
     "usedSpace": "Used Space",
-    "availableSpace": "Available Space"
+    "availableSpace": "Available Space",
+    "stockInformation": "Stock Information",
+    "currentStock": "Current Stock",
+    "minimumStock": "Minimum Stock",
+    "maximumStock": "Maximum Stock",
+    "reorderPoint": "Reorder Point",
+    "locationDetails": "Location Details",
+    "warehouse": "Warehouse",
+    "zone": "Zone",
+    "aisle": "Aisle",
+    "shelf": "Shelf",
+    "bin": "Bin",
+    "description": "Description",
+    "financialInformation": "Financial Information",
+    "unitPrice": "Unit Price",
+    "totalValue": "Total Value",
+    "additionalInformation": "Additional Information",
+    "barcode": "Barcode",
+    "category": "Category",
+    "lastRestocked": "Last Restocked",
+    "supplier": "Supplier",
+    "expirationDate": "Expiration Date",
+    "sku": "SKU",
+    "inStock": "IN STOCK",
+    "outOfStock": "OUT OF STOCK",
+    "lowStock": "LOW STOCK",
+    "notAssigned": "Not assigned",
+    "invalidDate": "Invalid Date",
+    "adjustStock": "Adjust Stock",
+    "close": "Close",
+    "itemDetails": "Item Details",
+    "status": {
+      "inStock": "In Stock",
+      "lowStock": "Low Stock", 
+      "outOfStock": "Out of Stock",
+      "discontinued": "Discontinued"
+    },
+    "search": "Search inventory...",
+    "addItem": "Add Item",
+    "viewDetails": "View Details",
+    "editItem": "Edit Item",
+    "deleteItem": "Delete Item",
+    "reorderAlerts": "Reorder Alerts",
+    "warehouseOptimization": "Warehouse Optimization",
+    "totalItems": "Total Items",
+    "lowStockAlerts": "Low Stock Alerts",
+    "categories": "Categories",
+    "metrics": {
+      "totalItems": "Total Items",
+      "lowStockItems": "Low Stock Items", 
+      "outOfStockItems": "Out of Stock Items",
+      "averageValue": "Average Value",
+      "totalValue": "Total Value",
+      "utilizationRate": "Utilization Rate"
+    }
   },
   "ai": {
     "title": "AI Recommendations",
@@ -328,6 +392,12 @@
     "confirm": "Confirm",
     "yes": "Yes",
     "no": "No"
+  },
+  "errors": {
+    "createFailed": "Creation Failed",
+    "updateFailed": "Update Failed",
+    "deleteFailed": "Delete Failed",
+    "loadFailed": "Load Failed"
   },
   "forms": {
     "required": "This field is required",
