@@ -16,6 +16,47 @@
     "profile": "个人资料",
     "logout": "退出登录"
   },
+  "auth": {
+    "platformDescription": "智能物流管理平台",
+    "login": "登录",
+    "signup": "注册",
+    "email": "邮箱",
+    "password": "密码",
+    "phone": "电话",
+    "address": "地址",
+    "emailRequired": "邮箱 *",
+    "fullNameRequired": "全名 *",
+    "passwordRequired": "密码 *",
+    "confirmPasswordRequired": "确认密码 *",
+    "enterEmail": "请输入邮箱",
+    "enterPassword": "请输入密码",
+    "enterFullName": "请输入全名",
+    "enterPhone": "请输入电话号码",
+    "enterAddress": "请输入地址",
+    "confirmPassword": "确认密码",
+    "loggingIn": "登录中...",
+    "creatingAccount": "创建账户中...",
+    "createAccount": "创建账户",
+    "demoLogin": "演示登录 (管理员)",
+    "pleaseFilAllFields": "请填写所有字段",
+    "pleaseFilAllRequiredFields": "请填写所有必填字段",
+    "passwordsDoNotMatch": "密码不匹配",
+    "passwordMinLength": "密码至少需要6个字符",
+    "logout": "退出登录"
+  },
+  "trial": {
+    "expired": "试用期已过",
+    "expiredDescription": "您的FreightMind 7天免费试用期已结束。立即订阅以继续管理您的物流运营。",
+    "coreTitle": "FreightMind Core - $29/月",
+    "subscribeNow": "立即订阅",
+    "features": {
+      "unlimitedTracking": "无限制运输跟踪",
+      "aiOptimization": "AI路线优化",
+      "documentGeneration": "文档生成",
+      "fleetManagement": "车队管理",
+      "customerSupport": "24/7客户支持"
+    }
+  },
   "dashboard": {
     "title": "FreightMind 仪表板",
     "welcome": "欢迎回来",

@@ -16,6 +16,47 @@
     "profile": "الملف الشخصي",
     "logout": "تسجيل الخروج"
   },
+  "auth": {
+    "platformDescription": "منصة إدارة الخدمات اللوجستية الذكية",
+    "login": "تسجيل الدخول",
+    "signup": "إنشاء حساب",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "phone": "الهاتف",
+    "address": "العنوان",
+    "emailRequired": "البريد الإلكتروني *",
+    "fullNameRequired": "الاسم الكامل *",
+    "passwordRequired": "كلمة المرور *",
+    "confirmPasswordRequired": "تأكيد كلمة المرور *",
+    "enterEmail": "أدخل بريدك الإلكتروني",
+    "enterPassword": "أدخل كلمة المرور",
+    "enterFullName": "أدخل اسمك الكامل",
+    "enterPhone": "أدخل رقم هاتفك",
+    "enterAddress": "أدخل عنوانك",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "loggingIn": "جاري تسجيل الدخول...",
+    "creatingAccount": "جاري إنشاء الحساب...",
+    "createAccount": "إنشاء حساب",
+    "demoLogin": "تسجيل دخول تجريبي (مدير)",
+    "pleaseFilAllFields": "يرجى ملء جميع الحقول",
+    "pleaseFilAllRequiredFields": "يرجى ملء جميع الحقول المطلوبة",
+    "passwordsDoNotMatch": "كلمات المرور غير متطابقة",
+    "passwordMinLength": "يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل",
+    "logout": "تسجيل الخروج"
+  },
+  "trial": {
+    "expired": "انتهت فترة التجربة",
+    "expiredDescription": "انتهت فترة التجربة المجانية لمدة 7 أيام من FreightMind. اشترك الآن لمواصلة إدارة عملياتك اللوجستية.",
+    "coreTitle": "FreightMind Core - 29$ شهرياً",
+    "subscribeNow": "اشترك الآن",
+    "features": {
+      "unlimitedTracking": "تتبع غير محدود للشحنات",
+      "aiOptimization": "تحسين المسارات بالذكاء الاصطناعي",
+      "documentGeneration": "إنشاء المستندات",
+      "fleetManagement": "إدارة الأسطول",
+      "customerSupport": "دعم العملاء على مدار الساعة"
+    }
+  },
   "dashboard": {
     "title": "لوحة قيادة FreightMind",
     "welcome": "مرحباً بعودتك",

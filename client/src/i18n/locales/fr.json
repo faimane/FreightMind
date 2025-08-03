@@ -16,6 +16,47 @@
     "profile": "Profil",
     "logout": "Déconnexion"
   },
+  "auth": {
+    "platformDescription": "Plateforme de Gestion Logistique Intelligente",
+    "login": "Connexion",
+    "signup": "S'inscrire",
+    "email": "Email",
+    "password": "Mot de passe",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "emailRequired": "Email *",
+    "fullNameRequired": "Nom complet *",
+    "passwordRequired": "Mot de passe *",
+    "confirmPasswordRequired": "Confirmer le mot de passe *",
+    "enterEmail": "Entrez votre email",
+    "enterPassword": "Entrez votre mot de passe",
+    "enterFullName": "Entrez votre nom complet",
+    "enterPhone": "Entrez votre numéro de téléphone",
+    "enterAddress": "Entrez votre adresse",
+    "confirmPassword": "Confirmez votre mot de passe",
+    "loggingIn": "Connexion en cours...",
+    "creatingAccount": "Création du compte...",
+    "createAccount": "Créer un compte",
+    "demoLogin": "Connexion démo (Admin)",
+    "pleaseFilAllFields": "Veuillez remplir tous les champs",
+    "pleaseFilAllRequiredFields": "Veuillez remplir tous les champs obligatoires",
+    "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
+    "passwordMinLength": "Le mot de passe doit contenir au moins 6 caractères",
+    "logout": "Déconnexion"
+  },
+  "trial": {
+    "expired": "Essai expiré",
+    "expiredDescription": "Votre essai gratuit de 7 jours de FreightMind est terminé. Abonnez-vous maintenant pour continuer à gérer vos opérations logistiques.",
+    "coreTitle": "FreightMind Core - 29$/mois",
+    "subscribeNow": "S'abonner maintenant",
+    "features": {
+      "unlimitedTracking": "Suivi d'expéditions illimité",
+      "aiOptimization": "Optimisation de routes par IA",
+      "documentGeneration": "Génération de documents",
+      "fleetManagement": "Gestion de flotte",
+      "customerSupport": "Support client 24h/24 7j/7"
+    }
+  },
   "dashboard": {
     "title": "Tableau de bord FreightMind",
     "welcome": "Bon retour",
