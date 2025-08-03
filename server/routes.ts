@@ -1354,6 +1354,51 @@ export function registerRoutes(app: Express): Server {
   
   // DISABLED: Fleet tracking routes temporarily unavailable
   // app.use("/api/fleet-tracking", fleetTrackingRouter);
+  // Enhanced document generation routes integrated with new PDF system
+  app.post("/api/documents/generate-pdf", isAuthenticated, async (req, res) => {
+    try {
+      const { shipmentId, documentType = 'bill_of_lading', language = 'en' } = req.body;
+      
+      if (!shipmentId) {
+        return res.status(400).json({ message: "Shipment ID is required" });
+      }
+
+      // Import document generation service
+      const { documentDataService } = await import('./utils/pdfGenerator/dataService');
+      const { pdfGenerator } = await import('./utils/pdfGenerator/pdfGenerator');
+
+      // Get authenticated user ID
+      const userId = (req.user as any)?.id || 1; // Default for demo
+
+      // Generate document data
+      const documentData = await documentDataService.getDocumentData(
+        parseInt(shipmentId),
+        documentType,
+        language,
+        userId
+      );
+
+      // Generate PDF
+      const pdfBuffer = await pdfGenerator.generateDocument(documentData);
+
+      // Set response headers for PDF download
+      const filename = `${documentType}_${documentData.documentId}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+
+      // Send PDF
+      res.send(pdfBuffer);
+
+    } catch (error) {
+      logger.error("Enhanced document generation error:", error);
+      res.status(500).json({ 
+        message: "Failed to generate document",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   app.use("/api/documents", documentsRouter);
   app.use("/api/analytics", analyticsRouter);
   app.use("/api/elevation", elevationRouter);
