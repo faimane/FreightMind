@@ -16,6 +16,47 @@
     "profile": "Profil",
     "logout": "Abmelden"
   },
+  "auth": {
+    "platformDescription": "Intelligente Logistik-Management-Plattform",
+    "login": "Anmelden",
+    "signup": "Registrieren",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "phone": "Telefon",
+    "address": "Adresse",
+    "emailRequired": "E-Mail *",
+    "fullNameRequired": "Vollständiger Name *",
+    "passwordRequired": "Passwort *",
+    "confirmPasswordRequired": "Passwort bestätigen *",
+    "enterEmail": "E-Mail eingeben",
+    "enterPassword": "Passwort eingeben",
+    "enterFullName": "Vollständigen Namen eingeben",
+    "enterPhone": "Telefonnummer eingeben",
+    "enterAddress": "Adresse eingeben",
+    "confirmPassword": "Passwort bestätigen",
+    "loggingIn": "Anmeldung läuft...",
+    "creatingAccount": "Konto wird erstellt...",
+    "createAccount": "Konto erstellen",
+    "demoLogin": "Demo-Anmeldung (Admin)",
+    "pleaseFilAllFields": "Bitte alle Felder ausfüllen",
+    "pleaseFilAllRequiredFields": "Bitte alle Pflichtfelder ausfüllen",
+    "passwordsDoNotMatch": "Passwörter stimmen nicht überein",
+    "passwordMinLength": "Passwort muss mindestens 6 Zeichen lang sein",
+    "logout": "Abmelden"
+  },
+  "trial": {
+    "expired": "Testversion abgelaufen",
+    "expiredDescription": "Ihre 7-tägige kostenlose Testversion von FreightMind ist abgelaufen. Abonnieren Sie jetzt, um Ihre Logistikabläufe weiter zu verwalten.",
+    "coreTitle": "FreightMind Core - 29$/Monat",
+    "subscribeNow": "Jetzt abonnieren",
+    "features": {
+      "unlimitedTracking": "Unbegrenzte Sendungsverfolgung",
+      "aiOptimization": "KI-gestützte Routenoptimierung",
+      "documentGeneration": "Dokumentenerstellung",
+      "fleetManagement": "Flottenverwaltung",
+      "customerSupport": "24/7 Kundensupport"
+    }
+  },
   "dashboard": {
     "title": "FreightMind Dashboard",
     "welcome": "Willkommen zurück",

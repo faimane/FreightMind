@@ -16,6 +16,47 @@
     "profile": "Profil",
     "logout": "Çıkış Yap"
   },
+  "auth": {
+    "platformDescription": "Akıllı Lojistik Yönetim Platformu",
+    "login": "Giriş Yap",
+    "signup": "Kayıt Ol",
+    "email": "E-posta",
+    "password": "Şifre",
+    "phone": "Telefon",
+    "address": "Adres",
+    "emailRequired": "E-posta *",
+    "fullNameRequired": "Ad Soyad *",
+    "passwordRequired": "Şifre *",
+    "confirmPasswordRequired": "Şifre Onayı *",
+    "enterEmail": "E-postanızı girin",
+    "enterPassword": "Şifrenizi girin",
+    "enterFullName": "Ad soyadınızı girin",
+    "enterPhone": "Telefon numaranızı girin",
+    "enterAddress": "Adresinizi girin",
+    "confirmPassword": "Şifrenizi doğrulayın",
+    "loggingIn": "Giriş yapılıyor...",
+    "creatingAccount": "Hesap oluşturuluyor...",
+    "createAccount": "Hesap Oluştur",
+    "demoLogin": "Demo Girişi (Admin)",
+    "pleaseFilAllFields": "Lütfen tüm alanları doldurun",
+    "pleaseFilAllRequiredFields": "Lütfen tüm gerekli alanları doldurun",
+    "passwordsDoNotMatch": "Şifreler eşleşmiyor",
+    "passwordMinLength": "Şifre en az 6 karakter olmalıdır",
+    "logout": "Çıkış Yap"
+  },
+  "trial": {
+    "expired": "Deneme Süresi Doldu",
+    "expiredDescription": "FreightMind'in 7 günlük ücretsiz deneme süreniz sona erdi. Lojistik operasyonlarınızı yönetmeye devam etmek için şimdi abone olun.",
+    "coreTitle": "FreightMind Core - Ayda 29$",
+    "subscribeNow": "Şimdi Abone Ol",
+    "features": {
+      "unlimitedTracking": "Sınırsız gönderi takibi",
+      "aiOptimization": "AI destekli rota optimizasyonu",
+      "documentGeneration": "Belge oluşturma",
+      "fleetManagement": "Filo yönetimi",
+      "customerSupport": "7/24 müşteri desteği"
+    }
+  },
   "dashboard": {
     "title": "FreightMind Gösterge Paneli",
     "welcome": "Tekrar hoş geldiniz",

@@ -16,6 +16,47 @@
     "profile": "Perfil",
     "logout": "Cerrar sesión"
   },
+  "auth": {
+    "platformDescription": "Plataforma Inteligente de Gestión Logística",
+    "login": "Iniciar sesión",
+    "signup": "Registrarse",
+    "email": "Email",
+    "password": "Contraseña",
+    "phone": "Teléfono",
+    "address": "Dirección",
+    "emailRequired": "Email *",
+    "fullNameRequired": "Nombre completo *",
+    "passwordRequired": "Contraseña *",
+    "confirmPasswordRequired": "Confirmar contraseña *",
+    "enterEmail": "Ingrese su email",
+    "enterPassword": "Ingrese su contraseña",
+    "enterFullName": "Ingrese su nombre completo",
+    "enterPhone": "Ingrese su número de teléfono",
+    "enterAddress": "Ingrese su dirección",
+    "confirmPassword": "Confirme su contraseña",
+    "loggingIn": "Iniciando sesión...",
+    "creatingAccount": "Creando cuenta...",
+    "createAccount": "Crear cuenta",
+    "demoLogin": "Inicio de sesión demo (Admin)",
+    "pleaseFilAllFields": "Por favor complete todos los campos",
+    "pleaseFilAllRequiredFields": "Por favor complete todos los campos obligatorios",
+    "passwordsDoNotMatch": "Las contraseñas no coinciden",
+    "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
+    "logout": "Cerrar sesión"
+  },
+  "trial": {
+    "expired": "Prueba expirada",
+    "expiredDescription": "Su prueba gratuita de 7 días de FreightMind ha terminado. Suscríbase ahora para continuar gestionando sus operaciones logísticas.",
+    "coreTitle": "FreightMind Core - $29/mes",
+    "subscribeNow": "Suscribirse ahora",
+    "features": {
+      "unlimitedTracking": "Seguimiento ilimitado de envíos",
+      "aiOptimization": "Optimización de rutas con IA",
+      "documentGeneration": "Generación de documentos",
+      "fleetManagement": "Gestión de flota",
+      "customerSupport": "Soporte al cliente 24/7"
+    }
+  },
   "dashboard": {
     "title": "Panel FreightMind",
     "welcome": "Bienvenido de nuevo",

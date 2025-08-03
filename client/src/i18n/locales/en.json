@@ -25,6 +25,47 @@
     "switchSuccess": "Language changed to {{language}}",
     "rtlSupport": "Right-to-left reading support"
   },
+  "auth": {
+    "platformDescription": "Smart Logistics Management Platform",
+    "login": "Login",
+    "signup": "Sign Up",
+    "email": "Email",
+    "password": "Password",
+    "phone": "Phone",
+    "address": "Address",
+    "emailRequired": "Email *",
+    "fullNameRequired": "Full Name *", 
+    "passwordRequired": "Password *",
+    "confirmPasswordRequired": "Confirm Password *",
+    "enterEmail": "Enter your email",
+    "enterPassword": "Enter your password",
+    "enterFullName": "Enter your full name",
+    "enterPhone": "Enter your phone number",
+    "enterAddress": "Enter your address",
+    "confirmPassword": "Confirm your password",
+    "loggingIn": "Logging in...",
+    "creatingAccount": "Creating account...",
+    "createAccount": "Create Account",
+    "demoLogin": "Demo Login (Admin)",
+    "pleaseFilAllFields": "Please fill in all fields",
+    "pleaseFilAllRequiredFields": "Please fill in all required fields",
+    "passwordsDoNotMatch": "Passwords do not match",
+    "passwordMinLength": "Password must be at least 6 characters",
+    "logout": "Logout"
+  },
+  "trial": {
+    "expired": "Trial Expired",
+    "expiredDescription": "Your 7-day free trial of FreightMind has ended. Subscribe now to continue managing your logistics operations.",
+    "coreTitle": "FreightMind Core - $29/month",
+    "subscribeNow": "Subscribe Now",
+    "features": {
+      "unlimitedTracking": "Unlimited shipment tracking",
+      "aiOptimization": "AI-powered route optimization",
+      "documentGeneration": "Document generation",
+      "fleetManagement": "Fleet management",
+      "customerSupport": "24/7 customer support"
+    }
+  },
   "dashboard": {
     "title": "FreightMind Dashboard",
     "welcome": "Welcome back",

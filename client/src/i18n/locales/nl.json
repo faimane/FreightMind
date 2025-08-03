@@ -16,6 +16,47 @@
     "profile": "Profiel",
     "logout": "Uitloggen"
   },
+  "auth": {
+    "platformDescription": "Slim Logistiek Management Platform",
+    "login": "Inloggen",
+    "signup": "Registreren",
+    "email": "E-mail",
+    "password": "Wachtwoord",
+    "phone": "Telefoon",
+    "address": "Adres",
+    "emailRequired": "E-mail *",
+    "fullNameRequired": "Volledige naam *",
+    "passwordRequired": "Wachtwoord *",
+    "confirmPasswordRequired": "Wachtwoord bevestigen *",
+    "enterEmail": "Voer uw e-mailadres in",
+    "enterPassword": "Voer uw wachtwoord in",
+    "enterFullName": "Voer uw volledige naam in",
+    "enterPhone": "Voer uw telefoonnummer in",
+    "enterAddress": "Voer uw adres in",
+    "confirmPassword": "Bevestig uw wachtwoord",
+    "loggingIn": "Inloggen...",
+    "creatingAccount": "Account aanmaken...",
+    "createAccount": "Account aanmaken",
+    "demoLogin": "Demo-inlog (Admin)",
+    "pleaseFilAllFields": "Vul alle velden in",
+    "pleaseFilAllRequiredFields": "Vul alle verplichte velden in",
+    "passwordsDoNotMatch": "Wachtwoorden komen niet overeen",
+    "passwordMinLength": "Wachtwoord moet minimaal 6 tekens bevatten",
+    "logout": "Uitloggen"
+  },
+  "trial": {
+    "expired": "Proefperiode verlopen",
+    "expiredDescription": "Uw 7-daagse gratis proefperiode van FreightMind is afgelopen. Abonneer u nu om uw logistieke activiteiten te blijven beheren.",
+    "coreTitle": "FreightMind Core - €29/maand",
+    "subscribeNow": "Nu abonneren",
+    "features": {
+      "unlimitedTracking": "Onbeperkte zendingstracking",
+      "aiOptimization": "AI-aangedreven route-optimalisatie",
+      "documentGeneration": "Documentgeneratie",
+      "fleetManagement": "Vlootbeheer",
+      "customerSupport": "24/7 klantenondersteuning"
+    }
+  },
   "dashboard": {
     "title": "FreightMind Dashboard",
     "welcome": "Welkom terug",
