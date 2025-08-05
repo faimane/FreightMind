@@ -5,6 +5,8 @@ FreightMind is a comprehensive logistics management platform designed to provide
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
+Branch Management: All changes should go to replit-agent branch, main branch protected from direct modifications.
+AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI dependency required.
 
 ## System Architecture
 
@@ -31,7 +33,7 @@ Preferred communication style: Simple, everyday language.
 - **Route Analysis**: Intelligent route segmentation with dynamic intervals, real-time GPS tracking, elevation analysis, traffic analysis, and mixed-mode transport (ground, air, sea) optimization using Google Maps API.
 - **Fleet Management**: Real-time GPS tracking, driver mobile app integration, vehicle assignment, and route optimization.
 - **Warehouse Management**: Inventory tracking, multi-warehouse operations, stock level monitoring, and CSV import/export.
-- **Deployment Strategy**: Optimized for Replit development and production deployment on AWS using ECS Fargate or EC2/S3/Route53 for scalability and cost-efficiency, with CI/CD pipelines via GitHub Actions.
+- **Deployment Strategy**: Optimized for Replit native deployment with branch protection. All development on replit-agent branch, main branch protected. Uses Anthropic Claude exclusively for AI features. Ready for Replit's autoscale deployment.
 
 ### Feature Specifications
 - **User Management**: Multi-role system and session-based authentication.
