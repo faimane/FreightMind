@@ -54,13 +54,13 @@
     "required": [
       "DATABASE_URL",
       "SESSION_SECRET",
-      "GOOGLE_MAPS_API_KEY"
+      "GOOGLE_MAPS_API_KEY",
+      "ANTHROPIC_API_KEY"
     ],
     "optional": [
       "FIREBASE_SERVICE_ACCOUNT",
       "STRIPE_SECRET_KEY",
       "PAYPAL_CLIENT_ID",
-      "ANTHROPIC_API_KEY",
       "AWS_SES_ACCESS_KEY",
       "AWS_SES_SECRET_KEY"
     ]
