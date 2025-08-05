@@ -366,24 +366,44 @@ export function ContextualAIInsights() {
   const { data: airQualityData, isLoading: aqiLoading, refetch: refetchAirQuality } = useQuery({
     queryKey: ['/api/context/air-quality', selectedLocation],
     queryFn: async () => {
+      // Validate location before making API call
+      if (!selectedLocation || selectedLocation.trim().length < 3) {
+        throw new Error('Location must be at least 3 characters long');
+      }
+      
       const response = await fetch(`/api/context/air-quality?location=${encodeURIComponent(selectedLocation)}`, { 
         credentials: 'include' 
       });
-      if (!response.ok) throw new Error('Failed to fetch air quality data');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(errorData.error || 'Failed to fetch air quality data');
+      }
       return response.json();
     },
+    enabled: !!selectedLocation && selectedLocation.trim().length >= 3,
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
   });
 
   const { data: trafficData, isLoading: trafficLoading } = useQuery({
     queryKey: ['/api/context/traffic', routeData.origin, routeData.destination],
     queryFn: async () => {
+      // Validate route data before making API call
+      if (!routeData.origin || !routeData.destination || 
+          routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) {
+        throw new Error('Both origin and destination must be at least 3 characters long');
+      }
+      
       const response = await fetch(`/api/context/traffic?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}`, { 
         credentials: 'include' 
       });
-      if (!response.ok) throw new Error('Failed to fetch traffic data');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(errorData.error || 'Failed to fetch traffic data');
+      }
       return response.json();
     },
+    enabled: !!routeData.origin && !!routeData.destination && 
+             routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3,
     refetchInterval: 10 * 60 * 1000, // Refresh every 10 minutes
   });
 

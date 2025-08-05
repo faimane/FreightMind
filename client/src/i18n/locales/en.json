@@ -108,6 +108,9 @@
   },
   "shipments": {
     "title": "Shipment Management",
+    "createShipment": "Create Shipment",
+    "newShipment": "New Shipment", 
+    "newShipmentDesc": "Fill in the details to create a new shipment",
     "status": {
       "pending": "Pending",
       "active": "Active", 
@@ -403,6 +406,24 @@
     "optimizeRoute": "Optimize Route",
     "predictDelivery": "Predict Delivery Time",
     "suggestCarrier": "Suggest Best Carrier"
+  },
+  "aiInsights": {
+    "recommendation": "Recommendation",
+    "impact": "Impact",
+    "etaChange": "ETA Change",
+    "minutes": "minutes",
+    "confidence": "Confidence",
+    "viewRoute": "View Route",
+    "routeAnalysis": "Route Analysis",
+    "detailedAnalysis": "Detailed route analysis and insights",
+    "distance": "Distance",
+    "segments": "Segments",
+    "etaImpact": "ETA Impact",
+    "kilometer": "KM",
+    "traffic": {
+      "label": "Traffic"
+    },
+    "weather": "Weather"
   },
   "billing": {
     "title": "Billing & Payments",

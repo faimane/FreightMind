@@ -62,9 +62,14 @@ const loadGoogleMapsScript = (() => {
       }
       
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async&callback=initMap`;
       script.async = true;
       script.defer = true;
+      
+      // Add callback function to window
+      (window as any).initMap = () => {
+        resolve();
+      };
       
       script.onload = () => resolve();
       script.onerror = () => {

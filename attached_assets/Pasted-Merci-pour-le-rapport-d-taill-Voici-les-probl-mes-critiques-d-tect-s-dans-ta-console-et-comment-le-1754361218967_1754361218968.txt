@@ -1,0 +1,116 @@
+Merci pour le rapport détaillé. Voici les problèmes critiques détectés dans ta console et comment les corriger pour FreightMind :
+
+✅ 1. Problèmes i18next (traductions manquantes)
+❌ Exemple :
+sql
+Copy
+Edit
+i18next::translator: missingKey en translation shipment.createShipment Create Shipment
+💡 Solution :
+Tu dois ajouter les clés de traduction manquantes dans ton fichier locales/en/translation.json (ou équivalent).
+
+Exemple de contenu à ajouter :
+json
+Copy
+Edit
+{
+  "shipment": {
+    "createShipment": "Create Shipment",
+    "newShipment": "New Shipment",
+    "newShipmentDesc": "Fill in the details to create a new shipment"
+  }
+}
+🔄 Recharge l’application après modification pour que i18next recharge les clés.
+
+✅ 2. Google Maps - Problème de clé API
+❌ Messages :
+vbnet
+Copy
+Edit
+Google Maps JavaScript API error: InvalidKeyMapError
+js?key=undefined
+💡 Problèmes :
+Tu n’as pas défini la clé API dans le script.
+
+L’attribut key=undefined indique que la clé API n’est pas chargée dynamiquement.
+
+✅ Solution :
+Obtiens une clé Google Maps ici :
+👉 https://console.cloud.google.com/apis/credentials
+
+Charge-la correctement dans ton code :
+
+html
+Copy
+Edit
+<script
+  src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"
+  async
+  defer
+></script>
+Vérifie que process.env.GOOGLE_MAPS_API_KEY (si tu l'utilises via environnement) est bien injectée côté frontend, via .env ou publicRuntimeConfig.
+
+✅ 3. API obsolète : google.maps.places.Autocomplete
+❌ Message :
+pgsql
+Copy
+Edit
+google.maps.places.Autocomplete is not available to new customers.
+Please use google.maps.places.PlaceAutocompleteElement instead.
+💡 Solution :
+Tu dois migrer vers la nouvelle API :
+👉 https://developers.google.com/maps/documentation/javascript/places-migration-overview
+
+Remplace :
+
+js
+Copy
+Edit
+const autocomplete = new google.maps.places.Autocomplete(inputElement);
+Par :
+
+js
+Copy
+Edit
+const pac = new google.maps.places.PlaceAutocompleteElement();
+pac.input = inputElement;
+document.body.appendChild(pac);
+✅ 4. API context/air-quality et traffic => erreurs 400
+❌ Message :
+bash
+Copy
+Edit
+api/context/air-quality?location=  → 400 Bad Request
+api/context/traffic?origin=&destination=  → 400 Bad Request
+💡 Causes :
+Tu appelles une API avec des paramètres manquants (location, origin, destination sont vides).
+
+✅ Solution :
+Avant l’appel API, vérifie que les champs sont bien remplis :
+
+js
+Copy
+Edit
+if (origin && destination) {
+  fetch(`/api/context/traffic?origin=${origin}&destination=${destination}`);
+}
+✅ 5. Meta tag Apple obsolète
+❌ Message :
+pgsql
+Copy
+Edit
+<meta name="apple-mobile-web-app-capable" content="yes"> is deprecated
+✅ Solution :
+Remplace par :
+
+html
+Copy
+Edit
+<meta name="mobile-web-app-capable" content="yes">
+✅ Résumé des actions à prendre :
+Problème	Solution rapide
+i18next missingKey	Ajouter les traductions manquantes dans locales/en/translation.json
+Google Maps clé undefined	Injecter une vraie clé dans le script ou .env
+API Autocomplete obsolète	Migrer vers PlaceAutocompleteElement
+API air-quality / traffic	Vérifier que les paramètres ne sont pas vides
+Meta Apple obsolète	Remplacer la balise apple-mobile-web-app-capable
