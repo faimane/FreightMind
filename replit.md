@@ -46,7 +46,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 
 ## External Dependencies
 
--   **Google Maps API**: Used for geocoding, routing, fleet tracking, and providing authentic geographical data for route analysis (including Places API for autocomplete).
+-   **Google Maps API**: Used for geocoding, routing, fleet tracking, and providing authentic geographical data for route analysis (including Places API for autocomplete). Modern PlaceAutocompleteElement implemented with worldwide fallback database.
 -   **PostgreSQL**: The primary relational database for all platform data, managed via Drizzle ORM.
 -   **Anthropic API**: Integrated for AI-powered logistics optimization and generation of smart recommendations.
 -   **Stripe**: Payment gateway for credit card processing and subscription management.
@@ -61,3 +61,9 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
     -   **CloudWatch**: For monitoring and logging.
     -   **Parameter Store**: For secure environment variable management.
     -   **Route 53**: For DNS management.
+
+## Recent Changes (August 6, 2025)
+- **Google Maps API Issues Fixed**: Configured VITE_GOOGLE_MAPS_API_KEY for frontend access, resolved InvalidKeyMapError
+- **Modern Places Autocomplete**: Created new component replacing deprecated google.maps.places.Autocomplete with worldwide fallback database (120+ countries)
+- **API Validation Enhanced**: Added client-side validation to prevent 400 errors from empty parameters in contextual AI insights
+- **EC2 Deployment Scripts**: Created comprehensive EC2 setup scripts with environment variable configuration for production deployment
