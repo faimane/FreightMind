@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
 import { 
   Package, 
   Warehouse, 
@@ -481,10 +481,36 @@ export default function WarehouseManagementPage() {
 
     try {
       const data = await file.arrayBuffer();
-      const workbook = XLSX.read(data);
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(data);
+      const worksheet = workbook.worksheets[0];
+      
+      // Convert ExcelJS worksheet to JSON format
+      const jsonData: any[] = [];
+      const headers: string[] = [];
+      
+      // Get headers from first row
+      const firstRow = worksheet.getRow(1);
+      firstRow.eachCell((cell, colNumber) => {
+        headers[colNumber - 1] = cell.text;
+      });
+      
+      // Process data rows
+      worksheet.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return; // Skip header row
+        
+        const rowData: any = {};
+        row.eachCell((cell, colNumber) => {
+          const headerName = headers[colNumber - 1];
+          if (headerName) {
+            rowData[headerName] = cell.value;
+          }
+        });
+        
+        if (Object.keys(rowData).length > 0) {
+          jsonData.push(rowData);
+        }
+      });
 
       await importMutation.mutateAsync(jsonData);
     } catch (error) {
@@ -548,10 +574,28 @@ export default function WarehouseManagementPage() {
       }
     ];
 
-    const ws = XLSX.utils.json_to_sheet(templateData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Inventory Template');
-    XLSX.writeFile(wb, 'warehouse-inventory-template.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Inventory Template');
+    
+    // Add headers
+    const headers = Object.keys(templateData[0]);
+    worksheet.addRow(headers);
+    
+    // Add data rows
+    templateData.forEach(row => {
+      worksheet.addRow(Object.values(row));
+    });
+    
+    // Download the file
+    workbook.xlsx.writeBuffer().then((buffer) => {
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'warehouse-inventory-template.xlsx';
+      link.click();
+      window.URL.revokeObjectURL(url);
+    });
     
     toast({
       title: 'Template Downloaded',
