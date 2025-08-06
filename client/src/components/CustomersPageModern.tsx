@@ -33,7 +33,7 @@ import {
   Package,
   DollarSign
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
 
 interface Customer {
   id: number;
@@ -183,13 +183,39 @@ export function CustomersPageModern() {
     setImportProgress(0);
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
-        const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const sheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
-        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+        const data = e.target?.result as ArrayBuffer;
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(data);
+        const worksheet = workbook.worksheets[0];
+        
+        // Convert ExcelJS worksheet to JSON format
+        const jsonData: any[] = [];
+        const headers: string[] = [];
+        
+        // Get headers from first row
+        const firstRow = worksheet.getRow(1);
+        firstRow.eachCell((cell, colNumber) => {
+          headers[colNumber - 1] = cell.text;
+        });
+        
+        // Process data rows
+        worksheet.eachRow((row, rowNumber) => {
+          if (rowNumber === 1) return; // Skip header row
+          
+          const rowData: any = {};
+          row.eachCell((cell, colNumber) => {
+            const headerName = headers[colNumber - 1];
+            if (headerName) {
+              rowData[headerName] = cell.value;
+            }
+          });
+          
+          if (Object.keys(rowData).length > 0) {
+            jsonData.push(rowData);
+          }
+        });
 
         if (!jsonData || jsonData.length === 0) {
           toast({
@@ -309,10 +335,28 @@ export function CustomersPageModern() {
       }
     ];
 
-    const worksheet = XLSX.utils.json_to_sheet(templateData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
-    XLSX.writeFile(workbook, 'customer_import_template.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Customers');
+    
+    // Add headers
+    const headers = Object.keys(templateData[0]);
+    worksheet.addRow(headers);
+    
+    // Add data rows
+    templateData.forEach(row => {
+      worksheet.addRow(Object.values(row));
+    });
+    
+    // Download the file
+    workbook.xlsx.writeBuffer().then((buffer) => {
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'customer_import_template.xlsx';
+      link.click();
+      window.URL.revokeObjectURL(url);
+    });
   };
 
   const exportCustomers = () => {
@@ -332,10 +376,28 @@ export function CustomersPageModern() {
       'Created': new Date(customer.createdAt).toLocaleDateString()
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
-    XLSX.writeFile(workbook, `customers_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Customers');
+    
+    // Add headers
+    const headers = Object.keys(exportData[0]);
+    worksheet.addRow(headers);
+    
+    // Add data rows
+    exportData.forEach(row => {
+      worksheet.addRow(Object.values(row));
+    });
+    
+    // Download the file
+    workbook.xlsx.writeBuffer().then((buffer) => {
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `customers_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+    });
   };
 
   // Filter customers
