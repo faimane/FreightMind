@@ -102,12 +102,14 @@ export function CustomersPageModern() {
   });
 
   // Fetch customers
-  const { data: customersResponse, isLoading } = useQuery({
+  const { data: customersResponse, isLoading, error } = useQuery({
     queryKey: ['/api/customers'],
-    queryFn: () => apiRequest('GET', '/api/customers').then(res => res.json()),
+    refetchOnWindowFocus: false,
+    staleTime: 0
   });
 
-  const customers = (customersResponse?.data || []).map((customer: any) => ({
+  const rawCustomers = customersResponse?.data || [];
+  const customers = rawCustomers.map((customer: any) => ({
     ...customer,
     customerId: customer.id?.toString() || customer.customerId || `CUST-${customer.id}`,
     status: customer.isActive !== undefined ? (customer.isActive ? 'active' : 'inactive') : 'active',
@@ -119,8 +121,22 @@ export function CustomersPageModern() {
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
-    mutationFn: (customerData: CustomerFormData) => 
-      apiRequest('POST', '/api/customers', customerData),
+    mutationFn: async (customerData: CustomerFormData) => {
+      const response = await fetch('/api/customers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(customerData),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create customer: ${response.status}`);
+      }
+      
+      return response.json();
+    },
     onSuccess: () => {
       toast({
         title: t('customers.created'),
@@ -141,8 +157,22 @@ export function CustomersPageModern() {
 
   // Bulk import mutation
   const bulkImportMutation = useMutation({
-    mutationFn: (customersData: CustomerFormData[]) => 
-      apiRequest('POST', '/api/customers/bulk-import', { customers: customersData }),
+    mutationFn: async (customersData: CustomerFormData[]) => {
+      const response = await fetch('/api/customers/bulk-import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ customers: customersData }),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to import customers: ${response.status}`);
+      }
+      
+      return response.json();
+    },
     onSuccess: (response) => {
       const result = response as any;
       setImportResult(result);
@@ -412,9 +442,10 @@ export function CustomersPageModern() {
 
   // Filter customers
   const filteredCustomers = customers.filter((customer: Customer) => {
-    const matchesSearch = customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         customer.customerId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const matchesSearch = !searchQuery || 
+                         customer.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         customer.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         (customer.customerId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
                          (customer.company || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || customer.status === statusFilter;
