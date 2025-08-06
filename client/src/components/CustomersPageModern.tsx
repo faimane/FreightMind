@@ -37,7 +37,7 @@ import * as ExcelJS from 'exceljs';
 
 interface Customer {
   id: number;
-  customerId: string;
+  customerId?: string;
   name: string;
   email: string;
   phone: string;
@@ -49,7 +49,9 @@ interface Customer {
   shipmentCount?: number;
   totalValue?: number;
   status: 'active' | 'inactive';
+  isActive?: boolean;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
 interface CustomerFormData {
@@ -105,7 +107,15 @@ export function CustomersPageModern() {
     queryFn: () => apiRequest('GET', '/api/customers').then(res => res.json()),
   });
 
-  const customers = customersResponse?.data || [];
+  const customers = (customersResponse?.data || []).map((customer: any) => ({
+    ...customer,
+    customerId: customer.id?.toString() || customer.customerId || `CUST-${customer.id}`,
+    status: customer.isActive !== undefined ? (customer.isActive ? 'active' : 'inactive') : 'active',
+    city: customer.city || '',
+    country: customer.country || '',
+    contactPerson: customer.contactPerson || '',
+    company: customer.company || ''
+  }));
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
@@ -908,6 +918,8 @@ export function CustomersPageModern() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.namePlaceholder', 'Enter customer name')}
                 />
               </div>
               <div>
@@ -918,6 +930,8 @@ export function CustomersPageModern() {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.emailPlaceholder', 'customer@example.com')}
                 />
               </div>
               <div>
@@ -926,6 +940,8 @@ export function CustomersPageModern() {
                   id="phone"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.phonePlaceholder', '+1 234 567 8900')}
                 />
               </div>
               <div>
@@ -934,6 +950,8 @@ export function CustomersPageModern() {
                   id="company"
                   value={formData.company}
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.companyPlaceholder', 'Company name')}
                 />
               </div>
               <div>
@@ -942,6 +960,8 @@ export function CustomersPageModern() {
                   id="contactPerson"
                   value={formData.contactPerson}
                   onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.contactPersonPlaceholder', 'Contact person')}
                 />
               </div>
               <div>
@@ -950,6 +970,8 @@ export function CustomersPageModern() {
                   id="city"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.cityPlaceholder', 'City')}
                 />
               </div>
               <div className="col-span-2">
@@ -958,6 +980,8 @@ export function CustomersPageModern() {
                   id="address"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.addressPlaceholder', 'Full address')}
                 />
               </div>
               <div>
@@ -966,6 +990,8 @@ export function CustomersPageModern() {
                   id="country"
                   value={formData.country}
                   onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  placeholder={t('customers.form.countryPlaceholder', 'Country')}
                 />
               </div>
             </div>
