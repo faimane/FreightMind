@@ -104,6 +104,20 @@ export function CustomersPageModern() {
   // Fetch customers
   const { data: customersResponse, isLoading, error } = useQuery({
     queryKey: ['/api/customers'],
+    queryFn: async () => {
+      const response = await fetch('/api/customers', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch customers: ${response.status}`);
+      }
+      
+      return response.json();
+    },
     refetchOnWindowFocus: false,
     staleTime: 0
   });
@@ -118,6 +132,11 @@ export function CustomersPageModern() {
     contactPerson: customer.contactPerson || '',
     company: customer.company || ''
   }));
+
+  console.log('Debug - Final customers array:', customers.length, rawCustomers.length);
+  if (customers.length > 0) {
+    console.log('Debug - Sample customer:', customers[0]);
+  }
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
@@ -449,9 +468,19 @@ export function CustomersPageModern() {
                          (customer.company || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || customer.status === statusFilter;
-    const matchesCity = cityFilter === 'all' || customer.city === cityFilter;
+    const matchesCity = cityFilter === 'all' || customer.city === cityFilter || (!customer.city && cityFilter === '');
 
     return matchesSearch && matchesStatus && matchesCity;
+  });
+
+  console.log('Debug - Filter results:', {
+    totalCustomers: customers.length,
+    filteredCustomers: filteredCustomers.length,
+    searchQuery,
+    statusFilter,
+    cityFilter,
+    isLoading,
+    error: error?.message
   });
 
   // Get unique cities for filter
