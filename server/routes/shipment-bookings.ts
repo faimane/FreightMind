@@ -322,15 +322,15 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 
     // Ensure dates are in correct format for database
     if (proposalData.estimatedDeliveryDate instanceof Date) {
-      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0];
+      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0] as any;
     }
     if (proposalData.estimatedPickupDate instanceof Date) {
-      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0];
+      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0] as any;
     }
 
     // Create the proposal
     const [newProposal] = await db.insert(shipmentProposals)
-      .values([proposalData])
+      .values(proposalData)
       .returning();
 
     // Update booking status to "offered" if it's pending
@@ -444,7 +444,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         originLocationId: booking.originLocationId,
         destinationLocationId: booking.destinationLocationId,
         status: 'pending',
-        estimatedDelivery: estimatedDelivery,
+        estimatedDelivery: estimatedDelivery || null,
         shipmentType: proposal.proposedShipmentType,
         weight: booking.weight,
         dimensions: booking.dimensions,
@@ -455,7 +455,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         customerName: booking.contactName,
         customerEmail: booking.contactEmail,
         customerPhone: booking.contactPhone,
-        scheduledDate,
+        scheduledDate: scheduledDate || null,
       })
       .returning();
 
