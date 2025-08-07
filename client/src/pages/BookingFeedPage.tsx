@@ -304,7 +304,7 @@ export default function BookingFeedPage() {
               <h1 className="text-2xl font-bold text-gray-900">{t('bookingFeed.title')}</h1>
               <p className="text-gray-600">{t('bookingFeed.subtitle')}</p>
             </div>
-            <Badge variant="outline" className="px-3 py-1">
+            <Badge className="px-3 py-1 bg-gray-100 text-gray-800">
               {filteredBookings.length} {filteredBookings.length === 1 ? t('bookingFeed.booking') : t('bookingFeed.bookings')}
             </Badge>
           </div>
