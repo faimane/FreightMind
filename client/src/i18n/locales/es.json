@@ -38,8 +38,8 @@
     "creatingAccount": "Creando cuenta...",
     "createAccount": "Crear cuenta",
     "demoLogin": "Inicio de sesión demo (Admin)",
-    "pleaseFilAllFields": "Por favor complete todos los campos",
-    "pleaseFilAllRequiredFields": "Por favor complete todos los campos obligatorios",
+    "pleaseFillAllFields": "Por favor complete todos los campos",
+    "pleaseFillAllRequiredFields": "Por favor complete todos los campos obligatorios",
     "passwordsDoNotMatch": "Las contraseñas no coinciden",
     "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
     "logout": "Cerrar sesión"

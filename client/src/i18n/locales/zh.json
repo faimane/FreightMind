@@ -38,8 +38,8 @@
     "creatingAccount": "创建账户中...",
     "createAccount": "创建账户",
     "demoLogin": "演示登录 (管理员)",
-    "pleaseFilAllFields": "请填写所有字段",
-    "pleaseFilAllRequiredFields": "请填写所有必填字段",
+    "pleaseFillAllFields": "请填写所有字段",
+    "pleaseFillAllRequiredFields": "请填写所有必填字段",
     "passwordsDoNotMatch": "密码不匹配",
     "passwordMinLength": "密码至少需要6个字符",
     "logout": "退出登录"

@@ -38,8 +38,8 @@
     "creatingAccount": "جاري إنشاء الحساب...",
     "createAccount": "إنشاء حساب",
     "demoLogin": "تسجيل دخول تجريبي (مدير)",
-    "pleaseFilAllFields": "يرجى ملء جميع الحقول",
-    "pleaseFilAllRequiredFields": "يرجى ملء جميع الحقول المطلوبة",
+    "pleaseFillAllFields": "يرجى ملء جميع الحقول",
+    "pleaseFillAllRequiredFields": "يرجى ملء جميع الحقول المطلوبة",
     "passwordsDoNotMatch": "كلمات المرور غير متطابقة",
     "passwordMinLength": "يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل",
     "logout": "تسجيل الخروج"

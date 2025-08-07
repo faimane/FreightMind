@@ -38,8 +38,8 @@
     "creatingAccount": "Hesap oluşturuluyor...",
     "createAccount": "Hesap Oluştur",
     "demoLogin": "Demo Girişi (Admin)",
-    "pleaseFilAllFields": "Lütfen tüm alanları doldurun",
-    "pleaseFilAllRequiredFields": "Lütfen tüm gerekli alanları doldurun",
+    "pleaseFillAllFields": "Lütfen tüm alanları doldurun",
+    "pleaseFillAllRequiredFields": "Lütfen tüm gerekli alanları doldurun",
     "passwordsDoNotMatch": "Şifreler eşleşmiyor",
     "passwordMinLength": "Şifre en az 6 karakter olmalıdır",
     "logout": "Çıkış Yap"

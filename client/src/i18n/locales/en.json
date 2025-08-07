@@ -47,8 +47,8 @@
     "creatingAccount": "Creating account...",
     "createAccount": "Create Account",
     "demoLogin": "Demo Login (Admin)",
-    "pleaseFilAllFields": "Please fill in all fields",
-    "pleaseFilAllRequiredFields": "Please fill in all required fields",
+    "pleaseFillAllFields": "Please fill in all fields",
+    "pleaseFillAllRequiredFields": "Please fill in all required fields",
     "passwordsDoNotMatch": "Passwords do not match",
     "passwordMinLength": "Password must be at least 6 characters",
     "logout": "Logout"

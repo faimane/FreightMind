@@ -40,7 +40,7 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
     setFormError('');
     
     if (!loginData.email || !loginData.password) {
-      setFormError(t('auth.pleaseFilAllFields'));
+      setFormError(t('auth.pleaseFillAllFields'));
       return;
     }
 
@@ -56,7 +56,7 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
     setFormError('');
     
     if (!signupData.email || !signupData.password || !signupData.fullName) {
-      setFormError(t('auth.pleaseFilAllRequiredFields'));
+      setFormError(t('auth.pleaseFillAllRequiredFields'));
       return;
     }
 
