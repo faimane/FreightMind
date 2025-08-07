@@ -10,10 +10,15 @@ import {
 } from "@shared/schema";
 import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
-// Temporary authentication middleware that matches the main application
+// Authentication middleware that uses actual session data
 const tempAuth = (req: any, res: any, next: any) => {
-  req.isAuthenticated = () => true;
-  req.user = { id: 1, role: 'admin' };
+  if (req.session && req.session.user) {
+    req.isAuthenticated = () => true;
+    req.user = req.session.user;
+  } else {
+    req.isAuthenticated = () => false;
+    req.user = null;
+  }
   next();
 };
 
@@ -22,10 +27,14 @@ const router = Router();
 // Create a new shipment booking request (user)
 router.post("/shipment-bookings", tempAuth, async (req: Request, res: Response) => {
   try {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    
     const userId = req.user?.id;
     
     if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "User ID not found" });
     }
 
     // Validate booking data
@@ -330,7 +339,7 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 
     // Create the proposal
     const [newProposal] = await db.insert(shipmentProposals)
-      .values(proposalData)
+      .values([proposalData])
       .returning();
 
     // Update booking status to "offered" if it's pending
@@ -444,7 +453,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         originLocationId: booking.originLocationId,
         destinationLocationId: booking.destinationLocationId,
         status: 'pending',
-        estimatedDelivery: estimatedDelivery || null,
+        estimatedDelivery: estimatedDelivery ? estimatedDelivery.toISOString().split('T')[0] : null,
         shipmentType: proposal.proposedShipmentType,
         weight: booking.weight,
         dimensions: booking.dimensions,
@@ -455,7 +464,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         customerName: booking.contactName,
         customerEmail: booking.contactEmail,
         customerPhone: booking.contactPhone,
-        scheduledDate: scheduledDate || null,
+        scheduledDate: scheduledDate ? scheduledDate.toISOString().split('T')[0] : null,
       })
       .returning();
 
