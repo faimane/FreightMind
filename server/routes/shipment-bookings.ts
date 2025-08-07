@@ -331,10 +331,10 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 
     // Ensure dates are in correct format for database
     if (proposalData.estimatedDeliveryDate instanceof Date) {
-      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0] as any;
+      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0];
     }
     if (proposalData.estimatedPickupDate instanceof Date) {
-      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0] as any;
+      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0];
     }
 
     // Create the proposal
@@ -464,7 +464,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
         customerName: booking.contactName,
         customerEmail: booking.contactEmail,
         customerPhone: booking.contactPhone,
-        scheduledDate: scheduledDate ? scheduledDate.toISOString().split('T')[0] : null,
+        scheduledDate: scheduledDate ? new Date(scheduledDate) : null,
       })
       .returning();
 
