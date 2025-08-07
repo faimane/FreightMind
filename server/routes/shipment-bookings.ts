@@ -331,15 +331,24 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 
     // Ensure dates are in correct format for database
     if (proposalData.estimatedDeliveryDate instanceof Date) {
-      proposalData.estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0];
+      (proposalData as any).estimatedDeliveryDate = proposalData.estimatedDeliveryDate.toISOString().split('T')[0];
+    } else if (typeof proposalData.estimatedDeliveryDate === 'string') {
+      // Ensure it's a valid date string format
+      const date = new Date(proposalData.estimatedDeliveryDate);
+      (proposalData as any).estimatedDeliveryDate = date.toISOString().split('T')[0];
     }
+    
     if (proposalData.estimatedPickupDate instanceof Date) {
-      proposalData.estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0];
+      (proposalData as any).estimatedPickupDate = proposalData.estimatedPickupDate.toISOString().split('T')[0];
+    } else if (typeof proposalData.estimatedPickupDate === 'string') {
+      // Ensure it's a valid date string format
+      const date = new Date(proposalData.estimatedPickupDate);
+      (proposalData as any).estimatedPickupDate = date.toISOString().split('T')[0];
     }
 
     // Create the proposal
     const [newProposal] = await db.insert(shipmentProposals)
-      .values([proposalData])
+      .values([proposalData as any])
       .returning();
 
     // Update booking status to "offered" if it's pending
