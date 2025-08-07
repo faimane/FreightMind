@@ -15,23 +15,34 @@ import { Calendar, Clock, Package, Truck, Ship, Plane, MapPin, DollarSign } from
 
 interface BookingRequest {
   id?: number;
+  userId?: number;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
   pickupAddress: string;
   deliveryAddress: string;
+  origin?: string;
+  destination?: string;
   shipmentType: 'standard' | 'express' | 'overnight' | 'freight';
+  requestedShipmentType?: string;
   transportMode: 'road' | 'rail' | 'sea' | 'air';
   packageType: string;
   weight: number;
   dimensions: string;
   description: string;
+  items?: string;
   declaredValue: number;
+  estimatedValue?: number;
   pickupDate: string;
+  requestedPickupDate?: string;
   deliveryDate: string;
+  requestedDeliveryDate?: string;
   specialInstructions?: string;
   status: 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   estimatedCost: number;
+  contactName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
   createdAt?: Date;
 }
 
@@ -150,6 +161,16 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate description field
+    if (!bookingForm.description || bookingForm.description.trim().length < 2) {
+      toast({
+        title: t('common.error'),
+        description: 'Package description must be at least 2 characters',
+        variant: 'destructive'
+      });
+      return;
+    }
+    
     // Calculate estimated cost based on weight, distance, and transport mode
     const baseCost = bookingForm.weight * 2.5;
     const modeCost = {
@@ -169,6 +190,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
     
     createBookingMutation.mutate({
       ...bookingForm,
+      description: bookingForm.description.trim(),
       estimatedCost
     });
   };
@@ -417,14 +439,18 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               {/* Description and Instructions */}
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="description">{t('booking.description', 'Package Description')}</Label>
+                  <Label htmlFor="description">{t('booking.description', 'Package Description')} <span className="text-red-500">*</span></Label>
                   <Textarea
                     id="description"
                     value={bookingForm.description}
                     onChange={(e) => setBookingForm({...bookingForm, description: e.target.value})}
-                    placeholder={t('booking.descriptionPlaceholder', 'Describe the contents and any special requirements')}
+                    placeholder={t('booking.descriptionPlaceholder', 'Describe the contents and any special requirements (minimum 2 characters)')}
                     required
+                    minLength={2}
                   />
+                  {bookingForm.description && bookingForm.description.length < 2 && (
+                    <p className="text-red-500 text-sm mt-1">Package description must be at least 2 characters</p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="specialInstructions">{t('booking.specialInstructions', 'Special Instructions')}</Label>
@@ -479,30 +505,30 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                         {t(`booking.status.${booking.status}`, booking.status)}
                       </Badge>
                     </div>
-                    <CardDescription>{booking.contactEmail}</CardDescription>
+                    <CardDescription>{booking.customerEmail || booking.contactEmail}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.origin}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.origin || booking.pickupAddress}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.destination}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.destination || booking.deliveryAddress}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <Truck className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-600">{t(`booking.${booking.requestedShipmentType}`, booking.requestedShipmentType)}</span>
+                        <span className="text-sm text-gray-600">{t(`booking.${booking.requestedShipmentType || booking.shipmentType}`, booking.requestedShipmentType || booking.shipmentType)}</span>
                       </div>
                       <div className="flex items-center space-x-1">
                         <DollarSign className="w-4 h-4 text-green-600" />
-                        <span className="font-medium text-green-600">${booking.estimatedValue || 0}</span>
+                        <span className="font-medium text-green-600">${booking.estimatedValue || booking.declaredValue || 0}</span>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600">{booking.requestedPickupDate || 'TBD'}</span>
+                      <span className="text-sm text-gray-600">{booking.requestedPickupDate || booking.pickupDate || 'TBD'}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -526,7 +552,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                   <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
                   <div className="flex-1">
                     <p className="text-sm">
-                      <span className="font-medium">{booking.contactName}</span> {t('booking.submitted', 'submitted a new booking request')}
+                      <span className="font-medium">{booking.contactName || booking.customerName}</span> {t('booking.submitted', 'submitted a new booking request')}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'Recently'}

@@ -270,8 +270,19 @@ export default function BookingsPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate items field
+    if (!formData.items || formData.items.trim().length < 2) {
+      toast({
+        title: "Validation Error",
+        description: "Items description must be at least 2 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const submitData = {
       ...formData,
+      items: formData.items.trim(),
       weight: formData.weight ? parseFloat(formData.weight) : undefined,
       estimatedValue: formData.estimatedValue ? parseFloat(formData.estimatedValue) : undefined,
     };
@@ -583,14 +594,19 @@ export default function BookingsPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Items Description
+                    Items Description <span className="text-red-500">*</span>
                   </label>
                   <Textarea
+                    required
                     value={formData.items}
                     onChange={(e) => setFormData(prev => ({ ...prev, items: e.target.value }))}
-                    placeholder="Describe the items being shipped..."
+                    placeholder="Describe the items being shipped... (minimum 2 characters)"
                     rows={3}
+                    minLength={2}
                   />
+                  {formData.items && formData.items.length < 2 && (
+                    <p className="text-red-500 text-sm mt-1">Items description must be at least 2 characters</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
