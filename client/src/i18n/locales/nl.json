@@ -38,8 +38,8 @@
     "creatingAccount": "Account aanmaken...",
     "createAccount": "Account aanmaken",
     "demoLogin": "Demo-inlog (Admin)",
-    "pleaseFilAllFields": "Vul alle velden in",
-    "pleaseFilAllRequiredFields": "Vul alle verplichte velden in",
+    "pleaseFillAllFields": "Vul alle velden in",
+    "pleaseFillAllRequiredFields": "Vul alle verplichte velden in",
     "passwordsDoNotMatch": "Wachtwoorden komen niet overeen",
     "passwordMinLength": "Wachtwoord moet minimaal 6 tekens bevatten",
     "logout": "Uitloggen"

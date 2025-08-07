@@ -385,7 +385,7 @@ export default function LandingPage() {
             </p>
             <div className="space-y-2">
               <p className="text-xs">
-                <span className="text-slate-300">{t('landing.footer.company.email')}:</span> contact@freightmind.com
+                <span className="text-slate-300">{t('landing.footer.company.email')}:</span> support@freightmind
               </p>
               
             </div>

@@ -18,7 +18,7 @@ export class EmailTemplates {
    * Generate email verification template
    */
   static generateVerificationEmail(data: EmailTemplateData): { subject: string; html: string; text: string } {
-    const verificationUrl = data.verificationUrl || `https://freightmind.co/verify?token=${data.verificationToken}`;
+    const verificationUrl = data.verificationUrl || `https://freightmind/verify?token=${data.verificationToken}`;
     
     const html = `<!DOCTYPE html>
 <html>
@@ -137,7 +137,7 @@ N Gould St Ste R, Sheridan, WY 82801`;
    * Generate password reset template
    */
   static generatePasswordResetEmail(data: EmailTemplateData): { subject: string; html: string; text: string } {
-    const resetUrl = data.resetUrl || `https://freightmind.co/reset-password?token=${data.resetToken}`;
+    const resetUrl = data.resetUrl || `https://freightmind/reset-password?token=${data.resetToken}`;
     
     const html = `<!DOCTYPE html>
 <html>
@@ -257,7 +257,7 @@ N Gould St Ste R, Sheridan, WY 82801`;
    * Generate shipment notification template
    */
   static generateShipmentNotificationEmail(data: EmailTemplateData): { subject: string; html: string; text: string } {
-    const trackingUrl = `https://freightmind.co/tracking/${data.shipmentTrackingNumber}`;
+    const trackingUrl = `https://freightmind/tracking/${data.shipmentTrackingNumber}`;
     
     const html = `<!DOCTYPE html>
 <html>
@@ -387,7 +387,7 @@ N Gould St Ste R, Sheridan, WY 82801`;
    * Generate welcome email template
    */
   static generateWelcomeEmail(data: EmailTemplateData): { subject: string; html: string; text: string } {
-    const dashboardUrl = 'https://freightmind.co/dashboard';
+    const dashboardUrl = 'https://freightmind/dashboard';
     
     const html = `<!DOCTYPE html>
 <html>
@@ -486,7 +486,7 @@ N Gould St Ste R, Sheridan, WY 82801`;
         <a href="${dashboardUrl}" class="button">Access Your Dashboard</a>
 
         <p style="margin-top: 32px;">
-          If you have any questions, our support team is here to help at support@freightmind.co
+          If you have any questions, our support team is here to help at support@freightmind
         </p>
       </div>
       <div class="footer">
@@ -510,7 +510,7 @@ What you can do:
 
 Access your dashboard: ${dashboardUrl}
 
-If you have any questions, our support team is here to help at support@freightmind.co
+If you have any questions, our support team is here to help at support@freightmind
 
 © 2025 FreightMind. All rights reserved.
 N Gould St Ste R, Sheridan, WY 82801`;

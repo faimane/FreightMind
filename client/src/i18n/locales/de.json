@@ -38,8 +38,8 @@
     "creatingAccount": "Konto wird erstellt...",
     "createAccount": "Konto erstellen",
     "demoLogin": "Demo-Anmeldung (Admin)",
-    "pleaseFilAllFields": "Bitte alle Felder ausfüllen",
-    "pleaseFilAllRequiredFields": "Bitte alle Pflichtfelder ausfüllen",
+    "pleaseFillAllFields": "Bitte alle Felder ausfüllen",
+    "pleaseFillAllRequiredFields": "Bitte alle Pflichtfelder ausfüllen",
     "passwordsDoNotMatch": "Passwörter stimmen nicht überein",
     "passwordMinLength": "Passwort muss mindestens 6 Zeichen lang sein",
     "logout": "Abmelden"

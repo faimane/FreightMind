@@ -20,7 +20,7 @@ export default function PrivacyPolicyPage() {
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Privacy Policy for FreightMind</h1>
           <p className="text-gray-600 dark:text-gray-300 mb-2">Effective Date: June 15, 2025</p>
           <p className="text-gray-600 dark:text-gray-300 mb-8">Operated by: US High-Tech Conception LLC ("USHTC LLC")</p>
-          <p className="text-gray-600 dark:text-gray-300 mb-8">Contact Email: <a href="mailto:support@freightmind.co" className="text-blue-600 hover:text-blue-700">support@freightmind.co</a></p>
+          <p className="text-gray-600 dark:text-gray-300 mb-8">Contact Email: <a href="mailto:support@freightmind" className="text-blue-600 hover:text-blue-700">support@freightmind</a></p>
 
           <div className="space-y-8">
             <section>
@@ -141,7 +141,7 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <p className="text-gray-700 leading-relaxed">
-                Requests can be submitted by emailing: <a href="mailto:support@freightmind.co" className="text-blue-600 hover:text-blue-700 font-medium">support@freightmind.co</a>
+                Requests can be submitted by emailing: <a href="mailto:support@freightmind" className="text-blue-600 hover:text-blue-700 font-medium">support@freightmind</a>
               </p>
             </section>
 
@@ -212,7 +212,7 @@ export default function PrivacyPolicyPage() {
               <p className="text-gray-700 leading-relaxed mb-4">For questions or data-related inquiries, please contact:</p>
               <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
                 <p className="text-gray-900 font-medium mb-2">US High-Tech Conception LLC</p>
-                <p className="text-gray-700 mb-2">Email: <a href="mailto:support@freightmind.co" className="text-blue-600 hover:text-blue-700 font-medium">support@freightmind.co</a></p>
+                <p className="text-gray-700 mb-2">Email: <a href="mailto:support@freightmind" className="text-blue-600 hover:text-blue-700 font-medium">support@freightmind</a></p>
                 <p className="text-gray-700 mb-4">Mailing Address: N Gould St Ste R, Sheridan, WY 82801, USA</p>
                 <p className="text-gray-700 text-sm">
                   You may also file complaints with your local data protection authority if you are in the EEA or UK.
