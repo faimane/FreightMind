@@ -36,7 +36,11 @@ export function setupAuthRoutes(app: Express) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
       
-      // Set session with full user info needed for subscription checks
+      // Set session with user ID and role for middleware compatibility
+      req.session.userId = user.id;
+      req.session.userRole = user.role;
+      
+      // Also set full user info for other parts that need it
       req.session.user = {
         id: user.id,
         username: user.username,

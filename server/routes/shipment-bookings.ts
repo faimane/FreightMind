@@ -10,16 +10,17 @@ import {
 } from "@shared/schema";
 import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
-// Authentication middleware that uses actual session data
+// Authentication middleware that checks session
 const tempAuth = (req: any, res: any, next: any) => {
-  if (req.session && req.session.user) {
+  if (req.session && req.session.userId) {
     req.isAuthenticated = () => true;
-    req.user = req.session.user;
+    req.user = { id: req.session.userId, role: req.session.userRole };
+    next();
   } else {
     req.isAuthenticated = () => false;
     req.user = null;
+    res.status(401).json({ message: "Not authenticated" });
   }
-  next();
 };
 
 const router = Router();
