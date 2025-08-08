@@ -1,0 +1,91 @@
+The reason you’re still getting the same YAML syntax error is that your deploy-package/freightmind.service heredoc contains GitHub’s error message inside the file content, plus an extra leading space before [Unit].
+That’s breaking YAML parsing before the runner even tries to execute.
+
+Right now you have this inside:
+
+pgsql
+Copy
+Edit
+[Unit]
+ Check failure on line 110 in .github/workflows/deploy-freightmind.yml
+
+GitHub Actions
+/ .github/workflows/deploy-freightmind.yml
+Invalid workflow file
+
+You have an error in your yaml syntax on line 110
+Description=FreightMind Logistics Platform
+After=network.target
+That entire block between [Unit] and Description= should not exist — it’s just GitHub’s last error report embedded in your YAML.
+
+Here’s the fixed and safe version of that part:
+
+yaml
+Copy
+Edit
+      - name: Prepare backend deployment package
+        run: |
+          mkdir -p deploy-package
+          cp dist/index.js deploy-package/
+          chmod +x deploy-package/index.js
+          cp package.json deploy-package/
+          cp package-lock.json deploy-package/
+          cp -r shared deploy-package/ || echo "No shared directory"
+          cp -r db deploy-package/ || echo "No db directory"
+          cp -r uploads deploy-package/ || mkdir -p deploy-package/uploads
+          cp -r generated-documents deploy-package/ || mkdir -p deploy-package/generated-documents
+
+          cat > deploy-package/freightmind.service <<'EOFSERVICE'
+[Unit]
+Description=FreightMind Logistics Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/freightmind
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=freightmind
+
+[Install]
+WantedBy=multi-user.target
+EOFSERVICE
+
+          cat > deploy-package/deploy.sh <<'EOFDEPLOY'
+#!/bin/bash
+set -e
+
+echo "🚀 Deploying FreightMind backend..."
+
+sudo systemctl stop freightmind || echo "Service not running"
+npm ci --production --silent
+npm run db:push || echo "Database migration failed"
+
+sudo cp freightmind.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable freightmind
+sudo systemctl start freightmind
+sleep 10
+sudo systemctl status freightmind --no-pager
+
+echo "✅ Backend deployment completed"
+EOFDEPLOY
+
+          chmod +x deploy-package/deploy.sh
+          tar -czf freightmind-backend.tar.gz -C deploy-package .
+🔹 Why your workflow kept failing
+Error text was inside your YAML
+That "Check failure on line 110..." block was copied from GitHub’s UI into your heredoc.
+GitHub tried to parse that as YAML and crashed.
+
+Indentation inside heredoc markers doesn’t matter for the file content,
+but the << 'EOFSERVICE' and closing marker must be flush left,
+not indented incorrectly.
+
+You were still committing the old broken file
+Even if you fixed in Replit, if your commit didn’t push to the branch used by the workflow (replit-agent or main), the runner still ran the old version.
