@@ -184,7 +184,16 @@
       "companyOptional": "الشركة (اختياري)",
       "contactOptional": "شخص الاتصال (اختياري)",
       "selectCountry": "اختر البلد",
-      "enterCity": "أدخل المدينة"
+      "enterCity": "أدخل المدينة",
+      "namePlaceholder": "أدخل اسم العميل",
+      "emailPlaceholder": "customer@example.ae",
+      "phonePlaceholder": "+971 50 123 4567",
+      "companyPlaceholder": "اسم الشركة",
+      "contactPersonPlaceholder": "شخص الاتصال",
+      "cityPlaceholder": "المدينة",
+      "addressPlaceholder": "العنوان الكامل",
+      "countryPlaceholder": "البلد",
+      "processing": "جاري الإنشاء..."
     },
     "table": {
       "customer": "العميل",

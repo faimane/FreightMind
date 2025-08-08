@@ -184,7 +184,16 @@
       "companyOptional": "Şirket (Opsiyonel)",
       "contactOptional": "İletişim Kişisi (Opsiyonel)",
       "selectCountry": "Ülke Seçin",
-      "enterCity": "Şehir Girin"
+      "enterCity": "Şehir Girin",
+      "namePlaceholder": "Müşteri adını girin",
+      "emailPlaceholder": "musteri@ornek.com",
+      "phonePlaceholder": "+90 555 123 4567",
+      "companyPlaceholder": "Şirket adı",
+      "contactPersonPlaceholder": "İletişim kişisi",
+      "cityPlaceholder": "Şehir",
+      "addressPlaceholder": "Tam adres",
+      "countryPlaceholder": "Ülke",
+      "processing": "Oluşturuluyor..."
     },
     "table": {
       "customer": "Müşteri",

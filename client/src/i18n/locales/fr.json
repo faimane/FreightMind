@@ -184,7 +184,16 @@
       "companyOptional": "Entreprise (Optionnel)",
       "contactOptional": "Personne de contact (Optionnel)",
       "selectCountry": "Sélectionner le pays",
-      "enterCity": "Entrer la ville"
+      "enterCity": "Entrer la ville",
+      "namePlaceholder": "Entrer le nom du client",
+      "emailPlaceholder": "client@exemple.fr",
+      "phonePlaceholder": "+33 6 12 34 56 78",
+      "companyPlaceholder": "Nom de l'entreprise",
+      "contactPersonPlaceholder": "Personne de contact",
+      "cityPlaceholder": "Ville",
+      "addressPlaceholder": "Adresse complète",
+      "countryPlaceholder": "Pays",
+      "processing": "Création..."
     },
     "table": {
       "customer": "Client",

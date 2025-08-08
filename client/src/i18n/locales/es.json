@@ -184,7 +184,16 @@
       "companyOptional": "Empresa (Opcional)",
       "contactOptional": "Persona de Contacto (Opcional)",
       "selectCountry": "Seleccionar País",
-      "enterCity": "Ingresar Ciudad"
+      "enterCity": "Ingresar Ciudad",
+      "namePlaceholder": "Ingrese nombre del cliente",
+      "emailPlaceholder": "cliente@ejemplo.es",
+      "phonePlaceholder": "+34 612 345 678",
+      "companyPlaceholder": "Nombre de la empresa",
+      "contactPersonPlaceholder": "Persona de contacto",
+      "cityPlaceholder": "Ciudad",
+      "addressPlaceholder": "Dirección completa",
+      "countryPlaceholder": "País",
+      "processing": "Creando..."
     },
     "table": {
       "customer": "Cliente",

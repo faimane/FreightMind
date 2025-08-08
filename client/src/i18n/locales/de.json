@@ -184,7 +184,16 @@
       "companyOptional": "Unternehmen (Optional)",
       "contactOptional": "Ansprechpartner (Optional)",
       "selectCountry": "Land auswählen",
-      "enterCity": "Stadt eingeben"
+      "enterCity": "Stadt eingeben",
+      "namePlaceholder": "Kundenname eingeben",
+      "emailPlaceholder": "kunde@beispiel.de",
+      "phonePlaceholder": "+49 30 12345678",
+      "companyPlaceholder": "Firmenname",
+      "contactPersonPlaceholder": "Ansprechpartner",
+      "cityPlaceholder": "Stadt",
+      "addressPlaceholder": "Vollständige Adresse",
+      "countryPlaceholder": "Land",
+      "processing": "Erstellen..."
     },
     "table": {
       "customer": "Kunde",
