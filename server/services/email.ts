@@ -20,7 +20,7 @@ if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
   });
 }
 
-const FROM_EMAIL = process.env.AWS_SES_FROM_EMAIL || 'noreply@freightmind.com';
+const FROM_EMAIL = process.env.AWS_SES_FROM_EMAIL || 'support@freightmind.co';
 const APP_NAME = 'FreightMind';
 
 // Check if AWS SES is configured
