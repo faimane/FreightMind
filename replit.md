@@ -86,3 +86,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 - **Document Generation Validated**: Confirmed PDF generation system has proper page break management and no blank page issues
 - **Critical Deployment Issues Fixed**: Resolved AWS SSM parameter dependencies by switching to GitHub Secrets for environment variables, fixed drizzle-kit PATH resolution by using direct binary path with npx fallback, added comprehensive migration debugging and error handling
 - **Database Migration PATH Fix**: Resolved persistent "drizzle-kit: command not found" error by using `./node_modules/.bin/drizzle-kit` direct path instead of npm script, with PATH enhancement fallback for reliable deployment
+- **GitHub Actions Migration Strategy**: Completely redesigned deployment to run database migrations in GitHub Actions instead of EC2, eliminating all drizzle-kit PATH and dependency issues
+- **Pre-built Backend Deployment**: Changed from source deployment to pre-built package deployment - GitHub Actions now builds, migrates, and packages a ready-to-run backend that EC2 simply extracts and starts
+- **Simplified EC2 Operations**: EC2 deployment now only handles service restart without npm install or migrations, reducing deployment complexity and failure points
+- **Environment Variables in SystemD**: Moved all environment variables directly into systemd service file instead of separate .env files for better reliability
