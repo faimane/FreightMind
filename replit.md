@@ -84,3 +84,4 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 - **API Validation Enhanced**: Added client-side validation to prevent 400 errors from empty parameters in contextual API insights
 - **EC2 Deployment Scripts**: Created comprehensive EC2 setup scripts with environment variable configuration for production deployment
 - **Document Generation Validated**: Confirmed PDF generation system has proper page break management and no blank page issues
+- **Critical Deployment Issues Fixed**: Resolved AWS SSM parameter dependencies by switching to GitHub Secrets for environment variables, fixed drizzle-kit installation and database connection issues, added proper error handling and service verification steps
