@@ -184,7 +184,16 @@
       "companyOptional": "Bedrijf (Optioneel)",
       "contactOptional": "Contactpersoon (Optioneel)",
       "selectCountry": "Land Selecteren",
-      "enterCity": "Stad Invoeren"
+      "enterCity": "Stad Invoeren",
+      "namePlaceholder": "Voer klantnaam in",
+      "emailPlaceholder": "klant@voorbeeld.nl",
+      "phonePlaceholder": "+31 6 1234 5678",
+      "companyPlaceholder": "Bedrijfsnaam",
+      "contactPersonPlaceholder": "Contactpersoon",
+      "cityPlaceholder": "Stad",
+      "addressPlaceholder": "Volledig adres",
+      "countryPlaceholder": "Land",
+      "processing": "Aanmaken..."
     },
     "table": {
       "customer": "Klant",

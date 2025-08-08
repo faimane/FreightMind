@@ -200,7 +200,16 @@
       "companyOptional": "Company (Optional)",
       "contactOptional": "Contact Person (Optional)",
       "selectCountry": "Select Country",
-      "enterCity": "Enter City"
+      "enterCity": "Enter City",
+      "namePlaceholder": "Enter customer name",
+      "emailPlaceholder": "customer@example.com",
+      "phonePlaceholder": "+1 234 567 8900",
+      "companyPlaceholder": "Company name",
+      "contactPersonPlaceholder": "Contact person",
+      "cityPlaceholder": "City",
+      "addressPlaceholder": "Full address",
+      "countryPlaceholder": "Country",
+      "processing": "Creating..."
     },
     "table": {
       "customer": "Customer",

@@ -184,7 +184,16 @@
       "companyOptional": "公司（可选）",
       "contactOptional": "联系人（可选）",
       "selectCountry": "选择国家",
-      "enterCity": "输入城市"
+      "enterCity": "输入城市",
+      "namePlaceholder": "输入客户姓名",
+      "emailPlaceholder": "customer@example.com",
+      "phonePlaceholder": "+86 138 0013 8000",
+      "companyPlaceholder": "公司名称",
+      "contactPersonPlaceholder": "联系人",
+      "cityPlaceholder": "城市",
+      "addressPlaceholder": "完整地址",
+      "countryPlaceholder": "国家",
+      "processing": "创建中..."
     },
     "table": {
       "customer": "客户",
