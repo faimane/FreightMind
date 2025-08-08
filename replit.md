@@ -63,11 +63,14 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
     -   **Route 53**: For DNS management.
 
 ## Recent Changes (August 8, 2025)
+- **GitHub Actions YAML Syntax Fixed**: Resolved EOF heredoc conflicts by using unique markers (ENDSSH, ENDLOGS) to prevent workflow syntax errors
+- **Deployment Files Consolidated**: Removed redundant workflow files, maintaining single streamlined deploy-freightmind.yml for all deployment operations
 - **AWS S3 Deployment Error Fixed**: Resolved "Unknown options: /index.html" error caused by extra space in S3 command syntax with bucket name trimming solution
 - **GitHub Actions SSH Deployment Fixed**: Implemented robust SSH key handling with proper multiline secret processing and validation checks
 - **GitHub Actions Secrets Updated**: Changed deployment to use EC2_SSH_KEY, EC2_USER, and EC2_HOST for consistency and conflict avoidance
 - **Internationalization Completion**: Added missing customer form placeholder translations across ALL 8 languages (English, Dutch, Turkish, Chinese, French, German, Spanish, Arabic)
 - **Landing Page Domain Fixed**: Updated footer link from ushtc.co to freightmind.co for brand consistency
+- **Email Service Migration Completed**: All email services now use support@freightmind.co as default sender address
 - **Email Service Configuration Audit**: Identified AWS_SES_FROM_EMAIL environment variable still set to support@ushtc.co requiring manual update in Replit Secrets
 - **GitHub Actions Workflow Optimization**: Consolidated from 3 conflicting deployment workflows to 1 streamlined deployment process
 - **Branch Deployment Support**: GitHub Actions now properly deploys from replit-agent branch alongside main/master branches
