@@ -51,7 +51,8 @@ import {
 // Verification tokens service not needed for warehouse management
 import { logger } from "./middleware/logger";
 // Authentication middleware removed for simplified demo functionality
-import { verifyFirebaseToken } from "./firebase";
+// Firebase import commented out - configure if needed
+// import { verifyFirebaseToken } from "./firebase";
 import {
   users,
   shipments,
@@ -96,10 +97,14 @@ interface WarehouseOptimizationResult {
 const createAccountLimiter = (req: Request, res: Response, next: NextFunction) => next();
 const loginLimiter = (req: Request, res: Response, next: NextFunction) => next();
 
-// Simplified authentication middleware for demo
+// Authentication middleware that checks session
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
-  // Allow all requests for demo functionality
-  next();
+  if (req.session && req.session.userId) {
+    req.user = { id: req.session.userId, role: req.session.userRole };
+    next();
+  } else {
+    res.status(401).json({ message: "Not authenticated" });
+  }
 };
 
 // Admin middleware
@@ -116,7 +121,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-06-20",
+  apiVersion: "2025-01-27",
 });
 
 /**
