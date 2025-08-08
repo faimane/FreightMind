@@ -1,0 +1,126 @@
+Setup SSH
+  mkdir -p ~/.ssh
+  echo "" > ~/.ssh/id_rsa
+  chmod 600 ~/.ssh/id_rsa
+  ssh-keyscan -H *** >> ~/.ssh/known_hosts
+  
+  # Upload deployment package
+  scp -i ~/.ssh/id_rsa freightmind-backend.tar.gz @***:/tmp/
+  
+  # Deploy on EC2
+  ssh -i ~/.ssh/id_rsa @*** << 'EOF'
+    # Backup current deployment
+    sudo mkdir -p /opt/freightmind-backup
+    sudo cp -r /opt/freightmind/* /opt/freightmind-backup/ 2>/dev/null || echo "No existing deployment to backup"
+    
+    # Create application directory
+    sudo mkdir -p /opt/freightmind
+    sudo chown ec2-user:ec2-user /opt/freightmind
+    
+    # Extract and deploy
+    cd /opt/freightmind
+    tar -xzf /tmp/freightmind-backend.tar.gz
+    
+    # Load environment variables from Parameter Store
+    export DATABASE_URL=$(aws ssm get-parameter --name "/freightmind-production/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+    export SESSION_SECRET=$(aws ssm get-parameter --name "/freightmind-production/SESSION_SECRET" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+    export NODE_ENV=production
+    
+    # Deploy application
+    bash deploy.sh
+    
+    # Clean up
+    rm /tmp/freightmind-backend.tar.gz
+  EOF
+  shell: /usr/bin/bash -e {0}
+  env:
+    AWS_REGION: us-east-1
+    NODE_VERSION: 20
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: ***
+    AWS_SECRET_ACCESS_KEY: ***
+# ***:22 SSH-2.0-OpenSSH_7.4
+# ***:22 SSH-2.0-OpenSSH_7.4
+# ***:22 SSH-2.0-OpenSSH_7.4
+# ***:22 SSH-2.0-OpenSSH_7.4
+# ***:22 SSH-2.0-OpenSSH_7.4
+Load key "/home/runner/.ssh/id_rsa": error in libcrypto
+runner@***: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+scp: Connection closed
+
+
+ChatGPT said:
+
+Thought for 13s
+You’re trying to SSH with an empty key file and without a username — that’s why you get:
+
+vbnet
+Copy
+Edit
+Load key "~/.ssh/id_rsa": error in libcrypto
+Permission denied (publickey,...)
+What’s wrong
+Your step literally does: echo "" > ~/.ssh/id_rsa → creates a zero-byte key.
+
+scp ... @***:/tmp/ and ssh ... @*** → there’s no username before the @.
+
+Even with a real key, multiline secrets can get mangled (CRLF). You need safe writing.
+
+Fix it (paste this in your workflow)
+yaml
+Copy
+Edit
+- name: Setup SSH
+  run: |
+    set -euo pipefail
+
+    # Sanity checks
+    if [ -z "${{ secrets.EC2_PRIVATE_KEY }}" ]; then
+      echo "❌ EC2_PRIVATE_KEY secret is missing"; exit 1
+    fi
+    if [ -z "${{ secrets.EC2_HOST }}" ] || [ -z "${{ secrets.EC2_USERNAME }}" ]; then
+      echo "❌ EC2_HOST or EC2_USERNAME secret missing"; exit 1
+    fi
+
+    mkdir -p ~/.ssh
+    # Write the private key EXACTLY as stored (preserve newlines)
+    cat > ~/.ssh/id_rsa <<'KEY'
+${{ secrets.EC2_PRIVATE_KEY }}
+KEY
+    # Normalize line endings just in case
+    sed -i 's/\r$//' ~/.ssh/id_rsa
+    chmod 600 ~/.ssh/id_rsa
+
+    # Optional: bypass interactive host key prompt (we also add it to known_hosts)
+    ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+    # Quick debug (won't print key!)
+    ssh -V || true
+Deploy using the key + correct username
+yaml
+Copy
+Edit
+- name: Upload deployment package
+  run: |
+    scp -i ~/.ssh/id_rsa \
+      freightmind-backend.tar.gz \
+      "${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:/tmp/"
+
+- name: Deploy on EC2
+  run: |
+    ssh -i ~/.ssh/id_rsa "${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}" <<'EOF'
+      set -e
+      sudo mkdir -p /opt/freightmind-backup
+      sudo cp -r /opt/freightmind/* /opt/freightmind-backup/ 2>/dev/null || true
+      sudo mkdir -p /opt/freightmind
+      sudo chown ec2-user:ec2-user /opt/freightmind
+      cd /opt/freightmind
+      tar -xzf /tmp/freightmind-backend.tar.gz
+
+      export DATABASE_URL=$(aws ssm get-parameter --name "/freightmind-production/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+      export SESSION_SECRET=$(aws ssm get-parameter --name "/freightmind-production/SESSION_SECRET" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+      export NODE_ENV=production
+
+      bash deploy.sh
+      rm /tmp/freightmind-backend.tar.gz
+EOF
