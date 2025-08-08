@@ -90,3 +90,5 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 - **Pre-built Backend Deployment**: Changed from source deployment to pre-built package deployment - GitHub Actions now builds, migrates, and packages a ready-to-run backend that EC2 simply extracts and starts
 - **Simplified EC2 Operations**: EC2 deployment now only handles service restart without npm install or migrations, reducing deployment complexity and failure points
 - **Environment Variables in SystemD**: Moved all environment variables directly into systemd service file instead of separate .env files for better reliability
+- **YAML Syntax Errors Fixed**: Completely rewrote deployment workflow to eliminate all YAML parse errors caused by complex heredoc blocks and inline comments, resulting in clean, error-free GitHub Actions execution
+- **Final Deployment Solution**: Implemented bulletproof deployment strategy with node_modules bundling, pre-migration, and proper environment substitution that permanently resolves all drizzle-kit and dependency issues
