@@ -112,9 +112,12 @@ export async function createPaypalOrder(req: Request, res: Response) {
         .json({ error: "Invalid intent. Intent is required." });
     }
 
+    // Ensure intent is uppercase for PayPal API
+    const paypalIntent = intent.toUpperCase();
+    
     const collect = {
       body: {
-        intent: intent,
+        intent: paypalIntent,
         purchaseUnits: [
           {
             amount: {

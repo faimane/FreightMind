@@ -117,7 +117,7 @@ export default function PayPalButton({
         
         if (!(window as any).paypal) {
           const script = document.createElement("script");
-          script.src = `https://www.paypal.com/sdk/js?client-id=${config.clientId}&currency=USD&intent=capture`;
+          script.src = `https://www.paypal.com/sdk/js?client-id=${config.clientId}&currency=USD`;
           script.async = true;
           script.onload = () => {
             console.log("PayPal SDK loaded successfully");
