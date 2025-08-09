@@ -321,6 +321,7 @@
   },
   "fleet": {
     "title": "Fleet Management",
+    "subtitle": "Manage your vehicle fleet and maintenance schedules",
     "vehicles": "Vehicles",
     "drivers": "Drivers",
     "routes": "Routes",
@@ -380,6 +381,27 @@
       "selectBrand": "Select brand",
       "selectModel": "Select model",
       "filterByStatus": "Filter by status"
+    },
+    "tryAdjustingFilters": "Try adjusting your search or filters.",
+    "vehicleCategory": "Vehicle Category",
+    "vehicleTypes": {
+      "trucks": "Trucks",
+      "vans": "Vans", 
+      "motorcycles": "Motorcycles",
+      "drones": "Drones",
+      "boats": "Boats",
+      "aircraft": "Aircraft"
+    },
+    "vehicleType": "Vehicle Type",
+    "brand": "Brand",
+    "model": "Model",
+    "licensePlate": "License Plate",
+    "year": "Year",
+    "vin": "VIN Number",
+    "capacity": "Capacity (tons)",
+    "noVehiclesFound": "No vehicles found",
+    "statusFilters": {
+      "allStatus": "All Status"
     }
   },
   "warehouses": {

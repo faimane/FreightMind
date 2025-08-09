@@ -348,6 +348,26 @@
       "selectBrand": "اختر العلامة التجارية",
       "selectModel": "اختر الطراز",
       "filterByStatus": "تصفية حسب الحالة"
+    },
+    "vehicleCategory": "فئة المركبة",
+    "vehicleTypes": {
+      "trucks": "الشاحنات",
+      "vans": "الشاحنات الصغيرة",
+      "motorcycles": "الدراجات النارية",
+      "drones": "الطائرات المسيرة",
+      "boats": "القوارب",
+      "aircraft": "الطائرات"
+    },
+    "vehicleType": "نوع المركبة",
+    "brand": "العلامة التجارية",
+    "model": "الطراز",
+    "licensePlate": "لوحة الترخيص",
+    "year": "السنة",
+    "vin": "رقم VIN",
+    "capacity": "السعة (أطنان)",
+    "noVehiclesFound": "لم يتم العثور على مركبات",
+    "statusFilters": {
+      "allStatus": "جميع الحالات"
     }
   },
   "warehouses": {

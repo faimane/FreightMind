@@ -348,6 +348,26 @@
       "selectBrand": "选择品牌",
       "selectModel": "选择型号",
       "filterByStatus": "按状态筛选"
+    },
+    "vehicleCategory": "车辆类别",
+    "vehicleTypes": {
+      "trucks": "卡车",
+      "vans": "面包车",
+      "motorcycles": "摩托车",
+      "drones": "无人机",
+      "boats": "船只",
+      "aircraft": "飞机"
+    },
+    "vehicleType": "车辆类型",
+    "brand": "品牌",
+    "model": "型号",
+    "licensePlate": "车牌",
+    "year": "年份",
+    "vin": "车架号",
+    "capacity": "载重（吨）",
+    "noVehiclesFound": "未找到车辆",
+    "statusFilters": {
+      "allStatus": "所有状态"
     }
   },
   "warehouses": {

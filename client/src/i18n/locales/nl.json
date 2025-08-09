@@ -347,6 +347,26 @@
       "selectBrand": "Selecteer merk",
       "selectModel": "Selecteer model",
       "filterByStatus": "Filter op status"
+    },
+    "vehicleCategory": "Voertuigcategorie",
+    "vehicleTypes": {
+      "trucks": "Vrachtwagens",
+      "vans": "Busjes",
+      "motorcycles": "Motorfietsen",
+      "drones": "Drones",
+      "boats": "Boten",
+      "aircraft": "Vliegtuigen"
+    },
+    "vehicleType": "Voertuigtype",
+    "brand": "Merk",
+    "model": "Model",
+    "licensePlate": "Kenteken",
+    "year": "Jaar",
+    "vin": "VIN-nummer",
+    "capacity": "Capaciteit (ton)",
+    "noVehiclesFound": "Geen voertuigen gevonden",
+    "statusFilters": {
+      "allStatus": "Alle statussen"
     }
   },
   "warehouses": {

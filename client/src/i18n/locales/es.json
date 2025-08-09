@@ -348,6 +348,26 @@
       "selectBrand": "Seleccionar marca",
       "selectModel": "Seleccionar modelo",
       "filterByStatus": "Filtrar por estado"
+    },
+    "vehicleCategory": "Categoría de vehículo",
+    "vehicleTypes": {
+      "trucks": "Camiones",
+      "vans": "Furgonetas",
+      "motorcycles": "Motocicletas",
+      "drones": "Drones",
+      "boats": "Barcos",
+      "aircraft": "Aeronaves"
+    },
+    "vehicleType": "Tipo de vehículo",
+    "brand": "Marca",
+    "model": "Modelo",
+    "licensePlate": "Matrícula",
+    "year": "Año",
+    "vin": "Número VIN",
+    "capacity": "Capacidad (toneladas)",
+    "noVehiclesFound": "No se encontraron vehículos",
+    "statusFilters": {
+      "allStatus": "Todos los estados"
     }
   },
   "warehouses": {
