@@ -293,6 +293,42 @@ export const insertShipmentProposalSchema = createInsertSchema(shipmentProposals
 export type InsertShipmentProposal = z.infer<typeof insertShipmentProposalSchema>;
 export type ShipmentProposal = typeof shipmentProposals.$inferSelect;
 
+// Booking Likes
+export const bookingLikes = pgTable("booking_likes", {
+  id: serial("id").primaryKey(),
+  bookingId: integer("booking_id").references(() => shipmentBookings.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    bookingUserIdx: index("idx_booking_likes_booking_user").on(table.bookingId, table.userId),
+  };
+});
+
+export const insertBookingLikeSchema = createInsertSchema(bookingLikes);
+export type InsertBookingLike = z.infer<typeof insertBookingLikeSchema>;
+export type BookingLike = typeof bookingLikes.$inferSelect;
+
+// Booking Comments
+export const bookingComments = pgTable("booking_comments", {
+  id: serial("id").primaryKey(),
+  bookingId: integer("booking_id").references(() => shipmentBookings.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    bookingIdIdx: index("idx_booking_comments_booking_id").on(table.bookingId),
+  };
+});
+
+export const insertBookingCommentSchema = createInsertSchema(bookingComments, {
+  content: (schema) => schema.min(1, "Comment content is required"),
+});
+export type InsertBookingComment = z.infer<typeof insertBookingCommentSchema>;
+export type BookingComment = typeof bookingComments.$inferSelect;
+
 // Shipments
 export const shipments = pgTable("shipments", {
   id: serial("id").primaryKey(),

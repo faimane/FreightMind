@@ -6,7 +6,12 @@ import {
   shipmentProposals,
   insertShipmentProposalSchema,
   shipments,
-  activities
+  activities,
+  bookingLikes,
+  insertBookingLikeSchema,
+  bookingComments,
+  insertBookingCommentSchema,
+  users
 } from "@shared/schema";
 import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
@@ -95,16 +100,32 @@ router.get("/shipment-bookings", tempAuth, async (req: Request, res: Response) =
     .from(shipmentBookings)
     .where(eq(shipmentBookings.userId, userId));
 
-    // For each booking, fetch associated proposals
+    // For each booking, fetch associated proposals, likes, and comments
     const bookingsWithProposals = await Promise.all(bookings.map(async (booking) => {
       const proposals = await db.select()
         .from(shipmentProposals)
         .where(eq(shipmentProposals.bookingId, booking.id))
         .orderBy(desc(shipmentProposals.createdAt));
+
+      // Count likes
+      const [{ total: likesCount }] = await db.select({
+        total: count()
+      })
+      .from(bookingLikes)
+      .where(eq(bookingLikes.bookingId, booking.id));
+
+      // Count comments
+      const [{ total: commentsCount }] = await db.select({
+        total: count()
+      })
+      .from(bookingComments)
+      .where(eq(bookingComments.bookingId, booking.id));
         
       return {
         ...booking,
-        proposals
+        proposals,
+        likesCount: Number(likesCount),
+        commentsCount: Number(commentsCount)
       };
     }));
 
@@ -604,8 +625,26 @@ router.post("/shipment-bookings/:id/like", tempAuth, async (req: Request, res: R
       return res.status(404).json({ message: "Booking not found" });
     }
 
-    // For now, just return success - in a real app you'd track likes in a separate table
-    res.status(200).json({ message: "Like toggled successfully" });
+    // Check if user already liked this booking
+    const [existingLike] = await db.select()
+      .from(bookingLikes)
+      .where(and(eq(bookingLikes.bookingId, bookingId), eq(bookingLikes.userId, userId)));
+
+    if (existingLike) {
+      // Unlike - remove the like
+      await db.delete(bookingLikes)
+        .where(and(eq(bookingLikes.bookingId, bookingId), eq(bookingLikes.userId, userId)));
+      
+      res.status(200).json({ message: "Like removed successfully", liked: false });
+    } else {
+      // Like - add the like
+      await db.insert(bookingLikes).values({
+        bookingId,
+        userId
+      });
+      
+      res.status(200).json({ message: "Like added successfully", liked: true });
+    }
   } catch (error: any) {
     console.error("Error toggling like:", error);
     res.status(500).json({ 
@@ -639,6 +678,18 @@ router.post("/shipment-bookings/:id/comments", tempAuth, async (req: Request, re
       return res.status(404).json({ message: "Booking not found" });
     }
 
+    // Create the comment
+    const [newComment] = await db.insert(bookingComments).values({
+      bookingId,
+      userId,
+      content: content.trim()
+    }).returning();
+
+    // Get user details for the response
+    const [user] = await db.select()
+      .from(users)
+      .where(eq(users.id, userId));
+
     // Log the activity for the comment
     await db.insert(activities).values({
       type: "comment_added",
@@ -651,12 +702,8 @@ router.post("/shipment-bookings/:id/comments", tempAuth, async (req: Request, re
     res.status(201).json({ 
       message: "Comment added successfully",
       comment: {
-        id: Date.now(), // In a real app, this would be from the database
-        bookingId,
-        userId,
-        userName: (req.user as any).fullName || (req.user as any).username,
-        content: content.trim(),
-        createdAt: new Date().toISOString()
+        ...newComment,
+        userName: user?.fullName || user?.username || 'Unknown User'
       }
     });
   } catch (error: any) {
