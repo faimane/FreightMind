@@ -319,6 +319,21 @@
       "submitting": "Submitting..."
     }
   },
+  "fleet.fleetOverview": "Fleet Overview",
+  "fleet.vehicles": "Vehicles", 
+  "fleet.drivers": "Drivers",
+  "fleet.shipmentAssignment": "Shipment Assignment",
+  "fleet.assignedShipments": "Assigned Shipments",
+  "fleet.maintenance": "Maintenance",
+  "fleet.metrics.totalVehicles": "Total Vehicles",
+  "fleet.metrics.totalDrivers": "Total Drivers",
+  "fleet.fleetPerformance": "Fleet Performance",
+  "fleet.keyPerformanceIndicators": "Key Performance Indicators",
+  "fleet.averageFuelEfficiency": "Average Fuel Efficiency",
+  "fleet.safetyScore": "Safety Score",
+  "fleet.maintenanceCostMonthly": "Maintenance Cost (Monthly)",
+  "fleet.recentMaintenance": "Recent Maintenance",
+  "fleet.latestMaintenanceActivities": "Latest Maintenance Activities",
   "fleet": {
     "title": "Fleet Management",
     "subtitle": "Manage your vehicle fleet and maintenance schedules",
