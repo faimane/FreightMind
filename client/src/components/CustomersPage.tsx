@@ -15,17 +15,27 @@ import { Plus, Search, Users, MapPin, Phone, Mail, Building, Edit2, Trash2 } fro
 
 interface Customer {
   id: number;
-  customerId: string;
   name: string;
   email: string;
   phone: string;
   address: string;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  postalCode?: string | null;
   company?: string;
-  contactPerson?: string;
+  contactPerson?: string | null;
+  type?: string;
+  notes?: string | null;
+  userId?: number | null;
+  isActive?: boolean;
+  externalId?: string | null;
+  externalSystemId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   shipmentCount?: number;
-  totalValue?: number;
-  status: 'active' | 'inactive';
-  createdAt: Date;
+  customerId?: string;
+  status?: string;
 }
 
 interface CustomerFormData {
@@ -404,10 +414,10 @@ export function CustomersPage() {
                         <p className="text-sm text-gray-500">ID: {customer.id}</p>
                       </div>
                       <Badge 
-                        variant={customer.isActive ? 'success' : 'default'}
-                        className={customer.isActive ? 'bg-green-100 text-green-800' : ''}
+                        variant={(customer.status === 'active' || customer.isActive) ? 'success' : 'default'}
+                        className={(customer.status === 'active' || customer.isActive) ? 'bg-green-100 text-green-800' : ''}
                       >
-                        {customer.isActive ? 'Active' : 'Inactive'}
+                        {customer.status || (customer.isActive ? 'Active' : 'Inactive')}
                       </Badge>
                     </div>
                     
