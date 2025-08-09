@@ -74,6 +74,12 @@ export function CustomersPage() {
 
   const customers = customersResponse?.data || [];
 
+  // Debug log to check customers data structure
+  console.log('Debug - Final customers array:', customers.length, customers.length);
+  if (customers.length > 0) {
+    console.log('Debug - Sample customer:', customers[0]);
+  }
+
   // Create customer mutation
   const createCustomerMutation = useMutation({
     mutationFn: (customerData: CustomerFormData) => {
@@ -205,7 +211,7 @@ export function CustomersPage() {
   const filteredCustomers = customers.filter((customer: Customer) =>
     customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    customer.customerId.toLowerCase().includes(searchQuery.toLowerCase())
+    customer.id.toString().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -395,13 +401,13 @@ export function CustomersPage() {
                     <div className="flex justify-between items-start mb-3">
                       <div>
                         <h3 className="font-semibold text-gray-900">{customer.name}</h3>
-                        <p className="text-sm text-gray-500">{customer.customerId}</p>
+                        <p className="text-sm text-gray-500">ID: {customer.id}</p>
                       </div>
                       <Badge 
-                        variant={customer.status === 'active' ? 'success' : 'default'}
-                        className={customer.status === 'active' ? 'bg-green-100 text-green-800' : ''}
+                        variant={customer.isActive ? 'success' : 'default'}
+                        className={customer.isActive ? 'bg-green-100 text-green-800' : ''}
                       >
-                        {customer.status}
+                        {customer.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
                     
