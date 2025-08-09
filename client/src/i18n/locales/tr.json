@@ -286,6 +286,21 @@
       "submitting": "Gönderiliyor..."
     }
   },
+  "fleet.fleetOverview": "Filo Genel Görünümü",
+  "fleet.vehicles": "Araçlar", 
+  "fleet.drivers": "Sürücüler",
+  "fleet.shipmentAssignment": "Sevkiyat Atama",
+  "fleet.assignedShipments": "Atanmış Sevkiyatlar",
+  "fleet.maintenance": "Bakım",
+  "fleet.metrics.totalVehicles": "Toplam Araç",
+  "fleet.metrics.totalDrivers": "Toplam Sürücü",
+  "fleet.fleetPerformance": "Filo Performansı",
+  "fleet.keyPerformanceIndicators": "Anahtar Performans Göstergeleri",
+  "fleet.averageFuelEfficiency": "Ortalama Yakıt Verimliliği",
+  "fleet.safetyScore": "Güvenlik Puanı",
+  "fleet.maintenanceCostMonthly": "Bakım Maliyeti (Aylık)",
+  "fleet.recentMaintenance": "Son Bakım",
+  "fleet.latestMaintenanceActivities": "En Son Bakım Faaliyetleri",
   "fleet": {
     "title": "Filo Yönetimi",
     "vehicles": "Araçlar",

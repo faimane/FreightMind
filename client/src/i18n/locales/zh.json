@@ -287,6 +287,21 @@
       "submitting": "提交中..."
     }
   },
+  "fleet.fleetOverview": "车队概览",
+  "fleet.vehicles": "车辆", 
+  "fleet.drivers": "司机",
+  "fleet.shipmentAssignment": "货运分配",
+  "fleet.assignedShipments": "已分配货运",
+  "fleet.maintenance": "维护",
+  "fleet.metrics.totalVehicles": "车辆总数",
+  "fleet.metrics.totalDrivers": "司机总数",
+  "fleet.fleetPerformance": "车队性能",
+  "fleet.keyPerformanceIndicators": "关键绩效指标",
+  "fleet.averageFuelEfficiency": "平均燃油效率",
+  "fleet.safetyScore": "安全评分",
+  "fleet.maintenanceCostMonthly": "维护成本（月度）",
+  "fleet.recentMaintenance": "最近维护",
+  "fleet.latestMaintenanceActivities": "最新维护活动",
   "fleet": {
     "title": "车队管理",
     "vehicles": "车辆",

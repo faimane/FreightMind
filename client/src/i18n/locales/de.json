@@ -287,6 +287,21 @@
       "submitting": "Wird eingereicht..."
     }
   },
+  "fleet.fleetOverview": "Flottenübersicht",
+  "fleet.vehicles": "Fahrzeuge", 
+  "fleet.drivers": "Fahrer",
+  "fleet.shipmentAssignment": "Sendungszuweisung",
+  "fleet.assignedShipments": "Zugewiesene Sendungen",
+  "fleet.maintenance": "Wartung",
+  "fleet.metrics.totalVehicles": "Fahrzeuge Gesamt",
+  "fleet.metrics.totalDrivers": "Fahrer Gesamt",
+  "fleet.fleetPerformance": "Flottenleistung",
+  "fleet.keyPerformanceIndicators": "Wichtige Leistungsindikatoren",
+  "fleet.averageFuelEfficiency": "Durchschnittliche Kraftstoffeffizienz",
+  "fleet.safetyScore": "Sicherheitspunktzahl",
+  "fleet.maintenanceCostMonthly": "Wartungskosten (Monatlich)",
+  "fleet.recentMaintenance": "Aktuelle Wartung",
+  "fleet.latestMaintenanceActivities": "Neueste Wartungsaktivitäten",
   "fleet": {
     "title": "Flottenmanagement",
     "vehicles": "Fahrzeuge",
