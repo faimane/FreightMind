@@ -242,6 +242,16 @@
       "invalidPhone": "Por favor ingrese un número de teléfono válido",
       "nameMinLength": "El nombre debe tener al menos 2 caracteres",
       "addressMinLength": "La dirección debe tener al menos 5 caracteres"
+    },
+    "form": {
+      "namePlaceholder": "Ingrese el nombre del cliente",
+      "emailPlaceholder": "cliente@ejemplo.com",
+      "phonePlaceholder": "+34 91 123 45 67",
+      "companyPlaceholder": "Nombre de la empresa",
+      "contactPersonPlaceholder": "Persona de contacto",
+      "cityPlaceholder": "Ciudad",
+      "addressPlaceholder": "Dirección completa",
+      "countryPlaceholder": "País"
     }
   },
   "bookingFeed": {
