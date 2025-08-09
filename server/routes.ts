@@ -1346,9 +1346,16 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Register other route modules
+  console.log('🔧 Setting up route modules...');
   setupAuthRoutes(app);
   setupBookingProposalRoutes(app);
-  registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
+  console.log('🔧 About to register customer routes...');
+  try {
+    registerStandaloneCustomerRoutes(app, isAuthenticated, isAdmin);
+    console.log('✅ Customer routes registration completed successfully');
+  } catch (error) {
+    console.error('❌ Error registering customer routes:', error);
+  }
   registerVehicleRoutes(app);
   setupShipmentItemRoutes(app);
   registerMapOptimizationRoutes(app);
