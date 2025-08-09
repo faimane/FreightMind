@@ -385,6 +385,8 @@
     "metrics": {
       "totalVehicles": "إجمالي المركبات",
       "activeVehicles": "المركبات النشطة",
+      "totalDrivers": "إجمالي السائقين",
+      "utilizationRate": "معدل الاستخدام",
       "fleetUtilization": "استخدام الأسطول",
       "maintenanceDue": "الصيانة المستحقة"
     },
@@ -412,7 +414,9 @@
     "gpsDisabled": "نظام تحديد المواقع معطل",
     "manage": "إدارة",
     "maintenanceSchedule": "جدول الصيانة",
-    "schedule": "جدولة"
+    "schedule": "جدولة",
+    "vehicles": "المركبات",
+    "maintenance": "الصيانة"
   },
   "warehouses": {
     "title": "إدارة المستودعات",
