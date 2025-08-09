@@ -241,9 +241,25 @@
       "invalidEmail": "Voer een geldig e-mailadres in",
       "invalidPhone": "Voer een geldig telefoonnummer in",
       "nameMinLength": "Naam moet minimaal 2 karakters zijn",
-      "addressMinLength": "Adres moet minimaal 5 karakters zijn"
+      "addressMinLength": "Adres moet minimaal 5 karakters zijn",
+      "createFailed": "Klant aanmaken mislukt",
+      "importFailed": "Klanten importeren mislukt"
+    },
+    "deleteWarning": "Weet u zeker dat u deze klant wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "success": {
+      "updated": "Klant Bijgewerkt",
+      "updatedDesc": "De klant is succesvol bijgewerkt.",
+      "deleted": "Klant Verwijderd",
+      "deletedDesc": "De klant is succesvol verwijderd."
+    },
+    "error": {
+      "updateFailed": "Update Mislukt",
+      "updateFailedDesc": "Klant bijwerken mislukt. Probeer opnieuw.",
+      "deleteFailed": "Verwijderen Mislukt",
+      "deleteFailedDesc": "Klant verwijderen mislukt. Probeer opnieuw."
     },
     "form": {
+      "name": "Klantnaam",
       "namePlaceholder": "Voer klantnaam in",
       "emailPlaceholder": "klant@voorbeeld.nl",
       "phonePlaceholder": "+31 20 123 4567",
@@ -610,6 +626,7 @@
     "add": "Toevoegen",
     "adjust": "Aanpassen",
     "pleaseWait": "Even geduld terwijl we uw gegevens ophalen...",
+    "deleting": "Verwijderen...",
     "allStatus": "Alle Statussen"
   },
   "warehouse": {

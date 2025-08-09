@@ -173,6 +173,7 @@
       "save": "Enregistrer le client",
       "cancel": "Annuler",
       "confirm": "Confirmer",
+      "confirmDelete": "Confirmer la suppression",
       "reset": "Réinitialiser le formulaire"
     },
     "form": {
@@ -241,9 +242,25 @@
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidPhone": "Veuillez entrer un numéro de téléphone valide",
       "nameMinLength": "Le nom doit contenir au moins 2 caractères",
-      "addressMinLength": "L'adresse doit contenir au moins 5 caractères"
+      "addressMinLength": "L'adresse doit contenir au moins 5 caractères",
+      "createFailed": "Échec de la création du client",
+      "importFailed": "Échec de l'importation des clients"
+    },
+    "deleteWarning": "Êtes-vous sûr de vouloir supprimer ce client ? Cette action ne peut pas être annulée.",
+    "success": {
+      "updated": "Client Mis à Jour",
+      "updatedDesc": "Le client a été mis à jour avec succès.",
+      "deleted": "Client Supprimé",
+      "deletedDesc": "Le client a été supprimé avec succès."
+    },
+    "error": {
+      "updateFailed": "Échec de la Mise à Jour",
+      "updateFailedDesc": "Échec de la mise à jour du client. Veuillez réessayer.",
+      "deleteFailed": "Échec de la Suppression",
+      "deleteFailedDesc": "Échec de la suppression du client. Veuillez réessayer."
     },
     "form": {
+      "name": "Nom du Client",
       "namePlaceholder": "Entrer le nom du client",
       "emailPlaceholder": "client@exemple.com",
       "phonePlaceholder": "+33 1 23 45 67 89",
@@ -431,6 +448,7 @@
   "common": {
     "search": "Rechercher...",
     "allStatus": "Tous les statuts",
+    "deleting": "Suppression...",
     "error": "Erreur",
     "success": "Succès"
   },

@@ -173,6 +173,7 @@
       "save": "保存客户",
       "cancel": "取消",
       "confirm": "确认",
+      "confirmDelete": "确认删除",
       "reset": "重置表单"
     },
     "form": {
@@ -241,9 +242,25 @@
       "invalidEmail": "请输入有效的邮箱地址",
       "invalidPhone": "请输入有效的电话号码",
       "nameMinLength": "姓名至少需要2个字符",
-      "addressMinLength": "地址至少需要5个字符"
+      "addressMinLength": "地址至少需要5个字符",
+      "createFailed": "创建客户失败",
+      "importFailed": "导入客户失败"
+    },
+    "deleteWarning": "您确定要删除此客户吗？此操作无法撤销。",
+    "success": {
+      "updated": "客户已更新",
+      "updatedDesc": "客户已成功更新。",
+      "deleted": "客户已删除",
+      "deletedDesc": "客户已成功删除。"
+    },
+    "error": {
+      "updateFailed": "更新失败",
+      "updateFailedDesc": "客户更新失败。请重试。",
+      "deleteFailed": "删除失败",
+      "deleteFailedDesc": "客户删除失败。请重试。"
     },
     "form": {
+      "name": "客户姓名",
       "namePlaceholder": "输入客户姓名",
       "emailPlaceholder": "客户@示例.com",
       "phonePlaceholder": "+86 138 0013 8000",
@@ -610,6 +627,7 @@
     "add": "添加",
     "adjust": "调整",
     "pleaseWait": "请稍候，我们正在获取您的数据...",
+    "deleting": "删除中...",
     "allStatus": "所有状态"
   },
   "warehouse": {
