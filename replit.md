@@ -62,6 +62,11 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
     -   **Parameter Store**: For secure environment variable management.
     -   **Route 53**: For DNS management.
 
+## Recent Changes (August 10, 2025)
+- **Navigation Reordering**: Moved AI Recommendations page to appear immediately after Dashboard in the main navigation menu for improved user workflow
+- **Elevation Analysis Visual Enhancement**: Added dynamic border styling to elevation analysis cards - red border for uphill-dominant routes, green border for downhill-dominant routes with corresponding shadow effects for better visual identification
+- **Document Management UI Improvements**: Removed View button from document history to streamline interface, improved contrast across all dialogs and popups for better accessibility
+
 ## Recent Changes (August 9, 2025)
 - **CRITICAL BOOKING SYSTEM FIX COMPLETED**: Resolved authentication middleware mismatch between routes.ts and shipment-bookings.ts causing booking creation failures - system now uses consistent session handling (req.session.userId/userRole) across all endpoints
 - **AUTHENTICATION SYSTEM FULLY OPERATIONAL**: Fixed session structure alignment between /api/auth/login and booking endpoints - booking creation now working with proper user authentication (verified with successful booking ID #7 creation)

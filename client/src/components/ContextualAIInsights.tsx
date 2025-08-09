@@ -1281,7 +1281,13 @@ export function ContextualAIInsights() {
       {/* Real-time Context Cards */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
-        <Card>
+        <Card className={
+          transportMode !== 'air' && transportMode !== 'sea' && elevationAnalysis ? (
+            elevationAnalysis.routeProfile === 'uphill-dominant' ? 'border-2 border-red-500 shadow-lg shadow-red-100' :
+            elevationAnalysis.routeProfile === 'downhill-dominant' ? 'border-2 border-green-500 shadow-lg shadow-green-100' :
+            ''
+          ) : ''
+        }>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {transportMode === 'air' ? (
@@ -1296,7 +1302,11 @@ export function ContextualAIInsights() {
                 </>
               ) : (
                 <>
-                  <TrendingUp className="w-5 h-5 text-green-600" />
+                  <TrendingUp className={
+                    elevationAnalysis?.routeProfile === 'uphill-dominant' ? 'w-5 h-5 text-red-600' :
+                    elevationAnalysis?.routeProfile === 'downhill-dominant' ? 'w-5 h-5 text-green-600' :
+                    'w-5 h-5 text-gray-600'
+                  } />
                   {t('aiInsights.elevationAnalysis')}
                 </>
               )}
@@ -1416,10 +1426,17 @@ export function ContextualAIInsights() {
                   <div>
                     {t('aiInsights.routeType')}:
                     <br />
-                    <Badge variant={
-                      elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
-                      elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
-                    } className="text-sm">
+                    <Badge 
+                      variant={
+                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'destructive' :
+                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
+                      } 
+                      className={
+                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'text-sm bg-red-100 text-red-800 border-red-300' :
+                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'text-sm bg-green-100 text-green-800 border-green-300' :
+                        'text-sm'
+                      }
+                    >
                       {elevationAnalysis.routeProfile.replace('-', ' ')}
                     </Badge>
                   </div>
