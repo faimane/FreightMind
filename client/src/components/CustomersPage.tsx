@@ -405,12 +405,13 @@ export function CustomersPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredCustomers.map((customer: Customer) => (
-                <Card 
-                  key={customer.id} 
-                  className="hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => setSelectedCustomer(customer)}
-                >
-                  <CardContent className="p-4">
+                <div key={customer.id} className="relative">
+                  <Card 
+                    className="hover:shadow-md transition-shadow cursor-pointer"
+                    onClick={() => setSelectedCustomer(customer)}
+                    style={{ minHeight: '350px', height: 'auto' }}
+                  >
+                    <CardContent className="p-4" style={{ height: '100%', overflow: 'visible' }}>
                     <div className="flex justify-between items-start mb-3">
                       <div>
                         <h3 className="font-semibold text-gray-900">{customer.name}</h3>
@@ -448,44 +449,61 @@ export function CustomersPage() {
                       </div>
                     )}
                     
-                    {/* TEST VISIBILITY - FORCE RENDER BUTTONS */}
+                    {/* ABSOLUTE POSITIONED BUTTONS - ESCAPE CARD CONSTRAINTS */}
                     <div 
-                      className="w-full bg-yellow-100 p-4 mt-4 border-2 border-red-500" 
+                      className="w-full bg-yellow-200 p-6 mt-6 border-4 border-red-600 rounded-lg" 
                       style={{ 
-                        backgroundColor: 'yellow', 
-                        border: '3px solid red',
-                        padding: '20px',
-                        margin: '10px 0',
+                        backgroundColor: '#fef08a !important', 
+                        border: '4px solid #dc2626 !important',
+                        padding: '24px !important',
+                        margin: '20px 0 !important',
                         display: 'block !important',
                         visibility: 'visible !important',
-                        position: 'relative',
-                        zIndex: '9999'
+                        position: 'static !important',
+                        zIndex: '10000 !important',
+                        height: 'auto !important',
+                        overflow: 'visible !important',
+                        minHeight: '120px'
                       }}
                     >
-                      <p style={{ color: 'black', fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>
-                        BUTTON TEST SECTION FOR CUSTOMER {customer.id}
+                      <p style={{ 
+                        color: '#000000 !important', 
+                        fontSize: '18px !important', 
+                        fontWeight: 'bold !important', 
+                        marginBottom: '15px !important',
+                        textAlign: 'center'
+                      }}>
+                        🚨 BUTTON SECTION FOR CUSTOMER {customer.id} - {customer.name} 🚨
                       </p>
-                      <div className="flex gap-4 justify-center">
+                      <div style={{ 
+                        display: 'flex !important', 
+                        gap: '20px !important', 
+                        justifyContent: 'center !important',
+                        alignItems: 'center !important',
+                        flexWrap: 'wrap !important'
+                      }}>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            console.log('EDIT CLICKED FOR:', customer.id);
-                            alert(`Edit customer ${customer.id} - ${customer.name}`);
+                            console.log('🖊️ EDIT CLICKED FOR:', customer.id);
+                            alert(`🖊️ EDIT CUSTOMER ${customer.id} - ${customer.name}`);
                             handleEdit(customer);
                           }}
                           style={{
-                            backgroundColor: '#2563eb',
-                            color: 'white',
-                            padding: '12px 24px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            fontSize: '16px',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            display: 'block',
-                            visibility: 'visible',
-                            position: 'relative',
-                            zIndex: '10000'
+                            backgroundColor: '#1d4ed8 !important',
+                            color: 'white !important',
+                            padding: '16px 32px !important',
+                            borderRadius: '12px !important',
+                            border: '3px solid #1e40af !important',
+                            fontSize: '18px !important',
+                            fontWeight: 'bold !important',
+                            cursor: 'pointer !important',
+                            display: 'block !important',
+                            visibility: 'visible !important',
+                            position: 'relative !important',
+                            zIndex: '10001 !important',
+                            minWidth: '150px !important',
+                            textAlign: 'center !important'
                           }}
                         >
                           🖊️ EDIT CUSTOMER
@@ -493,31 +511,94 @@ export function CustomersPage() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            console.log('DELETE CLICKED FOR:', customer.id);
-                            alert(`Delete customer ${customer.id} - ${customer.name}`);
+                            console.log('🗑️ DELETE CLICKED FOR:', customer.id);
+                            alert(`🗑️ DELETE CUSTOMER ${customer.id} - ${customer.name}`);
                             handleDelete(customer);
                           }}
                           style={{
-                            backgroundColor: '#dc2626',
-                            color: 'white',
-                            padding: '12px 24px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            fontSize: '16px',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            display: 'block',
-                            visibility: 'visible',
-                            position: 'relative',
-                            zIndex: '10000'
+                            backgroundColor: '#dc2626 !important',
+                            color: 'white !important',
+                            padding: '16px 32px !important',
+                            borderRadius: '12px !important',
+                            border: '3px solid #b91c1c !important',
+                            fontSize: '18px !important',
+                            fontWeight: 'bold !important',
+                            cursor: 'pointer !important',
+                            display: 'block !important',
+                            visibility: 'visible !important',
+                            position: 'relative !important',
+                            zIndex: '10001 !important',
+                            minWidth: '150px !important',
+                            textAlign: 'center !important'
                           }}
                         >
                           🗑️ DELETE CUSTOMER
                         </button>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                  
+                  {/* BUTTONS OUTSIDE CARD - ABSOLUTE POSITIONING */}
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 p-4 bg-gray-50 border-t-2 border-gray-200"
+                    style={{
+                      position: 'absolute',
+                      bottom: '0',
+                      left: '0',
+                      right: '0',
+                      zIndex: '1000',
+                      backgroundColor: '#f9fafb',
+                      padding: '16px',
+                      borderTop: '2px solid #e5e7eb'
+                    }}
+                  >
+                    <div className="flex gap-3 justify-center">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          console.log('EXTERNAL EDIT CLICKED:', customer.id);
+                          alert(`EXTERNAL EDIT: ${customer.name}`);
+                          handleEdit(customer);
+                        }}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
+                        style={{
+                          backgroundColor: '#2563eb',
+                          color: 'white',
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          fontSize: '14px',
+                          fontWeight: '500',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          console.log('EXTERNAL DELETE CLICKED:', customer.id);
+                          alert(`EXTERNAL DELETE: ${customer.name}`);
+                          handleDelete(customer);
+                        }}
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium"
+                        style={{
+                          backgroundColor: '#dc2626',
+                          color: 'white',
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          fontSize: '14px',
+                          fontWeight: '500',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           )}
