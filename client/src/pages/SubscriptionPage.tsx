@@ -121,6 +121,24 @@ export default function SubscriptionPage() {
     retry: false,
   });
 
+  // Fetch subscription plans - MUST be at top level to maintain hooks order
+  const { data: plans } = useQuery<SubscriptionPlan[]>({
+    queryKey: ['/api/subscription/plans'],
+    queryFn: async () => {
+      const response = await fetch('/api/subscription/plans');
+      if (!response.ok) {
+        throw new Error('Failed to fetch plans');
+      }
+      const data = await response.json();
+      // Parse features from JSON string to array
+      return data.map((plan: any) => ({
+        ...plan,
+        features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features,
+        popular: plan.name === 'Pro' // Mark Pro as popular
+      }));
+    }
+  });
+
   const createSubscription = useMutation({
     mutationFn: async () => {
       const endpoint = paymentMethod === 'stripe' 
@@ -188,24 +206,6 @@ export default function SubscriptionPage() {
   }
 
   const isSubscribed = trialStatus?.isSubscribed && trialStatus?.subscriptionStatus === 'active';
-
-  // Fetch subscription plans
-  const { data: plans } = useQuery<SubscriptionPlan[]>({
-    queryKey: ['/api/subscription/plans'],
-    queryFn: async () => {
-      const response = await fetch('/api/subscription/plans');
-      if (!response.ok) {
-        throw new Error('Failed to fetch plans');
-      }
-      const data = await response.json();
-      // Parse features from JSON string to array
-      return data.map((plan: any) => ({
-        ...plan,
-        features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features,
-        popular: plan.name === 'Pro' // Mark Pro as popular
-      }));
-    }
-  });
 
   return (
     <div className="container mx-auto p-4 sm:p-6 max-w-7xl">
