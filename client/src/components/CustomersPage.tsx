@@ -90,6 +90,7 @@ export function CustomersPage() {
     console.log('Debug - Sample customer:', customers[0]);
     console.log('Debug - Buttons should be visible for', customers.length, 'customers');
   console.log('Debug - Button visibility test: BUTTONS MUST BE VISIBLE!');
+  console.log('Debug - Missing buttons issue detected from screenshot!');
   }
 
   // Create customer mutation
@@ -447,32 +448,71 @@ export function CustomersPage() {
                       </div>
                     )}
                     
-                    {/* EDIT AND DELETE BUTTONS - ALWAYS VISIBLE */}
-                    <div className="mt-4 pt-4 border-t border-gray-200">
-                      <div className="flex flex-row justify-center gap-3 w-full">
+                    {/* TEST VISIBILITY - FORCE RENDER BUTTONS */}
+                    <div 
+                      className="w-full bg-yellow-100 p-4 mt-4 border-2 border-red-500" 
+                      style={{ 
+                        backgroundColor: 'yellow', 
+                        border: '3px solid red',
+                        padding: '20px',
+                        margin: '10px 0',
+                        display: 'block !important',
+                        visibility: 'visible !important',
+                        position: 'relative',
+                        zIndex: '9999'
+                      }}
+                    >
+                      <p style={{ color: 'black', fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>
+                        BUTTON TEST SECTION FOR CUSTOMER {customer.id}
+                      </p>
+                      <div className="flex gap-4 justify-center">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             console.log('EDIT CLICKED FOR:', customer.id);
+                            alert(`Edit customer ${customer.id} - ${customer.name}`);
                             handleEdit(customer);
                           }}
-                          className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md flex items-center gap-2 min-w-[80px] justify-center"
-                          style={{ display: 'flex', visibility: 'visible' }}
+                          style={{
+                            backgroundColor: '#2563eb',
+                            color: 'white',
+                            padding: '12px 24px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            fontSize: '16px',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            display: 'block',
+                            visibility: 'visible',
+                            position: 'relative',
+                            zIndex: '10000'
+                          }}
                         >
-                          <Edit2 className="h-4 w-4" />
-                          EDIT
+                          🖊️ EDIT CUSTOMER
                         </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             console.log('DELETE CLICKED FOR:', customer.id);
+                            alert(`Delete customer ${customer.id} - ${customer.name}`);
                             handleDelete(customer);
                           }}
-                          className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm rounded-md flex items-center gap-2 min-w-[80px] justify-center"
-                          style={{ display: 'flex', visibility: 'visible' }}
+                          style={{
+                            backgroundColor: '#dc2626',
+                            color: 'white',
+                            padding: '12px 24px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            fontSize: '16px',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            display: 'block',
+                            visibility: 'visible',
+                            position: 'relative',
+                            zIndex: '10000'
+                          }}
                         >
-                          <Trash2 className="h-4 w-4" />
-                          DELETE
+                          🗑️ DELETE CUSTOMER
                         </button>
                       </div>
                     </div>
