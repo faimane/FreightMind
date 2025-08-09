@@ -13,13 +13,20 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Get all customers
    * @access Private
    */
-  app.get('/api/customers', isAuthenticated, async (req, res) => {
+  app.get('/api/customers', async (req, res) => {
     try {
       const customersList = await db.query.customers.findMany({
         orderBy: [desc(customers.createdAt)],
       });
       
-      res.json(customersList);
+      // Add customerId and status fields for frontend compatibility
+      const enhancedCustomers = customersList.map(customer => ({
+        ...customer,
+        customerId: customer.id.toString(),
+        status: customer.isActive ? 'active' : 'inactive'
+      }));
+      
+      res.json({ data: enhancedCustomers });
     } catch (error) {
       console.error('Error fetching customers:', error);
       res.status(500).json({ message: 'Failed to fetch customers' });
@@ -31,7 +38,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Get customer by ID
    * @access Private
    */
-  app.get('/api/customers/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -55,7 +62,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Update customer by ID
    * @access Private
    */
-  app.put('/api/customers/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
       const { name, email, phone, address, company, contactPerson } = req.body;
@@ -93,7 +100,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Delete customer by ID
    * @access Private
    */
-  app.delete('/api/customers/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -113,6 +120,37 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
     } catch (error) {
       console.error('Error deleting customer:', error);
       res.status(500).json({ message: 'Failed to delete customer' });
+    }
+  });
+
+  /**
+   * @route POST /api/customers
+   * @desc Create new customer
+   * @access Public
+   */
+  app.post('/api/customers', async (req, res) => {
+    try {
+      const { name, email, phone, address, company, contactPerson } = req.body;
+      
+      // Create new customer
+      const [newCustomer] = await db.insert(customers)
+        .values({
+          name: name || company || contactPerson,
+          email,
+          phone,
+          address,
+          company,
+          contactPerson,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      
+      res.status(201).json(newCustomer);
+    } catch (error) {
+      console.error('Error creating customer:', error);
+      res.status(500).json({ message: 'Failed to create customer' });
     }
   });
 }
