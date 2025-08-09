@@ -403,200 +403,102 @@ export function CustomersPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            /* SIMPLE LIST WITH BUTTONS - NO CARDS */
+            <div className="space-y-6">
               {filteredCustomers.map((customer: Customer) => (
-                <div key={customer.id} className="relative">
-                  <Card 
-                    className="hover:shadow-md transition-shadow cursor-pointer"
-                    onClick={() => setSelectedCustomer(customer)}
-                    style={{ minHeight: '350px', height: 'auto' }}
-                  >
-                    <CardContent className="p-4" style={{ height: '100%', overflow: 'visible' }}>
-                    <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <h3 className="font-semibold text-gray-900">{customer.name}</h3>
-                        <p className="text-sm text-gray-500">ID: {customer.id}</p>
-                      </div>
-                      <Badge 
-                        variant={(customer.status === 'active' || customer.isActive) ? 'success' : 'default'}
-                        className={(customer.status === 'active' || customer.isActive) ? 'bg-green-100 text-green-800' : ''}
-                      >
-                        {customer.status || (customer.isActive ? 'Active' : 'Inactive')}
-                      </Badge>
+                <div 
+                  key={customer.id} 
+                  className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm"
+                  style={{ 
+                    backgroundColor: 'white',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                    padding: '24px',
+                    marginBottom: '16px'
+                  }}
+                >
+                  {/* Customer Info */}
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{customer.name}</h3>
+                      <p className="text-sm text-gray-500">ID: {customer.id}</p>
                     </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Mail className="h-4 w-4 mr-2" />
-                        <span className="truncate">{customer.email}</span>
-                      </div>
-                      <div className="flex items-center text-sm text-gray-600">
-                        <Phone className="h-4 w-4 mr-2" />
-                        <span>{customer.phone}</span>
-                      </div>
-                      <div className="flex items-center text-sm text-gray-600">
-                        <MapPin className="h-4 w-4 mr-2" />
-                        <span className="truncate">{customer.address}</span>
-                      </div>
-                    </div>
-                    
-                    {customer.shipmentCount !== undefined && (
-                      <div className="mt-3 pt-3 border-t border-gray-200">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-600">Shipments:</span>
-                          <span className="font-medium">{customer.shipmentCount}</span>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* ABSOLUTE POSITIONED BUTTONS - ESCAPE CARD CONSTRAINTS */}
-                    <div 
-                      className="w-full bg-yellow-200 p-6 mt-6 border-4 border-red-600 rounded-lg" 
-                      style={{ 
-                        backgroundColor: '#fef08a !important', 
-                        border: '4px solid #dc2626 !important',
-                        padding: '24px !important',
-                        margin: '20px 0 !important',
-                        display: 'block !important',
-                        visibility: 'visible !important',
-                        position: 'static !important',
-                        zIndex: '10000 !important',
-                        height: 'auto !important',
-                        overflow: 'visible !important',
-                        minHeight: '120px'
-                      }}
-                    >
-                      <p style={{ 
-                        color: '#000000 !important', 
-                        fontSize: '18px !important', 
-                        fontWeight: 'bold !important', 
-                        marginBottom: '15px !important',
-                        textAlign: 'center'
-                      }}>
-                        🚨 BUTTON SECTION FOR CUSTOMER {customer.id} - {customer.name} 🚨
-                      </p>
-                      <div style={{ 
-                        display: 'flex !important', 
-                        gap: '20px !important', 
-                        justifyContent: 'center !important',
-                        alignItems: 'center !important',
-                        flexWrap: 'wrap !important'
-                      }}>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('🖊️ EDIT CLICKED FOR:', customer.id);
-                            alert(`🖊️ EDIT CUSTOMER ${customer.id} - ${customer.name}`);
-                            handleEdit(customer);
-                          }}
-                          style={{
-                            backgroundColor: '#1d4ed8 !important',
-                            color: 'white !important',
-                            padding: '16px 32px !important',
-                            borderRadius: '12px !important',
-                            border: '3px solid #1e40af !important',
-                            fontSize: '18px !important',
-                            fontWeight: 'bold !important',
-                            cursor: 'pointer !important',
-                            display: 'block !important',
-                            visibility: 'visible !important',
-                            position: 'relative !important',
-                            zIndex: '10001 !important',
-                            minWidth: '150px !important',
-                            textAlign: 'center !important'
-                          }}
-                        >
-                          🖊️ EDIT CUSTOMER
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('🗑️ DELETE CLICKED FOR:', customer.id);
-                            alert(`🗑️ DELETE CUSTOMER ${customer.id} - ${customer.name}`);
-                            handleDelete(customer);
-                          }}
-                          style={{
-                            backgroundColor: '#dc2626 !important',
-                            color: 'white !important',
-                            padding: '16px 32px !important',
-                            borderRadius: '12px !important',
-                            border: '3px solid #b91c1c !important',
-                            fontSize: '18px !important',
-                            fontWeight: 'bold !important',
-                            cursor: 'pointer !important',
-                            display: 'block !important',
-                            visibility: 'visible !important',
-                            position: 'relative !important',
-                            zIndex: '10001 !important',
-                            minWidth: '150px !important',
-                            textAlign: 'center !important'
-                          }}
-                        >
-                          🗑️ DELETE CUSTOMER
-                        </button>
-                      </div>
-                    </div>
-                    </CardContent>
-                  </Card>
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded">
+                      {customer.status || (customer.isActive ? 'Active' : 'Inactive')}
+                    </span>
+                  </div>
                   
-                  {/* BUTTONS OUTSIDE CARD - ABSOLUTE POSITIONING */}
+                  {/* Contact Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div className="flex items-center">
+                      <Mail className="h-4 w-4 mr-2 text-gray-400" />
+                      <span className="text-sm text-gray-600">{customer.email}</span>
+                    </div>
+                    <div className="flex items-center">
+                      <Phone className="h-4 w-4 mr-2 text-gray-400" />
+                      <span className="text-sm text-gray-600">{customer.phone}</span>
+                    </div>
+                    <div className="flex items-center">
+                      <MapPin className="h-4 w-4 mr-2 text-gray-400" />
+                      <span className="text-sm text-gray-600">{customer.address}</span>
+                    </div>
+                  </div>
+                  
+                  {/* ACTION BUTTONS - GUARANTEED VISIBLE */}
                   <div 
-                    className="absolute bottom-0 left-0 right-0 p-4 bg-gray-50 border-t-2 border-gray-200"
+                    className="border-t pt-4 flex gap-3 justify-end"
                     style={{
-                      position: 'absolute',
-                      bottom: '0',
-                      left: '0',
-                      right: '0',
-                      zIndex: '1000',
-                      backgroundColor: '#f9fafb',
-                      padding: '16px',
-                      borderTop: '2px solid #e5e7eb'
+                      borderTop: '1px solid #e5e7eb',
+                      paddingTop: '16px',
+                      display: 'flex',
+                      gap: '12px',
+                      justifyContent: 'flex-end'
                     }}
                   >
-                    <div className="flex gap-3 justify-center">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          console.log('EXTERNAL EDIT CLICKED:', customer.id);
-                          alert(`EXTERNAL EDIT: ${customer.name}`);
-                          handleEdit(customer);
-                        }}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
-                        style={{
-                          backgroundColor: '#2563eb',
-                          color: 'white',
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          console.log('EXTERNAL DELETE CLICKED:', customer.id);
-                          alert(`EXTERNAL DELETE: ${customer.name}`);
-                          handleDelete(customer);
-                        }}
-                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium"
-                        style={{
-                          backgroundColor: '#dc2626',
-                          color: 'white',
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        console.log('CLEAN EDIT CLICKED:', customer.id, customer.name);
+                        alert(`Edit Customer: ${customer.name} (ID: ${customer.id})`);
+                        handleEdit(customer);
+                      }}
+                      className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                      style={{
+                        backgroundColor: '#2563eb',
+                        color: 'white',
+                        padding: '8px 16px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        cursor: 'pointer',
+                        display: 'inline-block'
+                      }}
+                    >
+                      Edit Customer
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        console.log('CLEAN DELETE CLICKED:', customer.id, customer.name);
+                        alert(`Delete Customer: ${customer.name} (ID: ${customer.id})`);
+                        handleDelete(customer);
+                      }}
+                      className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
+                      style={{
+                        backgroundColor: '#dc2626',
+                        color: 'white',
+                        padding: '8px 16px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        cursor: 'pointer',
+                        display: 'inline-block'
+                      }}
+                    >
+                      Delete Customer
+                    </button>
                   </div>
                 </div>
               ))}
