@@ -339,6 +339,14 @@
       "available": "Beschikbaar",
       "onRoute": "Onderweg",
       "offline": "Offline"
+    },
+    "placeholders": {
+      "searchVehicleLocations": "Zoek voertuiglocaties...",
+      "searchVehiclesOrDrivers": "Zoek voertuigen of bestuurders...",
+      "selectVehicleType": "Selecteer voertuigtype",
+      "selectBrand": "Selecteer merk",
+      "selectModel": "Selecteer model",
+      "filterByStatus": "Filter op status"
     }
   },
   "warehouses": {

@@ -340,6 +340,14 @@
       "available": "可用",
       "onRoute": "在途中",
       "offline": "离线"
+    },
+    "placeholders": {
+      "searchVehicleLocations": "搜索车辆位置...",
+      "searchVehiclesOrDrivers": "搜索车辆或司机...",
+      "selectVehicleType": "选择车辆类型",
+      "selectBrand": "选择品牌",
+      "selectModel": "选择型号",
+      "filterByStatus": "按状态筛选"
     }
   },
   "warehouses": {

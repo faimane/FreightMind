@@ -340,6 +340,14 @@
       "available": "متاح",
       "onRoute": "في الطريق",
       "offline": "غير متصل"
+    },
+    "placeholders": {
+      "searchVehicleLocations": "البحث عن مواقع المركبات...",
+      "searchVehiclesOrDrivers": "البحث عن المركبات أو السائقين...",
+      "selectVehicleType": "اختر نوع المركبة",
+      "selectBrand": "اختر العلامة التجارية",
+      "selectModel": "اختر الطراز",
+      "filterByStatus": "تصفية حسب الحالة"
     }
   },
   "warehouses": {

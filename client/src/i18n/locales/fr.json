@@ -340,6 +340,14 @@
       "available": "Disponible",
       "onRoute": "En route",
       "offline": "Hors ligne"
+    },
+    "placeholders": {
+      "searchVehicleLocations": "Rechercher les emplacements des véhicules...",
+      "searchVehiclesOrDrivers": "Rechercher des véhicules ou des conducteurs...",
+      "selectVehicleType": "Sélectionner le type de véhicule",
+      "selectBrand": "Sélectionner la marque",
+      "selectModel": "Sélectionner le modèle",
+      "filterByStatus": "Filtrer par statut"
     }
   },
   "warehouses": {

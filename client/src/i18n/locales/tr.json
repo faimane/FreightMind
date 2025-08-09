@@ -339,6 +339,14 @@
       "available": "Müsait",
       "onRoute": "Yolda",
       "offline": "Çevrimdışı"
+    },
+    "placeholders": {
+      "searchVehicleLocations": "Araç konumlarını ara...",
+      "searchVehiclesOrDrivers": "Araçları veya sürücüleri ara...",
+      "selectVehicleType": "Araç türünü seç",
+      "selectBrand": "Marka seç",
+      "selectModel": "Model seç",
+      "filterByStatus": "Duruma göre filtrele"
     }
   },
   "warehouses": {
