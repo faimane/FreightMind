@@ -106,21 +106,18 @@
       "revenue": "Revenue"
     }
   },
-  "shipments": {
+  "shipment": {
     "title": "Shipment Management",
     "createShipment": "Create Shipment",
-    "newShipment": "New Shipment", 
+    "newShipment": "New Shipment",
     "newShipmentDesc": "Fill in the details to create a new shipment",
-    "status": {
-      "pending": "Pending",
-      "active": "Active", 
-      "completed": "Completed",
-      "cancelled": "Cancelled"
-    },
     "create": "Create New Shipment",
     "track": "Track Shipment",
     "status": {
       "pending": "Pending",
+      "active": "Active", 
+      "completed": "Completed",
+      "cancelled": "Cancelled",
       "inTransit": "In Transit",
       "delivered": "Delivered",
       "cancelled": "Cancelled"

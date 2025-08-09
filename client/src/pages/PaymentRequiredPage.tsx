@@ -34,8 +34,7 @@ export default function PaymentRequiredPage() {
     maxShipmentsPerMonth: number;
     includesAiRecommendations: boolean;
   }>>({
-    queryKey: ['/api/subscription/plans'],
-    enabled: true
+    queryKey: ['/api/subscription/plans']
   });
 
   // Fetch user trial status
@@ -45,8 +44,7 @@ export default function PaymentRequiredPage() {
     trialEndsAt?: string;
     daysRemaining?: number;
   }>({
-    queryKey: ['/api/user/trial-status'],
-    enabled: true
+    queryKey: ['/api/user/trial-status']
   });
 
   const getPrice = (plan: any) => {
