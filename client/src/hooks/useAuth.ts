@@ -7,6 +7,11 @@ interface User {
   email: string;
   fullName: string;
   role: string;
+  isTrial?: boolean;
+  trialEndsAt?: string;
+  isSubscribed?: boolean;
+  subscriptionStatus?: string;
+  subscriptionPlanId?: number;
 }
 
 interface AuthResponse {
