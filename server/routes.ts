@@ -1511,10 +1511,151 @@ export function registerRoutes(app: Express): Server {
 
 
 
-  // PayPal Integration Routes
-  app.get("/setup", loadPaypalDefault);
-  app.post("/order", createPaypalOrder);
-  app.post("/order/:orderID/capture", capturePaypalOrder);
+  // PayPal Integration Routes - Fixed URLs to match the client
+  app.get("/api/paypal/setup", loadPaypalDefault);
+  app.post("/api/paypal/order", createPaypalOrder);
+  app.post("/api/paypal/order/:orderID/capture", capturePaypalOrder);
+  
+  // Subscription plans API endpoint
+  app.get("/api/subscription/plans", async (req, res) => {
+    try {
+      const plans = [
+        {
+          id: 1,
+          name: 'Starter',
+          description: 'Perfect for small businesses',
+          monthlyPrice: '25',
+          yearlyPrice: '240',
+          features: JSON.stringify([
+            '5 shipments per month',
+            'Basic tracking',
+            'Email support',
+            'Mobile app access',
+            'Standard reports',
+            'Single warehouse'
+          ]),
+          maxShipmentsPerMonth: 5,
+          includesAiRecommendations: false
+        },
+        {
+          id: 2,
+          name: 'Pro',
+          description: 'For growing logistics companies',
+          monthlyPrice: '35',
+          yearlyPrice: '336',
+          features: JSON.stringify([
+            '50 shipments per month',
+            'Real-time GPS tracking',
+            'Priority support',
+            'AI recommendations',
+            'Advanced analytics',
+            'Multiple warehouses',
+            'Custom documents',
+            'API access'
+          ]),
+          maxShipmentsPerMonth: 50,
+          includesAiRecommendations: true
+        },
+        {
+          id: 3,
+          name: 'Business',
+          description: 'Enterprise-ready features',
+          monthlyPrice: '89',
+          yearlyPrice: '854',
+          features: JSON.stringify([
+            'Unlimited shipments',
+            'Advanced GPS tracking',
+            '24/7 phone support',
+            'AI-powered optimization',
+            'Custom integrations',
+            'Unlimited warehouses',
+            'White-label options',
+            'Dedicated account manager'
+          ]),
+          maxShipmentsPerMonth: -1, // Unlimited
+          includesAiRecommendations: true
+        }
+      ];
+      
+      res.json(plans);
+    } catch (error) {
+      console.error('Error fetching subscription plans:', error);
+      res.status(500).json({ message: 'Failed to fetch subscription plans' });
+    }
+  });
+  
+  // User trial status endpoint
+  app.get("/api/user/trial-status", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      
+      if (!user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const now = new Date();
+      let trialExpired = false;
+      let daysRemaining = 0;
+      
+      if (user.isTrial && user.trialEndsAt) {
+        const trialEndDate = new Date(user.trialEndsAt);
+        trialExpired = now > trialEndDate;
+        
+        if (!trialExpired) {
+          const msPerDay = 24 * 60 * 60 * 1000;
+          daysRemaining = Math.ceil((trialEndDate.getTime() - now.getTime()) / msPerDay);
+        }
+      }
+      
+      res.json({
+        isTrialActive: user.isTrial && !trialExpired,
+        trialExpired,
+        trialEndsAt: user.trialEndsAt,
+        daysRemaining,
+        isSubscribed: user.isSubscribed
+      });
+    } catch (error) {
+      console.error('Error checking trial status:', error);
+      res.status(500).json({ message: 'Failed to check trial status' });
+    }
+  });
+  
+  // Stripe payment intent endpoint for subscriptions
+  if (!process.env.STRIPE_SECRET_KEY) {
+    console.log('Warning: STRIPE_SECRET_KEY not configured - Stripe payments disabled');
+  }
+  
+  const stripe = process.env.STRIPE_SECRET_KEY 
+    ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
+    : null;
+    
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(503).json({ message: "Stripe is not configured" });
+      }
+      
+      const { amount, planId, billingCycle } = req.body;
+      
+      // Create payment intent
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(parseFloat(amount) * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          planId: planId?.toString() || '',
+          billingCycle: billingCycle || 'monthly'
+        }
+      });
+      
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ 
+        message: "Error creating payment intent", 
+        error: error.message 
+      });
+    }
+  });
 
   return httpServer;
 }

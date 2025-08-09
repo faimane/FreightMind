@@ -36,7 +36,7 @@ export default function PayPalButton({
       currency: currency,
       intent: intent,
     };
-    const response = await fetch("/order", {
+    const response = await fetch("/api/paypal/order", {
       credentials: 'include',
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -47,7 +47,7 @@ export default function PayPalButton({
   };
 
   const captureOrder = async (orderId: string) => {
-    const response = await fetch(`/order/${orderId}/capture`, {
+    const response = await fetch(`/api/paypal/order/${orderId}/capture`, {
       credentials: 'include',
       method: "POST",
       headers: {
@@ -98,8 +98,8 @@ export default function PayPalButton({
   useEffect(() => {
     const loadPayPalSDK = async () => {
       try {
-        // Get PayPal config from backend
-        const response = await fetch('/api/paypal/config');
+        // Get PayPal config from backend - use setup endpoint
+        const response = await fetch('/api/paypal/setup');
         const config = await response.json();
         
         if (!config.clientId) {

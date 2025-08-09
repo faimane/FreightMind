@@ -12,8 +12,9 @@ export async function checkShipmentLimit(req: Request, res: Response, next: Next
       return res.status(401).json({ message: "Not authenticated" });
     }
 
-    // Admin users bypass limits
+    // Admin users have full access - bypass all limits
     if (user.role === 'admin') {
+      console.log('Admin user detected - full access granted, bypassing subscription limits');
       return next();
     }
 
@@ -152,8 +153,9 @@ export async function checkTrialExpired(req: Request, res: Response, next: NextF
       return res.status(401).json({ message: "Not authenticated" });
     }
 
-    // Admin users bypass trial checks
+    // Admin users have full access - bypass trial checks  
     if (user.role === 'admin') {
+      console.log('Admin user detected - full access granted, bypassing trial checks');
       return next();
     }
 
