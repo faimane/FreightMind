@@ -79,6 +79,9 @@ export function CustomersPageModern() {
   
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [cityFilter, setCityFilter] = useState('all');
@@ -214,6 +217,76 @@ export function CustomersPageModern() {
     },
   });
 
+  // Update customer mutation
+  const updateCustomerMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: CustomerFormData }) => {
+      const response = await fetch(`/api/customers/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update customer: ${response.status}`);
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
+      setEditingCustomer(null);
+      resetForm();
+      toast({
+        title: t('customers.success.updated', 'Customer Updated'),
+        description: t('customers.success.updatedDesc', 'Customer has been successfully updated.'),
+      });
+    },
+    onError: (error: any) => {
+      console.error('Customer update error:', error);
+      toast({
+        title: t('customers.error.updateFailed', 'Update Failed'),
+        description: error.message || t('customers.error.updateFailedDesc', 'Failed to update customer. Please try again.'),
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Delete customer mutation
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: number) => {
+      const response = await fetch(`/api/customers/${customerId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete customer: ${response.status}`);
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
+      setShowDeleteDialog(false);
+      setCustomerToDelete(null);
+      toast({
+        title: t('customers.success.deleted', 'Customer Deleted'),
+        description: t('customers.success.deletedDesc', 'Customer has been successfully deleted.'),
+      });
+    },
+    onError: (error: any) => {
+      console.error('Customer deletion error:', error);
+      toast({
+        title: t('customers.error.deleteFailed', 'Deletion Failed'),
+        description: error.message || t('customers.error.deleteFailedDesc', 'Failed to delete customer. Please try again.'),
+        variant: 'destructive',
+      });
+    },
+  });
+
   const resetForm = () => {
     setFormData({
       name: '',
@@ -229,7 +302,37 @@ export function CustomersPageModern() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createCustomerMutation.mutate(formData);
+    if (editingCustomer) {
+      updateCustomerMutation.mutate({ id: editingCustomer.id, data: formData });
+    } else {
+      createCustomerMutation.mutate(formData);
+    }
+  };
+
+  const handleEdit = (customer: Customer) => {
+    setEditingCustomer(customer);
+    setFormData({
+      name: customer.name,
+      email: customer.email,
+      phone: customer.phone,
+      address: customer.address,
+      city: customer.city || '',
+      country: customer.country || '',
+      company: customer.company || '',
+      contactPerson: customer.contactPerson || ''
+    });
+    setShowCreateForm(true);
+  };
+
+  const handleDelete = (customer: Customer) => {
+    setCustomerToDelete(customer);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = () => {
+    if (customerToDelete) {
+      deleteCustomerMutation.mutate(customerToDelete.id);
+    }
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -867,8 +970,7 @@ export function CustomersPageModern() {
                     onClick={(e) => {
                       e.stopPropagation();
                       console.log('Edit clicked for customer:', customer.id);
-                      alert(`Edit Customer: ${customer.name}`);
-                      // Add edit functionality here
+                      handleEdit(customer);
                     }}
                     className="flex items-center gap-1"
                   >
@@ -881,8 +983,7 @@ export function CustomersPageModern() {
                     onClick={(e) => {
                       e.stopPropagation();
                       console.log('Delete clicked for customer:', customer.id);
-                      alert(`Delete Customer: ${customer.name}`);
-                      // Add delete functionality here
+                      handleDelete(customer);
                     }}
                     className="flex items-center gap-1 text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
                   >
@@ -969,8 +1070,7 @@ export function CustomersPageModern() {
                             onClick={(e) => {
                               e.stopPropagation();
                               console.log('Table Edit clicked for customer:', customer.id);
-                              alert(`Edit Customer: ${customer.name}`);
-                              // Add edit functionality here
+                              handleEdit(customer);
                             }}
                             className="text-blue-600 hover:text-blue-700"
                           >
@@ -982,8 +1082,7 @@ export function CustomersPageModern() {
                             onClick={(e) => {
                               e.stopPropagation();
                               console.log('Table Delete clicked for customer:', customer.id);
-                              alert(`Delete Customer: ${customer.name}`);
-                              // Add delete functionality here
+                              handleDelete(customer);
                             }}
                             className="text-red-600 hover:text-red-700"
                           >
@@ -1025,13 +1124,24 @@ export function CustomersPageModern() {
         </div>
       )}
 
-      {/* Create Customer Dialog */}
-      <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
+      {/* Create/Edit Customer Dialog */}
+      <Dialog open={showCreateForm} onOpenChange={(open) => {
+        setShowCreateForm(open);
+        if (!open) {
+          setEditingCustomer(null);
+          resetForm();
+        }
+      }}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>{t('customers.newCustomer')}</DialogTitle>
+            <DialogTitle>
+              {editingCustomer ? t('customers.actions.edit', 'Edit Customer') : t('customers.newCustomer')}
+            </DialogTitle>
             <DialogDescription>
-              {t('customers.newCustomerDesc')}
+              {editingCustomer 
+                ? t('customers.editDesc', 'Update customer information') 
+                : t('customers.newCustomerDesc')
+              }
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -1124,11 +1234,51 @@ export function CustomersPageModern() {
               <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
                 {t('customers.actions.cancel')}
               </Button>
-              <Button type="submit" disabled={createCustomerMutation.isPending}>
-                {createCustomerMutation.isPending ? t('customers.form.processing', 'Creating...') : t('customers.actions.save')}
+              <Button type="submit" disabled={createCustomerMutation.isPending || updateCustomerMutation.isPending}>
+                {editingCustomer 
+                  ? (updateCustomerMutation.isPending ? t('common.updating', 'Updating...') : t('customers.actions.update', 'Update Customer'))
+                  : (createCustomerMutation.isPending ? t('customers.form.processing', 'Creating...') : t('customers.actions.save'))
+                }
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertCircle className="w-5 h-5" />
+              {t('customers.actions.confirmDelete', 'Confirm Deletion')}
+            </DialogTitle>
+            <DialogDescription>
+              {t('customers.deleteWarning', 'Are you sure you want to delete this customer? This action cannot be undone.')}
+              {customerToDelete && (
+                <div className="mt-2 p-2 bg-gray-50 rounded text-sm">
+                  <strong>{customerToDelete.name}</strong><br />
+                  {customerToDelete.email}
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2">
+            <Button type="button" variant="outline" onClick={() => setShowDeleteDialog(false)}>
+              {t('customers.actions.cancel')}
+            </Button>
+            <Button 
+              type="button" 
+              variant="destructive" 
+              onClick={confirmDelete}
+              disabled={deleteCustomerMutation.isPending}
+            >
+              {deleteCustomerMutation.isPending 
+                ? t('common.deleting', 'Deleting...') 
+                : t('customers.actions.delete', 'Delete Customer')
+              }
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
