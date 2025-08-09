@@ -355,9 +355,7 @@ export function FleetManagement() {
           { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={20} />, color: 'text-purple-600' },
           { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={20} />, color: 'text-orange-600' },
           { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={20} />, color: 'text-emerald-600' },
-          { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={20} />, color: 'text-red-600' },
-          // { id: 'tracking', name: 'GPS Tracking', icon: <MapPin size={20} />, color: 'text-indigo-600' }, // DISABLED: Tracking temporarily unavailable
-          { id: 'test', name: t('fleet.trackingTest', 'Tracking Test'), icon: <FlaskConical size={20} />, color: 'text-pink-600' }
+          { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={20} />, color: 'text-red-600' }
         ].map((tab) => (
           <button
             key={tab.id}
@@ -1123,10 +1121,7 @@ export function FleetManagement() {
         <AssignedShipmentsView />
       )}
 
-      {/* Fleet Tracking Test Tab */}
-      {activeTab === 'test' && (
-        <FleetTrackingTest />
-      )}
+
     </div>
   );
 }
