@@ -761,7 +761,7 @@ export default function DocumentManagementPage() {
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Shipper Name</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Shipper Name</Label>
                       <Input 
                         value={documentForm.shipper.name}
                         onChange={(e) => setDocumentForm(prev => ({
@@ -769,10 +769,11 @@ export default function DocumentManagementPage() {
                           shipper: { ...prev.shipper, name: e.target.value }
                         }))}
                         placeholder="Enter shipper name"
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <Label>Consignee Name</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Consignee Name</Label>
                       <Input 
                         value={documentForm.consignee.name}
                         onChange={(e) => setDocumentForm(prev => ({
@@ -780,13 +781,14 @@ export default function DocumentManagementPage() {
                           consignee: { ...prev.consignee, name: e.target.value }
                         }))}
                         placeholder="Enter consignee name"
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Shipper Address</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Shipper Address</Label>
                       <Textarea 
                         value={documentForm.shipper.address}
                         onChange={(e) => setDocumentForm(prev => ({
@@ -795,10 +797,11 @@ export default function DocumentManagementPage() {
                         }))}
                         placeholder="Enter shipper address"
                         rows={3}
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <Label>Consignee Address</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Consignee Address</Label>
                       <Textarea 
                         value={documentForm.consignee.address}
                         onChange={(e) => setDocumentForm(prev => ({
@@ -807,12 +810,13 @@ export default function DocumentManagementPage() {
                         }))}
                         placeholder="Enter consignee address"
                         rows={3}
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label>Item Description</Label>
+                    <Label className="text-gray-900 dark:text-white font-medium">Item Description</Label>
                     <Input 
                       value={documentForm.items[0]?.description || ''}
                       onChange={(e) => setDocumentForm(prev => ({
@@ -829,12 +833,13 @@ export default function DocumentManagementPage() {
                         }]
                       }))}
                       placeholder="Enter item description"
+                      className="text-gray-900 dark:text-white"
                     />
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label>Quantity</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Quantity</Label>
                       <Input 
                         type="number"
                         value={documentForm.items[0]?.quantity || 1}
@@ -845,10 +850,11 @@ export default function DocumentManagementPage() {
                             quantity: parseInt(e.target.value) || 1
                           }]
                         }))}
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <Label>Weight (kg)</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Weight (kg)</Label>
                       <Input 
                         type="number"
                         value={documentForm.items[0]?.weight || 0}
@@ -859,10 +865,11 @@ export default function DocumentManagementPage() {
                             weight: parseFloat(e.target.value) || 0
                           }]
                         }))}
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <Label>Value ($)</Label>
+                      <Label className="text-gray-900 dark:text-white font-medium">Value ($)</Label>
                       <Input 
                         type="number"
                         value={documentForm.items[0]?.value || 0}
@@ -873,6 +880,7 @@ export default function DocumentManagementPage() {
                             value: parseFloat(e.target.value) || 0
                           }]
                         }))}
+                        className="text-gray-900 dark:text-white"
                       />
                     </div>
                   </div>
@@ -1374,15 +1382,15 @@ export default function DocumentManagementPage() {
                       <CardContent className="pt-6">
                         <div className="grid grid-cols-3 gap-4 text-center">
                           <div>
-                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Weight</p>
+                            <p className="text-sm text-gray-800 dark:text-gray-300 font-medium">Total Weight</p>
                             <p className="text-2xl font-bold">{calculateTotals().totalWeight.toFixed(2)} kg</p>
                           </div>
                           <div>
-                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Goods Value</p>
+                            <p className="text-sm text-gray-800 dark:text-gray-300 font-medium">Total Goods Value</p>
                             <p className="text-2xl font-bold">{documentForm.currency} {calculateTotals().totalValue.toFixed(2)}</p>
                           </div>
                           <div>
-                            <p className="text-sm text-gray-600 dark:text-gray-300">Total Charges</p>
+                            <p className="text-sm text-gray-800 dark:text-gray-300 font-medium">Total Charges</p>
                             <p className="text-2xl font-bold">{documentForm.currency} {(
                               documentForm.customCharges.freightCharges + 
                               documentForm.customCharges.insurance + 
@@ -1455,7 +1463,7 @@ export default function DocumentManagementPage() {
               ) : filteredDocuments.length === 0 ? (
                 <div className="text-center py-8">
                   <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">No documents found</p>
+                  <p className="text-gray-800 dark:text-gray-300">No documents found</p>
                 </div>
               ) : (
                 filteredDocuments.map((document: Document) => (
@@ -1475,10 +1483,10 @@ export default function DocumentManagementPage() {
                                 <Badge variant="outline" className="text-xs w-fit">User Created</Badge>
                               )}
                             </h3>
-                            <p className="text-sm text-gray-600 truncate">
+                            <p className="text-sm text-gray-800 dark:text-gray-300 truncate">
                               {document.shipper?.name} → {document.consignee?.name}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-gray-700 dark:text-gray-400">
                               Created: {new Date(document.createdAt).toLocaleDateString()}
                             </p>
                           </div>
@@ -1488,15 +1496,6 @@ export default function DocumentManagementPage() {
                             {document.status}
                           </Badge>
                           <div className="flex flex-wrap gap-1">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setSelectedDocument(document)}
-                              className="flex items-center gap-1"
-                            >
-                              <Eye className="h-4 w-4" />
-                              <span className="hidden sm:inline">View</span>
-                            </Button>
                             <Button
                               variant="outline"
                               size="sm"
@@ -1543,9 +1542,9 @@ export default function DocumentManagementPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-gray-600 mb-4">{template.description}</p>
+                    <p className="text-sm text-gray-800 dark:text-gray-300 mb-4">{template.description}</p>
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-gray-500">Required Fields:</p>
+                      <p className="text-xs font-semibold text-gray-700 dark:text-gray-400">Required Fields:</p>
                       <div className="flex flex-wrap gap-1">
                         {template.fields.map((field) => (
                           <Badge key={field} variant="default" className="text-xs">
