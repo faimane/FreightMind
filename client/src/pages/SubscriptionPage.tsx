@@ -396,36 +396,62 @@ export default function SubscriptionPage() {
                     Start Free
                   </Button>
                 ) : (
-                  <div className="space-y-2">
-                    <Button 
-                      className="w-full"
-                      variant={plan.popular ? 'default' : 'outline'}
-                      onClick={() => {
-                        setSelectedPlan(plan);
-                        handleSubscribe('stripe');
-                      }}
-                      disabled={isSubscribed && plan.name !== 'Business'}
-                    >
-                      <CreditCard className="h-4 w-4 mr-2" />
-                      {isSubscribed && plan.name === 'Pro' ? 'Current Plan' :
-                       isSubscribed && plan.name === 'Business' ? 'Upgrade with Card' :
-                       `Pay with Card`}
-                    </Button>
-                    <Button 
-                      className="w-full"
-                      variant="outline"
-                      onClick={() => {
-                        setSelectedPlan(plan);
-                        handleSubscribe('paypal');
-                      }}
-                      disabled={isSubscribed && plan.name !== 'Business'}
-                    >
-                      <div className="flex items-center justify-center">
-                        <span className="font-bold text-blue-600">Pay</span>
-                        <span className="font-bold text-blue-400">Pal</span>
+                  <>
+                    <div className="space-y-2">
+                      <Button 
+                        className="w-full"
+                        variant={plan.popular ? 'default' : 'outline'}
+                        onClick={() => {
+                          setSelectedPlan(plan);
+                          handleSubscribe('stripe');
+                        }}
+                        disabled={isSubscribed && plan.name !== 'Business'}
+                      >
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        {isSubscribed && plan.name === 'Pro' ? 'Current Plan' :
+                         isSubscribed && plan.name === 'Business' ? 'Upgrade with Card' :
+                         `Pay with Card`}
+                      </Button>
+                      <Button 
+                        className="w-full"
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedPlan(plan);
+                          handleSubscribe('paypal');
+                        }}
+                        disabled={isSubscribed && plan.name !== 'Business'}
+                      >
+                        <div className="flex items-center justify-center">
+                          <span className="font-bold text-blue-600">Pay</span>
+                          <span className="font-bold text-blue-400">Pal</span>
+                        </div>
+                      </Button>
+                    </div>
+                    
+                    {/* Payment Forms - Display inline when this plan is selected */}
+                    {selectedPlan?.id === plan.id && showPayment && clientSecret && stripePromise && (
+                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
+                        <h4 className="font-semibold mb-3">Complete Your Payment</h4>
+                        <Elements stripe={stripePromise} options={{ clientSecret }}>
+                          <CheckoutForm onSuccess={handlePaymentSuccess} />
+                        </Elements>
                       </div>
-                    </Button>
-                  </div>
+                    )}
+                    
+                    {selectedPlan?.id === plan.id && showPayPal && (
+                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
+                        <h4 className="font-semibold mb-3">Complete Your Payment</h4>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                          Click the PayPal button below to complete your subscription
+                        </p>
+                        <PayPalButton 
+                          amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
+                          currency="USD" 
+                          intent="CAPTURE"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -496,42 +522,7 @@ export default function SubscriptionPage() {
             </div>
           </CardContent>
         </Card>
-        {/* Stripe Payment Modal */}
-        {showPayment && clientSecret && stripePromise && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Complete Your Payment</CardTitle>
-              <CardDescription>Secure payment via Stripe</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Elements stripe={stripePromise} options={{ clientSecret }}>
-                <CheckoutForm onSuccess={handlePaymentSuccess} />
-              </Elements>
-            </CardContent>
-          </Card>
-        )}
-        
-        {/* PayPal Payment Modal */}
-        {showPayPal && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Complete Your Payment</CardTitle>
-              <CardDescription>Secure payment via PayPal</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-center">
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Click the PayPal button below to complete your subscription
-                </p>
-                <PayPalButton 
-                  amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
-                  currency="USD" 
-                  intent="CAPTURE"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
+
 
         {/* Additional Information */}
         <div className="text-center text-sm text-gray-600 dark:text-gray-400 space-y-2">
