@@ -89,6 +89,7 @@ export function CustomersPage() {
   if (customers.length > 0) {
     console.log('Debug - Sample customer:', customers[0]);
     console.log('Debug - Buttons should be visible for', customers.length, 'customers');
+  console.log('Debug - Button visibility test: BUTTONS MUST BE VISIBLE!');
   }
 
   // Create customer mutation
@@ -446,34 +447,34 @@ export function CustomersPage() {
                       </div>
                     )}
                     
-                    {/* Always show edit/delete buttons */}
-                    <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          console.log('Edit button clicked for customer:', customer.id);
-                          handleEdit(customer);
-                        }}
-                        className="flex items-center bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
-                      >
-                        <Edit2 className="h-3 w-3 mr-1" />
-                        Edit
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          console.log('Delete button clicked for customer:', customer.id);
-                          handleDelete(customer);
-                        }}
-                        className="flex items-center bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
-                      >
-                        <Trash2 className="h-3 w-3 mr-1" />
-                        Delete
-                      </Button>
+                    {/* EDIT AND DELETE BUTTONS - ALWAYS VISIBLE */}
+                    <div className="mt-4 pt-4 border-t border-gray-200">
+                      <div className="flex flex-row justify-center gap-3 w-full">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            console.log('EDIT CLICKED FOR:', customer.id);
+                            handleEdit(customer);
+                          }}
+                          className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md flex items-center gap-2 min-w-[80px] justify-center"
+                          style={{ display: 'flex', visibility: 'visible' }}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                          EDIT
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            console.log('DELETE CLICKED FOR:', customer.id);
+                            handleDelete(customer);
+                          }}
+                          className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm rounded-md flex items-center gap-2 min-w-[80px] justify-center"
+                          style={{ display: 'flex', visibility: 'visible' }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          DELETE
+                        </button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
