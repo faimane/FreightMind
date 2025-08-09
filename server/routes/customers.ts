@@ -65,7 +65,10 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
   app.put('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
-      const { name, email, phone, address, company, contactPerson } = req.body;
+      const { name, email, phone, address, city, country, company, contactPerson } = req.body;
+      
+      console.log('PUT /api/customers/:id - Request params:', { id });
+      console.log('PUT /api/customers/:id - Request body:', req.body);
       
       // Check if customer exists
       const existingCustomer = await db.query.customers.findFirst({
@@ -73,21 +76,27 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
       });
       
       if (!existingCustomer) {
+        console.log('Customer not found with ID:', id);
         return res.status(404).json({ message: 'Customer not found' });
       }
       
-      // Update customer
+      // Update customer with all fields
       const [updatedCustomer] = await db.update(customers)
         .set({
-          name: name || company || contactPerson,
-          email,
-          phone,
-          address,
+          name: name || existingCustomer.name,
+          email: email || existingCustomer.email,
+          phone: phone || existingCustomer.phone,
+          address: address || existingCustomer.address,
+          city: city || existingCustomer.city,
+          country: country || existingCustomer.country,
+          company: company || existingCustomer.company,
+          contactPerson: contactPerson || existingCustomer.contactPerson,
           updatedAt: new Date(),
         })
         .where(eq(customers.id, parseInt(id)))
         .returning();
       
+      console.log('Customer updated successfully:', updatedCustomer);
       res.json(updatedCustomer);
     } catch (error) {
       console.error('Error updating customer:', error);
@@ -104,18 +113,24 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
     try {
       const { id } = req.params;
       
+      console.log('DELETE /api/customers/:id - Request params:', { id });
+      
       // Check if customer exists
       const existingCustomer = await db.query.customers.findFirst({
         where: eq(customers.id, parseInt(id)),
       });
       
       if (!existingCustomer) {
+        console.log('Customer not found with ID:', id);
         return res.status(404).json({ message: 'Customer not found' });
       }
+      
+      console.log('Deleting customer:', existingCustomer);
       
       // Delete customer
       await db.delete(customers).where(eq(customers.id, parseInt(id)));
       
+      console.log('Customer deleted successfully');
       res.json({ message: 'Customer deleted successfully' });
     } catch (error) {
       console.error('Error deleting customer:', error);
@@ -130,7 +145,9 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    */
   app.post('/api/customers', async (req, res) => {
     try {
-      const { name, email, phone, address, company, contactPerson } = req.body;
+      const { name, email, phone, address, city, country, company, contactPerson } = req.body;
+      
+      console.log('POST /api/customers - Request body:', req.body);
       
       // Create new customer
       const [newCustomer] = await db.insert(customers)
@@ -139,6 +156,8 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
           email,
           phone,
           address,
+          city,
+          country,
           company,
           contactPerson,
           isActive: true,
@@ -147,6 +166,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
         })
         .returning();
       
+      console.log('Customer created successfully:', newCustomer);
       res.status(201).json(newCustomer);
     } catch (error) {
       console.error('Error creating customer:', error);
