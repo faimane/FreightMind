@@ -7,7 +7,7 @@ import { AlertCircle, CreditCard, Clock, ShieldCheck, Zap, Package, Users, BarCh
 import { useQuery } from '@tanstack/react-query';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import CheckoutForm from '@/components/CheckoutForm';
+// CheckoutForm component is defined inline below
 import PayPalButton from '@/components/PayPalButton';
 
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
@@ -62,6 +62,10 @@ export default function PaymentRequiredPage() {
       // Create payment intent for selected plan
       try {
         const plan = plans.find((p: any) => p.name.toLowerCase() === planName);
+        if (!plan) {
+          console.error('Plan not found:', planName);
+          return;
+        }
         const amount = getPrice(plan);
         
         const response = await fetch('/api/create-payment-intent', {
@@ -105,7 +109,7 @@ export default function PaymentRequiredPage() {
                 </h2>
                 <p className="text-red-700 dark:text-red-200 mb-4">
                   {trialStatus?.trialExpired 
-                    ? `Your 3-day free trial ended on ${new Date(trialStatus.trialEndsAt).toLocaleDateString()}. Please select a subscription plan to continue using FreightMind.`
+                    ? `Your 3-day free trial ended on ${trialStatus.trialEndsAt ? new Date(trialStatus.trialEndsAt).toLocaleDateString() : 'recently'}. Please select a subscription plan to continue using FreightMind.`
                     : 'You need an active subscription to access FreightMind. Choose the plan that best fits your needs.'}
                 </p>
                 <div className="flex items-center gap-4 text-sm text-red-600 dark:text-red-300">
