@@ -402,6 +402,32 @@
     "noVehiclesFound": "No vehicles found",
     "statusFilters": {
       "allStatus": "All Status"
+    },
+    "currentMileage": "Current Mileage",
+    "fuelType": "Fuel Type",
+    "fuelTypes": {
+      "diesel": "Diesel",
+      "petrol": "Petrol", 
+      "electric": "Electric",
+      "hybrid": "Hybrid"
+    },
+    "registrationDate": "Registration Date",
+    "insuranceExpiry": "Insurance Expiry",
+    "lastMaintenance": "Last Maintenance",
+    "nextMaintenance": "Next Maintenance",
+    "metrics": {
+      "totalVehicles": "Total Vehicles",
+      "activeVehicles": "Active Vehicles",
+      "fleetUtilization": "Fleet Utilization",
+      "maintenanceDue": "Maintenance Due"
+    },
+    "vehicleAdded": "Vehicle Added",
+    "vehicleAddedSuccess": "Vehicle has been successfully added to the fleet.",
+    "vehicleAddError": "Failed to add vehicle. Please try again.",
+    "addingVehicle": "Adding Vehicle...",
+    "addVehicle": "Add Vehicle",
+    "status": {
+      "label": "Status"
     }
   },
   "warehouses": {

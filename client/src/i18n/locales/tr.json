@@ -348,6 +348,7 @@
       "selectModel": "Model seç",
       "filterByStatus": "Duruma göre filtrele"
     },
+    "tryAdjustingFilters": "Arama veya filtrelerinizi ayarlamayı deneyin.",
     "vehicleCategory": "Araç Kategorisi",
     "vehicleTypes": {
       "trucks": "Kamyonlar",
@@ -367,6 +368,32 @@
     "noVehiclesFound": "Araç bulunamadı",
     "statusFilters": {
       "allStatus": "Tüm Durumlar"
+    },
+    "currentMileage": "Mevcut Kilometre",
+    "fuelType": "Yakıt Türü",
+    "fuelTypes": {
+      "diesel": "Dizel",
+      "petrol": "Benzin",
+      "electric": "Elektrikli",
+      "hybrid": "Hibrit"
+    },
+    "registrationDate": "Kayıt Tarihi",
+    "insuranceExpiry": "Sigorta Bitiş",
+    "lastMaintenance": "Son Bakım",
+    "nextMaintenance": "Sonraki Bakım",
+    "metrics": {
+      "totalVehicles": "Toplam Araç",
+      "activeVehicles": "Aktif Araçlar",
+      "fleetUtilization": "Filo Kullanımı",
+      "maintenanceDue": "Bakım Gerekli"
+    },
+    "vehicleAdded": "Araç Eklendi",
+    "vehicleAddedSuccess": "Araç başarıyla filoya eklendi.",
+    "vehicleAddError": "Araç ekleme başarısız. Lütfen tekrar deneyin.",
+    "addingVehicle": "Araç ekleniyor...",
+    "addVehicle": "Araç Ekle",
+    "status": {
+      "label": "Durum"
     }
   },
   "warehouses": {
