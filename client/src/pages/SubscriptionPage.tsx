@@ -524,9 +524,9 @@ export default function SubscriptionPage() {
                   Click the PayPal button below to complete your subscription
                 </p>
                 <PayPalButton 
-                  amount="29.00" 
+                  amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
                   currency="USD" 
-                  intent="capture"
+                  intent="CAPTURE"
                 />
               </div>
             </CardContent>
