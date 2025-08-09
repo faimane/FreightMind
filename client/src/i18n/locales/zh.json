@@ -411,25 +411,11 @@
     "status": {
       "label": "状态"
     },
-    "fleetOverview": "车队概览",
-    "drivers": "司机",
-    "shipmentAssignment": "货运分配",
-    "assignedShipments": "已分配货运",
-    "trackingTest": "跟踪测试",
-    "fleetPerformance": "车队性能",
-    "keyPerformanceIndicators": "关键绩效指标", 
-    "averageFuelEfficiency": "平均燃油效率",
-    "safetyScore": "安全评分",
-    "maintenanceCostMonthly": "维护成本（月度）",
-    "recentMaintenance": "最近维护",
-    "latestMaintenanceActivities": "最新维护活动",
     "gpsEnabled": "GPS已启用",
     "gpsDisabled": "GPS已禁用",
     "manage": "管理",
     "maintenanceSchedule": "维护计划",
-    "schedule": "安排",
-    "vehicles": "车辆",
-    "maintenance": "维护"
+    "schedule": "安排"
   },
   "warehouses": {
     "title": "仓库管理",
