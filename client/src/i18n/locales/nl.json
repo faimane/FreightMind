@@ -242,6 +242,16 @@
       "invalidPhone": "Voer een geldig telefoonnummer in",
       "nameMinLength": "Naam moet minimaal 2 karakters zijn",
       "addressMinLength": "Adres moet minimaal 5 karakters zijn"
+    },
+    "form": {
+      "namePlaceholder": "Voer klantnaam in",
+      "emailPlaceholder": "klant@voorbeeld.nl",
+      "phonePlaceholder": "+31 20 123 4567",
+      "companyPlaceholder": "Bedrijfsnaam",
+      "contactPersonPlaceholder": "Contactpersoon",
+      "cityPlaceholder": "Stad",
+      "addressPlaceholder": "Volledig adres",
+      "countryPlaceholder": "Land"
     }
   },
   "bookingFeed": {

@@ -242,6 +242,16 @@
       "invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein",
       "nameMinLength": "Name muss mindestens 2 Zeichen lang sein",
       "addressMinLength": "Adresse muss mindestens 5 Zeichen lang sein"
+    },
+    "form": {
+      "namePlaceholder": "Kundennamen eingeben",
+      "emailPlaceholder": "kunde@beispiel.de",
+      "phonePlaceholder": "+49 30 12345678",
+      "companyPlaceholder": "Firmenname",
+      "contactPersonPlaceholder": "Ansprechpartner",
+      "cityPlaceholder": "Stadt",
+      "addressPlaceholder": "Vollständige Adresse",
+      "countryPlaceholder": "Land"
     }
   },
   "bookingFeed": {

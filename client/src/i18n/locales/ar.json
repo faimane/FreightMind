@@ -242,6 +242,16 @@
       "invalidPhone": "يرجى إدخال رقم هاتف صحيح",
       "nameMinLength": "يجب أن يكون الاسم على الأقل حرفين",
       "addressMinLength": "يجب أن يكون العنوان على الأقل 5 أحرف"
+    },
+    "form": {
+      "namePlaceholder": "أدخل اسم العميل",
+      "emailPlaceholder": "عميل@مثال.كوم",
+      "phonePlaceholder": "+966 12 345 6789",
+      "companyPlaceholder": "اسم الشركة",
+      "contactPersonPlaceholder": "شخص الاتصال",
+      "cityPlaceholder": "المدينة",
+      "addressPlaceholder": "العنوان الكامل",
+      "countryPlaceholder": "البلد"
     }
   },
   "bookingFeed": {

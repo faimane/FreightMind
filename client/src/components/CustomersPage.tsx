@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+// Alert dialog components - will be replaced with regular dialog
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Search, Users, MapPin, Phone, Mail, Building, Edit2, Trash2 } from 'lucide-react';
@@ -549,31 +549,33 @@ export function CustomersPage() {
       </Dialog>
 
       {/* Delete Customer Dialog */}
-      <AlertDialog open={!!showDeleteDialog} onOpenChange={() => setShowDeleteDialog(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('customers.confirmDelete', 'Delete Customer')}</AlertDialogTitle>
-            <AlertDialogDescription>
+      <Dialog open={!!showDeleteDialog} onOpenChange={() => setShowDeleteDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('customers.confirmDelete', 'Delete Customer')}</DialogTitle>
+            <DialogDescription>
               {t('customers.confirmDeleteDesc', 'Are you sure you want to delete this customer? This action cannot be undone.')}
               {showDeleteDialog && (
                 <div className="mt-2 p-2 bg-gray-50 rounded">
                   <strong>{showDeleteDialog.name}</strong> - {showDeleteDialog.email}
                 </div>
               )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel', 'Cancel')}</AlertDialogCancel>
-            <AlertDialogAction
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button variant="outline" onClick={() => setShowDeleteDialog(null)}>
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button
               onClick={confirmDelete}
+              variant="destructive"
               disabled={deleteCustomerMutation.isPending}
-              className="bg-red-600 hover:bg-red-700"
             >
               {deleteCustomerMutation.isPending ? t('common.deleting', 'Deleting...') : t('customers.actions.delete', 'Delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
