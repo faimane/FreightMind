@@ -388,6 +388,7 @@
       "utilizationRate": "Benuttingsgraad",
       "routeEfficiency": "Route Efficiëntie",
       "onTimeDeliveryRate": "Tijdige Levering",
+      "onTimeDelivery": "Tijdige Levering",
       "fleetUtilization": "Vlootbenutting",
       "maintenanceDue": "Onderhoud verschuldigd"
     },
