@@ -17,17 +17,36 @@ export async function checkShipmentLimit(req: Request, res: Response, next: Next
       return next();
     }
 
-    // Get user's current plan
-    const userPlan = await db.query.subscriptionPlans.findFirst({
-      where: eq(subscriptionPlans.id, user.subscriptionPlanId || 1) // Default to Starter plan
-    });
-
-    if (!userPlan) {
+    // For trial users, use Starter plan limits (5 shipments per month)
+    // For subscribed users, get their actual plan
+    let userPlan;
+    
+    if (user.isTrial && !user.isSubscribed) {
+      // Trial users get Starter plan limits
+      userPlan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.name, 'Starter')
+      });
+    } else if (user.isSubscribed) {
+      // Get actual subscription plan - for now default to Pro plan for subscribed users
+      userPlan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.name, 'Pro')
+      });
+    } else {
+      // No trial and no subscription - shouldn't happen but handle it
       return res.status(403).json({ 
-        message: "No subscription plan found",
+        message: "No subscription plan found. Please subscribe to continue.",
         requiresUpgrade: true,
         redirectTo: '/subscription'
       });
+    }
+
+    if (!userPlan) {
+      // Fallback if plans are missing from database
+      userPlan = {
+        id: 1,
+        name: 'Starter',
+        maxShipmentsPerMonth: 5
+      };
     }
 
     // Get current month and year
