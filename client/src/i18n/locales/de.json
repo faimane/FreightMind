@@ -348,6 +348,26 @@
       "selectBrand": "Marke auswählen",
       "selectModel": "Modell auswählen",
       "filterByStatus": "Nach Status filtern"
+    },
+    "vehicleCategory": "Fahrzeugkategorie",
+    "vehicleTypes": {
+      "trucks": "LKWs",
+      "vans": "Transporter",
+      "motorcycles": "Motorräder",
+      "drones": "Drohnen",
+      "boats": "Boote",
+      "aircraft": "Flugzeuge"
+    },
+    "vehicleType": "Fahrzeugtyp",
+    "brand": "Marke",
+    "model": "Modell",
+    "licensePlate": "Kennzeichen",
+    "year": "Jahr",
+    "vin": "VIN-Nummer",
+    "capacity": "Kapazität (Tonnen)",
+    "noVehiclesFound": "Keine Fahrzeuge gefunden",
+    "statusFilters": {
+      "allStatus": "Alle Status"
     }
   },
   "warehouses": {

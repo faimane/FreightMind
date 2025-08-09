@@ -347,6 +347,26 @@
       "selectBrand": "Marka seç",
       "selectModel": "Model seç",
       "filterByStatus": "Duruma göre filtrele"
+    },
+    "vehicleCategory": "Araç Kategorisi",
+    "vehicleTypes": {
+      "trucks": "Kamyonlar",
+      "vans": "Minibüsler",
+      "motorcycles": "Motosikletler",
+      "drones": "Dronlar",
+      "boats": "Tekneler",
+      "aircraft": "Uçaklar"
+    },
+    "vehicleType": "Araç Türü",
+    "brand": "Marka",
+    "model": "Model",
+    "licensePlate": "Plaka",
+    "year": "Yıl",
+    "vin": "VIN Numarası",
+    "capacity": "Kapasite (ton)",
+    "noVehiclesFound": "Araç bulunamadı",
+    "statusFilters": {
+      "allStatus": "Tüm Durumlar"
     }
   },
   "warehouses": {

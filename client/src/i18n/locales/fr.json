@@ -289,6 +289,7 @@
   },
   "fleet": {
     "title": "Gestion de flotte",
+    "subtitle": "Gérez votre flotte de véhicules et les calendriers de maintenance",
     "vehicles": "Véhicules",
     "drivers": "Conducteurs",
     "routes": "Routes",
@@ -348,6 +349,26 @@
       "selectBrand": "Sélectionner la marque",
       "selectModel": "Sélectionner le modèle",
       "filterByStatus": "Filtrer par statut"
+    },
+    "vehicleCategory": "Catégorie de véhicule",
+    "vehicleTypes": {
+      "trucks": "Camions",
+      "vans": "Fourgonnettes",
+      "motorcycles": "Motos",
+      "drones": "Drones",
+      "boats": "Bateaux",
+      "aircraft": "Aéronefs"
+    },
+    "vehicleType": "Type de véhicule",
+    "brand": "Marque",
+    "model": "Modèle",
+    "licensePlate": "Plaque d'immatriculation",
+    "year": "Année",
+    "vin": "Numéro VIN",
+    "capacity": "Capacité (tonnes)",
+    "noVehiclesFound": "Aucun véhicule trouvé",
+    "statusFilters": {
+      "allStatus": "Tous les statuts"
     }
   },
   "warehouses": {

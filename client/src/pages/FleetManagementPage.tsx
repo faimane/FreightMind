@@ -77,6 +77,7 @@ interface Vehicle {
 // }
 
 export default function FleetManagementPage() {
+  const { t } = useTranslation();
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -299,13 +300,13 @@ export default function FleetManagementPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">Fleet Management</h1>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">Manage your vehicle fleet and maintenance schedules</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{t('fleet.title')}</h1>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">{t('fleet.subtitle', 'Manage your vehicle fleet and maintenance schedules')}</p>
           </div>
           <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
             <div className="flex-1 sm:flex-none w-72">
               <AddressAutocomplete
-                placeholder="Search vehicle locations..."
+                placeholder={t('fleet.placeholders.searchVehicleLocations')}
                 onAddressSelect={(address: any) => {
                   console.log('Selected address:', address);
                   // Note: Live tracking features temporarily disabled
@@ -317,19 +318,19 @@ export default function FleetManagementPage() {
               <DialogTrigger asChild>
                 <Button className="flex items-center gap-2 flex-1 sm:flex-none" size="sm">
                   <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">Add Vehicle</span>
-                  <span className="sm:hidden">Add</span>
+                  <span className="hidden sm:inline">{t('fleet.addVehicle')}</span>
+                  <span className="sm:hidden">{t('common.add')}</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto mx-auto">
                 <DialogHeader>
-                  <DialogTitle>Add New Vehicle</DialogTitle>
+                  <DialogTitle>{t('fleet.addVehicle')}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                   {/* Vehicle Category Selection */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label>Vehicle Category</Label>
+                      <Label>{t('fleet.vehicleCategory', 'Vehicle Category')}</Label>
                       <Select value={vehicleCategory} onValueChange={(value: 'trucks' | 'vans' | 'motorcycles' | 'drones' | 'boats' | 'aircraft') => {
                         setVehicleCategory(value);
                         setVehicleForm(prev => ({ ...prev, vehicleType: '', make: '', model: '' }));
@@ -341,47 +342,47 @@ export default function FleetManagementPage() {
                           <SelectItem value="trucks">
                             <div className="flex items-center gap-2">
                               <Truck className="h-4 w-4" />
-                              <span>Trucks</span>
+                              <span>{t('fleet.vehicleTypes.trucks', 'Trucks')}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="vans">
                             <div className="flex items-center gap-2">
                               <Truck className="h-4 w-4" />
-                              <span>Vans</span>
+                              <span>{t('fleet.vehicleTypes.vans', 'Vans')}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="motorcycles">
                             <div className="flex items-center gap-2">
                               <Bike className="h-4 w-4" />
-                              <span>Motorcycles</span>
+                              <span>{t('fleet.vehicleTypes.motorcycles', 'Motorcycles')}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="drones">
                             <div className="flex items-center gap-2">
                               <Zap className="h-4 w-4" />
-                              <span>Drones</span>
+                              <span>{t('fleet.vehicleTypes.drones', 'Drones')}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="boats">
                             <div className="flex items-center gap-2">
                               <Ship className="h-4 w-4" />
-                              <span>Boats</span>
+                              <span>{t('fleet.vehicleTypes.boats', 'Boats')}</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="aircraft">
                             <div className="flex items-center gap-2">
                               <Plane className="h-4 w-4" />
-                              <span>Aircraft</span>
+                              <span>{t('fleet.vehicleTypes.aircraft', 'Aircraft')}</span>
                             </div>
                           </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div>
-                      <Label>Vehicle Type</Label>
+                      <Label>{t('fleet.vehicleType', 'Vehicle Type')}</Label>
                       <Select value={vehicleForm.vehicleType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, vehicleType: value, make: '', model: '' }))}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select vehicle type" className="text-gray-900 dark:text-gray-100" />
+                          <SelectValue placeholder={t('fleet.placeholders.selectVehicleType')} className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {getVehicleTypesByCategory(vehicleCategory).map(type => (
@@ -400,10 +401,10 @@ export default function FleetManagementPage() {
                   {/* Brand and Model Selection */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label>Brand</Label>
+                      <Label>{t('fleet.brand', 'Brand')}</Label>
                       <Select value={selectedBrand} onValueChange={setSelectedBrand}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select brand" className="text-gray-900 dark:text-gray-100" />
+                          <SelectValue placeholder={t('fleet.placeholders.selectBrand')} className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {getBrandsByVehicleType(vehicleCategory).map(brand => (
@@ -413,14 +414,14 @@ export default function FleetManagementPage() {
                       </Select>
                     </div>
                     <div>
-                      <Label>Model</Label>
+                      <Label>{t('fleet.model', 'Model')}</Label>
                       <Select 
                         value={vehicleForm.model} 
                         onValueChange={(value) => setVehicleForm(prev => ({ ...prev, model: value }))}
                         disabled={!selectedBrand}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select model" className="text-gray-900 dark:text-gray-100" />
+                          <SelectValue placeholder={t('fleet.placeholders.selectModel')} className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableModels.map(model => (
@@ -434,7 +435,7 @@ export default function FleetManagementPage() {
                   {/* Basic Information */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="licensePlate">License Plate *</Label>
+                      <Label htmlFor="licensePlate">{t('fleet.licensePlate', 'License Plate')} *</Label>
                       <Input
                         id="licensePlate"
                         value={vehicleForm.licensePlate}
@@ -443,7 +444,7 @@ export default function FleetManagementPage() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="year">Year</Label>
+                      <Label htmlFor="year">{t('fleet.year', 'Year')}</Label>
                       <Input
                         id="year"
                         type="number"
@@ -457,12 +458,12 @@ export default function FleetManagementPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="vin">VIN Number</Label>
+                      <Label htmlFor="vin">{t('fleet.vin', 'VIN Number')}</Label>
                       <Input
                         id="vin"
                         value={vehicleForm.vin}
                         onChange={(e) => setVehicleForm(prev => ({ ...prev, vin: e.target.value }))}
-                        placeholder="17-character VIN"
+                        placeholder={t('fleet.placeholders.vin', '17-character VIN')}
                         maxLength={17}
                       />
                     </div>
@@ -472,7 +473,7 @@ export default function FleetManagementPage() {
                   {/* Specifications */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="capacity">Capacity (tons)</Label>
+                      <Label htmlFor="capacity">{t('fleet.capacity', 'Capacity (tons)')}</Label>
                       <Input
                         id="capacity"
                         type="number"
@@ -637,8 +638,8 @@ export default function FleetManagementPage() {
 
         <Tabs defaultValue="vehicles" className="space-y-6">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
-            <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
+            <TabsTrigger value="vehicles">{t('fleet.vehicles')}</TabsTrigger>
+            <TabsTrigger value="maintenance">{t('fleet.maintenance')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="vehicles" className="space-y-6">
@@ -650,7 +651,7 @@ export default function FleetManagementPage() {
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                       <Input
-                        placeholder="Search vehicles or drivers..."
+                        placeholder={t('fleet.placeholders.searchVehiclesOrDrivers')}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="pl-9"
@@ -661,13 +662,13 @@ export default function FleetManagementPage() {
                     <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger className="pl-9 w-full">
-                        <SelectValue placeholder="Filter by status" className="text-gray-900 dark:text-gray-100" />
+                        <SelectValue placeholder={t('fleet.placeholders.filterByStatus')} className="text-gray-900 dark:text-gray-100" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Status</SelectItem>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="maintenance">Maintenance</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
+                        <SelectItem value="all">{t('fleet.statusFilters.allStatus', 'All Status')}</SelectItem>
+                        <SelectItem value="active">{t('fleet.status.active', 'Active')}</SelectItem>
+                        <SelectItem value="maintenance">{t('fleet.status.maintenance', 'Maintenance')}</SelectItem>
+                        <SelectItem value="inactive">{t('fleet.status.inactive', 'Inactive')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -691,8 +692,8 @@ export default function FleetManagementPage() {
                 <Card className="col-span-full">
                   <CardContent className="p-8 text-center">
                     <Truck className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No vehicles found</h3>
-                    <p className="text-gray-600">Try adjusting your search or filters.</p>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">{t('fleet.noVehiclesFound', 'No vehicles found')}</h3>
+                    <p className="text-gray-600">{t('fleet.tryAdjustingFilters', 'Try adjusting your search or filters.')}</p>
                   </CardContent>
                 </Card>
               ) : (
