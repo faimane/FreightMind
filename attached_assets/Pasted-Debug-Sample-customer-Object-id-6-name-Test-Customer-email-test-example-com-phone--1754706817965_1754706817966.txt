@@ -1,0 +1,30 @@
+Debug - Sample customer: 
+Object {id: 6, name: "Test Customer", email: "test@example.com", phone: "+1234567890", company: "Test Co", …}
+Debug - Filter results: 
+Object {totalCustomers: 5, filteredCustomers: 5, searchQuery: "", statusFilter: "all", cityFilter: "all", …}
+i18next::translator: missingKey en translation customers.form.name customers.form.name
+i18next::translator: missingKey en translation customers.actions.confirmDelete Confirm Deletion
+i18next::translator: missingKey en translation customers.deleteWarning Are you sure you want to delete this customer? This action cannot be undone.
+i18next::translator: missingKey en translation common.deleting Deleting...
+Debug - Final customers array: 5 5
+Debug - Sample customer: 
+Object {id: 6, name: "Test Customer", email: "test@example.com", phone: "+1234567890", company: "Test Co", …}
+Debug - Filter results: 
+Object {totalCustomers: 5, filteredCustomers: 5, searchQuery: "", statusFilter: "all", cityFilter: "all", …}
+i18next::translator: missingKey en translation customers.form.name customers.form.name
+i18next::translator: missingKey en translation customers.actions.confirmDelete Confirm Deletion
+i18next::translator: missingKey en translation customers.deleteWarning Are you sure you want to delete this customer? This action cannot be undone.
+i18next::translator: missingKey en translation common.deleting Deleting...
+Customer deletion error: 
+Error {}
+
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400
+i18next::translator: missingKey en translation customers.error.deleteFailed Deletion Failed
+Deletion Failed: Failed to delete customer: 404
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eru

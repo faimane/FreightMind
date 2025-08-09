@@ -1309,6 +1309,71 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // PUT endpoint for updating customers
+  app.put("/api/customers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { name, email, phone, address, city, country, company, contactPerson } = req.body;
+      
+      console.log('PUT /api/customers/:id - Request params:', { id });
+      console.log('PUT /api/customers/:id - Request body:', req.body);
+      
+      // Get existing customer first
+      const existingCustomer = await storage.getCustomerById(parseInt(id));
+      if (!existingCustomer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      // Update customer data
+      const updatedData = {
+        name: name || existingCustomer.name,
+        email: email || existingCustomer.email,
+        phone: phone || existingCustomer.phone,
+        address: address || existingCustomer.address,
+        city: city || existingCustomer.city,
+        country: country || existingCustomer.country,
+        company: company || existingCustomer.company,
+        contactPerson: contactPerson || existingCustomer.contactPerson,
+        updatedAt: new Date(),
+      };
+      
+      // Update customer using storage service
+      const updatedCustomer = await storage.updateCustomer(parseInt(id), updatedData);
+      
+      console.log('Customer updated successfully:', updatedCustomer);
+      res.json(updatedCustomer);
+    } catch (error) {
+      console.error('Error updating customer:', error);
+      res.status(500).json({ message: 'Failed to update customer' });
+    }
+  });
+
+  // DELETE endpoint for deleting customers
+  app.delete("/api/customers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      console.log('DELETE /api/customers/:id - Request params:', { id });
+      
+      // Check if customer exists
+      const existingCustomer = await storage.getCustomerById(parseInt(id));
+      if (!existingCustomer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      console.log('Deleting customer:', existingCustomer);
+      
+      // Delete customer using storage service
+      await storage.deleteCustomer(parseInt(id));
+      
+      console.log('Customer deleted successfully');
+      res.json({ message: 'Customer deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting customer:', error);
+      res.status(500).json({ message: 'Failed to delete customer' });
+    }
+  });
+
   // Billing API routes
   app.get("/api/billing/plans", async (req, res) => {
     try {

@@ -8,6 +8,14 @@ import { Request, Response, NextFunction } from 'express';
 type MiddlewareFunction = (req: Request, res: Response, next: NextFunction) => void;
 
 export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: MiddlewareFunction, adminRoleMiddleware: MiddlewareFunction) {
+  console.log('🔧 [ENTRY] Starting customer routes registration...');
+  
+  if (!app) {
+    throw new Error('App instance is undefined');
+  }
+  
+  console.log('🔧 App instance verified, proceeding with route registration...');
+  
   /**
    * @route GET /api/customers
    * @desc Get all customers
@@ -62,6 +70,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Update customer by ID
    * @access Private
    */
+  console.log('🔧 Registering PUT /api/customers/:id route');
   app.put('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
@@ -109,6 +118,7 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
    * @desc Delete customer by ID
    * @access Private
    */
+  console.log('🔧 Registering DELETE /api/customers/:id route');
   app.delete('/api/customers/:id', async (req, res) => {
     try {
       const { id } = req.params;
@@ -173,4 +183,11 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
       res.status(500).json({ message: 'Failed to create customer' });
     }
   });
+  
+  // Test route to verify route registration
+  app.get('/api/customers-test', (req, res) => {
+    res.json({ message: 'Customer routes are working!' });
+  });
+  
+  console.log('✅ Customer routes registered successfully');
 }

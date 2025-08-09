@@ -96,6 +96,16 @@ export const storage = {
     return customer;
   },
 
+  async updateCustomer(id: number, customerData: any) {
+    const [customer] = await db.update(customers).set(customerData).where(eq(customers.id, id)).returning();
+    return customer;
+  },
+
+  async deleteCustomer(id: number) {
+    await db.delete(customers).where(eq(customers.id, id));
+    return { success: true };
+  },
+
   // Vehicle management
   async getAllVehicles() {
     return await db.query.vehicles.findMany({
