@@ -73,6 +73,7 @@ function ResponsiveSidebar() {
 
   const menu = [
     { label: t('navigation.dashboard'), icon: <LayoutDashboard size={20} />, path: "/" },
+    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
     { label: t('navigation.shipments'), icon: <Package size={20} />, path: "/shipments" },
     { label: t('navigation.bookings'), icon: <CalendarDays size={20} />, path: "/bookings" },
     { label: t('navigation.bookingFeed'), icon: <Activity size={20} />, path: "/booking-feed" },
@@ -85,7 +86,6 @@ function ResponsiveSidebar() {
 
   const analyticsMenu = [
     { label: t('navigation.analytics'), icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
-    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
   ];
 
   const accountMenu = [
