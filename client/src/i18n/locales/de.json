@@ -173,6 +173,7 @@
       "save": "Kunde speichern",
       "cancel": "Abbrechen",
       "confirm": "Bestätigen",
+      "confirmDelete": "Löschung Bestätigen",
       "reset": "Formular zurücksetzen"
     },
     "form": {
@@ -241,9 +242,25 @@
       "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
       "invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein",
       "nameMinLength": "Name muss mindestens 2 Zeichen lang sein",
-      "addressMinLength": "Adresse muss mindestens 5 Zeichen lang sein"
+      "addressMinLength": "Adresse muss mindestens 5 Zeichen lang sein",
+      "createFailed": "Kunde konnte nicht erstellt werden",
+      "importFailed": "Kundenimport fehlgeschlagen"
+    },
+    "deleteWarning": "Sind Sie sicher, dass Sie diesen Kunden löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "success": {
+      "updated": "Kunde Aktualisiert",
+      "updatedDesc": "Der Kunde wurde erfolgreich aktualisiert.",
+      "deleted": "Kunde Gelöscht",
+      "deletedDesc": "Der Kunde wurde erfolgreich gelöscht."
+    },
+    "error": {
+      "updateFailed": "Update Fehlgeschlagen",
+      "updateFailedDesc": "Kunde konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
+      "deleteFailed": "Löschung Fehlgeschlagen",
+      "deleteFailedDesc": "Kunde konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
     },
     "form": {
+      "name": "Kundenname",
       "namePlaceholder": "Kundennamen eingeben",
       "emailPlaceholder": "kunde@beispiel.de",
       "phonePlaceholder": "+49 30 12345678",
@@ -610,6 +627,7 @@
     "add": "Hinzufügen",
     "adjust": "Anpassen",
     "pleaseWait": "Bitte warten Sie, während wir Ihre Daten abrufen...",
+    "deleting": "Löschen...",
     "allStatus": "Alle Status"
   },
   "warehouse": {

@@ -189,6 +189,7 @@
       "save": "Save Customer",
       "cancel": "Cancel",
       "confirm": "Confirm",
+      "confirmDelete": "Confirm Deletion",
       "reset": "Reset Form"
     },
     "form": {
@@ -258,7 +259,8 @@
       "invalidPhone": "Please enter a valid phone number",
       "nameMinLength": "Name must be at least 2 characters",
       "addressMinLength": "Address must be at least 5 characters",
-      "createFailed": "Failed to create customer"
+      "createFailed": "Failed to create customer",
+      "importFailed": "Failed to import customers"
     },
     "form": {
       "processing": "Creating...",
@@ -276,7 +278,21 @@
     "editDesc": "Update customer information",
     "confirmDelete": "Delete Customer",
     "confirmDeleteDesc": "Are you sure you want to delete this customer? This action cannot be undone.",
+    "deleteWarning": "Are you sure you want to delete this customer? This action cannot be undone.",
+    "success": {
+      "updated": "Customer Updated",
+      "updatedDesc": "Customer has been successfully updated.",
+      "deleted": "Customer Deleted",
+      "deletedDesc": "Customer has been successfully deleted."
+    },
+    "error": {
+      "updateFailed": "Update Failed",
+      "updateFailedDesc": "Failed to update customer. Please try again.",
+      "deleteFailed": "Deletion Failed",
+      "deleteFailedDesc": "Failed to delete customer. Please try again."
+    },
     "form": {
+      "name": "Customer Name",
       "namePlaceholder": "Enter customer name",
       "emailPlaceholder": "customer@example.com",
       "phonePlaceholder": "+1 234 567 8900",
@@ -671,6 +687,7 @@
   "common": {
     "search": "Search...",
     "allStatus": "All Status",
+    "deleting": "Deleting...",
     "error": "Error",
     "success": "Success"
   },

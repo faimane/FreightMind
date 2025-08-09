@@ -173,6 +173,7 @@
       "save": "Guardar Cliente",
       "cancel": "Cancelar",
       "confirm": "Confirmar",
+      "confirmDelete": "Confirmar Eliminación",
       "reset": "Restablecer Formulario"
     },
     "form": {
@@ -241,9 +242,25 @@
       "invalidEmail": "Por favor ingrese una dirección de email válida",
       "invalidPhone": "Por favor ingrese un número de teléfono válido",
       "nameMinLength": "El nombre debe tener al menos 2 caracteres",
-      "addressMinLength": "La dirección debe tener al menos 5 caracteres"
+      "addressMinLength": "La dirección debe tener al menos 5 caracteres",
+      "createFailed": "No se pudo crear el cliente",
+      "importFailed": "Falló la importación de clientes"
+    },
+    "deleteWarning": "¿Está seguro de que desea eliminar este cliente? Esta acción no se puede deshacer.",
+    "success": {
+      "updated": "Cliente Actualizado",
+      "updatedDesc": "El cliente se ha actualizado exitosamente.",
+      "deleted": "Cliente Eliminado",
+      "deletedDesc": "El cliente se ha eliminado exitosamente."
+    },
+    "error": {
+      "updateFailed": "Falló la Actualización",
+      "updateFailedDesc": "No se pudo actualizar el cliente. Inténtelo de nuevo.",
+      "deleteFailed": "Falló la Eliminación",
+      "deleteFailedDesc": "No se pudo eliminar el cliente. Inténtelo de nuevo."
     },
     "form": {
+      "name": "Nombre del Cliente",
       "namePlaceholder": "Ingrese el nombre del cliente",
       "emailPlaceholder": "cliente@ejemplo.com",
       "phonePlaceholder": "+34 91 123 45 67",
@@ -610,6 +627,7 @@
     "add": "Añadir",
     "adjust": "Ajustar",
     "pleaseWait": "Por favor espere mientras obtenemos sus datos...",
+    "deleting": "Eliminando...",
     "allStatus": "Todos los Estados"
   },
   "warehouse": {
