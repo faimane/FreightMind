@@ -30,6 +30,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import SubscriptionPage from './pages/SubscriptionPage';
+import PaymentRequiredPage from './pages/PaymentRequiredPage';
 
 import TrialBanner from './components/TrialBanner';
 import TrialExpiredModal from './components/TrialExpiredModal';
@@ -256,6 +257,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/billing" component={BillingPage} />
               <Route path="/subscription" component={SubscriptionPage} />
+              <Route path="/payment-required" component={PaymentRequiredPage} />
 
               <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
@@ -277,8 +279,26 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
 export function FreightMindApp() {
   const { user, isLoading } = useAuth();
+  const [location, setLocation] = useLocation();
   
   useTheme();
+
+  // Check for trial expiration and redirect if needed
+  React.useEffect(() => {
+    if (user && user.isTrial && user.trialEndsAt) {
+      const trialEndDate = new Date(user.trialEndsAt);
+      const now = new Date();
+      
+      // If trial expired and user is not subscribed, redirect to payment page
+      if (now > trialEndDate && !user.isSubscribed) {
+        // Allow access to payment-related pages only
+        const allowedPaths = ['/payment-required', '/subscription', '/logout'];
+        if (!allowedPaths.includes(location)) {
+          setLocation('/payment-required');
+        }
+      }
+    }
+  }, [user, location, setLocation]);
 
   if (isLoading) {
     return (

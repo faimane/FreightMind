@@ -13,10 +13,10 @@ async function seedSubscriptionPlans() {
       {
         name: "Starter",
         description: "Perfect for independent drivers and very small carriers",
-        monthlyPrice: 0, // Free tier
-        yearlyPrice: 0,
+        monthlyPrice: 25,
+        yearlyPrice: 240,
         features: JSON.stringify([
-          "Up to 5 shipments per month",
+          "Up to 25 shipments per month",
           "Basic AI route optimization",
           "1 user account",
           "Access to social shipment feed",
@@ -26,7 +26,7 @@ async function seedSubscriptionPlans() {
         ]),
         maxDrivers: 1,
         maxWarehouses: 1,
-        maxShipmentsPerMonth: 5,
+        maxShipmentsPerMonth: 25,
         maxIntegrations: 0,
         includesAiRecommendations: true, // Basic AI
         includesDeviceTracking: false,

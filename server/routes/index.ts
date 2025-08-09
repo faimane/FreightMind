@@ -4801,6 +4801,7 @@ export function registerRoutes(app: Express): Server {
 
       const trialStatus = {
         isTrialActive,
+        trialExpired: user.isTrial && trialEnd && now > trialEnd && !user.isSubscribed,
         trialEndsAt: user.trialEndsAt,
         daysRemaining,
         isSubscribed: user.isSubscribed || false,

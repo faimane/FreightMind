@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
+import { checkTrialExpired, checkShipmentLimit, incrementShipmentUsage } from "../middleware/subscription-limits";
 // Authentication middleware that checks session
 const tempAuth = (req: any, res: any, next: any) => {
   if (req.session && req.session.userId) {
@@ -31,7 +32,7 @@ const tempAuth = (req: any, res: any, next: any) => {
 const router = Router();
 
 // Create a new shipment booking request (user)
-router.post("/shipment-bookings", tempAuth, async (req: Request, res: Response) => {
+router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimit, async (req: Request, res: Response) => {
   try {
     if (!req.isAuthenticated()) {
       return res.status(401).json({ message: "Not authenticated" });
@@ -62,6 +63,9 @@ router.post("/shipment-bookings", tempAuth, async (req: Request, res: Response) 
       entityType: "shipment_booking",
       userId: userId
     });
+
+    // Increment shipment usage for subscription tracking
+    await incrementShipmentUsage(userId);
 
     res.status(201).json(newBooking);
   } catch (error: any) {
