@@ -411,7 +411,7 @@
     "status": {
       "label": "Estado"
     },
-    "fleetOverview": "Resumen de flota",
+    "fleetOverview": "Visión general de la flota",
     "drivers": "Conductores",
     "shipmentAssignment": "Asignación de envío",
     "assignedShipments": "Envíos asignados",

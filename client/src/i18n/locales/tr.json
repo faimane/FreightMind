@@ -410,25 +410,11 @@
     "status": {
       "label": "Durum"
     },
-    "fleetOverview": "Filo Genel Bakış",
-    "drivers": "Sürücüler",
-    "shipmentAssignment": "Sevkiyat Ataması",
-    "assignedShipments": "Atanan Sevkiyatlar",
-    "trackingTest": "İzleme Testi",
-    "fleetPerformance": "Filo Performansı",
-    "keyPerformanceIndicators": "Temel performans göstergeleri",
-    "averageFuelEfficiency": "Ortalama yakıt verimliliği",
-    "safetyScore": "Güvenlik puanı", 
-    "maintenanceCostMonthly": "Bakım maliyeti (aylık)",
-    "recentMaintenance": "Son bakım",
-    "latestMaintenanceActivities": "En son bakım faaliyetleri",
     "gpsEnabled": "GPS etkin",
     "gpsDisabled": "GPS devre dışı",
     "manage": "Yönet",
     "maintenanceSchedule": "Bakım programı",
-    "schedule": "Programla",
-    "vehicles": "Araçlar",
-    "maintenance": "Bakım"
+    "schedule": "Programla"
   },
   "warehouses": {
     "title": "Depo Yönetimi",

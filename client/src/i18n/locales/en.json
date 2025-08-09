@@ -444,25 +444,11 @@
     "status": {
       "label": "Status"
     },
-    "fleetOverview": "Fleet Overview",
-    "drivers": "Drivers", 
-    "shipmentAssignment": "Shipment Assignment",
-    "assignedShipments": "Assigned Shipments",
-    "trackingTest": "Tracking Test",
-    "fleetPerformance": "Fleet Performance",
-    "keyPerformanceIndicators": "Key performance indicators",
-    "averageFuelEfficiency": "Average Fuel Efficiency",
-    "safetyScore": "Safety Score",
-    "maintenanceCostMonthly": "Maintenance Cost (Monthly)",
-    "recentMaintenance": "Recent Maintenance",
-    "latestMaintenanceActivities": "Latest maintenance activities",
     "gpsEnabled": "GPS Enabled",
     "gpsDisabled": "GPS Disabled",
     "manage": "Manage",
     "maintenanceSchedule": "Maintenance Schedule",
-    "schedule": "Schedule",
-    "vehicles": "Vehicles",
-    "maintenance": "Maintenance"
+    "schedule": "Schedule"
   },
   "warehouses": {
     "title": "Warehouse Management",
