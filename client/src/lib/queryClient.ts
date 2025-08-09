@@ -42,5 +42,24 @@ export async function apiRequest(method: string, url: string, data?: any) {
 
   const response = await fetch(url, options);
   
-  return response;
+  if (!response.ok) {
+    const errorText = await response.text();
+    let errorMessage;
+    try {
+      const errorData = JSON.parse(errorText);
+      errorMessage = errorData.message || errorData.error || `HTTP error! status: ${response.status}`;
+    } catch {
+      errorMessage = errorText || `HTTP error! status: ${response.status}`;
+    }
+    throw new Error(errorMessage);
+  }
+  
+  // Parse JSON response
+  const responseText = await response.text();
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    // If not JSON, return as text
+    return responseText;
+  }
 }

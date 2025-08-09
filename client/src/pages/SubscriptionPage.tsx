@@ -147,25 +147,42 @@ export default function SubscriptionPage() {
       const response = await apiRequest('POST', endpoint);
       return response;
     },
-    onSuccess: (data) => {
-      console.log('Subscription created successfully:', data);
-      if (paymentMethod === 'stripe' && data.clientSecret && stripePromise) {
-        setClientSecret(data.clientSecret);
-        setShowPayment(true);
+    onSuccess: async (response) => {
+      console.log('Subscription created successfully:', response);
+      
+      // Parse JSON response if needed
+      let data = response;
+      if (response && !response.json) {
+        data = response;
+      } else if (response && response.json) {
+        try {
+          data = await response.json();
+        } catch {
+          data = response;
+        }
+      }
+      
+      if (paymentMethod === 'stripe') {
+        // Check if we have a valid client secret
+        if (data && data.clientSecret && stripePromise) {
+          setClientSecret(data.clientSecret);
+          setShowPayment(true);
+        } else if (!stripePromise) {
+          toast({
+            title: "Payment Configuration Error",
+            description: "Stripe is not properly configured. Please contact support.",
+            variant: "destructive",
+          });
+        } else {
+          console.error('Payment Setup Error: No client secret received', data);
+          toast({
+            title: "Payment Setup Error", 
+            description: "Unable to initialize payment. Please try again or contact support.",
+            variant: "destructive",
+          });
+        }
       } else if (paymentMethod === 'paypal') {
         setShowPayPal(true);
-      } else if (!stripePromise) {
-        toast({
-          title: "Payment Unavailable",
-          description: "Payment processing is currently not available. Please contact support.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Payment Setup Error", 
-          description: "Unable to initialize payment. Please try again or contact support.",
-          variant: "destructive",
-        });
       }
     },
     onError: (error: any) => {
