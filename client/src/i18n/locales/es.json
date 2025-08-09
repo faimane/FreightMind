@@ -349,6 +349,7 @@
       "selectModel": "Seleccionar modelo",
       "filterByStatus": "Filtrar por estado"
     },
+    "tryAdjustingFilters": "Intenta ajustar tu búsqueda o filtros.",
     "vehicleCategory": "Categoría de vehículo",
     "vehicleTypes": {
       "trucks": "Camiones",
@@ -368,6 +369,32 @@
     "noVehiclesFound": "No se encontraron vehículos",
     "statusFilters": {
       "allStatus": "Todos los estados"
+    },
+    "currentMileage": "Kilometraje actual",
+    "fuelType": "Tipo de combustible",
+    "fuelTypes": {
+      "diesel": "Diésel",
+      "petrol": "Gasolina",
+      "electric": "Eléctrico",
+      "hybrid": "Híbrido"
+    },
+    "registrationDate": "Fecha de registro",
+    "insuranceExpiry": "Vencimiento del seguro",
+    "lastMaintenance": "Último mantenimiento",
+    "nextMaintenance": "Próximo mantenimiento",
+    "metrics": {
+      "totalVehicles": "Total de vehículos",
+      "activeVehicles": "Vehículos activos",
+      "fleetUtilization": "Utilización de flota",
+      "maintenanceDue": "Mantenimiento pendiente"
+    },
+    "vehicleAdded": "Vehículo agregado",
+    "vehicleAddedSuccess": "El vehículo se ha agregado exitosamente a la flota.",
+    "vehicleAddError": "Error al agregar vehículo. Por favor, inténtelo de nuevo.",
+    "addingVehicle": "Agregando vehículo...",
+    "addVehicle": "Agregar vehículo",
+    "status": {
+      "label": "Estado"
     }
   },
   "warehouses": {

@@ -349,6 +349,7 @@
       "selectModel": "选择型号",
       "filterByStatus": "按状态筛选"
     },
+    "tryAdjustingFilters": "尝试调整您的搜索或筛选条件。",
     "vehicleCategory": "车辆类别",
     "vehicleTypes": {
       "trucks": "卡车",
@@ -368,6 +369,32 @@
     "noVehiclesFound": "未找到车辆",
     "statusFilters": {
       "allStatus": "所有状态"
+    },
+    "currentMileage": "当前里程",
+    "fuelType": "燃料类型",
+    "fuelTypes": {
+      "diesel": "柴油",
+      "petrol": "汽油",
+      "electric": "电动",
+      "hybrid": "混合动力"
+    },
+    "registrationDate": "注册日期",
+    "insuranceExpiry": "保险到期",
+    "lastMaintenance": "上次维护",
+    "nextMaintenance": "下次维护",
+    "metrics": {
+      "totalVehicles": "车辆总数",
+      "activeVehicles": "活跃车辆",
+      "fleetUtilization": "车队利用率",
+      "maintenanceDue": "需要维护"
+    },
+    "vehicleAdded": "车辆已添加",
+    "vehicleAddedSuccess": "车辆已成功添加到车队。",
+    "vehicleAddError": "添加车辆失败。请重试。",
+    "addingVehicle": "正在添加车辆...",
+    "addVehicle": "添加车辆",
+    "status": {
+      "label": "状态"
     }
   },
   "warehouses": {

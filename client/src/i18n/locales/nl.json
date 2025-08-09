@@ -348,6 +348,7 @@
       "selectModel": "Selecteer model",
       "filterByStatus": "Filter op status"
     },
+    "tryAdjustingFilters": "Probeer uw zoekopdracht of filters aan te passen.",
     "vehicleCategory": "Voertuigcategorie",
     "vehicleTypes": {
       "trucks": "Vrachtwagens",
@@ -367,6 +368,32 @@
     "noVehiclesFound": "Geen voertuigen gevonden",
     "statusFilters": {
       "allStatus": "Alle statussen"
+    },
+    "currentMileage": "Huidige kilometerstand",
+    "fuelType": "Brandstoftype",
+    "fuelTypes": {
+      "diesel": "Diesel",
+      "petrol": "Benzine",
+      "electric": "Elektrisch",
+      "hybrid": "Hybride"
+    },
+    "registrationDate": "Registratiedatum",
+    "insuranceExpiry": "Verzekering verloopt",
+    "lastMaintenance": "Laatste onderhoud",
+    "nextMaintenance": "Volgend onderhoud",
+    "metrics": {
+      "totalVehicles": "Totaal voertuigen",
+      "activeVehicles": "Actieve voertuigen",
+      "fleetUtilization": "Vlootbenutting",
+      "maintenanceDue": "Onderhoud verschuldigd"
+    },
+    "vehicleAdded": "Voertuig toegevoegd",
+    "vehicleAddedSuccess": "Voertuig is succesvol toegevoegd aan de vloot.",
+    "vehicleAddError": "Voertuig toevoegen mislukt. Probeer het opnieuw.",
+    "addingVehicle": "Voertuig toevoegen...",
+    "addVehicle": "Voertuig toevoegen",
+    "status": {
+      "label": "Status"
     }
   },
   "warehouses": {

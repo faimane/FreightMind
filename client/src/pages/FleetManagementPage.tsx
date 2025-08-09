@@ -217,8 +217,8 @@ export default function FleetManagementPage() {
     },
     onSuccess: () => {
       toast({
-        title: 'Vehicle Added',
-        description: 'Vehicle has been successfully added to the fleet.'
+        title: t('fleet.vehicleAdded', 'Vehicle Added'),
+        description: t('fleet.vehicleAddedSuccess', 'Vehicle has been successfully added to the fleet.')
       });
       queryClient.invalidateQueries({ queryKey: ['/api/fleet/vehicles'] });
       setShowAddVehicle(false);
@@ -226,8 +226,8 @@ export default function FleetManagementPage() {
     },
     onError: (error) => {
       toast({
-        title: 'Error',
-        description: 'Failed to add vehicle. Please try again.',
+        title: t('common.error', 'Error'),
+        description: t('fleet.vehicleAddError', 'Failed to add vehicle. Please try again.'),
         variant: 'destructive'
       });
     }
@@ -484,7 +484,7 @@ export default function FleetManagementPage() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="mileage">Current Mileage</Label>
+                      <Label htmlFor="mileage">{t('fleet.currentMileage', 'Current Mileage')}</Label>
                       <Input
                         id="mileage"
                         type="number"
@@ -497,21 +497,21 @@ export default function FleetManagementPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label>Fuel Type</Label>
+                      <Label>{t('fleet.fuelType', 'Fuel Type')}</Label>
                       <Select value={vehicleForm.fuelType} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, fuelType: value }))}>
                         <SelectTrigger>
                           <SelectValue className="text-gray-900 dark:text-gray-100" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="diesel">Diesel</SelectItem>
-                          <SelectItem value="petrol">Petrol</SelectItem>
-                          <SelectItem value="electric">Electric</SelectItem>
-                          <SelectItem value="hybrid">Hybrid</SelectItem>
+                          <SelectItem value="diesel">{t('fleet.fuelTypes.diesel', 'Diesel')}</SelectItem>
+                          <SelectItem value="petrol">{t('fleet.fuelTypes.petrol', 'Petrol')}</SelectItem>
+                          <SelectItem value="electric">{t('fleet.fuelTypes.electric', 'Electric')}</SelectItem>
+                          <SelectItem value="hybrid">{t('fleet.fuelTypes.hybrid', 'Hybrid')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div>
-                      <Label>Status</Label>
+                      <Label>{t('fleet.status.label', 'Status')}</Label>
                       <Select value={vehicleForm.status} onValueChange={(value) => setVehicleForm(prev => ({ ...prev, status: value }))}>
                         <SelectTrigger>
                           <SelectValue className="text-gray-900 dark:text-gray-100" />
@@ -528,7 +528,7 @@ export default function FleetManagementPage() {
                   {/* Important Dates */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="registrationDate">Registration Date</Label>
+                      <Label htmlFor="registrationDate">{t('fleet.registrationDate', 'Registration Date')}</Label>
                       <Input
                         id="registrationDate"
                         type="date"
@@ -537,7 +537,7 @@ export default function FleetManagementPage() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="insuranceExpiry">Insurance Expiry</Label>
+                      <Label htmlFor="insuranceExpiry">{t('fleet.insuranceExpiry', 'Insurance Expiry')}</Label>
                       <Input
                         id="insuranceExpiry"
                         type="date"
@@ -549,7 +549,7 @@ export default function FleetManagementPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="lastMaintenanceDate">Last Maintenance</Label>
+                      <Label htmlFor="lastMaintenanceDate">{t('fleet.lastMaintenance', 'Last Maintenance')}</Label>
                       <Input
                         id="lastMaintenanceDate"
                         type="date"
@@ -558,7 +558,7 @@ export default function FleetManagementPage() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="nextMaintenanceDate">Next Maintenance</Label>
+                      <Label htmlFor="nextMaintenanceDate">{t('fleet.nextMaintenance', 'Next Maintenance')}</Label>
                       <Input
                         id="nextMaintenanceDate"
                         type="date"
@@ -571,10 +571,10 @@ export default function FleetManagementPage() {
                   {/* Form Actions */}
                   <div className="flex justify-end gap-3 pt-4">
                     <Button type="button" variant="outline" onClick={() => setShowAddVehicle(false)}>
-                      Cancel
+{t('common.cancel', 'Cancel')}
                     </Button>
                     <Button type="submit" disabled={createVehicleMutation.isPending}>
-                      {createVehicleMutation.isPending ? 'Adding Vehicle...' : 'Add Vehicle'}
+                      {createVehicleMutation.isPending ? t('fleet.addingVehicle', 'Adding Vehicle...') : t('fleet.addVehicle', 'Add Vehicle')}
                     </Button>
                   </div>
                 </form>
@@ -590,7 +590,7 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Total Vehicles</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.totalVehicles', 'Total Vehicles')}</p>
                     <p className="text-2xl tracking-wide font-light text-gray-900 dark:text-white">{(fleetAnalytics as any)?.totalVehicles || 0}</p>
                   </div>
                   <Truck className="h-8 w-8 text-blue-600" />
@@ -602,7 +602,7 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Active Vehicles</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.activeVehicles', 'Active Vehicles')}</p>
                     <p className="text-2xl tracking-wide font-light text-green-600">{(fleetAnalytics as any)?.activeVehicles || 0}</p>
                   </div>
                   <CheckCircle className="h-8 w-8 text-green-600" />
@@ -614,7 +614,7 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Fleet Utilization</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.fleetUtilization', 'Fleet Utilization')}</p>
                     <p className="text-2xl tracking-wide font-light text-blue-600">{(fleetAnalytics as any)?.utilizationRate || 85}%</p>
                   </div>
                   <BarChart3 className="h-8 w-8 text-blue-600" />
@@ -626,7 +626,7 @@ export default function FleetManagementPage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">Maintenance Due</p>
+                    <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.maintenanceDue', 'Maintenance Due')}</p>
                     <p className="text-2xl tracking-wide font-light text-yellow-600">{(fleetAnalytics as any)?.maintenanceDue || 0}</p>
                   </div>
                   <AlertTriangle className="h-8 w-8 text-yellow-600" />

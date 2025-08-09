@@ -349,6 +349,7 @@
       "selectModel": "Modell auswählen",
       "filterByStatus": "Nach Status filtern"
     },
+    "tryAdjustingFilters": "Versuchen Sie, Ihre Suche oder Filter anzupassen.",
     "vehicleCategory": "Fahrzeugkategorie",
     "vehicleTypes": {
       "trucks": "LKWs",
@@ -368,6 +369,32 @@
     "noVehiclesFound": "Keine Fahrzeuge gefunden",
     "statusFilters": {
       "allStatus": "Alle Status"
+    },
+    "currentMileage": "Aktueller Kilometerstand",
+    "fuelType": "Kraftstoffart",
+    "fuelTypes": {
+      "diesel": "Diesel",
+      "petrol": "Benzin",
+      "electric": "Elektrisch",
+      "hybrid": "Hybrid"
+    },
+    "registrationDate": "Zulassungsdatum",
+    "insuranceExpiry": "Versicherungsablauf",
+    "lastMaintenance": "Letzte Wartung",
+    "nextMaintenance": "Nächste Wartung",
+    "metrics": {
+      "totalVehicles": "Fahrzeuge gesamt",
+      "activeVehicles": "Aktive Fahrzeuge",
+      "fleetUtilization": "Flottenauslastung",
+      "maintenanceDue": "Wartung fällig"
+    },
+    "vehicleAdded": "Fahrzeug hinzugefügt",
+    "vehicleAddedSuccess": "Fahrzeug wurde erfolgreich zur Flotte hinzugefügt.",
+    "vehicleAddError": "Fahrzeug konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
+    "addingVehicle": "Fahrzeug wird hinzugefügt...",
+    "addVehicle": "Fahrzeug hinzufügen",
+    "status": {
+      "label": "Status"
     }
   },
   "warehouses": {

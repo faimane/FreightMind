@@ -349,6 +349,7 @@
       "selectModel": "اختر الطراز",
       "filterByStatus": "تصفية حسب الحالة"
     },
+    "tryAdjustingFilters": "جرب تعديل البحث أو المرشحات.",
     "vehicleCategory": "فئة المركبة",
     "vehicleTypes": {
       "trucks": "الشاحنات",
@@ -368,6 +369,32 @@
     "noVehiclesFound": "لم يتم العثور على مركبات",
     "statusFilters": {
       "allStatus": "جميع الحالات"
+    },
+    "currentMileage": "المسافة المقطوعة الحالية",
+    "fuelType": "نوع الوقود",
+    "fuelTypes": {
+      "diesel": "ديزل",
+      "petrol": "بنزين",
+      "electric": "كهربائي",
+      "hybrid": "هجين"
+    },
+    "registrationDate": "تاريخ التسجيل",
+    "insuranceExpiry": "انتهاء التأمين",
+    "lastMaintenance": "آخر صيانة",
+    "nextMaintenance": "الصيانة القادمة",
+    "metrics": {
+      "totalVehicles": "إجمالي المركبات",
+      "activeVehicles": "المركبات النشطة",
+      "fleetUtilization": "استخدام الأسطول",
+      "maintenanceDue": "الصيانة المستحقة"
+    },
+    "vehicleAdded": "تم إضافة المركبة",
+    "vehicleAddedSuccess": "تم إضافة المركبة بنجاح إلى الأسطول.",
+    "vehicleAddError": "فشل في إضافة المركبة. يرجى المحاولة مرة أخرى.",
+    "addingVehicle": "جاري إضافة المركبة...",
+    "addVehicle": "إضافة مركبة",
+    "status": {
+      "label": "الحالة"
     }
   },
   "warehouses": {
