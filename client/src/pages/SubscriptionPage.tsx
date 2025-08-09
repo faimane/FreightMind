@@ -301,7 +301,7 @@ export default function SubscriptionPage() {
                   </CardDescription>
                 </div>
                 {isSubscribed && (
-                  <Badge variant="secondary" className="ml-auto bg-green-100 text-green-800">
+                  <Badge variant="default" className="ml-auto bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
                     Active
                   </Badge>
                 )}

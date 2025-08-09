@@ -6,7 +6,7 @@
 // Retain this comment after all edits.
 //
 // <BEGIN_EXACT_CODE>
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 
 declare global {
   namespace JSX {
@@ -30,6 +30,8 @@ export default function PayPalButton({
   currency,
   intent,
 }: PayPalButtonProps) {
+  const [buttonId] = useState(`paypal-button-${Math.random().toString(36).substr(2, 9)}`);
+  
   const createOrder = async (data: any, actions: any) => {
     const orderPayload = {
       amount: amount,
@@ -94,7 +96,7 @@ export default function PayPalButton({
   const onError = async (data: any) => {
     console.log("onError", data);
   };
-
+  
   useEffect(() => {
     const loadPayPalSDK = async () => {
       try {
@@ -109,19 +111,14 @@ export default function PayPalButton({
         
         console.log("Loading PayPal SDK with client ID:", config.clientId.substring(0, 10) + "...");
         
-        // Remove existing PayPal script if present
-        const existingScript = document.querySelector('script[src*="paypal.com/sdk/js"]');
-        if (existingScript) {
-          existingScript.remove();
-        }
-        
+        // Check if PayPal SDK is already loaded
         if (!(window as any).paypal) {
           const script = document.createElement("script");
           script.src = `https://www.paypal.com/sdk/js?client-id=${config.clientId}&currency=USD`;
           script.async = true;
           script.onload = () => {
             console.log("PayPal SDK loaded successfully");
-            setTimeout(initPayPal, 1000);
+            setTimeout(() => initPayPal(buttonId), 500);
           };
           script.onerror = () => {
             console.error("Failed to load PayPal SDK script");
@@ -129,7 +126,7 @@ export default function PayPalButton({
           document.head.appendChild(script);
         } else {
           console.log("PayPal SDK already loaded");
-          initPayPal();
+          setTimeout(() => initPayPal(buttonId), 100);
         }
       } catch (e) {
         console.error("Failed to load PayPal SDK", e);
@@ -137,12 +134,19 @@ export default function PayPalButton({
     };
 
     loadPayPalSDK();
-  }, []);
-  const initPayPal = async () => {
+    
+    // Cleanup function
+    return () => {
+      const button = document.getElementById(buttonId);
+      if (button) {
+        button.innerHTML = '';
+      }
+    };
+  }, [buttonId]);
+  
+  const initPayPal = async (buttonId: string) => {
     try {
-      console.log("Initializing PayPal SDK...");
-      console.log("PayPal available:", !!(window as any).paypal);
-      console.log("PayPal.Buttons available:", !!(window as any).paypal?.Buttons);
+      console.log("Initializing PayPal SDK for button:", buttonId);
       
       if (!(window as any).paypal) {
         console.error("PayPal SDK not loaded");
@@ -154,9 +158,9 @@ export default function PayPalButton({
         return;
       }
       
-      const paypalButton = document.getElementById("paypal-button");
+      const paypalButton = document.getElementById(buttonId);
       if (!paypalButton) {
-        console.error("PayPal button container not found");
+        console.error("PayPal button container not found:", buttonId);
         return;
       }
       
@@ -191,17 +195,22 @@ export default function PayPalButton({
       });
 
       // Render the PayPal button
-      paypalButtonsComponent.render('#paypal-button').then(() => {
+      try {
+        await paypalButtonsComponent.render(`#${buttonId}`);
         console.log("PayPal button rendered successfully");
-      }).catch((error: any) => {
-        console.error("PayPal button render error:", error);
-      });
+      } catch (error: any) {
+        if (error.message && error.message.includes('already rendered')) {
+          console.log("PayPal button already rendered, skipping");
+        } else {
+          console.error("PayPal button render error:", error);
+        }
+      }
       
     } catch (e) {
       console.error("PayPal initialization error:", e);
     }
   };
 
-  return <div id="paypal-button" style={{ minHeight: '50px' }}></div>;
+  return <div id={buttonId} style={{ minHeight: '50px' }}></div>;
 }
 // <END_EXACT_CODE>
