@@ -84,10 +84,11 @@ export function CustomersPage() {
 
   const customers = customersResponse?.data || [];
 
-  // Debug log to check customers data structure
-  console.log('Debug - Final customers array:', customers.length, customers.length);
+  // Debug log to check customers data structure and button rendering
+  console.log('Debug - Final customers array:', customers.length);
   if (customers.length > 0) {
     console.log('Debug - Sample customer:', customers[0]);
+    console.log('Debug - Buttons should be visible for', customers.length, 'customers');
   }
 
   // Create customer mutation
@@ -445,30 +446,33 @@ export function CustomersPage() {
                       </div>
                     )}
                     
-                    <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between">
+                    {/* Always show edit/delete buttons */}
+                    <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between gap-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
+                          console.log('Edit button clicked for customer:', customer.id);
                           handleEdit(customer);
                         }}
-                        className="flex items-center"
+                        className="flex items-center bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
                       >
                         <Edit2 className="h-3 w-3 mr-1" />
-                        {t('customers.actions.edit', 'Edit')}
+                        Edit
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
+                          console.log('Delete button clicked for customer:', customer.id);
                           handleDelete(customer);
                         }}
-                        className="flex items-center text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="flex items-center bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
                       >
                         <Trash2 className="h-3 w-3 mr-1" />
-                        {t('customers.actions.delete', 'Delete')}
+                        Delete
                       </Button>
                     </div>
                   </CardContent>
