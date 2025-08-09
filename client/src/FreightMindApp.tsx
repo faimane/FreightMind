@@ -32,8 +32,7 @@ import BillingPage from './pages/BillingPage';
 import SubscriptionPage from './pages/SubscriptionPage';
 import PaymentRequiredPage from './pages/PaymentRequiredPage';
 
-import TrialBanner from './components/TrialBanner';
-import TrialExpiredModal from './components/TrialExpiredModal';
+// Trial components removed - using new subscription enforcement system
 // import ShipmentMapPage from './pages/ShipmentMapPage'; // DISABLED: Tracking feature temporarily disabled
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BookingsPage from './pages/BookingsPage';
@@ -244,7 +243,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
         
         {/* Main Content - Responsive */}
         <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
-          <TrialBanner />
+
           <div className="max-w-full mx-auto">
             <Switch>
               <Route path="/shipments" component={ShipmentManagementPage} />
@@ -342,10 +341,7 @@ export function FreightMindApp() {
   }
 
   return (
-    <>
-      <FreightMindAuthenticatedApp user={user} />
-      <TrialExpiredModal />
-    </>
+    <FreightMindAuthenticatedApp user={user} />
   );
 }
 
