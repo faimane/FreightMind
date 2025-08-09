@@ -20,18 +20,40 @@ export function ResponsiveGrid({
   cols = { default: 1, sm: 2, md: 3, lg: 4 },
   gap = 4 
 }: ResponsiveGridProps) {
-  const gridClasses = [
-    'grid',
-    `grid-cols-${cols.default || 1}`,
-    cols.sm && `sm:grid-cols-${cols.sm}`,
-    cols.md && `md:grid-cols-${cols.md}`,
-    cols.lg && `lg:grid-cols-${cols.lg}`,
-    cols.xl && `xl:grid-cols-${cols.xl}`,
-    `gap-${gap}`
+  // Use dynamic class construction with proper responsive prefixes
+  const colsClasses = [
+    cols.default === 1 && 'grid-cols-1',
+    cols.default === 2 && 'grid-cols-2',
+    cols.default === 3 && 'grid-cols-3',
+    cols.default === 4 && 'grid-cols-4',
+    cols.sm === 1 && 'sm:grid-cols-1',
+    cols.sm === 2 && 'sm:grid-cols-2',
+    cols.sm === 3 && 'sm:grid-cols-3',
+    cols.sm === 4 && 'sm:grid-cols-4',
+    cols.md === 1 && 'md:grid-cols-1',
+    cols.md === 2 && 'md:grid-cols-2',
+    cols.md === 3 && 'md:grid-cols-3',
+    cols.md === 4 && 'md:grid-cols-4',
+    cols.md === 5 && 'md:grid-cols-5',
+    cols.md === 6 && 'md:grid-cols-6',
+    cols.lg === 1 && 'lg:grid-cols-1',
+    cols.lg === 2 && 'lg:grid-cols-2',
+    cols.lg === 3 && 'lg:grid-cols-3',
+    cols.lg === 4 && 'lg:grid-cols-4',
+    cols.lg === 5 && 'lg:grid-cols-5',
+    cols.lg === 6 && 'lg:grid-cols-6',
+    cols.xl === 1 && 'xl:grid-cols-1',
+    cols.xl === 2 && 'xl:grid-cols-2',
+    cols.xl === 3 && 'xl:grid-cols-3',
+    cols.xl === 4 && 'xl:grid-cols-4',
+    cols.xl === 5 && 'xl:grid-cols-5',
+    cols.xl === 6 && 'xl:grid-cols-6',
   ].filter(Boolean).join(' ');
 
+  const gapClass = `gap-${gap}`;
+
   return (
-    <div className={cn(gridClasses, className)}>
+    <div className={cn('grid', colsClasses, gapClass, className)}>
       {children}
     </div>
   );
