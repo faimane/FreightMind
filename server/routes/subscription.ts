@@ -10,11 +10,28 @@ import {
 } from "../services/stripe-subscription";
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { db } from '@db';
-import { users } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { users, subscriptionPlans } from '@shared/schema';
+import { eq, asc } from 'drizzle-orm';
 
 export function setupSubscriptionRoutes(app: Express): void {
   // Get user subscription status
+  // Get all subscription plans
+  app.get("/api/subscription/plans", async (req, res) => {
+    try {
+      const plans = await db.query.subscriptionPlans.findMany({
+        where: eq(subscriptionPlans.isActive, true),
+        orderBy: [asc(subscriptionPlans.monthlyPrice)]
+      });
+      res.json(plans);
+    } catch (error: any) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ 
+        message: "Error fetching subscription plans",
+        error: error.message 
+      });
+    }
+  });
+
   app.get("/api/subscription/status", async (req, res) => {
     try {
       if (!req.session.user) {
