@@ -49,4 +49,70 @@ export function registerStandaloneCustomerRoutes(app: Express, isAuthenticated: 
       res.status(500).json({ message: 'Failed to fetch customer' });
     }
   });
+
+  /**
+   * @route PUT /api/customers/:id
+   * @desc Update customer by ID
+   * @access Private
+   */
+  app.put('/api/customers/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { name, email, phone, address, company, contactPerson } = req.body;
+      
+      // Check if customer exists
+      const existingCustomer = await db.query.customers.findFirst({
+        where: eq(customers.id, parseInt(id)),
+      });
+      
+      if (!existingCustomer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      // Update customer
+      const [updatedCustomer] = await db.update(customers)
+        .set({
+          name: name || company || contactPerson,
+          email,
+          phone,
+          address,
+          updatedAt: new Date(),
+        })
+        .where(eq(customers.id, parseInt(id)))
+        .returning();
+      
+      res.json(updatedCustomer);
+    } catch (error) {
+      console.error('Error updating customer:', error);
+      res.status(500).json({ message: 'Failed to update customer' });
+    }
+  });
+
+  /**
+   * @route DELETE /api/customers/:id
+   * @desc Delete customer by ID
+   * @access Private
+   */
+  app.delete('/api/customers/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if customer exists
+      const existingCustomer = await db.query.customers.findFirst({
+        where: eq(customers.id, parseInt(id)),
+      });
+      
+      if (!existingCustomer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+      
+      // Delete customer
+      await db.delete(customers).where(eq(customers.id, parseInt(id)));
+      
+      res.json({ message: 'Customer deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting customer:', error);
+      res.status(500).json({ message: 'Failed to delete customer' });
+    }
+  });
 }
