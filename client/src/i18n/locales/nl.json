@@ -394,7 +394,24 @@
     "addVehicle": "Voertuig toevoegen",
     "status": {
       "label": "Status"
-    }
+    },
+    "fleetOverview": "Vlootoverzicht",
+    "drivers": "Bestuurders",
+    "shipmentAssignment": "Zendingstoewijzing",
+    "assignedShipments": "Toegewezen zendingen",
+    "trackingTest": "Tracking test",
+    "fleetPerformance": "Vlootprestaties",
+    "keyPerformanceIndicators": "Belangrijke prestatie-indicatoren",
+    "averageFuelEfficiency": "Gemiddelde brandstofefficiëntie",
+    "safetyScore": "Veiligheidsscore",
+    "maintenanceCostMonthly": "Onderhoudskosten (maandelijks)",
+    "recentMaintenance": "Recent onderhoud",
+    "latestMaintenanceActivities": "Laatste onderhoudsactiviteiten",
+    "gpsEnabled": "GPS ingeschakeld",
+    "gpsDisabled": "GPS uitgeschakeld",
+    "manage": "Beheren",
+    "maintenanceSchedule": "Onderhoudsschema",
+    "schedule": "Plannen"
   },
   "warehouses": {
     "title": "Magazijnbeheer",
