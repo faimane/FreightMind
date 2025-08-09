@@ -410,13 +410,14 @@
     "maintenanceCostMonthly": "تكلفة الصيانة (شهرياً)",
     "recentMaintenance": "الصيانة الأخيرة",
     "latestMaintenanceActivities": "أحدث أنشطة الصيانة",
+    "vehicles": "المركبات",
+    "drivers": "السائقين",
+    "maintenance": "الصيانة",
     "gpsEnabled": "نظام تحديد المواقع مفعل",
     "gpsDisabled": "نظام تحديد المواقع معطل",
     "manage": "إدارة",
     "maintenanceSchedule": "جدول الصيانة",
-    "schedule": "جدولة",
-    "vehicles": "المركبات",
-    "maintenance": "الصيانة"
+    "schedule": "جدولة"
   },
   "warehouses": {
     "title": "إدارة المستودعات",
