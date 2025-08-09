@@ -402,7 +402,7 @@
     "drivers": "Fahrer",
     "shipmentAssignment": "Sendungszuweisung",
     "assignedShipments": "Zugewiesene Sendungen",
-    "trackingTest": "Tracking-Test",
+    "trackingTest": "Tracking-Test", 
     "fleetPerformance": "Flottenleistung",
     "keyPerformanceIndicators": "Wichtige Leistungsindikatoren",
     "averageFuelEfficiency": "Durchschnittliche Kraftstoffeffizienz",
