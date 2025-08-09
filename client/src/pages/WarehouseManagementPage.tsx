@@ -1066,28 +1066,28 @@ export default function WarehouseManagementPage() {
                   <CardContent className="p-4 lg:p-6">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <h3 className="font-semibold text-gray-900 mb-1 text-sm lg:text-base">
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm lg:text-base">
                           {item.name}
                         </h3>
-                        <p className="text-xs lg:text-sm text-gray-500">SKU: {item.sku}</p>
+                        <p className="text-xs lg:text-sm text-gray-700 dark:text-gray-300">SKU: {item.sku}</p>
                       </div>
                       {getStatusBadge(item.status)}
                     </div>
                     
                     <div className="space-y-2 mb-4">
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.stock')}:</span>
-                        <span className="font-medium">{item.currentStock}</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.stock')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{item.currentStock}</span>
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.location')}:</span>
-                        <span className="font-medium">
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.location')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">
                           {item.location ? `${item.location.zone}-${item.location.aisle}-${item.location.shelf}` : t('warehouse.notAssigned')}
                         </span>
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.value')}:</span>
-                        <span className="font-medium">${(item.totalValue || 0).toFixed(2)}</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.value')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">${(item.totalValue || 0).toFixed(2)}</span>
                       </div>
                     </div>
                     
@@ -1742,44 +1742,44 @@ export default function WarehouseManagementPage() {
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">{t('warehouses.stockInformation')}</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.stockInformation')}</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.currentStock')}:</span>
-                      <span className="font-medium">{selectedItem.currentStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.currentStock')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{selectedItem.currentStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.minimumStock')}:</span>
-                      <span>{selectedItem.minimumStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.minimumStock')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.minimumStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.maximumStock')}:</span>
-                      <span>{selectedItem.maximumStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.maximumStock')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.maximumStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.reorderPoint')}:</span>
-                      <span>{selectedItem.reorderPoint}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.reorderPoint')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.reorderPoint}</span>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">{t('warehouses.locationDetails')}</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.location')} Details</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.warehouse')}:</span>
-                      <span className="font-medium">{selectedItem.location?.warehouse || t('warehouses.notAssigned')}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.warehouses')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{selectedItem.location?.warehouse || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.zone')}:</span>
-                      <span>{selectedItem.location?.zone || t('warehouses.notAssigned')}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.zone')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.zone || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.aisle')}:</span>
-                      <span>{selectedItem.location?.aisle || t('warehouses.notAssigned')}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.aisles')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.aisle || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.shelf')}:</span>
-                      <span>{selectedItem.location?.shelf || t('warehouses.notAssigned')}</span>
+                      <span className="text-gray-800 dark:text-gray-200">Shelf:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.shelf || t('warehouse.notAssigned')}</span>
                     </div>
                   </div>
                 </div>
@@ -1787,36 +1787,36 @@ export default function WarehouseManagementPage() {
               
               {selectedItem.description && (
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">{t('warehouses.description')}</h4>
-                  <p className="text-sm text-gray-600">{selectedItem.description}</p>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.description')}</h4>
+                  <p className="text-sm text-gray-800 dark:text-gray-200">{selectedItem.description}</p>
                 </div>
               )}
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">{t('warehouses.financialInformation')}</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">Financial Information</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.unitPrice')}:</span>
-                      <span className="font-medium">${(selectedItem?.unitPrice || 0).toFixed(2)}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.unitPrice')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">${(selectedItem?.unitPrice || 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.totalValue')}:</span>
-                      <span className="font-medium">${(selectedItem?.totalValue || 0).toFixed(2)}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.totalValue')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">${(selectedItem?.totalValue || 0).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
                 {selectedItem.dimensions && (
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Dimensions</h4>
+                    <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.dimensions')}</h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">L x W x H:</span>
-                        <span>{selectedItem.dimensions.length} x {selectedItem.dimensions.width} x {selectedItem.dimensions.height} cm</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.length')} x {t('warehouse.width')} x {t('warehouse.height')}:</span>
+                        <span className="text-gray-900 dark:text-white">{selectedItem.dimensions.length} x {selectedItem.dimensions.width} x {selectedItem.dimensions.height} cm</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Weight:</span>
-                        <span>{selectedItem.dimensions.weight} kg</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.weight')}:</span>
+                        <span className="text-gray-900 dark:text-white">{selectedItem.dimensions.weight} kg</span>
                       </div>
                     </div>
                   </div>
@@ -1824,27 +1824,27 @@ export default function WarehouseManagementPage() {
               </div>
               
               <div>
-                <h4 className="font-medium text-gray-900 mb-2">{t('warehouses.additionalInformation')}</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.additionalInformation')}</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   {selectedItem.supplier && (
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.supplier')}:</span>
-                      <span>{selectedItem.supplier}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.supplier')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.supplier}</span>
                     </div>
                   )}
                   {selectedItem.barcode && (
                     <div className="flex justify-between">
-                      <span className="text-gray-600">{t('warehouses.barcode')}:</span>
-                      <span className="font-mono">{selectedItem.barcode}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.barcode')}:</span>
+                      <span className="font-mono text-gray-900 dark:text-white">{selectedItem.barcode}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-gray-600">{t('warehouses.lastRestocked')}:</span>
-                    <span>{selectedItem.lastRestocked ? new Date(selectedItem.lastRestocked).toLocaleDateString() : t('warehouses.invalidDate')}</span>
+                    <span className="text-gray-800 dark:text-gray-200">{t('warehouse.lastRestocked')}:</span>
+                    <span className="text-gray-900 dark:text-white">{selectedItem.lastRestocked ? new Date(selectedItem.lastRestocked).toLocaleDateString() : 'Invalid Date'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">{t('warehouses.category')}:</span>
-                    <span>{selectedItem.category}</span>
+                    <span className="text-gray-800 dark:text-gray-200">{t('warehouse.category')}:</span>
+                    <span className="text-gray-900 dark:text-white">{selectedItem.category}</span>
                   </div>
                 </div>
               </div>
