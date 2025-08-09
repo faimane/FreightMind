@@ -384,6 +384,8 @@
     "metrics": {
       "totalVehicles": "Totaal voertuigen",
       "activeVehicles": "Actieve voertuigen",
+      "totalDrivers": "Totaal bestuurders",
+      "utilizationRate": "Benuttingsgraad",
       "fleetUtilization": "Vlootbenutting",
       "maintenanceDue": "Onderhoud verschuldigd"
     },
@@ -411,7 +413,9 @@
     "gpsDisabled": "GPS uitgeschakeld",
     "manage": "Beheren",
     "maintenanceSchedule": "Onderhoudsschema",
-    "schedule": "Plannen"
+    "schedule": "Plannen",
+    "vehicles": "Voertuigen",
+    "maintenance": "Onderhoud"
   },
   "warehouses": {
     "title": "Magazijnbeheer",

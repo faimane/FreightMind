@@ -386,6 +386,8 @@
     "metrics": {
       "totalVehicles": "Total des véhicules",
       "activeVehicles": "Véhicules actifs",
+      "totalDrivers": "Total des conducteurs",
+      "utilizationRate": "Taux d'utilisation",
       "fleetUtilization": "Utilisation de la flotte",
       "maintenanceDue": "Maintenance due"
     },
@@ -413,7 +415,9 @@
     "gpsDisabled": "GPS désactivé",
     "manage": "Gérer",
     "maintenanceSchedule": "Calendrier de maintenance",
-    "schedule": "Planifier"
+    "schedule": "Planifier",
+    "vehicles": "Véhicules",
+    "maintenance": "Maintenance"
   },
   "warehouses": {
     "title": "Gestion d'entrepôt",

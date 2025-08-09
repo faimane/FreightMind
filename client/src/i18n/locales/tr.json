@@ -384,6 +384,8 @@
     "metrics": {
       "totalVehicles": "Toplam Araç",
       "activeVehicles": "Aktif Araçlar",
+      "totalDrivers": "Toplam Sürücü",
+      "utilizationRate": "Kullanım Oranı",
       "fleetUtilization": "Filo Kullanımı",
       "maintenanceDue": "Bakım Gerekli"
     },
@@ -411,7 +413,9 @@
     "gpsDisabled": "GPS devre dışı",
     "manage": "Yönet",
     "maintenanceSchedule": "Bakım programı",
-    "schedule": "Programla"
+    "schedule": "Programla",
+    "vehicles": "Araçlar",
+    "maintenance": "Bakım"
   },
   "warehouses": {
     "title": "Depo Yönetimi",

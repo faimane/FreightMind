@@ -385,6 +385,8 @@
     "metrics": {
       "totalVehicles": "车辆总数",
       "activeVehicles": "活跃车辆",
+      "totalDrivers": "司机总数",
+      "utilizationRate": "利用率",
       "fleetUtilization": "车队利用率",
       "maintenanceDue": "需要维护"
     },
@@ -412,7 +414,9 @@
     "gpsDisabled": "GPS已禁用",
     "manage": "管理",
     "maintenanceSchedule": "维护计划",
-    "schedule": "安排"
+    "schedule": "安排",
+    "vehicles": "车辆",
+    "maintenance": "维护"
   },
   "warehouses": {
     "title": "仓库管理",
