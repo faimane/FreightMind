@@ -401,7 +401,7 @@
     },
     "fleetOverview": "Aperçu de la flotte",
     "drivers": "Conducteurs",
-    "shipmentAssignment": "Attribution d'expédition",
+    "shipmentAssignment": "Attribution d'expédition", 
     "assignedShipments": "Expéditions attribuées",
     "trackingTest": "Test de suivi",
     "fleetPerformance": "Performance de la flotte",
