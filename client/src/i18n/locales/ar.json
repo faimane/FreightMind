@@ -287,6 +287,21 @@
       "submitting": "جاري التقديم..."
     }
   },
+  "fleet.fleetOverview": "نظرة عامة على الأسطول",
+  "fleet.vehicles": "المركبات", 
+  "fleet.drivers": "السائقون",
+  "fleet.shipmentAssignment": "تخصيص الشحنات",
+  "fleet.assignedShipments": "الشحنات المخصصة",
+  "fleet.maintenance": "الصيانة",
+  "fleet.metrics.totalVehicles": "إجمالي المركبات",
+  "fleet.metrics.totalDrivers": "إجمالي السائقين",
+  "fleet.fleetPerformance": "أداء الأسطول",
+  "fleet.keyPerformanceIndicators": "مؤشرات الأداء الرئيسية",
+  "fleet.averageFuelEfficiency": "متوسط كفاءة الوقود",
+  "fleet.safetyScore": "نقاط السلامة",
+  "fleet.maintenanceCostMonthly": "تكلفة الصيانة (شهريًا)",
+  "fleet.recentMaintenance": "الصيانة الأخيرة",
+  "fleet.latestMaintenanceActivities": "أحدث أنشطة الصيانة",
   "fleet": {
     "title": "إدارة الأسطول",
     "vehicles": "المركبات",

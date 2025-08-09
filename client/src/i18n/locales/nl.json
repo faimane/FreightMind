@@ -286,6 +286,21 @@
       "submitting": "Wordt ingediend..."
     }
   },
+  "fleet.fleetOverview": "Vlootoverzicht",
+  "fleet.vehicles": "Voertuigen", 
+  "fleet.drivers": "Chauffeurs",
+  "fleet.shipmentAssignment": "Zending Toewijzing",
+  "fleet.assignedShipments": "Toegewezen Zendingen",
+  "fleet.maintenance": "Onderhoud",
+  "fleet.metrics.totalVehicles": "Totaal Voertuigen",
+  "fleet.metrics.totalDrivers": "Totaal Chauffeurs",
+  "fleet.fleetPerformance": "Vlootprestaties",
+  "fleet.keyPerformanceIndicators": "Belangrijke Prestatie-indicatoren",
+  "fleet.averageFuelEfficiency": "Gemiddelde Brandstofefficiëntie",
+  "fleet.safetyScore": "Veiligheidsscore",
+  "fleet.maintenanceCostMonthly": "Onderhoudskosten (Maandelijks)",
+  "fleet.recentMaintenance": "Recent Onderhoud",
+  "fleet.latestMaintenanceActivities": "Laatste Onderhoudsactiviteiten",
   "fleet": {
     "title": "Vlootbeheer",
     "vehicles": "Voertuigen",
