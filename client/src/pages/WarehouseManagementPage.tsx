@@ -575,7 +575,7 @@ export default function WarehouseManagementPage() {
     ];
 
     const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Inventory Template');
+    const worksheet = workbook.addWorksheet(t('warehouse.inventoryTemplate'));
     
     // Add headers
     const headers = Object.keys(templateData[0]);
@@ -598,8 +598,8 @@ export default function WarehouseManagementPage() {
     });
     
     toast({
-      title: 'Template Downloaded',
-      description: 'Use this template to format your inventory data for import.',
+      title: t('warehouse.templateDownloaded'),
+      description: t('warehouse.templateDownloadedDesc'),
     });
   };
 
@@ -806,19 +806,19 @@ export default function WarehouseManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">
-            Advanced Warehouse Management
+            {t('warehouse.title')}
           </h1>
           <p className="text-sm lg:text-base text-gray-600 mt-1">
-            Intelligent inventory control with AI-powered optimization
+            {t('warehouse.subtitle')}
           </p>
           <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <Package className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{inventoryData?.items?.length || 0} total items</span>
+              <span>{inventoryData?.items?.length || 0} {t('warehouse.totalItems').toLowerCase()}</span>
             </div>
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <AlertTriangle className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{reorderAlerts?.alerts?.length || 0} alerts</span>
+              <span>{reorderAlerts?.alerts?.length || 0} {t('warehouse.alerts').toLowerCase()}</span>
             </div>
           </div>
         </div>
@@ -830,7 +830,7 @@ export default function WarehouseManagementPage() {
             className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Download Template</span>
+            <span className="hidden sm:inline">{t('warehouse.downloadTemplate')}</span>
           </Button>
           <Button
             variant="outline"
@@ -949,7 +949,7 @@ export default function WarehouseManagementPage() {
             <div className="mt-4">
               <div className="flex items-center text-sm text-green-600">
                 <TrendingUp className="w-4 h-4 mr-1" />
-                <span>+12.3% from last month</span>
+                <span>+12.3% {t('warehouse.fromLastMonth')}</span>
               </div>
             </div>
           </CardContent>
@@ -960,10 +960,10 @@ export default function WarehouseManagementPage() {
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex space-x-8 overflow-x-auto">
           {[
-            { id: 'inventory', name: 'Inventory', icon: Package },
-            { id: 'reorder', name: 'Reorder Alerts', icon: AlertTriangle },
-            { id: 'optimization', name: 'Space Optimization', icon: Target },
-            { id: 'movements', name: 'Stock Movements', icon: Activity }
+            { id: 'inventory', name: t('warehouse.inventory'), icon: Package },
+            { id: 'reorder', name: t('warehouse.alerts'), icon: AlertTriangle },
+            { id: 'optimization', name: t('warehouse.optimization'), icon: Target },
+            { id: 'movements', name: t('warehouse.stockMovements'), icon: Activity }
           ].map((tab) => {
             const Icon = tab.icon;
             return (
