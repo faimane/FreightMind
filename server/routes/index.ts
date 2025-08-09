@@ -2249,18 +2249,30 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // PayPal setup endpoint
+  // PayPal setup endpoint - both old and new routes for compatibility
   app.get("/setup", async (req, res) => {
     await loadPaypalDefault(req, res);
   });
+  
+  app.get("/api/paypal/setup", async (req, res) => {
+    await loadPaypalDefault(req, res);
+  });
 
-  // PayPal order creation endpoint
+  // PayPal order creation endpoints
   app.post("/order", async (req, res) => {
     await createPaypalOrder(req, res);
   });
+  
+  app.post("/api/paypal/order", async (req, res) => {
+    await createPaypalOrder(req, res);
+  });
 
-  // PayPal order capture endpoint
+  // PayPal order capture endpoints
   app.post("/order/:orderID/capture", async (req, res) => {
+    await capturePaypalOrder(req, res);
+  });
+  
+  app.post("/api/paypal/order/:orderID/capture", async (req, res) => {
     await capturePaypalOrder(req, res);
   });
 
