@@ -395,7 +395,24 @@
     "addVehicle": "Fahrzeug hinzufügen",
     "status": {
       "label": "Status"
-    }
+    },
+    "fleetOverview": "Flottenübersicht",
+    "drivers": "Fahrer",
+    "shipmentAssignment": "Sendungszuweisung",
+    "assignedShipments": "Zugewiesene Sendungen",
+    "trackingTest": "Tracking-Test",
+    "fleetPerformance": "Flottenleistung",
+    "keyPerformanceIndicators": "Wichtige Leistungsindikatoren",
+    "averageFuelEfficiency": "Durchschnittliche Kraftstoffeffizienz",
+    "safetyScore": "Sicherheitsbewertung",
+    "maintenanceCostMonthly": "Wartungskosten (monatlich)",
+    "recentMaintenance": "Letzte Wartung",
+    "latestMaintenanceActivities": "Neueste Wartungsaktivitäten",
+    "gpsEnabled": "GPS aktiviert",
+    "gpsDisabled": "GPS deaktiviert",
+    "manage": "Verwalten",
+    "maintenanceSchedule": "Wartungsplan",
+    "schedule": "Planen"
   },
   "warehouses": {
     "title": "Lagerverwaltung",

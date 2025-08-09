@@ -396,7 +396,24 @@
     "addVehicle": "Ajouter un véhicule",
     "status": {
       "label": "Statut"
-    }
+    },
+    "fleetOverview": "Aperçu de la flotte",
+    "drivers": "Conducteurs",
+    "shipmentAssignment": "Attribution d'expédition",
+    "assignedShipments": "Expéditions attribuées",
+    "trackingTest": "Test de suivi",
+    "fleetPerformance": "Performance de la flotte",
+    "keyPerformanceIndicators": "Indicateurs clés de performance",
+    "averageFuelEfficiency": "Efficacité énergétique moyenne",
+    "safetyScore": "Score de sécurité",
+    "maintenanceCostMonthly": "Coût de maintenance (mensuel)",
+    "recentMaintenance": "Maintenance récente",
+    "latestMaintenanceActivities": "Dernières activités de maintenance",
+    "gpsEnabled": "GPS activé",
+    "gpsDisabled": "GPS désactivé",
+    "manage": "Gérer",
+    "maintenanceSchedule": "Calendrier de maintenance",
+    "schedule": "Planifier"
   },
   "warehouses": {
     "title": "Gestion d'entrepôt",

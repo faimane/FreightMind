@@ -738,11 +738,11 @@ export default function FleetManagementPage() {
 
                       <div className="flex justify-between items-center pt-2">
                         <Badge variant="default" className="text-xs">
-                          {vehicle.trackingEnabled ? 'GPS Enabled' : 'GPS Disabled'}
+                          {vehicle.trackingEnabled ? t('fleet.gpsEnabled', 'GPS Enabled') : t('fleet.gpsDisabled', 'GPS Disabled')}
                         </Badge>
                         <Button size="sm" variant="outline">
                           <Settings className="h-3 w-3 mr-1" />
-                          Manage
+                          {t('fleet.manage', 'Manage')}
                         </Button>
                       </div>
                     </CardContent>
@@ -759,7 +759,7 @@ export default function FleetManagementPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5" />
-                  Maintenance Schedule
+{t('fleet.maintenanceSchedule', 'Maintenance Schedule')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -776,11 +776,11 @@ export default function FleetManagementPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">Next Maintenance</p>
+                        <p className="text-sm font-medium">{t('fleet.nextMaintenance', 'Next Maintenance')}</p>
                         <p className="text-sm text-gray-600">{vehicle.nextMaintenanceDate}</p>
                       </div>
                       <Button size="sm" variant="outline">
-                        Schedule
+                        {t('fleet.schedule', 'Schedule')}
                       </Button>
                     </div>
                   ))}

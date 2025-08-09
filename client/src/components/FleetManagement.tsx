@@ -115,6 +115,7 @@ interface FleetAnalytics {
 }
 
 export function FleetManagement() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'drivers' | 'maintenance' | 'tracking' | 'test' | 'assignment' | 'assigned'>('overview');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
@@ -349,14 +350,14 @@ export function FleetManagement() {
       {/* Navigation */}
       <div className="flex space-x-2 bg-gray-50 dark:bg-gray-800 rounded-xl p-2">
         {[
-          { id: 'overview', name: 'Fleet Overview', icon: <BarChart3 size={20} />, color: 'text-blue-600' },
-          { id: 'vehicles', name: 'Vehicles', icon: <Truck size={20} />, color: 'text-green-600' },
-          { id: 'drivers', name: 'Drivers', icon: <UserCheck size={20} />, color: 'text-purple-600' },
-          { id: 'assignment', name: 'Shipment Assignment', icon: <Package size={20} />, color: 'text-orange-600' },
-          { id: 'assigned', name: 'Assigned Shipments', icon: <CheckCircle size={20} />, color: 'text-emerald-600' },
-          { id: 'maintenance', name: 'Maintenance', icon: <Wrench size={20} />, color: 'text-red-600' },
+          { id: 'overview', name: t('fleet.fleetOverview', 'Fleet Overview'), icon: <BarChart3 size={20} />, color: 'text-blue-600' },
+          { id: 'vehicles', name: t('fleet.vehicles', 'Vehicles'), icon: <Truck size={20} />, color: 'text-green-600' },
+          { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={20} />, color: 'text-purple-600' },
+          { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={20} />, color: 'text-orange-600' },
+          { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={20} />, color: 'text-emerald-600' },
+          { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={20} />, color: 'text-red-600' },
           // { id: 'tracking', name: 'GPS Tracking', icon: <MapPin size={20} />, color: 'text-indigo-600' }, // DISABLED: Tracking temporarily unavailable
-          { id: 'test', name: 'Tracking Test', icon: <FlaskConical size={20} />, color: 'text-pink-600' }
+          { id: 'test', name: t('fleet.trackingTest', 'Tracking Test'), icon: <FlaskConical size={20} />, color: 'text-pink-600' }
         ].map((tab) => (
           <button
             key={tab.id}
@@ -382,7 +383,7 @@ export function FleetManagement() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-blue-100 text-sm font-medium">Total Vehicles</p>
+                    <p className="text-blue-100 text-sm font-medium">{t('fleet.metrics.totalVehicles', 'Total Vehicles')}</p>
                     <p className="text-3xl font-bold">{analytics?.totalVehicles || 0}</p>
                   </div>
                   <div className="w-12 h-12 bg-blue-400/20 rounded-lg flex items-center justify-center">
@@ -396,7 +397,7 @@ export function FleetManagement() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-green-100 text-sm font-medium">Active Vehicles</p>
+                    <p className="text-green-100 text-sm font-medium">{t('fleet.metrics.activeVehicles', 'Active Vehicles')}</p>
                     <p className="text-3xl font-bold">{analytics?.activeVehicles || 0}</p>
                   </div>
                   <div className="w-12 h-12 bg-green-400/20 rounded-lg flex items-center justify-center">
@@ -410,7 +411,7 @@ export function FleetManagement() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-purple-100 text-sm font-medium">Total Drivers</p>
+                    <p className="text-purple-100 text-sm font-medium">{t('fleet.metrics.totalDrivers', 'Total Drivers')}</p>
                     <p className="text-3xl font-bold">{analytics?.totalDrivers || 0}</p>
                   </div>
                   <div className="w-12 h-12 bg-purple-400/20 rounded-lg flex items-center justify-center">
@@ -424,7 +425,7 @@ export function FleetManagement() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-orange-100 text-sm font-medium">Utilization Rate</p>
+                    <p className="text-orange-100 text-sm font-medium">{t('fleet.metrics.utilizationRate', 'Utilization Rate')}</p>
                     <p className="text-3xl font-bold">{analytics?.utilizationRate || 0}%</p>
                   </div>
                   <div className="w-12 h-12 bg-orange-400/20 rounded-lg flex items-center justify-center">
@@ -439,21 +440,21 @@ export function FleetManagement() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Fleet Performance</CardTitle>
-                <CardDescription>Key performance indicators</CardDescription>
+                <CardTitle>{t('fleet.fleetPerformance', 'Fleet Performance')}</CardTitle>
+                <CardDescription>{t('fleet.keyPerformanceIndicators', 'Key performance indicators')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span>Average Fuel Efficiency</span>
+                    <span>{t('fleet.averageFuelEfficiency', 'Average Fuel Efficiency')}</span>
                     <span className="font-semibold">{analytics?.avgFuelEfficiency || 0} L/100km</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span>Safety Score</span>
+                    <span>{t('fleet.safetyScore', 'Safety Score')}</span>
                     <span className="font-semibold">{analytics?.safetyScore || 0}/100</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span>Maintenance Cost (Monthly)</span>
+                    <span>{t('fleet.maintenanceCostMonthly', 'Maintenance Cost (Monthly)')}</span>
                     <span className="font-semibold">${Number(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
                   </div>
                 </div>
@@ -462,8 +463,8 @@ export function FleetManagement() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Recent Maintenance</CardTitle>
-                <CardDescription>Latest maintenance activities</CardDescription>
+                <CardTitle>{t('fleet.recentMaintenance', 'Recent Maintenance')}</CardTitle>
+                <CardDescription>{t('fleet.latestMaintenanceActivities', 'Latest maintenance activities')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
