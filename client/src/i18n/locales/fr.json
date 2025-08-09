@@ -287,6 +287,21 @@
       "submitting": "Soumission en cours..."
     }
   },
+  "fleet.fleetOverview": "Aperçu de la Flotte",
+  "fleet.vehicles": "Véhicules", 
+  "fleet.drivers": "Conducteurs",
+  "fleet.shipmentAssignment": "Affectation d'Expédition",
+  "fleet.assignedShipments": "Expéditions Assignées",
+  "fleet.maintenance": "Maintenance",
+  "fleet.metrics.totalVehicles": "Total des Véhicules",
+  "fleet.metrics.totalDrivers": "Total des Conducteurs",
+  "fleet.fleetPerformance": "Performance de la Flotte",
+  "fleet.keyPerformanceIndicators": "Indicateurs Clés de Performance",
+  "fleet.averageFuelEfficiency": "Efficacité Moyenne du Carburant",
+  "fleet.safetyScore": "Score de Sécurité",
+  "fleet.maintenanceCostMonthly": "Coût de Maintenance (Mensuel)",
+  "fleet.recentMaintenance": "Maintenance Récente",
+  "fleet.latestMaintenanceActivities": "Dernières Activités de Maintenance",
   "fleet": {
     "title": "Gestion de flotte",
     "subtitle": "Gérez votre flotte de véhicules et les calendriers de maintenance",
