@@ -27,7 +27,7 @@ import {
   ChevronDown,
   Facebook,
   Linkedin,
-  Twitter,
+  X,
   Eye,
   Send,
   Clock,
@@ -116,8 +116,11 @@ export default function BookingFeedPage() {
   // Like booking mutation
   const likeMutation = useMutation({
     mutationFn: async (bookingId: number) => {
-      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`);
-      if (!response.ok) throw new Error('Failed to like booking');
+      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to like booking');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -244,7 +247,7 @@ export default function BookingFeedPage() {
     setProposalDialogOpen(prev => ({ ...prev, [bookingId]: false }));
   };
 
-  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'twitter') => {
+  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'x') => {
     const url = `${window.location.origin}/bookings/${booking.id}`;
     const text = `Check out this shipping booking: ${booking.origin} → ${booking.destination}`;
     
@@ -256,7 +259,7 @@ export default function BookingFeedPage() {
       case 'linkedin':
         shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
         break;
-      case 'twitter':
+      case 'x':
         shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
         break;
     }
@@ -265,7 +268,7 @@ export default function BookingFeedPage() {
     
     toast({
       title: "Shared",
-      description: `Booking shared on ${platform}!`,
+      description: `Booking shared on ${platform === 'x' ? 'X' : platform}!`,
     });
   };
 
@@ -616,10 +619,10 @@ export default function BookingFeedPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleShare(booking, 'twitter')}
+                        onClick={() => handleShare(booking, 'x')}
                         className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
                       >
-                        <Twitter className="w-4 h-4" />
+                        <X className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>

@@ -42,9 +42,5 @@ export async function apiRequest(method: string, url: string, data?: any) {
 
   const response = await fetch(url, options);
   
-  if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`);
-  }
-  
-  return response.json();
+  return response;
 }
