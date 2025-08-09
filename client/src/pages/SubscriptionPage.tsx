@@ -144,7 +144,14 @@ export default function SubscriptionPage() {
       const endpoint = paymentMethod === 'stripe' 
         ? '/api/payments/create-subscription'
         : '/api/payments/create-paypal-subscription';
-      const response = await apiRequest('POST', endpoint);
+      
+      // Include selected plan and billing period
+      const payload = {
+        planId: selectedPlan?.id,
+        billingPeriod: billingCycle
+      };
+      
+      const response = await apiRequest('POST', endpoint, payload);
       return response;
     },
     onSuccess: async (response) => {
@@ -196,6 +203,12 @@ export default function SubscriptionPage() {
   });
 
   const handleSubscribe = (method: 'stripe' | 'paypal') => {
+    // Reset previous states
+    setShowPayment(false);
+    setShowPayPal(false);
+    setClientSecret(null);
+    
+    // Set the payment method and trigger subscription creation
     setPaymentMethod(method);
     createSubscription.mutate();
   };
@@ -368,28 +381,52 @@ export default function SubscriptionPage() {
                   ))}
                 </div>
                 
-                {/* CTA Button */}
-                <Button 
-                  className="w-full"
-                  variant={plan.popular ? 'default' : 'outline'}
-                  onClick={() => {
-                    if (plan.monthlyPrice === 0) {
+                {/* CTA Buttons - Payment Method Selection */}
+                {plan.monthlyPrice === 0 ? (
+                  <Button 
+                    className="w-full"
+                    variant={plan.popular ? 'default' : 'outline'}
+                    onClick={() => {
                       toast({
                         title: "Welcome to Starter Plan!",
                         description: "You're already on the free Starter plan. Start using FreightMind now!"
                       });
-                    } else {
-                      setSelectedPlan(plan);
-                      handleSubscribe('stripe');
-                    }
-                  }}
-                  disabled={isSubscribed && plan.name !== 'Business'}
-                >
-                  {plan.monthlyPrice === 0 ? 'Start Free' :
-                   isSubscribed && plan.name === 'Pro' ? 'Current Plan' :
-                   isSubscribed && plan.name === 'Business' ? 'Upgrade to Business' :
-                   `Choose ${plan.name}`}
-                </Button>
+                    }}
+                  >
+                    Start Free
+                  </Button>
+                ) : (
+                  <div className="space-y-2">
+                    <Button 
+                      className="w-full"
+                      variant={plan.popular ? 'default' : 'outline'}
+                      onClick={() => {
+                        setSelectedPlan(plan);
+                        handleSubscribe('stripe');
+                      }}
+                      disabled={isSubscribed && plan.name !== 'Business'}
+                    >
+                      <CreditCard className="h-4 w-4 mr-2" />
+                      {isSubscribed && plan.name === 'Pro' ? 'Current Plan' :
+                       isSubscribed && plan.name === 'Business' ? 'Upgrade with Card' :
+                       `Pay with Card`}
+                    </Button>
+                    <Button 
+                      className="w-full"
+                      variant="outline"
+                      onClick={() => {
+                        setSelectedPlan(plan);
+                        handleSubscribe('paypal');
+                      }}
+                      disabled={isSubscribed && plan.name !== 'Business'}
+                    >
+                      <div className="flex items-center justify-center">
+                        <span className="font-bold text-blue-600">Pay</span>
+                        <span className="font-bold text-blue-400">Pal</span>
+                      </div>
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -459,7 +496,7 @@ export default function SubscriptionPage() {
             </div>
           </CardContent>
         </Card>
-        {/* Payment Modal */}
+        {/* Stripe Payment Modal */}
         {showPayment && clientSecret && stripePromise && (
           <Card>
             <CardHeader>
@@ -470,6 +507,28 @@ export default function SubscriptionPage() {
               <Elements stripe={stripePromise} options={{ clientSecret }}>
                 <CheckoutForm onSuccess={handlePaymentSuccess} />
               </Elements>
+            </CardContent>
+          </Card>
+        )}
+        
+        {/* PayPal Payment Modal */}
+        {showPayPal && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Complete Your Payment</CardTitle>
+              <CardDescription>Secure payment via PayPal</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="text-center">
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                  Click the PayPal button below to complete your subscription
+                </p>
+                <PayPalButton 
+                  amount="29.00" 
+                  currency="USD" 
+                  intent="capture"
+                />
+              </div>
             </CardContent>
           </Card>
         )}
