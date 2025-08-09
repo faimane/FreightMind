@@ -388,6 +388,7 @@
       "utilizationRate": "Kullanım Oranı",
       "routeEfficiency": "Rota Verimliliği",
       "onTimeDeliveryRate": "Zamanında Teslimat",
+      "onTimeDelivery": "Zamanında Teslimat",
       "fleetUtilization": "Filo Kullanımı",
       "maintenanceDue": "Bakım Gerekli"
     },

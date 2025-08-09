@@ -389,6 +389,7 @@
       "utilizationRate": "利用率",
       "routeEfficiency": "路线效率",
       "onTimeDeliveryRate": "准时交付",
+      "onTimeDelivery": "准时交付",
       "fleetUtilization": "车队利用率",
       "maintenanceDue": "需要维护"
     },
