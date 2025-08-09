@@ -171,11 +171,11 @@ export default function SubscriptionPage() {
   const isSubscribed = trialStatus?.isSubscribed && trialStatus?.subscriptionStatus === 'active';
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl">
+    <div className="container mx-auto p-4 sm:p-6 max-w-4xl">
       <div className="space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold">FreightMind Subscription</h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h1 className="text-2xl sm:text-3xl font-bold">FreightMind Subscription</h1>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
             Choose your plan to unlock the full power of logistics management
           </p>
         </div>
