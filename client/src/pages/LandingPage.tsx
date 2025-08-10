@@ -446,7 +446,9 @@ export default function LandingPage() {
             </p>
             <div className="flex gap-6">
               <motion.a 
-                href="#facebook" 
+                href="https://web.facebook.com/profile.php?id=61577620719269" 
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -454,7 +456,9 @@ export default function LandingPage() {
                 {t('landing.footer.social.facebook')}
               </motion.a>
               <motion.a 
-                href="#linkedin" 
+                href="https://linkedin.com/showcase/freightmind" 
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
