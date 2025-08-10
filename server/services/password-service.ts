@@ -4,7 +4,7 @@ import { db } from '../../db';
 import { users } from '@shared/schema';
 import { logger } from '../middleware/logger';
 import { eq } from 'drizzle-orm';
-import { sendPasswordResetEmail } from './email-service';
+import { sendPasswordReset } from './postmark-email';
 import { createToken, verifyToken } from './token';
 
 // Promisify scrypt
@@ -84,11 +84,10 @@ export async function requestPasswordReset(email: string): Promise<boolean> {
     const resetLink = `${process.env.BASE_URL || ''}/reset-password?token=${token}`;
     
     // Send password reset email
-    await sendPasswordResetEmail(
-      email,
-      user.displayName || user.username,
-      resetLink
-    );
+    await sendPasswordReset({
+      to: email,
+      url: resetLink
+    });
     
     logger.info(`Password reset requested for ${email}`);
     
