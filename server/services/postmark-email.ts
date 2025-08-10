@@ -120,7 +120,7 @@ async function sendHTML({ to, subject, html, text, messageStream, fromEmail, fro
       TextBody: text || subject,
       MessageStream: messageStream || 'outbound',
       TrackOpens: true,
-      TrackLinks: postmark.LinkTrackingOptions.HtmlAndText,
+      TrackLinks: 'HtmlAndText' as const,
     })
   );
 }
