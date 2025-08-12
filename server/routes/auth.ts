@@ -36,7 +36,7 @@ export function setupAuthRoutes(app: Express) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
       
-      // Set session with user ID and role for middleware compatibility
+      // Set session with both formats for backward compatibility
       req.session.userId = user.id;
       req.session.userRole = user.role;
       
@@ -114,7 +114,11 @@ export function setupAuthRoutes(app: Express) {
         subscriptionStatus: 'trial'
       }).returning();
       
-      // Set session with full user info needed for subscription checks
+      // Set session with both formats for backward compatibility
+      req.session.userId = newUser.id;
+      req.session.userRole = newUser.role;
+      
+      // Also set full user info needed for subscription checks
       req.session.user = {
         id: newUser.id,
         username: newUser.username,
