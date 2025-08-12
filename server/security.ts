@@ -39,12 +39,20 @@ export async function applySecurity(app: Application) {
   app.set("trust proxy", 1);
 
   // ----- CORS allow-list -----
+  // Include current Replit domain dynamically
+  const currentDomain = process.env.REPLIT_URL || 'https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev';
+  const allowedOriginsEnv = process.env.ALLOWED_ORIGINS || "https://freightmind.co";
+  // Add development localhost addresses
+  const devOrigins = "http://localhost:5000,http://127.0.0.1:5000,http://localhost:3000";
+  const allOrigins = `${allowedOriginsEnv},${currentDomain},${devOrigins}`;
+  console.log("[SECURITY] ALLOWED_ORIGINS env:", allOrigins);
   const allowed = new Set<string>(
-    (process.env.ALLOWED_ORIGINS || "https://freightmind.co")
+    allOrigins
       .split(",")
       .map(s => s.trim())
       .filter(Boolean)
   );
+  console.log("[SECURITY] Allowed origins:", Array.from(allowed));
 
   app.use(
     cors({
