@@ -19,12 +19,19 @@ let RedisStore: any;
 let redisClient: any;
 async function maybeInitRedis() {
   if (!process.env.REDIS_URL) return undefined;
-  const { createClient } = await import("redis");
-  const connectRedis = (await import("connect-redis")).default;
-  redisClient = createClient({ url: process.env.REDIS_URL });
-  await redisClient.connect();
-  RedisStore = connectRedis(session);
-  return new RedisStore({ client: redisClient });
+  try {
+    const { createClient } = await import("redis");
+    const connectRedis = await import("connect-redis");
+    redisClient = createClient({ url: process.env.REDIS_URL });
+    await redisClient.connect();
+    // Handle different export patterns for connect-redis
+    const RedisStoreConstructor = (connectRedis as any).default || connectRedis;
+    RedisStore = RedisStoreConstructor(session);
+    return new RedisStore({ client: redisClient });
+  } catch (error) {
+    console.warn("[SECURITY] Redis setup failed, falling back to MemoryStore:", error);
+    return undefined;
+  }
 }
 
 export async function applySecurity(app: Application) {

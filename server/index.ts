@@ -8,37 +8,10 @@ import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
 import { applySecurity } from "./security";
 
-// Extend session interface
-declare module "express-session" {
-  interface SessionData {
-    userId?: number; // For backward compatibility
-    userRole?: string; // For backward compatibility
-    user?: {
-      id: number;
-      username: string;
-      email?: string;
-      firstName?: string;
-      lastName?: string;
-      fullName?: string;
-      companyName?: string;
-      role?: string;
-      isActive?: boolean;
-      isVerified?: boolean;
-      isTrial?: boolean;
-      trialEndsAt?: string | Date | null;
-      isSubscribed?: boolean;
-      subscriptionStatus?: string;
-      createdAt?: string | Date;
-      firebaseUid?: string;
-    };
-    googleOAuthState?: string;
-  }
-}
+// Import session types
+import './types/session';
 
 const app = express();
-
-// Apply Phase A security hardening BEFORE all other middleware
-await applySecurity(app);
 
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
@@ -89,6 +62,9 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Apply Phase A security hardening BEFORE all other middleware
+    await applySecurity(app);
+
     // Setup authentication routes first
     setupAuthRoutes(app);
     
