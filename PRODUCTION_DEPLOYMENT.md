@@ -1,309 +1,314 @@
-# FreightMind AWS Production Deployment Guide
+# FreightMind Production Deployment Guide
 
-## 🚀 Complete Production Setup
+## AWS Infrastructure Setup with S3, EC2, Elastic IP, Load Balancer, and CloudFront
 
-This guide walks you through deploying FreightMind to AWS with production-ready infrastructure including ECS, RDS, CloudFront, and comprehensive monitoring.
+This guide provides step-by-step instructions for deploying FreightMind to AWS production environment.
 
 ## Prerequisites
 
-1. **AWS Account** with administrative access
+1. **AWS Account** with appropriate permissions
 2. **AWS CLI** installed and configured
-3. **Docker** installed for container builds
-4. **Domain name** (optional but recommended)
+3. **Domain Name** (optional but recommended)
+4. **SSL Certificate** in AWS Certificate Manager
 
-### Install AWS CLI
-```bash
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-unzip awscliv2.zip
-sudo ./aws/install
-aws configure
+## Required Environment Variables
+
+You'll need to configure these secrets in your deployment environment:
+
+### Core Application
+- `NODE_ENV=production`
+- `PORT=5000`
+- `APP_URL=https://your-domain.com`
+- `SESSION_SECRET` - Generate a secure random string
+
+### Database (RDS PostgreSQL)
+- `DATABASE_URL` - Your RDS PostgreSQL connection string
+
+### Email Service (Production Ready)
+- `POSTMARK_API_TOKEN` - Your Postmark API token (PRIMARY)
+- `FREIGHTMIND_FROM_EMAIL` - Verified sender email
+- `AWS_ACCESS_KEY_ID` - AWS credentials (BACKUP)
+- `AWS_SECRET_ACCESS_KEY` - AWS credentials (BACKUP)
+
+### Payment Processing
+- `STRIPE_SECRET_KEY` - Stripe secret key
+- `STRIPE_PUBLISHABLE_KEY` - Stripe publishable key
+- `PAYPAL_CLIENT_ID` - PayPal client ID
+- `PAYPAL_CLIENT_SECRET` - PayPal client secret
+
+### External Services
+- `GOOGLE_MAPS_API_KEY` - Google Maps API key
+- `ANTHROPIC_API_KEY` - Anthropic Claude API key
+
+## Deployment Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         CloudFront                           │
+│                    (Global CDN Distribution)                 │
+└──────────────┬─────────────────────┬───────────────────────┘
+               │                     │
+               ▼                     ▼
+    ┌──────────────────┐   ┌─────────────────────┐
+    │    S3 Bucket     │   │  Application Load   │
+    │  (Static Assets) │   │     Balancer        │
+    └──────────────────┘   └──────────┬──────────┘
+                                      │
+                          ┌───────────┴───────────┐
+                          │                       │
+                    ┌─────▼──────┐         ┌─────▼──────┐
+                    │   EC2 #1   │         │   EC2 #2   │
+                    │ Elastic IP │         │ Elastic IP │
+                    └─────┬──────┘         └─────┬──────┘
+                          │                       │
+                          └───────────┬───────────┘
+                                      │
+                              ┌───────▼────────┐
+                              │  RDS PostgreSQL │
+                              │   (Multi-AZ)    │
+                              └────────────────┘
 ```
 
-## 🏗️ Infrastructure Deployment
+## Step-by-Step Deployment
 
-### Option 1: Complete Automated Deployment (Recommended)
-
-Deploy the entire stack with one command:
+### 1. Prepare Your Application
 
 ```bash
-./deploy-production.sh production us-east-1 yourdomain.com YOUR_DATABASE_PASSWORD
+# Build the application
+npm install
+npm run build
+
+# Run database migrations
+npm run db:push
 ```
 
-This script will:
-- Deploy complete AWS infrastructure (VPC, ECS, RDS, S3, CloudFront)
-- Set up security groups and load balancers
-- Deploy backend to ECS Fargate
-- Deploy frontend to S3 + CloudFront
-- Configure monitoring and health checks
-- Set up environment variables in Parameter Store
-
-### Option 2: Manual Step-by-Step Deployment
-
-#### Step 1: Deploy Infrastructure
+### 2. Deploy Infrastructure
 
 ```bash
-aws cloudformation deploy \
-    --template-file infrastructure/cloudformation-template.yml \
-    --stack-name freightmind-production \
-    --parameter-overrides \
-        Environment=production \
-        DomainName=yourdomain.com \
-        DatabasePassword=YOUR_SECURE_PASSWORD \
-    --capabilities CAPABILITY_IAM \
-    --region us-east-1
+# Make deployment script executable
+chmod +x deploy-aws-production.sh
+
+# Set required environment variables
+export AWS_REGION=us-east-1
+export INSTANCE_TYPE=t3.medium
+export KEY_NAME=freightmind-key
+
+# Run deployment
+./deploy-aws-production.sh
 ```
 
-#### Step 2: Deploy Backend
+### 3. Configure S3 for Static Assets
 
 ```bash
-./aws-backend-deploy.sh ecs us-east-1 production
+# Create S3 bucket
+aws s3 mb s3://freightmind-production-static
+
+# Enable static website hosting
+aws s3 website s3://freightmind-production-static \
+  --index-document index.html \
+  --error-document error.html
+
+# Upload static files with proper caching
+aws s3 sync dist/public s3://freightmind-production-static \
+  --cache-control "max-age=31536000" \
+  --exclude "*.html" \
+  --delete
+
+aws s3 sync dist/public s3://freightmind-production-static \
+  --cache-control "no-cache" \
+  --exclude "*" \
+  --include "*.html" \
+  --delete
 ```
 
-#### Step 3: Deploy Frontend
+### 4. Setup EC2 Instances
 
 ```bash
-./aws-deploy.sh your-s3-bucket-name your-cloudfront-id us-east-1 production
+# SSH into your EC2 instance
+ssh -i freightmind-key.pem ec2-user@your-elastic-ip
+
+# Install Node.js and PM2
+curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+sudo yum install -y nodejs
+sudo npm install -g pm2
+
+# Clone and setup application
+cd /opt
+sudo git clone https://github.com/yourusername/freightmind.git
+cd freightmind
+sudo npm install --production
+
+# Start with PM2
+sudo pm2 start npm --name freightmind -- start
+sudo pm2 save
+sudo pm2 startup systemd
 ```
 
-## 🔐 Environment Variables Setup
+### 5. Configure Application Load Balancer
 
-The deployment automatically configures these variables in AWS Parameter Store:
-
-### Required Variables
-- `/freightmind/database-url` - PostgreSQL connection string
-- `/freightmind/session-secret` - Session encryption key
-- `/freightmind/google-maps-key` - Google Maps API key
-
-### Optional Variables (add as needed)
 ```bash
-# Stripe for payments
-aws ssm put-parameter --name "/freightmind/stripe-secret-key" --value "sk_live_..." --type "SecureString"
+# Create target group
+aws elbv2 create-target-group \
+  --name freightmind-tg \
+  --protocol HTTP \
+  --port 5000 \
+  --vpc-id vpc-xxxxx \
+  --health-check-path /api/health
 
-# PayPal for payments
-aws ssm put-parameter --name "/freightmind/paypal-client-id" --value "YOUR_PAYPAL_ID" --type "SecureString"
+# Create load balancer
+aws elbv2 create-load-balancer \
+  --name freightmind-alb \
+  --subnets subnet-xxxxx subnet-yyyyy \
+  --security-groups sg-xxxxx
 
-# Anthropic for AI features
-aws ssm put-parameter --name "/freightmind/anthropic-api-key" --value "sk-ant-..." --type "SecureString"
-
-# Firebase for OAuth
-aws ssm put-parameter --name "/freightmind/firebase-service-account" --value '{"type":"service_account"...}' --type "SecureString"
+# Register EC2 instances
+aws elbv2 register-targets \
+  --target-group-arn arn:aws:elasticloadbalancing:... \
+  --targets Id=i-xxxxx Id=i-yyyyy
 ```
 
-## 🌐 Domain Configuration
+### 6. Setup CloudFront Distribution
 
-### Set up Custom Domain
+```bash
+# Create CloudFront distribution
+aws cloudfront create-distribution \
+  --distribution-config file://cloudfront-config.json
 
-1. **Purchase/configure domain** in Route 53 or external provider
-2. **Request SSL certificate** in AWS Certificate Manager:
+# Invalidate cache after updates
+aws cloudfront create-invalidation \
+  --distribution-id EXXXXXXXXX \
+  --paths "/*"
+```
+
+### 7. Configure Domain and SSL
+
+1. Request SSL certificate in ACM:
 ```bash
 aws acm request-certificate \
-    --domain-name yourdomain.com \
-    --subject-alternative-names *.yourdomain.com \
-    --validation-method DNS \
-    --region us-east-1
+  --domain-name your-domain.com \
+  --validation-method DNS
 ```
 
-3. **Update CloudFront distribution** with custom domain
-4. **Configure Route 53** records:
-   - `app.yourdomain.com` → CloudFront distribution
-   - `api.yourdomain.com` → Application Load Balancer
-
-## 📊 Monitoring & Logging
-
-### CloudWatch Dashboards
-Access monitoring at: AWS Console → CloudWatch → Dashboards → FreightMind-production
-
-### Key Metrics
-- **ECS Service**: CPU, Memory, Task Count
-- **Load Balancer**: Request count, Response time, Error rate
-- **Database**: CPU, Memory, Connections
-- **CloudFront**: Cache hit ratio, Origin requests
-
-### Log Groups
-- `/ecs/production-freightmind` - Application logs
-- `/aws/rds/instance/production-freightmind-db/postgresql` - Database logs
-
-### Alarms
-- High CPU usage (>80%)
-- High memory usage (>80%)
-- Database connection failures
-- Load balancer 5xx errors
-
-## 🔧 Post-Deployment Configuration
-
-### 1. Database Setup
+2. Update CloudFront to use your domain:
 ```bash
-# Connect to your production database
-export DATABASE_URL="postgresql://postgres:PASSWORD@your-rds-endpoint:5432/freightmind"
-
-# Run migrations
-npm run db:push
-
-# Seed initial data
-npm run db:seed
+aws cloudfront update-distribution \
+  --id EXXXXXXXXX \
+  --distribution-config file://updated-config.json
 ```
 
-### 2. Health Checks
-Verify services are running:
+3. Update DNS records in Route 53:
 ```bash
-# Frontend health
-curl https://your-cloudfront-domain.com
-
-# Backend health
-curl https://your-alb-domain.com/health
-
-# API readiness
-curl https://your-alb-domain.com/ready
+aws route53 change-resource-record-sets \
+  --hosted-zone-id ZXXXXXXXXX \
+  --change-batch file://dns-records.json
 ```
 
-### 3. Configure Auto-Scaling
+## Email Service Configuration
 
-Set up ECS service auto-scaling:
+The application uses **Postmark** as the primary email service with AWS SES as backup.
+
+### Postmark Setup (Primary)
+1. Sign up at [Postmark](https://postmarkapp.com)
+2. Verify your sender domain
+3. Get your Server API Token
+4. Add to environment: `POSTMARK_API_TOKEN=your-token`
+
+### AWS SES Setup (Backup)
+1. Verify sender email in AWS SES
+2. Move out of sandbox for production
+3. Configure IAM permissions for SES
+
+## Monitoring and Maintenance
+
+### Health Checks
+- Application health: `https://your-domain.com/api/health`
+- Database health: `https://your-domain.com/api/health/db`
+- Email service test: `https://your-domain.com/api/email/test`
+
+### Logging
 ```bash
-aws application-autoscaling register-scalable-target \
-    --service-namespace ecs \
-    --scalable-dimension ecs:service:DesiredCount \
-    --resource-id service/freightmind-cluster/freightmind-service \
-    --min-capacity 2 \
-    --max-capacity 10
+# View PM2 logs
+pm2 logs freightmind
+
+# View CloudWatch logs
+aws logs tail /aws/elasticloadbalancing/app/freightmind
 ```
 
-## 🚦 Deployment Architecture
-
-```
-┌─────────────────┐    ┌──────────────────┐
-│   CloudFront    │────│   S3 Bucket      │
-│  (Global CDN)   │    │  (Frontend)      │
-└─────────────────┘    └──────────────────┘
-         │
-┌─────────────────┐    ┌──────────────────┐
-│       ALB       │────│   ECS Fargate    │
-│ (Load Balancer) │    │   (Backend)      │
-└─────────────────┘    └──────────────────┘
-         │                       │
-┌─────────────────┐    ┌──────────────────┐
-│       RDS       │────│  Parameter Store │
-│  (PostgreSQL)   │    │  (Environment)   │
-└─────────────────┘    └──────────────────┘
+### Scaling
+```bash
+# Auto-scaling configuration
+aws autoscaling create-auto-scaling-group \
+  --auto-scaling-group-name freightmind-asg \
+  --min-size 2 \
+  --max-size 10 \
+  --desired-capacity 2
 ```
 
-## 💰 Cost Optimization
+## Security Best Practices
 
-### Free Tier Eligible Resources
-- **t3.micro RDS** (750 hours/month)
-- **ECS Fargate** (limited free tier)
-- **CloudFront** (1TB transfer/month)
-- **S3** (5GB storage/month)
+1. **Use AWS Systems Manager Parameter Store** for secrets
+2. **Enable WAF** on CloudFront for DDoS protection
+3. **Configure Security Groups** to restrict access
+4. **Enable VPC Flow Logs** for network monitoring
+5. **Use RDS encryption** for database
+6. **Rotate credentials** regularly
+7. **Enable MFA** for AWS account
 
-### Production Costs (estimated monthly)
-- **ECS Fargate**: $30-50 (2 tasks, 1 vCPU, 2GB RAM)
-- **RDS t3.micro**: $15-20
-- **Load Balancer**: $20
-- **CloudFront**: $1-5 (depending on traffic)
-- **S3**: $1-3
-- **Total**: ~$67-98/month
+## Backup and Recovery
 
-### Cost Optimization Tips
-1. Use **FARGATE_SPOT** for non-critical workloads
-2. Enable **RDS automated backup** with 7-day retention
-3. Configure **CloudFront caching** for static assets
-4. Use **S3 Intelligent Tiering** for file storage
-
-## 🔒 Security Best Practices
-
-### Network Security
-- VPC with public/private subnets
-- Security groups with minimal required access
-- RDS in private subnets only
-
-### Application Security
-- ECS tasks run as non-root user
-- Secrets stored in Parameter Store (encrypted)
-- HTTPS enforced via CloudFront and ALB
-- Helmet.js security headers
-
-### Monitoring Security
-- CloudTrail for API audit logging
-- VPC Flow Logs for network monitoring
-- AWS Config for compliance monitoring
-
-## 🔄 CI/CD Pipeline
-
-### GitHub Actions Example
-```yaml
-name: Deploy to AWS
-on:
-  push:
-    branches: [main]
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Deploy to AWS
-        run: ./deploy-production.sh production
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+### Database Backup
+```bash
+# Create manual snapshot
+aws rds create-db-snapshot \
+  --db-instance-identifier freightmind-prod \
+  --db-snapshot-identifier freightmind-backup-$(date +%Y%m%d)
 ```
 
-## 🆘 Troubleshooting
+### Application Backup
+```bash
+# Backup to S3
+aws s3 sync /opt/freightmind s3://freightmind-backups/$(date +%Y%m%d)/
+```
+
+## Troubleshooting
 
 ### Common Issues
 
-1. **ECS Task Health Check Failing**
-   ```bash
-   aws ecs describe-services --cluster freightmind-cluster --services freightmind-service
-   ```
+1. **502 Bad Gateway**
+   - Check EC2 instance health
+   - Verify application is running: `pm2 status`
+   - Check security group rules
 
-2. **Database Connection Issues**
-   ```bash
-   # Check security groups
-   aws ec2 describe-security-groups --group-names freightmind-db-sg
-   ```
+2. **Email not sending**
+   - Verify Postmark API token
+   - Check sender domain verification
+   - Review email service logs
 
-3. **Frontend Not Loading**
-   ```bash
-   # Check S3 bucket policy
-   aws s3api get-bucket-policy --bucket your-frontend-bucket
-   ```
+3. **Database connection issues**
+   - Verify RDS security group
+   - Check DATABASE_URL format
+   - Ensure RDS is in same VPC
 
-### Log Analysis
-```bash
-# View ECS logs
-aws logs filter-log-events --log-group-name /ecs/production-freightmind
+## Cost Optimization
 
-# View database logs
-aws rds describe-db-log-files --db-instance-identifier production-freightmind-db
-```
+1. Use **Reserved Instances** for predictable workloads
+2. Enable **S3 Intelligent-Tiering** for storage
+3. Use **CloudFront caching** effectively
+4. Monitor with **AWS Cost Explorer**
+5. Set up **billing alerts**
 
-## 📞 Support
+## Support
 
 For deployment issues:
-1. Check CloudWatch logs for error details
-2. Verify security group configurations
-3. Ensure Parameter Store values are correct
-4. Review load balancer target group health
+- Check CloudWatch logs
+- Review PM2 logs: `pm2 logs`
+- Monitor application health endpoint
+- Contact: support@freightmind.com
 
-## 🔄 Updates & Maintenance
+## Next Steps
 
-### Update Application
-```bash
-# Build and deploy new version
-./aws-backend-deploy.sh ecs us-east-1 production
-./aws-deploy.sh your-bucket your-cloudfront-id us-east-1 production
-```
-
-### Database Maintenance
-- Automated backups enabled (7-day retention)
-- Maintenance window: Sunday 3-4 AM UTC
-- Multi-AZ deployment recommended for production
-
-### Monitoring Maintenance
-- CloudWatch logs retained for 30 days
-- Metrics retention: 15 months
-- Set up SNS notifications for critical alarms
-
----
-
-**Your FreightMind application is now production-ready on AWS with enterprise-grade infrastructure, monitoring, and security!** 🎉
+1. Configure monitoring dashboards in CloudWatch
+2. Set up automated backups
+3. Implement CI/CD pipeline
+4. Configure auto-scaling policies
+5. Set up alerting for critical metrics
