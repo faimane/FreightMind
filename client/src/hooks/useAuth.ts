@@ -84,7 +84,7 @@ export function useAuth() {
   const logout = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      await fetch('/api/logout', {
+      await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include',
       });

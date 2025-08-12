@@ -99,8 +99,17 @@ const loginLimiter = (req: Request, res: Response, next: NextFunction) => next()
 
 // Authentication middleware that checks session
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
-  if (req.session && req.session.userId) {
-    req.user = { id: req.session.userId, role: req.session.userRole };
+  // Check both old and new session structures for compatibility
+  const userId = req.session?.userId || req.session?.user?.id;
+  const userRole = req.session?.userRole || req.session?.user?.role;
+  
+  if (userId && userRole) {
+    req.user = { 
+      id: userId, 
+      role: userRole,
+      email: req.session?.user?.email || '',
+      username: req.session?.user?.username || ''
+    };
     next();
   } else {
     res.status(401).json({ message: "Not authenticated" });
@@ -117,12 +126,11 @@ const isAdmin = (req: Request, res: Response, next: NextFunction) => {
 };
 
 // Initialize Stripe
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
-}
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-01-27",
-});
+const stripe = process.env.STRIPE_SECRET_KEY 
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-07-30.basil" as any,
+    })
+  : null;
 
 /**
  * Setup booking proposal routes
@@ -249,21 +257,7 @@ export function registerRoutes(app: Express): Server {
   app.post("/order", createPaypalOrder);
   app.post("/order/:orderID/capture", capturePaypalOrder);
 
-  // User session route - simplified for demo access
-  app.get("/api/user", (req, res) => {
-    const adminUser = {
-      id: 1,
-      username: 'admin',
-      email: 'admin@freightmind.com',
-      fullName: 'System Administrator',
-      role: 'admin',
-      companyName: 'FreightMind Systems',
-      isActive: true,
-      isVerified: true
-    };
-    
-    res.json(adminUser);
-  });
+  // Removed duplicate /api/user route - handled in routes/index.ts
 
   // Simplified login route for admin access
   app.post("/api/login", (req, res) => {
@@ -312,16 +306,13 @@ export function registerRoutes(app: Express): Server {
       }
 
       const idToken = authHeader.split('Bearer ')[1];
-      const decodedToken = await verifyFirebaseToken(idToken);
       
-      if (!decodedToken) {
-        return res.status(401).json({ message: "Invalid Firebase token" });
-      }
-
-      // Check if user exists or create new user
-      if (!decodedToken.email) {
-        return res.status(400).json({ message: "No email found in Firebase token" });
-      }
+      // Firebase verification disabled for now - uncomment when firebase is configured
+      // const { verifyFirebaseToken } = await import("./firebase");
+      // const decodedToken = await verifyFirebaseToken(idToken);
+      
+      // Temporary: return error for Firebase auth until properly configured
+      return res.status(503).json({ message: "Firebase authentication is not configured. Please use standard login." });
 
       let user = await storage.getUserByEmail(decodedToken.email);
       
@@ -1337,11 +1328,11 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/billing/track-shipment", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any).id;
-      await billingService.trackShipmentUsage(userId);
+      await reliableBillingService.trackShipmentUsage(userId);
       res.json({ success: true });
     } catch (error) {
       console.error("Error tracking shipment usage:", error);
-      res.status(500).json({ message: error.message || "Failed to track shipment usage" });
+      res.status(500).json({ message: (error as Error).message || "Failed to track shipment usage" });
     }
   });
 
@@ -1470,20 +1461,20 @@ export function registerRoutes(app: Express): Server {
             updatedAt: new Date().toISOString()
           };
 
-          // Check if item exists by SKU
-          const existingItems = storage.getInventoryItems();
-          const existingItem = existingItems.find(item => item.sku === itemData.sku);
+          // Check if item exists by SKU - using database
+          const existingItem = await db.query.inventoryItems.findFirst({
+            where: eq(inventoryItems.sku, itemData.sku)
+          });
           
           if (existingItem) {
             // Update existing item
-            const updatedItem = { ...existingItem, ...itemData, id: existingItem.id };
-            storage.updateInventoryItem(existingItem.id, updatedItem);
+            await db.update(inventoryItems)
+              .set(itemData)
+              .where(eq(inventoryItems.id, existingItem.id));
             updated++;
           } else {
             // Create new item
-            const newId = Math.max(0, ...existingItems.map(item => item.id)) + 1;
-            const newItem = { ...itemData, id: newId };
-            storage.addInventoryItem(newItem);
+            await db.insert(inventoryItems).values(itemData);
             inserted++;
           }
           
@@ -1624,10 +1615,6 @@ export function registerRoutes(app: Express): Server {
   if (!process.env.STRIPE_SECRET_KEY) {
     console.log('Warning: STRIPE_SECRET_KEY not configured - Stripe payments disabled');
   }
-  
-  const stripe = process.env.STRIPE_SECRET_KEY 
-    ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
-    : null;
     
   app.post("/api/create-payment-intent", async (req, res) => {
     try {

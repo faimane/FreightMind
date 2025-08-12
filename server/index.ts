@@ -10,6 +10,8 @@ import helmet from "helmet";
 // Extend session interface
 declare module "express-session" {
   interface SessionData {
+    userId?: number; // For backward compatibility
+    userRole?: string; // For backward compatibility
     user?: {
       id: number;
       username: string;
@@ -22,7 +24,7 @@ declare module "express-session" {
       isActive?: boolean;
       isVerified?: boolean;
       isTrial?: boolean;
-      trialEndsAt?: Date | null;
+      trialEndsAt?: string | Date | null;
       isSubscribed?: boolean;
       subscriptionStatus?: string;
       createdAt?: string | Date;
