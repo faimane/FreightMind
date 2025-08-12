@@ -6,6 +6,7 @@ import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
+import { applySecurity } from "./security";
 
 // Extend session interface
 declare module "express-session" {
@@ -36,8 +37,8 @@ declare module "express-session" {
 
 const app = express();
 
-// Configure trust proxy for Replit environment with specific proxy settings
-app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
+// Apply Phase A security hardening BEFORE all other middleware
+await applySecurity(app);
 
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
@@ -53,49 +54,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Apply security headers using Helmet
-app.use(helmet({
-  contentSecurityPolicy: process.env.NODE_ENV === 'development' ? false : {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com", "https://accounts.google.com"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
-      connectSrc: ["'self'", "https://api.stripe.com", "https://api.paypal.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "https://accounts.google.com", "wss:", "ws:"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      frameSrc: ["'self'", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com", "https://accounts.google.com"],
-    },
-  },
-  hsts: {
-    maxAge: 31536000, // 1 year
-    includeSubDomains: true,
-    preload: true
-  },
-  frameguard: { action: 'sameorigin' },
-  noSniff: true,
-  xssFilter: true,
-  hidePoweredBy: true,
-  referrerPolicy: { policy: 'same-origin' },
-}));
-
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
-
-// Configure session middleware with memory store for now (will switch to PostgreSQL after fixing conflicts)
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
-  resave: false,
-  saveUninitialized: false,
-  name: 'freightmind.sid',
-  cookie: {
-    secure: process.env.NODE_ENV === 'production', // Only secure in production
-    httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'lax'
-  }
-}));
 
 app.use((req, res, next) => {
   const start = Date.now();
