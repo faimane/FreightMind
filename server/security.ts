@@ -1,0 +1,118 @@
+
+/**
+ * Phase A security hardening
+ * Env vars:
+ *   - ALLOWED_ORIGINS: comma-separated origins (e.g. "https://freightmind.co,https://dXXXXXXXX.cloudfront.net")
+ *   - SESSION_SECRET: long random string for sessions
+ *   - RATE_LIMIT_GLOBAL: optional number (default 300 req/5m/IP)
+ *   - RATE_LIMIT_AUTH: optional number (default 20 req/5m/IP)
+ *   - REDIS_URL: optional redis connection URL; if absent, MemoryStore is used
+ */
+import type { Application, Request } from "express";
+import helmet from "helmet";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import session from "express-session";
+
+// Lazy Redis init so app runs without Redis
+let RedisStore: any;
+let redisClient: any;
+async function maybeInitRedis() {
+  if (!process.env.REDIS_URL) return undefined;
+  try {
+    const { createClient } = await import("redis");
+    const connectRedis = await import("connect-redis");
+    redisClient = createClient({ url: process.env.REDIS_URL });
+    await redisClient.connect();
+    // Handle different export patterns for connect-redis
+    const RedisStoreConstructor = (connectRedis as any).default || connectRedis;
+    RedisStore = RedisStoreConstructor(session);
+    return new RedisStore({ client: redisClient });
+  } catch (error) {
+    console.warn("[SECURITY] Redis setup failed, falling back to MemoryStore:", error);
+    return undefined;
+  }
+}
+
+export async function applySecurity(app: Application) {
+  // Required when behind ALB/CloudFront for 'secure' cookies
+  app.set("trust proxy", 1);
+
+  // ----- CORS allow-list -----
+  const allowed = new Set<string>(
+    (process.env.ALLOWED_ORIGINS || "https://freightmind.co")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean)
+  );
+
+  app.use(
+    cors({
+      origin: (origin, cb) => {
+        // Allow same-origin/no-origin (e.g., curl, health checks)
+        if (!origin || allowed.has(origin)) return cb(null, true);
+        return cb(new Error("CORS blocked: " + origin));
+      },
+      credentials: true,
+      methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    })
+  );
+
+  // ----- Security headers -----
+  app.use(
+    helmet({
+      contentSecurityPolicy: false, // CSP is handled at CloudFront for now
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      frameguard: { action: "sameorigin" },
+      xssFilter: false,
+    })
+  );
+
+  // ----- Global rate limit -----
+  app.use(
+    rateLimit({
+      windowMs: 5 * 60 * 1000, // 5 minutes
+      max: Number(process.env.RATE_LIMIT_GLOBAL || 300),
+      standardHeaders: true,
+      legacyHeaders: false,
+    })
+  );
+
+  // ----- Auth route rate limit (tight) -----
+  const authLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_AUTH || 20),
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use(["/api/login", "/api/auth", "/auth/login"], authLimiter);
+
+  // ----- Sessions with secure cookies; optional Redis store -----
+  const store = await maybeInitRedis();
+  const oneHour = 60 * 60 * 1000;
+
+  if (!process.env.SESSION_SECRET) {
+    console.warn("[SECURITY] Missing SESSION_SECRET; set it in env!");
+  }
+
+  app.use(
+    session({
+      name: "sid",
+      secret: process.env.SESSION_SECRET || "CHANGE_ME",
+      resave: false,
+      saveUninitialized: false,
+      rolling: true,
+      cookie: {
+        secure: true,       // requires HTTPS termination (CloudFront/ALB)
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: oneHour,
+      },
+      store, // undefined -> MemoryStore; will switch to Redis if REDIS_URL provided
+    })
+  );
+
+  // keep health simple; avoids confusing rate-limit on probes
+  app.get("/health", (_req: Request, res) => res.json({ ok: true }));
+}
