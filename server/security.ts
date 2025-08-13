@@ -112,7 +112,7 @@ export async function applySecurity(app: Application) {
       saveUninitialized: false,
       rolling: true,
       cookie: {
-        secure: true,       // requires HTTPS termination (CloudFront/ALB)
+        secure: process.env.NODE_ENV === 'production', // Only secure in production
         httpOnly: true,
         sameSite: "lax",
         maxAge: oneHour,
