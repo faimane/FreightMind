@@ -194,22 +194,10 @@ export function setupAuthRoutes(app: Express) {
         })
         .where(eq(users.id, user.id));
 
-      // Send password reset email
-      // Use production URL for reset links
-      const baseUrl = process.env.NODE_ENV === 'production' 
-        ? 'https://app.freightmind.co' 
-        : (process.env.APP_URL || `${req.protocol}://${req.get('Host')}`);
-      const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
-      
-      try {
-        const { sendPasswordResetEmail } = await import('../services/email-compatibility');
-        await sendPasswordResetEmail(email, resetLink);
-        console.log(`Password reset email sent to ${email} with link: ${resetLink}`);
-      } catch (emailError) {
-        console.error('Failed to send password reset email:', emailError);
-        // Log the reset link as fallback
-        console.log(`Password reset link for ${email}: ${resetLink}`);
-      }
+      // TODO: Send email with reset link
+      // For now, we'll just log the token (in production, send email)
+      console.log(`Password reset token for ${email}: ${resetToken}`);
+      console.log(`Reset link: ${req.protocol}://${req.get('Host')}/reset-password?token=${resetToken}`);
 
       res.json({ message: "If that email exists, you'll receive a password reset link." });
     } catch (error) {
