@@ -33,7 +33,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Route Analysis**: Intelligent route segmentation with dynamic intervals, real-time GPS tracking, elevation analysis, traffic analysis, and mixed-mode transport optimization using Google Maps API.
 -   **Fleet Management**: Real-time GPS tracking, driver mobile app integration, vehicle assignment, and route optimization.
 -   **Warehouse Management**: Inventory tracking, multi-warehouse operations, stock level monitoring, and CSV import/export.
--   **Deployment Strategy**: Optimized for Replit native deployment with branch protection. Ready for Replit's autoscale deployment.
+-   **Deployment Strategy**: Production-optimized with separate entry point (server/index.production.ts) that excludes dev dependencies. AWS EC2 deployment via GitHub Actions with S3/CloudFront for frontend.
 
 ### Feature Specifications
 -   **User Management**: Multi-role system and session-based authentication.

@@ -1,0 +1,22 @@
+[Unit]
+Description=FreightMind Logistics Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/freightmind
+Environment="NODE_ENV=production"
+Environment="DATABASE_URL=${DATABASE_URL}"
+Environment="SESSION_SECRET=${SESSION_SECRET}"
+Environment="ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}"
+Environment="VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY}"
+Environment="AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}"
+Environment="AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}"
+Environment="APP_URL=${APP_URL}"
+ExecStart=/usr/bin/node /opt/freightmind/dist/index.js
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
