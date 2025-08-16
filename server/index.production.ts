@@ -28,9 +28,19 @@ function log(message: string, source = "express") {
 
 // Production static file serving
 function serveStatic(app: express.Express) {
-  const distPath = path.resolve(import.meta.dirname, "public");
+  // Use process.cwd() for production as import.meta.dirname may not be available after bundling
+  const distPath = path.resolve(process.cwd(), "public");
 
   if (!fs.existsSync(distPath)) {
+    // Try alternative path
+    const altPath = path.resolve(__dirname, "public");
+    if (fs.existsSync(altPath)) {
+      app.use(express.static(altPath));
+      app.use("*", (_req, res) => {
+        res.sendFile(path.resolve(altPath, "index.html"));
+      });
+      return;
+    }
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
     );
