@@ -5,6 +5,11 @@ The deployment was failing with these errors:
 1. `cross-env: not found` - The start script uses cross-env but it's only in production
 2. `Cannot find package 'vite'` - The production server was trying to import vite which is a dev dependency
 3. The npm start command was in a crash loop due to missing dependencies
+4. Missing required environment variables causing startup failures:
+   - `STRIPE_SECRET_KEY`
+   - `STRIPE_PUBLISHABLE_KEY`
+   - `POSTMARK_API_TOKEN`
+   - `FREIGHTMIND_FROM_EMAIL`
 
 ## Root Cause
 The server/index.ts file imports from "./vite" which includes the vite package. When building for production with esbuild, it was bundling the vite imports even though vite is only needed during development.
@@ -26,6 +31,8 @@ The server/index.ts file imports from "./vite" which includes the vite package. 
 - Added explicit build step for production backend using the new entry point
 - Ensures only production dependencies are installed on EC2
 - Fixed the systemd service file to use absolute path
+- Added all required environment variables to systemd service
+- Updated deployment script to pass all necessary secrets
 
 ### 4. Created Deployment Scripts
 - **deploy-fix.sh**: Quick local fix and build script
@@ -39,8 +46,9 @@ The server/index.ts file imports from "./vite" which includes the vite package. 
 2. `server/utils.ts` - Utility functions (log, serveStatic)
 3. `deploy-fix.sh` - Local deployment fix script
 4. `deploy-ec2.sh` - EC2 deployment script
-5. `freightmind.service` - Systemd service configuration
-6. `.github/workflows/deploy-freightmind-fixed.yml` - Fixed workflow (backup)
+5. `freightmind.service` - Systemd service configuration with all env vars
+6. `build-production.sh` - Explicit production build script
+7. `.github/workflows/deploy-freightmind-fixed.yml` - Fixed workflow (backup)
 
 ### Modified Files
 1. `.github/workflows/deploy-freightmind.yml` - Updated to use production entry point
@@ -67,11 +75,20 @@ export EC2_HOST=your-ec2-ip
 ### Option 3: Local Testing
 ```bash
 # Build for production
-./deploy-fix.sh
+./build-production.sh
 
-# Navigate to dist and start
+# Navigate to dist and start (with required env vars)
 cd dist
-NODE_ENV=production node index.js
+NODE_ENV=production \
+DATABASE_URL="your-database-url" \
+SESSION_SECRET="your-session-secret" \
+STRIPE_SECRET_KEY="your-stripe-key" \
+STRIPE_PUBLISHABLE_KEY="your-stripe-pub-key" \
+POSTMARK_API_TOKEN="your-postmark-token" \
+FREIGHTMIND_FROM_EMAIL="noreply@freightmind.co" \
+ANTHROPIC_API_KEY="your-anthropic-key" \
+VITE_GOOGLE_MAPS_API_KEY="your-google-maps-key" \
+node index.js
 ```
 
 ## Key Changes Summary
@@ -88,10 +105,27 @@ The production build now:
 - Runs with only production dependencies
 - Starts with `NODE_ENV=production node index.js` (no cross-env needed)
 
+## Required GitHub Secrets
+Make sure these secrets are configured in GitHub repository settings:
+- `DATABASE_URL` - PostgreSQL connection string
+- `SESSION_SECRET` - Session encryption key
+- `STRIPE_SECRET_KEY` - Stripe API secret key
+- `STRIPE_PUBLISHABLE_KEY` - Stripe publishable key
+- `POSTMARK_API_TOKEN` - Postmark email service token
+- `FREIGHTMIND_FROM_EMAIL` - Sender email address
+- `ANTHROPIC_API_KEY` - Anthropic Claude API key
+- `VITE_GOOGLE_MAPS_API_KEY` - Google Maps API key
+- `EC2_HOST` - EC2 instance IP
+- `EC2_USER` - EC2 username (usually ec2-user)
+- `EC2_SSH_KEY` - Private SSH key for EC2 access
+- `S3_BUCKET_NAME` - S3 bucket for frontend
+- `CLOUDFRONT_DIST_ID` - CloudFront distribution ID
+
 ## Next Steps
-1. Push changes to trigger GitHub Actions deployment
-2. Verify the deployment succeeds
-3. Check EC2 logs to confirm service is running
-4. Test the application endpoints
+1. Ensure all GitHub secrets are configured
+2. Push changes to trigger GitHub Actions deployment
+3. Verify the deployment succeeds
+4. Check EC2 logs to confirm service is running
+5. Test the application endpoints
 
 The deployment issues have been resolved and the application is ready for production deployment.
