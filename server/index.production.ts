@@ -28,29 +28,49 @@ function log(message: string, source = "express") {
 
 // Production static file serving
 function serveStatic(app: express.Express) {
-  // Use process.cwd() for production as import.meta.dirname may not be available after bundling
-  const distPath = path.resolve(process.cwd(), "public");
+  // In production, we serve the frontend from /opt/freightmind/public
+  // Try multiple possible locations for the public directory
+  const possiblePaths = [
+    path.resolve(process.cwd(), "public"),
+    path.resolve(process.cwd(), "dist", "public"),
+    path.resolve("/opt/freightmind", "public"),
+    path.resolve(".", "public")
+  ];
 
-  if (!fs.existsSync(distPath)) {
-    // Try alternative path
-    const altPath = path.resolve(__dirname, "public");
-    if (fs.existsSync(altPath)) {
-      app.use(express.static(altPath));
-      app.use("*", (_req, res) => {
-        res.sendFile(path.resolve(altPath, "index.html"));
-      });
-      return;
+  let publicPath: string | null = null;
+  
+  for (const testPath of possiblePaths) {
+    if (fs.existsSync(testPath)) {
+      publicPath = testPath;
+      log(`Found public directory at: ${publicPath}`);
+      break;
     }
-    throw new Error(
-      `Could not find the build directory: ${distPath}, make sure to build the client first`,
-    );
   }
 
-  app.use(express.static(distPath));
+  if (!publicPath) {
+    // In production, the frontend might be served from S3/CloudFront
+    // so we just log a warning but don't crash
+    log("Warning: Could not find public directory. Frontend may be served from CDN.");
+    // Provide a simple API-only response for catch-all routes
+    app.use("*", (_req, res) => {
+      res.status(404).json({ 
+        error: "Not Found", 
+        message: "Frontend is served from CDN. Please access the application via the proper domain." 
+      });
+    });
+    return;
+  }
+
+  app.use(express.static(publicPath));
 
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+    const indexPath = path.resolve(publicPath, "index.html");
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath);
+    } else {
+      res.status(404).json({ error: "Not Found" });
+    }
   });
 }
 
