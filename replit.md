@@ -53,16 +53,11 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **PayPal**: Alternative payment gateway for secure transactions and subscriptions.
 -   **AWS SES**: Used for email notifications (optional).
 -   **AWS Services (for production deployment)**:
-    -   **EC2**: Backend application hosting behind ALB at api.freightmind.co.
-    -   **S3 Bucket**: Frontend assets at freightmind-frontend-assets-522814733876.
-    -   **CloudFront**: CDN serving app.freightmind.co with /api/* forwarding to ALB.
-    -   **Application Load Balancer**: Routes HTTPS traffic to EC2 instances.
-    -   **Route 53**: DNS management for freightmind.co domains.
-
-## Recent Updates (August 16, 2025)
-
--   **Production Deployment Fixed**: GitHub Actions workflow updated to properly inject Vite environment variables at build time.
--   **CORS Configuration**: Updated to include app.freightmind.co, freightmind.co, and CloudFront domains.
--   **Stripe Integration**: Fixed initialization with proper secret key handling and error checking.
--   **Health Checks**: Dual health check system testing both ALB and direct EC2 endpoints.
--   **Required Secrets**: VITE_GOOGLE_MAPS_API_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY, CLOUDFRONT_DISTRIBUTION_ID.
+    -   **ECS Fargate / EC2**: For application hosting.
+    -   **RDS PostgreSQL**: For managed database services.
+    -   **S3**: For static asset hosting and file storage.
+    -   **CloudFront**: Content Delivery Network for global content delivery.
+    -   **Application Load Balancer**: For traffic distribution and high availability.
+    -   **CloudWatch**: For monitoring and logging.
+    -   **Parameter Store**: For secure environment variable management.
+    -   **Route 53**: For DNS management.
