@@ -195,12 +195,16 @@ export function setupAuthRoutes(app: Express) {
         .where(eq(users.id, user.id));
 
       // Send password reset email
-      const resetLink = `${process.env.APP_URL || req.protocol + '://' + req.get('Host')}/reset-password?token=${resetToken}`;
+      // Use production URL for reset links
+      const baseUrl = process.env.NODE_ENV === 'production' 
+        ? 'https://app.freightmind.co' 
+        : (process.env.APP_URL || `${req.protocol}://${req.get('Host')}`);
+      const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
       
       try {
         const { sendPasswordResetEmail } = await import('../services/email-compatibility');
         await sendPasswordResetEmail(email, resetLink);
-        console.log(`Password reset email sent to ${email}`);
+        console.log(`Password reset email sent to ${email} with link: ${resetLink}`);
       } catch (emailError) {
         console.error('Failed to send password reset email:', emailError);
         // Log the reset link as fallback
