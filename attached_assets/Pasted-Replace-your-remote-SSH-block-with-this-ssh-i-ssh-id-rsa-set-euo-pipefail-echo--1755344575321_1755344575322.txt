@@ -1,0 +1,112 @@
+Replace your remote SSH block with this
+ssh -i ~/.ssh/id_rsa ***@*** "
+  set -euo pipefail
+
+  echo '🚀 Bootstrapping FreightMind on server…'
+
+  # 0) Ensure Node 20 for systemd (system node was 18.x)
+  if ! node -v 2>/dev/null | grep -q '^v20\.'; then
+    curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+    sudo yum install -y nodejs
+  fi
+  node -v
+
+  # 1) Prepare app dirs
+  sudo mkdir -p /opt/freightmind/{public,uploads,logs}
+  sudo chown -R ec2-user:ec2-user /opt/freightmind
+
+  # 2) Upload & unpack new build
+  sudo rm -rf /opt/freightmind-backup || true
+  if [ -d /opt/freightmind ]; then
+    sudo cp -r /opt/freightmind /opt/freightmind-backup || true
+  fi
+  tar -xzf /tmp/freightmind-backend.tar.gz -C /opt/freightmind
+  rm -f /tmp/freightmind-backend.tar.gz
+
+  cd /opt/freightmind
+
+  # 3) Write .env from CI secrets (no secrets in unit files)
+  cat >/opt/freightmind/.env <<'ENVVARS'
+NODE_ENV=production
+PORT=8080
+APP_URL=${APP_URL}
+DATABASE_URL=${DATABASE_URL}
+SESSION_SECRET=${SESSION_SECRET}
+
+STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+POSTMARK_API_TOKEN=${POSTMARK_API_TOKEN}
+FREIGHTMIND_FROM_EMAIL=${FREIGHTMIND_FROM_EMAIL}
+
+PAYPAL_CLIENT_ID=${PAYPAL_CLIENT_ID}
+PAYPAL_CLIENT_SECRET=${PAYPAL_CLIENT_SECRET}
+
+ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY}
+
+AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+AWS_REGION=${AWS_REGION}
+
+ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+
+# prevent "paths[0] must be string" if your code expects these
+STATIC_DIR=/opt/freightmind/public
+UPLOADS_DIR=/opt/freightmind/uploads
+ENVVARS
+  sudo chown ec2-user:ec2-user /opt/freightmind/.env
+  sudo chmod 600 /opt/freightmind/.env
+
+  # 4) Install production deps if needed
+  if [ -f package.json ] && [ -d node_modules ] && [ -f package-lock.json ]; then
+    echo '✅ node_modules present'
+  else
+    echo '📦 Installing dependencies'
+    npm ci --only=production || npm ci
+  fi
+
+  # 5) Install/refresh systemd unit (no envsubst; read EnvironmentFile)
+  sudo tee /etc/systemd/system/freightmind.service >/dev/null <<'UNIT'
+[Unit]
+Description=FreightMind Logistics Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/freightmind
+EnvironmentFile=/opt/freightmind/.env
+ExecStart=/usr/bin/node /opt/freightmind/index.js
+Restart=on-failure
+RestartSec=5
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  # 6) Reload + restart + show last logs
+  sudo systemctl daemon-reload
+  sudo systemctl enable freightmind --now || sudo systemctl restart freightmind
+  sleep 2
+  sudo systemctl status --no-pager freightmind || true
+  sudo journalctl -u freightmind -n 80 --no-pager || true
+
+  # 7) Instance health check (adjust route if different)
+  curl -sS http://127.0.0.1:8080/api/health || true
+
+  echo '🎯 Done.'
+"
+
+
+What changed vs your script?
+
+no envsubst of a unit file (that was racing and inlining secrets).
+
+writes /opt/freightmind/.env using CI envs.
+
+installs Node 20 so systemd doesn’t run Node 18.
+
+makes sure STATIC_DIR / UPLOADS_DIR exist → fixes paths[0] must be string.
+
+restarts and prints logs so your pipeline output shows why it would fail.
