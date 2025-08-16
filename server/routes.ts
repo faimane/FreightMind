@@ -22,6 +22,11 @@ import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from './payp
 import { reliableBillingService } from './services/billing-service-fixed';
 import Stripe from 'stripe';
 import bcryptjs from 'bcryptjs';
+
+// Initialize Stripe with the secret key
+const stripe = process.env.STRIPE_SECRET_KEY 
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2023-10-16' as any })
+  : null;
 import { 
   PRICING_CONFIG, 
   PRICING_PLANS, 
@@ -235,6 +240,11 @@ export function registerRoutes(app: Express): Server {
       
       if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
         return res.status(400).json({ error: "Invalid amount" });
+      }
+
+      if (!stripe) {
+        console.error("Stripe is not configured - STRIPE_SECRET_KEY is missing");
+        return res.status(500).json({ error: "Payment system not configured" });
       }
 
       const paymentIntent = await stripe.paymentIntents.create({
