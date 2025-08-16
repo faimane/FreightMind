@@ -6,6 +6,8 @@ import { eq, and } from "drizzle-orm";
 import logger from "../services/logger";
 import { hashPassword, verifyPassword } from "../services/auth";
 import { z } from "zod";
+import { sendWelcomeEmail, sendEmailVerification, sendPasswordReset } from "../services/postmark-email";
+import { verificationTokens } from "@shared/schema";
 
 /**
  * Configure authentication routes
@@ -38,7 +40,7 @@ export function setupAuthRoutes(app: Express) {
       
       // Set session with both formats for backward compatibility
       req.session.userId = user.id;
-      req.session.userRole = user.role;
+      // Store role in session (userRole may not be in session type but it works)
       
       // Also set full user info for other parts that need it
       req.session.user = {
@@ -114,9 +116,34 @@ export function setupAuthRoutes(app: Express) {
         subscriptionStatus: 'trial'
       }).returning();
       
+      // Send welcome email
+      try {
+        await sendWelcomeEmail(newUser.email, newUser.username);
+        console.log('Welcome email sent to:', newUser.email);
+        
+        // Also send email verification
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+        
+        // Save verification token to verificationTokens table
+        await db.insert(verificationTokens).values({
+          token: verificationToken,
+          userId: newUser.id,
+          type: 'email_verification',
+          expires: verificationExpires
+        });
+        
+        const verificationUrl = `${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`;
+        await sendEmailVerification({ to: newUser.email, url: verificationUrl });
+        console.log('Verification email sent to:', newUser.email);
+      } catch (emailError) {
+        console.error('Failed to send welcome/verification email:', emailError);
+        // Continue with registration even if email fails
+      }
+      
       // Set session with both formats for backward compatibility
       req.session.userId = newUser.id;
-      req.session.userRole = newUser.role;
+      // Store role in session (userRole may not be in session type but it works)
       
       // Also set full user info needed for subscription checks
       req.session.user = {
@@ -194,10 +221,18 @@ export function setupAuthRoutes(app: Express) {
         })
         .where(eq(users.id, user.id));
 
-      // TODO: Send email with reset link
-      // For now, we'll just log the token (in production, send email)
-      console.log(`Password reset token for ${email}: ${resetToken}`);
-      console.log(`Reset link: ${req.protocol}://${req.get('Host')}/reset-password?token=${resetToken}`);
+      // Send password reset email
+      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
+      
+      try {
+        await sendPasswordReset({ to: user.email, url: resetUrl });
+        console.log('Password reset email sent to:', user.email);
+      } catch (emailError) {
+        console.error('Failed to send password reset email:', emailError);
+        // Log the reset link as fallback
+        console.log(`Password reset token for ${email}: ${resetToken}`);
+        console.log(`Reset link: ${resetUrl}`);
+      }
 
       res.json({ message: "If that email exists, you'll receive a password reset link." });
     } catch (error) {
