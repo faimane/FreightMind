@@ -1,9 +1,9 @@
 #!/bin/bash
 
 # FreightMind Production Deployment Fix
-# This script creates a working deployment package with proper environment handling
+# Creates a deployment package with all improvements from the provided solution
 
-set -e
+set -euo pipefail
 
 echo "🔧 FreightMind Production Deployment Fix"
 echo "========================================"
@@ -40,6 +40,7 @@ cp -r shared production-deploy/ 2>/dev/null || true
 cp -r db production-deploy/ 2>/dev/null || true
 mkdir -p production-deploy/uploads
 mkdir -p production-deploy/generated-documents
+mkdir -p production-deploy/logs
 
 # Install production dependencies
 echo "📦 Installing production dependencies..."
@@ -47,37 +48,7 @@ cd production-deploy
 npm ci --production
 cd ..
 
-# Create startup script that properly loads environment variables
-cat > production-deploy/start.sh <<'EOF'
-#!/bin/bash
-
-# Load environment variables from .env file
-if [ -f /opt/freightmind/.env ]; then
-  echo "Loading environment variables from .env file..."
-  set -o allexport
-  source /opt/freightmind/.env
-  set +o allexport
-fi
-
-# Ensure NODE_ENV is set
-export NODE_ENV=production
-
-# Log environment status (without exposing secrets)
-echo "Environment check:"
-echo "  NODE_ENV: $NODE_ENV"
-echo "  DATABASE_URL: ${DATABASE_URL:+[SET]}"
-echo "  SESSION_SECRET: ${SESSION_SECRET:+[SET]}"
-echo "  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:+[SET]}"
-echo "  POSTMARK_API_TOKEN: ${POSTMARK_API_TOKEN:+[SET]}"
-echo "  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:+[SET]}"
-
-# Start the application
-exec node /opt/freightmind/index.js
-EOF
-
-chmod +x production-deploy/start.sh
-
-# Create systemd service
+# Create systemd service (no embedded secrets)
 cat > production-deploy/freightmind.service <<'EOF'
 [Unit]
 Description=FreightMind Logistics Platform
@@ -87,13 +58,11 @@ After=network.target
 Type=simple
 User=ec2-user
 WorkingDirectory=/opt/freightmind
-EnvironmentFile=-/opt/freightmind/.env
-ExecStart=/opt/freightmind/start.sh
-Restart=always
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=freightmind
+EnvironmentFile=/opt/freightmind/.env
+ExecStart=/usr/bin/node /opt/freightmind/index.js
+Restart=on-failure
+RestartSec=5
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
 
 [Install]
 WantedBy=multi-user.target
@@ -103,26 +72,46 @@ EOF
 cat > production-deploy/.env.template <<'EOF'
 # FreightMind Production Environment Variables
 NODE_ENV=production
+PORT=5000
+APP_URL=https://app.freightmind.co
 DATABASE_URL=postgresql://user:pass@host:5432/dbname
 SESSION_SECRET=your-session-secret-here
+
 STRIPE_SECRET_KEY=sk_live_your-stripe-key
 STRIPE_PUBLISHABLE_KEY=pk_live_your-stripe-pub-key
 POSTMARK_API_TOKEN=your-postmark-token
 FREIGHTMIND_FROM_EMAIL=noreply@freightmind.co
+
 ANTHROPIC_API_KEY=your-anthropic-key
 VITE_GOOGLE_MAPS_API_KEY=your-google-maps-key
+
 AWS_ACCESS_KEY_ID=your-aws-key
 AWS_SECRET_ACCESS_KEY=your-aws-secret
 AWS_REGION=us-east-1
-APP_URL=https://app.freightmind.co
+
+# Path configuration (prevents "paths[0] must be string" error)
+STATIC_DIR=/opt/freightmind/public
+UPLOADS_DIR=/opt/freightmind/uploads
 EOF
 
 # Create deployment script
 cat > production-deploy/deploy.sh <<'EOF'
 #!/bin/bash
-set -e
+set -euo pipefail
 
 echo "🚀 Deploying FreightMind to Production..."
+
+# Ensure Node 20 is installed
+if ! node -v 2>/dev/null | grep -q '^v20\.'; then
+  echo "Installing Node.js 20..."
+  curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+  sudo yum install -y nodejs
+fi
+echo "Node version: $(node -v)"
+
+# Create required directories
+sudo mkdir -p /opt/freightmind/{public,uploads,generated-documents,logs}
+sudo chown -R ec2-user:ec2-user /opt/freightmind
 
 # Check if .env file exists
 if [ ! -f /opt/freightmind/.env ]; then
@@ -145,30 +134,35 @@ sudo systemctl daemon-reload
 echo "Setting permissions..."
 sudo chown -R ec2-user:ec2-user /opt/freightmind
 sudo chmod 600 /opt/freightmind/.env
-sudo chmod +x /opt/freightmind/start.sh
+
+# Install dependencies if needed
+if [ ! -d /opt/freightmind/node_modules ]; then
+  echo "Installing production dependencies..."
+  cd /opt/freightmind
+  npm ci --production || npm ci
+fi
 
 # Start service
 echo "Starting FreightMind service..."
-sudo systemctl enable freightmind
-sudo systemctl start freightmind
+sudo systemctl enable freightmind --now || sudo systemctl restart freightmind
 
 # Wait and check status
 echo "Waiting for service to start..."
-sleep 10
+sleep 5
 
-if sudo systemctl is-active --quiet freightmind; then
+# Show status and logs
+sudo systemctl status --no-pager freightmind || true
+echo ""
+echo "Recent logs:"
+sudo journalctl -u freightmind -n 50 --no-pager || true
+
+# Health check
+echo ""
+echo "Testing health endpoint..."
+if curl -sS -f http://127.0.0.1:5000/api/health; then
   echo "✅ FreightMind is running successfully!"
-  echo ""
-  echo "Service status:"
-  sudo systemctl status freightmind --no-pager | head -20
-  echo ""
-  echo "Recent logs:"
-  sudo journalctl -u freightmind --no-pager -n 20
 else
-  echo "❌ FreightMind failed to start!"
-  echo ""
-  echo "Error logs:"
-  sudo journalctl -u freightmind --no-pager -n 50
+  echo "⚠️  Health check failed, check logs above for errors"
   exit 1
 fi
 EOF
@@ -182,8 +176,17 @@ cat > production-deploy/verify.sh <<'EOF'
 echo "🔍 Verifying FreightMind Deployment..."
 echo ""
 
+# Check Node version
+echo "1. Node.js Version:"
+node_version=$(node -v 2>/dev/null || echo "Not installed")
+if echo "$node_version" | grep -q '^v20\.'; then
+  echo "   ✅ Node.js 20 installed: $node_version"
+else
+  echo "   ❌ Node.js 20 not found: $node_version"
+fi
+
 # Check service status
-echo "1. Service Status:"
+echo "2. Service Status:"
 if sudo systemctl is-active --quiet freightmind; then
   echo "   ✅ Service is active"
 else
@@ -192,7 +195,7 @@ else
 fi
 
 # Check if process is running
-echo "2. Process Check:"
+echo "3. Process Check:"
 if pgrep -f "node.*index.js" > /dev/null; then
   echo "   ✅ Node process is running"
 else
@@ -201,7 +204,7 @@ else
 fi
 
 # Check API health
-echo "3. API Health Check:"
+echo "4. API Health Check:"
 if curl -f -s -o /dev/null -w "%{http_code}" http://localhost:5000/api/health | grep -q "200"; then
   echo "   ✅ API is responding"
 else
@@ -210,7 +213,7 @@ else
 fi
 
 # Check environment variables
-echo "4. Environment Variables:"
+echo "5. Environment Variables:"
 if [ -f /opt/freightmind/.env ]; then
   echo "   ✅ .env file exists"
   # Check for required vars without exposing values
@@ -218,10 +221,17 @@ if [ -f /opt/freightmind/.env ]; then
   [ -n "$DATABASE_URL" ] && echo "   ✅ DATABASE_URL is set" || echo "   ❌ DATABASE_URL is missing"
   [ -n "$SESSION_SECRET" ] && echo "   ✅ SESSION_SECRET is set" || echo "   ❌ SESSION_SECRET is missing"
   [ -n "$STRIPE_SECRET_KEY" ] && echo "   ✅ STRIPE_SECRET_KEY is set" || echo "   ❌ STRIPE_SECRET_KEY is missing"
+  [ -n "$STATIC_DIR" ] && echo "   ✅ STATIC_DIR is set" || echo "   ❌ STATIC_DIR is missing"
+  [ -n "$UPLOADS_DIR" ] && echo "   ✅ UPLOADS_DIR is set" || echo "   ❌ UPLOADS_DIR is missing"
 else
   echo "   ❌ .env file not found"
   exit 1
 fi
+
+# Check directories
+echo "6. Required Directories:"
+[ -d "/opt/freightmind/public" ] && echo "   ✅ public directory exists" || echo "   ❌ public directory missing"
+[ -d "/opt/freightmind/uploads" ] && echo "   ✅ uploads directory exists" || echo "   ❌ uploads directory missing"
 
 echo ""
 echo "✅ All checks passed!"
@@ -261,4 +271,7 @@ echo ""
 echo "6. Verify:"
 echo "   bash verify.sh"
 echo ""
-echo "⚠️  IMPORTANT: The .env file MUST contain all required environment variables!"
+echo "⚠️  IMPORTANT:"
+echo "   - The .env file MUST contain all required environment variables"
+echo "   - STATIC_DIR and UPLOADS_DIR must be set to prevent path errors"
+echo "   - Node.js 20 will be installed automatically if not present"
