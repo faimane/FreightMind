@@ -28,9 +28,10 @@ function log(message: string, source = "express") {
 
 // Production static file serving
 function serveStatic(app: express.Express) {
-  // In production, we serve the frontend from /opt/freightmind/public
-  // Try multiple possible locations for the public directory
-  const possiblePaths = [
+  // Use STATIC_DIR environment variable if set, otherwise try common locations
+  const staticDir = process.env.STATIC_DIR;
+  
+  const possiblePaths = staticDir ? [staticDir] : [
     path.resolve(process.cwd(), "public"),
     path.resolve(process.cwd(), "dist", "public"),
     path.resolve("/opt/freightmind", "public"),
@@ -40,7 +41,7 @@ function serveStatic(app: express.Express) {
   let publicPath: string | null = null;
   
   for (const testPath of possiblePaths) {
-    if (fs.existsSync(testPath)) {
+    if (testPath && fs.existsSync(testPath)) {
       publicPath = testPath;
       log(`Found public directory at: ${publicPath}`);
       break;
@@ -65,7 +66,7 @@ function serveStatic(app: express.Express) {
 
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
-    const indexPath = path.resolve(publicPath, "index.html");
+    const indexPath = path.resolve(publicPath!, "index.html");
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath);
     } else {
