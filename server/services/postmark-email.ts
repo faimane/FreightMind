@@ -259,6 +259,88 @@ export async function sendShipmentNotification(
 }
 
 /**
+ * Payment confirmation email
+ */
+export async function sendPaymentConfirmation(
+  email: string,
+  paymentData: {
+    amount: number;
+    currency: string;
+    description: string;
+    paymentMethod: string;
+    transactionId: string;
+    planName?: string;
+    billingPeriod?: string;
+    nextBillingDate?: string;
+  }
+): Promise<boolean> {
+  const subject = 'Payment Confirmation - FreightMind';
+  const formattedAmount = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: paymentData.currency || 'USD'
+  }).format(paymentData.amount);
+
+  const html = wrapHTML({
+    title: subject,
+    bodyHTML: `
+      <p>Thank you for your payment! Your transaction has been successfully processed.</p>
+      <div style="background:#f3f4f6;padding:20px;border-radius:8px;margin:20px 0;">
+        <p><strong>Transaction ID:</strong> ${paymentData.transactionId}</p>
+        <p><strong>Amount:</strong> ${formattedAmount}</p>
+        <p><strong>Description:</strong> ${paymentData.description}</p>
+        <p><strong>Payment Method:</strong> ${paymentData.paymentMethod}</p>
+        ${paymentData.planName ? `<p><strong>Plan:</strong> ${paymentData.planName}</p>` : ''}
+        ${paymentData.billingPeriod ? `<p><strong>Billing Period:</strong> ${paymentData.billingPeriod}</p>` : ''}
+        ${paymentData.nextBillingDate ? `<p><strong>Next Billing Date:</strong> ${paymentData.nextBillingDate}</p>` : ''}
+      </div>
+      <p>You can view your payment history and manage your subscription in your account settings.</p>
+      <p><a href="${BRAND.website}/subscription" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600">Manage Subscription</a></p>
+      <p style="color:#6b7280;font-size:14px;">If you have any questions about this payment, please contact our support team.</p>
+    `,
+  });
+  
+  const text = `Payment confirmation: ${formattedAmount} for ${paymentData.description}. Transaction ID: ${paymentData.transactionId}`;
+  return sendEmail(email, subject, text, html);
+}
+
+/**
+ * Subscription welcome email
+ */
+export async function sendSubscriptionWelcome(
+  email: string,
+  subscriptionData: {
+    planName: string;
+    features: string[];
+    billingPeriod: string;
+    trialEndsAt?: string;
+  }
+): Promise<boolean> {
+  const subject = `Welcome to FreightMind ${subscriptionData.planName}!`;
+  const featuresList = subscriptionData.features.map(f => `<li>${f}</li>`).join('');
+  
+  const html = wrapHTML({
+    title: subject,
+    bodyHTML: `
+      <p>Welcome to FreightMind ${subscriptionData.planName}! Your subscription is now active.</p>
+      <div style="background:#f3f4f6;padding:20px;border-radius:8px;margin:20px 0;">
+        <p><strong>Plan:</strong> ${subscriptionData.planName}</p>
+        <p><strong>Billing Period:</strong> ${subscriptionData.billingPeriod}</p>
+        ${subscriptionData.trialEndsAt ? `<p><strong>Trial Ends:</strong> ${subscriptionData.trialEndsAt}</p>` : ''}
+      </div>
+      <p>Your plan includes:</p>
+      <ul style="margin: 20px 0;">
+        ${featuresList}
+      </ul>
+      <p><a href="${BRAND.website}/dashboard" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600">Go to Dashboard</a></p>
+      <p style="color:#6b7280;font-size:14px;">Need help? Our support team is here to assist you.</p>
+    `,
+  });
+  
+  const text = `Welcome to FreightMind ${subscriptionData.planName}! Your subscription is now active. Visit ${BRAND.website}/dashboard to get started.`;
+  return sendEmail(email, subject, text, html);
+}
+
+/**
  * Device linking email
  */
 export async function sendDeviceLinkingEmail(email: string, token: string, deviceInfo: string): Promise<boolean> {
