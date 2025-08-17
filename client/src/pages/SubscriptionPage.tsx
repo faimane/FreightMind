@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import PayPalButton from '@/components/PayPalButton';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
 const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
 const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
@@ -429,13 +430,21 @@ export default function SubscriptionPage() {
                       <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
                         <h4 className="font-semibold mb-3">Complete Your Payment</h4>
                         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                          Click the PayPal button below to complete your subscription
+                          Pay with PayPal or your credit/debit card
                         </p>
-                        <PayPalButton 
-                          amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
-                          currency="USD" 
-                          intent="CAPTURE"
-                        />
+                        <ErrorBoundary fallback={
+                          <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded">
+                            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                              PayPal is temporarily unavailable. Please try the card payment option above.
+                            </p>
+                          </div>
+                        }>
+                          <PayPalButton 
+                            amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
+                            currency="USD" 
+                            intent="CAPTURE"
+                          />
+                        </ErrorBoundary>
                       </div>
                     )}
                   </>
