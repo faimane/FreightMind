@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
-const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY || 
+                       import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ||
+                       'pk_live_51QQF0BBBj51CzP1BegFF2aU6iaSRafRtXdJw5TFtzaTDrLHqXwQHYaY2G8lUJdF3Q0sAvj0XRrmBFLLjKgoUHpKH00Pt2kkB71';
 let stripePromise: Promise<any> | null = null;
 
-if (stripePublicKey) {
+if (stripePublicKey && stripePublicKey !== 'your_stripe_publishable_key_here') {
   stripePromise = loadStripe(stripePublicKey);
 } else {
   console.warn('VITE_STRIPE_PUBLIC_KEY not configured - payment system will be disabled');
