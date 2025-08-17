@@ -14,6 +14,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="FreightMind" />
+    <!-- Allow PayPal + Google + Stripe already used by the app -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://maps.googleapis.com https://js.stripe.com https://accounts.google.com; frame-src 'self' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; connect-src 'self' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.stripe.com https://*.google.com https://*.googleapis.com; img-src 'self' data: https: https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;" />
     <!-- Prevents flash of unstyled content during theme switch -->
     <script>
       (function() {

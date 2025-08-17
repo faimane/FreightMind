@@ -30,7 +30,7 @@ i18n
     resources,
     fallbackLng: 'en',
     lng: 'en', // Set default language to English
-    debug: process.env.NODE_ENV === 'development',
+    debug: import.meta.env.DEV,
     
     interpolation: {
       escapeValue: false, // React already escapes values
