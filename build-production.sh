@@ -1,51 +1,80 @@
 #!/bin/bash
-
 # FreightMind Production Build Script
 # This script builds the application for production deployment
 
-set -e
+set -euo pipefail
 
-echo "🏗️ FreightMind Production Build"
-echo "================================"
+echo "🔨 Building FreightMind for Production"
+echo "======================================"
 
-# Clean previous builds
-echo "🧹 Cleaning previous builds..."
-rm -rf dist/
+# Function to check if command exists
+command_exists() {
+    command -v "$1" >/dev/null 2>&1
+}
 
-# Build frontend with Vite
-echo "🌐 Building frontend..."
-npx vite build
+# Ensure we're in the right directory
+if [ ! -f "package.json" ]; then
+    echo "❌ Error: package.json not found. Please run this script from the project root."
+    exit 1
+fi
 
-# Build backend with production entry point (no vite dependency)
-echo "⚙️ Building backend for production..."
+# Check Node.js is installed
+if ! command_exists node; then
+    echo "❌ Error: Node.js is not installed"
+    exit 1
+fi
+
+# Check npm is installed
+if ! command_exists npm; then
+    echo "❌ Error: npm is not installed"
+    exit 1
+fi
+
+echo "📦 Installing all dependencies for build..."
+npm ci
+
+echo "🏗️ Building frontend assets..."
+npm run build
+
+echo "📝 Compiling TypeScript for production..."
+# Compile the production server file
 npx esbuild server/index.production.ts \
-  --platform=node \
-  --packages=external \
-  --bundle \
-  --format=esm \
-  --outfile=dist/index.js \
-  --minify
+    --platform=node \
+    --packages=external \
+    --bundle \
+    --format=esm \
+    --outfile=server/index.production.js \
+    --target=node18
 
-# Copy necessary files
-echo "📁 Copying production files..."
-cp package*.json dist/
-cp -r shared dist/ 2>/dev/null || true
-cp -r db dist/ 2>/dev/null || true
+echo "✨ Creating production directories..."
+mkdir -p logs
+mkdir -p uploads
+mkdir -p temp
 
-echo "✅ Production build complete!"
+echo "🔍 Verifying build output..."
+if [ ! -f "server/index.production.js" ]; then
+    echo "❌ Error: Production server build failed"
+    exit 1
+fi
+
+if [ ! -d "client/dist" ]; then
+    echo "❌ Error: Frontend build failed"
+    exit 1
+fi
+
+# Get build size
+FRONTEND_SIZE=$(du -sh client/dist | cut -f1)
+SERVER_SIZE=$(du -sh server/index.production.js | cut -f1)
+
 echo ""
-echo "📊 Build output:"
-echo "   Frontend: dist/public/"
-echo "   Backend: dist/index.js"
+echo "✅ Build Complete!"
+echo "=================="
+echo "📊 Build Statistics:"
+echo "  Frontend: ${FRONTEND_SIZE}"
+echo "  Server: ${SERVER_SIZE}"
 echo ""
-echo "🚀 Next steps:"
-echo "   1. Set required environment variables:"
-echo "      - DATABASE_URL"
-echo "      - SESSION_SECRET"
-echo "      - STRIPE_SECRET_KEY"
-echo "      - STRIPE_PUBLISHABLE_KEY"
-echo "      - POSTMARK_API_TOKEN"
-echo "      - FREIGHTMIND_FROM_EMAIL"
-echo "      - ANTHROPIC_API_KEY"
-echo "      - VITE_GOOGLE_MAPS_API_KEY"
-echo "   2. Run: NODE_ENV=production node dist/index.js"
+echo "📁 Build Artifacts:"
+echo "  - Frontend: client/dist/"
+echo "  - Server: server/index.production.js"
+echo ""
+echo "🚀 Ready for deployment!"
