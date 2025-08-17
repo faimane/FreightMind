@@ -400,20 +400,12 @@ export default function SubscriptionPage() {
                          isSubscribed && plan.name === 'Business' ? 'Upgrade with Card' :
                          `Pay with Card`}
                       </Button>
-                      <Button 
-                        className="w-full"
-                        variant="outline"
-                        onClick={() => {
-                          setSelectedPlan(plan);
-                          handleSubscribe('paypal');
-                        }}
-                        disabled={isSubscribed && plan.name !== 'Business'}
-                      >
-                        <div className="flex items-center justify-center">
-                          <span className="font-bold text-blue-600">Pay</span>
-                          <span className="font-bold text-blue-400">Pal</span>
-                        </div>
-                      </Button>
+                      <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded-lg">
+                        <p className="text-sm text-yellow-800 dark:text-yellow-200 text-center">
+                          <strong>PayPal payments temporarily unavailable</strong><br/>
+                          Please use the secure card payment option above. All major credit and debit cards are accepted.
+                        </p>
+                      </div>
                     </div>
                     
                     {/* Payment Forms - Display inline when this plan is selected */}
@@ -426,32 +418,7 @@ export default function SubscriptionPage() {
                       </div>
                     )}
                     
-                    {selectedPlan?.id === plan.id && showPayPal && (
-                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
-                        <h4 className="font-semibold mb-3">Complete Your Payment</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                          Pay with PayPal or your credit/debit card
-                        </p>
-                        <ErrorBoundary fallback={
-                          <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded">
-                            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                              PayPal is temporarily unavailable. Please use the card payment option above.
-                            </p>
-                          </div>
-                        }>
-                          <div onError={(e) => {
-                            console.warn('PayPal component error caught:', e);
-                            e.preventDefault();
-                          }}>
-                            <PayPalButton 
-                              amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
-                              currency="USD" 
-                              intent="CAPTURE"
-                            />
-                          </div>
-                        </ErrorBoundary>
-                      </div>
-                    )}
+
                   </>
                 )}
               </CardContent>
