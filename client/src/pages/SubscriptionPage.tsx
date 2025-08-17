@@ -110,13 +110,6 @@ export default function SubscriptionPage() {
 
   const { data: trialStatus, isLoading } = useQuery<TrialStatus>({
     queryKey: ['/api/user/trial-status'],
-    queryFn: async () => {
-      const response = await fetch('/api/user/trial-status');
-      if (!response.ok) {
-        throw new Error('Failed to fetch trial status');
-      }
-      return response.json();
-    },
     refetchInterval: 30000,
     retry: false,
   });
@@ -124,13 +117,7 @@ export default function SubscriptionPage() {
   // Fetch subscription plans - MUST be at top level to maintain hooks order
   const { data: plans } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription/plans'],
-    queryFn: async () => {
-      const response = await fetch('/api/subscription/plans');
-      if (!response.ok) {
-        throw new Error('Failed to fetch plans');
-      }
-      const data = await response.json();
-      // Parse features from JSON string to array
+    select: (data: any[]) => {
       return data.map((plan: any) => ({
         ...plan,
         features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features,
@@ -154,42 +141,42 @@ export default function SubscriptionPage() {
       const response = await apiRequest('POST', endpoint, payload);
       return response;
     },
-    onSuccess: async (response) => {
-      console.log('Subscription created successfully:', response);
+    onSuccess: (response) => {
+      try {
+        console.log('Subscription created successfully:', response);
+        
+        // Response is already a JSON object from apiRequest
+        const data = response;
       
-      // Parse JSON response if needed
-      let data = response;
-      if (response && !response.json) {
-        data = response;
-      } else if (response && response.json) {
-        try {
-          data = await response.json();
-        } catch {
-          data = response;
+        if (paymentMethod === 'stripe') {
+          // Check if we have a valid client secret
+          if (data && data.clientSecret && stripePromise) {
+            setClientSecret(data.clientSecret);
+            setShowPayment(true);
+          } else if (!stripePromise) {
+            toast({
+              title: "Payment Configuration Error",
+              description: "Stripe is not properly configured. Please contact support.",
+              variant: "destructive",
+            });
+          } else {
+            console.error('Payment Setup Error: No client secret received', data);
+            toast({
+              title: "Payment Setup Error", 
+              description: "Unable to initialize payment. Please try again or contact support.",
+              variant: "destructive",
+            });
+          }
+        } else if (paymentMethod === 'paypal') {
+          setShowPayPal(true);
         }
-      }
-      
-      if (paymentMethod === 'stripe') {
-        // Check if we have a valid client secret
-        if (data && data.clientSecret && stripePromise) {
-          setClientSecret(data.clientSecret);
-          setShowPayment(true);
-        } else if (!stripePromise) {
-          toast({
-            title: "Payment Configuration Error",
-            description: "Stripe is not properly configured. Please contact support.",
-            variant: "destructive",
-          });
-        } else {
-          console.error('Payment Setup Error: No client secret received', data);
-          toast({
-            title: "Payment Setup Error", 
-            description: "Unable to initialize payment. Please try again or contact support.",
-            variant: "destructive",
-          });
-        }
-      } else if (paymentMethod === 'paypal') {
-        setShowPayPal(true);
+      } catch (error) {
+        console.error('Error in onSuccess callback:', error);
+        toast({
+          title: "Processing Error",
+          description: "There was an issue processing your subscription. Please try again.",
+          variant: "destructive",
+        });
       }
     },
     onError: (error: any) => {
