@@ -72,6 +72,9 @@ export default function PayPalButton({
   };
 
   useEffect(() => {
+    const isBrowser = typeof window !== 'undefined';
+    if (!isBrowser) return;
+
     const loadPayPalSDK = async () => {
       try {
         if (!(window as any).paypal) {
@@ -81,6 +84,9 @@ export default function PayPalButton({
             : "https://www.sandbox.paypal.com/web-sdk/v6/core";
           script.async = true;
           script.onload = () => initPayPal();
+          script.onerror = (e) => {
+            console.error("Failed to load PayPal SDK script", e);
+          };
           document.body.appendChild(script);
         } else {
           await initPayPal();
@@ -93,6 +99,9 @@ export default function PayPalButton({
     loadPayPalSDK();
   }, []);
   const initPayPal = async () => {
+    const isBrowser = typeof window !== 'undefined';
+    if (!isBrowser) return;
+
     try {
       const response = await fetch("/api/paypal/setup");
       if (!response.ok) {
@@ -133,17 +142,19 @@ export default function PayPalButton({
         }
       };
 
-      const paypalButton = document.getElementById("paypal-button");
+      if (typeof document !== 'undefined') {
+        const paypalButton = document.getElementById("paypal-button");
 
-      if (paypalButton) {
-        paypalButton.addEventListener("click", onClick);
-      }
-
-      return () => {
         if (paypalButton) {
-          paypalButton.removeEventListener("click", onClick);
+          paypalButton.addEventListener("click", onClick);
         }
-      };
+
+        return () => {
+          if (paypalButton) {
+            paypalButton.removeEventListener("click", onClick);
+          }
+        };
+      }
     } catch (e) {
       console.error('PayPal initialization error:', e);
     }
