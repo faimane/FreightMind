@@ -1,77 +1,107 @@
 # FreightMind EC2 Deployment Guide
 
-## Quick Deployment Steps
+## Overview
+This guide provides comprehensive instructions for deploying FreightMind to AWS EC2 infrastructure using port 8000.
 
-### 1. Environment Setup (One-time)
-```bash
-# Create .env file at /opt/freightmind/.env
-sudo tee /opt/freightmind/.env >/dev/null <<'ENVVARS'
-# --- Core Configuration ---
-NODE_ENV=production
-PORT=8000
-APP_URL=https://app.freightmind.co
+## Prerequisites
+- EC2 instance running Amazon Linux 2 or Ubuntu
+- Node.js 18+ installed
+- PostgreSQL database (RDS or local)
+- SSH access to EC2 instance
+- Domain name configured in Route 53
 
-# --- Database ---
-DATABASE_URL=***                 # REQUIRED
-SESSION_SECRET=***               # REQUIRED
-
-# --- Payments / Email ---
-STRIPE_SECRET_KEY=***            # REQUIRED to boot cleanly
-STRIPE_PUBLISHABLE_KEY=***       # For frontend
-POSTMARK_API_TOKEN=***           # Optional but recommended
-FREIGHTMIND_FROM_EMAIL=***       # Optional but recommended
-
-# --- External APIs ---
-ANTHROPIC_API_KEY=***
-VITE_GOOGLE_MAPS_API_KEY=***     # Frontend build uses this
-GOOGLE_MAPS_API_KEY=***
-
-# --- AWS (if using) ---
-AWS_ACCESS_KEY_ID=***
-AWS_SECRET_ACCESS_KEY=***
-AWS_REGION=us-east-1
-ENVVARS
-
-# Set proper permissions
-sudo chown ec2-user:ec2-user /opt/freightmind/.env
-sudo chmod 600 /opt/freightmind/.env
+## Deployment Architecture
+```
+/opt/freightmind/           # Application root directory
+├── server/                 # Backend server code
+├── client/dist/           # Built frontend assets
+├── shared/                # Shared modules
+├── db/                    # Database schemas
+├── logs/                  # Application logs
+├── uploads/               # User uploads
+├── .env                   # Environment variables (PORT=8000)
+└── freightmind.service    # Systemd service file
 ```
 
-### 2. Deploy Application
+## Quick Deployment
+
+### 1. Using SSH Deployment Script (Recommended)
 ```bash
-# Navigate to application directory
+# Set your EC2 host
+export REMOTE_HOST=your-ec2-instance.amazonaws.com
+
+# Run deployment
+./ssh-deploy.sh
+```
+
+### 2. Manual Deployment
+```bash
+# Prepare deployment package
+./prepare-deployment.sh
+
+# Transfer to EC2
+scp -i ~/.ssh/id_rsa freightmind-backend.tar.gz ec2-user@your-server:/tmp/
+
+# SSH into server and deploy
+ssh -i ~/.ssh/id_rsa ec2-user@your-server
+cd /opt
+sudo tar -xzf /tmp/freightmind-backend.tar.gz
 cd /opt/freightmind
-
-# Extract deployment package (if coming from CI/CD)
-tar -xzf deploy-package.tar.gz
-
-# Run the deployment script
-sudo ./opt-freightmind-deploy.sh
+sudo ./deploy.sh
 ```
 
-### 3. Service Management
+## Environment Configuration
 
-#### Start Service
+### Required Environment Variables
+Create `/opt/freightmind/.env` with:
+```env
+# Core Configuration
+NODE_ENV=production
+PORT=8000                    # MUST be 8000 for EC2 deployment
+APP_URL=https://your-domain.com
+
+# Database
+DATABASE_URL=postgresql://user:password@host:5432/database
+
+# Security
+SESSION_SECRET=your-strong-secret
+JWT_SECRET=your-jwt-secret
+
+# External Services
+STRIPE_SECRET_KEY=sk_live_...
+ANTHROPIC_API_KEY=sk-ant-...
+GOOGLE_MAPS_API_KEY=AIza...
+POSTMARK_API_TOKEN=...
+
+# AWS (if using S3)
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_REGION=us-east-1
+```
+
+## Service Management
+
+### Starting the Service
 ```bash
 sudo systemctl start freightmind
 ```
 
-#### Stop Service
+### Stopping the Service
 ```bash
 sudo systemctl stop freightmind
 ```
 
-#### Restart Service
+### Restarting the Service
 ```bash
 sudo systemctl restart freightmind
 ```
 
-#### Check Service Status
+### Checking Service Status
 ```bash
 sudo systemctl status freightmind
 ```
 
-#### View Logs
+### Viewing Logs
 ```bash
 # Real-time logs
 sudo journalctl -u freightmind -f
@@ -79,194 +109,173 @@ sudo journalctl -u freightmind -f
 # Last 100 lines
 sudo journalctl -u freightmind -n 100
 
-# Application logs
-tail -f /opt/freightmind/logs/app.log
+# Logs from specific time
+sudo journalctl -u freightmind --since "1 hour ago"
 ```
 
-### 4. Health Checks
+## Health Monitoring
 
+### Health Check Endpoints
 ```bash
-# Local health check
+# Basic health check
 curl http://localhost:8000/api/monitoring/health
 
 # Readiness check
-curl http://localhost:8000/api/monitoring/ready
+curl http://localhost:8000/ready
 
-# Metrics (requires API key)
-curl -H "x-monitoring-key: YOUR_KEY" http://localhost:8000/api/monitoring/metrics
+# Database status
+curl http://localhost:8000/api/monitoring/database
+
+# System metrics
+curl http://localhost:8000/api/monitoring/system
 ```
 
-## Systemd Service Configuration
+## Rollback Procedure
 
-The service file is located at `/etc/systemd/system/freightmind.service`:
-
-```ini
-[Unit]
-Description=FreightMind Logistics Platform
-After=network.target
-
-[Service]
-Type=simple
-User=ec2-user
-WorkingDirectory=/opt/freightmind
-Environment="NODE_ENV=production"
-EnvironmentFile=/opt/freightmind/.env
-ExecStart=/usr/bin/node /opt/freightmind/server/index.production.js
-Restart=always
-RestartSec=10
-StandardOutput=append:/opt/freightmind/logs/app.log
-StandardError=append:/opt/freightmind/logs/error.log
-
-# Security
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/opt/freightmind/uploads /opt/freightmind/logs /opt/freightmind/temp
-
-# Resource limits
-LimitNOFILE=65536
-LimitNPROC=512
-
-[Install]
-WantedBy=multi-user.target
+### Emergency Rollback
+If deployment fails, rollback to previous version:
+```bash
+cd /opt/freightmind
+sudo ./rollback.sh
 ```
 
-## Directory Structure
+### Manual Rollback
+```bash
+# Stop service
+sudo systemctl stop freightmind
 
+# Restore from backup
+sudo rsync -a --delete /opt/freightmind-backup/ /opt/freightmind/
+
+# Start service
+sudo systemctl start freightmind
 ```
-/opt/freightmind/
-├── .env                    # Environment variables (mode 600)
-├── server/
-│   ├── index.production.js # Production server entry point
-│   └── ...                 # Other server files
-├── client/
-│   └── dist/              # Built frontend assets
-├── logs/
-│   ├── app.log           # Application logs
-│   └── error.log         # Error logs
-├── uploads/              # User uploads directory
-├── temp/                 # Temporary files
-├── freightmind.service   # Systemd service file
-├── opt-freightmind-deploy.sh # Deployment script
-└── build-production.sh   # Build script
+
+## CI/CD with GitHub Actions
+
+### Setup GitHub Secrets
+Add these secrets in your GitHub repository:
+- `EC2_SSH_KEY`: Your EC2 private key
+- `EC2_HOST`: Your EC2 instance hostname
+- `EC2_USER`: EC2 user (usually `ec2-user`)
+- `DATABASE_URL`: PostgreSQL connection string
+- `SESSION_SECRET`: Session secret
+- All other API keys and secrets
+
+### Trigger Deployment
+Deployment triggers on:
+- Push to `main` or `production` branch
+- Manual workflow dispatch
+
+## Security Considerations
+
+### File Permissions
+```bash
+# Set secure permissions on .env
+chmod 600 /opt/freightmind/.env
+
+# Set ownership
+sudo chown -R ec2-user:ec2-user /opt/freightmind
 ```
+
+### Firewall Rules
+Ensure EC2 security group allows:
+- Port 22 (SSH)
+- Port 80 (HTTP redirect)
+- Port 443 (HTTPS)
+- Port 8000 (Application, internal only)
+
+### SSL/TLS Configuration
+Use AWS Application Load Balancer or Nginx reverse proxy for SSL termination.
 
 ## Troubleshooting
 
-### Port Already in Use
-```bash
-# Find process using port 8000
-sudo lsof -i :8000
-# Kill the process if needed
-sudo kill -9 <PID>
-```
-
 ### Service Won't Start
 ```bash
-# Check detailed error logs
-sudo journalctl -u freightmind -n 200 --no-pager
+# Check logs
+sudo journalctl -u freightmind -n 50
 
-# Verify .env file exists and has correct permissions
-ls -la /opt/freightmind/.env
+# Check port availability
+sudo lsof -i :8000
 
-# Test starting manually
-cd /opt/freightmind
-NODE_ENV=production PORT=8000 node server/index.production.js
+# Verify .env file
+cat /opt/freightmind/.env | grep PORT
+```
+
+### High Memory Usage
+```bash
+# Check memory
+free -h
+
+# Restart service
+sudo systemctl restart freightmind
 ```
 
 ### Database Connection Issues
 ```bash
 # Test database connection
-psql $DATABASE_URL -c "SELECT 1"
+cd /opt/freightmind
+node -e "require('dotenv').config(); console.log(process.env.DATABASE_URL)"
 
-# Verify DATABASE_URL in .env
-grep DATABASE_URL /opt/freightmind/.env
+# Check PostgreSQL status (if local)
+sudo systemctl status postgresql
 ```
 
-### Permission Issues
-```bash
-# Fix ownership
-sudo chown -R ec2-user:ec2-user /opt/freightmind
+## Performance Optimization
 
-# Fix .env permissions
-sudo chmod 600 /opt/freightmind/.env
-
-# Fix directory permissions
-sudo chmod 755 /opt/freightmind/logs
-sudo chmod 755 /opt/freightmind/uploads
-sudo chmod 755 /opt/freightmind/temp
+### Node.js Options
+Set in systemd service file:
+```ini
+Environment="NODE_OPTIONS=--max-old-space-size=2048"
 ```
 
-## Security Notes
-
-1. **Environment Variables**: Never commit `.env` files to version control
-2. **Secrets Management**: Use AWS Parameter Store or Secrets Manager for production secrets
-3. **File Permissions**: Ensure `.env` has 600 permissions (read/write for owner only)
-4. **User Permissions**: Run service as non-root user (ec2-user)
-5. **Network Security**: Configure security groups to only allow necessary ports
-
-## Monitoring
-
-### Application Monitoring Endpoints
-- Health: `GET /api/monitoring/health`
-- Ready: `GET /api/monitoring/ready`
-- Metrics: `GET /api/monitoring/metrics` (requires x-monitoring-key header)
-- Database: `GET /api/monitoring/database`
-- System: `GET /api/monitoring/system`
-
-### CloudWatch Integration
-```bash
-# Install CloudWatch agent (if not already installed)
-sudo yum install -y amazon-cloudwatch-agent
-
-# Configure to monitor application logs
-# Config file: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+### Process Management
+The service uses systemd with automatic restart on failure:
+```ini
+Restart=on-failure
+RestartSec=10
 ```
 
 ## Backup Strategy
 
-### Database Backup
-```bash
-# Create backup
-pg_dump $DATABASE_URL > backup-$(date +%Y%m%d-%H%M%S).sql
+### Automated Backups
+Backups are created automatically before each deployment at:
+- `/opt/freightmind-backup/` (previous version)
+- `/opt/freightmind-failed/` (failed deployments)
 
-# Restore backup
-psql $DATABASE_URL < backup-file.sql
+### Manual Backup
+```bash
+sudo rsync -a /opt/freightmind/ /opt/freightmind-backup-$(date +%Y%m%d)/
 ```
 
-### Application Backup
-```bash
-# Backup application files
-tar -czf freightmind-backup-$(date +%Y%m%d).tar.gz \
-  --exclude=node_modules \
-  --exclude=logs \
-  --exclude=temp \
-  /opt/freightmind
-```
+## Monitoring Integration
 
-## Updates and Maintenance
+### CloudWatch Integration
+Application logs are automatically sent to CloudWatch if AWS credentials are configured.
 
-### Rolling Update Process
-1. Build new version locally or in CI/CD
-2. Upload new deployment package
-3. Stop service: `sudo systemctl stop freightmind`
-4. Backup current version
-5. Deploy new version
-6. Start service: `sudo systemctl start freightmind`
-7. Verify health checks
-8. Monitor logs for errors
-
-### Zero-Downtime Deployment
-For zero-downtime deployments, use a load balancer with multiple EC2 instances and perform rolling updates.
+### Health Check Alerts
+Configure CloudWatch alarms on:
+- `/api/monitoring/health` endpoint
+- CPU usage > 80%
+- Memory usage > 90%
+- Response time > 2s
 
 ## Support
 
-For issues or questions:
-1. Check application logs: `/opt/freightmind/logs/app.log`
-2. Check system logs: `sudo journalctl -u freightmind`
-3. Verify health endpoint: `curl http://localhost:8000/api/monitoring/health`
-4. Review this guide's troubleshooting section
+For issues:
+1. Check logs: `sudo journalctl -u freightmind -n 100`
+2. Verify environment: `cat /opt/freightmind/.env`
+3. Test health: `curl http://localhost:8000/api/monitoring/health`
+4. Review this guide for troubleshooting steps
 
-Last Updated: 2025-08-17
-Version: 1.0.0
+## Important Notes
+
+⚠️ **PORT Configuration**: The application MUST run on port 8000 for EC2 deployment.
+
+⚠️ **Directory Structure**: Always deploy to `/opt/freightmind/` directory.
+
+⚠️ **Service Management**: Use systemd commands, not npm directly.
+
+⚠️ **Environment Variables**: Never commit `.env` to Git. Use GitHub Secrets for CI/CD.
+
+✅ **Best Practice**: Always test deployment in staging before production.
