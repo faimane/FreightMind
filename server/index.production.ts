@@ -1,87 +1,39 @@
 import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
-import session from "express-session";
-import connectPg from "connect-pg-simple";
+import compression from 'compression';
+import helmet from "helmet";
 import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
-import helmet from "helmet";
 import { applySecurity } from "./security";
-import fs from "fs";
-import path from "path";
+import { performanceMonitor } from './services/performance-monitor';
+import { databaseHealth } from './services/database-health';
+import { cacheManager } from './services/cache-manager';
+import monitoringRoutes from './routes/monitoring';
+import productionConfig from './config/production';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 // Import session types
 import './types/session';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 
-// Production logging function
-function log(message: string, source = "express") {
-  const formattedTime = new Date().toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
-
-  console.log(`${formattedTime} [${source}] ${message}`);
-}
-
-// Production static file serving
-function serveStatic(app: express.Express) {
-  // Use STATIC_DIR environment variable if set, otherwise try common locations
-  const staticDir = process.env.STATIC_DIR;
-  
-  const possiblePaths = staticDir ? [staticDir] : [
-    path.resolve(process.cwd(), "public"),
-    path.resolve(process.cwd(), "dist", "public"),
-    path.resolve("/opt/freightmind", "public"),
-    path.resolve(".", "public")
-  ];
-
-  let publicPath: string | null = null;
-  
-  for (const testPath of possiblePaths) {
-    if (testPath && fs.existsSync(testPath)) {
-      publicPath = testPath;
-      log(`Found public directory at: ${publicPath}`);
-      break;
-    }
-  }
-
-  if (!publicPath) {
-    // In production, the frontend might be served from S3/CloudFront
-    // so we just log a warning but don't crash
-    log("Warning: Could not find public directory. Frontend may be served from CDN.");
-    // Provide a simple API-only response for catch-all routes
-    app.use("*", (_req, res) => {
-      res.status(404).json({ 
-        error: "Not Found", 
-        message: "Frontend is served from CDN. Please access the application via the proper domain." 
-      });
-    });
-    return;
-  }
-
-  app.use(express.static(publicPath));
-
-  // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    const indexPath = path.resolve(publicPath!, "index.html");
-    if (fs.existsSync(indexPath)) {
-      res.sendFile(indexPath);
-    } else {
-      res.status(404).json({ error: "Not Found" });
-    }
-  });
-}
+// Production logging
+const log = (message: string) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${message}`);
+};
 
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
   const forwarded = req.get('x-forwarded-proto');
   const isHttps = forwarded === 'https' || req.secure;
   
-  // For Replit environment, enforce HTTPS redirects
-  if (process.env.NODE_ENV === 'production' && !isHttps && req.method === 'GET') {
+  // Enforce HTTPS in production
+  if (!isHttps && req.method === 'GET') {
     const host = req.get('host');
     return res.redirect(301, `https://${host}${req.originalUrl}`);
   }
@@ -89,9 +41,19 @@ app.use((req, res, next) => {
   next();
 });
 
+// Add compression for production
+app.use(compression(productionConfig.performance.compression));
+
+// Add performance monitoring
+app.use(performanceMonitor.trackRequest());
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
+// Add monitoring routes
+app.use('/api/monitoring', monitoringRoutes);
+
+// Request logging middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -107,7 +69,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      if (capturedJsonResponse && process.env.LOG_LEVEL === 'debug') {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 
@@ -124,39 +86,101 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Apply Phase A security hardening BEFORE all other middleware
-    await applySecurity(app);
-
-    // Setup authentication routes first
-    setupAuthRoutes(app);
+    log('Starting FreightMind production server...');
     
-    const server = await registerRoutes(app);
+    // Initialize production services
+    log('Initializing production optimizations...');
+    
+    // Warm up cache
+    await cacheManager.warmup();
+    log('Cache warmed up');
+    
+    // Create database indexes
+    await databaseHealth.createOptimalIndexes();
+    log('Database indexes optimized');
+    
+    // Apply security hardening
+    await applySecurity(app);
+    log('Security middleware applied');
 
+    // Setup authentication routes
+    setupAuthRoutes(app);
+    log('Authentication routes configured');
+    
+    // Register application routes
+    const server = await registerRoutes(app);
+    log('Application routes registered');
+
+    // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
       const status = err.status || err.statusCode || 500;
       const message = err.message || "Internal Server Error";
 
       res.status(status).json({ message });
-      // Don't rethrow the error to prevent server crash
       log(`Error handled: ${message}`);
     });
 
-    // Serve static files for production
-    serveStatic(app);
+    // Serve static files in production
+    const clientPath = process.env.STATIC_DIR || path.join(__dirname, '../client/dist');
+    app.use(express.static(clientPath));
+    
+    // Serve index.html for all non-API routes (SPA support)
+    app.get('*', (req, res) => {
+      if (!req.path.startsWith('/api')) {
+        res.sendFile(path.join(clientPath, 'index.html'));
+      }
+    });
+    
+    log(`Static files serving from: ${clientPath}`);
 
-    // ALWAYS serve the app on port 5000
-    // this serves both the API and the client.
-    // It is the only port that is not firewalled.
-    const port = 5000;
+    // Use PORT from environment
+    const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 8000;
+    
     server.listen({
       port,
       host: "0.0.0.0",
       reusePort: true,
     }, () => {
-      log(`FreightMind server successfully started on port ${port}`);
+      log(`FreightMind production server successfully started on port ${port}`);
+      log(`Environment: ${process.env.NODE_ENV}`);
+      log(`App URL: ${process.env.APP_URL || `http://localhost:${port}`}`);
     });
-  } catch (error) {
-    console.error("Failed to start server:", error);
+
+    // Graceful shutdown handling
+    const gracefulShutdown = async (signal: string) => {
+      log(`Received ${signal}, starting graceful shutdown...`);
+      
+      server.close(() => {
+        log('HTTP server closed');
+      });
+      
+      // Close database connections
+      await databaseHealth.close();
+      log('Database connections closed');
+      
+      // Clear cache
+      cacheManager.clear();
+      log('Cache cleared');
+      
+      process.exit(0);
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+    // Handle server errors
+    server.on('error', (error: any) => {
+      if (error.code === 'EADDRINUSE') {
+        log(`Port ${port} is already in use`);
+      } else {
+        log(`Server error: ${error.message}`);
+      }
+      process.exit(1);
+    });
+
+  } catch (error: any) {
+    log(`Failed to start server: ${error.message}`);
+    console.error('Server startup error:', error);
     process.exit(1);
   }
 })();
