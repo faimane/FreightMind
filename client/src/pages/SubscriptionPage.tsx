@@ -435,15 +435,20 @@ export default function SubscriptionPage() {
                         <ErrorBoundary fallback={
                           <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded">
                             <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                              PayPal is temporarily unavailable. Please try the card payment option above.
+                              PayPal is temporarily unavailable. Please use the card payment option above.
                             </p>
                           </div>
                         }>
-                          <PayPalButton 
-                            amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
-                            currency="USD" 
-                            intent="CAPTURE"
-                          />
+                          <div onError={(e) => {
+                            console.warn('PayPal component error caught:', e);
+                            e.preventDefault();
+                          }}>
+                            <PayPalButton 
+                              amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
+                              currency="USD" 
+                              intent="CAPTURE"
+                            />
+                          </div>
                         </ErrorBoundary>
                       </div>
                     )}
