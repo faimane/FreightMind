@@ -10,7 +10,8 @@ echo "============================================="
 # Build the application first
 echo "🔨 Building application..."
 npm ci
-npm run build
+# Use production build script with proper environment variables
+./build-production.sh
 
 # Compile production server if needed
 if [ ! -f server/index.production.js ]; then
