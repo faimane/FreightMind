@@ -132,7 +132,7 @@ export async function createPaypalOrder(req: Request, res: Response) {
               paymentMethodPreference: "UNRESTRICTED",
               brandName: "FreightMind",
               locale: "en-US",
-              landingPage: "BILLING",
+              landingPage: "LOGIN" as any,
               userAction: "PAY_NOW"
             }
           }
