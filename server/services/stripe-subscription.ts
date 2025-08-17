@@ -51,7 +51,7 @@ export async function createSubscriptionWithTrial(
   planId?: number
 ): Promise<Stripe.Subscription> {
   try {
-    // Get the FreightMind Core plan or specified plan
+    // Get the specified plan or default to Starter plan
     let plan;
     if (planId) {
       plan = await db.query.subscriptionPlans.findFirst({
@@ -59,7 +59,7 @@ export async function createSubscriptionWithTrial(
       });
     } else {
       plan = await db.query.subscriptionPlans.findFirst({
-        where: eq(subscriptionPlans.name, 'FreightMind Core')
+        where: eq(subscriptionPlans.name, 'Starter')
       });
     }
 
@@ -191,7 +191,8 @@ export async function cancelSubscription(userId: number): Promise<void> {
 export async function createCheckoutSession(
   userId: number,
   successUrl: string,
-  cancelUrl: string
+  cancelUrl: string,
+  planId?: number
 ): Promise<string> {
   try {
     const user = await db.query.users.findFirst({
@@ -213,13 +214,20 @@ export async function createCheckoutSession(
       });
     }
 
-    // Get FreightMind Core plan
-    const plan = await db.query.subscriptionPlans.findFirst({
-      where: eq(subscriptionPlans.name, 'FreightMind Core')
-    });
+    // Get specified plan or default to Starter plan
+    let plan;
+    if (planId) {
+      plan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.id, planId)
+      });
+    } else {
+      plan = await db.query.subscriptionPlans.findFirst({
+        where: eq(subscriptionPlans.name, 'Starter')
+      });
+    }
 
     if (!plan) {
-      throw new Error('FreightMind Core plan not found');
+      throw new Error(`Plan not found (ID: ${planId || 'Starter'})`);
     }
 
     const session = await stripe.checkout.sessions.create({
@@ -340,8 +348,8 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       hasAiAccess,
       hasDocumentAccess,
       nextBillingDate,
-      monthlyPrice: 29.00, // FreightMind Core at $29/month
-      planName: 'FreightMind Pro (Development Mode)',
+      monthlyPrice: 25.00, // Starter plan pricing
+      planName: 'Starter Plan',
     };
   } catch (error) {
     console.error('Error getting subscription status:', error);
