@@ -67,7 +67,8 @@ export async function createSubscriptionWithTrial(
       throw new Error('Subscription plan not found');
     }
 
-    // Create Stripe subscription with 7-day trial
+    // Create Stripe subscription with 3-day trial for Starter plan
+    const trialDays = plan.name === 'Starter' ? 3 : 7;
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
       items: [
@@ -82,7 +83,7 @@ export async function createSubscriptionWithTrial(
           },
         },
       ],
-      trial_period_days: 7,
+      trial_period_days: trialDays,
       payment_behavior: 'default_incomplete',
       expand: ['latest_invoice.payment_intent'],
       metadata: {
@@ -93,7 +94,7 @@ export async function createSubscriptionWithTrial(
 
     // Update user with subscription details
     const trialEndDate = new Date();
-    trialEndDate.setDate(trialEndDate.getDate() + 7);
+    trialEndDate.setDate(trialEndDate.getDate() + trialDays);
 
     await db.update(users)
       .set({
@@ -104,7 +105,7 @@ export async function createSubscriptionWithTrial(
       })
       .where(eq(users.id, userId));
 
-    console.log(`Created subscription ${subscription.id} with 7-day trial for user ${userId}`);
+    console.log(`Created subscription ${subscription.id} with ${trialDays}-day trial for user ${userId}`);
     return subscription;
   } catch (error) {
     console.error('Error creating subscription:', error);

@@ -104,9 +104,10 @@ export function setupSubscriptionRoutes(app: Express): void {
         fullName: user.fullName || user.username,
       });
 
-      // Set trial end date (7 days from now)
+      // Set trial end date (3 days from now for Starter plan)
+      const trialDays = 3; // Default to 3 days for Starter plan
       const trialEndDate = new Date();
-      trialEndDate.setDate(trialEndDate.getDate() + 7);
+      trialEndDate.setDate(trialEndDate.getDate() + trialDays);
 
       // Update user with trial info
       await db.update(users)
@@ -120,7 +121,7 @@ export function setupSubscriptionRoutes(app: Express): void {
       res.json({ 
         message: "Trial started successfully",
         trialEndsAt: trialEndDate,
-        daysRemaining: 7
+        daysRemaining: trialDays
       });
     } catch (error: any) {
       console.error("Error starting trial:", error);
