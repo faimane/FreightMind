@@ -251,7 +251,7 @@ export async function createCheckoutSession(
         },
       ],
       subscription_data: {
-        trial_period_days: user.isTrial ? 0 : 7, // No trial if already had one
+        trial_period_days: 3, // 3-day trial for all new subscriptions
         metadata: {
           userId: userId.toString(),
           planId: plan.id.toString(),
