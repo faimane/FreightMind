@@ -35,7 +35,7 @@ export function setupSubscriptionRoutes(app: Express): void {
 
   app.get("/api/subscription/status", async (req, res) => {
     try {
-      if (!req.session.user) {
+      if (!req.session?.user?.id) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
@@ -53,7 +53,7 @@ export function setupSubscriptionRoutes(app: Express): void {
   // Create checkout session for subscription upgrade
   app.post("/api/subscription/create-checkout", async (req, res) => {
     try {
-      if (!req.session.user) {
+      if (!req.session?.user?.id) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
@@ -86,7 +86,7 @@ export function setupSubscriptionRoutes(app: Express): void {
   // Start trial for new user (called during registration)
   app.post("/api/subscription/start-trial", async (req, res) => {
     try {
-      if (!req.session.user) {
+      if (!req.session?.user?.id) {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
