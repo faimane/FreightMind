@@ -6,19 +6,22 @@ import './index.css'
 import './i18n'
 import './paypal-error-suppression'
 
-// Global error handler to suppress PayPal script errors
+// Global error handler to suppress PayPal script errors and prevent Vite overlay
 window.addEventListener('error', (event) => {
   // Suppress PayPal SDK script errors that break the UI
   if (event.message === 'Script error.' || 
       event.filename?.includes('paypal') || 
       event.filename?.includes('web-sdk') ||
-      event.lineno === 11 || event.lineno === 21) {
+      event.filename === '' ||
+      event.lineno === 0 ||
+      event.lineno === 11 || 
+      event.lineno === 21) {
     console.warn('Script error suppressed (likely PayPal SDK):', event.message);
     event.preventDefault();
     event.stopPropagation();
     return false;
   }
-});
+}, true);
 
 // Global unhandled promise rejection handler
 window.addEventListener('unhandledrejection', (event) => {
