@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Input } from './input';
 import { MapPin, Clock, ChevronDown } from 'lucide-react';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
+import { usePlacesAutocomplete } from '../../hooks/usePlacesAutocomplete';
 
 interface AddressSuggestion {
   place_id: string;
@@ -19,6 +21,8 @@ interface AddressAutocompleteProps {
   className?: string;
   disabled?: boolean;
   id?: string;
+  label?: string;
+  required?: boolean;
 }
 
 export function AddressAutocomplete({
@@ -28,21 +32,35 @@ export function AddressAutocomplete({
   placeholder = "Enter address",
   className,
   disabled = false,
-  id
+  id,
+  label,
+  required
 }: AddressAutocompleteProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inputValue, setInputValue] = useState(value);
+  const [googleMapsReady, setGoogleMapsReady] = useState(false);
   const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize Google Maps services
+  // Initialize Google Maps services using the robust loader
   useEffect(() => {
-    if (window.google && window.google.maps) {
-      autocompleteService.current = new window.google.maps.places.AutocompleteService();
-    }
+    const initGoogleMaps = async () => {
+      try {
+        const google = await loadGoogleMaps();
+        if (google?.maps?.places) {
+          autocompleteService.current = new google.maps.places.AutocompleteService();
+          setGoogleMapsReady(true);
+        }
+      } catch (error) {
+        console.warn('[AddressAutocomplete] Google Maps not available, falling back to basic suggestions');
+      }
+    };
+
+    initGoogleMaps();
   }, []);
 
   // Close dropdown when clicking outside
