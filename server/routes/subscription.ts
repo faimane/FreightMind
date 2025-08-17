@@ -57,7 +57,7 @@ export function setupSubscriptionRoutes(app: Express): void {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { successUrl, cancelUrl } = req.body;
+      const { successUrl, cancelUrl, planId } = req.body;
       
       if (!successUrl || !cancelUrl) {
         return res.status(400).json({ 
@@ -68,7 +68,8 @@ export function setupSubscriptionRoutes(app: Express): void {
       const checkoutUrl = await createCheckoutSession(
         req.session.user.id, 
         successUrl, 
-        cancelUrl
+        cancelUrl,
+        planId ? parseInt(planId) : undefined
       );
 
       res.json({ checkoutUrl });
@@ -76,7 +77,8 @@ export function setupSubscriptionRoutes(app: Express): void {
       console.error("Error creating checkout session:", error);
       res.status(500).json({ 
         message: "Error creating checkout session",
-        error: error.message 
+        error: error.message,
+        details: error.stack
       });
     }
   });
