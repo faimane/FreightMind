@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
@@ -12,8 +12,14 @@ import {
   Check, X
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
-import PayPalButton from '@/components/PayPalButton';
 import ErrorBoundary from '@/components/ErrorBoundary';
+
+// PayPal global declaration
+declare global { 
+  interface Window { 
+    paypal?: any; 
+  } 
+}
 
 const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
 const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
@@ -106,8 +112,17 @@ export default function SubscriptionPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [sdkReady, setSdkReady] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  const isBrowser = typeof window !== "undefined";
+  
+  // Vite envs (must be defined at build time)
+  const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+  const PAYPAL_PLAN_ID = import.meta.env.VITE_PAYPAL_PLAN_ID || "P-1234567890"; // fallback plan
+  const CURRENCY = import.meta.env.VITE_PAYPAL_CURRENCY || "USD";
 
   const { data: trialStatus, isLoading } = useQuery<TrialStatus>({
     queryKey: ['/api/user/trial-status'],
@@ -211,6 +226,102 @@ export default function SubscriptionPage() {
       description: "Your subscription is now active. Enjoy unlimited access to all features.",
     });
   };
+
+  // PayPal SDK Loading Effect
+  useEffect(() => {
+    if (!isBrowser) return;
+
+    if (!PAYPAL_CLIENT_ID) {
+      console.error("Missing VITE_PAYPAL_CLIENT_ID (build-time env).");
+      return;
+    }
+    if (!PAYPAL_PLAN_ID) {
+      console.error("Missing VITE_PAYPAL_PLAN_ID (build-time env).");
+      return;
+    }
+
+    // If SDK already in DOM, reuse it
+    const existing = document.querySelector<HTMLScriptElement>("#paypal-sdk");
+    if (existing) {
+      if (window.paypal) setSdkReady(true);
+      else existing.addEventListener("load", () => setSdkReady(true), { once: true });
+      return;
+    }
+
+    // Inject SDK (buttons + subscriptions)
+    const script = document.createElement("script");
+    script.id = "paypal-sdk";
+    script.async = true;
+    script.src =
+      `https://www.paypal.com/sdk/js` +
+      `?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}` +
+      `&components=buttons` +
+      `&vault=true&intent=subscription` +
+      `&currency=${encodeURIComponent(CURRENCY)}` +
+      `&disable-funding=paylater`; // keep behavior stable; remove if not needed
+    script.onload = () => setSdkReady(true);
+    script.onerror = (e) => console.error("Failed to load PayPal SDK", e);
+    document.body.appendChild(script);
+
+    return () => {
+      if (containerRef.current) containerRef.current.innerHTML = "";
+    };
+  }, [isBrowser, PAYPAL_CLIENT_ID, PAYPAL_PLAN_ID, CURRENCY]);
+
+  // PayPal Buttons Rendering Effect
+  useEffect(() => {
+    if (!isBrowser || !sdkReady) return;
+    if (!window.paypal) {
+      console.error("PayPal SDK not available after load.");
+      return;
+    }
+    if (!containerRef.current) return;
+    if (!showPayPal || !selectedPlan) return;
+
+    try {
+      // Clear any existing buttons
+      containerRef.current.innerHTML = "";
+      
+      window.paypal
+        .Buttons({
+          style: { layout: "vertical" },
+          createSubscription: (data: any, actions: any) =>
+            actions.subscription.create({ plan_id: PAYPAL_PLAN_ID }),
+          onApprove: (data: any) => {
+            console.log("Subscription approved:", data);
+            handlePaymentSuccess();
+            toast({
+              title: "PayPal Subscription Active!",
+              description: "Your subscription has been activated successfully.",
+            });
+          },
+          onError: (err: any) => {
+            console.error("PayPal Buttons error:", err);
+            toast({
+              title: "Payment Error",
+              description: "A payment error occurred. Please try again.",
+              variant: "destructive",
+            });
+          },
+          onCancel: (data: any) => {
+            console.log("PayPal subscription cancelled:", data);
+            toast({
+              title: "Payment Cancelled",
+              description: "Your payment was cancelled.",
+              variant: "destructive",
+            });
+          }
+        })
+        .render(containerRef.current);
+    } catch (err) {
+      console.error("Error rendering PayPal Buttons:", err);
+      toast({
+        title: "PayPal Error",
+        description: "Failed to initialize PayPal. Please try card payment instead.",
+        variant: "destructive",
+      });
+    }
+  }, [sdkReady, isBrowser, PAYPAL_PLAN_ID, showPayPal, selectedPlan]);
 
   if (isLoading) {
     return (
@@ -439,11 +550,20 @@ export default function SubscriptionPage() {
                             </p>
                           </div>
                         }>
-                          <PayPalButton 
-                            amount={selectedPlan?.monthlyPrice?.toString() || "29.00"} 
-                            currency="USD" 
-                            intent="CAPTURE"
-                          />
+                          {!PAYPAL_CLIENT_ID ? (
+                            <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 rounded">
+                              <p className="text-sm text-red-800 dark:text-red-200">
+                                PayPal configuration missing. Please contact support.
+                              </p>
+                            </div>
+                          ) : !sdkReady ? (
+                            <div className="p-4 text-center">
+                              <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
+                              <p className="text-sm text-gray-600 dark:text-gray-400">Loading PayPal...</p>
+                            </div>
+                          ) : (
+                            <div id="paypal-container" ref={containerRef} />
+                          )}
                         </ErrorBoundary>
                       </div>
                     )}
