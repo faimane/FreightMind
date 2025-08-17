@@ -40,7 +40,17 @@ export default function PayPalButton({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(orderPayload),
     });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to create PayPal order');
+    }
+    
     const output = await response.json();
+    if (!output.id) {
+      throw new Error('No order ID received from PayPal');
+    }
+    
     return { orderId: output.id };
   };
 
@@ -179,10 +189,11 @@ export default function PayPalButton({
 
         const onClick = async () => {
           try {
-            const checkoutOptions = await createOrder();
+            // Create order must return a promise for PayPal SDK
+            const checkoutOptionsPromise = createOrder();
             await paypalCheckout.start(
               { paymentFlow: "auto" },
-              checkoutOptions,
+              checkoutOptionsPromise,
             );
           } catch (e) {
             console.error('PayPal checkout error:', e);
