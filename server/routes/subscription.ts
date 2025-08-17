@@ -172,12 +172,12 @@ export function setupSubscriptionRoutes(app: Express): void {
             
             if (user?.email && plan) {
               const features = [];
-              if (plan.aiRecommendations) features.push('AI-Powered Route Recommendations');
-              if (plan.advancedAnalytics) features.push('Advanced Analytics Dashboard');
-              if (plan.documentGeneration) features.push('Professional Document Generation');
-              if (plan.fleetTracking) features.push('Real-time Fleet Tracking');
-              if (plan.maxShipments > 0) features.push(`Up to ${plan.maxShipments} Shipments`);
-              if (plan.maxUsers > 0) features.push(`Up to ${plan.maxUsers} Team Members`);
+              if (plan.includesAiRecommendations) features.push('AI-Powered Route Recommendations');
+              if (plan.includesAdminDashboard) features.push('Advanced Analytics Dashboard');
+              if (plan.includesApiSyncing) features.push('API Integration & Syncing');
+              if (plan.includesDeviceTracking) features.push('Real-time Device Tracking');
+              if (plan.maxShipmentsPerMonth && plan.maxShipmentsPerMonth > 0) features.push(`Up to ${plan.maxShipmentsPerMonth} Shipments`);
+              if (plan.maxDrivers && plan.maxDrivers > 0) features.push(`Up to ${plan.maxDrivers} Team Members`);
               
               await sendSubscriptionWelcome(user.email, {
                 planName: plan.name,
@@ -238,7 +238,7 @@ export function setupSubscriptionRoutes(app: Express): void {
                   transactionId: invoice.id,
                   planName: plan?.name,
                   billingPeriod: sub.items.data[0]?.price.recurring?.interval === 'month' ? 'Monthly' : 'Annual',
-                  nextBillingDate: new Date(sub.current_period_end * 1000).toLocaleDateString()
+                  nextBillingDate: new Date((sub as any).current_period_end * 1000).toLocaleDateString()
                 });
               }
             } catch (emailError) {
