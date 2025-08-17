@@ -167,11 +167,11 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                🌐
+                👥
               </motion.div>
-              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.realTimeTracking.title')}</h3>
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">Customer Management</h3>
               <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
-                {t('landing.features.realTimeTracking.description')}
+                Comprehensive CRM system to manage customers, track interactions, and maintain detailed contact information for efficient relationship management.
               </p>
             </motion.div>
             <motion.div 
