@@ -114,52 +114,61 @@
 ## 📋 Pre-Deployment Checklist
 
 ### Environment Variables
-Ensure all required environment variables are set in production:
+Ensure all required environment variables are set in production. Copy `.env.production.example` to `.env` and configure:
 
 ```bash
-# Database
-DATABASE_URL=postgresql://...
-DATABASE_HOST=
-DATABASE_PORT=
-DATABASE_NAME=
-DATABASE_USER=
-DATABASE_PASSWORD=
-
-# Authentication
-SESSION_SECRET=<strong-random-string>
-JWT_SECRET=<strong-random-string>
-
-# Email Service
-POSTMARK_API_TOKEN=
-FREIGHTMIND_FROM_EMAIL=
-FREIGHTMIND_FROM_NAME=
-SUPPORT_EMAIL=
-
-# Payment Gateways
-STRIPE_SECRET_KEY=
-STRIPE_PUBLISHABLE_KEY=
-STRIPE_WEBHOOK_SECRET=
-PAYPAL_CLIENT_ID=
-PAYPAL_CLIENT_SECRET=
-
-# External APIs
-GOOGLE_MAPS_API_KEY=
-ANTHROPIC_API_KEY=
-
-# AWS Services (Optional)
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
-AWS_REGION=
-AWS_S3_BUCKET=
-
-# Monitoring
-SENTRY_DSN=
-MONITORING_API_KEY=
-
-# Application
+# --- Core Configuration (REQUIRED) ---
 NODE_ENV=production
-APP_URL=https://freightmind.com
-ALLOWED_ORIGINS=https://freightmind.com
+PORT=8000                        # Production server port
+APP_URL=https://app.freightmind.co
+
+# --- Database (REQUIRED) ---
+DATABASE_URL=postgresql://user:password@host:5432/database
+DATABASE_HOST=your-database-host
+DATABASE_PORT=5432
+DATABASE_NAME=freightmind_production
+DATABASE_USER=freightmind_user
+DATABASE_PASSWORD=secure-password
+
+# --- Authentication (REQUIRED) ---
+SESSION_SECRET=<generate-with: openssl rand -base64 32>
+JWT_SECRET=<generate-with: openssl rand -base64 32>
+
+# --- Payment Processing (REQUIRED for payments) ---
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_PUBLISHABLE_KEY=pk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+PAYPAL_CLIENT_ID=...
+PAYPAL_CLIENT_SECRET=...
+
+# --- Email Service (RECOMMENDED) ---
+POSTMARK_API_TOKEN=...
+FREIGHTMIND_FROM_EMAIL=noreply@freightmind.co
+FREIGHTMIND_FROM_NAME=FreightMind
+SUPPORT_EMAIL=support@freightmind.co
+
+# --- External APIs (REQUIRED for features) ---
+ANTHROPIC_API_KEY=...            # For AI features
+GOOGLE_MAPS_API_KEY=...          # For maps and routing
+VITE_GOOGLE_MAPS_API_KEY=...     # Same key for frontend build
+
+# --- AWS Services (OPTIONAL) ---
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_REGION=us-east-1
+AWS_S3_BUCKET=...
+
+# --- Security & CORS ---
+ALLOWED_ORIGINS=https://app.freightmind.co,https://freightmind.co,https://d181ysuy9grw6r.cloudfront.net
+
+# --- Monitoring (RECOMMENDED) ---
+SENTRY_DSN=...
+MONITORING_API_KEY=...
+
+# --- Application Settings ---
+STATIC_DIR=/opt/freightmind/client/dist
+UPLOADS_DIR=/opt/freightmind/uploads
+LOG_LEVEL=info
 ```
 
 ### Database Setup
