@@ -43,7 +43,6 @@ interface GooglePlacesAutocompleteProps {
 // Use centralized Google Maps loader (prevents memory leaks)
 const loadGoogleMapsScript = () => {
   return loadGoogleMaps().then(() => {
-    // Return resolved promise for compatibility
     return Promise.resolve();
   });
 };
@@ -140,50 +139,29 @@ export function GooglePlacesAutocomplete({
   const placesService = useRef<google.maps.places.PlacesService | null>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
 
-  // Initialize Google Maps services
+  // Initialize Google Maps using centralized loader
   useEffect(() => {
-    console.log('🔄 Loading Google Maps API...');
-    
-    // Set a timeout to check if Google API loads
-    const checkGoogleTimeout = setTimeout(() => {
-      console.log('⏰ Google API timeout - using worldwide database');
-      setIsGoogleLoaded(false);
-    }, 5000);
-    
-    loadGoogleMapsScript().then(() => {
-      console.log('📍 Google Maps script loaded, checking availability...');
-      
-      // Wait a bit for Google services to initialize
-      setTimeout(() => {
-        if (window.google && window.google.maps && window.google.maps.places) {
-          try {
-            console.log('✅ Google Maps Places API available');
-            autocompleteService.current = new google.maps.places.AutocompleteService();
-            
-            // Create a map element for PlacesService (required but hidden)
-            const mapDiv = document.createElement('div');
-            const map = new google.maps.Map(mapDiv);
-            placesService.current = new google.maps.places.PlacesService(map);
-            
-            setIsGoogleLoaded(true);
-            clearTimeout(checkGoogleTimeout);
-            console.log('🎯 Google Places services initialized successfully');
-          } catch (error) {
-            console.warn('❌ Error initializing Google Places services:', error);
-            setIsGoogleLoaded(false);
-          }
-        } else {
-          console.warn('❌ Google Maps Places API not available - using worldwide database');
+    const initGoogleMaps = async () => {
+      const google = await loadGoogleMaps();
+      if (google?.maps?.places) {
+        try {
+          autocompleteService.current = new google.maps.places.AutocompleteService();
+          
+          // Create a map element for PlacesService (required but hidden)
+          const mapDiv = document.createElement('div');
+          const map = new google.maps.Map(mapDiv);
+          placesService.current = new google.maps.places.PlacesService(map);
+          
+          setIsGoogleLoaded(true);
+        } catch (error) {
+          console.warn('Error initializing Google Places services:', error);
           setIsGoogleLoaded(false);
         }
-      }, 1000);
-    }).catch(error => {
-      console.error('🚨 Failed to load Google Maps API:', error);
-      setIsGoogleLoaded(false);
-      clearTimeout(checkGoogleTimeout);
-    });
-
-    return () => clearTimeout(checkGoogleTimeout);
+      } else {
+        setIsGoogleLoaded(false);
+      }
+    };
+    initGoogleMaps();
   }, []);
 
   useEffect(() => {

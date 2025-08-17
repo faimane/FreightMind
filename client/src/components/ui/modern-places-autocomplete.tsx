@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin, Loader2, Globe, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
 
 // Modern Google Places Autocomplete using Place Autocomplete Element
 // Migration from deprecated google.maps.places.Autocomplete
@@ -69,70 +70,11 @@ const globalCities = [
   'Auckland, New Zealand', 'Wellington, New Zealand', 'Perth, Western Australia, Australia'
 ];
 
-// Load Google Maps with proper error handling
-const loadGoogleMapsAPI = (() => {
-  let loadingPromise: Promise<boolean> | null = null;
-  
-  return (): Promise<boolean> => {
-    if (loadingPromise) return loadingPromise;
-    
-    loadingPromise = new Promise((resolve) => {
-      // Check if already loaded
-      if (window.google?.maps?.places) {
-        console.log('✅ Google Maps API already loaded');
-        resolve(true);
-        return;
-      }
-      
-      const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-      console.log('🔑 Google Maps API Key Status:', !!apiKey);
-      
-      if (!apiKey) {
-        console.warn('⚠️ VITE_GOOGLE_MAPS_API_KEY not found - using fallback mode');
-        resolve(false);
-        return;
-      }
-      
-      // Create script element
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
-      script.async = true;
-      script.defer = true;
-      
-      // Set up success/error handlers
-      script.onload = () => {
-        console.log('✅ Google Maps API loaded successfully');
-        // Wait a moment for API to initialize
-        setTimeout(() => {
-          if (window.google?.maps?.places) {
-            console.log('✅ Google Places API ready');
-            resolve(true);
-          } else {
-            console.warn('❌ Google Places API not available after load');
-            resolve(false);
-          }
-        }, 500);
-      };
-      
-      script.onerror = (error) => {
-        console.error('❌ Failed to load Google Maps API:', error);
-        resolve(false);
-      };
-      
-      // Set timeout for loading
-      setTimeout(() => {
-        if (!window.google?.maps?.places) {
-          console.warn('⏰ Google Maps API loading timeout - using fallback');
-          resolve(false);
-        }
-      }, 10000);
-      
-      document.head.appendChild(script);
-    });
-    
-    return loadingPromise;
-  };
-})();
+// Use centralized Google Maps loader to prevent memory leaks
+const loadGoogleMapsAPI = async (): Promise<boolean> => {
+  const google = await loadGoogleMaps();
+  return !!google?.maps?.places;
+};
 
 // Generate intelligent fallback suggestions
 function generateSmartSuggestions(query: string): Array<{place_id: string, description: string, main_text: string, secondary_text: string}> {
