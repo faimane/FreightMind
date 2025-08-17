@@ -44,7 +44,7 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
       const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: window.location.origin + '/billing',
+          return_url: (typeof window !== 'undefined' ? window.location.origin : '') + '/billing',
         },
       });
 
