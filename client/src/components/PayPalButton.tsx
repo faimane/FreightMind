@@ -110,11 +110,9 @@ export default function PayPalButton({
           return;
         }
 
-        // Create new script
+        // Create new script - Always use production PayPal SDK
         scriptElement = document.createElement("script");
-        scriptElement.src = import.meta.env.PROD
-          ? "https://www.paypal.com/web-sdk/v6/core"
-          : "https://www.sandbox.paypal.com/web-sdk/v6/core";
+        scriptElement.src = "https://www.paypal.com/web-sdk/v6/core";
         scriptElement.async = true;
         scriptElement.setAttribute('data-namespace', 'paypal');
         
