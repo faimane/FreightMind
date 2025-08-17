@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin, Loader2, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
 
 // Google Maps types
 declare global {
@@ -39,50 +40,13 @@ interface GooglePlacesAutocompleteProps {
   language?: string;
 }
 
-// Load Google Maps script
-const loadGoogleMapsScript = (() => {
-  let promise: Promise<void> | null = null;
-  
-  return () => {
-    if (promise) return promise;
-    
-    promise = new Promise((resolve, reject) => {
-      // Check if already loaded
-      if (window.google && window.google.maps && window.google.maps.places) {
-        resolve();
-        return;
-      }
-      
-      const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-      console.log('🔑 API Key available:', !!apiKey, apiKey ? `(${apiKey.slice(0, 8)}...)` : 'None');
-      if (!apiKey) {
-        console.warn('VITE_GOOGLE_MAPS_API_KEY not found, using fallback suggestions');
-        resolve();
-        return;
-      }
-      
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async&callback=initMap`;
-      script.async = true;
-      script.defer = true;
-      
-      // Add callback function to window
-      (window as any).initMap = () => {
-        resolve();
-      };
-      
-      script.onload = () => resolve();
-      script.onerror = () => {
-        console.warn('Failed to load Google Maps API, using fallback suggestions');
-        resolve();
-      };
-      
-      document.head.appendChild(script);
-    });
-    
-    return promise;
-  };
-})();
+// Use centralized Google Maps loader (prevents memory leaks)
+const loadGoogleMapsScript = () => {
+  return loadGoogleMaps().then(() => {
+    // Return resolved promise for compatibility
+    return Promise.resolve();
+  });
+};
 
 // Worldwide cities database for comprehensive autocomplete
 const worldwideCities = [
