@@ -7,6 +7,12 @@ import { setupAuthRoutes } from "./routes/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
 import { applySecurity } from "./security";
+import compression from 'compression';
+import { performanceMonitor } from './services/performance-monitor';
+import { databaseHealth } from './services/database-health';
+import { cacheManager } from './services/cache-manager';
+import monitoringRoutes from './routes/monitoring';
+import productionConfig from './config/production';
 
 // Import session types
 import './types/session';
@@ -27,8 +33,19 @@ app.use((req, res, next) => {
   next();
 });
 
+// Add compression for production
+if (process.env.NODE_ENV === 'production') {
+  app.use(compression(productionConfig.performance.compression));
+}
+
+// Add performance monitoring
+app.use(performanceMonitor.trackRequest());
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
+
+// Add monitoring routes
+app.use('/api/monitoring', monitoringRoutes);
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -62,6 +79,18 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Initialize production services
+    if (process.env.NODE_ENV === 'production') {
+      // Warm up cache
+      await cacheManager.warmup();
+      
+      // Create database indexes
+      await databaseHealth.createOptimalIndexes();
+      
+      // Start monitoring
+      log('Production optimizations initialized');
+    }
+    
     // Apply Phase A security hardening BEFORE all other middleware
     await applySecurity(app);
 
