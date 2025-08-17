@@ -87,13 +87,22 @@ export function setupAuthRoutes(app: Express) {
         return res.status(400).json({ message: "Username, email, and password required" });
       }
       
-      // Check if user exists
+      // Check if user exists by username
       const existingUser = await db.query.users.findFirst({
         where: eq(users.username, username)
       });
       
       if (existingUser) {
         return res.status(409).json({ message: "Username already exists" });
+      }
+      
+      // Check if email already exists
+      const existingEmail = await db.query.users.findFirst({
+        where: eq(users.email, email)
+      });
+      
+      if (existingEmail) {
+        return res.status(409).json({ message: "Email already registered. Please use a different email or login with your existing account." });
       }
       
       // Hash password and create user
@@ -175,9 +184,25 @@ export function setupAuthRoutes(app: Express) {
         const { password: _, ...userWithoutPassword } = newUser;
         res.json(userWithoutPassword);
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Registration error:', error);
-      res.status(500).json({ message: "Registration failed" });
+      
+      // Handle specific database errors
+      if (error.code === '23505') { // PostgreSQL unique constraint violation
+        if (error.constraint === 'users_email_unique') {
+          return res.status(409).json({ 
+            message: "Email already registered. Please use a different email or login with your existing account." 
+          });
+        }
+        if (error.constraint === 'users_username_unique') {
+          return res.status(409).json({ 
+            message: "Username already exists. Please choose a different username." 
+          });
+        }
+      }
+      
+      // Generic error response
+      res.status(500).json({ message: "Registration failed. Please try again." });
     }
   });
   
