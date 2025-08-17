@@ -94,32 +94,42 @@ export default function PayPalButton({
   }, []);
   const initPayPal = async () => {
     try {
-      const clientToken: string = await fetch("/setup")
-        .then((res) => res.json())
-        .then((data) => {
-          return data.clientToken;
-        });
+      const response = await fetch("/setup");
+      if (!response.ok) {
+        throw new Error(`Setup failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      if (!data.clientToken) {
+        throw new Error('No client token received');
+      }
+      
+      const clientToken: string = data.clientToken;
+      
+      if (!(window as any).paypal) {
+        throw new Error('PayPal SDK not loaded');
+      }
+      
       const sdkInstance = await (window as any).paypal.createInstance({
         clientToken,
         components: ["paypal-payments"],
       });
 
-      const paypalCheckout =
-            sdkInstance.createPayPalOneTimePaymentSession({
-              onApprove,
-              onCancel,
-              onError,
-            });
+      const paypalCheckout = sdkInstance.createPayPalOneTimePaymentSession({
+        onApprove,
+        onCancel,
+        onError,
+      });
 
       const onClick = async () => {
         try {
-          const checkoutOptionsPromise = createOrder();
+          const checkoutOptions = await createOrder();
           await paypalCheckout.start(
             { paymentFlow: "auto" },
-            checkoutOptionsPromise,
+            checkoutOptions,
           );
         } catch (e) {
-          console.error(e);
+          console.error('PayPal checkout error:', e);
         }
       };
 
@@ -135,7 +145,7 @@ export default function PayPalButton({
         }
       };
     } catch (e) {
-      console.error(e);
+      console.error('PayPal initialization error:', e);
     }
   };
 
