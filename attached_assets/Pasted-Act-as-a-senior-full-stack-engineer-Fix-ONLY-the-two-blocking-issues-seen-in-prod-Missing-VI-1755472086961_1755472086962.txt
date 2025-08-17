@@ -1,0 +1,160 @@
+Act as a senior full-stack engineer. Fix ONLY the two blocking issues seen in prod:
+
+- “Missing VITE_PAYPAL_CLIENT_ID (build-time env)”
+- “[Maps] Missing VITE_GOOGLE_MAPS_API_KEY”
+- Also load Google Maps with loading=async and keep Places working.
+
+Strict constraints:
+- Do NOT change CI/CD or deployment pipeline.
+- Do NOT add/remove packages.
+- Do NOT disable any runtime overlay.
+- Keep all features and UI exactly the same.
+
+Make these precise edits:
+
+0) ENV usage (browser code only)
+--------------------------------
+- Search the frontend (src/**) for any `process.env.*` used in browser code and replace with Vite envs:
+  - `VITE_PAYPAL_CLIENT_ID`
+  - `VITE_PAYPAL_PLAN_ID`
+  - `VITE_GOOGLE_MAPS_API_KEY`
+- Use `import.meta.env.VITE_*` everywhere in the client. Do not touch server-side files.
+
+1) PayPal SDK loader (Subscription page)
+----------------------------------------
+- In the component that renders the PayPal buttons (e.g., src/pages/SubscriptionPage.tsx):
+  - Read envs via Vite:
+      const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+      const PAYPAL_PLAN_ID   = import.meta.env.VITE_PAYPAL_PLAN_ID;
+      const CURRENCY         = import.meta.env.VITE_PAYPAL_CURRENCY || "USD";
+  - If either CLIENT_ID or PLAN_ID is missing, log once and **return without throwing**.
+  - Load the SDK only once and render buttons after load.
+
+Exact snippet (adapt TS/JS/path names, but keep logic):
+
+import React, { useEffect, useRef, useState } from "react";
+declare global { interface Window { paypal?: any } }
+
+export default function SubscriptionPage() {
+  const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+  const PAYPAL_PLAN_ID   = import.meta.env.VITE_PAYPAL_PLAN_ID;
+  const CURRENCY         = import.meta.env.VITE_PAYPAL_CURRENCY || "USD";
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!PAYPAL_CLIENT_ID || !PAYPAL_PLAN_ID) {
+      console.error("Missing VITE_PAYPAL_CLIENT_ID or VITE_PAYPAL_PLAN_ID");
+      return;
+    }
+    const existing = document.getElementById("paypal-sdk") as HTMLScriptElement | null;
+    if (existing) {
+      if (window.paypal) setReady(true);
+      existing.addEventListener("load", () => setReady(true), { once: true });
+      return;
+    }
+    const s = document.createElement("script");
+    s.id = "paypal-sdk";
+    s.async = true;
+    s.src =
+      `https://www.paypal.com/sdk/js` +
+      `?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}` +
+      `&components=buttons&vault=true&intent=subscription&currency=${encodeURIComponent(CURRENCY)}`;
+    s.onload  = () => setReady(true);
+    s.onerror = (e) => console.error("PayPal SDK failed to load", e);
+    document.body.appendChild(s);
+  }, [PAYPAL_CLIENT_ID, PAYPAL_PLAN_ID, CURRENCY]);
+
+  useEffect(() => {
+    if (!ready || !window.paypal || !containerRef.current) return;
+    window.paypal.Buttons({
+      style: { layout: "vertical" },
+      createSubscription: (_d:any, actions:any) => actions.subscription.create({ plan_id: PAYPAL_PLAN_ID }),
+      onApprove: (data:any) => { console.log("Subscription approved:", data); },
+      onError: (err:any) => { console.error("PayPal Buttons error:", err); alert("Payment error. Please try again."); }
+    }).render(containerRef.current);
+  }, [ready, PAYPAL_PLAN_ID]);
+
+  return <div id="paypal-container" ref={containerRef} />;
+}
+
+2) Google Maps loader (remove hardcoded script tags)
+----------------------------------------------------
+- Search and REMOVE any `<script src="https://maps.googleapis.com/maps/api/js?...">` tags in index.html or components.
+- Create `src/lib/loadGoogleMaps.ts`:
+
+let mapsPromise: Promise<typeof google | null> | null = null;
+
+export function loadGoogleMaps(): Promise<typeof google | null> {
+  if (mapsPromise) return mapsPromise;
+  mapsPromise = new Promise((resolve) => {
+    const isBrowser = typeof window !== "undefined";
+    if (!isBrowser) return resolve(null);
+
+    const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!KEY) { console.error("[Maps] Missing VITE_GOOGLE_MAPS_API_KEY"); return resolve(null); }
+
+    if ((window as any).google?.maps) return resolve((window as any).google);
+
+    const existing = document.getElementById("gmaps-sdk") as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", () => resolve((window as any).google), { once: true });
+      existing.addEventListener("error", () => resolve(null), { once: true });
+      return;
+    }
+
+    const s = document.createElement("script");
+    s.id = "gmaps-sdk";
+    s.async = true;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(KEY)}&libraries=places&loading=async`;
+    s.onload = () => resolve((window as any).google);
+    s.onerror = () => { console.error("[Maps] Failed to load"); resolve(null); };
+    document.head.appendChild(s);
+  });
+  return mapsPromise;
+}
+
+- Where you use Places (origin/destination inputs), import the loader and initialize after load. Prefer the new `PlaceAutocompleteElement`, fallback to legacy if present:
+
+import { useEffect, useRef } from "react";
+import { loadGoogleMaps } from "../lib/loadGoogleMaps";
+
+function usePlacesAutocomplete(input: HTMLInputElement | null, onPlace:(p:any)=>void) {
+  useEffect(() => {
+    let cleanup:(()=>void)|null=null;
+    (async () => {
+      if (!input) return;
+      const g = await loadGoogleMaps();
+      if (!g?.maps?.places) return;
+      const places:any = g.maps.places;
+
+      if (places.PlaceAutocompleteElement) {
+        const el = new places.PlaceAutocompleteElement();
+        input.replaceWith(el);
+        el.addEventListener("place_changed", () => onPlace(el.getPlace?.()));
+        cleanup = () => el.replaceWith(input);
+        return;
+      }
+      if (places.Autocomplete) {
+        const ac = new places.Autocomplete(input, { fields:["place_id","formatted_address","geometry","name"] });
+        const l = ac.addListener("place_changed", () => onPlace(ac.getPlace()));
+        cleanup = () => g.maps.event.removeListener(l);
+      }
+    })();
+    return () => { if (cleanup) cleanup(); };
+  }, [input, onPlace]);
+}
+
+3) CSP for payments (one meta line)
+-----------------------------------
+- In `index.html`, ensure the CSP meta allows Stripe and PayPal iframes/scripts (ONE line):
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://js.stripe.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; frame-src 'self' https://js.stripe.com https://*.stripe.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; connect-src 'self' https://api.stripe.com https://q.stripe.com https://maps.googleapis.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; img-src 'self' data: https://*.stripe.com https://*.paypal.com https://*.paypalobjects.com https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;">
+
+4) Do NOT change package.json, vite.config, or the pipeline.
+
+Acceptance tests (must pass after build):
+- PayPal SDK request URL includes your real client id (not undefined).
+- Google Maps script URL includes your real key and `loading=async`.
+- No console errors “Missing VITE_PAYPAL_CLIENT_ID” or “[Maps] Missing VITE_GOOGLE_MAPS_API_KEY”.

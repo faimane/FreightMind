@@ -19,12 +19,14 @@ interface PayPalButtonProps {
   amount: string;
   currency: string;
   intent: string;
+  onSuccess?: () => void;
 }
 
 export default function PayPalButton({
   amount,
   currency,
   intent,
+  onSuccess,
 }: PayPalButtonProps) {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +72,9 @@ export default function PayPalButton({
     console.log("onApprove", data);
     const orderData = await captureOrder(data.orderId);
     console.log("Capture result", orderData);
+    if (onSuccess) {
+      onSuccess();
+    }
   };
 
   const onCancel = async (data: any) => {
@@ -83,6 +88,14 @@ export default function PayPalButton({
   useEffect(() => {
     const isBrowser = typeof window !== 'undefined';
     if (!isBrowser) return;
+
+    // Check for required environment variables
+    const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+    if (!PAYPAL_CLIENT_ID) {
+      console.error("Missing VITE_PAYPAL_CLIENT_ID (build-time env)");
+      setError("PayPal client ID not configured");
+      return;
+    }
 
     let mounted = true;
     let scriptElement: HTMLScriptElement | null = null;
@@ -99,7 +112,7 @@ export default function PayPalButton({
         }
 
         // Check for existing script
-        const existingScript = document.querySelector('script[src*="paypal.com/sdk"]');
+        const existingScript = document.querySelector('script[src*="paypal.com/sdk"]') as HTMLScriptElement;
         if (existingScript) {
           existingScript.addEventListener('load', () => {
             if (mounted) {
@@ -110,11 +123,10 @@ export default function PayPalButton({
           return;
         }
 
-        // Create new script - Always use production PayPal SDK
+        // Create new script - Use proper PayPal SDK with client ID
         scriptElement = document.createElement("script");
-        scriptElement.src = "https://www.paypal.com/web-sdk/v6/core";
+        scriptElement.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}&components=buttons&intent=capture`;
         scriptElement.async = true;
-        scriptElement.setAttribute('data-namespace', 'paypal');
         
         scriptElement.onload = () => {
           if (mounted) {
