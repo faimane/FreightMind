@@ -12,6 +12,7 @@ import { requireAiAccess, requireDocumentAccess } from "../middleware/subscripti
 import { db } from '@db';
 import { users, subscriptionPlans } from '@shared/schema';
 import { eq, asc } from 'drizzle-orm';
+import { sendPaymentConfirmation, sendSubscriptionWelcome } from '../services/postmark-email';
 
 export function setupSubscriptionRoutes(app: Express): void {
   // Get user subscription status
@@ -153,6 +154,38 @@ export function setupSubscriptionRoutes(app: Express): void {
       switch (event.type) {
         case 'customer.subscription.created':
           console.log('Subscription created:', event.data.object.id);
+          const newSub = event.data.object;
+          const newSubUserId = parseInt(newSub.metadata.userId);
+          
+          // Send subscription welcome email
+          try {
+            const user = await db.query.users.findFirst({
+              where: eq(users.id, newSubUserId)
+            });
+            
+            const plan = await db.query.subscriptionPlans.findFirst({
+              where: eq(subscriptionPlans.stripePriceId, newSub.items.data[0]?.price.id)
+            });
+            
+            if (user?.email && plan) {
+              const features = [];
+              if (plan.aiRecommendations) features.push('AI-Powered Route Recommendations');
+              if (plan.advancedAnalytics) features.push('Advanced Analytics Dashboard');
+              if (plan.documentGeneration) features.push('Professional Document Generation');
+              if (plan.fleetTracking) features.push('Real-time Fleet Tracking');
+              if (plan.maxShipments > 0) features.push(`Up to ${plan.maxShipments} Shipments`);
+              if (plan.maxUsers > 0) features.push(`Up to ${plan.maxUsers} Team Members`);
+              
+              await sendSubscriptionWelcome(user.email, {
+                planName: plan.name,
+                features: features,
+                billingPeriod: newSub.items.data[0]?.price.recurring?.interval === 'month' ? 'Monthly' : 'Annual',
+                trialEndsAt: newSub.trial_end ? new Date(newSub.trial_end * 1000).toLocaleDateString() : undefined
+              });
+            }
+          } catch (emailError) {
+            console.error('Failed to send subscription welcome email:', emailError);
+          }
           break;
 
         case 'customer.subscription.updated':
@@ -182,6 +215,32 @@ export function setupSubscriptionRoutes(app: Express): void {
             const invoiceUserId = parseInt(sub.metadata.userId);
             await activateSubscription(invoiceUserId);
             console.log(`Payment succeeded for user ${invoiceUserId}`);
+            
+            // Send payment confirmation email
+            try {
+              const user = await db.query.users.findFirst({
+                where: eq(users.id, invoiceUserId)
+              });
+              
+              if (user?.email) {
+                const plan = await db.query.subscriptionPlans.findFirst({
+                  where: eq(subscriptionPlans.stripePriceId, sub.items.data[0]?.price.id)
+                });
+                
+                await sendPaymentConfirmation(user.email, {
+                  amount: invoice.amount_paid / 100, // Convert cents to dollars
+                  currency: invoice.currency.toUpperCase(),
+                  description: `FreightMind ${plan?.name || 'Subscription'} Payment`,
+                  paymentMethod: invoice.charge ? 'Credit Card' : 'Other',
+                  transactionId: invoice.id,
+                  planName: plan?.name,
+                  billingPeriod: sub.items.data[0]?.price.recurring?.interval === 'month' ? 'Monthly' : 'Annual',
+                  nextBillingDate: new Date(sub.current_period_end * 1000).toLocaleDateString()
+                });
+              }
+            } catch (emailError) {
+              console.error('Failed to send payment confirmation email:', emailError);
+            }
           }
           break;
 
