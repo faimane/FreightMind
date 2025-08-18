@@ -1551,8 +1551,8 @@ export function registerRoutes(app: Express): Server {
           id: 3,
           name: 'Business',
           description: 'Enterprise-ready features',
-          monthlyPrice: '89',
-          yearlyPrice: '854',
+          monthlyPrice: '75',
+          yearlyPrice: '720',
           features: JSON.stringify([
             'Unlimited shipments',
             'Advanced GPS tracking',
@@ -1643,6 +1643,142 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
+  // PayPal subscription creation endpoint (no auth required for payment processing)
+  app.post("/api/payments/create-paypal-subscription", async (req, res) => {
+    try {
+      const { planId, billingPeriod } = req.body;
+      
+      if (!planId || !billingPeriod) {
+        return res.status(400).json({ message: "Plan ID and billing period are required" });
+      }
+      
+      // Get plan details based on planId
+      const plans = [
+        { id: 1, name: 'Starter', monthlyPrice: 25, yearlyPrice: 240 },
+        { id: 2, name: 'Pro', monthlyPrice: 35, yearlyPrice: 336 },
+        { id: 3, name: 'Business', monthlyPrice: 75, yearlyPrice: 720 }
+      ];
+      
+      const selectedPlan = plans.find(p => p.id === planId);
+      if (!selectedPlan) {
+        return res.status(400).json({ message: "Invalid plan ID" });
+      }
+      
+      // Calculate amount based on billing period
+      const amount = billingPeriod === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+      
+      res.json({
+        message: "PayPal subscription initiated",
+        planName: selectedPlan.name,
+        amount: amount.toFixed(2),
+        currency: "USD",
+        billingPeriod: billingPeriod
+      });
+    } catch (error: any) {
+      console.error("Error creating PayPal subscription:", error);
+      res.status(500).json({ 
+        message: "Error creating PayPal subscription", 
+        error: error.message 
+      });
+    }
+  });
+
+  // Stripe subscription creation endpoint (no auth required for payment processing)
+  app.post("/api/payments/create-subscription", async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(503).json({ message: "Stripe is not configured" });
+      }
+      
+      const { planId, billingPeriod } = req.body;
+      
+      if (!planId || !billingPeriod) {
+        return res.status(400).json({ message: "Plan ID and billing period are required" });
+      }
+      
+      // Get plan details based on planId
+      const plans = [
+        { id: 1, name: 'Starter', monthlyPrice: 25, yearlyPrice: 240 },
+        { id: 2, name: 'Pro', monthlyPrice: 35, yearlyPrice: 336 },
+        { id: 3, name: 'Business', monthlyPrice: 75, yearlyPrice: 720 }
+      ];
+      
+      const selectedPlan = plans.find(p => p.id === planId);
+      if (!selectedPlan) {
+        return res.status(400).json({ message: "Invalid plan ID" });
+      }
+      
+      // Calculate amount based on billing period
+      const amount = billingPeriod === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+      
+      // Create payment intent for subscription
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          planId: planId.toString(),
+          planName: selectedPlan.name,
+          billingPeriod: billingPeriod
+        }
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        planName: selectedPlan.name,
+        amount: amount,
+        billingPeriod: billingPeriod
+      });
+    } catch (error: any) {
+      console.error("Error creating Stripe subscription:", error);
+      res.status(500).json({ 
+        message: "Error creating Stripe subscription", 
+        error: error.message 
+      });
+    }
+  });
+
+  // Middleware to check feature access based on user plan
+  const checkFeatureAccess = (requiredFeature: string) => {
+    return (req: Request, res: Response, next: NextFunction) => {
+      if (!req.session?.user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const user = req.session.user;
+      const userPlan = user.subscriptionPlan || 'starter'; // Default to starter
+      
+      // Feature access matrix
+      const featureAccess: { [key: string]: string[] } = {
+        'ai_recommendations': ['pro', 'business'],
+        'advanced_analytics': ['pro', 'business'],
+        'api_access': ['pro', 'business'],
+        'custom_integrations': ['business'],
+        'white_label': ['business'],
+        'unlimited_shipments': ['business'],
+        'priority_support': ['pro', 'business'],
+        'phone_support': ['business']
+      };
+      
+      const allowedPlans = featureAccess[requiredFeature] || [];
+      
+      if (!allowedPlans.includes(userPlan)) {
+        return res.status(403).json({ 
+          message: `This feature requires ${allowedPlans.join(' or ')} plan. Please upgrade your subscription.`,
+          requiredPlans: allowedPlans,
+          currentPlan: userPlan
+        });
+      }
+      
+      next();
+    };
+  };
+  
+  // Apply feature restrictions to protected endpoints
+  app.use("/api/ai-recommendations", checkFeatureAccess('ai_recommendations'));
+  app.use("/api/analytics/advanced", checkFeatureAccess('advanced_analytics'));
+  app.use("/api/external", checkFeatureAccess('api_access'));
+  app.use("/api/integrations", checkFeatureAccess('custom_integrations'));
 
   return httpServer;
 }

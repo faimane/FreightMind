@@ -19,6 +19,8 @@ interface PayPalButtonProps {
   amount: string;
   currency: string;
   intent: string;
+  planId?: number;
+  billingPeriod?: string;
   onSuccess?: () => void;
 }
 
@@ -26,6 +28,8 @@ export default function PayPalButton({
   amount,
   currency,
   intent,
+  planId,
+  billingPeriod,
   onSuccess,
 }: PayPalButtonProps) {
   const [isReady, setIsReady] = useState(false);
