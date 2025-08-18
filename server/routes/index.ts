@@ -4865,17 +4865,30 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
+      // Get plan details from request or default
+      const { planId = 2, billingPeriod = 'monthly' } = req.body; // Default to Pro plan
+      
+      // Define plan pricing
+      const plans = [
+        { id: 1, name: 'Starter', monthlyPrice: 25, yearlyPrice: 240 },
+        { id: 2, name: 'Pro', monthlyPrice: 35, yearlyPrice: 336 },
+        { id: 3, name: 'Business', monthlyPrice: 75, yearlyPrice: 720 }
+      ];
+      
+      const selectedPlan = plans.find(p => p.id === planId) || plans[1]; // Default to Pro
+      const amount = billingPeriod === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+      
       // Create a product first, then price
       const product = await stripe.products.create({
-        name: 'FreightMind Core',
-        description: 'Complete logistics management platform'
+        name: `FreightMind ${selectedPlan.name}`,
+        description: `${selectedPlan.name} plan - Complete logistics management platform`
       });
 
       const price = await stripe.prices.create({
         currency: 'usd',
-        unit_amount: 2900, // $29.00
+        unit_amount: Math.round(amount * 100), // Convert to cents
         recurring: {
-          interval: 'month',
+          interval: billingPeriod === 'yearly' ? 'year' : 'month',
         },
         product: product.id,
       });
