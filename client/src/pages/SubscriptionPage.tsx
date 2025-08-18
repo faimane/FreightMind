@@ -86,7 +86,11 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
         className="w-full" 
         disabled={!stripe || isProcessing}
       >
-        {isProcessing ? 'Processing...' : 'Subscribe to FreightMind Core - $29/month'}
+        {isProcessing ? 'Processing...' : selectedPlan ? 
+          `Subscribe to ${selectedPlan.name} - $${billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
+            Math.round(selectedPlan.yearlyPrice / 12) : selectedPlan.monthlyPrice}/${billingCycle === 'yearly' ? 'year' : 'month'}` :
+          'Subscribe Now'
+        }
       </Button>
     </form>
   );
@@ -256,7 +260,7 @@ export default function SubscriptionPage() {
       `https://www.paypal.com/sdk/js` +
       `?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}` +
       `&components=buttons` +
-      `&vault=true&intent=subscription` +
+      `&vault=true&intent=capture` +
       `&currency=${encodeURIComponent(CURRENCY)}` +
       `&disable-funding=paylater`; // keep behavior stable; remove if not needed
     script.onload = () => setSdkReady(true);
@@ -282,17 +286,33 @@ export default function SubscriptionPage() {
       // Clear any existing buttons
       containerRef.current.innerHTML = "";
       
+      // Calculate correct amount based on selected plan and billing cycle
+      const amount = billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
+        selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+
       window.paypal
         .Buttons({
           style: { layout: "vertical" },
-          createSubscription: (data: any, actions: any) =>
-            actions.subscription.create({ plan_id: PAYPAL_PLAN_ID }),
-          onApprove: (data: any) => {
-            console.log("Subscription approved:", data);
-            handlePaymentSuccess();
-            toast({
-              title: "PayPal Subscription Active!",
-              description: "Your subscription has been activated successfully.",
+          createOrder: (data: any, actions: any) => {
+            return actions.order.create({
+              purchase_units: [{
+                amount: {
+                  value: amount.toString(),
+                  currency_code: CURRENCY
+                },
+                description: `${selectedPlan.name} Plan - ${billingCycle === 'yearly' ? 'Yearly' : 'Monthly'}`
+              }],
+              intent: "CAPTURE"
+            });
+          },
+          onApprove: (data: any, actions: any) => {
+            return actions.order.capture().then((details: any) => {
+              console.log("PayPal payment approved:", details);
+              handlePaymentSuccess();
+              toast({
+                title: "Payment Successful!",
+                description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+              });
             });
           },
           onError: (err: any) => {
@@ -321,7 +341,7 @@ export default function SubscriptionPage() {
         variant: "destructive",
       });
     }
-  }, [sdkReady, isBrowser, PAYPAL_PLAN_ID, showPayPal, selectedPlan]);
+  }, [sdkReady, isBrowser, PAYPAL_PLAN_ID, showPayPal, selectedPlan, billingCycle]);
 
   if (isLoading) {
     return (
