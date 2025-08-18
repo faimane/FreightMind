@@ -92,7 +92,7 @@ function CheckoutForm({ onSuccess, selectedPlan, billingCycle }: {
       >
         {isProcessing ? 'Processing...' : selectedPlan ? 
           `Subscribe to ${selectedPlan.name} - $${billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
-            Math.round(selectedPlan.yearlyPrice / 12) : selectedPlan.monthlyPrice}/${billingCycle === 'yearly' ? 'year' : 'month'}` :
+            selectedPlan.yearlyPrice : selectedPlan.monthlyPrice}/${billingCycle === 'yearly' ? 'year' : 'month'}` :
           'Subscribe Now'
         }
       </Button>
@@ -464,12 +464,16 @@ export default function SubscriptionPage() {
                   <div className="text-3xl font-bold">
                     {plan.monthlyPrice === 0 ? 'Free' : 
                      `$${billingCycle === 'yearly' && plan.yearlyPrice ? 
-                       Math.round(plan.yearlyPrice / 12) : plan.monthlyPrice}`}
-                    {plan.monthlyPrice > 0 && <span className="text-base font-normal text-gray-600">/month</span>}
+                       plan.yearlyPrice : plan.monthlyPrice}`}
+                    {plan.monthlyPrice > 0 && (
+                      <span className="text-base font-normal text-gray-600">
+                        /{billingCycle === 'yearly' ? 'year' : 'month'}
+                      </span>
+                    )}
                   </div>
                   {billingCycle === 'yearly' && plan.yearlyPrice && plan.monthlyPrice > 0 && (
                     <p className="text-sm text-gray-500 mt-1">
-                      Billed ${plan.yearlyPrice} yearly
+                      Save ${(plan.monthlyPrice * 12) - plan.yearlyPrice} per year (20% off)
                     </p>
                   )}
                 </div>
