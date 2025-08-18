@@ -121,7 +121,7 @@ app.use((req, res, next) => {
     });
 
     // Serve static files in production
-    const clientPath = process.env.STATIC_DIR || path.join(__dirname, '../client/dist');
+    const clientPath = process.env.STATIC_DIR || path.join(__dirname, '../dist/public');
     app.use(express.static(clientPath));
     
     // Serve index.html for all non-API routes (SPA support)
