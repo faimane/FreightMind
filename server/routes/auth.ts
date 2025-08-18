@@ -38,8 +38,8 @@ export function setupAuthRoutes(app: Express) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
       
-      // Set session with both formats for backward compatibility
-      req.session.userId = user.id;
+      // Set session with user object format
+      (req.session as any).userId = user.id;
       // Store role in session (userRole may not be in session type but it works)
       
       // Also set full user info for other parts that need it
