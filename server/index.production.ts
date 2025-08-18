@@ -154,9 +154,11 @@ app.use((req, res, next) => {
         log('HTTP server closed');
       });
       
-      // Close database connections
-      await databaseHealth.close();
-      log('Database connections closed');
+      // Close database connections  
+      if (databaseHealth && typeof databaseHealth.closeConnections === 'function') {
+        await databaseHealth.closeConnections();
+        log('Database connections closed');
+      }
       
       // Clear cache
       cacheManager.clear();
