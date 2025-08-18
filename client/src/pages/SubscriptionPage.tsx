@@ -33,7 +33,11 @@ interface TrialStatus {
   needsPayment: boolean;
 }
 
-function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
+function CheckoutForm({ onSuccess, selectedPlan, billingCycle }: { 
+  onSuccess: () => void; 
+  selectedPlan: SubscriptionPlan | null;
+  billingCycle: 'monthly' | 'yearly';
+}) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
@@ -552,7 +556,11 @@ export default function SubscriptionPage() {
                       <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
                         <h4 className="font-semibold mb-3">Complete Your Payment</h4>
                         <Elements stripe={stripePromise} options={{ clientSecret }}>
-                          <CheckoutForm onSuccess={handlePaymentSuccess} />
+                          <CheckoutForm 
+                            onSuccess={handlePaymentSuccess} 
+                            selectedPlan={selectedPlan}
+                            billingCycle={billingCycle}
+                          />
                         </Elements>
                       </div>
                     )}
