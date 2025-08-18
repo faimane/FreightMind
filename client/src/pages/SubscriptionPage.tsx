@@ -240,7 +240,7 @@ export default function SubscriptionPage() {
     if (!isBrowser) return;
 
     if (!PAYPAL_CLIENT_ID) {
-      console.error("Missing VITE_PAYPAL_CLIENT_ID (build-time env).");
+      console.warn("PayPal not configured - VITE_PAYPAL_CLIENT_ID missing. PayPal payments will be unavailable.");
       return;
     }
     if (!PAYPAL_PLAN_ID) {
