@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
 import { useToast } from '@/hooks/use-toast';
-import { loadGoogleMapsAPI } from '@/lib/googleMaps';
+import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
 interface Shipment {
   id: number;
@@ -94,7 +94,7 @@ export default function ShipmentManagementPage() {
     
     try {
       // Load Google Maps API if not already loaded
-      await loadGoogleMapsAPI();
+      await loadGoogleMaps();
 
       const service = new google.maps.DistanceMatrixService();
       
