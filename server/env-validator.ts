@@ -8,7 +8,7 @@ const ServerEnv = z.object({
   
   // Payment processing (server-side only)
   PAYPAL_CLIENT_ID: z.string().min(3),
-  PAYPAL_CLIENT_SECRET: z.string().min(10),
+  PAYPAL_CLIENT_SECRET: z.string().min(10, "PayPal client secret must be at least 10 characters"),
   STRIPE_SECRET_KEY: z.string().refine(
     (key) => key.startsWith("sk_") || key.startsWith("rk_"),
     "Stripe secret key must start with sk_ or rk_"
@@ -17,6 +17,14 @@ const ServerEnv = z.object({
   // External APIs
   GOOGLE_MAPS_API_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().min(10).optional(),
+}).refine((data) => {
+  // Additional validation for production environment
+  if (data.NODE_ENV === "production") {
+    if (!data.SESSION_SECRET || data.SESSION_SECRET.length < 32) {
+      throw new Error("Production requires SESSION_SECRET of at least 32 characters");
+    }
+  }
+  return true;
 });
 
 // Validate backend environment variables
