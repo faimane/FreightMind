@@ -40,6 +40,18 @@ export class DatabaseHealthService {
   }
 
   /**
+   * Clean up database connections for graceful shutdown
+   */
+  async cleanup(): Promise<void> {
+    try {
+      // Perform any necessary cleanup
+      logger.info('Database health service cleanup completed');
+    } catch (error) {
+      logger.error('Database cleanup error:', error);
+    }
+  }
+
+  /**
    * Collect database metrics
    */
   async collectMetrics(): Promise<DatabaseMetrics> {

@@ -13,6 +13,7 @@ import { databaseHealth } from './services/database-health';
 import { cacheManager } from './services/cache-manager';
 import monitoringRoutes from './routes/monitoring';
 import productionConfig from './config/production';
+import { validateServerEnvironment } from './env-validator';
 
 // Import session types
 import './types/session';
@@ -79,6 +80,9 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
+    // Validate environment variables on startup
+    validateServerEnvironment();
+    
     // Initialize production services
     if (process.env.NODE_ENV === 'production') {
       // Warm up cache

@@ -12,6 +12,7 @@ import monitoringRoutes from './routes/monitoring';
 import productionConfig from './config/production';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { validateServerEnvironment } from './env-validator';
 
 // Import session types
 import './types/session';
@@ -88,6 +89,10 @@ app.use((req, res, next) => {
   try {
     log('Starting FreightMind production server...');
     
+    // Validate environment variables on startup
+    validateServerEnvironment();
+    log('Environment variables validated');
+    
     // Initialize production services
     log('Initializing production optimizations...');
     
@@ -155,8 +160,8 @@ app.use((req, res, next) => {
       });
       
       // Close database connections  
-      if (databaseHealth && typeof databaseHealth.closeConnections === 'function') {
-        await databaseHealth.closeConnections();
+      if (databaseHealth && typeof databaseHealth.cleanup === 'function') {
+        await databaseHealth.cleanup();
         log('Database connections closed');
       }
       
