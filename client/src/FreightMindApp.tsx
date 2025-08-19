@@ -45,6 +45,7 @@ import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
 import { GoogleMapsTest } from './components/GoogleMapsTest';
+import { PayPalTest } from './components/PayPalTest';
 
 import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
@@ -78,6 +79,7 @@ function ResponsiveSidebar() {
     { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
     { label: t('navigation.documents'), icon: <FileText size={20} />, path: "/documents" },
     { label: "Maps Test", icon: <Package size={20} />, path: "/maps-test" },
+    { label: "PayPal Test", icon: <CreditCard size={20} />, path: "/paypal-test" },
   ];
 
   const analyticsMenu = [
@@ -251,6 +253,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/warehouses" component={WarehouseManagementPage} />
               <Route path="/documents" component={DocumentManagementPage} />
               <Route path="/maps-test" component={GoogleMapsTest} />
+              <Route path="/paypal-test" component={PayPalTest} />
               <Route path="/billing" component={BillingPage} />
               <Route path="/subscription" component={SubscriptionPage} />
               <Route path="/payment-required" component={PaymentRequiredPage} />
