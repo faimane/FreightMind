@@ -71,10 +71,8 @@ const globalCities = [
 ];
 
 // Use centralized Google Maps loader to prevent memory leaks
-const loadGoogleMapsAPI = async (): Promise<boolean> => {
-  const google = await loadGoogleMaps();
-  return !!google?.maps?.places;
-};
+// Use the centralized loader directly
+const loadGoogleMapsAPI = loadGoogleMaps;
 
 // Generate intelligent fallback suggestions
 function generateSmartSuggestions(query: string): Array<{place_id: string, description: string, main_text: string, secondary_text: string}> {

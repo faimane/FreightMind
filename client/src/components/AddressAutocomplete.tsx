@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin } from 'lucide-react';
-import { loadGoogleMapsAPI } from '@/lib/googleMaps';
+import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
 interface AddressAutocompleteProps {
   id?: string;
@@ -36,7 +36,7 @@ export function AddressAutocomplete({
   useEffect(() => {
     const initializeAutocomplete = async () => {
       try {
-        await loadGoogleMapsAPI();
+        await loadGoogleMaps();
         
         if (!inputRef.current || !window.google?.maps?.places) {
           return;
