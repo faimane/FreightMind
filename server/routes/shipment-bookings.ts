@@ -67,6 +67,19 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
     // Increment shipment usage for subscription tracking
     await incrementShipmentUsage(userId);
 
+    // Send booking confirmation email
+    try {
+      const userEmail = bookingData.contactEmail || 'test@freightmind.co';
+      console.log(`[DEBUG] Sending booking confirmation email to: ${userEmail}`);
+      
+      // Note: Email service integration can be added here when Postmark is configured
+      // await sendBookingConfirmationEmail(userEmail, newBooking);
+      
+    } catch (emailError) {
+      console.error('Email notification failed:', emailError);
+      // Don't fail the booking creation if email fails
+    }
+
     res.status(201).json(newBooking);
   } catch (error: any) {
     console.error("Error creating shipment booking:", error);
