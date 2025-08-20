@@ -343,24 +343,6 @@ export default function LandingPage() {
             variants={staggerContainer}
             className="flex justify-center gap-4 flex-wrap"
           >
-            <motion.button 
-              variants={fadeUpVariants}
-              className="bg-white text-blue-600 px-8 py-4 rounded-full font-bold hover:bg-slate-100 transition-all shadow-lg"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 400 }}
-            >
-              {t('landing.cta.startTrial')} →
-            </motion.button>
-            <motion.button 
-              variants={fadeUpVariants}
-              className="border-2 border-white px-8 py-4 rounded-full text-white hover:bg-white hover:text-blue-600 transition-all font-medium"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 400 }}
-            >
-              {t('landing.cta.scheduleDemo')}
-            </motion.button>
           </motion.div>
         </div>
       </motion.section>
