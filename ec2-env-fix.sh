@@ -15,16 +15,15 @@ PORT=8000
 # Database
 DATABASE_URL=postgresql://neondb_owner:npg_eQWNn6rXVm3v@ep-red-sound-a6iy956g.us-west-2.aws.neon.tech/neondb?sslmode=require
 
-# Session Security
-SESSION_SECRET=your-secure-session-secret-at-least-32-chars-long
+# Session Security (CRITICAL: Must be 32+ chars for production)
+SESSION_SECRET=freightmind-production-session-secret-2025-very-secure-key-at-least-32-characters
 
-# PayPal Backend Secrets (server-only)
+# PayPal Backend Secrets (server-only) - ACTUAL VALUES FROM YOUR LOGS
 PAYPAL_CLIENT_ID=AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_
 PAYPAL_CLIENT_SECRET=EEHRMyWvCR69QRjVZpb-MDI5vgM9v1cf-cHn9FNQGUSYbn0l8uIg6oKw2HWdhcMt40D-YAaujzteqzJ_
 
-# Stripe Backend Secrets (server-only)
-STRIPE_SECRET_KEY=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
-STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret_here
+# Stripe Backend Secrets (server-only) - USING CORRECT rk_ KEY
+STRIPE_SECRET_KEY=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
 
 # Google Maps API
 GOOGLE_MAPS_API_KEY=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI
@@ -54,6 +53,7 @@ sudo /bin/bash -lc '
     }
     req(\"PAYPAL_CLIENT_SECRET\", v=>v.length>=10, \">=10 chars\");
     req(\"STRIPE_SECRET_KEY\", v=>/^sk_|^rk_/.test(v), \"must start with sk_ or rk_\");
+    req(\"SESSION_SECRET\", v=>v.length>=32, \">=32 chars for production\");
     console.log(\"🎉 All server environment variables validated!\");
   "
 '
