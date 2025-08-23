@@ -32,7 +32,7 @@ const tempAuth = (req: any, res: any, next: any) => {
 const router = Router();
 
 // Create a new shipment booking request (user)
-router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimit, async (req: Request, res: Response) => {
+router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimit, async (req: any, res: Response) => {
   try {
     if (!req.isAuthenticated()) {
       return res.status(401).json({ message: "Not authenticated" });
@@ -91,7 +91,7 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
 });
 
 // Get all bookings for the current user
-router.get("/shipment-bookings", tempAuth, async (req: Request, res: Response) => {
+router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     const page = Number(req.query.page || "1");
@@ -165,7 +165,7 @@ router.get("/shipment-bookings", tempAuth, async (req: Request, res: Response) =
 });
 
 // Get a specific booking by ID
-router.get("/shipment-bookings/:id", tempAuth, async (req: Request, res: Response) => {
+router.get("/shipment-bookings/:id", tempAuth, async (req: any, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;
@@ -208,7 +208,7 @@ router.get("/shipment-bookings/:id", tempAuth, async (req: Request, res: Respons
 });
 
 // Update booking status (user cancelling their request)
-router.patch("/shipment-bookings/:id", tempAuth, async (req: Request, res: Response) => {
+router.patch("/shipment-bookings/:id", tempAuth, async (req: any, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;
@@ -265,7 +265,7 @@ router.patch("/shipment-bookings/:id", tempAuth, async (req: Request, res: Respo
 // --- Admin/warehouse staff routes ---
 
 // Get all bookings (admin/warehouse staff)
-router.get("/admin/shipment-bookings", tempAuth, async (req: Request, res: Response) => {
+router.get("/admin/shipment-bookings", tempAuth, async (req: any, res: Response) => {
   console.log("GET /admin/shipment-bookings - Auth check:", req.isAuthenticated());
   console.log("User data:", req.user ? { 
     id: (req.user as any).id,
@@ -338,7 +338,7 @@ router.get("/admin/shipment-bookings", tempAuth, async (req: Request, res: Respo
 });
 
 // Submit a proposal for a booking (admin/warehouse staff)
-router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Response) => {
+router.post("/admin/shipment-proposals", tempAuth, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     
@@ -417,7 +417,7 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: Request, res: Res
 });
 
 // User accepting a proposal
-router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (req: any, res: Response) => {
   try {
     const proposalId = Number(req.params.proposalId);
     const userId = req.user?.id;
@@ -539,7 +539,7 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
 });
 
 // User rejecting a proposal
-router.post("/shipment-bookings/reject-proposal/:proposalId", tempAuth, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/reject-proposal/:proposalId", tempAuth, async (req: any, res: Response) => {
   try {
     const proposalId = Number(req.params.proposalId);
     const userId = req.user?.id;
@@ -624,7 +624,7 @@ router.post("/shipment-bookings/reject-proposal/:proposalId", tempAuth, async (r
 });
 
 // Like/Unlike a booking
-router.post("/shipment-bookings/:id/like", tempAuth, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/:id/like", tempAuth, async (req: any, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;
@@ -672,7 +672,7 @@ router.post("/shipment-bookings/:id/like", tempAuth, async (req: Request, res: R
 });
 
 // Add comment to booking
-router.post("/shipment-bookings/:id/comments", tempAuth, async (req: Request, res: Response) => {
+router.post("/shipment-bookings/:id/comments", tempAuth, async (req: any, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const userId = req.user?.id;

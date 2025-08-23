@@ -96,7 +96,7 @@ export default function PayPalButton({
     // Check for required environment variables
     const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID || 'AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_';
     if (!PAYPAL_CLIENT_ID) {
-      console.error("Missing VITE_PAYPAL_CLIENT_ID (build-time env)");
+      console.warn("PayPal not configured - VITE_PAYPAL_CLIENT_ID missing. PayPal payments will be unavailable.");
       setError("PayPal client ID not configured");
       return;
     }

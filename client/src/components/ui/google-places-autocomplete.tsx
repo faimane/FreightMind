@@ -369,7 +369,7 @@ export function GooglePlacesAutocomplete({
         {isGoogleLoaded ? (
           <>
             <MapPin className="h-3 w-3" />
-            <span>Google Places API + Worldwide Database</span>
+            <span>Google Places API (Migrating to new API soon)</span>
           </>
         ) : (
           <>
