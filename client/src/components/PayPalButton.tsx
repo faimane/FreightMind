@@ -46,17 +46,17 @@ export default function PayPalButton({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(orderPayload),
     });
-    
+
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.error || 'Failed to create PayPal order');
     }
-    
+
     const output = await response.json();
     if (!output.id) {
       throw new Error('No order ID received from PayPal');
     }
-    
+
     return { orderId: output.id };
   };
 
@@ -94,7 +94,7 @@ export default function PayPalButton({
     if (!isBrowser) return;
 
     // Check for required environment variables
-    const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+    const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID || 'AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_';
     if (!PAYPAL_CLIENT_ID) {
       console.error("Missing VITE_PAYPAL_CLIENT_ID (build-time env)");
       setError("PayPal client ID not configured");
@@ -131,21 +131,21 @@ export default function PayPalButton({
         scriptElement = document.createElement("script");
         scriptElement.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}&components=buttons&intent=capture`;
         scriptElement.async = true;
-        
+
         scriptElement.onload = () => {
           if (mounted) {
             setIsReady(true);
             initPayPal();
           }
         };
-        
+
         scriptElement.onerror = (e) => {
           console.error("Failed to load PayPal SDK script", e);
           if (mounted) {
             setError("Failed to load PayPal SDK");
           }
         };
-        
+
         document.body.appendChild(scriptElement);
       } catch (e) {
         console.error("Failed to load PayPal SDK", e);
@@ -175,19 +175,19 @@ export default function PayPalButton({
       if (!response.ok) {
         throw new Error(`Setup failed: ${response.status}`);
       }
-      
+
       const data = await response.json();
       if (!data.clientToken) {
         throw new Error('No client token received');
       }
-      
+
       const clientToken: string = data.clientToken;
-      
+
       if (!window.paypal) {
         console.warn('PayPal SDK not yet available');
         return;
       }
-      
+
       // Wrap in try-catch to prevent runtime errors
       try {
         const sdkInstance = await window.paypal.createInstance({
@@ -217,7 +217,7 @@ export default function PayPalButton({
 
         if (typeof document !== 'undefined' && paypalButtonRef.current) {
           paypalButtonRef.current.addEventListener("click", onClick);
-          
+
           // Store cleanup function
           return () => {
             if (paypalButtonRef.current) {
