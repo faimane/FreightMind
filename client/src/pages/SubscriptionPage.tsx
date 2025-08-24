@@ -144,7 +144,18 @@ export default function SubscriptionPage() {
     select: (data: any[]) => {
       return data.map((plan: any) => ({
         ...plan,
-        features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features,
+        features: (() => {
+          try {
+            if (typeof plan.features === 'string') {
+              // Handle double-escaped JSON
+              return JSON.parse(plan.features.replace(/""/g, '"'));
+            }
+            return plan.features;
+          } catch (error) {
+            console.error('Error parsing plan features:', error);
+            return [];
+          }
+        })(),
         popular: plan.name === 'Pro' // Mark Pro as popular
       }));
     }
