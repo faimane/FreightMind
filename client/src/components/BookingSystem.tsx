@@ -145,10 +145,17 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         estimatedCost: 0
       });
     },
-    onError: () => {
-      const errorDescription = mode === 'shipment'
+    onError: (error: any) => {
+      let errorDescription = mode === 'shipment'
         ? t('notifications.shipmentFailed', 'Failed to create shipment')
         : t('notifications.bookingFailed', 'Failed to create booking');
+      
+      // Handle authentication errors specifically
+      if (error.message && error.message.includes('Authentication required')) {
+        errorDescription = "Please log in to create shipments. Click the user icon in the top right to sign in.";
+      } else if (error.message) {
+        errorDescription = error.message;
+      }
 
       toast({
         title: t('common.error'),
