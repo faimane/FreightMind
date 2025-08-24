@@ -63,8 +63,8 @@ export async function apiRequest(method: string, url: string, data?: any) {
     if (response.status === 403) {
       const errorCode = errorData.code;
       if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
-        // Redirect to payment page for subscription issues
-        window.location.href = '/payment-required';
+        // Redirect to subscription page for subscription issues
+        window.location.href = '/subscription';
         throw new Error(errorMessage);
       }
     }

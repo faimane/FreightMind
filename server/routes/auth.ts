@@ -108,9 +108,9 @@ export function setupAuthRoutes(app: Express) {
       // Hash password and create user
       const hashedPassword = await hashPassword(password);
       
-      // Set trial end date (7 days from now)
+      // Set trial end date (3 days from now)
       const trialEndDate = new Date();
-      trialEndDate.setDate(trialEndDate.getDate() + 7);
+      trialEndDate.setDate(trialEndDate.getDate() + 3);
       
       const [newUser] = await db.insert(users).values({
         username,

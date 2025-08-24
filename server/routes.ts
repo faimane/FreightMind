@@ -456,56 +456,9 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
-      // If no real shipments exist, return sample data as fallback for demo purposes
+      // Return empty array if no real shipments exist (no sample data fallback)
       if (dbShipments.length === 0) {
-        const sampleShipments = [
-          {
-            id: 22,
-            trackingNumber: "SH-2346",
-            origin: "San Francisco, CA",
-            destination: "Chicago, IL",
-            status: "in_transit",
-            shipmentType: "express",
-            weight: 5.2,
-            dimensions: "40,30,20",
-            estimatedDelivery: "2023-05-24",
-            cost: 0,
-            customerName: "Demo Customer",
-            createdAt: "2025-07-09T03:15:17.733Z",
-            updatedAt: "2025-07-09T03:15:17.733Z"
-          },
-          {
-            id: 23,
-            trackingNumber: "SH-2347", 
-            origin: "New York, NY",
-            destination: "Atlanta, GA",
-            status: "delivered",
-            shipmentType: "standard",
-            weight: 12.7,
-            dimensions: "50,45,30",
-            estimatedDelivery: "2023-05-22",
-            cost: 0,
-            customerName: "Demo Customer",
-            createdAt: "2025-07-09T03:15:17.733Z",
-            updatedAt: "2025-07-09T03:15:17.733Z"
-          },
-          {
-            id: 24,
-            trackingNumber: "SH-2348",
-            origin: "Los Angeles, CA",
-            destination: "Houston, TX",
-            status: "delayed",
-            shipmentType: "standard",
-            weight: 8.1,
-            dimensions: "35,25,20",
-            estimatedDelivery: "2023-05-25",
-            cost: 0,
-            customerName: "Demo Customer",
-            createdAt: "2025-07-09T03:15:17.733Z",
-            updatedAt: "2025-07-09T03:15:17.733Z"
-          }
-        ];
-        return res.json({ shipments: sampleShipments });
+        return res.json({ shipments: [] });
       }
 
       // Return real database shipments
