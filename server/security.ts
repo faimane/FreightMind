@@ -70,7 +70,17 @@ export async function applySecurity(app: Application) {
   // ----- Security headers -----
   app.use(
     helmet({
-      contentSecurityPolicy: false, // CSP is handled at CloudFront for now
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com", "https://maps.googleapis.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://accounts.google.com", "https://unpkg.com"],
+          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+          fontSrc: ["'self'", "https://fonts.gstatic.com"],
+          imgSrc: ["'self'", "data:", "https:", "blob:"],
+          connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://api.anthropic.com"],
+          frameSrc: ["'self'", "https://js.stripe.com"],
+        },
+      },
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
       frameguard: { action: "sameorigin" },
       xssFilter: false,
