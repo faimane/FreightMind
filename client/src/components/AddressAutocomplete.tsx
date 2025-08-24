@@ -51,51 +51,36 @@ export function AddressAutocomplete({
           return;
         }
 
-        // Wait for PlaceAutocompleteElement to be available
-        let attempts = 0;
-        const maxAttempts = 50;
-        
-        const checkPlaceElement = () => {
-          attempts++;
-          if (google.maps.places.PlaceAutocompleteElement) {
-            // Use the modern PlaceAutocompleteElement
-            const placeAutocomplete = new google.maps.places.PlaceAutocompleteElement({
-              types: ['geocode'],
-            });
-            
-            placeAutocomplete.addEventListener('gmp-placeselect', (event) => {
-              const place = (event as any).place;
-              if (place && place.formattedAddress) {
-                console.log('✅ Place selected:', place.formattedAddress);
-                setInputValue(place.formattedAddress);
-                onChange(place.formattedAddress);
-              }
-            });
-            
-            // Replace the input with the PlaceAutocompleteElement
-            if (inputRef.current && inputRef.current.parentNode) {
-              // Set attributes properly for PlaceAutocompleteElement
-              placeAutocomplete.setAttribute('placeholder', placeholder || "Enter address...");
-              placeAutocomplete.setAttribute('class', `w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white ${className}`);
-              placeAutocomplete.setAttribute('id', id || 'address-autocomplete');
-              if (required) {
-                placeAutocomplete.setAttribute('required', 'true');
-              }
-              inputRef.current.parentNode.replaceChild(placeAutocomplete, inputRef.current);
-              placeAutocompleteRef.current = placeAutocomplete;
-            }
-            
-            console.log('✅ Google PlaceAutocompleteElement initialized successfully');
-            setIsLoaded(true);
-          } else if (attempts < maxAttempts) {
-            setTimeout(checkPlaceElement, 100);
-          } else {
-            console.warn('⚠️ PlaceAutocompleteElement not available, using fallback');
-            setIsLoaded(true);
-          }
-        };
+        if (!inputRef.current) {
+          console.error('❌ Input ref not available');
+          setIsLoaded(true);
+          return;
+        }
 
-        checkPlaceElement();
+        // Use the reliable Google Places Autocomplete directly
+        const autocomplete = new google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            types: ['geocode'],
+            fields: ['formatted_address', 'geometry', 'place_id', 'name']
+          }
+        );
+
+        // Listen for place selection
+        autocomplete.addListener('place_changed', () => {
+          const place = autocomplete.getPlace();
+          if (place && place.formatted_address) {
+            console.log('✅ Place selected:', place.formatted_address);
+            setInputValue(place.formatted_address);
+            onChange(place.formatted_address);
+          } else {
+            console.warn('⚠️ Place selected but no formatted address');
+          }
+        });
+
+        placeAutocompleteRef.current = autocomplete as any;
+        console.log('✅ Google Places Autocomplete initialized successfully');
+        setIsLoaded(true);
       } catch (error) {
         console.error('❌ Error initializing place autocomplete:', error);
         setIsLoaded(true);

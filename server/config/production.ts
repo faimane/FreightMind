@@ -44,7 +44,7 @@ export const productionConfig = {
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:", "blob:"],
-        connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://api.anthropic.com"],
+        connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://places.googleapis.com", "https://*.googleapis.com", "https://api.anthropic.com"],
         frameSrc: ["'self'", "https://js.stripe.com"],
       },
     },
