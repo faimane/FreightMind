@@ -136,9 +136,7 @@ export function CustomersPageModern() {
     company: customer.company || ''
   }));
 
-  console.log('Debug - Final customers array:', customers.length, rawCustomers.length);
   if (customers.length > 0) {
-    console.log('Debug - Sample customer:', customers[0]);
   }
 
   // Create customer mutation
@@ -576,7 +574,7 @@ export function CustomersPageModern() {
     return matchesSearch && matchesStatus && matchesCity;
   });
 
-  console.log('Debug - Filter results:', {
+  // Filter results:
     totalCustomers: customers.length,
     filteredCustomers: filteredCustomers.length,
     searchQuery,
