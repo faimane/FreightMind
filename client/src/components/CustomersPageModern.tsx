@@ -544,7 +544,7 @@ export function CustomersPageModern() {
     worksheet.addRow(headers);
     
     // Add data rows
-    exportData.forEach(row => {
+    exportData.forEach((row: any) => {
       worksheet.addRow(Object.values(row));
     });
     
@@ -882,7 +882,7 @@ export function CustomersPageModern() {
                     <p className="text-sm text-gray-600 mt-1 font-medium">{customer.customerId}</p>
                   </div>
                   <Badge 
-                    variant={customer.status === 'active' ? 'default' : 'secondary'}
+                    variant={customer.status === 'active' ? 'active' : 'default'}
                     className={customer.status === 'active' 
                       ? 'bg-green-100 text-green-800 border-green-200 shadow-sm' 
                       : 'bg-gray-100 text-gray-600 border-gray-200'
@@ -1047,7 +1047,7 @@ export function CustomersPageModern() {
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={customer.status === 'active' ? 'default' : 'secondary'}>
+                        <Badge variant={customer.status === 'active' ? 'active' : 'default'}>
                           {customer.status}
                         </Badge>
                       </td>
