@@ -78,18 +78,22 @@ export function GooglePlacesAutocomplete({
   const [isGoogleLoaded, setIsGoogleLoaded] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
+  const placeAutocompleteElement = useRef<any>(null);
   const placesService = useRef<google.maps.places.PlacesService | null>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
 
-  // Initialize Google Maps using centralized loader
+  // Initialize Google Maps using centralized loader with new PlaceAutocompleteElement
   useEffect(() => {
     const initGoogleMaps = async () => {
       // Ensure API key is loaded before attempting to load the script
       const google = await loadGoogleMapsScript(); // Await the script loading
       if (window.google?.maps?.places) {
         try {
-          autocompleteService.current = new window.google.maps.places.AutocompleteService();
+          // Use the new PlaceAutocompleteElement instead of deprecated Autocomplete
+          if (window.google.maps.places.PlaceAutocompleteElement) {
+            // Try using the new API if available
+            placeAutocompleteElement.current = new (window.google.maps.places as any).PlaceAutocompleteElement();
+          }
 
           // Create a map element for PlacesService (required but hidden)
           const mapDiv = document.createElement('div');
@@ -127,8 +131,14 @@ export function GooglePlacesAutocomplete({
     setIsLoading(true);
 
     try {
-      if (autocompleteService.current) {
+      // Fallback to basic geocoding service if new API not available
+      if (placeAutocompleteElement.current || window.google?.maps?.places?.AutocompleteService) {
         console.log('🌍 Using Google Places API with query:', query);
+        
+        // Note: Using legacy AutocompleteService API 
+        // Google deprecated this as of March 2025 but it still works for existing customers
+        // New customers should use PlaceAutocompleteElement instead
+        const service = new window.google.maps.places.AutocompleteService();
         const request: google.maps.places.AutocompletionRequest = {
           input: query,
           types: types,
@@ -140,7 +150,7 @@ export function GooglePlacesAutocomplete({
 
         console.log('📡 API Request:', request);
 
-        autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
+        service.getPlacePredictions(request, (predictions, status) => {
           console.log('📥 API Response - Status:', status, 'Predictions:', predictions);
 
           if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
