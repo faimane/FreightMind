@@ -118,12 +118,7 @@ export default function BookingFeedPage() {
   // Like booking mutation
   const likeMutation = useMutation({
     mutationFn: async (bookingId: number) => {
-      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to like booking');
-      }
-      return response.json();
+      return await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
@@ -144,11 +139,9 @@ export default function BookingFeedPage() {
   // Comment mutation
   const commentMutation = useMutation({
     mutationFn: async ({ bookingId, content }: { bookingId: number; content: string }) => {
-      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, {
+      return await apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, {
         content
       });
-      if (!response.ok) throw new Error('Failed to add comment');
-      return response.json();
     },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
@@ -170,12 +163,10 @@ export default function BookingFeedPage() {
   // Proposal creation mutation
   const proposalMutation = useMutation({
     mutationFn: async ({ bookingId, proposalData }: { bookingId: number; proposalData: any }) => {
-      const response = await apiRequest('POST', '/api/admin/shipment-proposals', { 
+      return await apiRequest('POST', '/api/admin/shipment-proposals', { 
         ...proposalData, 
         bookingId 
       });
-      if (!response.ok) throw new Error('Failed to create proposal');
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
