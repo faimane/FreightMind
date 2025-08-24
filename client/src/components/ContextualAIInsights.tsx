@@ -450,19 +450,21 @@ export function ContextualAIInsights() {
         });
 
         if (!response.ok) {
-          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-          throw new Error(errorData.error || 'Failed to analyze elevation');
+          const errorData = await response.json().catch(() => ({ error: 'Elevation service temporarily unavailable' }));
+          throw new Error(errorData.error || 'Elevation analysis temporarily unavailable');
         }
 
         return response.json();
       } catch (error) {
-        console.error('Elevation analysis failed:', error);
+        // Only log actual errors, not cached ones  
+        console.warn('Elevation analysis issue:', error instanceof Error ? error.message : 'Unknown error');
         throw error;
       }
     },
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
-    retry: 1,
-    retryDelay: 2000,
+    retry: 2, // Increased retry attempts
+    retryDelay: 3000, // Longer delay between retries
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes to reduce API calls
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
