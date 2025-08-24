@@ -348,7 +348,6 @@ export default function DocumentManagementPage() {
                   toast({
                     title: 'PDF Ready for Mobile',
                     description: 'Tap the green button to open your PDF document.',
-                    duration: 8000,
                   });
                 }
               } catch (mobileError) {
@@ -546,7 +545,6 @@ export default function DocumentManagementPage() {
               toast({
                 title: 'PDF Ready for Mobile',
                 description: 'Tap the blue button that appeared to open your PDF.',
-                duration: 8000,
               });
             }
           } catch (mobileError) {
@@ -1478,9 +1476,9 @@ export default function DocumentManagementPage() {
                             <h3 className="font-semibold flex flex-col sm:flex-row sm:items-center gap-2">
                               <span className="truncate">{document.documentNumber}</span>
                               {document.id.startsWith('doc-001') || document.id.startsWith('doc-002') ? (
-                                <Badge variant="secondary" className="text-xs w-fit">Demo</Badge>
+                                <Badge variant="warning" className="text-xs w-fit">Demo</Badge>
                               ) : (
-                                <Badge variant="outline" className="text-xs w-fit">User Created</Badge>
+                                <Badge variant="success" className="text-xs w-fit">User Created</Badge>
                               )}
                             </h3>
                             <p className="text-sm text-gray-800 dark:text-gray-300 truncate">
