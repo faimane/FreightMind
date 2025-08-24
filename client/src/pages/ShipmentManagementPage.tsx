@@ -55,9 +55,17 @@ export default function ShipmentManagementPage() {
   const { data: shipmentsData, isLoading, error } = useQuery({
     queryKey: ['/api/shipments'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/shipments');
-      if (!response.ok) throw new Error('Failed to fetch shipments');
-      return response.json();
+      try {
+        const data = await apiRequest('GET', '/api/shipments');
+        return data;
+      } catch (error: any) {
+        // Check if this is a subscription-related error
+        if (error.message?.includes('subscription') || error.message?.includes('trial')) {
+          // The apiRequest function will handle the redirect
+          throw error;
+        }
+        throw new Error('Failed to fetch shipments');
+      }
     },
   });
 
