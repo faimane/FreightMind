@@ -148,12 +148,21 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       .from(bookingLikes)
       .where(eq(bookingLikes.bookingId, booking.id));
 
-      // Count comments
-      const [{ total: commentsCount }] = await db.select({
-        total: count()
+      // Get actual comments with user info (not just count)
+      const comments = await db.select({
+        id: bookingComments.id,
+        content: bookingComments.content,
+        createdAt: bookingComments.createdAt,
+        userId: bookingComments.userId,
+        userName: users.fullName,
+        username: users.username
       })
       .from(bookingComments)
-      .where(eq(bookingComments.bookingId, booking.id));
+      .innerJoin(users, eq(bookingComments.userId, users.id))
+      .where(eq(bookingComments.bookingId, booking.id))
+      .orderBy(desc(bookingComments.createdAt));
+      
+      const commentsCount = comments.length;
       
       // Get user info for marketplace view
       let userInfo = null;
@@ -174,6 +183,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         proposals,
         likesCount: Number(likesCount),
         commentsCount: Number(commentsCount),
+        comments: comments,
         user: userInfo
       };
     }));
@@ -760,6 +770,89 @@ router.post("/shipment-bookings/:id/comments", tempAuth, async (req: any, res: R
     console.error("Error adding comment:", error);
     res.status(500).json({ 
       message: "Error adding comment", 
+      error: error.message 
+    });
+  }
+});
+
+// Get comments for a booking
+router.get("/shipment-bookings/:id/comments", tempAuth, async (req: any, res: Response) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const userId = req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Get comments with user information
+    const comments = await db.select({
+      id: bookingComments.id,
+      bookingId: bookingComments.bookingId,
+      userId: bookingComments.userId,
+      content: bookingComments.content,
+      createdAt: bookingComments.createdAt,
+      updatedAt: bookingComments.updatedAt,
+      userName: users.fullName,
+      username: users.username
+    })
+    .from(bookingComments)
+    .innerJoin(users, eq(bookingComments.userId, users.id))
+    .where(eq(bookingComments.bookingId, bookingId))
+    .orderBy(desc(bookingComments.createdAt));
+
+    res.status(200).json({ data: comments });
+  } catch (error: any) {
+    console.error("Error fetching comments:", error);
+    res.status(500).json({ 
+      message: "Error fetching comments", 
+      error: error.message 
+    });
+  }
+});
+
+// Delete comment (only by comment author)
+router.delete("/shipment-bookings/comments/:commentId", tempAuth, async (req: any, res: Response) => {
+  try {
+    const commentId = Number(req.params.commentId);
+    const userId = req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Get the comment to verify ownership
+    const [comment] = await db.select()
+      .from(bookingComments)
+      .where(eq(bookingComments.id, commentId));
+
+    if (!comment) {
+      return res.status(404).json({ message: "Comment not found" });
+    }
+
+    // Check if user owns the comment
+    if (comment.userId !== userId) {
+      return res.status(403).json({ message: "You can only delete your own comments" });
+    }
+
+    // Delete the comment
+    await db.delete(bookingComments)
+      .where(eq(bookingComments.id, commentId));
+
+    // Log the activity
+    await db.insert(activities).values({
+      type: "comment_deleted",
+      description: `Comment deleted from booking #${comment.bookingId}`,
+      entityId: comment.bookingId,
+      entityType: "shipment_booking",
+      userId: userId
+    });
+
+    res.status(200).json({ message: "Comment deleted successfully" });
+  } catch (error: any) {
+    console.error("Error deleting comment:", error);
+    res.status(500).json({ 
+      message: "Error deleting comment", 
       error: error.message 
     });
   }

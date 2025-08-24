@@ -32,7 +32,8 @@ import {
   Send,
   Clock,
   User,
-  FileText
+  FileText,
+  Trash2
 } from 'lucide-react';
 
 interface Booking {
@@ -88,6 +89,16 @@ export default function BookingFeedPage() {
     estimatedDays: '',
     serviceType: '',
     notes: ''
+  });
+
+  // Fetch current user
+  const { data: currentUser } = useQuery({
+    queryKey: ['/api/user'],
+    queryFn: async () => {
+      const response = await fetch('/api/user', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch user');
+      return response.json();
+    },
   });
 
   // Fetch all bookings
@@ -155,6 +166,27 @@ export default function BookingFeedPage() {
       toast({
         title: "Error",
         description: "Failed to add comment",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete comment mutation
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (commentId: number) => {
+      return await apiRequest('DELETE', `/api/shipment-bookings/comments/${commentId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      toast({
+        title: "Success",
+        description: "Comment deleted successfully!",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete comment",
         variant: "destructive",
       });
     },
@@ -666,9 +698,22 @@ export default function BookingFeedPage() {
                               <div className="bg-gray-100 rounded-lg p-3">
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="font-medium text-sm">{comment.userName}</span>
-                                  <span className="text-xs text-gray-500">
-                                    {formatDate(comment.createdAt)}
-                                  </span>
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-xs text-gray-500">
+                                      {formatDate(comment.createdAt)}
+                                    </span>
+                                    {currentUser && comment.userId === currentUser.id && (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => deleteCommentMutation.mutate(comment.id)}
+                                        disabled={deleteCommentMutation.isPending}
+                                        className="text-red-500 hover:text-red-700 h-6 w-6 p-0"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
                                 <p className="text-sm text-gray-700">{comment.content}</p>
                               </div>
