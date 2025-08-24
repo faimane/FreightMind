@@ -1775,6 +1775,9 @@ export function registerRoutes(app: Express): Server {
     };
   };
   
+  // Register shipment bookings routes before feature restrictions
+  app.use('/api', shipmentBookingsRouter);
+
   // Apply feature restrictions to protected endpoints
   app.use("/api/ai-recommendations", checkFeatureAccess('ai_recommendations'));
   app.use("/api/analytics/advanced", checkFeatureAccess('advanced_analytics'));

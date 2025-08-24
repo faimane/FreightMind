@@ -6,7 +6,7 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
     const isBrowser = typeof window !== "undefined";
     if (!isBrowser) return resolve(null);
 
-    const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI'; // Added fallback API key
+    const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     if (!MAPS_KEY) {
       console.warn("[Maps] Missing VITE_GOOGLE_MAPS_API_KEY - Google Maps features will use fallback");
       return resolve(null);
@@ -27,7 +27,7 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
     const s = document.createElement("script");
     s.id = "gmaps-sdk";
     s.async = true;
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places&loading=async&callback=initGoogleMaps`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places,marker&loading=async&callback=initGoogleMaps`;
 
     // Add global callback for Google Maps initialization
     (window as any).initGoogleMaps = () => {

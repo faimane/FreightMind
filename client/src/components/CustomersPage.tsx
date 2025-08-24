@@ -84,13 +84,7 @@ export function CustomersPage() {
 
   const customers = customersResponse?.data || [];
 
-  // Debug log to check customers data structure and button rendering
-  console.log('Debug - Final customers array:', customers.length);
   if (customers.length > 0) {
-    console.log('Debug - Sample customer:', customers[0]);
-    console.log('Debug - Buttons should be visible for', customers.length, 'customers');
-  console.log('Debug - Button visibility test: BUTTONS MUST BE VISIBLE!');
-  console.log('Debug - Missing buttons issue detected from screenshot!');
   }
 
   // Create customer mutation

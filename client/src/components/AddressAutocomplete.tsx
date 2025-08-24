@@ -14,14 +14,6 @@ interface AddressAutocompleteProps {
   required?: boolean;
 }
 
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      'gmp-place-autocomplete': any;
-    }
-  }
-}
-
 export function AddressAutocomplete({
   id,
   label,
@@ -31,9 +23,9 @@ export function AddressAutocomplete({
   className = '',
   required = false
 }: AddressAutocompleteProps) {
-  const elementRef = useRef<any>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [useGoogleMaps, setUseGoogleMaps] = useState(true);
   const [inputValue, setInputValue] = useState(value);
 
   // Sync inputValue with external value changes
@@ -42,40 +34,46 @@ export function AddressAutocomplete({
   }, [value]);
 
   useEffect(() => {
-    const initializePlaceAutocomplete = async () => {
-      if (!import.meta.env.VITE_GOOGLE_MAPS_API_KEY) {
-        setUseGoogleMaps(false);
-        setIsLoaded(true);
-        return;
-      }
-
+    const initializeAutocomplete = async () => {
       try {
         await loadGoogleMaps();
         
-        if (!window.google?.maps?.places) {
-          throw new Error('Google Maps Places API not available');
-        }
-
-        // Use the new PlaceAutocompleteElement
-        if (elementRef.current) {
-          // Set up the place autocomplete element
-          elementRef.current.addEventListener('gmp-placeselect', (event: any) => {
-            const place = event.detail.place;
-            if (place?.formattedAddress) {
-              setInputValue(place.formattedAddress);
-              onChange(place.formattedAddress);
-            }
-          });
-
+        if (!inputRef.current || !window.google?.maps?.places) {
           setIsLoaded(true);
+          return;
         }
+
+        // Use the traditional Autocomplete for better compatibility
+        autocompleteRef.current = new window.google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            types: ['geocode'],
+            fields: ['formatted_address', 'geometry', 'name', 'place_id']
+          }
+        );
+
+        // Handle place selection
+        autocompleteRef.current?.addListener('place_changed', () => {
+          const place = autocompleteRef.current?.getPlace();
+          if (place?.formatted_address) {
+            setInputValue(place.formatted_address);
+            onChange(place.formatted_address);
+          }
+        });
+
+        setIsLoaded(true);
       } catch (error) {
-        setUseGoogleMaps(false);
         setIsLoaded(true);
       }
     };
 
-    initializePlaceAutocomplete();
+    initializeAutocomplete();
+
+    return () => {
+      if (autocompleteRef.current) {
+        window.google?.maps?.event?.clearInstanceListeners(autocompleteRef.current);
+      }
+    };
   }, [onChange]);
 
   return (
@@ -88,50 +86,29 @@ export function AddressAutocomplete({
         </Label>
       )}
       <div className="relative">
-        {isLoaded && useGoogleMaps && window.google?.maps?.places ? (
-          <gmp-place-autocomplete
-            ref={elementRef}
-            style={{
-              width: '100%',
-              height: '40px',
-              border: '1px solid #d1d5db',
-              borderRadius: '6px',
-              padding: '8px 12px',
-              fontSize: '14px',
-              fontFamily: 'inherit'
-            }}
-            placeholder={placeholder || "Enter address..."}
-            value={inputValue}
-          />
-        ) : (
-          <Input
-            id={id}
-            type="text"
-            placeholder={placeholder || "Enter address..."}
-            value={inputValue}
-            onChange={(e) => {
-              setInputValue(e.target.value);
-            }}
-            onBlur={() => {
-              if (inputValue !== value) {
-                onChange(inputValue);
-              }
-            }}
-            className={className}
-            required={required}
-          />
-        )}
+        <Input
+          ref={inputRef}
+          id={id}
+          type="text"
+          placeholder={placeholder || "Enter address..."}
+          value={inputValue}
+          onChange={(e) => {
+            setInputValue(e.target.value);
+          }}
+          onBlur={() => {
+            if (inputValue !== value) {
+              onChange(inputValue);
+            }
+          }}
+          className={className}
+          required={required}
+        />
         {!isLoaded && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
           </div>
         )}
       </div>
-      {!useGoogleMaps && (
-        <p className="text-xs text-gray-500">
-          Manual address entry (Google Maps API not configured)
-        </p>
-      )}
     </div>
   );
 }
