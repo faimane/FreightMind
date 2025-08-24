@@ -16,10 +16,10 @@ declare global {
     interface IntrinsicElements {
       'gmpx-place-autocomplete': React.DetailedHTMLProps<
         React.HTMLAttributes<HTMLElement> & {
-          value?: string;
           placeholder?: string;
-          'for-map'?: string;
           types?: string;
+          'component-restrictions'?: string;
+          language?: string;
         },
         HTMLElement
       >;
@@ -128,19 +128,72 @@ export function ModernPlacesAutocomplete({
   const [isLoading, setIsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isGoogleReady, setIsGoogleReady] = useState(false);
+  const [useWebComponent, setUseWebComponent] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   
   const inputRef = useRef<HTMLInputElement>(null);
+  const webComponentRef = useRef<any>(null);
   const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
   const placesService = useRef<google.maps.places.PlacesService | null>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
 
-  // Initialize Google Maps API
+  // Initialize Google Maps API with Web Components
   useEffect(() => {
     console.log('🚀 Initializing Modern Places Autocomplete...');
     
-    loadGoogleMapsAPI().then((success) => {
-      if (success && window.google?.maps?.places) {
+    const initializeComponent = async () => {
+      try {
+        await loadGoogleMapsAPI();
+        
+        // Wait for the Extended Component Library to be available
+        let attempts = 0;
+        const maxAttempts = 50;
+        
+        const checkWebComponent = () => {
+          attempts++;
+          if (customElements.get('gmpx-place-autocomplete')) {
+            console.log('✅ gmpx-place-autocomplete Web Component is available');
+            setUseWebComponent(true);
+            setIsGoogleReady(true);
+            setupWebComponent();
+          } else if (attempts < maxAttempts) {
+            setTimeout(checkWebComponent, 100);
+          } else {
+            console.warn('⚠️ Web Component not available, using legacy API');
+            setUseWebComponent(false);
+            initLegacyAPI();
+          }
+        };
+
+        checkWebComponent();
+      } catch (error) {
+        console.warn('Error loading Google Maps:', error);
+        setUseWebComponent(false);
+        initLegacyAPI();
+      }
+    };
+
+    const setupWebComponent = () => {
+      if (!webComponentRef.current) return;
+
+      const handlePlaceChange = (event: CustomEvent) => {
+        console.log('🎯 Place changed in ModernPlacesAutocomplete:', event.detail);
+        const place = event.detail.place;
+        if (place?.formatted_address) {
+          setInputValue(place.formatted_address);
+          onChange(place.formatted_address, place);
+        }
+      };
+
+      webComponentRef.current.addEventListener('gmpx-placechange', handlePlaceChange);
+      
+      return () => {
+        webComponentRef.current?.removeEventListener('gmpx-placechange', handlePlaceChange);
+      };
+    };
+
+    const initLegacyAPI = () => {
+      if (window.google?.maps?.places) {
         try {
           autocompleteService.current = new google.maps.places.AutocompleteService();
           
@@ -150,7 +203,7 @@ export function ModernPlacesAutocomplete({
           placesService.current = new google.maps.places.PlacesService(map);
           
           setIsGoogleReady(true);
-          console.log('🎯 Google Places services initialized');
+          console.log('🎯 Google Places services initialized (legacy)');
         } catch (error) {
           console.error('❌ Error initializing Google services:', error);
           setIsGoogleReady(false);
@@ -159,7 +212,9 @@ export function ModernPlacesAutocomplete({
         console.log('🌍 Using fallback worldwide database');
         setIsGoogleReady(false);
       }
-    });
+    };
+
+    initializeComponent();
   }, []);
 
   // Sync external value changes
@@ -319,27 +374,42 @@ export function ModernPlacesAutocomplete({
       )}
       
       <div className="relative">
-        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-          {isGoogleReady ? (
-            <CheckCircle className="h-4 w-4 text-green-500" />
-          ) : (
-            <Globe className="h-4 w-4" />
-          )}
-        </div>
-        
-        <Input
-          ref={inputRef}
-          id={`modern-places-input-${label}`}
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          onFocus={handleFocus}
-          placeholder={placeholder}
-          className={cn("pl-10 pr-10", className)}
-          autoComplete="address-line1"
-        />
+        {useWebComponent && isGoogleReady ? (
+          <gmpx-place-autocomplete
+            ref={webComponentRef}
+            placeholder={placeholder}
+            types={types.join(',')}
+            language={language || navigator.language}
+            className={cn(
+              "w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white",
+              className
+            )}
+          />
+        ) : (
+          <>
+            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+              {isGoogleReady ? (
+                <CheckCircle className="h-4 w-4 text-green-500" />
+              ) : (
+                <Globe className="h-4 w-4" />
+              )}
+            </div>
+            
+            <Input
+              ref={inputRef}
+              id={`modern-places-input-${label}`}
+              type="text"
+              value={inputValue}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              onBlur={handleBlur}
+              onFocus={handleFocus}
+              placeholder={placeholder}
+              className={cn("pl-10 pr-10", className)}
+              autoComplete="address-line1"
+            />
+          </>
+        )}
         
         {isLoading && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -350,7 +420,12 @@ export function ModernPlacesAutocomplete({
 
       {/* API Status */}
       <div className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-        {isGoogleReady ? (
+        {useWebComponent && isGoogleReady ? (
+          <>
+            <CheckCircle className="h-3 w-3 text-green-500" />
+            <span>Google Places API Active (Enhanced)</span>
+          </>
+        ) : isGoogleReady ? (
           <>
             <CheckCircle className="h-3 w-3 text-green-500" />
             <span>Google Places API Active</span>
@@ -363,8 +438,8 @@ export function ModernPlacesAutocomplete({
         )}
       </div>
 
-      {/* Suggestions dropdown */}
-      {showSuggestions && suggestions.length > 0 && (
+      {/* Suggestions dropdown - only show for legacy API */}
+      {!useWebComponent && showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-auto">
           {suggestions.map((suggestion, index) => (
             <div
