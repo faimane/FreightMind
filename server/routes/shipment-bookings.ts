@@ -97,7 +97,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
     const page = Number(req.query.page || "1");
     const limit = Number(req.query.limit || "10");
     const offset = (page - 1) * limit;
-    const viewType = req.query.view || 'marketplace';
+    const viewType = req.query.view || 'my-bookings';
     
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });

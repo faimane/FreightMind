@@ -36,7 +36,7 @@ import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
 import axios from 'axios';
 import { db } from "../../db";
-import { users, shipments, shipmentProposals, paymentTransactions } from "../../shared/schema";
+import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions } from "../../shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "../paypal";
 import { eq } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
