@@ -518,28 +518,28 @@ export default function BookingFeedPage() {
                             {t('bookingFeed.submitProposal')}
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[500px]">
+                        <DialogContent className="sm:max-w-[500px] bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700">
                           <DialogHeader>
-                            <DialogTitle>{t('bookingFeed.submitProposal')}</DialogTitle>
-                            <DialogDescription>
+                            <DialogTitle className="text-gray-900 dark:text-white">{t('bookingFeed.submitProposal')}</DialogTitle>
+                            <DialogDescription className="text-gray-600 dark:text-gray-300">
                               {t('bookingFeed.proposalDescription', 'Submit your proposal for this booking: {{origin}} → {{destination}}', { origin: booking.origin, destination: booking.destination })}
                             </DialogDescription>
                           </DialogHeader>
                           <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="carrierName" className="text-right">
+                              <Label htmlFor="carrierName" className="text-right text-gray-900 dark:text-white font-medium">
                                 {t('bookingFeed.proposal.companyName')} *
                               </Label>
                               <Input
                                 id="carrierName"
                                 value={proposalForm.carrierName}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, carrierName: e.target.value }))}
-                                className="col-span-3"
+                                className="col-span-3 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 placeholder={t('bookingFeed.proposal.companyNamePlaceholder')}
                               />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="carrierEmail" className="text-right">
+                              <Label htmlFor="carrierEmail" className="text-right text-gray-900 dark:text-white font-medium">
                                 {t('customers.email')} *
                               </Label>
                               <Input
@@ -547,12 +547,12 @@ export default function BookingFeedPage() {
                                 type="email"
                                 value={proposalForm.carrierEmail}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, carrierEmail: e.target.value }))}
-                                className="col-span-3"
+                                className="col-span-3 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 placeholder="contact@yourcompany.com"
                               />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="quotedPrice" className="text-right">
+                              <Label htmlFor="quotedPrice" className="text-right text-gray-900 dark:text-white font-medium">
                                 Quoted Price *
                               </Label>
                               <Input
@@ -560,12 +560,12 @@ export default function BookingFeedPage() {
                                 type="number"
                                 value={proposalForm.quotedPrice}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, quotedPrice: e.target.value }))}
-                                className="col-span-3"
+                                className="col-span-3 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 placeholder="2500"
                               />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="estimatedDays" className="text-right">
+                              <Label htmlFor="estimatedDays" className="text-right text-gray-900 dark:text-white font-medium">
                                 Delivery Days *
                               </Label>
                               <Input
@@ -573,18 +573,18 @@ export default function BookingFeedPage() {
                                 type="number"
                                 value={proposalForm.estimatedDays}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, estimatedDays: e.target.value }))}
-                                className="col-span-3"
+                                className="col-span-3 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 placeholder="3"
                               />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="serviceType" className="text-right">
+                              <Label htmlFor="serviceType" className="text-right text-gray-900 dark:text-white font-medium">
                                 Service Type
                               </Label>
                               <select
                                 value={proposalForm.serviceType}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, serviceType: e.target.value }))}
-                                className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="col-span-3 flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <option value="">Select service type</option>
                                 <option value="standard">Standard</option>
@@ -594,14 +594,14 @@ export default function BookingFeedPage() {
                               </select>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="notes" className="text-right">
+                              <Label htmlFor="notes" className="text-right text-gray-900 dark:text-white font-medium">
                                 {t('bookingFeed.proposal.notes')}
                               </Label>
                               <Textarea
                                 id="notes"
                                 value={proposalForm.notes}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, notes: e.target.value }))}
-                                className="col-span-3"
+                                className="col-span-3 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 placeholder={t('bookingFeed.proposal.notesPlaceholder')}
                                 rows={3}
                               />
@@ -670,7 +670,7 @@ export default function BookingFeedPage() {
                               ...prev, 
                               [booking.id]: e.target.value 
                             }))}
-                            className="min-h-[60px] resize-none"
+                            className="min-h-[60px] resize-none border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                           />
                           <div className="flex justify-end mt-2">
                             <Button
@@ -695,9 +695,9 @@ export default function BookingFeedPage() {
                               </AvatarFallback>
                             </Avatar>
                             <div className="flex-1">
-                              <div className="bg-gray-100 rounded-lg p-3">
+                              <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-3">
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="font-medium text-sm">{comment.userName}</span>
+                                  <span className="font-medium text-sm text-gray-900 dark:text-white">{comment.userName}</span>
                                   <div className="flex items-center space-x-2">
                                     <span className="text-xs text-gray-500">
                                       {formatDate(comment.createdAt)}
@@ -715,7 +715,7 @@ export default function BookingFeedPage() {
                                     )}
                                   </div>
                                 </div>
-                                <p className="text-sm text-gray-700">{comment.content}</p>
+                                <p className="text-sm text-gray-800 dark:text-gray-200">{comment.content}</p>
                               </div>
                             </div>
                           </div>
