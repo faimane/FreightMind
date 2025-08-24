@@ -3,21 +3,8 @@ import { Label } from '@/components/ui/label';
 import { MapPin, Loader2 } from 'lucide-react';
 import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
-// Declare the Google Maps Web Component and Places API
+// Declare the Google Maps Places API
 declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      'gmpx-place-autocomplete': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & {
-          placeholder?: string;
-          types?: string;
-          'component-restrictions'?: string;
-          language?: string;
-        },
-        HTMLElement
-      >;
-    }
-  }
   interface Window {
     google: typeof google;
   }
@@ -43,7 +30,7 @@ export function AddressAutocomplete({
   required = false
 }: AddressAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const placeAutocompleteRef = useRef<HTMLElement | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [inputValue, setInputValue] = useState(value);
 
@@ -64,61 +51,78 @@ export function AddressAutocomplete({
           return;
         }
 
-        if (!inputRef.current) {
-          console.error('❌ Input ref not available');
-          setIsLoaded(true);
-          return;
-        }
-
-        // Create Google Places Autocomplete
-        autocompleteRef.current = new google.maps.places.Autocomplete(
-          inputRef.current,
-          {
-            types: ['geocode'],
-            fields: ['formatted_address', 'geometry', 'place_id', 'name']
-          }
-        );
-
-        // Listen for place selection
-        autocompleteRef.current.addListener('place_changed', () => {
-          const place = autocompleteRef.current?.getPlace();
-          if (place && place.formatted_address) {
-            console.log('✅ Place selected:', place.formatted_address);
-            setInputValue(place.formatted_address);
-            onChange(place.formatted_address);
+        // Wait for PlaceAutocompleteElement to be available
+        let attempts = 0;
+        const maxAttempts = 50;
+        
+        const checkPlaceElement = () => {
+          attempts++;
+          if (google.maps.places.PlaceAutocompleteElement) {
+            // Use the modern PlaceAutocompleteElement
+            const placeAutocomplete = new google.maps.places.PlaceAutocompleteElement({
+              types: ['geocode'],
+            });
+            
+            placeAutocomplete.addEventListener('gmp-placeselect', (event) => {
+              const place = (event as any).place;
+              if (place && place.formattedAddress) {
+                console.log('✅ Place selected:', place.formattedAddress);
+                setInputValue(place.formattedAddress);
+                onChange(place.formattedAddress);
+              }
+            });
+            
+            // Replace the input with the PlaceAutocompleteElement
+            if (inputRef.current && inputRef.current.parentNode) {
+              // Set attributes properly for PlaceAutocompleteElement
+              placeAutocomplete.setAttribute('placeholder', placeholder || "Enter address...");
+              placeAutocomplete.setAttribute('class', `w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white ${className}`);
+              placeAutocomplete.setAttribute('id', id || 'address-autocomplete');
+              if (required) {
+                placeAutocomplete.setAttribute('required', 'true');
+              }
+              inputRef.current.parentNode.replaceChild(placeAutocomplete, inputRef.current);
+              placeAutocompleteRef.current = placeAutocomplete;
+            }
+            
+            console.log('✅ Google PlaceAutocompleteElement initialized successfully');
+            setIsLoaded(true);
+          } else if (attempts < maxAttempts) {
+            setTimeout(checkPlaceElement, 100);
           } else {
-            console.warn('⚠️ Place selected but no formatted address');
+            console.warn('⚠️ PlaceAutocompleteElement not available, using fallback');
+            setIsLoaded(true);
           }
-        });
+        };
 
-        console.log('✅ Google Places Autocomplete initialized successfully');
-        setIsLoaded(true);
+        checkPlaceElement();
       } catch (error) {
         console.error('❌ Error initializing place autocomplete:', error);
         setIsLoaded(true);
       }
     };
 
-    // Add a small delay to ensure input ref is ready
+    // Add a small delay to ensure DOM is ready
     const timer = setTimeout(() => {
       initializeAutocomplete();
-    }, 100);
+    }, 200);
 
     // Cleanup
     return () => {
       clearTimeout(timer);
-      if (autocompleteRef.current && window.google?.maps?.event) {
-        window.google.maps.event.clearInstanceListeners(autocompleteRef.current);
-      }
     };
-  }, [onChange]);
+  }, [onChange, placeholder, className]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    // Only call onChange if user is manually typing (not from autocomplete selection)
-    if (document.activeElement === e.target) {
-      onChange(newValue);
+    onChange(newValue);
+  };
+
+  const handleInputFocus = () => {
+    // Single click should work immediately
+    if (inputRef.current) {
+      inputRef.current.focus();
     }
   };
 
@@ -139,6 +143,8 @@ export function AddressAutocomplete({
           placeholder={placeholder || "Enter address..."}
           value={inputValue}
           onChange={handleInputChange}
+          onFocus={handleInputFocus}
+          onClick={handleInputFocus}
           className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white ${className}`}
           required={required}
           autoComplete="address-line1"

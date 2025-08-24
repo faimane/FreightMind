@@ -1047,7 +1047,10 @@ export function ContextualAIInsights() {
                 id="monitor-location"
                 label={t('aiInsights.monitorLocation')}
                 value={selectedLocation}
-                onChange={(value) => setSelectedLocation(value)}
+                onChange={(value) => {
+                  console.log('Monitor location changed:', value);
+                  setSelectedLocation(value);
+                }}
                 placeholder={t('aiInsights.monitorLocationPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-blue-500"
               />
@@ -1058,7 +1061,10 @@ export function ContextualAIInsights() {
                 id="route-origin"
                 label={t('aiInsights.routeOrigin')}
                 value={routeData.origin}
-                onChange={(value) => setRouteData(prev => ({ ...prev, origin: value }))}
+                onChange={(value) => {
+                  console.log('Route origin changed:', value);
+                  setRouteData(prev => ({ ...prev, origin: value }));
+                }}
                 placeholder={t('aiInsights.routeOriginPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-green-500"
               />
@@ -1069,7 +1075,10 @@ export function ContextualAIInsights() {
                 id="route-destination"
                 label={t('aiInsights.routeDestination')}
                 value={routeData.destination}
-                onChange={(value) => setRouteData(prev => ({ ...prev, destination: value }))}
+                onChange={(value) => {
+                  console.log('Route destination changed:', value);
+                  setRouteData(prev => ({ ...prev, destination: value }));
+                }}
                 placeholder={t('aiInsights.routeDestinationPlaceholder')}
                 className="w-full transition-all duration-200 focus:ring-2 focus:ring-orange-500"
               />
