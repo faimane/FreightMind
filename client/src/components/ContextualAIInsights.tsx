@@ -1430,8 +1430,8 @@ export function ContextualAIInsights() {
                     <br />
                     <Badge 
                       variant={
-                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'destructive' :
-                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'default' : 'default'
+                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
+                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'success' : 'default'
                       } 
                       className={
                         elevationAnalysis.routeProfile === 'uphill-dominant' ? 'text-sm bg-red-100 text-red-800 border-red-300' :

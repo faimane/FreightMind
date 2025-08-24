@@ -19,21 +19,27 @@ export function usePlacesAutocomplete({ input, onPlace, placeholder }: Options) 
       // Prefer the new Element for new projects; keep legacy if available.
       const placesLib: any = g.maps.places;
 
-      // New API: PlaceAutocompleteElement
+      // New API: PlaceAutocompleteElement with updated event handling
       if (placesLib?.PlaceAutocompleteElement) {
         const el = new placesLib.PlaceAutocompleteElement();
         if (placeholder) el.placeholder = placeholder;
         // Replace the input with the element, preserving layout/name.
         input.replaceWith(el);
-        el.addEventListener("place_changed", () => {
+        
+        // Use the new gmpx-place-autocomplete:placechange event
+        const handlePlaceChange = (event: any) => {
           try {
-            const place = el.getPlace?.();
+            const place = event.target?.place || event.detail?.place || el.getPlace?.();
             onPlace(place);
           } catch (e) {
-            console.error("[Places] place_changed handler error", e);
+            console.error("[Places] gmpx-place-autocomplete:placechange handler error", e);
           }
-        });
+        };
+        
+        el.addEventListener("gmpx-place-autocomplete:placechange", handlePlaceChange);
+        
         cleanup = () => {
+          el.removeEventListener("gmpx-place-autocomplete:placechange", handlePlaceChange);
           el.replaceWith(input);
         };
         return;

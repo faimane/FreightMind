@@ -4,6 +4,23 @@ import { Label } from '@/components/ui/label';
 import { MapPin } from 'lucide-react';
 import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
+// Declare the new Google Maps Web Component
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      'gmpx-place-autocomplete': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement> & {
+          value?: string;
+          placeholder?: string;
+          'for-map'?: string;
+          types?: string;
+        },
+        HTMLElement
+      >;
+    }
+  }
+}
+
 interface AddressAutocompleteProps {
   id?: string;
   label?: string;
@@ -23,8 +40,7 @@ export function AddressAutocomplete({
   className = '',
   required = false
 }: AddressAutocompleteProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const placeAutocompleteRef = useRef<any>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [inputValue, setInputValue] = useState(value);
 
@@ -38,42 +54,38 @@ export function AddressAutocomplete({
       try {
         await loadGoogleMaps();
         
-        if (!inputRef.current || !window.google?.maps?.places) {
+        if (!window.google?.maps?.places) {
           setIsLoaded(true);
           return;
         }
 
-        // Use the traditional Autocomplete for better compatibility
-        autocompleteRef.current = new window.google.maps.places.Autocomplete(
-          inputRef.current,
-          {
-            types: ['geocode'],
-            fields: ['formatted_address', 'geometry', 'name', 'place_id']
-          }
-        );
+        // Use the new PlaceAutocompleteElement if available
+        if (placeAutocompleteRef.current && window.google?.maps?.places?.PlaceAutocompleteElement) {
+          // Handle place selection with new gmpx-place-autocomplete:placechange event
+          const handlePlaceChange = (event: any) => {
+            const place = event.target?.place || event.detail?.place;
+            if (place?.formatted_address) {
+              setInputValue(place.formatted_address);
+              onChange(place.formatted_address);
+            }
+          };
 
-        // Handle place selection
-        autocompleteRef.current?.addListener('place_changed', () => {
-          const place = autocompleteRef.current?.getPlace();
-          if (place?.formatted_address) {
-            setInputValue(place.formatted_address);
-            onChange(place.formatted_address);
-          }
-        });
+          placeAutocompleteRef.current.addEventListener('gmpx-place-autocomplete:placechange', handlePlaceChange);
+          
+          // Cleanup function
+          return () => {
+            placeAutocompleteRef.current?.removeEventListener('gmpx-place-autocomplete:placechange', handlePlaceChange);
+          };
+        }
 
         setIsLoaded(true);
       } catch (error) {
+        console.warn('Error initializing place autocomplete:', error);
         setIsLoaded(true);
       }
     };
 
     initializeAutocomplete();
-
-    return () => {
-      if (autocompleteRef.current) {
-        window.google?.maps?.event?.clearInstanceListeners(autocompleteRef.current);
-      }
-    };
   }, [onChange]);
 
   return (
@@ -86,23 +98,31 @@ export function AddressAutocomplete({
         </Label>
       )}
       <div className="relative">
-        <Input
-          ref={inputRef}
-          id={id}
-          type="text"
+        {/* Use new Google Maps PlaceAutocompleteElement Web Component */}
+        <gmpx-place-autocomplete
+          ref={placeAutocompleteRef}
           placeholder={placeholder || "Enter address..."}
           value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-          }}
-          onBlur={() => {
-            if (inputValue !== value) {
-              onChange(inputValue);
-            }
-          }}
-          className={className}
-          required={required}
+          types="geocode"
+          className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${className}`}
         />
+        
+        {/* Fallback to regular input if Web Component not supported */}
+        <noscript>
+          <Input
+            id={id}
+            type="text"
+            placeholder={placeholder || "Enter address..."}
+            value={inputValue}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              onChange(e.target.value);
+            }}
+            className={className}
+            required={required}
+          />
+        </noscript>
+        
         {!isLoaded && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
