@@ -23,9 +23,9 @@ export function SubscriptionErrorHandler() {
           variant: "destructive",
         });
         
-        // Redirect to payment page
+        // Redirect to subscription page
         setTimeout(() => {
-          setLocation('/payment-required');
+          setLocation('/subscription');
         }, 2000);
         
         // Prevent the error from being logged to console
