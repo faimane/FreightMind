@@ -51,6 +51,12 @@ export async function apiRequest(method: string, url: string, data?: any) {
     } catch {
       errorMessage = errorText || `HTTP error! status: ${response.status}`;
     }
+    
+    // Handle authentication errors specifically
+    if (response.status === 401) {
+      throw new Error("Please log in to perform this action. Authentication required.");
+    }
+    
     throw new Error(errorMessage);
   }
   
