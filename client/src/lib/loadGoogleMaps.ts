@@ -24,15 +24,21 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
       return;
     }
 
+    // Load Extended Component Library for PlaceAutocompleteElement
+    const extendedScript = document.createElement("script");
+    extendedScript.type = "module";
+    extendedScript.src = "https://unpkg.com/@googlemaps/extended-component-library@0.6";
+    document.head.appendChild(extendedScript);
+
     const s = document.createElement("script");
     s.id = "gmaps-sdk";
     s.async = true;
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places,marker&loading=async&callback=initGoogleMaps`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=marker&loading=async&callback=initGoogleMaps&v=weekly`;
 
     // Add global callback for Google Maps initialization
     (window as any).initGoogleMaps = () => {
       if ((window as any).google?.maps) {
-        console.log("[Maps] Google Maps API loaded successfully");
+        console.log("[Maps] Google Maps API loaded successfully with Extended Components");
         resolve((window as any).google);
       } else {
         console.warn("[Maps] Google Maps API failed to initialize");
