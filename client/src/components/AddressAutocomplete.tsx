@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin, Loader2 } from 'lucide-react';
 import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
-// Declare the new Google Maps Web Component
+// Declare the Google Maps Web Component and Places API
 declare global {
   namespace JSX {
     interface IntrinsicElements {
@@ -18,6 +17,9 @@ declare global {
         HTMLElement
       >;
     }
+  }
+  interface Window {
+    google: typeof google;
   }
 }
 
@@ -40,9 +42,9 @@ export function AddressAutocomplete({
   className = '',
   required = false
 }: AddressAutocompleteProps) {
-  const placeAutocompleteRef = useRef<any>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [useWebComponent, setUseWebComponent] = useState(false);
   const [inputValue, setInputValue] = useState(value);
 
   // Sync inputValue with external value changes
@@ -54,63 +56,70 @@ export function AddressAutocomplete({
     const initializeAutocomplete = async () => {
       try {
         console.log('🚀 Loading Google Maps for AddressAutocomplete...');
-        await loadGoogleMaps();
+        const google = await loadGoogleMaps();
         
-        // Wait for the Extended Component Library to be available
-        let attempts = 0;
-        const maxAttempts = 50; // 5 seconds max wait time
-        
-        const checkWebComponent = () => {
-          attempts++;
-          if (customElements.get('gmpx-place-autocomplete')) {
-            console.log('✅ gmpx-place-autocomplete Web Component is available');
-            setUseWebComponent(true);
-            setupWebComponent();
-          } else if (attempts < maxAttempts) {
-            setTimeout(checkWebComponent, 100);
-          } else {
-            console.warn('⚠️ Web Component not available, using fallback input');
-            setUseWebComponent(false);
-          }
+        if (!google || !google.maps || !google.maps.places) {
+          console.error('❌ Google Maps API or Places library not available');
           setIsLoaded(true);
-        };
+          return;
+        }
 
-        checkWebComponent();
-      } catch (error) {
-        console.warn('Error initializing place autocomplete:', error);
+        if (!inputRef.current) {
+          console.error('❌ Input ref not available');
+          setIsLoaded(true);
+          return;
+        }
+
+        // Create Google Places Autocomplete
+        autocompleteRef.current = new google.maps.places.Autocomplete(
+          inputRef.current,
+          {
+            types: ['geocode'],
+            fields: ['formatted_address', 'geometry', 'place_id', 'name']
+          }
+        );
+
+        // Listen for place selection
+        autocompleteRef.current.addListener('place_changed', () => {
+          const place = autocompleteRef.current?.getPlace();
+          if (place && place.formatted_address) {
+            console.log('✅ Place selected:', place.formatted_address);
+            setInputValue(place.formatted_address);
+            onChange(place.formatted_address);
+          } else {
+            console.warn('⚠️ Place selected but no formatted address');
+          }
+        });
+
+        console.log('✅ Google Places Autocomplete initialized successfully');
         setIsLoaded(true);
-        setUseWebComponent(false);
+      } catch (error) {
+        console.error('❌ Error initializing place autocomplete:', error);
+        setIsLoaded(true);
       }
     };
 
-    const setupWebComponent = () => {
-      if (!placeAutocompleteRef.current) return;
+    // Add a small delay to ensure input ref is ready
+    const timer = setTimeout(() => {
+      initializeAutocomplete();
+    }, 100);
 
-      const handlePlaceChange = (event: CustomEvent) => {
-        console.log('🎯 Place changed in AddressAutocomplete:', event.detail);
-        const place = event.detail.place;
-        if (place?.formatted_address) {
-          setInputValue(place.formatted_address);
-          onChange(place.formatted_address);
-        }
-      };
-
-      // Listen for the place change event
-      placeAutocompleteRef.current.addEventListener('gmpx-placechange', handlePlaceChange);
-      
-      // Cleanup function
-      return () => {
-        placeAutocompleteRef.current?.removeEventListener('gmpx-placechange', handlePlaceChange);
-      };
+    // Cleanup
+    return () => {
+      clearTimeout(timer);
+      if (autocompleteRef.current && window.google?.maps?.event) {
+        window.google.maps.event.clearInstanceListeners(autocompleteRef.current);
+      }
     };
-
-    initializeAutocomplete();
   }, [onChange]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    onChange(newValue);
+    // Only call onChange if user is manually typing (not from autocomplete selection)
+    if (document.activeElement === e.target) {
+      onChange(newValue);
+    }
   };
 
   return (
@@ -123,24 +132,17 @@ export function AddressAutocomplete({
         </Label>
       )}
       <div className="relative">
-        {useWebComponent && isLoaded ? (
-          <gmpx-place-autocomplete
-            ref={placeAutocompleteRef}
-            placeholder={placeholder || "Enter address..."}
-            types="geocode"
-            className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white ${className}`}
-          />
-        ) : (
-          <Input
-            id={id}
-            type="text"
-            placeholder={placeholder || "Enter address..."}
-            value={inputValue}
-            onChange={handleInputChange}
-            className={className}
-            required={required}
-          />
-        )}
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          placeholder={placeholder || "Enter address..."}
+          value={inputValue}
+          onChange={handleInputChange}
+          className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white ${className}`}
+          required={required}
+          autoComplete="address-line1"
+        />
         
         {!isLoaded && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -150,18 +152,11 @@ export function AddressAutocomplete({
       </div>
       
       {/* Status indicator */}
-      <div className="text-xs text-gray-500 mt-1">
-        {useWebComponent ? (
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-green-500" />
-            Google Places AutoComplete Active
-          </span>
-        ) : (
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-gray-400" />
-            Basic Address Input
-          </span>
-        )}
+      <div className="text-xs text-green-600 mt-1">
+        <span className="flex items-center gap-1">
+          <MapPin className="h-3 w-3" />
+          {isLoaded ? 'Google Places Autocomplete Active' : 'Loading Google Places...'}
+        </span>
       </div>
     </div>
   );
