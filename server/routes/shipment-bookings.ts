@@ -90,34 +90,51 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
   }
 });
 
-// Get all bookings for the current user
+// Get all bookings for marketplace view (all users' public bookings)
 router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
     const page = Number(req.query.page || "1");
     const limit = Number(req.query.limit || "10");
     const offset = (page - 1) * limit;
+    const viewType = req.query.view || 'marketplace';
     
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    // Get bookings for the user
-    const bookings = await db.select()
-      .from(shipmentBookings)
-      .where(eq(shipmentBookings.userId, userId))
-      .orderBy(desc(shipmentBookings.createdAt))
-      .limit(limit)
-      .offset(offset);
+    // Get bookings based on view type
+    let bookings;
+    let countQuery;
+    
+    if (viewType === 'my-bookings') {
+      // Show only current user's bookings
+      bookings = await db.select()
+        .from(shipmentBookings)
+        .where(eq(shipmentBookings.userId, userId))
+        .orderBy(desc(shipmentBookings.createdAt))
+        .limit(limit)
+        .offset(offset);
+      
+      countQuery = db.select({ total: count() })
+        .from(shipmentBookings)
+        .where(eq(shipmentBookings.userId, userId));
+    } else {
+      // Marketplace view - show all bookings from all users
+      bookings = await db.select()
+        .from(shipmentBookings)
+        .orderBy(desc(shipmentBookings.createdAt))
+        .limit(limit)
+        .offset(offset);
+      
+      countQuery = db.select({ total: count() })
+        .from(shipmentBookings);
+    }
 
     // Count total bookings for pagination
-    const [{ total }] = await db.select({
-      total: count()
-    })
-    .from(shipmentBookings)
-    .where(eq(shipmentBookings.userId, userId));
+    const [{ total }] = await countQuery;
 
-    // For each booking, fetch associated proposals, likes, and comments
+    // For each booking, fetch associated proposals, likes, comments, and user info
     const bookingsWithProposals = await Promise.all(bookings.map(async (booking) => {
       const proposals = await db.select()
         .from(shipmentProposals)
@@ -137,12 +154,27 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       })
       .from(bookingComments)
       .where(eq(bookingComments.bookingId, booking.id));
+      
+      // Get user info for marketplace view
+      let userInfo = null;
+      if (viewType !== 'my-bookings') {
+        const [user] = await db.select({
+          id: users.id,
+          username: users.username,
+          fullName: users.fullName,
+          companyName: users.companyName
+        })
+        .from(users)
+        .where(eq(users.id, booking.userId));
+        userInfo = user;
+      }
         
       return {
         ...booking,
         proposals,
         likesCount: Number(likesCount),
-        commentsCount: Number(commentsCount)
+        commentsCount: Number(commentsCount),
+        user: userInfo
       };
     }));
 
@@ -153,7 +185,8 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         page,
         limit,
         pages: Math.ceil(Number(total) / limit)
-      }
+      },
+      viewType
     });
   } catch (error: any) {
     console.error("Error fetching shipment bookings:", error);
