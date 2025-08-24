@@ -103,15 +103,15 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       const marginX = 50;
 
       // Helper function to check page space and add new page if needed
-      function checkPageSpace(requiredHeight: number) {
+      const checkPageSpace = (requiredHeight: number) => {
         if (currentY + requiredHeight > 750) {
           doc.addPage();
           currentY = 50;
         }
-      }
+      };
 
       // Enhanced Header Section (matching HTML)
-      function addHeader() {
+      const addHeader = () => {
         // Background header bar
         doc.fillColor(colors.primary)
            .rect(0, 0, 595, 120)
@@ -147,7 +147,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Route Information Section (matching HTML grid layout)
-      function addRouteInformation() {
+      const addRouteInformation = () => {
         checkPageSpace(120);
         
         // Section header
@@ -215,10 +215,10 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         });
 
         currentY += 100;
-      }
+      };
 
       // User Information Section (matching HTML)
-      function addUserInformation() {
+      const addUserInformation = () => {
         if (!data.user || (!data.user.name && !data.user.fullName && !data.user.username)) {
           return;
         }
@@ -240,7 +240,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
            .rect(marginX, currentY, pageWidth, 50)
            .stroke();
 
-        const userName = data.user.fullName || data.user.name || data.user.username;
+        const userName = data.user.fullName || data.user.name || data.user.username || 'Unknown User';
         
         doc.fillColor(colors.dark)
            .fontSize(12)
@@ -258,7 +258,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Route Segments Section (matching HTML)
-      function addRouteSegments() {
+      const addRouteSegments = () => {
         if (!data.routeData.segments || data.routeData.segments.length === 0) {
           return;
         }
@@ -301,7 +301,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Executive Summary Dashboard (matching HTML metrics)
-      function addExecutiveSummary() {
+      const addExecutiveSummary = () => {
         checkPageSpace(120);
 
         doc.fillColor(colors.dark)
@@ -360,13 +360,14 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         currentY += 90;
       }
 
-      // Environmental Data Section (weather, traffic, air quality)
-      function addEnvironmentalData() {
+      // Environmental Data Section (weather, traffic, air quality, elevation)
+      const addEnvironmentalData = () => {
         const hasWeather = data.weatherData || data.routeData.weatherData;
         const hasTraffic = data.trafficData || data.routeData.trafficData;
         const hasAirQuality = data.airQualityData || data.routeData.airQualityData;
+        const hasElevation = data.elevationData || data.routeData.elevationData;
         
-        if (!hasWeather && !hasTraffic && !hasAirQuality) {
+        if (!hasWeather && !hasTraffic && !hasAirQuality && !hasElevation) {
           return;
         }
 
@@ -375,7 +376,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('🌤️  Environmental Conditions', marginX, currentY);
+           .text('🌤️  Environmental Factors', marginX, currentY);
         
         currentY += 30;
 
@@ -453,10 +454,74 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
 
           currentY += 50;
         }
-      }
+
+        // Enhanced Elevation Analysis Data
+        if (hasElevation) {
+          const elevation = data.elevationData || data.routeData.elevationData;
+          
+          checkPageSpace(120);
+          
+          // Elevation Analysis Header
+          doc.fillColor('#f0fdf4')
+             .rect(marginX, currentY, pageWidth, 100)
+             .fill()
+             .strokeColor('#bbf7d0')
+             .rect(marginX, currentY, pageWidth, 100)
+             .stroke();
+
+          doc.fillColor('#059669')
+             .fontSize(12)
+             .font('Helvetica-Bold')
+             .text('⛰️ Elevation Analysis', marginX + 15, currentY + 10);
+
+          // Elevation metrics in a grid
+          const elevationMetrics = [
+            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || 0}m`, icon: '↗️' },
+            { label: 'Total Loss', value: `${elevation.totalElevationLoss || 0}m`, icon: '↘️' },
+            { label: 'Max Elevation', value: `${elevation.maxElevation || 0}m`, icon: '🏔️' },
+            { label: 'Route Profile', value: elevation.routeProfile || 'balanced', icon: '📈' }
+          ];
+
+          let metricY = currentY + 30;
+          elevationMetrics.forEach((metric, index) => {
+            const metricX = marginX + 15 + (index % 2) * 250;
+            if (index === 2) metricY += 25;
+
+            doc.fillColor(colors.dark)
+               .fontSize(10)
+               .font('Helvetica-Bold')
+               .text(`${metric.icon} ${metric.label}:`, metricX, metricY);
+            
+            doc.fillColor('#059669')
+               .fontSize(10)
+               .font('Helvetica')
+               .text(metric.value, metricX + 90, metricY);
+            
+            if (index === 1) metricY += 25;
+          });
+
+          // Fuel Efficiency Impact
+          if (elevation.fuelEfficiencyMessage) {
+            doc.fillColor(colors.dark)
+               .fontSize(9)
+               .font('Helvetica-Bold')
+               .text('🚛 Fuel Impact:', marginX + 15, currentY + 75);
+            
+            doc.fillColor(colors.dark)
+               .fontSize(9)
+               .font('Helvetica')
+               .text(elevation.fuelEfficiencyMessage.replace(/[⛽⚡⚖️]/g, ''), marginX + 85, currentY + 75, { 
+                 width: pageWidth - 120,
+                 lineGap: 1
+               });
+          }
+
+          currentY += 110;
+        }
+      };
 
       // Enhanced AI Recommendations Section (matching HTML structure)
-      function addAIRecommendations() {
+      const addAIRecommendations = () => {
         if (!data.recommendations || data.recommendations.length === 0) {
           checkPageSpace(60);
           doc.fillColor(colors.dark)
@@ -552,7 +617,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Footer function
-      function addFooter() {
+      const addFooter = () => {
         const pageCount = doc.bufferedPageRange().count;
         for (let i = 0; i < pageCount; i++) {
           doc.switchToPage(i);

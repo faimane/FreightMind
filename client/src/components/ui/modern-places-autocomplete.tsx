@@ -12,6 +12,19 @@ declare global {
   interface Window {
     google: typeof google;
   }
+  namespace JSX {
+    interface IntrinsicElements {
+      'gmpx-place-autocomplete': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement> & {
+          value?: string;
+          placeholder?: string;
+          'for-map'?: string;
+          types?: string;
+        },
+        HTMLElement
+      >;
+    }
+  }
 }
 
 interface PlaceResult {
