@@ -12,7 +12,7 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
       return resolve(null);
     }
 
-    if ((window as any).google?.maps) return resolve((window as any).google);
+    if ((window as any).google?.maps?.places) return resolve((window as any).google);
 
     const existing = document.getElementById("gmaps-sdk") as HTMLScriptElement | null;
     if (existing) {
@@ -28,20 +28,26 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
     const extendedScript = document.createElement("script");
     extendedScript.type = "module";
     extendedScript.src = "https://unpkg.com/@googlemaps/extended-component-library@0.6";
+    extendedScript.onload = () => {
+      console.log('[Maps] Extended Component Library loaded successfully');
+    };
+    extendedScript.onerror = () => {
+      console.warn('[Maps] Failed to load Extended Component Library');
+    };
     document.head.appendChild(extendedScript);
 
     const s = document.createElement("script");
     s.id = "gmaps-sdk";
     s.async = true;
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=marker&loading=async&callback=initGoogleMaps&v=weekly`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places,marker&loading=async&callback=initGoogleMaps&v=weekly`;
 
     // Add global callback for Google Maps initialization
     (window as any).initGoogleMaps = () => {
-      if ((window as any).google?.maps) {
-        console.log("[Maps] Google Maps API loaded successfully with Extended Components");
+      if ((window as any).google?.maps?.places) {
+        console.log("[Maps] Google Maps API with Places library loaded successfully");
         resolve((window as any).google);
       } else {
-        console.warn("[Maps] Google Maps API failed to initialize");
+        console.warn("[Maps] Google Maps API or Places library failed to initialize");
         resolve(null);
       }
     };
@@ -49,13 +55,13 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
     s.onload = () => {
       // Fallback if callback doesn't fire
       setTimeout(() => {
-        if ((window as any).google?.maps) {
+        if ((window as any).google?.maps?.places) {
           resolve((window as any).google);
         } else {
-          console.warn("[Maps] Google Maps API timeout, using fallback");
+          console.warn("[Maps] Google Maps API with Places library timeout");
           resolve(null);
         }
-      }, 3000);
+      }, 5000);
     };
 
     s.onerror = () => {
