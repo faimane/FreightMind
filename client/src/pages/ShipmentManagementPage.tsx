@@ -330,6 +330,9 @@ export default function ShipmentManagementPage() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Shipment Details</DialogTitle>
+            <DialogDescription>
+              View comprehensive details and information for this shipment.
+            </DialogDescription>
           </DialogHeader>
           {selectedShipment && (
             <div className="space-y-4 lg:space-y-6">
@@ -415,6 +418,9 @@ export default function ShipmentManagementPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Update Shipment Status</DialogTitle>
+            <DialogDescription>
+              Change the status of this shipment to reflect its current progress.
+            </DialogDescription>
           </DialogHeader>
           {selectedShipment && (
             <div className="space-y-4">
