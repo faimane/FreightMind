@@ -7,7 +7,7 @@ import { AlertCircle, CreditCard, Clock, ShieldCheck, Zap, Package, Users, BarCh
 import { useQuery } from '@tanstack/react-query';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-// CheckoutForm component is defined inline below
+import CheckoutForm from '@/components/CheckoutForm';
 import PayPalButton from '@/components/PayPalButton';
 
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
@@ -167,12 +167,24 @@ export default function PaymentRequiredPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <ul className="space-y-3">
-                    {JSON.parse(plan.features || '[]').slice(0, 6).map((feature: string, idx: number) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Zap className="h-4 w-4 text-green-500 mt-0.5" />
-                        <span className="text-sm">{feature}</span>
-                      </li>
-                    ))}
+                    {(() => {
+                      try {
+                        const featuresData = plan.features || '[]';
+                        // Handle both regular JSON and double-escaped JSON
+                        const features = typeof featuresData === 'string' 
+                          ? JSON.parse(featuresData.replace(/""/g, '"'))  // Fix double quotes
+                          : featuresData;
+                        return Array.isArray(features) ? features.slice(0, 6).map((feature: string, idx: number) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <Zap className="h-4 w-4 text-green-500 mt-0.5" />
+                            <span className="text-sm">{feature}</span>
+                          </li>
+                        )) : [];
+                      } catch (error) {
+                        console.error('Error parsing plan features:', error);
+                        return [];
+                      }
+                    })()}
                   </ul>
                   
                   <div className="space-y-2 pt-4">
