@@ -158,20 +158,6 @@ export function PlaceAutocompleteWebComponent({
         )}
       </div>
       
-      {/* Status indicator */}
-      <div className="text-xs text-gray-500">
-        {useWebComponent ? (
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-green-500" />
-            Google Places AutoComplete (Enhanced)
-          </span>
-        ) : (
-          <span className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-gray-400" />
-            Basic Address Input
-          </span>
-        )}
-      </div>
     </div>
   );
 }

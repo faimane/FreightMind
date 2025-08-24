@@ -385,24 +385,6 @@ export function GooglePlacesAutocomplete({
       </div>
 
       {/* API Status Indicator */}
-      <div className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-        {useWebComponent && isGoogleLoaded ? (
-          <>
-            <CheckCircle className="h-3 w-3 text-green-500" />
-            <span>Google Places API Active (Enhanced)</span>
-          </>
-        ) : isGoogleLoaded ? (
-          <>
-            <MapPin className="h-3 w-3 text-blue-500" />
-            <span>Google Places API Active (Legacy)</span>
-          </>
-        ) : (
-          <>
-            <Globe className="h-3 w-3" />
-            <span>Worldwide Cities Database (120+ countries)</span>
-          </>
-        )}
-      </div>
 
       {/* Suggestions Dropdown - only show for legacy API */}
       {!useWebComponent && showSuggestions && suggestions.length > 0 && (
