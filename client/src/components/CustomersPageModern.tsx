@@ -574,15 +574,6 @@ export function CustomersPageModern() {
     return matchesSearch && matchesStatus && matchesCity;
   });
 
-  // Filter results:
-    totalCustomers: customers.length,
-    filteredCustomers: filteredCustomers.length,
-    searchQuery,
-    statusFilter,
-    cityFilter,
-    isLoading,
-    error: error?.message
-  });
 
   // Get unique cities for filter
   const uniqueCities = Array.from(new Set(customers.map((c: Customer) => c.city).filter(Boolean)));
