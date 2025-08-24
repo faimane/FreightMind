@@ -4140,10 +4140,10 @@ export function registerRoutes(app: Express): Server {
       const originStr = String(origin).trim();
       const destinationStr = String(destination).trim();
       
-      // Check if addresses are too short (less than 3 characters)
-      if (originStr.length < 3 || destinationStr.length < 3) {
+      // Check if addresses are too short (less than 2 characters)
+      if (originStr.length < 2 || destinationStr.length < 2) {
         return res.status(400).json({ 
-          error: "Please provide more complete address information",
+          error: "Please provide address information",
           route: {
             origin: originStr,
             destination: destinationStr,
