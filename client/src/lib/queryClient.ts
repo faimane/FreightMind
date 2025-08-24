@@ -44,17 +44,29 @@ export async function apiRequest(method: string, url: string, data?: any) {
   
   if (!response.ok) {
     const errorText = await response.text();
-    let errorMessage;
+    let errorData: any = {};
+    let errorMessage = `HTTP error! status: ${response.status}`;
+    
     try {
-      const errorData = JSON.parse(errorText);
-      errorMessage = errorData.message || errorData.error || `HTTP error! status: ${response.status}`;
+      errorData = JSON.parse(errorText);
+      errorMessage = errorData.message || errorData.error || errorMessage;
     } catch {
-      errorMessage = errorText || `HTTP error! status: ${response.status}`;
+      errorMessage = errorText || errorMessage;
     }
     
     // Handle authentication errors specifically
     if (response.status === 401) {
       throw new Error("Please log in to perform this action. Authentication required.");
+    }
+    
+    // Handle subscription/trial errors specifically
+    if (response.status === 403) {
+      const errorCode = errorData.code;
+      if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
+        // Redirect to payment page for subscription issues
+        window.location.href = '/payment-required';
+        throw new Error(errorMessage);
+      }
     }
     
     throw new Error(errorMessage);

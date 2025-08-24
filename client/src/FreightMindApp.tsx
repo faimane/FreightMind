@@ -23,6 +23,7 @@ import {
 import { FleetManagement } from './components/FleetManagement';
 import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
+import { SubscriptionErrorHandler } from './components/SubscriptionErrorHandler';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
@@ -345,6 +346,7 @@ export function FreightMindApp() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <SubscriptionErrorHandler />
       <FreightMindApp />
     </QueryClientProvider>
   );
