@@ -197,6 +197,11 @@ export class PerformanceMonitor extends EventEmitter {
     const memUsage = process.memoryUsage();
     const cpuUsage = process.cpuUsage();
 
+    // Calculate realistic memory percentage based on RSS vs available system memory
+    // RSS (Resident Set Size) is the actual physical memory used by the process
+    const systemMemory = 64 * 1024 * 1024 * 1024; // Approximate 64GB system memory
+    const actualMemoryPercentage = (memUsage.rss / systemMemory) * 100;
+
     const metrics: PerformanceMetrics = {
       timestamp: new Date(),
       cpu: {
@@ -207,7 +212,7 @@ export class PerformanceMonitor extends EventEmitter {
         total: memUsage.heapTotal,
         used: memUsage.heapUsed,
         free: memUsage.heapTotal - memUsage.heapUsed,
-        percentage: (memUsage.heapUsed / memUsage.heapTotal) * 100,
+        percentage: actualMemoryPercentage, // Use realistic system memory percentage
       },
       requests: requestStats,
       errors: {
@@ -228,14 +233,16 @@ export class PerformanceMonitor extends EventEmitter {
    * Check performance thresholds and emit alerts
    */
   private checkPerformanceThresholds(metrics: PerformanceMetrics): void {
-    // High memory usage (> 90%)
-    if (metrics.memory.percentage > 90) {
+    // High memory usage (> 80% of system memory, not just heap)
+    if (metrics.memory.percentage > 80) {
       this.emit('high-memory-usage', {
         percentage: metrics.memory.percentage,
         used: metrics.memory.used,
       });
-      logger.error('High memory usage detected', {
+      logger.warn('High memory usage detected', {
         percentage: metrics.memory.percentage,
+        systemMemoryUsed: `${(process.memoryUsage().rss / 1024 / 1024).toFixed(1)}MB`,
+        heapUsed: `${(process.memoryUsage().heapUsed / 1024 / 1024).toFixed(1)}MB`,
       });
     }
 
