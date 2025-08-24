@@ -47,77 +47,17 @@ const loadGoogleMapsScript = () => {
   });
 };
 
-// Google Maps API Key with a fallback
-const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI';
+// Google Maps API Key - production ready (no fallbacks)
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-// Worldwide cities database for comprehensive autocomplete
-const worldwideCities = [
-  // Europe
-  'Paris, France', 'London, United Kingdom', 'Berlin, Germany', 'Madrid, Spain', 'Rome, Italy',
-  'Amsterdam, Netherlands', 'Vienna, Austria', 'Brussels, Belgium', 'Stockholm, Sweden', 'Oslo, Norway',
-  'Copenhagen, Denmark', 'Helsinki, Finland', 'Warsaw, Poland', 'Prague, Czech Republic', 'Budapest, Hungary',
-  'Zurich, Switzerland', 'Barcelona, Spain', 'Milan, Italy', 'Munich, Germany', 'Dublin, Ireland',
+// Note: Production version relies on Google Places API for real address data
+// No fallback city database needed in production
 
-  // North America
-  'New York, NY, USA', 'Los Angeles, CA, USA', 'Chicago, IL, USA', 'Houston, TX, USA', 'Phoenix, AZ, USA',
-  'Philadelphia, PA, USA', 'San Antonio, TX, USA', 'San Diego, CA, USA', 'Dallas, TX, USA', 'San Jose, CA, USA',
-  'Toronto, ON, Canada', 'Montreal, QC, Canada', 'Vancouver, BC, Canada', 'Calgary, AB, Canada', 'Ottawa, ON, Canada',
-  'Mexico City, Mexico', 'Guadalajara, Mexico', 'Monterrey, Mexico', 'Puebla, Mexico', 'Tijuana, Mexico',
-
-  // Asia
-  'Tokyo, Japan', 'Delhi, India', 'Shanghai, China', 'Dhaka, Bangladesh', 'São Paulo, Brazil',
-  'Cairo, Egypt', 'Mexico City, Mexico', 'Beijing, China', 'Mumbai, India', 'Osaka, Japan',
-  'Chongqing, China', 'Karachi, Pakistan', 'Istanbul, Turkey', 'Kinshasa, Democratic Republic of Congo',
-  'Lagos, Nigeria', 'Buenos Aires, Argentina', 'Kolkata, India', 'Manila, Philippines', 'Tianjin, China',
-  'Guangzhou, China', 'Rio de Janeiro, Brazil', 'Lahore, Pakistan', 'Bangalore, India', 'Shenzhen, China',
-  'Seoul, South Korea', 'Jakarta, Indonesia', 'Chennai, India', 'Lima, Peru', 'Bogotá, Colombia',
-
-  // Middle East & Africa
-  'Dubai, UAE', 'Riyadh, Saudi Arabia', 'Tehran, Iran', 'Baghdad, Iraq', 'Kuwait City, Kuwait',
-  'Doha, Qatar', 'Muscat, Oman', 'Manama, Bahrain', 'Amman, Jordan', 'Beirut, Lebanon',
-  'Cairo, Egypt', 'Alexandria, Egypt', 'Casablanca, Morocco', 'Rabat, Morocco', 'Tunis, Tunisia',
-  'Algiers, Algeria', 'Lagos, Nigeria', 'Abuja, Nigeria', 'Nairobi, Kenya', 'Addis Ababa, Ethiopia',
-  'Cape Town, South Africa', 'Johannesburg, South Africa', 'Durban, South Africa', 'Pretoria, South Africa',
-
-  // Oceania
-  'Sydney, Australia', 'Melbourne, Australia', 'Brisbane, Australia', 'Perth, Australia', 'Adelaide, Australia',
-  'Auckland, New Zealand', 'Wellington, New Zealand', 'Christchurch, New Zealand', 'Hamilton, New Zealand',
-
-  // South America
-  'São Paulo, Brazil', 'Rio de Janeiro, Brazil', 'Salvador, Brazil', 'Brasília, Brazil', 'Fortaleza, Brazil',
-  'Belo Horizonte, Brazil', 'Manaus, Brazil', 'Curitiba, Brazil', 'Recife, Brazil', 'Porto Alegre, Brazil',
-  'Buenos Aires, Argentina', 'Córdoba, Argentina', 'Rosario, Argentina', 'Mendoza, Argentina',
-  'Lima, Peru', 'Arequipa, Peru', 'Trujillo, Peru', 'Chiclayo, Peru',
-  'Bogotá, Colombia', 'Medellín, Colombia', 'Cali, Colombia', 'Barranquilla, Colombia',
-  'Santiago, Chile', 'Valparaíso, Chile', 'Concepción, Chile', 'La Paz, Bolivia', 'Santa Cruz, Bolivia',
-  'Quito, Ecuador', 'Guayaquil, Ecuador', 'Caracas, Venezuela', 'Maracaibo, Venezuela',
-  'Montevideo, Uruguay', 'Asunción, Paraguay', 'Georgetown, Guyana', 'Paramaribo, Suriname'
-];
-
-// Generate comprehensive worldwide suggestions
+// Production fallback when Google Maps API is unavailable
 function generateFallbackSuggestions(query: string): google.maps.places.AutocompletePrediction[] {
-  const searchTerm = query.toLowerCase().trim();
-
-  if (searchTerm.length < 2) return [];
-
-  const matchingSuggestions = worldwideCities
-    .filter(city => city.toLowerCase().includes(searchTerm))
-    .slice(0, 8) // Limit to 8 suggestions
-    .map((city, index) => ({
-      description: city,
-      place_id: `worldwide-${searchTerm}-${index}`,
-      structured_formatting: {
-        main_text: city.split(',')[0],
-        secondary_text: city.split(',').slice(1).join(',').trim(),
-        main_text_matched_substrings: [],
-        secondary_text_matched_substrings: []
-      },
-      types: ['locality', 'political'],
-      matched_substrings: [],
-      terms: []
-    } as google.maps.places.AutocompletePrediction));
-
-  return matchingSuggestions;
+  // Production version should only rely on Google Places API
+  // Return empty array if API is unavailable
+  return [];
 }
 
 export function GooglePlacesAutocomplete({

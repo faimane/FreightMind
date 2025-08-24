@@ -73,6 +73,7 @@ import {
 import { eq, and, or, desc, asc, like, isNull, inArray, count, sum } from "drizzle-orm";
 
 import rateLimit from 'express-rate-limit';
+import shipmentBookingsRouter from './routes/shipment-bookings';
 
 // Types for warehouse management
 interface WarehouseOptimizationResult {

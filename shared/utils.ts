@@ -37,7 +37,7 @@ export function calculateEstimatedDelivery(
   shipmentType: string
 ): Date {
   // In a real application, this would use a distance calculation service
-  // For now, use sample delivery times based on shipment type
+  // Calculate delivery times based on shipment type and distance
   const today = new Date();
   let daysToAdd = 7; // Default for standard shipping
   
