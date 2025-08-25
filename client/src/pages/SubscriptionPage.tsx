@@ -660,18 +660,6 @@ export default function SubscriptionPage() {
                     <td className="text-center">1,000</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="py-3">API Access</td>
-                    <td className="text-center"><X className="h-4 w-4 text-gray-400 mx-auto" /></td>
-                    <td className="text-center">Basic</td>
-                    <td className="text-center">Full</td>
-                  </tr>
-                  <tr className="border-b">
-                    <td className="py-3">Multilingual (8 languages)</td>
-                    <td className="text-center"><X className="h-4 w-4 text-gray-400 mx-auto" /></td>
-                    <td className="text-center"><X className="h-4 w-4 text-gray-400 mx-auto" /></td>
-                    <td className="text-center"><Check className="h-4 w-4 text-green-500 mx-auto" /></td>
-                  </tr>
-                  <tr className="border-b">
                     <td className="py-3">Support</td>
                     <td className="text-center">Email</td>
                     <td className="text-center">Priority Email</td>
