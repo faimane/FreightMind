@@ -39,9 +39,9 @@ function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: numbe
 }
 
 /**
- * Interpolates points along a route to sample every 10km
+ * Interpolates points along a route to sample every 5km
  */
-function interpolateRoutePoints(routePoints: CoordinatePoint[], targetInterval: number = 10): CoordinatePoint[] {
+function interpolateRoutePoints(routePoints: CoordinatePoint[], targetInterval: number = 5): CoordinatePoint[] {
   if (routePoints.length < 2) return routePoints;
 
   const sampledPoints: CoordinatePoint[] = [routePoints[0]];
@@ -100,15 +100,20 @@ function analyzeSlopeAndElevation(points: CoordinatePoint[]): CoordinatePoint[] 
       // Calculate slope percentage
       const slopePercent = distance > 0 ? (elevationDiff / distance) * 100 : 0;
 
-      // Determine slope type (threshold: 0.5% grade)
-      if (Math.abs(slopePercent) < 0.5) {
+      // First, always accumulate elevation changes regardless of slope classification
+      if (elevationDiff > 0) {
+        totalElevationGain += elevationDiff;
+      } else if (elevationDiff < 0) {
+        totalElevationLoss += Math.abs(elevationDiff);
+      }
+
+      // Determine slope type with more realistic threshold (0.1% grade = 1m rise per 1km)
+      if (Math.abs(slopePercent) < 0.1) {
         currentPoint.slope = 'flat';
       } else if (slopePercent > 0) {
         currentPoint.slope = 'ascending';
-        totalElevationGain += elevationDiff;
       } else {
         currentPoint.slope = 'descending';
-        totalElevationLoss += Math.abs(elevationDiff);
       }
 
       currentPoint.elevationGain = totalElevationGain;
@@ -234,8 +239,8 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   const routePoints = decodePolyline(polyline);
   const totalDistance = directionsData.routes[0].legs[0].distance.value / 1000; // Convert to km
 
-  // Step 3: Sample points every 10km
-  const sampledPoints = interpolateRoutePoints(routePoints, 10);
+  // Step 3: Sample points every 5km for better elevation resolution
+  const sampledPoints = interpolateRoutePoints(routePoints, 5);
 
   // Step 4: Get elevation data for sampled points
   const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
@@ -344,8 +349,8 @@ async function analyzeRoute(req: any, res: any) {
       });
     });
 
-    // Sample points every 10km
-    const sampledPoints = interpolateRoutePoints(routePoints, 10);
+    // Sample points every 5km for better elevation resolution
+    const sampledPoints = interpolateRoutePoints(routePoints, 5);
 
     // Step 3: Get elevation data for sampled points
     const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
