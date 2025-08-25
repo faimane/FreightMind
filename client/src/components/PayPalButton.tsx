@@ -1,5 +1,8 @@
 // PayPal Button Component with Runtime Error Protection
 import React, { useEffect, useRef, useState } from "react";
+import { useLocation } from 'wouter';
+import { useToast } from '@/hooks/use-toast';
+import { usePaymentState } from '@/hooks/usePaymentState';
 
 declare global {
   interface Window {
@@ -35,6 +38,18 @@ export default function PayPalButton({
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const paypalButtonRef = useRef<HTMLElement | null>(null);
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const paymentManager = usePaymentState();
+  
+  // Reset payment state when component unmounts
+  useEffect(() => {
+    return () => {
+      if (paymentManager.paymentMethod === 'paypal') {
+        paymentManager.resetPayment();
+      }
+    };
+  }, []);
   const createOrder = async () => {
     const orderPayload = {
       amount: amount,
@@ -74,19 +89,54 @@ export default function PayPalButton({
 
   const onApprove = async (data: any) => {
     console.log("onApprove", data);
-    const orderData = await captureOrder(data.orderId);
-    console.log("Capture result", orderData);
-    if (onSuccess) {
-      onSuccess();
+    try {
+      const orderData = await captureOrder(data.orderId);
+      console.log("Capture result", orderData);
+      
+      if (orderData.status === 'COMPLETED') {
+        paymentManager.completePayment();
+        toast({
+          title: "🎉 Payment Successful!",
+          description: "Redirecting to welcome page...",
+        });
+        
+        // Redirect to success page after a short delay
+        setTimeout(() => {
+          setLocation('/subscription/welcome');
+          onSuccess?.();
+        }, 1000);
+      } else {
+        throw new Error(`Payment capture failed with status: ${orderData.status}`);
+      }
+    } catch (error: any) {
+      paymentManager.failPayment(error.message || 'Payment capture failed');
+      toast({
+        title: "Payment Failed",
+        description: error.message || "Payment could not be completed. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
   const onCancel = async (data: any) => {
     console.log("onCancel", data);
+    paymentManager.resetPayment();
+    toast({
+      title: "Payment Cancelled",
+      description: "You can try again when you're ready.",
+      variant: "default",
+    });
   };
 
   const onError = async (data: any) => {
     console.log("onError", data);
+    const errorMessage = data?.message || 'PayPal payment error occurred';
+    paymentManager.failPayment(errorMessage);
+    toast({
+      title: "Payment Error",
+      description: errorMessage,
+      variant: "destructive",
+    });
   };
 
   useEffect(() => {
@@ -202,14 +252,25 @@ export default function PayPalButton({
 
         const onClick = async () => {
           try {
+            // Check if we can start payment
+            if (!paymentManager.startPayment('paypal')) {
+              toast({
+                title: "Payment In Progress",
+                description: `Another payment with ${paymentManager.paymentMethod} is already being processed.`,
+                variant: "destructive",
+              });
+              return;
+            }
+            
             // Create order must return a promise for PayPal SDK
             const checkoutOptionsPromise = createOrder();
             await paypalCheckout.start(
               { paymentFlow: "auto" },
               checkoutOptionsPromise,
             );
-          } catch (e) {
+          } catch (e: any) {
             console.error('PayPal checkout error:', e);
+            paymentManager.failPayment(e.message || 'Failed to start PayPal checkout');
             setError('Failed to start PayPal checkout');
           }
         };
@@ -255,9 +316,12 @@ export default function PayPalButton({
     <paypal-button 
       ref={(el) => { paypalButtonRef.current = el; }}
       id="paypal-button"
-      className={!isReady ? 'opacity-50 pointer-events-none' : ''}
+      className={!isReady || !paymentManager.canInitiatePayment ? 'opacity-50 pointer-events-none' : ''}
     >
       {!isReady && <span>Loading PayPal...</span>}
+      {isReady && !paymentManager.canInitiatePayment && (
+        <span>Payment in progress with {paymentManager.paymentMethod?.toUpperCase()}...</span>
+      )}
     </paypal-button>
   );
 }

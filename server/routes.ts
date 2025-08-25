@@ -1447,6 +1447,43 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/paypal/order", createPaypalOrder);
   app.post("/api/paypal/order/:orderID/capture", capturePaypalOrder);
   
+  // PayPal webhook handler
+  app.post("/api/paypal/webhook", async (req, res) => {
+    try {
+      console.log('PayPal webhook received:', req.body);
+      const result = await paypalService.handlePaypalWebhook(req.body);
+      res.json(result);
+    } catch (error: any) {
+      console.error('PayPal webhook error:', error);
+      res.status(500).json({ error: 'Webhook handler failed' });
+    }
+  });
+  
+  // Payment method availability endpoint
+  app.get("/api/payment/methods", async (req, res) => {
+    try {
+      const stripeAvailable = !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
+      const paypalClientToken = await paypalService.getClientToken();
+      const paypalAvailable = paypalClientToken !== "PAYPAL_DISABLED" && 
+                             paypalClientToken !== "PAYPAL_AUTH_ERROR" && 
+                             paypalClientToken !== "PAYPAL_ERROR";
+      
+      res.json({
+        stripe: {
+          available: stripeAvailable,
+          publicKey: stripeAvailable ? process.env.VITE_STRIPE_PUBLIC_KEY : null
+        },
+        paypal: {
+          available: paypalAvailable,
+          clientId: paypalAvailable ? process.env.VITE_PAYPAL_CLIENT_ID : null
+        }
+      });
+    } catch (error: any) {
+      console.error('Error checking payment methods:', error);
+      res.status(500).json({ error: 'Failed to check payment methods' });
+    }
+  });
+  
   // Subscription plans API endpoint
   app.get("/api/subscription/plans", async (req, res) => {
     try {

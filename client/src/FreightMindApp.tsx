@@ -32,6 +32,7 @@ import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import SubscriptionPage from './pages/SubscriptionPage';
+import SubscriptionWelcomePage from './pages/SubscriptionWelcomePage';
 import PaymentRequiredPage from './pages/PaymentRequiredPage';
 
 // Trial components removed - using new subscription enforcement system
@@ -259,6 +260,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
               <Route path="/billing" component={BillingPage} />
               <Route path="/subscription" component={SubscriptionPage} />
+              <Route path="/subscription/welcome" component={SubscriptionWelcomePage} />
               <Route path="/payment-required" component={PaymentRequiredPage} />
 
               <Route path="/analytics" component={AnalyticsDashboard} />

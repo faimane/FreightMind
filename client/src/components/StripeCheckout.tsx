@@ -1,8 +1,10 @@
 import { useStripe, Elements, PaymentElement, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useEffect, useState } from 'react';
+import { useLocation } from 'wouter';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { usePaymentState } from '@/hooks/usePaymentState';
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
@@ -19,12 +21,14 @@ if (stripePublicKey && stripePublicKey !== 'your_stripe_publishable_key_here') {
 
 interface CheckoutFormProps {
   onSuccess?: () => void;
+  paymentManager: ReturnType<typeof usePaymentState>;
 }
 
-const CheckoutForm = ({ onSuccess }: CheckoutFormProps) => {
+const CheckoutForm = ({ onSuccess, paymentManager }: CheckoutFormProps) => {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,30 +38,56 @@ const CheckoutForm = ({ onSuccess }: CheckoutFormProps) => {
       return;
     }
 
-    setIsProcessing(true);
-
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: window.location.origin + '/billing',
-      },
-    });
-
-    if (error) {
+    // Check if we can start payment
+    if (!paymentManager.startPayment('stripe')) {
       toast({
-        title: "Payment Failed",
-        description: error.message,
+        title: "Payment In Progress",
+        description: `Another payment with ${paymentManager.paymentMethod} is already being processed.`,
         variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Payment Successful",
-        description: "Thank you for your purchase!",
-      });
-      onSuccess?.();
+      return;
     }
 
-    setIsProcessing(false);
+    setIsProcessing(true);
+
+    try {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: window.location.origin + '/subscription/welcome',
+        },
+      });
+
+      if (error) {
+        paymentManager.failPayment(error.message || 'Payment failed');
+        toast({
+          title: "Payment Failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        paymentManager.completePayment();
+        toast({
+          title: "Payment Successful",
+          description: "Redirecting to welcome page...",
+        });
+        
+        // Redirect to success page after a short delay
+        setTimeout(() => {
+          setLocation('/subscription/welcome');
+          onSuccess?.();
+        }, 1000);
+      }
+    } catch (err: any) {
+      paymentManager.failPayment(err.message || 'Unexpected error occurred');
+      toast({
+        title: "Payment Error",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   }
 
   return (
@@ -65,10 +95,12 @@ const CheckoutForm = ({ onSuccess }: CheckoutFormProps) => {
       <PaymentElement />
       <Button 
         type="submit" 
-        disabled={!stripe || isProcessing} 
+        disabled={!stripe || isProcessing || !paymentManager.canInitiatePayment} 
         className="w-full"
       >
-        {isProcessing ? "Processing..." : "Pay with Stripe"}
+        {isProcessing ? "Processing Payment..." : 
+         !paymentManager.canInitiatePayment ? `${paymentManager.paymentMethod?.toUpperCase()} Payment In Progress` :
+         "Pay with Stripe"}
       </Button>
     </form>
   );
@@ -84,6 +116,16 @@ export default function StripeCheckout({ amount, planName, onSuccess }: StripeCh
   const [clientSecret, setClientSecret] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const paymentManager = usePaymentState();
+  
+  // Reset payment state when component unmounts or error occurs
+  useEffect(() => {
+    return () => {
+      if (paymentManager.paymentMethod === 'stripe') {
+        paymentManager.resetPayment();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     // Check if Stripe is configured
@@ -168,7 +210,7 @@ export default function StripeCheckout({ amount, planName, onSuccess }: StripeCh
 
   return (
     <Elements stripe={stripePromise} options={{ clientSecret }}>
-      <CheckoutForm onSuccess={onSuccess} />
+      <CheckoutForm onSuccess={onSuccess} paymentManager={paymentManager} />
     </Elements>
   );
 }
