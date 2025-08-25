@@ -629,8 +629,8 @@ export default function SubscriptionPage() {
                 <tbody>
                   <tr className="border-b">
                     <td className="py-3">Shipments per month</td>
-                    <td className="text-center">5</td>
-                    <td className="text-center">100</td>
+                    <td className="text-center">20</td>
+                    <td className="text-center">150</td>
                     <td className="text-center">500</td>
                   </tr>
                   <tr className="border-b">
