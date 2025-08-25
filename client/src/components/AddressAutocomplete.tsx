@@ -142,13 +142,6 @@ export function AddressAutocomplete({
         )}
       </div>
       
-      {/* Status indicator */}
-      <div className="text-xs text-green-600 mt-1">
-        <span className="flex items-center gap-1">
-          <MapPin className="h-3 w-3" />
-          {isLoaded ? 'Google Places Autocomplete Active' : 'Loading Google Places...'}
-        </span>
-      </div>
     </div>
   );
 }
