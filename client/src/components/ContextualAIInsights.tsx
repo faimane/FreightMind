@@ -458,7 +458,8 @@ export function ContextualAIInsights() {
       } catch (error) {
         // Only log actual errors, not cached ones  
         console.warn('Elevation analysis issue:', error instanceof Error ? error.message : 'Unknown error');
-        throw error;
+        // Don't throw - return null to indicate elevation data unavailable
+        return null;
       }
     },
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes

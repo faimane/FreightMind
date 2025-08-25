@@ -167,16 +167,14 @@ router.get('/analyze', async (req, res) => {
     ]);
 
     if (originGeocode.status !== 'OK' || destGeocode.status !== 'OK') {
-      // Fallback to simulated data if geocoding fails
-      const analysis = {
-        route: [],
-        totalDistance: 450,
-        totalElevationGain: 850,
-        totalElevationLoss: 650,
-        fuelEfficiencyMessage: '⚖️ BALANCED ROUTE: Moderate elevation changes. Standard fuel consumption expected with mixed terrain requiring normal driving techniques.',
-        routeProfile: 'balanced' as const
-      };
-      return res.json(analysis);
+      return res.status(400).json({
+        error: 'Invalid address',
+        message: 'Unable to find coordinates for the provided addresses. Please check the spelling and format.',
+        details: {
+          origin: originGeocode.status !== 'OK' ? 'Invalid origin address' : 'OK',
+          destination: destGeocode.status !== 'OK' ? 'Invalid destination address' : 'OK'
+        }
+      });
     }
 
     const originCoords = originGeocode.results[0].geometry.location;
@@ -195,24 +193,11 @@ router.get('/analyze', async (req, res) => {
   } catch (error) {
     console.error('Elevation analysis error:', error);
     
-    // Provide fallback elevation data for development
-    const fallbackAnalysis = {
-      route: [
-        { lat: 0, lng: 0, elevation: 200, distance: 0, slope: 0, elevationGain: 0, elevationLoss: 0 },
-        { lat: 0.1, lng: 0.1, elevation: 350, distance: 100, slope: 1.5, elevationGain: 150, elevationLoss: 0 },
-        { lat: 0.2, lng: 0.2, elevation: 180, distance: 200, slope: -1.7, elevationGain: 150, elevationLoss: 170 }
-      ],
-      totalDistance: 450,
-      totalElevationGain: 850,
-      totalElevationLoss: 650,
-      maxElevation: 612,
-      minElevation: 180,
-      routeProfile: 'balanced' as const,
-      fuelEfficiencyMessage: '⚖️ BALANCED ROUTE: Moderate elevation changes. Standard fuel consumption expected with mixed terrain requiring normal driving techniques.'
-    };
-    
-    console.log('Providing fallback elevation data for development');
-    return res.json(fallbackAnalysis);
+    return res.status(500).json({
+      error: 'Elevation analysis failed',
+      message: 'Unable to analyze route elevation at this time. Please try again later.',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
