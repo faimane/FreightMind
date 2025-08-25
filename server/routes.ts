@@ -238,6 +238,14 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Invalid amount" });
       }
 
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: "2023-10-16",
+      });
+
       const paymentIntent = await stripe.paymentIntents.create({
         amount: Math.round(amount * 100), // Convert to cents
         currency: "usd",
@@ -314,36 +322,7 @@ export function registerRoutes(app: Express): Server {
       
       // Temporary: return error for Firebase auth until properly configured
       return res.status(503).json({ message: "Firebase authentication is not configured. Please use standard login." });
-
-      let user = await storage.getUserByEmail(decodedToken.email);
-      
-      if (!user) {
-        // Create new user from Firebase data
-        const newUser = await storage.createUser({
-          username: decodedToken.email.split('@')[0],
-          email: decodedToken.email,
-          fullName: decodedToken.name || decodedToken.email,
-          role: "user",
-          firebaseUid: decodedToken.uid,
-          password: null // No password for Firebase users
-        });
-        user = newUser;
-      } else if (!user.firebaseUid) {
-        // Update existing user with Firebase UID
-        user = await storage.updateUser(user.id, { firebaseUid: decodedToken.uid });
-      }
-
-      if (!user) {
-        return res.status(500).json({ message: "Failed to create or update user" });
-      }
-
-      // Set session
-      req.session.userId = user.id;
-      (req.session as any).userRole = user.role;
-
-      const { password: _, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Firebase authentication error:", error);
       res.status(500).json({ message: "Authentication failed" });
     }
