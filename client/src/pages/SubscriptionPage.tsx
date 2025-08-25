@@ -642,12 +642,6 @@ export default function SubscriptionPage() {
                     <td className="text-center">500</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="py-3">User accounts</td>
-                    <td className="text-center">1</td>
-                    <td className="text-center">5</td>
-                    <td className="text-center">Unlimited</td>
-                  </tr>
-                  <tr className="border-b">
                     <td className="py-3">AI Route Optimization</td>
                     <td className="text-center">Basic</td>
                     <td className="text-center">Advanced</td>
