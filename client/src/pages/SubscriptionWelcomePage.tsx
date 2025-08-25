@@ -275,3 +275,167 @@ export default function SubscriptionWelcomePage() {
     </div>
   );
 }
+import React, { useEffect } from 'react';
+import { useLocation } from 'wouter';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { CheckCircle, Truck, FileText, BarChart, Zap, ArrowRight } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+export default function SubscriptionWelcomePage() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Refresh user subscription status
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['/api/user/trial-status'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/subscription/status'] });
+  }, [queryClient]);
+
+  const { data: subscriptionStatus } = useQuery({
+    queryKey: ['/api/subscription/status'],
+    retry: 3,
+    retryDelay: 1000,
+  });
+
+  const features = [
+    {
+      icon: <Truck className="h-5 w-5 text-blue-600" />,
+      title: "AI Route Optimization",
+      description: "Get intelligent route suggestions powered by machine learning"
+    },
+    {
+      icon: <FileText className="h-5 w-5 text-green-600" />,
+      title: "Document Generation",
+      description: "Auto-generate bills of lading, invoices, and shipping documents"
+    },
+    {
+      icon: <BarChart className="h-5 w-5 text-purple-600" />,
+      title: "Advanced Analytics",
+      description: "Track performance with detailed insights and reporting"
+    },
+    {
+      icon: <Zap className="h-5 w-5 text-yellow-600" />,
+      title: "Real-time Tracking",
+      description: "Monitor shipments and fleet vehicles in real-time"
+    }
+  ];
+
+  return (
+    <div className="container mx-auto p-6 max-w-4xl">
+      <div className="text-center space-y-6">
+        {/* Success Header */}
+        <div className="space-y-4">
+          <div className="flex justify-center">
+            <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+              <CheckCircle className="h-12 w-12 text-green-600" />
+            </div>
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              🎉 Welcome to FreightMind!
+            </h1>
+            <p className="text-lg text-gray-600 dark:text-gray-400 mt-2">
+              Your subscription is now active and ready to use
+            </p>
+          </div>
+          
+          {subscriptionStatus && (
+            <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+              {subscriptionStatus.planName || 'Pro Plan'} - Active
+            </Badge>
+          )}
+        </div>
+
+        {/* Features Overview */}
+        <Card className="text-left">
+          <CardHeader>
+            <CardTitle className="text-center">Your Activated Features</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {features.map((feature, index) => (
+                <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="flex-shrink-0 mt-1">
+                    {feature.icon}
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-sm">{feature.title}</h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Next Steps */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Get Started</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button 
+                onClick={() => setLocation('/shipments')}
+                className="flex items-center gap-2"
+              >
+                <Truck className="h-4 w-4" />
+                Create Your First Shipment
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              
+              <Button 
+                variant="outline"
+                onClick={() => setLocation('/dashboard')}
+                className="flex items-center gap-2"
+              >
+                <BarChart className="h-4 w-4" />
+                View Dashboard
+              </Button>
+            </div>
+            
+            <div className="text-center pt-4 border-t">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Need help getting started? Contact our support team at{' '}
+                <a href="mailto:support@freightmind.com" className="text-blue-600 hover:underline">
+                  support@freightmind.com
+                </a>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setLocation('/ai-recommendations')}
+          >
+            Try AI Recommendations
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setLocation('/documents')}
+          >
+            Generate Documents
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setLocation('/fleet')}
+          >
+            Manage Fleet
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

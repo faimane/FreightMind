@@ -200,7 +200,7 @@ function ResponsiveSidebar() {
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
   const { t } = useTranslation();
-  
+
   useTheme();
 
   return (
@@ -214,7 +214,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                 FreightMind
               </h1>
             </div>
-            
+
             <div className="flex items-center gap-2 sm:gap-4">
               <LanguageSelector />
               <DarkModeToggle />
@@ -243,7 +243,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
       <div className="flex pt-16">
         <ResponsiveSidebar />
-        
+
         {/* Main Content - Responsive */}
         <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
 
@@ -259,8 +259,8 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/documents" component={DocumentManagementPage} />
 
               <Route path="/billing" component={BillingPage} />
-              <Route path="/subscription" component={SubscriptionPage} />
               <Route path="/subscription/welcome" component={SubscriptionWelcomePage} />
+              <Route path="/subscription" component={SubscriptionPage} />
               <Route path="/payment-required" component={PaymentRequiredPage} />
 
               <Route path="/analytics" component={AnalyticsDashboard} />
@@ -284,7 +284,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 export function FreightMindApp() {
   const { user, isLoading } = useAuth();
   const [location, setLocation] = useLocation();
-  
+
   useTheme();
 
   // Check for trial expiration and redirect if needed
@@ -292,7 +292,7 @@ export function FreightMindApp() {
     if (user && user.isTrial && user.trialEndsAt) {
       const trialEndDate = new Date(user.trialEndsAt);
       const now = new Date();
-      
+
       // If trial expired and user is not subscribed, redirect to payment page
       if (now > trialEndDate && !user.isSubscribed) {
         // Allow access to payment-related pages only
