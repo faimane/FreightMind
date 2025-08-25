@@ -226,16 +226,16 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-gray-200 pb-4">
-        <h1 className="text-2xl font-bold text-gray-900">{t('booking.title', 'Booking Management')}</h1>
-        <p className="text-gray-600 mt-1">{t('booking.subtitle', 'Create and manage shipping bookings')}</p>
+      <div className="border-b border-gray-200 pb-3 sm:pb-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{t('booking.title', 'Booking Management')}</h1>
+        <p className="text-sm sm:text-base text-gray-600 mt-1">{t('booking.subtitle', 'Create and manage shipping bookings')}</p>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+      <div className="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-1 bg-gray-100 rounded-lg p-1">
         <button
           onClick={() => setActiveTab('create')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'create'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -248,7 +248,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         </button>
         <button
           onClick={() => setActiveTab('list')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'list'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -258,7 +258,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         </button>
         <button
           onClick={() => setActiveTab('feed')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'feed'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -288,7 +288,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Customer Information */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
                   <Label htmlFor="customerName" className="text-gray-900 dark:text-white font-medium">{t('customers.contact', 'Contact Person')}</Label>
                   <Input
