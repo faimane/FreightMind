@@ -3,6 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
+import StripeCheckout from '@/components/StripeCheckout';
+import PayPalButton from '@/components/PayPalButton';
+import { usePaymentState } from '@/hooks/usePaymentState';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -123,6 +126,14 @@ export default function SubscriptionPage() {
   const [sdkReady, setSdkReady] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
+  const paymentManager = usePaymentState();
+  
+  // Reset payment state when modal is closed
+  useEffect(() => {
+    if (!showPayment && !showPayPal) {
+      paymentManager.resetPayment();
+    }
+  }, [showPayment, showPayPal]);
   const queryClient = useQueryClient();
   
   const isBrowser = typeof window !== "undefined";

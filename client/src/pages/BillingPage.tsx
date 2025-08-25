@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { GlassCard } from '@/components/ui/glass-card';
@@ -12,6 +12,8 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import StripeCheckout from '@/components/StripeCheckout';
 import PayPalButton from '@/components/PayPalButton';
+import { usePaymentState } from '@/hooks/usePaymentState';
+import { useAvailablePaymentMethods } from '@/hooks/usePaymentMethods';
 import { apiRequest } from '@/lib/queryClient';
 import { 
   CreditCard, 
@@ -53,6 +55,15 @@ export default function BillingPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation();
+  const paymentManager = usePaymentState();
+  const { stripe: stripeAvailable, paypal: paypalAvailable, any: anyPaymentMethod } = useAvailablePaymentMethods();
+  
+  // Reset payment state when modal is closed
+  useEffect(() => {
+    if (!showPaymentModal) {
+      paymentManager.resetPayment();
+    }
+  }, [showPaymentModal]);
 
   // Fetch subscription status
   const { data: subscriptionStatus, isLoading: statusLoading } = useQuery({
@@ -113,6 +124,7 @@ export default function BillingPage() {
   };
 
   const closeModal = () => {
+    paymentManager.resetPayment();
     setShowPaymentModal(false);
   };
 
@@ -376,29 +388,44 @@ export default function BillingPage() {
               </div>
 
               {/* Payment Options */}
-              <Tabs defaultValue="stripe" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="stripe">💳 Credit Card</TabsTrigger>
-                  <TabsTrigger value="paypal">🅿️ PayPal</TabsTrigger>
-                </TabsList>
+              {anyPaymentMethod ? (
+                <Tabs defaultValue={stripeAvailable ? "stripe" : "paypal"} className="w-full">
+                  <TabsList className={`grid w-full ${stripeAvailable && paypalAvailable ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {stripeAvailable && <TabsTrigger value="stripe">💳 Credit Card</TabsTrigger>}
+                    {paypalAvailable && <TabsTrigger value="paypal">🅿️ PayPal</TabsTrigger>}
+                  </TabsList>
                 
-                <TabsContent value="stripe" className="space-y-4">
-                  <StripeCheckout
-                    amount={freightMindPlan.price}
-                    planName={freightMindPlan.name}
-                    onSuccess={handlePaymentSuccess}
-                  />
-                </TabsContent>
-                
-                <TabsContent value="paypal" className="space-y-4">
-                  <PayPalButton
-                    amount={freightMindPlan.price.toString()}
-                    currency="USD"
-                    intent="CAPTURE"
-                    onSuccess={handlePaymentSuccess}
-                  />
-                </TabsContent>
-              </Tabs>
+                  {stripeAvailable && (
+                    <TabsContent value="stripe" className="space-y-4">
+                      <StripeCheckout
+                        amount={freightMindPlan.price}
+                        planName={freightMindPlan.name}
+                        onSuccess={handlePaymentSuccess}
+                      />
+                    </TabsContent>
+                  )}
+                  
+                  {paypalAvailable && (
+                    <TabsContent value="paypal" className="space-y-4">
+                      <PayPalButton
+                        amount={freightMindPlan.price.toString()}
+                        currency="USD"
+                        intent="CAPTURE"
+                        onSuccess={handlePaymentSuccess}
+                      />
+                    </TabsContent>
+                  )}
+                </Tabs>
+              ) : (
+                <div className="text-center p-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                  <h3 className="text-lg font-semibold text-yellow-800 dark:text-yellow-200 mb-2">
+                    Payment Methods Unavailable
+                  </h3>
+                  <p className="text-yellow-700 dark:text-yellow-300">
+                    No payment methods are currently configured. Please contact support to enable payments.
+                  </p>
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>
