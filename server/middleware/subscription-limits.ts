@@ -221,10 +221,32 @@ export async function checkFeatureLimit(feature: string) {
           }
           break;
 
+        case 'unlimited_ai':
+          if (userPlan.name !== 'Business') {
+            return res.status(403).json({
+              message: "Unlimited AI optimization is only available in the Business plan",
+              requiresUpgrade: true,
+              requiredPlan: 'Business',
+              redirectTo: '/subscription'
+            });
+          }
+          break;
+
         case 'api_access':
-          if (!userPlan.includesApiSyncing) {
+          if (userPlan.name === 'Starter') {
             return res.status(403).json({
               message: "API access is not available in your current plan",
+              requiresUpgrade: true,
+              requiredPlan: 'Pro or Business',
+              redirectTo: '/subscription'
+            });
+          }
+          break;
+
+        case 'full_api_access':
+          if (userPlan.name !== 'Business') {
+            return res.status(403).json({
+              message: "Full API access is only available in the Business plan",
               requiresUpgrade: true,
               requiredPlan: 'Business',
               redirectTo: '/subscription'
@@ -233,14 +255,26 @@ export async function checkFeatureLimit(feature: string) {
           break;
 
         case 'multilingual':
-          if (userPlan.name === 'Starter' || userPlan.name === 'Pro') {
+          if (userPlan.name !== 'Business') {
             return res.status(403).json({
-              message: "Multilingual support is only available in the Business plan",
+              message: "Multilingual support (8 languages) is only available in the Business plan",
               requiresUpgrade: true,
               requiredPlan: 'Business',
               redirectTo: '/subscription'
             });
           }
+          break;
+
+        case 'crm_customers':
+          if (userPlan.name === 'Starter') {
+            return res.status(403).json({
+              message: "CRM customer management is not available in your current plan",
+              requiresUpgrade: true,
+              requiredPlan: 'Pro or Business',
+              redirectTo: '/subscription'
+            });
+          }
+          // Additional logic to check customer count against maxCrmCustomers would go here
           break;
 
         case 'warehouse_management':

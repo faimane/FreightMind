@@ -1904,6 +1904,7 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   maxWarehouses: integer("max_warehouses"), // Maximum number of warehouses, null for unlimited
   maxShipmentsPerMonth: integer("max_shipments_per_month"), // Shipment limit, null for unlimited
   maxIntegrations: integer("max_integrations"), // Integration limit, null for unlimited
+  maxCrmCustomers: integer("max_crm_customers"), // CRM customer limit, null for unlimited
   includesAiRecommendations: boolean("includes_ai_recommendations").notNull().default(false),
   includesDeviceTracking: boolean("includes_device_tracking").notNull().default(false),
   includesApiSyncing: boolean("includes_api_syncing").notNull().default(false),

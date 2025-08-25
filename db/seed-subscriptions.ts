@@ -12,33 +12,33 @@ async function seedSubscriptionPlans() {
     const plans = [
       {
         name: "Starter",
-        description: "Perfect for independent drivers and very small carriers",
+        description: "Perfect for small businesses getting started with logistics",
         monthlyPrice: 25,
         yearlyPrice: 240,
         features: JSON.stringify([
-          "Up to 25 shipments per month",
+          "Up to 5 shipments per month",
           "Basic AI route optimization",
           "1 user account",
-          "Access to social shipment feed",
           "Basic reporting",
           "Mobile app access",
           "Email support"
         ]),
         maxDrivers: 1,
         maxWarehouses: 1,
-        maxShipmentsPerMonth: 25,
+        maxShipmentsPerMonth: 5, // Updated to 5 shipments
         maxIntegrations: 0,
+        maxCrmCustomers: null, // No CRM access for Starter
         includesAiRecommendations: true, // Basic AI
         includesDeviceTracking: false,
-        includesApiSyncing: false,
+        includesApiSyncing: false, // No API access
         includesAdminDashboard: false,
         isActive: true
       },
       {
         name: "Pro",
-        description: "Ideal for small logistics companies with 2-10 trucks",
-        monthlyPrice: 35, // Middle of $29-39 range
-        yearlyPrice: 350, // Annual discount
+        description: "Ideal for growing logistics companies",
+        monthlyPrice: 35,
+        yearlyPrice: 350,
         features: JSON.stringify([
           "Up to 100 shipments per month",
           "Advanced AI route optimization",
@@ -49,16 +49,17 @@ async function seedSubscriptionPlans() {
           "Real-time tracking",
           "Warehouse management",
           "Fleet management",
-          "Priority email support",
-          "Basic API access"
+          "Basic API access",
+          "Priority email support"
         ]),
         maxDrivers: 5,
         maxWarehouses: 3,
         maxShipmentsPerMonth: 100,
         maxIntegrations: 2,
-        includesAiRecommendations: true,
+        maxCrmCustomers: 100, // CRM for 100 customers
+        includesAiRecommendations: true, // Advanced AI
         includesDeviceTracking: true,
-        includesApiSyncing: false,
+        includesApiSyncing: true, // Basic API access
         includesAdminDashboard: true,
         isActive: true
       },
@@ -86,9 +87,10 @@ async function seedSubscriptionPlans() {
         maxWarehouses: null, // Unlimited
         maxShipmentsPerMonth: 500,
         maxIntegrations: null, // Unlimited
-        includesAiRecommendations: true,
+        maxCrmCustomers: 1000, // CRM for 1,000 customers
+        includesAiRecommendations: true, // Unlimited AI
         includesDeviceTracking: true,
-        includesApiSyncing: true,
+        includesApiSyncing: true, // Full API access
         includesAdminDashboard: true,
         isActive: true
       }
