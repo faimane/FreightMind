@@ -1346,7 +1346,7 @@ export function ContextualAIInsights() {
                     {t('aiInsights.originAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {contextualInsights?.insights?.[1]?.route?.airportData?.departureAirport || 
+                      {contextualInsights?.insights?.find(i => i.route?.airportData)?.route?.airportData?.departureAirport || 
                        (routeData.origin.includes('Morocco') ? 'TNG - Ibn Battuta Airport' : 
                         routeData.origin.includes('New York') ? 'JFK - John F. Kennedy' :
                         routeData.origin.includes('London') ? 'LHR - Heathrow' :
@@ -1357,7 +1357,7 @@ export function ContextualAIInsights() {
                     {t('aiInsights.destinationAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {contextualInsights?.insights?.[1]?.route?.airportData?.arrivalAirport || 
+                      {contextualInsights?.insights?.find(i => i.route?.airportData)?.route?.airportData?.arrivalAirport || 
                        (routeData.destination.includes('Valencia') ? 'VLC - Valencia Airport' :
                         routeData.destination.includes('Barcelona') ? 'BCN - Barcelona-El Prat' :
                         routeData.destination.includes('Madrid') ? 'MAD - Madrid-Barajas' :
@@ -1438,14 +1438,14 @@ export function ContextualAIInsights() {
                 <div className="h-4 bg-gray-200 rounded w-1/2"></div>
                 <div className="h-4 bg-gray-200 rounded w-2/3"></div>
               </div>)
-            ) : elevationAnalysis ? (
-              // Elevation Analysis Content
+            ) : (elevationAnalysis || (transportMode === 'ground' && elevationLoading)) ? (
+              // Elevation Analysis Content  
               (<div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 text-[16px]">
                   <div>
                     {t('aiInsights.distance')}:
                     <br />
-                    <span className="text-gray-900 font-semibold text-lg">{elevationAnalysis.totalDistance} km</span>
+                    <span className="text-gray-900 font-semibold text-lg">{elevationAnalysis?.totalDistance || '...'} km</span>
                   </div>
                   <div>
                     {t('aiInsights.routeType')}:

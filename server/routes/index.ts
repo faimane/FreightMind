@@ -1950,10 +1950,17 @@ export function registerRoutes(app: Express): Server {
       // Generate route segments (50km intervals with real locations)
       const routeData = await generateRouteSegments(origin, destination, routeType, transportMode);
       const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
-      // Ensure we always get the Google API distance from the route data
-      const actualDistance = Array.isArray(routeData) ? 
-        Math.ceil(routeData.length * 50) : // Fallback: estimate from 50km segments
-        routeData.totalDistance || 500; // Use Google API distance or default
+      // Calculate distance based on transport mode
+      let actualDistance;
+      if (transportMode === 'air') {
+        actualDistance = Math.ceil(calculateDistanceBetweenCities(origin as string, destination as string));
+      } else if (transportMode === 'sea') {
+        actualDistance = Math.ceil(calculateDistanceBetweenCities(origin as string, destination as string) * 1.3);
+      } else {
+        actualDistance = Array.isArray(routeData) ? 
+          Math.ceil(routeData.length * 50) : 
+          routeData?.totalDistance || 500;
+      }
 
       // Create comprehensive contextual insights response
       const insights = [
@@ -1992,8 +1999,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: null,
-            portData: null
+            airportData: airportData,
+            portData: portData
           }
         },
         {
@@ -2319,6 +2326,82 @@ export function registerRoutes(app: Express): Server {
         lastUpdated: new Date().toISOString()
       });
 
+      // Helper functions for airport and port lookup
+      const getAirportForLocation = (location: string): string => {
+        const airportMap: { [key: string]: string } = {
+          'new york': 'JFK - John F. Kennedy International',
+          'london': 'LHR - Heathrow Airport',
+          'paris': 'CDG - Charles de Gaulle',
+          'tokyo': 'NRT - Narita International',
+          'dubai': 'DXB - Dubai International',
+          'singapore': 'SIN - Changi Airport',
+          'frankfurt': 'FRA - Frankfurt Airport',
+          'amsterdam': 'AMS - Schiphol Airport',
+          'madrid': 'MAD - Madrid-Barajas',
+          'rome': 'FCO - Fiumicino Airport',
+          'barcelona': 'BCN - Barcelona-El Prat',
+          'casablanca': 'CMN - Mohammed V International',
+          'boston': 'BOS - Logan International',
+          'washington': 'IAD - Dulles International',
+          'chicago': 'ORD - O\'Hare International',
+          'detroit': 'DTW - Detroit Metro Wayne County',
+          'denver': 'DEN - Denver International',
+          'las vegas': 'LAS - McCarran International'
+        };
+        
+        const key = location.toLowerCase().split(',')[0];
+        for (const city in airportMap) {
+          if (key.includes(city)) {
+            return airportMap[city];
+          }
+        }
+        return `${location} International Airport`;
+      };
+
+      const getPortForLocation = (location: string): string => {
+        const portMap: { [key: string]: string } = {
+          'new york': 'Port of New York and New Jersey',
+          'london': 'Port of London',
+          'hamburg': 'Port of Hamburg',
+          'rotterdam': 'Port of Rotterdam',
+          'casablanca': 'Port of Casablanca',
+          'valencia': 'Port of Valencia',
+          'barcelona': 'Port of Barcelona',
+          'dubai': 'Port Jebel Ali',
+          'singapore': 'Port of Singapore',
+          'shanghai': 'Port of Shanghai',
+          'los angeles': 'Port of Los Angeles',
+          'boston': 'Port of Boston',
+          'miami': 'Port of Miami'
+        };
+        
+        const key = location.toLowerCase().split(',')[0];
+        for (const city in portMap) {
+          if (key.includes(city)) {
+            return portMap[city];
+          }
+        }
+        return `Port of ${location.split(',')[0]}`;
+      };
+
+      // Helper function to calculate distance between cities (great circle distance)
+      const calculateDistanceBetweenCities = (origin: string, destination: string): number => {
+        // Simplified distance calculation - in production, use proper geocoding
+        const cityDistances: { [key: string]: number } = {
+          'new york,london': 5570,
+          'london,new york': 5570,
+          'new york,paris': 5837,
+          'boston,washington': 634,
+          'chicago,detroit': 459,
+          'denver,las vegas': 751
+        };
+        
+        const key1 = `${origin.toLowerCase().split(',')[0]},${destination.toLowerCase().split(',')[0]}`;
+        const key2 = `${destination.toLowerCase().split(',')[0]},${origin.toLowerCase().split(',')[0]}`;
+        
+        return cityDistances[key1] || cityDistances[key2] || 1000; // Default fallback
+      };
+
       // Generate AI-powered contextual insights using the anthropic service
       const shippingData = {
         origin: origin as string,
@@ -2342,19 +2425,48 @@ export function registerRoutes(app: Express): Server {
         weatherAnalysis = null;
       }
 
-      // Generate route segments (50km intervals with real locations)
-      const routeData = await generateRouteSegments(origin as string, destination as string, routeType as string, transportMode as string);
-      const routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
+      // Generate route segments with proper transport mode handling
+      let routeData, routeSegments, segmentCount, isMixedMode;
+      let airportData = null, portData = null;
       
-      // Calculate consistent route metadata
-      const segmentCount = Array.isArray(routeData) ? routeData.length : routeData.segmentCount || routeSegments?.length || 0;
-      const isMixedMode = Array.isArray(routeData) ? false : routeData.mixedMode || false;
+      if (transportMode === 'air') {
+        // For air transport, generate airport data instead of ground route
+        airportData = {
+          departureAirport: getAirportForLocation(origin as string),
+          arrivalAirport: getAirportForLocation(destination as string)
+        };
+        routeSegments = [];
+        segmentCount = 0;
+        isMixedMode = false;
+      } else if (transportMode === 'sea') {
+        // For sea transport, generate port data instead of ground route
+        portData = {
+          departurePort: getPortForLocation(origin as string),
+          arrivalPort: getPortForLocation(destination as string)
+        };
+        routeSegments = [];
+        segmentCount = 0;
+        isMixedMode = false;
+      } else {
+        // For ground/auto transport, use normal route generation
+        routeData = await generateRouteSegments(origin as string, destination as string, routeType as string, transportMode as string);
+        routeSegments = Array.isArray(routeData) ? routeData : routeData.segments;
+        segmentCount = Array.isArray(routeData) ? routeData.length : routeData.segmentCount || routeSegments?.length || 0;
+        isMixedMode = Array.isArray(routeData) ? false : routeData.mixedMode || false;
+      }
       
 
-      // Ensure we always get the Google API distance from the route data
-      const actualDistance = Array.isArray(routeData) ? 
-        Math.ceil(routeData.length * 50) : // Fallback: estimate from 50km segments
-        routeData.totalDistance || 500; // Use Google API distance or default
+      // Calculate distance based on transport mode
+      let actualDistance;
+      if (transportMode === 'air') {
+        actualDistance = Math.ceil(calculateDistanceBetweenCities(origin as string, destination as string));
+      } else if (transportMode === 'sea') {
+        actualDistance = Math.ceil(calculateDistanceBetweenCities(origin as string, destination as string) * 1.3);
+      } else {
+        actualDistance = Array.isArray(routeData) ? 
+          Math.ceil(routeData.length * 50) : 
+          routeData?.totalDistance || 500;
+      }
 
       // Create comprehensive contextual insights response
       const insights = [
@@ -2393,8 +2505,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: null,
-            portData: null
+            airportData: airportData,
+            portData: portData
           }
         },
         {
@@ -4680,8 +4792,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: null,
-            portData: null
+            airportData: airportData,
+            portData: portData
         }
       });
 
@@ -4707,8 +4819,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: null,
-            portData: null
+            airportData: airportData,
+            portData: portData
           }
         });
       }
@@ -4778,8 +4890,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: null,
-            portData: null
+            airportData: airportData,
+            portData: portData
           }
         });
       }
