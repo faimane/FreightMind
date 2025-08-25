@@ -387,7 +387,7 @@ export function ModernPlacesAutocomplete({
           />
         ) : (
           <>
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-700">
               {isGoogleReady ? (
                 <CheckCircle className="h-4 w-4 text-green-500" />
               ) : (
@@ -405,7 +405,7 @@ export function ModernPlacesAutocomplete({
               onBlur={handleBlur}
               onFocus={handleFocus}
               placeholder={placeholder}
-              className={cn("pl-10 pr-10", className)}
+              className={cn("pl-10 pr-10 border-gray-900 bg-white text-gray-900 placeholder:text-gray-700", className)}
               autoComplete="address-line1"
             />
           </>
@@ -413,7 +413,7 @@ export function ModernPlacesAutocomplete({
         
         {isLoading && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-gray-700" />
           </div>
         )}
       </div>

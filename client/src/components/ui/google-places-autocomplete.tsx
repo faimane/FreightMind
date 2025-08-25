@@ -351,13 +351,13 @@ export function GooglePlacesAutocomplete({
             types={types.join(',')}
             language={language || navigator.language}
             className={cn(
-              "w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white",
+              "w-full pl-10 pr-10 py-2 border border-gray-900 bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder:text-gray-700 dark:bg-gray-800 dark:border-gray-400 dark:text-white",
               className
             )}
           />
         ) : (
           <>
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-700">
               {isGoogleLoaded ? <CheckCircle className="h-4 w-4 text-green-500" /> : <Globe className="h-4 w-4" />}
             </div>
 
@@ -379,7 +379,7 @@ export function GooglePlacesAutocomplete({
 
         {isLoading && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-gray-700" />
           </div>
         )}
       </div>
