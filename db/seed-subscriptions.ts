@@ -49,7 +49,6 @@ async function seedSubscriptionPlans() {
           "Real-time tracking",
           "Warehouse management",
           "Fleet management",
-          "Basic API access",
           "Priority email support"
         ]),
         maxDrivers: 5,
@@ -74,7 +73,6 @@ async function seedSubscriptionPlans() {
           "Advanced route optimization with weather",
           "CRM for 1,000 customers",
           "Unlimited users",
-          "Full API access",
           "Multilingual UI (8 languages)",
           "Priority phone & email support",
           "Advanced analytics & reporting",
