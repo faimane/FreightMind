@@ -73,7 +73,6 @@ async function seedSubscriptionPlans() {
           "Advanced route optimization with weather",
           "CRM for 1,000 customers",
           "Unlimited users",
-          "Multilingual UI (8 languages)",
           "Priority phone & email support",
           "Advanced analytics & reporting",
           "Custom integrations",
