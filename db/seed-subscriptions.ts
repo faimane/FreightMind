@@ -16,16 +16,15 @@ async function seedSubscriptionPlans() {
         monthlyPrice: 25,
         yearlyPrice: 240,
         features: JSON.stringify([
-          "Up to 5 shipments per month",
+          "Up to 20 shipments per month",
           "Basic AI route optimization",
           "1 user account",
           "Basic reporting",
-          "Mobile app access",
           "Email support"
         ]),
         maxDrivers: 1,
         maxWarehouses: 1,
-        maxShipmentsPerMonth: 5, // Updated to 5 shipments
+        maxShipmentsPerMonth: 20, // Updated to 20 shipments
         maxIntegrations: 0,
         maxCrmCustomers: null, // No CRM access for Starter
         includesAiRecommendations: true, // Basic AI
@@ -40,7 +39,7 @@ async function seedSubscriptionPlans() {
         monthlyPrice: 35,
         yearlyPrice: 350,
         features: JSON.stringify([
-          "Up to 100 shipments per month",
+          "Up to 150 shipments per month",
           "Advanced AI route optimization",
           "Ground elevation optimization",
           "CRM for 100 customers",
@@ -53,7 +52,7 @@ async function seedSubscriptionPlans() {
         ]),
         maxDrivers: 5,
         maxWarehouses: 3,
-        maxShipmentsPerMonth: 100,
+        maxShipmentsPerMonth: 150,
         maxIntegrations: 2,
         maxCrmCustomers: 100, // CRM for 100 customers
         includesAiRecommendations: true, // Advanced AI
