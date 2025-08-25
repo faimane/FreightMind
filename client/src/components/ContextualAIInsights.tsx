@@ -87,7 +87,7 @@ interface RouteSegment {
 
 interface ContextualInsight {
   id: string;
-  type: 'weather' | 'traffic' | 'air_quality' | 'route_optimization' | 'risk_assessment';
+  type: 'weather' | 'traffic' | 'air_quality' | 'route_optimization' | 'risk_assessment' | 'elevation';
   title: string;
   description: string;
   severity: 'info' | 'warning' | 'critical';
@@ -101,6 +101,17 @@ interface ContextualInsight {
     destination: string;
     distance: number;
     segments: RouteSegment[];
+    segmentCount?: number;
+    transportMode?: string;
+    mixedMode?: boolean;
+    airportData?: any;
+    portData?: any;
+  };
+  elevationData?: {
+    totalElevationGain: number;
+    totalElevationLoss: number;
+    routeProfile: string;
+    netElevation: number;
   };
 }
 
@@ -878,7 +889,7 @@ export function ContextualAIInsights() {
                 }">
                     <div class="flex items-center justify-between mb-2">
                         <h4 class="font-bold text-lg flex items-center">
-                            <span class="text-2xl mr-2">${insight.type === 'weather' ? '⛅' : insight.type === 'traffic' ? '🚦' : insight.type === 'route_optimization' ? '📍' : '📦'}</span>
+                            <span class="text-2xl mr-2">${insight.type === 'weather' ? '⛅' : insight.type === 'traffic' ? '🚦' : insight.type === 'route_optimization' ? '📍' : insight.type === 'elevation' ? '🏔️' : '📦'}</span>
                             ${insight.title}
                         </h4>
                         <span class="text-sm text-gray-500 ${
