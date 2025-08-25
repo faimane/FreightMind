@@ -1999,8 +1999,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData,
-            portData: portData
+            airportData: airportData || null,
+            portData: portData || null
           }
         },
         {
@@ -2326,63 +2326,8 @@ export function registerRoutes(app: Express): Server {
         lastUpdated: new Date().toISOString()
       });
 
-      // Helper functions for airport and port lookup
-      const getAirportForLocation = (location: string): string => {
-        const airportMap: { [key: string]: string } = {
-          'new york': 'JFK - John F. Kennedy International',
-          'london': 'LHR - Heathrow Airport',
-          'paris': 'CDG - Charles de Gaulle',
-          'tokyo': 'NRT - Narita International',
-          'dubai': 'DXB - Dubai International',
-          'singapore': 'SIN - Changi Airport',
-          'frankfurt': 'FRA - Frankfurt Airport',
-          'amsterdam': 'AMS - Schiphol Airport',
-          'madrid': 'MAD - Madrid-Barajas',
-          'rome': 'FCO - Fiumicino Airport',
-          'barcelona': 'BCN - Barcelona-El Prat',
-          'casablanca': 'CMN - Mohammed V International',
-          'boston': 'BOS - Logan International',
-          'washington': 'IAD - Dulles International',
-          'chicago': 'ORD - O\'Hare International',
-          'detroit': 'DTW - Detroit Metro Wayne County',
-          'denver': 'DEN - Denver International',
-          'las vegas': 'LAS - McCarran International'
-        };
-        
-        const key = location.toLowerCase().split(',')[0];
-        for (const city in airportMap) {
-          if (key.includes(city)) {
-            return airportMap[city];
-          }
-        }
-        return `${location} International Airport`;
-      };
-
-      const getPortForLocation = (location: string): string => {
-        const portMap: { [key: string]: string } = {
-          'new york': 'Port of New York and New Jersey',
-          'london': 'Port of London',
-          'hamburg': 'Port of Hamburg',
-          'rotterdam': 'Port of Rotterdam',
-          'casablanca': 'Port of Casablanca',
-          'valencia': 'Port of Valencia',
-          'barcelona': 'Port of Barcelona',
-          'dubai': 'Port Jebel Ali',
-          'singapore': 'Port of Singapore',
-          'shanghai': 'Port of Shanghai',
-          'los angeles': 'Port of Los Angeles',
-          'boston': 'Port of Boston',
-          'miami': 'Port of Miami'
-        };
-        
-        const key = location.toLowerCase().split(',')[0];
-        for (const city in portMap) {
-          if (key.includes(city)) {
-            return portMap[city];
-          }
-        }
-        return `Port of ${location.split(',')[0]}`;
-      };
+      // Import Google Places service for real airport/port data
+      const { googlePlacesService } = await import('../services/google-places');
 
       // Helper function to calculate distance between cities (great circle distance)
       const calculateDistanceBetweenCities = (origin: string, destination: string): number => {
@@ -2430,20 +2375,46 @@ export function registerRoutes(app: Express): Server {
       let airportData = null, portData = null;
       
       if (transportMode === 'air') {
-        // For air transport, generate airport data instead of ground route
-        airportData = {
-          departureAirport: getAirportForLocation(origin as string),
-          arrivalAirport: getAirportForLocation(destination as string)
-        };
+        // For air transport, use Google Places API to find real airports
+        try {
+          const [departureAirport, arrivalAirport] = await Promise.all([
+            googlePlacesService.getBestAirportFor(origin as string),
+            googlePlacesService.getBestAirportFor(destination as string)
+          ]);
+          
+          airportData = {
+            departureAirport,
+            arrivalAirport
+          };
+        } catch (error) {
+          console.error('Error fetching airport data:', error);
+          airportData = {
+            departureAirport: `${origin} Airport`,
+            arrivalAirport: `${destination} Airport`
+          };
+        }
         routeSegments = [];
         segmentCount = 0;
         isMixedMode = false;
       } else if (transportMode === 'sea') {
-        // For sea transport, generate port data instead of ground route
-        portData = {
-          departurePort: getPortForLocation(origin as string),
-          arrivalPort: getPortForLocation(destination as string)
-        };
+        // For sea transport, use Google Places API to find real ports
+        try {
+          const [departurePort, arrivalPort] = await Promise.all([
+            googlePlacesService.getBestPortFor(origin as string),
+            googlePlacesService.getBestPortFor(destination as string)
+          ]);
+          
+          portData = {
+            departurePort,
+            arrivalPort
+          };
+        } catch (error) {
+          console.error('Error fetching port data:', error);
+          portData = {
+            departurePort: `Port of ${origin.split(',')[0]}`,
+            arrivalPort: `Port of ${destination.split(',')[0]}`
+          };
+        }
         routeSegments = [];
         segmentCount = 0;
         isMixedMode = false;
@@ -2505,8 +2476,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData,
-            portData: portData
+            airportData: airportData || null,
+            portData: portData || null
           }
         },
         {
@@ -4792,8 +4763,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData,
-            portData: portData
+            airportData: null,
+            portData: null
         }
       });
 
@@ -4819,8 +4790,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData,
-            portData: portData
+            airportData: null,
+            portData: null
           }
         });
       }
@@ -4890,8 +4861,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData,
-            portData: portData
+            airportData: null,
+            portData: null
           }
         });
       }
