@@ -445,7 +445,7 @@ export default function SubscriptionPage() {
         )}
 
         {/* Subscription Plans Grid */}
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {plans?.map((plan) => (
             <Card 
               key={plan.id}
@@ -527,9 +527,9 @@ export default function SubscriptionPage() {
                   </Button>
                 ) : (
                   <>
-                    <div className="space-y-2">
+                    <div className="space-y-2 sm:space-y-3">
                       <Button 
-                        className="w-full"
+                        className="w-full h-10 sm:h-11 text-sm sm:text-base"
                         variant={plan.popular ? 'default' : 'outline'}
                         onClick={() => {
                           setSelectedPlan(plan);
@@ -543,7 +543,7 @@ export default function SubscriptionPage() {
                          `Pay with Card`}
                       </Button>
                       <Button 
-                        className="w-full"
+                        className="w-full h-10 sm:h-11 text-sm sm:text-base"
                         variant="outline"
                         onClick={() => {
                           setSelectedPlan(plan);
@@ -616,14 +616,14 @@ export default function SubscriptionPage() {
             <CardTitle>Compare All Features</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto -mx-3 sm:-mx-4 lg:-mx-6">
+              <table className="w-full min-w-[500px] text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-2">Feature</th>
-                    <th className="text-center py-2">Starter</th>
-                    <th className="text-center py-2">Pro</th>
-                    <th className="text-center py-2">Business</th>
+                    <th className="text-left py-2 px-3 sm:px-4">Feature</th>
+                    <th className="text-center py-2 px-2 sm:px-3">Starter</th>
+                    <th className="text-center py-2 px-2 sm:px-3">Pro</th>
+                    <th className="text-center py-2 px-2 sm:px-3">Business</th>
                   </tr>
                 </thead>
                 <tbody>

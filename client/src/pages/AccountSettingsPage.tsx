@@ -220,15 +220,15 @@ export default function AccountSettingsPage() {
   }, [userProfile, resetProfile]);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 px-3 sm:px-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Settings className="w-8 h-8 text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2 sm:gap-3">
+            <Settings className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
             Account Settings
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-sm sm:text-base text-gray-600 mt-1">
             Manage your account preferences and security settings
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function AccountSettingsPage() {
       <div className="space-y-6">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0">
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     <User className="w-5 h-5" />
@@ -255,6 +255,7 @@ export default function AccountSettingsPage() {
                 <Button
                   variant={isEditing ? "outline" : "default"}
                   size="sm"
+                  className="w-full sm:w-auto"
                   onClick={() => setIsEditing(!isEditing)}
                 >
                   <Edit className="w-4 h-4 mr-2" />
@@ -275,7 +276,7 @@ export default function AccountSettingsPage() {
               ) : (
                 <form onSubmit={handleProfileSubmit(onProfileSubmit)} className="space-y-6">
                   {/* Avatar Section */}
-                  <div className="flex items-center gap-6">
+                  <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                     <div className="relative">
                       {imagePreview || userProfile?.profileImageUrl ? (
                         <img
