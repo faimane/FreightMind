@@ -67,6 +67,11 @@ function ResponsiveSidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
 
+  // Close mobile menu when route changes
+  React.useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location]);
+
   const menu = [
     { label: t('navigation.dashboard'), icon: <LayoutDashboard size={20} />, path: "/" },
     { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
