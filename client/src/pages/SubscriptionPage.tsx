@@ -499,14 +499,6 @@ export default function SubscriptionPage() {
                       {plan.maxShipmentsPerMonth || 'Unlimited'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Users</span>
-                    <span className="font-semibold">
-                      {plan.maxDrivers === 1 ? '1 user' :
-                       plan.maxDrivers === 5 ? 'Up to 5 users' :
-                       'Unlimited users'}
-                    </span>
-                  </div>
                 </div>
                 
                 {/* Features list */}
