@@ -418,25 +418,6 @@ export function ModernPlacesAutocomplete({
         )}
       </div>
 
-      {/* API Status */}
-      <div className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-        {useWebComponent && isGoogleReady ? (
-          <>
-            <CheckCircle className="h-3 w-3 text-green-500" />
-            <span>Google Places API Active (Enhanced)</span>
-          </>
-        ) : isGoogleReady ? (
-          <>
-            <CheckCircle className="h-3 w-3 text-green-500" />
-            <span>Google Places API Active</span>
-          </>
-        ) : (
-          <>
-            <Globe className="h-3 w-3" />
-            <span>Base de données mondiale (120+ pays)</span>
-          </>
-        )}
-      </div>
 
       {/* Suggestions dropdown - only show for legacy API */}
       {!useWebComponent && showSuggestions && suggestions.length > 0 && (
