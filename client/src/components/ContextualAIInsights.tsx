@@ -411,7 +411,7 @@ export function ContextualAIInsights() {
   const { data: elevationAnalysis, isLoading: elevationLoading, error: elevationError } = useQuery({
     queryKey: ['/api/elevation/analyze', routeData.origin, routeData.destination, transportMode],
     enabled: !!routeData.origin && !!routeData.destination && 
-             routeData.origin.includes(',') && routeData.destination.includes(',') &&
+             routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3 &&
              (transportMode === 'ground' || transportMode === 'auto'), // Only for ground/auto transport
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) {
@@ -439,8 +439,9 @@ export function ContextualAIInsights() {
         return parts[0].length > 0 && !invalidPatterns.test(parts[0]);
       };
 
-      if (!isValidAddress(routeData.origin) || !isValidAddress(routeData.destination)) {
-        throw new Error('Please provide specific city addresses (e.g., "Cheyenne, WY, USA" instead of "Wyoming, USA")');
+      // Simplified validation - just check minimum length
+      if (routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) {
+        throw new Error('Please provide complete addresses with at least 3 characters');
       }
 
       try {
@@ -458,8 +459,8 @@ export function ContextualAIInsights() {
       } catch (error) {
         // Only log actual errors, not cached ones  
         console.warn('Elevation analysis issue:', error instanceof Error ? error.message : 'Unknown error');
-        // Don't throw - return null to indicate elevation data unavailable
-        return null;
+        // Throw error so React Query can handle retries properly
+        throw error;
       }
     },
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes

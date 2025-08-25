@@ -1992,8 +1992,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: routeData?.airportData || null,
-            portData: routeData?.portData || null
+            airportData: null,
+            portData: null
           }
         },
         {
@@ -2054,9 +2054,10 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Contextual AI Insights endpoint - GET version for frontend compatibility
-  app.get("/api/ai/contextual-insights", async (req, res) => {
+  // Contextual AI Insights endpoint - GET version for frontend compatibility (OLD ENDPOINT - SHOULD BE REMOVED)
+  app.get("/api/ai/contextual-insights-OLD", async (req, res) => {
     try {
+      console.log('DEBUG: Using FIRST endpoint (line 2058) - OLD VERSION WITHOUT ELEVATION');
       const { origin, destination, language = 'en', routeType = 'highway', transportMode = 'auto', refresh } = req.query;
 
       if (!origin || !destination) {
@@ -2392,8 +2393,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: routeData?.airportData || null,
-            portData: routeData?.portData || null
+            airportData: null,
+            portData: null
           }
         },
         {
@@ -4333,6 +4334,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual AI Insights API
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
+      console.log('DEBUG: Using SECOND endpoint (line 4334) with elevation integration, transportMode:', req.query.transportMode);
       const { origin, destination, routeType = 'highway', language = 'en', refresh } = req.query;
       
       log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${refresh ? ', Refresh: true' : ''})`);
@@ -4381,15 +4383,41 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Fetch real-time contextual data
-      const [originWeather, destinationWeather] = await Promise.all([
+      // Fetch real-time contextual data including elevation analysis
+      const [originWeather, destinationWeather, elevationData] = await Promise.all([
         getWeatherByLocationName(originStr).catch(() => null),
-        getWeatherByLocationName(destinationStr).catch(() => null)
+        getWeatherByLocationName(destinationStr).catch(() => null),
+        // Call elevation analysis for ground transport only - use direct fetch to elevation API
+        (req.query.transportMode === 'ground' || req.query.transportMode === 'auto' || !req.query.transportMode) 
+          ? (() => {
+              console.log('DEBUG: Attempting elevation API call for:', originStr, '->', destinationStr);
+              return fetch(`http://localhost:5000/api/elevation/analyze?origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destinationStr)}`)
+                .then(response => {
+                  console.log('DEBUG: Elevation API response status:', response.status);
+                  if (!response.ok) throw new Error(`Elevation API error: ${response.status}`);
+                  return response.json();
+                })
+                .then(data => {
+                  console.log('DEBUG: Elevation API data received:', data ? 'YES' : 'NO', data?.totalElevationGain);
+                  return data;
+                })
+                .catch(error => {
+                  console.log('DEBUG: Elevation analysis failed:', error.message);
+                  return null;
+                });
+            })()
+          : Promise.resolve(null)
       ]);
 
       // Generate route segments for detailed analysis (single call, cached)
-      const routeSegments = await generateRouteSegments(originStr, destinationStr, routeType as string, language as string);
-      const totalDistance = routeSegments[routeSegments.length - 1]?.kmMarker || 250;
+      const routeData = await generateRouteSegments(originStr, destinationStr, routeType as string, language as string);
+      const routeSegments = routeData.segments || [];
+      const totalDistance = routeData.totalDistance || routeSegments[routeSegments.length - 1]?.kmMarker || 250;
+      
+      // Define segmentCount to fix the undefined error
+      const segmentCount = routeSegments?.length || 0;
+      const transportMode = req.query.transportMode || 'auto';
+      const isMixedMode = false;
 
       // Generate contextual insights based on real data
       const insights = [];
@@ -4652,13 +4680,13 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: routeData?.airportData || null,
-            portData: routeData?.portData || null
+            airportData: null,
+            portData: null
         }
       });
 
       // Add traffic-based route insight if there are heavy congestion segments
-      const heavyTrafficSegments = routeSegments.filter(s => s.traffic.status === 'heavy' || s.traffic.status === 'congested');
+      const heavyTrafficSegments = Array.isArray(routeSegments) ? routeSegments.filter(s => s.traffic.status === 'heavy' || s.traffic.status === 'congested') : [];
       if (heavyTrafficSegments.length > 0) {
         insights.push({
           id: `traffic-route-${Date.now()}`,
@@ -4679,14 +4707,57 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: routeData?.airportData || null,
-            portData: routeData?.portData || null
+            airportData: null,
+            portData: null
+          }
+        });
+      }
+
+      // Add elevation-based fuel efficiency insight
+      console.log('DEBUG: Elevation data received:', elevationData ? 'YES' : 'NO', elevationData?.totalElevationGain);
+      if (elevationData && elevationData.totalElevationGain !== undefined) {
+        const { totalElevationGain, totalElevationLoss, routeProfile, fuelEfficiencyMessage } = elevationData;
+        
+        const getLocalizedElevationTitle = (lang: string, profile: string) => {
+          const titles = {
+            'en': `Elevation analysis: ${profile} route`,
+            'fr': `Analyse d'élévation: route ${profile === 'balanced' ? 'équilibrée' : profile === 'uphill-dominant' ? 'montante' : 'descendante'}`,
+            'de': `Höhenanalyse: ${profile === 'balanced' ? 'ausgeglichene' : profile === 'uphill-dominant' ? 'bergauf' : 'bergab'} Route`,
+            'es': `Análisis de elevación: ruta ${profile === 'balanced' ? 'equilibrada' : profile === 'uphill-dominant' ? 'ascendente' : 'descendente'}`,
+            'zh': `海拔分析: ${profile === 'balanced' ? '平衡' : profile === 'uphill-dominant' ? '上坡主导' : '下坡主导'}路线`,
+            'ar': `تحليل الارتفاع: ${profile === 'balanced' ? 'طريق متوازن' : profile === 'uphill-dominant' ? 'طريق صاعد' : 'طريق هابط'}`,
+            'tr': `Yükseklik analizi: ${profile === 'balanced' ? 'dengeli' : profile === 'uphill-dominant' ? 'yokuş yukarı' : 'yokuş aşağı'} rota`,
+            'nl': `Hoogte-analyse: ${profile === 'balanced' ? 'gebalanceerde' : profile === 'uphill-dominant' ? 'stijgende' : 'dalende'} route`
+          };
+          return titles[lang] || titles['en'];
+        };
+
+        const severity = routeProfile === 'uphill-dominant' ? 'warning' : 'info';
+        const netElevation = totalElevationGain - totalElevationLoss;
+        
+        insights.push({
+          id: `elevation-${Date.now()}`,
+          type: 'elevation',
+          title: getLocalizedElevationTitle(language, routeProfile),
+          description: `Total elevation gain: ${totalElevationGain}m, loss: ${totalElevationLoss}m (net: ${netElevation > 0 ? '+' : ''}${netElevation}m)`,
+          severity: severity,
+          recommendation: fuelEfficiencyMessage || 'Route elevation profile has been analyzed for fuel efficiency',
+          impact: routeProfile === 'uphill-dominant' ? 'Increased fuel consumption expected' : 
+                  routeProfile === 'downhill-dominant' ? 'Improved fuel efficiency expected' : 'Balanced fuel consumption',
+          eta_modifier: routeProfile === 'uphill-dominant' ? 15 : routeProfile === 'downhill-dominant' ? -10 : 0,
+          confidence: 0.88,
+          lastUpdated: new Date().toISOString(),
+          elevationData: {
+            totalElevationGain,
+            totalElevationLoss,
+            routeProfile,
+            netElevation
           }
         });
       }
 
       // Add weather-based route insight if there are weather issues
-      const weatherAffectedSegments = routeSegments.filter(s => s.weather.condition === 'rain' || s.weather.condition === 'foggy');
+      const weatherAffectedSegments = Array.isArray(routeSegments) ? routeSegments.filter(s => s.weather.condition === 'rain' || s.weather.condition === 'foggy') : [];
       if (weatherAffectedSegments.length > 0) {
         insights.push({
           id: `weather-route-${Date.now()}`,
@@ -4707,8 +4778,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: routeData?.airportData || null,
-            portData: routeData?.portData || null
+            airportData: null,
+            portData: null
           }
         });
       }
