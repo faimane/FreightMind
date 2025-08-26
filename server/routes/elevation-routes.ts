@@ -216,7 +216,11 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   const directionsData = await directionsResponse.json();
 
   if (directionsData.status !== 'OK' || !directionsData.routes.length) {
-    throw new Error('Unable to get route data');
+    // Handle impossible routes (like Alaska to continental US)
+    if (directionsData.status === 'ZERO_RESULTS') {
+      throw new Error('No direct driving route available - routes may require ferry or air connections');
+    }
+    throw new Error(`Unable to get route data: ${directionsData.status}`);
   }
 
   // Step 2: Decode polyline to get route points

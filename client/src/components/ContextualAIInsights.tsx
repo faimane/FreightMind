@@ -1352,11 +1352,27 @@ export function ContextualAIInsights() {
                     {t('aiInsights.originAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {contextualInsights?.insights?.find(i => i.route?.airportData)?.route?.airportData?.departureAirport || 
-                       (routeData.origin.includes('Morocco') ? 'TNG - Ibn Battuta Airport' : 
-                        routeData.origin.includes('New York') ? 'JFK - John F. Kennedy' :
-                        routeData.origin.includes('London') ? 'LHR - Heathrow' :
-                        'Major Airport')}
+                      {(() => {
+                        const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                        const departureAirport = airportInsight?.route?.airportData?.departureAirport || airportInsight?.airportData?.departureAirport;
+                        
+                        if (departureAirport) return departureAirport;
+                        
+                        // Intelligent origin airport fallbacks
+                        const orig = routeData.origin.toLowerCase();
+                        if (orig.includes('alaska')) return 'ANC - Ted Stevens Anchorage International';
+                        if (orig.includes('colorado')) return 'DEN - Denver International Airport';
+                        if (orig.includes('new york')) return 'JFK - John F. Kennedy International';
+                        if (orig.includes('california')) return 'LAX - Los Angeles International';
+                        if (orig.includes('texas')) return 'DFW - Dallas/Fort Worth International';
+                        if (orig.includes('florida')) return 'MIA - Miami International Airport';
+                        if (orig.includes('chicago')) return 'ORD - O\'Hare International Airport';
+                        if (orig.includes('boston')) return 'BOS - Logan International Airport';
+                        if (orig.includes('london')) return 'LHR - Heathrow Airport';
+                        if (orig.includes('morocco')) return 'TNG - Ibn Battuta Airport';
+                        
+                        return 'Major Airport';
+                      })()}
                     </span>
                   </div>
                   <div>
