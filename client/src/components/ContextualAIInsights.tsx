@@ -1306,11 +1306,14 @@ export function ContextualAIInsights() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
         <Card className={
-          transportMode !== 'air' && transportMode !== 'sea' && elevationAnalysis ? (
-            elevationAnalysis.routeProfile === 'uphill-dominant' ? 'border-2 border-red-500 shadow-lg shadow-red-100' :
-            elevationAnalysis.routeProfile === 'downhill-dominant' ? 'border-2 border-green-500 shadow-lg shadow-green-100' :
-            ''
-          ) : ''
+          (() => {
+            const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
+            return elevationInsight ? (
+              elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'border-2 border-red-500 shadow-lg shadow-red-100' :
+              elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'border-2 border-green-500 shadow-lg shadow-green-100' :
+              ''
+            ) : '';
+          })()
         }>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1327,9 +1330,12 @@ export function ContextualAIInsights() {
               ) : (
                 <>
                   <TrendingUp className={
-                    elevationAnalysis?.routeProfile === 'uphill-dominant' ? 'w-5 h-5 text-red-600' :
-                    elevationAnalysis?.routeProfile === 'downhill-dominant' ? 'w-5 h-5 text-green-600' :
-                    'w-5 h-5 text-gray-600'
+                    (() => {
+                      const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
+                      return elevationInsight?.elevationData?.routeProfile === 'uphill-dominant' ? 'w-5 h-5 text-red-600' :
+                             elevationInsight?.elevationData?.routeProfile === 'downhill-dominant' ? 'w-5 h-5 text-green-600' :
+                             'w-5 h-5 text-gray-600';
+                    })()
                   } />
                   {t('aiInsights.elevationAnalysis')}
                 </>
@@ -1438,58 +1444,62 @@ export function ContextualAIInsights() {
                 <div className="h-4 bg-gray-200 rounded w-1/2"></div>
                 <div className="h-4 bg-gray-200 rounded w-2/3"></div>
               </div>)
-            ) : (elevationAnalysis || (transportMode === 'ground' && elevationLoading)) ? (
-              // Elevation Analysis Content  
-              (<div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 text-[16px]">
-                  <div>
-                    {t('aiInsights.distance')}:
-                    <br />
-                    <span className="text-gray-900 font-semibold text-lg">{elevationAnalysis?.totalDistance || '...'} km</span>
+            ) : (() => {
+              // Get elevation insight from contextual insights response
+              const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
+              return elevationInsight ? (
+                // Elevation Analysis Content from contextual insights  
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-[16px]">
+                    <div>
+                      {t('aiInsights.distance')}:
+                      <br />
+                      <span className="text-gray-900 font-semibold text-lg">{elevationInsight.route?.distance || '...'} km</span>
+                    </div>
+                    <div>
+                      {t('aiInsights.routeType')}:
+                      <br />
+                      <Badge 
+                        variant={
+                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'warning' :
+                          elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'success' : 'default'
+                        } 
+                        className={
+                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'text-sm bg-red-100 text-red-800 border-red-300' :
+                          elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'text-sm bg-green-100 text-green-800 border-green-300' :
+                          'text-sm'
+                        }
+                      >
+                        {elevationInsight.elevationData?.routeProfile?.replace('-', ' ') || 'balanced'}
+                      </Badge>
+                    </div>
+                    <div className="text-[16px]">
+                      {t('aiInsights.elevationGain')}:
+                      <br />
+                      <span className="text-green-900 font-medium text-lg">↗ {elevationInsight.elevationData?.totalElevationGain || 0} m</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
+                      <br />
+                      <span className="text-red-900 font-medium text-lg">↘ {elevationInsight.elevationData?.totalElevationLoss || 0} m</span>
+                    </div>
                   </div>
-                  <div>
-                    {t('aiInsights.routeType')}:
-                    <br />
-                    <Badge 
-                      variant={
-                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'warning' :
-                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'success' : 'default'
-                      } 
-                      className={
-                        elevationAnalysis.routeProfile === 'uphill-dominant' ? 'text-sm bg-red-100 text-red-800 border-red-300' :
-                        elevationAnalysis.routeProfile === 'downhill-dominant' ? 'text-sm bg-green-100 text-green-800 border-green-300' :
-                        'text-sm'
-                      }
-                    >
-                      {elevationAnalysis.routeProfile.replace('-', ' ')}
-                    </Badge>
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
+                    <p className="text-base font-medium text-gray-700 mb-2">{t('aiInsights.fuelEfficiencyInsight')}:</p>
+                    <p className="text-sm text-gray-600 leading-relaxed">{elevationInsight.recommendation}</p>
                   </div>
-                  <div className="text-[16px]">
-                    {t('aiInsights.elevationGain')}:
-                    <br />
-                    <span className="text-green-900 font-medium text-lg">↗ {elevationAnalysis.totalElevationGain} m</span>
-                  </div>
-                  <div>
-                    <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
-                    <br />
-                    <span className="text-red-900 font-medium text-lg">↘ {elevationAnalysis.totalElevationLoss} m</span>
+                  <div className="text-sm text-gray-500">
+                    Route analyzed with real elevation data from Google Maps
                   </div>
                 </div>
-                <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
-                  <p className="text-base font-medium text-gray-700 mb-2">{t('aiInsights.fuelEfficiencyInsight')}:</p>
-                  <p className="text-sm text-gray-600 leading-relaxed">{elevationAnalysis.fuelEfficiencyMessage}</p>
+              ) : (
+                // No Elevation Data
+                <div className="text-center py-4">
+                  <p className="text-gray-500 text-base">{t('aiInsights.noElevationData')}</p>
+                  <p className="text-sm text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
                 </div>
-                <div className="text-sm text-gray-500">
-                  {t('aiInsights.routeSampling', { points: elevationAnalysis.route.length })}
-                </div>
-              </div>)
-            ) : (
-              // No Elevation Data
-              (<div className="text-center py-4">
-                <p className="text-gray-500 text-base">{t('aiInsights.noElevationData')}</p>
-                <p className="text-sm text-gray-400">{t('aiInsights.checkRouteAddresses')}</p>
-              </div>)
-            )}
+              );
+            })()}
           </CardContent>
         </Card>
 
