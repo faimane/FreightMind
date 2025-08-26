@@ -1517,6 +1517,11 @@ export function ContextualAIInsights() {
                       </Badge>
                     </div>
                     <div className="text-[16px]">
+                      {t('aiInsights.distance')}:
+                      <br />
+                      <span className="text-blue-600 font-medium text-lg">🛣️ {elevationAnalysis?.totalDistance || 0} km</span>
+                    </div>
+                    <div className="text-[16px]">
                       {t('aiInsights.elevationGain')}:
                       <br />
                       <span className="text-green-900 font-medium text-lg">↗ {elevationInsight.elevationData?.totalElevationGain || 0} m</span>

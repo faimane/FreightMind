@@ -147,6 +147,7 @@ router.get('/analyze', async (req, res) => {
   
   if (!origin || !destination) {
     return res.status(400).json({ 
+      success: false,
       error: 'Origin and destination parameters are required' 
     });
   }
@@ -156,6 +157,7 @@ router.get('/analyze', async (req, res) => {
     const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
     if (!googleMapsApiKey) {
       return res.status(500).json({ 
+        success: false,
         error: 'Google Maps API key not configured' 
       });
     }
@@ -189,11 +191,15 @@ router.get('/analyze', async (req, res) => {
     });
     
     console.log(`Elevation analysis completed: ${analysis.route.length} points, ${analysis.totalDistance}km`);
-    return res.json(analysis);
+    return res.json({
+      success: true,
+      ...analysis
+    });
   } catch (error) {
     console.error('Elevation analysis error:', error);
     
     return res.status(500).json({
+      success: false,
       error: 'Elevation analysis failed',
       message: 'Unable to analyze route elevation at this time. Please try again later.',
       details: error instanceof Error ? error.message : 'Unknown error'
@@ -350,6 +356,7 @@ async function analyzeRoute(req: any, res: any) {
 
     if (!process.env.GOOGLE_MAPS_API_KEY) {
       return res.status(500).json({ 
+        success: false,
         error: 'Google Maps API key not configured' 
       });
     }

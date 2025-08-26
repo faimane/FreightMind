@@ -1,0 +1,58 @@
+You are a senior AI engineer. Fix the following issues in my project:
+
+1. **API Call Error**  
+   - Currently API requests fail with `API call failed: Error {}` in eruda.js.  
+   - Add a proper `try/catch` and `.catch` handler in the frontend that logs the real error (`status`, `message`, and `stack`) instead of showing `{}`.  
+   - Ensure the backend responds with structured JSON `{ success: false, error: "message" }` so the frontend can parse it.  
+   - Example improvement:
+
+     ```ts
+     try {
+       const res = await fetch("/api/elevation");
+       if (!res.ok) {
+         const err = await res.json().catch(() => ({}));
+         throw new Error(err.error || `Request failed with ${res.status}`);
+       }
+       return await res.json();
+     } catch (e) {
+       console.error("API Error:", e.message);
+       alert(`API error: ${e.message}`);
+     }
+     ```
+
+---
+
+2. **Display Distance in Elevation Analysis**  
+   - In the elevation analysis module, add distance calculation using the **Haversine formula** (lat/lng).  
+   - Display it alongside elevation gain/loss (e.g., `Distance: 12.3 km | Elevation Gain: 560m`).  
+   - Example utility:
+
+     ```ts
+     function haversineDistance(lat1, lon1, lat2, lon2) {
+       const R = 6371; // km
+       const dLat = (lat2 - lat1) * Math.PI/180;
+       const dLon = (lon2 - lon1) * Math.PI/180;
+       const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                 Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) *
+                 Math.sin(dLon/2) * Math.sin(dLon/2);
+       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+     }
+     ```
+
+---
+
+3. **Sea and Air Transport Ports**  
+   - For sea and air shipments, currently departure/arrival ports are not shown.  
+   - Update shipment schema to include `departurePort` and `arrivalPort` (IATA code for airports, UN/LOCODE for seaports).  
+   - Update frontend forms to let user select ports (autocomplete dropdown from a port database or static JSON).  
+   - Ensure API returns these fields so UI shows:  
+     `Departure: Casablanca (CMN) → Arrival: New York (JFK)` for air  
+     `Departure: Tangier Med (MAPTM) → Arrival: Rotterdam (NLRTM)` for sea.
+
+---
+
+✅ Deliverables:
+- Fix API error handling with better logs.  
+- Add distance calculation & display in elevation analysis.  
+- Extend shipment model + UI to include exact departure/arrival ports for sea and air transport.  
+Make sure changes are consistent across frontend and backend.
