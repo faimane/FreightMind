@@ -1488,48 +1488,43 @@ export function ContextualAIInsights() {
               return elevationInsight ? (
                 // Elevation Analysis Content from contextual insights  
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 text-[16px]">
-                    <div>
-                      {t('aiInsights.distance')}:
-                      <br />
-                      <span className="text-gray-900 font-semibold text-lg">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                      <div className="text-lg font-semibold text-blue-700">
                         {(() => {
-                          const routeInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.route?.totalDistance);
-                          return routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance} km` : '...';
-                        })()}
-                      </span>
+                          const routeInsight = contextualInsights?.insights?.find(i => i.route?.totalDistance);
+                          return elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance || '...';
+                        })()} km
+                      </div>
+                      <div className="text-sm text-blue-600 mt-1">{t('aiInsights.distance')}</div>
+                      <div className="text-xs text-blue-500">Haversine calculated</div>
                     </div>
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                      <div className="text-lg font-semibold text-green-700">
+                        +{elevationInsight.elevationData?.totalElevationGain || 0} m
+                      </div>
+                      <div className="text-sm text-green-600 mt-1">{t('aiInsights.elevationGain')}</div>
+                    </div>
+                    <div className="bg-red-50 p-3 rounded-lg border border-red-200">
+                      <div className="text-lg font-semibold text-red-700">
+                        -{elevationInsight.elevationData?.totalElevationLoss || 0} m
+                      </div>
+                      <div className="text-sm text-red-600 mt-1">{t('aiInsights.elevationLoss')}</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
                     <div>
-                      {t('aiInsights.routeType')}:
-                      <br />
+                      <span className="text-sm font-medium text-gray-700">{t('aiInsights.routeType')}:</span>
                       <Badge 
                         variant={
-                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'warning' :
+                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'destructive' :
                           elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'success' : 'default'
                         } 
-                        className={
-                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'text-sm bg-red-100 text-red-800 border-red-300' :
-                          elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'text-sm bg-green-100 text-green-800 border-green-300' :
-                          'text-sm'
-                        }
+                        className="ml-2"
                       >
                         {elevationInsight.elevationData?.routeProfile?.replace('-', ' ') || 'balanced'}
                       </Badge>
-                    </div>
-                    <div className="text-[16px]">
-                      {t('aiInsights.distance')}:
-                      <br />
-                      <span className="text-blue-600 font-medium text-lg">🛣️ {elevationAnalysis?.totalDistance || 0} km</span>
-                    </div>
-                    <div className="text-[16px]">
-                      {t('aiInsights.elevationGain')}:
-                      <br />
-                      <span className="text-green-900 font-medium text-lg">↗ {elevationInsight.elevationData?.totalElevationGain || 0} m</span>
-                    </div>
-                    <div>
-                      <span className="font-medium text-red-700">{t('aiInsights.elevationLoss')}:</span>
-                      <br />
-                      <span className="text-red-900 font-medium text-lg">↘ {elevationInsight.elevationData?.totalElevationLoss || 0} m</span>
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
@@ -1537,7 +1532,7 @@ export function ContextualAIInsights() {
                     <p className="text-sm text-gray-600 leading-relaxed">{elevationInsight.recommendation}</p>
                   </div>
                   <div className="text-sm text-gray-500">
-                    Route analyzed with real elevation data from Google Maps
+                    Route analyzed with real elevation data from Google Maps - Distance calculated using Haversine formula
                   </div>
                 </div>
               ) : (
