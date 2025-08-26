@@ -366,6 +366,11 @@ export const shipments = pgTable("shipments", {
   priority: text("priority").default("medium"), // low, medium, high, urgent
   specialInstructions: text("special_instructions"),
   
+  // Sea and Air Transport Port/Airport Information
+  departurePort: text("departure_port"), // IATA code for airports, UN/LOCODE for seaports
+  arrivalPort: text("arrival_port"), // IATA code for airports, UN/LOCODE for seaports
+  transportMode: text("transport_mode").default("ground"), // ground, air, sea, multimodal
+  
   userId: integer("user_id").references(() => users.id).notNull(), // shipment creator/owner
   customerId: integer("customer_id").references(() => customers.id), // customer reference
   originWarehouseId: integer("origin_warehouse_id").references(() => warehouses.id),
@@ -431,6 +436,9 @@ export const insertShipmentSchema = createInsertSchema(shipments, {
   customerId: (schema) => schema.optional(),
   status: (schema) => schema.default("pending"),
   actualDelivery: (schema) => schema.optional(),
+  departurePort: (schema) => schema.optional(),
+  arrivalPort: (schema) => schema.optional(),
+  transportMode: (schema) => schema.optional(),
 });
 
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
