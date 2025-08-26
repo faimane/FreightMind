@@ -4478,26 +4478,66 @@ export function registerRoutes(app: Express): Server {
       const [originWeather, destinationWeather, elevationData] = await Promise.all([
         getWeatherByLocationName(originStr).catch(() => null),
         getWeatherByLocationName(destinationStr).catch(() => null),
-        // Call elevation analysis for ground transport only - use direct fetch to elevation API
-        (req.query.transportMode === 'ground' || req.query.transportMode === 'auto' || !req.query.transportMode) 
-          ? (() => {
-              console.log('DEBUG: Attempting elevation API call for:', originStr, '->', destinationStr);
-              return fetch(`http://localhost:5000/api/elevation/analyze?origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destinationStr)}`)
-                .then(response => {
-                  console.log('DEBUG: Elevation API response status:', response.status);
-                  if (!response.ok) throw new Error(`Elevation API error: ${response.status}`);
-                  return response.json();
-                })
-                .then(data => {
-                  console.log('DEBUG: Elevation API data received:', data ? 'YES' : 'NO', data?.totalElevationGain);
-                  return data;
-                })
-                .catch(error => {
-                  console.log('DEBUG: Elevation analysis failed:', error.message);
-                  return null;
-                });
-            })()
-          : Promise.resolve(null)
+        // Call elevation analysis - always get distance data, elevation only for ground transport
+        (() => {
+          const transportMode = req.query.transportMode;
+          const isSeaMode = transportMode === 'sea';
+          const isAirMode = transportMode === 'air';
+          const isGroundMode = transportMode === 'ground' || transportMode === 'auto' || !transportMode;
+          
+          console.log(`DEBUG: Attempting elevation API call for: ${originStr} -> ${destinationStr} (transportMode: ${transportMode})`);
+          
+          return fetch(`http://localhost:5000/api/elevation/analyze?origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destinationStr)}`)
+            .then(response => {
+              console.log('DEBUG: Elevation API response status:', response.status);
+              if (!response.ok) throw new Error(`Elevation API error: ${response.status}`);
+              return response.json();
+            })
+            .then(data => {
+              if (data) {
+                console.log(`DEBUG: Elevation API data received: YES ${data?.totalElevationGain || 0}`);
+                
+                // For sea and air modes, modify elevation data to be appropriate
+                if (isSeaMode || isAirMode) {
+                  data.totalElevationGain = 0;
+                  data.totalElevationLoss = 0;
+                  data.routeProfile = 'level';
+                  data.transportModeNote = isSeaMode ? 'Sea transport - elevation analysis not applicable' : 'Air transport - elevation analysis not applicable';
+                  console.log(`DEBUG: Modified elevation data for ${transportMode} transport mode`);
+                }
+                
+                return data;
+              } else {
+                console.log('DEBUG: Elevation API data received: NO');
+                return null;
+              }
+            })
+            .catch(error => {
+              console.log('DEBUG: Elevation analysis failed:', error.message);
+              
+              // For sea/air modes, provide basic distance fallback even when elevation API fails
+              if (isSeaMode || isAirMode) {
+                const basicDistance = calculateFallbackDistance(originStr, destinationStr, transportMode);
+                console.log(`DEBUG: Generated fallback distance for ${transportMode} mode: ${basicDistance}km`);
+                return {
+                  success: true,
+                  totalDistance: basicDistance,
+                  totalElevationGain: 0,
+                  totalElevationLoss: 0,
+                  routeProfile: 'level',
+                  transportModeNote: isSeaMode ? 'Sea transport - elevation analysis not applicable' : 'Air transport - elevation analysis not applicable',
+                  route: [{
+                    lat: 0,
+                    lng: 0,
+                    elevation: 0,
+                    distance: basicDistance
+                  }]
+                };
+              }
+              
+              return null;
+            });
+        })()
       ]);
 
       // Generate route segments for detailed analysis (single call, cached)
