@@ -1091,13 +1091,13 @@ export function registerRoutes(app: Express): Server {
     try {
       const { db } = await import("../../db");
       const { shipments } = await import("../../shared/schema");
-      const { desc } = await import("drizzle-orm");
+      const { desc, eq } = await import("drizzle-orm");
       
-      // Fetch shipments from database
+      // Fetch shipments from database with proper column references
       let shipmentsData = await db.query.shipments.findMany({
         orderBy: desc(shipments.createdAt),
         limit: 100,
-        where: (shipments, { eq }) => eq(shipments.isDeleted, false)
+        where: eq(shipments.isDeleted, false)
       });
       
       // If no shipments in database, return demo data for document creation
@@ -1404,70 +1404,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Shipments routes with demo data
-  app.get("/api/shipments", async (req, res) => {
-    try {
-      log("HIT: main server/routes/index.ts shipments endpoint");
-      const shipmentsData = [
-        {
-          id: 1,
-          trackingNumber: "FM-2025-001",
-          origin: "New York, NY, USA",
-          destination: "London, UK",
-          status: "in_transit",
-          estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: 2,
-          trackingNumber: "FM-2025-002", 
-          origin: "Los Angeles, CA, USA",
-          destination: "Tokyo, Japan",
-          status: "pending",
-          estimatedDelivery: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: 3,
-          trackingNumber: "FM-2025-003",
-          origin: "Hamburg, Germany",
-          destination: "Shanghai, China",
-          status: "delivered",
-          estimatedDelivery: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        {
-          id: 4,
-          trackingNumber: "FM-2025-004",
-          origin: "Dubai, UAE",
-          destination: "Mumbai, India",
-          status: "in_transit",
-          estimatedDelivery: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: 5,
-          trackingNumber: "FM-2025-005",
-          origin: "São Paulo, Brazil",
-          destination: "Miami, FL, USA",
-          status: "pending",
-          estimatedDelivery: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString(),
-          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ];
-      res.json(shipmentsData);
-    } catch (error) {
-      log(`Error fetching shipments: ${error}`);
-      res.status(500).json({ message: "Failed to fetch shipments" });
-    }
-  });
-
-  // Customers routes with demo data
+  // Customer management endpoints
   app.get("/api/customers", async (req, res) => {
     try {
       const customersData = await storage.getAllCustomers();
@@ -3046,107 +2983,6 @@ export function registerRoutes(app: Express): Server {
     } catch (error: any) {
       log(`Geocoding error: ${error.message}`);
       res.status(500).json({ error: 'Failed to geocode address' });
-    }
-  });
-
-  // Shipments API endpoint
-  app.get("/api/shipments", async (req, res) => {
-    try {
-      log("HIT: First shipments endpoint at line 1889");
-      const sampleShipments = {
-        shipments: [
-          {
-            id: 1,
-            trackingNumber: "FM-2024-001",
-            origin: "New York, NY",
-            destination: "Los Angeles, CA",
-            status: "in_transit",
-            shipmentType: "Standard",
-            weight: 250,
-            dimensions: "120x80x60 cm",
-            estimatedDelivery: "2024-12-25T18:00:00Z",
-            cost: 459.99,
-            customerName: "Acme Corporation",
-            contactPhone: "+1-555-0123",
-            contactEmail: "shipping@acme.com",
-            createdAt: "2024-12-20T10:00:00Z",
-            updatedAt: "2024-12-23T14:30:00Z"
-          },
-          {
-            id: 2,
-            trackingNumber: "FM-2024-002",
-            origin: "Chicago, IL",
-            destination: "Miami, FL",
-            status: "delivered",
-            shipmentType: "Express",
-            weight: 125,
-            dimensions: "80x60x40 cm",
-            estimatedDelivery: "2024-12-22T12:00:00Z",
-            cost: 329.50,
-            customerName: "TechFlow Solutions",
-            contactPhone: "+1-555-0456",
-            contactEmail: "logistics@techflow.com",
-            createdAt: "2024-12-19T09:15:00Z",
-            updatedAt: "2024-12-22T11:45:00Z"
-          },
-          {
-            id: 3,
-            trackingNumber: "FM-2024-003",
-            origin: "Seattle, WA",
-            destination: "Denver, CO",
-            status: "pending",
-            shipmentType: "Overnight",
-            weight: 75,
-            dimensions: "60x40x30 cm",
-            estimatedDelivery: "2024-12-24T10:00:00Z",
-            cost: 189.75,
-            customerName: "Mountain Gear Co.",
-            contactPhone: "+1-555-0789",
-            contactEmail: "orders@mountaingear.com",
-            createdAt: "2024-12-23T16:20:00Z",
-            updatedAt: "2024-12-23T16:20:00Z"
-          },
-          {
-            id: 4,
-            trackingNumber: "FM-2024-004",
-            origin: "Boston, MA",
-            destination: "Atlanta, GA",
-            status: "in_transit",
-            shipmentType: "Standard",
-            weight: 300,
-            dimensions: "150x100x80 cm",
-            estimatedDelivery: "2024-12-26T16:00:00Z",
-            cost: 524.25,
-            customerName: "Global Industries",
-            contactPhone: "+1-555-0321",
-            contactEmail: "shipping@globalind.com",
-            createdAt: "2024-12-21T14:30:00Z",
-            updatedAt: "2024-12-23T12:15:00Z"
-          },
-          {
-            id: 5,
-            trackingNumber: "FM-2024-005",
-            origin: "Phoenix, AZ",
-            destination: "Portland, OR",
-            status: "cancelled",
-            shipmentType: "Express",
-            weight: 95,
-            dimensions: "70x50x35 cm",
-            estimatedDelivery: "2024-12-25T14:00:00Z",
-            cost: 265.80,
-            customerName: "Desert Electronics",
-            contactPhone: "+1-555-0654",
-            contactEmail: "support@desertelec.com",
-            createdAt: "2024-12-22T11:00:00Z",
-            updatedAt: "2024-12-23T09:30:00Z"
-          }
-        ]
-      };
-      
-      res.json(sampleShipments);
-    } catch (error) {
-      log(`Error fetching shipments: ${error}`);
-      res.status(500).json({ message: "Failed to fetch shipments" });
     }
   });
 
