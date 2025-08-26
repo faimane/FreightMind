@@ -352,7 +352,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               </div>
 
               {/* Shipment Details */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="shipmentType" className="text-gray-900 dark:text-white font-medium">{t('booking.shipmentType', 'Service Type')}</Label>
                   <select
@@ -382,54 +382,77 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                   </select>
                 </div>
                 
-                {/* Conditional Port/Airport Fields for Sea/Air Transport */}
-                {(bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air') && (
-                  <>
-                    <div>
-                      <Label htmlFor="departurePort" className="text-gray-900 dark:text-white font-medium">
-                        {bookingForm.transportMode === 'air' 
-                          ? t('booking.departureAirport', 'Departure Airport') 
-                          : t('booking.departurePort', 'Departure Port')
-                        }
-                      </Label>
-                      <Input
-                        id="departurePort"
-                        placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
-                        value={bookingForm.departurePort || ''}
-                        onChange={(e) => setBookingForm({...bookingForm, departurePort: e.target.value})}
-                        className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        {bookingForm.transportMode === 'air' 
-                          ? 'Enter IATA code (3-letter airport code)'
-                          : 'Enter UN/LOCODE (5-character port code)'
-                        }
-                      </p>
-                    </div>
-                    <div>
-                      <Label htmlFor="arrivalPort" className="text-gray-900 dark:text-white font-medium">
-                        {bookingForm.transportMode === 'air' 
-                          ? t('booking.arrivalAirport', 'Arrival Airport') 
-                          : t('booking.arrivalPort', 'Arrival Port')
-                        }
-                      </Label>
-                      <Input
-                        id="arrivalPort"
-                        placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
-                        value={bookingForm.arrivalPort || ''}
-                        onChange={(e) => setBookingForm({...bookingForm, arrivalPort: e.target.value})}
-                        className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        {bookingForm.transportMode === 'air' 
-                          ? 'Enter IATA code (3-letter airport code)'
-                          : 'Enter UN/LOCODE (5-character port code)'
-                        }
-                      </p>
-                    </div>
-                  </>
-                )}
+              </div>
 
+              {/* Conditional Port/Airport Fields for Sea/Air Transport */}
+              {(bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air') && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                  <div className="col-span-full">
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                      {bookingForm.transportMode === 'air' ? (
+                        <>
+                          <Plane className="w-5 h-5 text-blue-600" />
+                          {t('booking.airportDetails', 'Airport Details')}
+                        </>
+                      ) : (
+                        <>
+                          <Ship className="w-5 h-5 text-blue-600" />
+                          {t('booking.seaportDetails', 'Seaport Details')}
+                        </>
+                      )}
+                    </h3>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="departurePort" className="text-gray-900 dark:text-white font-medium">
+                      {bookingForm.transportMode === 'air' 
+                        ? t('booking.departureAirport', 'Departure Airport') 
+                        : t('booking.departurePort', 'Departure Port')
+                      }
+                    </Label>
+                    <Input
+                      id="departurePort"
+                      placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
+                      value={bookingForm.departurePort || ''}
+                      onChange={(e) => setBookingForm({...bookingForm, departurePort: e.target.value})}
+                      className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                      required={bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {bookingForm.transportMode === 'air' 
+                        ? 'Enter IATA code (3-letter airport code)'
+                        : 'Enter UN/LOCODE (5-character port code)'
+                      }
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="arrivalPort" className="text-gray-900 dark:text-white font-medium">
+                      {bookingForm.transportMode === 'air' 
+                        ? t('booking.arrivalAirport', 'Arrival Airport') 
+                        : t('booking.arrivalPort', 'Arrival Port')
+                      }
+                    </Label>
+                    <Input
+                      id="arrivalPort"
+                      placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
+                      value={bookingForm.arrivalPort || ''}
+                      onChange={(e) => setBookingForm({...bookingForm, arrivalPort: e.target.value})}
+                      className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                      required={bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {bookingForm.transportMode === 'air' 
+                        ? 'Enter IATA code (3-letter airport code)'
+                        : 'Enter UN/LOCODE (5-character port code)'
+                      }
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Weight and Declared Value */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="weight" className="text-gray-900 dark:text-white font-medium">{t('shipments.details.weight', 'Weight (kg)')}</Label>
                   <Input
