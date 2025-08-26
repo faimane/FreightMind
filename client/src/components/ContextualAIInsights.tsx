@@ -1363,14 +1363,23 @@ export function ContextualAIInsights() {
                     {t('aiInsights.destinationAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {contextualInsights?.insights?.find(i => i.route?.airportData)?.route?.airportData?.arrivalAirport || 
-                       (routeData.destination.includes('Valencia') ? 'VLC - Valencia Airport' :
-                        routeData.destination.includes('Barcelona') ? 'BCN - Barcelona-El Prat' :
-                        routeData.destination.includes('Madrid') ? 'MAD - Madrid-Barajas' :
-                        routeData.destination.includes('Morocco') ? 'AGA - Al Massira Airport' :
-                        routeData.destination.includes('Europe') ? 'CDG - Charles de Gaulle' :
-                        routeData.destination.includes('America') ? 'LAX - Los Angeles Intl' :
-                        'Destination Airport')}
+                      {(() => {
+                        const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                        const arrivalAirport = airportInsight?.route?.airportData?.arrivalAirport || airportInsight?.airportData?.arrivalAirport;
+                        
+                        if (arrivalAirport) return arrivalAirport;
+                        
+                        // Fallback based on destination
+                        const dest = routeData.destination.toLowerCase();
+                        if (dest.includes('colorado')) return 'DEN - Denver International Airport';
+                        if (dest.includes('california')) return 'LAX - Los Angeles International';
+                        if (dest.includes('texas')) return 'DFW - Dallas/Fort Worth International';
+                        if (dest.includes('florida')) return 'MIA - Miami International Airport';
+                        if (dest.includes('new york')) return 'JFK - John F. Kennedy International';
+                        if (dest.includes('chicago')) return 'ORD - O\'Hare International Airport';
+                        
+                        return 'Destination Airport';
+                      })()}
                     </span>
                   </div>
                   <div>
@@ -1411,10 +1420,23 @@ export function ContextualAIInsights() {
                     {t('aiInsights.destinationPort')}:
                     <br />
                     <span className="text-cyan-900 font-semibold text-lg">
-                      {routeData.destination.includes('Morocco') ? 'Port of Casablanca' :
-                       routeData.destination.includes('Europe') ? 'Port of Hamburg' :
-                       routeData.destination.includes('America') ? 'Port of Los Angeles' :
-                       'Destination Port'}
+                      {(() => {
+                        const portInsight = contextualInsights?.insights?.find(i => i.route?.portData || i.portData);
+                        const arrivalPort = portInsight?.route?.portData?.arrivalPort || portInsight?.portData?.arrivalPort;
+                        
+                        if (arrivalPort) return arrivalPort;
+                        
+                        // Fallback based on destination  
+                        const dest = routeData.destination.toLowerCase();
+                        if (dest.includes('colorado')) return 'Port of Houston, TX (Closest Major Port)';
+                        if (dest.includes('california')) return 'Port of Los Angeles';
+                        if (dest.includes('texas')) return 'Port of Houston';
+                        if (dest.includes('florida')) return 'Port of Miami';
+                        if (dest.includes('new york')) return 'Port of New York and New Jersey';
+                        if (dest.includes('seattle')) return 'Port of Seattle';
+                        
+                        return 'Destination Port';
+                      })()}
                     </span>
                   </div>
                   <div>
@@ -1454,7 +1476,12 @@ export function ContextualAIInsights() {
                     <div>
                       {t('aiInsights.distance')}:
                       <br />
-                      <span className="text-gray-900 font-semibold text-lg">{routeData.distance || '...'} km</span>
+                      <span className="text-gray-900 font-semibold text-lg">
+                        {(() => {
+                          const routeInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.route?.totalDistance);
+                          return routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance} km` : '...';
+                        })()}
+                      </span>
                     </div>
                     <div>
                       {t('aiInsights.routeType')}:
