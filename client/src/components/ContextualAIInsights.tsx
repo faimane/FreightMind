@@ -1454,7 +1454,7 @@ export function ContextualAIInsights() {
                     <div>
                       {t('aiInsights.distance')}:
                       <br />
-                      <span className="text-gray-900 font-semibold text-lg">{elevationInsight.route?.distance || '...'} km</span>
+                      <span className="text-gray-900 font-semibold text-lg">{routeData.distance || '...'} km</span>
                     </div>
                     <div>
                       {t('aiInsights.routeType')}:
