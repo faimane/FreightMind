@@ -1485,10 +1485,10 @@ export function ContextualAIInsights() {
             ) : (() => {
               // Get elevation insight from contextual insights response
               const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
-              const routeInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.route?.totalDistance);
+              const routeInsight = contextualInsights?.insights?.find((insight: any) => insight.route?.totalDistance || insight.route?.distance);
               
-              // For sea/air modes, show distance even if elevation insight is minimal
-              const hasDistanceData = routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance;
+              // For sea/air modes, show distance even if elevation insight is minimal  
+              const hasDistanceData = routeInsight?.route?.totalDistance || routeInsight?.route?.distance || elevationInsight?.elevationData?.totalDistance;
               
               return (elevationInsight || hasDistanceData) ? (
                 // Elevation Analysis Content from contextual insights  
@@ -1497,8 +1497,8 @@ export function ContextualAIInsights() {
                     <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
                       <div className="text-lg font-semibold text-blue-700">
                         {(() => {
-                          const routeInsight = contextualInsights?.insights?.find(i => i.route?.totalDistance);
-                          const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance;
+                          const routeInsight = contextualInsights?.insights?.find((i: any) => i.route?.totalDistance || i.route?.distance);
+                          const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || routeInsight?.route?.distance || elevationInsight?.elevationData?.totalDistance;
                           return distance ? `${distance}` : '...';
                         })()} km
                       </div>
@@ -1534,12 +1534,12 @@ export function ContextualAIInsights() {
                       <span className="text-sm font-medium text-gray-700">{t('aiInsights.routeType')}:</span>
                       <Badge 
                         variant={
-                          elevationInsight.elevationData?.routeProfile === 'uphill-dominant' ? 'destructive' :
-                          elevationInsight.elevationData?.routeProfile === 'downhill-dominant' ? 'success' : 'default'
+                          elevationInsight?.elevationData?.routeProfile === 'uphill-dominant' ? 'warning' :
+                          elevationInsight?.elevationData?.routeProfile === 'downhill-dominant' ? 'success' : 'default'
                         } 
                         className="ml-2"
                       >
-                        {elevationInsight.elevationData?.routeProfile?.replace('-', ' ') || 'balanced'}
+                        {elevationInsight?.elevationData?.routeProfile?.replace('-', ' ') || 'balanced'}
                       </Badge>
                     </div>
                   </div>
