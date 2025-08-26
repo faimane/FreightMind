@@ -1485,7 +1485,12 @@ export function ContextualAIInsights() {
             ) : (() => {
               // Get elevation insight from contextual insights response
               const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
-              return elevationInsight ? (
+              const routeInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.route?.totalDistance);
+              
+              // For sea/air modes, show distance even if elevation insight is minimal
+              const hasDistanceData = routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance;
+              
+              return (elevationInsight || hasDistanceData) ? (
                 // Elevation Analysis Content from contextual insights  
                 <div className="space-y-4">
                   <div className="grid grid-cols-3 gap-3 text-center">
@@ -1493,21 +1498,32 @@ export function ContextualAIInsights() {
                       <div className="text-lg font-semibold text-blue-700">
                         {(() => {
                           const routeInsight = contextualInsights?.insights?.find(i => i.route?.totalDistance);
-                          return elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance || '...';
+                          const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || elevationInsight?.elevationData?.totalDistance;
+                          return distance ? `${distance}` : '...';
                         })()} km
                       </div>
                       <div className="text-sm text-blue-600 mt-1">{t('aiInsights.distance')}</div>
-                      <div className="text-xs text-blue-500">Haversine calculated</div>
+                      <div className="text-xs text-blue-500">
+                        {transportMode === 'sea' ? 'Sea route calculated' : 
+                         transportMode === 'air' ? 'Air route calculated' : 
+                         'Haversine calculated'}
+                      </div>
                     </div>
                     <div className="bg-green-50 p-3 rounded-lg border border-green-200">
                       <div className="text-lg font-semibold text-green-700">
-                        +{elevationInsight.elevationData?.totalElevationGain || 0} m
+                        {transportMode === 'sea' || transportMode === 'air' ? 
+                          'N/A' : 
+                          `+${elevationInsight?.elevationData?.totalElevationGain || 0} m`
+                        }
                       </div>
                       <div className="text-sm text-green-600 mt-1">{t('aiInsights.elevationGain')}</div>
                     </div>
                     <div className="bg-red-50 p-3 rounded-lg border border-red-200">
                       <div className="text-lg font-semibold text-red-700">
-                        -{elevationInsight.elevationData?.totalElevationLoss || 0} m
+                        {transportMode === 'sea' || transportMode === 'air' ? 
+                          'N/A' : 
+                          `-${elevationInsight?.elevationData?.totalElevationLoss || 0} m`
+                        }
                       </div>
                       <div className="text-sm text-red-600 mt-1">{t('aiInsights.elevationLoss')}</div>
                     </div>
@@ -1528,8 +1544,19 @@ export function ContextualAIInsights() {
                     </div>
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
-                    <p className="text-base font-medium text-gray-700 mb-2">{t('aiInsights.fuelEfficiencyInsight')}:</p>
-                    <p className="text-sm text-gray-600 leading-relaxed">{elevationInsight.recommendation}</p>
+                    <p className="text-base font-medium text-gray-700 mb-2">
+                      {transportMode === 'sea' ? t('aiInsights.seaTransportNote', 'Sea Transport Analysis') : 
+                       transportMode === 'air' ? t('aiInsights.airTransportNote', 'Air Transport Analysis') : 
+                       t('aiInsights.fuelEfficiencyInsight', 'Fuel Efficiency Insight')}:
+                    </p>
+                    <p className="text-sm text-gray-600 leading-relaxed">
+                      {transportMode === 'sea' ? 
+                        'Sea transport provides cost-effective shipping for large cargo volumes with minimal elevation impact.' :
+                       transportMode === 'air' ? 
+                        'Air transport offers fastest delivery times with flight altitude managed by air traffic control.' :
+                       elevationInsight?.recommendation || 'Route analysis completed successfully.'
+                      }
+                    </p>
                   </div>
                   <div className="text-sm text-gray-500">
                     Route analyzed with real elevation data from Google Maps - Distance calculated using Haversine formula
