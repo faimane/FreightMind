@@ -22,6 +22,7 @@ import { setupSubscriptionRoutes } from "./subscription";
 import { healthRouter } from "./health";
 import elevationRouter from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
+import { registerPortAnalysisRoutes } from "./port-analysis";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -7261,6 +7262,9 @@ export function registerRoutes(app: Express): Server {
 
   // Elevation Analysis Routes
   app.use("/api/elevation", elevationRouter);
+  
+  // Port Analysis Routes
+  registerPortAnalysisRoutes(app);
   
   // Multimodal Optimization Routes  
   app.use("/api/optimization", optimizationRouter);

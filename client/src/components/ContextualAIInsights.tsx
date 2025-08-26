@@ -480,6 +480,36 @@ export function ContextualAIInsights() {
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes to reduce API calls
   });
 
+  // Port Analysis Query
+  const { data: portAnalysis, isLoading: portAnalysisLoading } = useQuery({
+    queryKey: ['/api/ports/analyze', routeData.origin, routeData.destination, transportMode],
+    queryFn: async () => {
+      if (!routeData.origin || !routeData.destination || (transportMode !== 'sea' && transportMode !== 'air')) {
+        return null;
+      }
+
+      try {
+        const response = await fetch(`/api/ports/analyze?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&transportMode=${transportMode}`, {
+          credentials: 'include'
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: 'Port analysis unavailable' }));
+          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        return response.json();
+      } catch (error) {
+        console.error('Port analysis failed:', error);
+        throw error;
+      }
+    },
+    enabled: !!(routeData.origin && routeData.destination && (transportMode === 'sea' || transportMode === 'air')),
+    refetchInterval: false, // Don't auto-refresh port analysis
+    retry: 1,
+    retryDelay: 2000,
+  });
+
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
     queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language],
     queryFn: async () => {
@@ -1344,57 +1374,61 @@ export function ContextualAIInsights() {
                     {t('aiInsights.originAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {(() => {
-                        const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
-                        const departureAirport = airportInsight?.route?.airportData?.departureAirport || airportInsight?.airportData?.departureAirport;
-                        
-                        if (departureAirport) return departureAirport;
-                        
-                        // Intelligent origin airport fallbacks
-                        const orig = routeData.origin.toLowerCase();
-                        if (orig.includes('alaska')) return 'ANC - Ted Stevens Anchorage International';
-                        if (orig.includes('colorado')) return 'DEN - Denver International Airport';
-                        if (orig.includes('new york')) return 'JFK - John F. Kennedy International';
-                        if (orig.includes('california')) return 'LAX - Los Angeles International';
-                        if (orig.includes('texas')) return 'DFW - Dallas/Fort Worth International';
-                        if (orig.includes('florida')) return 'MIA - Miami International Airport';
-                        if (orig.includes('chicago')) return 'ORD - O\'Hare International Airport';
-                        if (orig.includes('boston')) return 'BOS - Logan International Airport';
-                        if (orig.includes('london')) return 'LHR - Heathrow Airport';
-                        if (orig.includes('morocco')) return 'TNG - Ibn Battuta Airport';
-                        
-                        return 'Major Airport';
-                      })()}
+                      {portAnalysis?.data?.originAirport ? 
+                        `${portAnalysis.data.originAirport.name} (${portAnalysis.data.originAirport.iata})` :
+                        (() => {
+                          const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                          const departureAirport = airportInsight?.route?.airportData?.departureAirport || airportInsight?.airportData?.departureAirport;
+                          
+                          if (departureAirport) return departureAirport;
+                          
+                          // Intelligent origin airport fallbacks
+                          const orig = routeData.origin.toLowerCase();
+                          if (orig.includes('alaska')) return 'ANC - Ted Stevens Anchorage International';
+                          if (orig.includes('colorado')) return 'DEN - Denver International Airport';
+                          if (orig.includes('new york')) return 'JFK - John F. Kennedy International';
+                          if (orig.includes('california')) return 'LAX - Los Angeles International';
+                          if (orig.includes('texas')) return 'DFW - Dallas/Fort Worth International';
+                          if (orig.includes('florida')) return 'MIA - Miami International Airport';
+                          if (orig.includes('chicago')) return 'ORD - O\'Hare International Airport';
+                          if (orig.includes('boston')) return 'BOS - Logan International Airport';
+                          if (orig.includes('london')) return 'LHR - Heathrow Airport';
+                          if (orig.includes('morocco')) return 'TNG - Ibn Battuta Airport';
+                          
+                          return 'Major Airport';
+                        })()}
                     </span>
                   </div>
                   <div>
                     {t('aiInsights.destinationAirport')}:
                     <br />
                     <span className="text-blue-900 font-semibold text-lg">
-                      {(() => {
-                        const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
-                        const arrivalAirport = airportInsight?.route?.airportData?.arrivalAirport || airportInsight?.airportData?.arrivalAirport;
-                        
-                        if (arrivalAirport) return arrivalAirport;
-                        
-                        // Fallback based on destination
-                        const dest = routeData.destination.toLowerCase();
-                        if (dest.includes('colorado')) return 'DEN - Denver International Airport';
-                        if (dest.includes('california')) return 'LAX - Los Angeles International';
-                        if (dest.includes('texas')) return 'DFW - Dallas/Fort Worth International';
-                        if (dest.includes('florida')) return 'MIA - Miami International Airport';
-                        if (dest.includes('new york')) return 'JFK - John F. Kennedy International';
-                        if (dest.includes('chicago')) return 'ORD - O\'Hare International Airport';
-                        
-                        return 'Destination Airport';
-                      })()}
+                      {portAnalysis?.data?.destinationAirport ? 
+                        `${portAnalysis.data.destinationAirport.name} (${portAnalysis.data.destinationAirport.iata})` :
+                        (() => {
+                          const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                          const arrivalAirport = airportInsight?.route?.airportData?.arrivalAirport || airportInsight?.airportData?.arrivalAirport;
+                          
+                          if (arrivalAirport) return arrivalAirport;
+                          
+                          // Fallback based on destination
+                          const dest = routeData.destination.toLowerCase();
+                          if (dest.includes('colorado')) return 'DEN - Denver International Airport';
+                          if (dest.includes('california')) return 'LAX - Los Angeles International';
+                          if (dest.includes('texas')) return 'DFW - Dallas/Fort Worth International';
+                          if (dest.includes('florida')) return 'MIA - Miami International Airport';
+                          if (dest.includes('new york')) return 'JFK - John F. Kennedy International';
+                          if (dest.includes('chicago')) return 'ORD - O\'Hare International Airport';
+                          
+                          return 'Destination Airport';
+                        })()}
                     </span>
                   </div>
                   <div>
                     {t('aiInsights.flightDistance')}:
                     <br />
                     <span className="text-green-900 font-medium text-lg">
-                      {(() => {
+                      {portAnalysis?.data?.distance?.kilometers || (() => {
                         const routeInsight = contextualInsights?.insights?.find((i: any) => i.route?.totalDistance || i.route?.distance);
                         const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || routeInsight?.route?.distance || contextualInsights?.route?.totalDistance;
                         return distance ? `${distance}` : '~850';
@@ -1405,7 +1439,7 @@ export function ContextualAIInsights() {
                     {t('aiInsights.flightTime')}:
                     <br />
                     <span className="text-blue-900 font-medium text-lg">
-                      {(() => {
+                      {portAnalysis?.data?.estimatedFlightTime?.total || (() => {
                         const routeInsight = contextualInsights?.insights?.find((i: any) => i.route?.totalDistance || i.route?.distance);
                         const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || routeInsight?.route?.distance || contextualInsights?.route?.totalDistance || 850;
                         const hours = Math.floor(distance / 800);
@@ -1428,66 +1462,70 @@ export function ContextualAIInsights() {
                     {t('aiInsights.originPort')}:
                     <br />
                     <span className="text-cyan-900 font-semibold text-lg">
-                      {(() => {
-                        const portInsight = contextualInsights?.insights?.find((i: any) => i.route?.portData || i.portData);
-                        const departurePort = portInsight?.route?.portData?.departurePort || portInsight?.portData?.departurePort;
-                        
-                        if (departurePort) return departurePort;
-                        
-                        // Enhanced fallback logic based on origin
-                        const orig = routeData.origin.toLowerCase();
-                        if (orig.includes('morocco') || orig.includes('tangier')) return 'Port of Tangier';
-                        if (orig.includes('spain') || orig.includes('madrid') || orig.includes('barcelona')) return 'Port of Barcelona';
-                        if (orig.includes('france') || orig.includes('paris') || orig.includes('marseille')) return 'Port of Marseille';
-                        if (orig.includes('rotterdam') || orig.includes('netherlands')) return 'Port of Rotterdam';
-                        if (orig.includes('hamburg') || orig.includes('germany')) return 'Port of Hamburg';
-                        if (orig.includes('london') || orig.includes('uk') || orig.includes('england')) return 'Port of London';
-                        if (orig.includes('new york') || orig.includes('ny')) return 'Port of New York and New Jersey';
-                        if (orig.includes('california') || orig.includes('los angeles')) return 'Port of Los Angeles';
-                        if (orig.includes('seattle') || orig.includes('washington')) return 'Port of Seattle';
-                        if (orig.includes('shanghai') || orig.includes('china')) return 'Port of Shanghai';
-                        if (orig.includes('singapore')) return 'Port of Singapore';
-                        
-                        return 'Major Port (Origin)';
-                      })()}
+                      {portAnalysis?.data?.originPort ? 
+                        `${portAnalysis.data.originPort.name} (${portAnalysis.data.originPort.code})` :
+                        (() => {
+                          const portInsight = contextualInsights?.insights?.find((i: any) => i.route?.portData || i.portData);
+                          const departurePort = portInsight?.route?.portData?.departurePort || portInsight?.portData?.departurePort;
+                          
+                          if (departurePort) return departurePort;
+                          
+                          // Enhanced fallback logic based on origin
+                          const orig = routeData.origin.toLowerCase();
+                          if (orig.includes('morocco') || orig.includes('tangier')) return 'Port of Tangier';
+                          if (orig.includes('spain') || orig.includes('madrid') || orig.includes('barcelona')) return 'Port of Barcelona';
+                          if (orig.includes('france') || orig.includes('paris') || orig.includes('marseille')) return 'Port of Marseille';
+                          if (orig.includes('rotterdam') || orig.includes('netherlands')) return 'Port of Rotterdam';
+                          if (orig.includes('hamburg') || orig.includes('germany')) return 'Port of Hamburg';
+                          if (orig.includes('london') || orig.includes('uk') || orig.includes('england')) return 'Port of London';
+                          if (orig.includes('new york') || orig.includes('ny')) return 'Port of New York and New Jersey';
+                          if (orig.includes('california') || orig.includes('los angeles')) return 'Port of Los Angeles';
+                          if (orig.includes('seattle') || orig.includes('washington')) return 'Port of Seattle';
+                          if (orig.includes('shanghai') || orig.includes('china')) return 'Port of Shanghai';
+                          if (orig.includes('singapore')) return 'Port of Singapore';
+                          
+                          return 'Major Port (Origin)';
+                        })()}
                     </span>
                   </div>
                   <div>
                     {t('aiInsights.destinationPort')}:
                     <br />
                     <span className="text-cyan-900 font-semibold text-lg">
-                      {(() => {
-                        const portInsight = contextualInsights?.insights?.find(i => i.route?.portData || i.portData);
-                        const arrivalPort = portInsight?.route?.portData?.arrivalPort || portInsight?.portData?.arrivalPort;
-                        
-                        if (arrivalPort) return arrivalPort;
-                        
-                        // Enhanced fallback logic based on destination
-                        const dest = routeData.destination.toLowerCase();
-                        if (dest.includes('spain') || dest.includes('madrid') || dest.includes('barcelona') || dest.includes('badajoz')) return 'Port of Barcelona';
-                        if (dest.includes('morocco') || dest.includes('tangier')) return 'Port of Tangier';
-                        if (dest.includes('france') || dest.includes('paris') || dest.includes('marseille')) return 'Port of Marseille';
-                        if (dest.includes('rotterdam') || dest.includes('netherlands')) return 'Port of Rotterdam';
-                        if (dest.includes('hamburg') || dest.includes('germany')) return 'Port of Hamburg';
-                        if (dest.includes('london') || dest.includes('uk') || dest.includes('england')) return 'Port of London';
-                        if (dest.includes('new york') || dest.includes('ny')) return 'Port of New York and New Jersey';
-                        if (dest.includes('california') || dest.includes('los angeles')) return 'Port of Los Angeles';
-                        if (dest.includes('seattle') || dest.includes('washington')) return 'Port of Seattle';
-                        if (dest.includes('texas') || dest.includes('houston')) return 'Port of Houston';
-                        if (dest.includes('florida') || dest.includes('miami')) return 'Port of Miami';
-                        if (dest.includes('colorado')) return 'Port of Houston, TX (Closest Major Port)';
-                        if (dest.includes('shanghai') || dest.includes('china')) return 'Port of Shanghai';
-                        if (dest.includes('singapore')) return 'Port of Singapore';
-                        
-                        return 'Major Port (Destination)';
-                      })()}
+                      {portAnalysis?.data?.destinationPort ? 
+                        `${portAnalysis.data.destinationPort.name} (${portAnalysis.data.destinationPort.code})` :
+                        (() => {
+                          const portInsight = contextualInsights?.insights?.find(i => i.route?.portData || i.portData);
+                          const arrivalPort = portInsight?.route?.portData?.arrivalPort || portInsight?.portData?.arrivalPort;
+                          
+                          if (arrivalPort) return arrivalPort;
+                          
+                          // Enhanced fallback logic based on destination
+                          const dest = routeData.destination.toLowerCase();
+                          if (dest.includes('spain') || dest.includes('madrid') || dest.includes('barcelona') || dest.includes('badajoz')) return 'Port of Barcelona';
+                          if (dest.includes('morocco') || dest.includes('tangier')) return 'Port of Tangier';
+                          if (dest.includes('france') || dest.includes('paris') || dest.includes('marseille')) return 'Port of Marseille';
+                          if (dest.includes('rotterdam') || dest.includes('netherlands')) return 'Port of Rotterdam';
+                          if (dest.includes('hamburg') || dest.includes('germany')) return 'Port of Hamburg';
+                          if (dest.includes('london') || dest.includes('uk') || dest.includes('england')) return 'Port of London';
+                          if (dest.includes('new york') || dest.includes('ny')) return 'Port of New York and New Jersey';
+                          if (dest.includes('california') || dest.includes('los angeles')) return 'Port of Los Angeles';
+                          if (dest.includes('seattle') || dest.includes('washington')) return 'Port of Seattle';
+                          if (dest.includes('texas') || dest.includes('houston')) return 'Port of Houston';
+                          if (dest.includes('florida') || dest.includes('miami')) return 'Port of Miami';
+                          if (dest.includes('colorado')) return 'Port of Houston, TX (Closest Major Port)';
+                          if (dest.includes('shanghai') || dest.includes('china')) return 'Port of Shanghai';
+                          if (dest.includes('singapore')) return 'Port of Singapore';
+                          
+                          return 'Major Port (Destination)';
+                        })()}
                     </span>
                   </div>
                   <div>
                     {t('aiInsights.seaDistance')}:
                     <br />
                     <span className="text-green-900 font-medium text-lg">
-                      {(() => {
+                      {portAnalysis?.data?.distance?.nauticalMiles || (() => {
                         const routeInsight = contextualInsights?.insights?.find((i: any) => i.route?.totalDistance || i.route?.distance);
                         const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || routeInsight?.route?.distance || contextualInsights?.route?.totalDistance || 850;
                         // Convert km to nautical miles (1 km = 0.54 nm, but sea routes are typically longer)
@@ -1499,7 +1537,7 @@ export function ContextualAIInsights() {
                     {t('aiInsights.transitTime')}:
                     <br />
                     <span className="text-cyan-900 font-medium text-lg">
-                      {(() => {
+                      {portAnalysis?.data?.estimatedTransit?.days || (() => {
                         const routeInsight = contextualInsights?.insights?.find((i: any) => i.route?.totalDistance || i.route?.distance);
                         const distance = elevationAnalysis?.totalDistance || routeInsight?.route?.totalDistance || routeInsight?.route?.distance || contextualInsights?.route?.totalDistance || 850;
                         // Sea freight calculation: ~20-25 knots average speed + port time
