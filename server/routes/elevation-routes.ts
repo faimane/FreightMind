@@ -224,39 +224,81 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   const routePoints = decodePolyline(polyline);
   const totalDistance = directionsData.routes[0].legs[0].distance.value / 1000; // Convert to km
 
-  // Step 3: Sample points every 5km for better elevation resolution
-  const sampledPoints = interpolateRoutePoints(routePoints, 5);
+  // Step 3: Sample points with adaptive interval based on route length
+  // Use larger intervals for longer routes to stay within API limits
+  const sampleInterval = totalDistance > 1500 ? 25 : totalDistance > 800 ? 15 : 10; // km
+  const sampledPoints = interpolateRoutePoints(routePoints, sampleInterval);
 
-  // Step 4: Get elevation data for sampled points
-  const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
-  const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
-  
-  const elevationResponse = await fetch(elevationUrl);
-  
-  // Check if response is OK and contains JSON
-  if (!elevationResponse.ok) {
-    throw new Error(`Elevation API returned ${elevationResponse.status}: ${elevationResponse.statusText}`);
-  }
-  
-  const responseText = await elevationResponse.text();
-  let elevationData;
-  
-  try {
-    elevationData = JSON.parse(responseText);
-  } catch (error) {
-    console.error('Failed to parse elevation response:', responseText.substring(0, 200));
-    throw new Error('Invalid response format from elevation API');
-  }
+  // Step 4: Get elevation data for sampled points (handle API limits)
+  const maxPointsPerRequest = 400; // Google's limit is 512, use 400 for safety
+  let allElevationResults: any[] = [];
 
-  if (elevationData.status !== 'OK') {
-    throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
+  // Split into batches if too many points
+  if (sampledPoints.length > maxPointsPerRequest) {
+    const batches = [];
+    for (let i = 0; i < sampledPoints.length; i += maxPointsPerRequest) {
+      batches.push(sampledPoints.slice(i, i + maxPointsPerRequest));
+    }
+
+    for (const batch of batches) {
+      const coordinates = batch.map(p => `${p.lat},${p.lng}`).join('|');
+      const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
+      
+      const elevationResponse = await fetch(elevationUrl);
+      if (!elevationResponse.ok) {
+        throw new Error(`Elevation API returned ${elevationResponse.status}: ${elevationResponse.statusText}`);
+      }
+      
+      const responseText = await elevationResponse.text();
+      let elevationData;
+      
+      try {
+        elevationData = JSON.parse(responseText);
+      } catch (error) {
+        console.error('Failed to parse elevation response:', responseText.substring(0, 200));
+        throw new Error('Invalid response format from elevation API');
+      }
+
+      if (elevationData.status !== 'OK') {
+        throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
+      }
+
+      allElevationResults = allElevationResults.concat(elevationData.results);
+      
+      // Add small delay between requests to respect rate limits
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  } else {
+    // Single request for shorter routes
+    const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
+    const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
+    
+    const elevationResponse = await fetch(elevationUrl);
+    if (!elevationResponse.ok) {
+      throw new Error(`Elevation API returned ${elevationResponse.status}: ${elevationResponse.statusText}`);
+    }
+    
+    const responseText = await elevationResponse.text();
+    let elevationData;
+    
+    try {
+      elevationData = JSON.parse(responseText);
+    } catch (error) {
+      console.error('Failed to parse elevation response:', responseText.substring(0, 200));
+      throw new Error('Invalid response format from elevation API');
+    }
+
+    if (elevationData.status !== 'OK') {
+      throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
+    }
+
+    allElevationResults = elevationData.results;
   }
 
   // Step 5: Combine elevation data with route points
-  const elevationResults = elevationData.results;
   sampledPoints.forEach((point, index) => {
-    if (elevationResults[index]) {
-      point.elevation = Math.round(elevationResults[index].elevation);
+    if (allElevationResults[index]) {
+      point.elevation = Math.round(allElevationResults[index].elevation);
     }
   });
 
