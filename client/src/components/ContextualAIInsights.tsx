@@ -451,8 +451,8 @@ export function ContextualAIInsights() {
       };
 
       // Simplified validation - just check minimum length
-      if (routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) {
-        throw new Error('Please provide complete addresses with at least 3 characters');
+      if (routeData.origin.trim().length < 2 || routeData.destination.trim().length < 2) {
+        throw new Error('Please provide addresses with at least 2 characters');
       }
 
       try {
@@ -488,12 +488,9 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required');
       }
       
-      // More flexible address validation for international use including Arabic
-      const hasMinimumWords = routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2;
-      const hasCommas = routeData.origin.includes(',') || routeData.destination.includes(',');
-      
-      if (!hasCommas && !hasMinimumWords) {
-        throw new Error('Please provide complete addresses (e.g., "الرياض السعودية" or "Paris, France")');
+      // Simplified address validation - just check basic length
+      if (routeData.origin.trim().length < 2 || routeData.destination.trim().length < 2) {
+        throw new Error('Please provide origin and destination addresses');
       }
       
       try {
@@ -512,10 +509,8 @@ export function ContextualAIInsights() {
         throw error;
       }
     },
-    enabled: !!(routeData.origin && routeData.destination && (
-      (routeData.origin.includes(',') || routeData.destination.includes(',')) ||
-      (routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2)
-    )),
+    enabled: !!(routeData.origin && routeData.destination && 
+      routeData.origin.trim().length >= 2 && routeData.destination.trim().length >= 2),
     refetchInterval: 20 * 60 * 1000, // Refresh every 20 minutes
     retry: 2, // Retry failed requests twice
     retryDelay: 1000, // Wait 1 second between retries
@@ -529,12 +524,9 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required');
       }
       
-      // More flexible address validation for international use including Arabic
-      const hasMinimumWords = routeData.origin.split(/\s+/).length >= 2 && routeData.destination.split(/\s+/).length >= 2;
-      const hasCommas = routeData.origin.includes(',') || routeData.destination.includes(',');
-      
-      if (!hasCommas && !hasMinimumWords) {
-        throw new Error('Please provide complete addresses (e.g., "الرياض السعودية" or "Paris, France")');
+      // Simplified address validation - just check basic length
+      if (routeData.origin.trim().length < 2 || routeData.destination.trim().length < 2) {
+        throw new Error('Please provide origin and destination addresses');
       }
       
       try {
