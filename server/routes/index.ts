@@ -1999,8 +1999,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData || null,
-            portData: portData || null
+            airportData: airportData,
+            portData: portData
           }
         },
         {
@@ -2039,6 +2039,10 @@ export function registerRoutes(app: Express): Server {
         route: {
           origin,
           destination,
+          totalDistance: actualDistance,
+          transportMode: transportMode,
+          airportData: airportData,
+          portData: portData,
           language,
           routeType,
           analysisTimestamp: new Date().toISOString()
@@ -2476,8 +2480,8 @@ export function registerRoutes(app: Express): Server {
             segmentCount: segmentCount,
             transportMode: transportMode,
             mixedMode: isMixedMode,
-            airportData: airportData || null,
-            portData: portData || null
+            airportData: airportData,
+            portData: portData
           }
         },
         {
@@ -2516,6 +2520,10 @@ export function registerRoutes(app: Express): Server {
         route: {
           origin,
           destination,
+          totalDistance: actualDistance,
+          transportMode: transportMode,
+          airportData: airportData,
+          portData: portData,
           language,
           routeType,
           analysisTimestamp: new Date().toISOString()
