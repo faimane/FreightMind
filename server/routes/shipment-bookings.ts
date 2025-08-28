@@ -16,6 +16,7 @@ import {
 import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
 import { checkTrialExpired, checkShipmentLimit, incrementShipmentUsage } from "../middleware/subscription-limits";
+import { sendBookingConfirmationEmail } from "../services/postmark-email";
 // Authentication middleware that checks session
 const tempAuth = (req: any, res: any, next: any) => {
   if (req.session && req.session.userId) {
@@ -72,8 +73,18 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
       const userEmail = bookingData.contactEmail || 'test@freightmind.co';
       console.log(`[DEBUG] Sending booking confirmation email to: ${userEmail}`);
       
-      // Note: Email service integration can be added here when Postmark is configured
-      // await sendBookingConfirmationEmail(userEmail, newBooking);
+      await sendBookingConfirmationEmail(userEmail, {
+        id: newBooking.id,
+        origin: newBooking.origin,
+        destination: newBooking.destination,
+        contactName: newBooking.contactName,
+        weight: newBooking.weight,
+        dimensions: newBooking.dimensions,
+        specialRequirements: newBooking.specialRequirements,
+        estimatedValue: newBooking.estimatedValue,
+        createdAt: newBooking.createdAt
+      });
+      console.log(`[DEBUG] Booking confirmation email sent successfully to: ${userEmail}`);
       
     } catch (emailError) {
       console.error('Email notification failed:', emailError);

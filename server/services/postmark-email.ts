@@ -6,7 +6,7 @@
 import * as postmark from 'postmark';
 import { logger } from '../middleware/logger';
 
-const REQUIRED_ENV = ['POSTMARK_API_TOKEN', 'FREIGHTMIND_FROM_EMAIL'];
+const REQUIRED_ENV = ['POSTMARK_SERVER_TOKEN', 'FREIGHTMIND_FROM_EMAIL'];
 for (const k of REQUIRED_ENV) {
   if (!process.env[k]) {
     console.warn(`[emailService] Missing env ${k}. Set it in your environment/secrets.`);
@@ -14,8 +14,8 @@ for (const k of REQUIRED_ENV) {
 }
 
 // Initialize Postmark client
-const client = process.env.POSTMARK_API_TOKEN 
-  ? new postmark.ServerClient(process.env.POSTMARK_API_TOKEN)
+const client = process.env.POSTMARK_SERVER_TOKEN 
+  ? new postmark.ServerClient(process.env.POSTMARK_SERVER_TOKEN)
   : null;
 
 /** Brand defaults */
@@ -120,7 +120,7 @@ async function sendHTML({ to, subject, html, text, messageStream, fromEmail, fro
       TextBody: text || subject,
       MessageStream: messageStream || 'outbound',
       TrackOpens: true,
-      TrackLinks: 'None',
+      TrackLinks: 'None' as any,
     })
   );
 }
@@ -450,6 +450,73 @@ export async function sendTemplate({ to, templateAlias, templateModel, messageSt
       MessageStream: messageStream || 'outbound',
     })
   );
+}
+
+/**
+ * Booking confirmation email
+ */
+export async function sendBookingConfirmationEmail(
+  email: string, 
+  bookingData: {
+    id: number;
+    origin: string;
+    destination: string;
+    contactName?: string | null;
+    weight?: number | null;
+    dimensions?: string | null;
+    specialRequirements?: string | null;
+    estimatedValue?: number | null;
+    createdAt: string | Date;
+  }
+): Promise<boolean> {
+  const subject = `Booking Confirmation #${bookingData.id} - FreightMind`;
+  const formattedDate = new Date(bookingData.createdAt).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+  
+  const html = wrapHTML({
+    title: subject,
+    bodyHTML: `
+      <p>Thank you for your booking request! Your shipment booking has been successfully created and is now being reviewed by our logistics team.</p>
+      <div style="background:#f3f4f6;padding:20px;border-radius:8px;margin:20px 0;">
+        <p><strong>Booking ID:</strong> #${bookingData.id}</p>
+        <p><strong>Route:</strong> ${bookingData.origin} → ${bookingData.destination}</p>
+        <p><strong>Contact Name:</strong> ${bookingData.contactName || 'N/A'}</p>
+        ${bookingData.weight ? `<p><strong>Weight:</strong> ${bookingData.weight} kg</p>` : ''}
+        ${bookingData.dimensions ? `<p><strong>Dimensions:</strong> ${bookingData.dimensions}</p>` : ''}
+        ${bookingData.estimatedValue ? `<p><strong>Estimated Value:</strong> $${bookingData.estimatedValue}</p>` : ''}
+        ${bookingData.specialRequirements ? `<p><strong>Special Requirements:</strong> ${bookingData.specialRequirements}</p>` : ''}
+        <p><strong>Created:</strong> ${formattedDate}</p>
+      </div>
+      <p><strong>What happens next?</strong></p>
+      <ul style="margin: 20px 0;">
+        <li>Our logistics team will review your booking request</li>
+        <li>You'll receive proposals from qualified carriers within 24-48 hours</li>
+        <li>You can compare and select the best proposal for your needs</li>
+        <li>Once accepted, your shipment will be scheduled and tracked</li>
+      </ul>
+      <p><a href="${BRAND.website}/bookings" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600">View My Bookings</a></p>
+      <p style="color:#6b7280;font-size:14px;">You'll receive email updates on your booking status. If you have any questions, please contact our support team.</p>
+    `,
+  });
+  
+  const text = `Booking Confirmation #${bookingData.id}
+
+Thank you for your booking request! Your shipment from ${bookingData.origin} to ${bookingData.destination} has been created and is being reviewed.
+
+Booking Details:
+- Booking ID: #${bookingData.id}
+- Route: ${bookingData.origin} → ${bookingData.destination}
+- Contact: ${bookingData.contactName || 'N/A'}
+- Created: ${formattedDate}
+
+You'll receive proposals from carriers within 24-48 hours. View your bookings at ${BRAND.website}/bookings`;
+
+  return sendEmail(email, subject, text, html);
 }
 
 /**
