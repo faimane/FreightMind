@@ -1,10 +1,17 @@
 import { Router, Request, Response } from "express";
 import { generateInvoiceAndEmail, getInvoiceDownloadUrl, checkInvoiceExists } from "../services/invoiceService";
-import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer.js";
+import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer";
 import { db } from "@db";
-import { invoices } from "@shared/schema";
+import { invoices, users } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import crypto from "crypto";
 import fetch from "node-fetch";
+import Stripe from "stripe";
+
+// Initialize Stripe
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+  apiVersion: '2023-10-16' as any
+});
 
 export const billingRouter = Router();
 
@@ -101,6 +108,155 @@ billingRouter.post("/paypal/webhook", async (req: Request, res: Response) => {
   }
 });
 
+// Stripe webhook endpoint for handling subscription payments
+billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
+  try {
+    const sig = req.headers['stripe-signature'] as string;
+    const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!sig) {
+      console.error('[Stripe Webhook] Missing stripe-signature header');
+      return res.status(400).json({ error: 'Missing signature' });
+    }
+
+    let event: Stripe.Event;
+    
+    try {
+      // Verify webhook signature if secret is provided
+      if (endpointSecret) {
+        event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+      } else {
+        // For development, accept without signature verification
+        event = req.body as Stripe.Event;
+        console.log('[Stripe Webhook] Development mode: skipping signature verification');
+      }
+    } catch (err: any) {
+      console.error('[Stripe Webhook] Signature verification failed:', err.message);
+      return res.status(400).json({ error: 'Webhook signature verification failed' });
+    }
+
+    console.log(`[Stripe Webhook] Received event: ${event.type}`);
+
+    // Handle the event
+    switch (event.type) {
+      case 'customer.subscription.updated':
+      case 'invoice.payment_succeeded': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
+        
+        if (!customerId) {
+          console.error('[Stripe Webhook] No customer ID found in subscription');
+          break;
+        }
+
+        // Find user by Stripe customer ID
+        const [user] = await db.select()
+          .from(users)
+          .where(eq(users.stripeCustomerId, customerId));
+
+        if (!user) {
+          console.error(`[Stripe Webhook] No user found for Stripe customer ${customerId}`);
+          break;
+        }
+
+        // Update subscription status based on Stripe subscription status
+        let newStatus: string;
+        let isSubscribed: boolean;
+        
+        if (subscription.status === 'active') {
+          newStatus = 'active';
+          isSubscribed = true;
+        } else if (subscription.status === 'trialing') {
+          newStatus = 'trial';
+          isSubscribed = false;
+        } else if (subscription.status === 'past_due') {
+          newStatus = 'past_due';
+          isSubscribed = false;
+        } else {
+          newStatus = 'inactive';
+          isSubscribed = false;
+        }
+
+        // Update user subscription status
+        await db.update(users)
+          .set({
+            subscriptionStatus: newStatus,
+            isSubscribed: isSubscribed,
+            isTrial: subscription.status === 'trialing',
+            stripeSubscriptionId: subscription.id
+          })
+          .where(eq(users.id, user.id));
+
+        console.log(`[Stripe Webhook] Updated user ${user.id} subscription status to ${newStatus}`);
+
+        // Send billing email for successful payments
+        if (event.type === 'invoice.payment_succeeded' && subscription.status === 'active') {
+          const invoice = event.data.object as Stripe.Invoice;
+          
+          try {
+            await sendPaymentConfirmationEmail(user.email, {
+              customer: { name: user.fullName || user.username },
+              payment: {
+                transactionId: invoice.id,
+                amount: ((invoice.amount_paid || 0) / 100).toFixed(2),
+                currency: (invoice.currency || 'USD').toUpperCase(),
+                method: 'Stripe',
+                description: `FreightMind ${subscription.items.data[0]?.price?.nickname || 'Subscription'}`,
+                date: new Date().toLocaleDateString()
+              },
+              invoice: {
+                downloadUrl: invoice.invoice_pdf || undefined
+              }
+            });
+            
+            console.log(`[Stripe Webhook] Payment confirmation email sent to ${user.email}`);
+          } catch (emailError) {
+            console.error('[Stripe Webhook] Failed to send payment confirmation email:', emailError);
+            // Don't fail the webhook if email fails
+          }
+        }
+        
+        break;
+      }
+      
+      case 'customer.subscription.deleted': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
+        
+        if (!customerId) break;
+
+        // Find user and update subscription status
+        const [user] = await db.select()
+          .from(users)
+          .where(eq(users.stripeCustomerId, customerId));
+
+        if (user) {
+          await db.update(users)
+            .set({
+              subscriptionStatus: 'cancelled',
+              isSubscribed: false,
+              isTrial: false
+            })
+            .where(eq(users.id, user.id));
+            
+          console.log(`[Stripe Webhook] Cancelled subscription for user ${user.id}`);
+        }
+        
+        break;
+      }
+      
+      default:
+        console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
+    }
+
+    res.json({ received: true });
+    
+  } catch (error) {
+    console.error('[Stripe Webhook] Error processing webhook:', error);
+    res.status(500).json({ error: 'Failed to process webhook' });
+  }
+});
+
 // Download invoice endpoint
 billingRouter.get("/invoices/:invoiceNumber/download", async (req: Request, res: Response) => {
   try {
@@ -141,7 +297,7 @@ billingRouter.get("/invoices/:invoiceNumber", async (req: Request, res: Response
       invoiceNumber: invoice.invoiceNumber,
       amount: (invoice.amountCents / 100).toFixed(2),
       currency: invoice.currency,
-      tax: (invoice.taxCents / 100).toFixed(2),
+      tax: ((invoice.taxCents || 0) / 100).toFixed(2),
       total: (invoice.totalCents / 100).toFixed(2),
       status: invoice.status,
       issuedAt: invoice.issuedAt,
