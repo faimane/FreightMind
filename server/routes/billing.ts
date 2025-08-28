@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { generateInvoiceAndEmail, getInvoiceDownloadUrl, checkInvoiceExists } from "../services/invoiceService";
+import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer.js";
 import { db } from "@db";
 import { invoices } from "@shared/schema";
 import crypto from "crypto";
@@ -57,6 +58,37 @@ billingRouter.post("/paypal/webhook", async (req: Request, res: Response) => {
     });
 
     console.log(`[PayPal Webhook] Invoice generated: ${result.invoiceNumber}`);
+    
+    // Send payment confirmation email using new mailer system
+    try {
+      await sendPaymentConfirmationEmail(email, {
+        customer: { name: customerName },
+        payment: {
+          transactionId: orderId,
+          amount: (amount / 100).toFixed(2),
+          currency: currency,
+          method: 'PayPal',
+          description: shipmentId ? `FreightMind Shipment #${shipmentId}` : "FreightMind Service",
+          date: new Date().toLocaleDateString()
+        },
+        invoice: {
+          downloadUrl: result.url
+        },
+        ...(shipmentId && {
+          shipment: {
+            trackingNumber: `FM-${shipmentId}`,
+            origin: 'Origin',
+            destination: 'Destination'
+          }
+        })
+      });
+      
+      console.log(`[PayPal Webhook] Payment confirmation email sent to ${email}`);
+    } catch (emailError) {
+      console.error('[PayPal Webhook] Failed to send payment confirmation email:', emailError);
+      // Don't fail the webhook if email fails
+    }
+
     res.json({ 
       ok: true, 
       invoiceNumber: result.invoiceNumber,
