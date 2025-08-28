@@ -30,6 +30,8 @@ const SES_FROM_EMAIL = process.env.SES_FROM_EMAIL || 'noreply@yourdomain.com';
 
 import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
+import { shipmentRoutesRouter } from "./shipment-routes";
+import { billingRouter } from "./billing";
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
@@ -116,6 +118,12 @@ export function registerRoutes(app: Express): Server {
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
+  
+  // Shipment Route Segments and Email Notifications
+  app.use("/api", shipmentRoutesRouter);
+  
+  // Billing and Invoice Management
+  app.use("/api/billing", billingRouter);
   
   // Shipment tracking endpoint
   app.get('/api/shipments/track/:trackingNumber', async (req, res) => {
