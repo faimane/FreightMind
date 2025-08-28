@@ -13,7 +13,7 @@ const router = Router();
  * POST /api/routes/optimize
  * Get optimized route with advanced segmentation
  */
-router.post('/optimize', async (req, res) => {
+router.post('/routes/optimize', async (req, res) => {
   try {
     logger.info('[EnhancedRoutes] Route optimization requested', {
       origin: req.body.origin,
@@ -61,7 +61,7 @@ router.post('/optimize', async (req, res) => {
  * GET /api/routes/test
  * Test route optimization with sample data
  */
-router.get('/test', async (req, res) => {
+router.get('/routes/test', async (req, res) => {
   try {
     const testType = req.query.type || 'simpleRoute';
     const testData = getRouteTestData(testType);
@@ -90,7 +90,7 @@ router.get('/test', async (req, res) => {
  * POST /api/routes/analyze
  * Analyze existing route for optimization opportunities
  */
-router.post('/analyze', async (req, res) => {
+router.post('/routes/analyze', async (req, res) => {
   try {
     const { waypoints, shipmentData } = req.body;
     
@@ -225,7 +225,7 @@ router.get('/test/route/samples', (req, res) => {
  * GET /api/routes/health
  * Health check for route services
  */
-router.get('/health', async (req, res) => {
+router.get('/routes/health', async (req, res) => {
   const health = {
     status: 'healthy',
     services: {

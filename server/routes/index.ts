@@ -32,6 +32,7 @@ import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
 import { shipmentRoutesRouter } from "./shipment-routes";
 import { billingRouter } from "./billing";
+import enhancedRoutesRouter from "./enhanced-routes.js";
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
@@ -124,6 +125,7 @@ export function registerRoutes(app: Express): Server {
   
   // Billing and Invoice Management
   app.use("/api/billing", billingRouter);
+  app.use("/api", enhancedRoutesRouter);
   
   // Shipment tracking endpoint
   app.get('/api/shipments/track/:trackingNumber', async (req, res) => {
