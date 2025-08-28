@@ -480,8 +480,8 @@ export function ContextualAIInsights() {
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes to reduce API calls
   });
 
-  // Port Analysis Query
-  const { data: portAnalysis, isLoading: portAnalysisLoading } = useQuery({
+  // Port Analysis Query - only for sea and air transport modes
+  const { data: portAnalysis, isLoading: portAnalysisLoading, error: portAnalysisError } = useQuery({
     queryKey: ['/api/ports/analyze', routeData.origin, routeData.destination, transportMode],
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination || (transportMode !== 'sea' && transportMode !== 'air')) {
@@ -495,19 +495,34 @@ export function ContextualAIInsights() {
         
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: 'Port analysis unavailable' }));
+          
+          // Handle the case where no ports are found (normal for many locations)
+          if (response.status === 404 && errorData.error?.includes('Could not find')) {
+            console.info('No nearby ports found for this route - this is normal for inland locations');
+            return { noPortsFound: true, message: 'No suitable ports found for this route' };
+          }
+          
           throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
         }
         
         return response.json();
       } catch (error) {
-        console.error('Port analysis failed:', error);
+        console.error('Port analysis failed:', {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          origin: routeData.origin,
+          destination: routeData.destination,
+          transportMode: transportMode,
+          error: error
+        });
         throw error;
       }
     },
-    enabled: !!(routeData.origin && routeData.destination && (transportMode === 'sea' || transportMode === 'air')),
+    enabled: !!(routeData.origin && routeData.destination && (transportMode === 'sea' || transportMode === 'air') &&
+                routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3),
     refetchInterval: false, // Don't auto-refresh port analysis
     retry: 1,
     retryDelay: 2000,
+    staleTime: 10 * 60 * 1000, // Cache for 10 minutes
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
