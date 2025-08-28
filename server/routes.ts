@@ -15,6 +15,7 @@ import { registerFleetAssignmentRoutes } from "./routes/fleet-assignment";
 import documentsRouter from "./routes/documents";
 import analyticsRouter from "./routes/analytics-routes";
 import elevationRouter from "./routes/elevation-routes";
+import aiAnalyticsRouter from "./routes/ai-analytics";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
@@ -53,6 +54,18 @@ import { logger } from "./middleware/logger";
 // Authentication middleware removed for simplified demo functionality
 // Firebase import commented out - configure if needed
 // import { verifyFirebaseToken } from "./firebase";
+
+// Import API rate limiting middleware
+import { 
+  aiServiceRateLimit, 
+  mapsApiRateLimit, 
+  weatherApiRateLimit, 
+  aviationApiRateLimit,
+  trackAIUsage,
+  trackMapsUsage,
+  trackWeatherUsage,
+  trackAviationUsage
+} from "./middleware/api-rate-limiter";
 import {
   users,
   shipments,
@@ -243,7 +256,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: "2023-10-16",
+        apiVersion: "2025-08-27.basil" as any,
       });
 
       const paymentIntent = await stripe.paymentIntents.create({
@@ -1157,16 +1170,27 @@ export function registerRoutes(app: Express): Server {
     try {
       const sig = req.headers['stripe-signature'];
       const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+      let event;
 
       if (!endpointSecret) {
-        return res.status(400).json({ message: "Webhook secret not configured" });
-      }
+        console.warn("Stripe webhook secret not configured - skipping signature verification");
+        event = req.body;
+      } else {
+        // Verify webhook signature in production
+        if (!sig) {
+          return res.status(400).json({ message: "Missing Stripe signature" });
+        }
 
-      // Verify webhook signature (in production)
-      // const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
-      
-      // For now, accept the event directly
-      const event = req.body;
+        try {
+          const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+            apiVersion: "2025-08-27.basil" as any,
+          });
+          event = stripe.webhooks.constructEvent(req.body, sig as string, endpointSecret);
+        } catch (err: any) {
+          console.error('Stripe webhook signature verification failed:', err.message);
+          return res.status(400).json({ message: `Webhook signature verification failed: ${err.message}` });
+        }
+      }
 
       switch (event.type) {
         case 'payment_intent.succeeded':
@@ -1323,6 +1347,7 @@ export function registerRoutes(app: Express): Server {
 
   app.use("/api/documents", documentsRouter);
   app.use("/api/analytics", analyticsRouter);
+  app.use("/api/ai-analytics", aiAnalyticsRouter);
   app.use("/api/elevation", elevationRouter);
 
   // Warehouse Excel Import Route
@@ -1442,10 +1467,18 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/payment/methods", async (req, res) => {
     try {
       const stripeAvailable = !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
-      const paypalClientToken = await paypalService.getClientToken();
-      const paypalAvailable = paypalClientToken !== "PAYPAL_DISABLED" && 
-                             paypalClientToken !== "PAYPAL_AUTH_ERROR" && 
-                             paypalClientToken !== "PAYPAL_ERROR";
+      
+      // Handle PayPal check more safely
+      let paypalAvailable = false;
+      try {
+        const paypalClientToken = await paypalService.getClientToken();
+        paypalAvailable = paypalClientToken !== "PAYPAL_DISABLED" && 
+                         paypalClientToken !== "PAYPAL_AUTH_ERROR" && 
+                         paypalClientToken !== "PAYPAL_ERROR";
+      } catch (paypalError) {
+        console.log('PayPal check failed:', paypalError);
+        paypalAvailable = false;
+      }
       
       res.json({
         stripe: {
@@ -1733,8 +1766,13 @@ export function registerRoutes(app: Express): Server {
   // Register shipment bookings routes before feature restrictions
   app.use('/api', shipmentBookingsRouter);
 
-  // Apply feature restrictions to protected endpoints
-  app.use("/api/ai-recommendations", checkFeatureAccess('ai_recommendations'));
+  // Apply feature restrictions and rate limiting to protected endpoints
+  app.use("/api/ai-recommendations", aiServiceRateLimit, trackAIUsage, checkFeatureAccess('ai_recommendations'));
+  app.use("/api/ai", aiServiceRateLimit, trackAIUsage, checkFeatureAccess('ai_recommendations'));
+  app.use("/api/maps", mapsApiRateLimit, trackMapsUsage);
+  app.use("/api/weather", weatherApiRateLimit, trackWeatherUsage);
+  app.use("/api/ports/harbor-insights", aviationApiRateLimit, trackAviationUsage);
+  app.use("/api/fleet/route-optimization", aiServiceRateLimit, trackAIUsage);
   app.use("/api/analytics/advanced", checkFeatureAccess('advanced_analytics'));
   app.use("/api/external", checkFeatureAccess('api_access'));
   app.use("/api/integrations", checkFeatureAccess('custom_integrations'));

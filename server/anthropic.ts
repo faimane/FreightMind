@@ -7,6 +7,7 @@ import {
   type WeatherData
 } from './services/weather';
 import logger from './services/logger';
+import { logAIUsage, checkAIUsageLimits } from './services/ai-usage-tracker';
 
 // The newest Anthropic model is "claude-sonnet-4-20250514" which was released May 14, 2025. Use this by default unless user has already selected claude-3-7-sonnet-20250219
 const anthropic = new Anthropic({
@@ -376,6 +377,17 @@ It's very important that you only respond with valid JSON that matches the exact
 `;
 
     logger.info("Calling Anthropic API for shipping recommendations...");
+    // Check AI usage limits before making the call
+    const userId = (data as any).userId;
+    if (userId) {
+      const limits = await checkAIUsageLimits(userId);
+      if (!limits.withinLimits) {
+        throw new Error('AI usage limits exceeded. Please contact support to increase your limits.');
+      }
+    }
+
+    const startTime = Date.now();
+    
     // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
       model: 'claude-sonnet-4-20250514',
