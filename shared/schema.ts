@@ -3,6 +3,54 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
+// Route Segments for detailed route information
+export const routeSegments = pgTable("route_segments", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").notNull().references(() => shipments.id, { onDelete: "cascade" }),
+  seq: integer("seq").notNull(),
+  startLat: real("start_lat").notNull(),
+  startLng: real("start_lng").notNull(),
+  endLat: real("end_lat").notNull(),
+  endLng: real("end_lng").notNull(),
+  distanceM: integer("distance_m").notNull(),
+  durationS: integer("duration_s").notNull(),
+  trafficDelayS: integer("traffic_delay_s").default(0),
+  elevationGainM: integer("elevation_gain_m").default(0),
+  elevationLossM: integer("elevation_loss_m").default(0),
+  weather: jsonb("weather"), // {tempK, wind, precip, description}
+  polyline: text("polyline"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  shipmentSeqIdx: index("idx_route_segments_shipment_seq").on(table.shipmentId, table.seq),
+}));
+
+export const insertRouteSegmentSchema = createInsertSchema(routeSegments);
+export type RouteSegment = typeof routeSegments.$inferSelect;
+export type InsertRouteSegment = z.infer<typeof insertRouteSegmentSchema>;
+
+// Invoices for billing
+export const invoices = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id, { onDelete: "set null" }),
+  paypalOrderId: text("paypal_order_id"),
+  invoiceNumber: text("invoice_number").unique(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull(),
+  taxCents: integer("tax_cents").default(0),
+  totalCents: integer("total_cents").notNull(),
+  s3Key: text("s3_key"),
+  status: text("status").notNull().default("issued"), // issued, void, refunded
+  issuedAt: timestamp("issued_at").defaultNow(),
+  customerEmail: text("customer_email"),
+  customerName: text("customer_name"),
+}, (table) => ({
+  paypalOrderIdx: index("idx_invoices_order").on(table.paypalOrderId),
+}));
+
+export const insertInvoiceSchema = createInsertSchema(invoices);
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+
 // Users & Authentication
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

@@ -387,6 +387,47 @@ export async function sendTransactional({ to, subject, htmlBody, textBody }: {
 }
 
 /**
+ * Send invoice email
+ */
+export async function sendInvoiceEmail(params: {
+  to: string;
+  customerName: string;
+  invoiceNumber: string;
+  totalAmount: string;
+  currency: string;
+  invoiceUrl: string;
+}): Promise<boolean> {
+  const subject = `Your FreightMind Invoice ${params.invoiceNumber}`;
+  const htmlBody = `
+    <h2>Thank you for your payment!</h2>
+    <p>Hi ${params.customerName},</p>
+    <p>We've received your payment and your invoice is ready.</p>
+    
+    <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
+      <p><strong>Invoice Number:</strong> ${params.invoiceNumber}</p>
+      <p><strong>Amount:</strong> ${params.totalAmount} ${params.currency}</p>
+      <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+    </div>
+    
+    <p>You can download your invoice here: <a href="${params.invoiceUrl}" style="color: #0066cc;">Download Invoice</a></p>
+    
+    <p>If you have any questions, please contact our support team.</p>
+  `;
+  
+  const textBody = `Your FreightMind Invoice ${params.invoiceNumber}
+    
+Thank you for your payment!
+Invoice Number: ${params.invoiceNumber}
+Amount: ${params.totalAmount} ${params.currency}
+Date: ${new Date().toLocaleDateString()}
+
+Download your invoice: ${params.invoiceUrl}`;
+
+  const html = wrapHTML({ title: subject, bodyHTML: htmlBody });
+  return sendHTML({ to: params.to, subject, html, text: textBody });
+}
+
+/**
  * Send with Postmark Template
  */
 export async function sendTemplate({ to, templateAlias, templateModel, messageStream }: {
