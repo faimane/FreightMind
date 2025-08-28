@@ -81,13 +81,34 @@ export async function checkShipmentLimit(req: Request, res: Response, next: Next
     const maxShipments = userPlan.maxShipmentsPerMonth || 5; // Default to 5 for Starter
 
     if (totalShipmentsUsed >= maxShipments) {
+      // For Starter plan, offer both upgrade and additional shipments
+      const canPurchaseExtra = userPlan.name === 'Starter';
+      
       return res.status(403).json({
         message: `You have reached your monthly shipment limit of ${maxShipments} shipments`,
         currentUsage: totalShipmentsUsed,
         limit: maxShipments,
         requiresUpgrade: true,
         redirectTo: '/subscription',
-        planName: userPlan.name
+        planName: userPlan.name,
+        options: canPurchaseExtra ? {
+          upgrade: {
+            message: 'Upgrade to Pro plan for 150 shipments/month',
+            action: 'upgrade',
+            redirectTo: '/subscription'
+          },
+          purchaseExtra: {
+            message: 'Purchase additional shipments ($5 for 10 shipments)',
+            action: 'purchase_extra',
+            redirectTo: '/billing/extra-shipments'
+          }
+        } : {
+          upgrade: {
+            message: 'Upgrade your subscription for more shipments',
+            action: 'upgrade', 
+            redirectTo: '/subscription'
+          }
+        }
       });
     }
 
