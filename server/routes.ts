@@ -16,6 +16,7 @@ import documentsRouter from "./routes/documents";
 import analyticsRouter from "./routes/analytics-routes";
 import elevationRouter from "./routes/elevation-routes";
 import aiAnalyticsRouter from "./routes/ai-analytics";
+import { registerPortAnalysisRoutes } from "./routes/port-analysis";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
@@ -1296,6 +1297,7 @@ export function registerRoutes(app: Express): Server {
   registerMessagingRoutes(app);
   registerPlaidRoutes(app);
   registerFleetRoutes(app);
+  registerPortAnalysisRoutes(app);
 
   
   // DISABLED: Fleet tracking routes temporarily unavailable
@@ -1772,6 +1774,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/maps", mapsApiRateLimit, trackMapsUsage);
   app.use("/api/weather", weatherApiRateLimit, trackWeatherUsage);
   app.use("/api/ports/harbor-insights", aviationApiRateLimit, trackAviationUsage);
+  app.use("/api/ports", aviationApiRateLimit, trackAviationUsage);
   app.use("/api/fleet/route-optimization", aiServiceRateLimit, trackAIUsage);
   app.use("/api/analytics/advanced", checkFeatureAccess('advanced_analytics'));
   app.use("/api/external", checkFeatureAccess('api_access'));
