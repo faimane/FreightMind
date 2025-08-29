@@ -104,18 +104,49 @@ export function findAirportByName(name: string): Airport | undefined {
 export function findNearestSeaport(city: string, country?: string): Seaport | undefined {
   const searchTerm = city.toLowerCase();
   
-  // First try to find by city name
-  let port = seaports.find(p => p.city.toLowerCase() === searchTerm);
+  // Enhanced matching - extract key terms from full addresses
+  const extractCityName = (input: string): string => {
+    return input
+      .toLowerCase()
+      .replace(/port of /g, '')
+      .replace(/international airport/g, '')
+      .replace(/airport/g, '')
+      .replace(/seaport/g, '')
+      .replace(/harbor/g, '')
+      .replace(/harbour/g, '')
+      .replace(/\d+.*?(st|nd|rd|th|ave|avenue|street|road|blvd|boulevard).*/g, '') // Remove street addresses
+      .split(',')[0] // Take first part before comma
+      .trim();
+  };
+  
+  const cleanedSearch = extractCityName(searchTerm);
+  
+  // First try exact city name match
+  let port = seaports.find(p => p.city.toLowerCase() === cleanedSearch);
   if (port) return port;
   
-  // Then try to find by country
-  if (country) {
-    const countryTerm = country.toLowerCase();
-    const countryPorts = seaports.filter(p => p.country.toLowerCase() === countryTerm);
-    if (countryPorts.length > 0) return countryPorts[0]; // Return first port in country
+  // Try partial matching
+  port = seaports.find(p => p.city.toLowerCase().includes(cleanedSearch) || cleanedSearch.includes(p.city.toLowerCase()));
+  if (port) return port;
+  
+  // Enhanced regional matching for US ports
+  if (cleanedSearch.includes('miami') || searchTerm.includes('florida')) {
+    return seaports.find(p => p.code === 'USMIA'); // Miami
+  }
+  if (cleanedSearch.includes('new york') || cleanedSearch.includes('nyc') || searchTerm.includes('manhattan')) {
+    return seaports.find(p => p.code === 'USNYC'); // New York
+  }
+  if (cleanedSearch.includes('los angeles') || cleanedSearch.includes('la') || searchTerm.includes('california')) {
+    return seaports.find(p => p.code === 'USLAX'); // Los Angeles
+  }
+  if (cleanedSearch.includes('houston') || searchTerm.includes('texas')) {
+    return seaports.find(p => p.code === 'USHOU'); // Houston
+  }
+  if (cleanedSearch.includes('seattle') || searchTerm.includes('washington')) {
+    return seaports.find(p => p.code === 'USSEA'); // Seattle
   }
   
-  // Fallback to major ports by region
+  // International ports
   if (searchTerm.includes('morocco') || searchTerm.includes('tangier') || searchTerm.includes('casablanca')) {
     return seaports.find(p => p.code === 'MAPTM'); // Tangier Med
   }
@@ -125,14 +156,26 @@ export function findNearestSeaport(city: string, country?: string): Seaport | un
   if (searchTerm.includes('france') || searchTerm.includes('paris')) {
     return seaports.find(p => p.code === 'FRLEH'); // Le Havre
   }
-  if (searchTerm.includes('netherlands') || searchTerm.includes('amsterdam')) {
+  if (searchTerm.includes('netherlands') || searchTerm.includes('amsterdam') || searchTerm.includes('rotterdam')) {
     return seaports.find(p => p.code === 'NLRTM'); // Rotterdam
   }
-  if (searchTerm.includes('germany') || searchTerm.includes('berlin')) {
+  if (searchTerm.includes('germany') || searchTerm.includes('berlin') || searchTerm.includes('hamburg')) {
     return seaports.find(p => p.code === 'DEHAM'); // Hamburg
   }
   if (searchTerm.includes('uk') || searchTerm.includes('england') || searchTerm.includes('london')) {
     return seaports.find(p => p.code === 'GBLON'); // London
+  }
+  if (searchTerm.includes('dubai') || searchTerm.includes('uae')) {
+    return seaports.find(p => p.code === 'AEDXB'); // Dubai
+  }
+  if (searchTerm.includes('singapore')) {
+    return seaports.find(p => p.code === 'SGSIN'); // Singapore
+  }
+  if (searchTerm.includes('hong kong')) {
+    return seaports.find(p => p.code === 'HKHKG'); // Hong Kong
+  }
+  if (searchTerm.includes('shanghai') || searchTerm.includes('china')) {
+    return seaports.find(p => p.code === 'CNSHA'); // Shanghai
   }
   
   return undefined;
@@ -141,18 +184,56 @@ export function findNearestSeaport(city: string, country?: string): Seaport | un
 export function findNearestAirport(city: string, country?: string): Airport | undefined {
   const searchTerm = city.toLowerCase();
   
-  // First try to find by city name
-  let airport = airports.find(a => a.city.toLowerCase() === searchTerm);
+  // Enhanced matching - extract key terms from full addresses
+  const extractCityName = (input: string): string => {
+    return input
+      .toLowerCase()
+      .replace(/international airport/g, '')
+      .replace(/airport/g, '')
+      .replace(/john f\.? kennedy/g, 'new york') // Handle JFK specifically
+      .replace(/jfk/g, 'new york')
+      .replace(/lax/g, 'los angeles')
+      .replace(/ord/g, 'chicago')
+      .replace(/mia/g, 'miami')
+      .replace(/\d+.*?(st|nd|rd|th|ave|avenue|street|road|blvd|boulevard).*/g, '') // Remove street addresses
+      .split(',')[0] // Take first part before comma
+      .trim();
+  };
+  
+  const cleanedSearch = extractCityName(searchTerm);
+  
+  // First try exact city name match
+  let airport = airports.find(a => a.city.toLowerCase() === cleanedSearch);
   if (airport) return airport;
   
-  // Then try to find by country
-  if (country) {
-    const countryTerm = country.toLowerCase();
-    const countryAirports = airports.filter(a => a.country.toLowerCase() === countryTerm);
-    if (countryAirports.length > 0) return countryAirports[0]; // Return first airport in country
+  // Try partial matching
+  airport = airports.find(a => a.city.toLowerCase().includes(cleanedSearch) || cleanedSearch.includes(a.city.toLowerCase()));
+  if (airport) return airport;
+  
+  // Enhanced US airport matching
+  if (cleanedSearch.includes('new york') || cleanedSearch.includes('nyc') || cleanedSearch.includes('manhattan') || searchTerm.includes('jfk')) {
+    return airports.find(a => a.iata === 'JFK'); // JFK
+  }
+  if (cleanedSearch.includes('los angeles') || cleanedSearch.includes('la') || searchTerm.includes('lax') || searchTerm.includes('california')) {
+    return airports.find(a => a.iata === 'LAX'); // LAX
+  }
+  if (cleanedSearch.includes('miami') || searchTerm.includes('florida') || searchTerm.includes('mia')) {
+    return airports.find(a => a.iata === 'MIA'); // Miami
+  }
+  if (cleanedSearch.includes('chicago') || searchTerm.includes('illinois') || searchTerm.includes('ord')) {
+    return airports.find(a => a.iata === 'ORD'); // O'Hare
+  }
+  if (cleanedSearch.includes('dallas') || searchTerm.includes('texas') || searchTerm.includes('dfw')) {
+    return airports.find(a => a.iata === 'DFW'); // Dallas
+  }
+  if (cleanedSearch.includes('seattle') || searchTerm.includes('washington') || searchTerm.includes('sea')) {
+    return airports.find(a => a.iata === 'SEA'); // Seattle
+  }
+  if (cleanedSearch.includes('denver') || searchTerm.includes('colorado') || searchTerm.includes('den')) {
+    return airports.find(a => a.iata === 'DEN'); // Denver
   }
   
-  // Fallback to major airports by region
+  // International airports
   if (searchTerm.includes('morocco') || searchTerm.includes('casablanca')) {
     return airports.find(a => a.iata === 'CMN'); // Mohammed V
   }
