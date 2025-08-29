@@ -373,21 +373,7 @@ export default function LandingPage() {
             </div>
           </motion.div>
           
-          <motion.div variants={fadeUpVariants}>
-            <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.product.title')}</h4>
-            <ul className="space-y-3">
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#features" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.product.features')}
-                </a>
-              </motion.li>
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="#pricing" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.product.pricing')}
-                </a>
-              </motion.li>
-            </ul>
-          </motion.div>
+          
           
           <motion.div variants={fadeUpVariants}>
             <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.legal.title')}</h4>
