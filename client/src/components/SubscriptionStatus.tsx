@@ -85,47 +85,5 @@ export function SubscriptionStatus() {
 
   const statusInfo = getStatusInfo();
 
-  return (
-    <Card className={`p-4 border-l-4 ${
-      statusInfo.variant === 'success' ? 'border-l-green-500 bg-green-50' :
-      statusInfo.variant === 'trial' ? 'border-l-blue-500 bg-blue-50' :
-      'border-l-red-500 bg-red-50'
-    }`}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <Crown className={`w-5 h-5 ${
-            statusInfo.variant === 'success' ? 'text-green-600' :
-            statusInfo.variant === 'trial' ? 'text-blue-600' :
-            'text-red-600'
-          }`} />
-          <div>
-            {statusInfo.badge}
-            <p className="text-sm text-gray-600 mt-1">{statusInfo.message}</p>
-          </div>
-        </div>
-        
-        {statusInfo.showUpgrade && (
-          <Button 
-            onClick={handleUpgrade}
-            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-[#f0fdf4]"
-          >
-            <Crown className="w-4 h-4 mr-2" />
-            Upgrade to Pro - $29/month
-          </Button>
-        )}
-      </div>
-
-      {/* Feature Access Summary */}
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className={`flex items-center ${status.hasAiAccess ? 'text-green-600' : 'text-gray-400'}`}>
-          {status.hasAiAccess ? <CheckCircle className="w-3 h-3 mr-1" /> : <AlertCircle className="w-3 h-3 mr-1" />}
-          AI Recommendations
-        </div>
-        <div className={`flex items-center ${status.hasDocumentAccess ? 'text-green-600' : 'text-gray-400'}`}>
-          {status.hasDocumentAccess ? <CheckCircle className="w-3 h-3 mr-1" /> : <AlertCircle className="w-3 h-3 mr-1" />}
-          Document Generation
-        </div>
-      </div>
-    </Card>
-  );
+  return null;
 }
