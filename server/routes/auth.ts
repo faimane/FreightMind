@@ -208,13 +208,28 @@ export function setupAuthRoutes(app: Express) {
 
   // User logout
   app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        console.error('Logout error:', err);
-        return res.status(500).json({ message: "Logout failed" });
-      }
-      res.json({ message: "Logged out successfully" });
-    });
+    const sessionId = req.sessionID;
+    console.log(`Logout attempt for session ${sessionId}`);
+    
+    if (req.session) {
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Logout error:', err);
+          return res.status(500).json({ message: "Logout failed" });
+        }
+        
+        // Clear session cookies
+        res.clearCookie('connect.sid');
+        res.clearCookie('freightmind.sid');
+        res.clearCookie('session');
+        
+        console.log(`Successfully logged out and destroyed session ${sessionId}`);
+        res.json({ message: "Logged out successfully", redirect: "/" });
+      });
+    } else {
+      console.log('No session to destroy');
+      res.json({ message: "Already logged out", redirect: "/" });
+    }
   });
 
   // Forgot password - send reset token
