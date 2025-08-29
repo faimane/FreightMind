@@ -174,9 +174,17 @@ function ResponsiveSidebar() {
           {/* Logout Button */}
           <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
             <div
-              onClick={() => {
-                logout();
-                setIsMobileMenuOpen(false);
+              onClick={async () => {
+                try {
+                  await logout();
+                  setIsMobileMenuOpen(false);
+                  // Force redirect to landing page
+                  window.location.replace('/');
+                } catch (error) {
+                  console.error('Logout error:', error);
+                  // Still redirect even if logout fails
+                  window.location.replace('/');
+                }
               }}
               className="flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all cursor-pointer group text-red-600 dark:text-red-400"
             >
@@ -223,14 +231,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                   {user?.fullName || 'Demo User'}
                 </span>
               </div>
-              {user && (
-                <button
-                  onClick={logout}
-                  className="px-3 py-2 text-xs sm:text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
-                >
-                  {t('navigation.logout')}
-                </button>
-              )}
             </div>
           </div>
         </div>
