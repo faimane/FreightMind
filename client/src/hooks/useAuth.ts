@@ -84,19 +84,26 @@ export function useAuth() {
   const logout = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      await fetch('/api/auth/logout', {
+      
+      // Call logout endpoint
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
       
-      // Clear all cached data
+      // Clear all cached data regardless of response
       queryClient.clear();
       
-      // Redirect to landing page
+      // Force immediate redirect to landing page
       window.location.replace('/');
+      
     } catch (error) {
       console.error('Logout error:', error);
-      // Still clear cache and redirect even if logout request fails
+      
+      // Clear cache and redirect even if request fails
       queryClient.clear();
       window.location.replace('/');
     } finally {
