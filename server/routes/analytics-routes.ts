@@ -1,7 +1,74 @@
 import { Router } from 'express';
 import { storage } from '../storage';
+import { db } from '../../db';
+import { shipments, customers, vehicles, activities } from '../../shared/schema';
+import { eq, desc, and, gte } from 'drizzle-orm';
 
 const router = Router();
+
+// Recent activities endpoint for dashboard
+router.get('/recent-activities', async (req, res) => {
+  try {
+    const userId = req.session?.userId;
+    if (!userId) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    // Get recent activities from different sources
+    const recentActivities = [];
+
+    // Recent shipments as activities
+    const recentShipments = await db.query.shipments.findMany({
+      where: eq(shipments.userId, userId),
+      orderBy: desc(shipments.createdAt),
+      limit: 15,
+      with: {
+        customer: true
+      }
+    });
+
+    // Convert shipments to activity format
+    recentShipments.forEach(shipment => {
+      recentActivities.push({
+        id: shipment.id,
+        title: `Shipment ${shipment.trackingNumber}`,
+        description: `${shipment.origin} → ${shipment.destination}`,
+        type: 'shipment',
+        status: shipment.status === 'delivered' ? 'completed' :
+               shipment.status === 'in_transit' ? 'in_progress' :
+               shipment.status === 'delayed' ? 'delayed' : 'pending',
+        timestamp: shipment.createdAt.toISOString()
+      });
+    });
+
+    // Recent customers as activities  
+    const recentCustomers = await db.query.customers.findMany({
+      where: eq(customers.userId, userId),
+      orderBy: desc(customers.createdAt),
+      limit: 5
+    });
+
+    recentCustomers.forEach(customer => {
+      recentActivities.push({
+        id: `customer-${customer.id}`,
+        title: `New Customer: ${customer.name}`,
+        description: customer.company ? `Company: ${customer.company}` : `Contact: ${customer.email || customer.phone || 'No contact info'}`,
+        type: 'customer',
+        status: 'completed',
+        timestamp: customer.createdAt.toISOString()
+      });
+    });
+
+    // Sort all activities by timestamp
+    recentActivities.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    // Return the most recent 20 activities
+    res.json(recentActivities.slice(0, 20));
+  } catch (error) {
+    console.error('Error fetching recent activities:', error);
+    res.status(500).json({ message: 'Failed to fetch recent activities' });
+  }
+});
 
 // Enhanced Analytics API for Business Intelligence Dashboard
 router.get('/advanced', async (req, res) => {
