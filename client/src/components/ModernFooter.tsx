@@ -31,6 +31,16 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
             </h3>
             <ul className="space-y-2">
               <li>
+                <a href="/features" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                  Features
+                </a>
+              </li>
+              <li>
+                <a href="/pricing" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                  Pricing
+                </a>
+              </li>
+              <li>
                 <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Shipment Tracking
                 </a>
@@ -38,16 +48,6 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
               <li>
                 <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Fleet Management
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
-                  Warehouse Analytics
-                </a>
-              </li>
-              <li>
-                <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
-                  AI Recommendations
                 </a>
               </li>
             </ul>
