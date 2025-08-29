@@ -93,12 +93,12 @@ export function useAuth() {
       queryClient.clear();
       
       // Redirect to landing page
-      window.location.href = '/';
+      window.location.replace('/');
     } catch (error) {
       console.error('Logout error:', error);
       // Still clear cache and redirect even if logout request fails
       queryClient.clear();
-      window.location.href = '/';
+      window.location.replace('/');
     } finally {
       setIsLoading(false);
     }
