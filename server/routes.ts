@@ -73,6 +73,7 @@ import {
   customers,
   vehicles,
   activities,
+  invoices,
   inventoryItems,
   warehouses,
   stockMovements,
@@ -432,6 +433,152 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       logger.error("Error updating driver location:", error);
       res.status(500).json({ message: "Failed to update location" });
+    }
+  });
+
+  // Real Metrics Dashboard API endpoint
+  app.get("/api/dashboard/real-metrics", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any).id;
+      
+      // Calculate real metrics from database
+      const [
+        totalShipmentsResult,
+        activeShipmentsResult,
+        completedShipmentsResult,
+        totalCustomersResult,
+        totalVehiclesResult,
+        revenueResult
+      ] = await Promise.all([
+        // Total shipments count
+        db.select({ count: sql<number>`count(*)` })
+          .from(shipments)
+          .where(eq(shipments.userId, userId)),
+          
+        // Active shipments (in_transit status)
+        db.select({ count: sql<number>`count(*)` })
+          .from(shipments)
+          .where(sql`${shipments.userId} = ${userId} AND ${shipments.status} IN ('in_transit', 'pending')`),
+          
+        // Completed shipments
+        db.select({ count: sql<number>`count(*)` })
+          .from(shipments)
+          .where(sql`${shipments.userId} = ${userId} AND ${shipments.status} = 'delivered'`),
+          
+        // Total customers
+        db.select({ count: sql<number>`count(*)` })
+          .from(customers)
+          .where(eq(customers.userId, userId)),
+          
+        // Total vehicles (all vehicles in system since no user association)
+        db.select({ count: sql<number>`count(*)` })
+          .from(vehicles),
+          
+        // Calculate revenue from invoices
+        db.select({ 
+          totalRevenue: sql<number>`COALESCE(SUM(${invoices.totalCents}), 0)`,
+          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${invoices.issuedAt} >= NOW() - INTERVAL '30 days' THEN ${invoices.totalCents} ELSE 0 END), 0)`
+        })
+        .from(invoices)
+        .leftJoin(shipments, eq(invoices.shipmentId, shipments.id))
+        .where(eq(shipments.userId, userId))
+      ]);
+
+      // Get transport mode distribution
+      const transportModes = await db.select({
+        shipmentType: shipments.shipmentType,
+        count: sql<number>`count(*)`
+      })
+      .from(shipments)
+      .where(eq(shipments.userId, userId))
+      .groupBy(shipments.shipmentType);
+
+      // Calculate on-time delivery rate
+      const deliveryStats = await db.select({
+        totalDelivered: sql<number>`count(*)`,
+        onTimeDelivered: sql<number>`count(CASE WHEN ${shipments.actualDelivery} <= ${shipments.estimatedDelivery} THEN 1 END)`
+      })
+      .from(shipments)
+      .where(sql`${shipments.userId} = ${userId} AND ${shipments.status} = 'delivered' AND ${shipments.actualDelivery} IS NOT NULL`);
+
+      // Calculate average delivery time
+      const avgDeliveryResult = await db.select({
+        avgDays: sql<number>`COALESCE(AVG(EXTRACT(days FROM ${shipments.actualDelivery} - ${shipments.createdAt})), 0)`
+      })
+      .from(shipments)
+      .where(sql`${shipments.userId} = ${userId} AND ${shipments.status} = 'delivered' AND ${shipments.actualDelivery} IS NOT NULL`);
+
+      // Calculate month-over-month growth
+      const currentMonthShipments = await db.select({ count: sql<number>`count(*)` })
+        .from(shipments)
+        .where(sql`${shipments.userId} = ${userId} AND ${shipments.createdAt} >= DATE_TRUNC('month', CURRENT_DATE)`);
+        
+      const lastMonthShipments = await db.select({ count: sql<number>`count(*)` })
+        .from(shipments)
+        .where(sql`${shipments.userId} = ${userId} AND ${shipments.createdAt} >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month') AND ${shipments.createdAt} < DATE_TRUNC('month', CURRENT_DATE)`);
+
+      const totalShipments = totalShipmentsResult[0]?.count || 0;
+      const activeShipments = activeShipmentsResult[0]?.count || 0;
+      const completedShipments = completedShipmentsResult[0]?.count || 0;
+      const totalCustomers = totalCustomersResult[0]?.count || 0;
+      const totalVehicles = totalVehiclesResult[0]?.count || 0;
+      const totalRevenueCents = revenueResult[0]?.totalRevenue || 0;
+      const recentRevenueCents = revenueResult[0]?.recentRevenue || 0;
+      
+      // Convert cents to dollars
+      const totalRevenue = Math.round(totalRevenueCents / 100);
+      const recentRevenue = Math.round(recentRevenueCents / 100);
+      
+      // Calculate on-time delivery rate
+      const deliveryStat = deliveryStats[0];
+      const onTimeDeliveryRate = deliveryStat?.totalDelivered > 0 
+        ? (deliveryStat.onTimeDelivered / deliveryStat.totalDelivered) * 100 
+        : 100;
+      
+      // Calculate average delivery time
+      const avgDeliveryTime = avgDeliveryResult[0]?.avgDays || 2.5;
+      
+      // Calculate monthly growth
+      const currentMonth = currentMonthShipments[0]?.count || 0;
+      const lastMonth = lastMonthShipments[0]?.count || 0;
+      const monthlyGrowth = lastMonth > 0 ? ((currentMonth - lastMonth) / lastMonth) * 100 : 0;
+      
+      // Process transport modes
+      const transportModeMap = transportModes.reduce((acc, mode) => {
+        switch (mode.shipmentType) {
+          case 'standard':
+          case 'express':
+          case 'priority':
+            acc.ground += mode.count;
+            break;
+          case 'airfreight':
+            acc.air += mode.count;
+            break;
+          case 'maritime':
+            acc.sea += mode.count;
+            break;
+        }
+        return acc;
+      }, { ground: 0, air: 0, sea: 0 });
+
+      const realMetrics = {
+        totalShipments,
+        activeShipments,
+        completedShipments,
+        totalRevenue,
+        totalCustomers,
+        totalVehicles,
+        avgDeliveryTime: Math.round(avgDeliveryTime * 10) / 10, // Round to 1 decimal
+        onTimeDeliveryRate: Math.round(onTimeDeliveryRate * 10) / 10, // Round to 1 decimal
+        transportModes: transportModeMap,
+        recentRevenue,
+        monthlyGrowth: Math.round(monthlyGrowth * 10) / 10 // Round to 1 decimal
+      };
+
+      res.json(realMetrics);
+    } catch (error) {
+      logger.error("Error fetching real metrics:", error);
+      res.status(500).json({ message: "Failed to fetch real metrics" });
     }
   });
 
