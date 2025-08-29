@@ -297,7 +297,7 @@ export function FreightMindApp() {
     return (
       <div className="overflow-x-hidden">
         <Switch>
-          <Route path="/" component={LandingPage} />
+          <Route path="/welcome" component={LandingPage} />
           <Route path="/login" component={LoginPage} />
           <Route path="/forgot-password" component={ForgotPasswordPage} />
           <Route path="/reset-password" component={ResetPasswordPage} />
@@ -316,6 +316,7 @@ export function FreightMindApp() {
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
 
+          <Route path="/" component={LoginPage} />
           <Route component={LoginPage} />
         </Switch>
       </div>
