@@ -43,6 +43,11 @@ export const seaports: Seaport[] = [
   { name: "Port of Houston", code: "USHOU", country: "USA", city: "Houston", latitude: 29.7604, longitude: -95.3698 },
   { name: "Port of Seattle", code: "USSEA", country: "USA", city: "Seattle", latitude: 47.6062, longitude: -122.3321 },
   
+  // Canadian Ports
+  { name: "Port of Vancouver", code: "CAVAN", country: "Canada", city: "Vancouver", latitude: 49.2827, longitude: -123.1207 },
+  { name: "Port of Montreal", code: "CAMTR", country: "Canada", city: "Montreal", latitude: 45.5017, longitude: -73.5673 },
+  { name: "Port of Toronto", code: "CATOR", country: "Canada", city: "Toronto", latitude: 43.6532, longitude: -79.3832 },
+  
   // Asian Ports
   { name: "Port of Shanghai", code: "CNSHA", country: "China", city: "Shanghai", latitude: 31.2304, longitude: 121.4737 },
   { name: "Port of Singapore", code: "SGSIN", country: "Singapore", city: "Singapore", latitude: 1.2966, longitude: 103.7764 },
@@ -76,6 +81,11 @@ export const airports: Airport[] = [
   { name: "Seattle-Tacoma International Airport", iata: "SEA", country: "USA", city: "Seattle", latitude: 47.4502, longitude: -122.3088 },
   { name: "Denver International Airport", iata: "DEN", country: "USA", city: "Denver", latitude: 39.8561, longitude: -104.6737 },
   { name: "Ted Stevens Anchorage International Airport", iata: "ANC", country: "USA", city: "Anchorage", latitude: 61.2181, longitude: -149.9003 },
+  
+  // Canadian Airports
+  { name: "Vancouver International Airport", iata: "YVR", country: "Canada", city: "Vancouver", latitude: 49.1967, longitude: -123.1815 },
+  { name: "Toronto Pearson International Airport", iata: "YYZ", country: "Canada", city: "Toronto", latitude: 43.6777, longitude: -79.6248 },
+  { name: "Montreal-Pierre Elliott Trudeau International Airport", iata: "YUL", country: "Canada", city: "Montreal", latitude: 45.4706, longitude: -73.7408 },
   
   // Asian Airports
   { name: "Shanghai Pudong International Airport", iata: "PVG", country: "China", city: "Shanghai", latitude: 31.1443, longitude: 121.8083 },
@@ -144,6 +154,17 @@ export function findNearestSeaport(city: string, country?: string): Seaport | un
   }
   if (cleanedSearch.includes('seattle') || searchTerm.includes('washington')) {
     return seaports.find(p => p.code === 'USSEA'); // Seattle
+  }
+  
+  // Canadian ports
+  if (cleanedSearch.includes('vancouver') || searchTerm.includes('vancouver') || searchTerm.includes('british columbia') || searchTerm.includes('bc')) {
+    return seaports.find(p => p.code === 'CAVAN'); // Vancouver
+  }
+  if (cleanedSearch.includes('montreal') || searchTerm.includes('quebec')) {
+    return seaports.find(p => p.code === 'CAMTR'); // Montreal
+  }
+  if (cleanedSearch.includes('toronto') || searchTerm.includes('ontario')) {
+    return seaports.find(p => p.code === 'CATOR'); // Toronto
   }
   
   // International ports
@@ -231,6 +252,17 @@ export function findNearestAirport(city: string, country?: string): Airport | un
   }
   if (cleanedSearch.includes('denver') || searchTerm.includes('colorado') || searchTerm.includes('den')) {
     return airports.find(a => a.iata === 'DEN'); // Denver
+  }
+  
+  // Canadian airports
+  if (cleanedSearch.includes('vancouver') || searchTerm.includes('vancouver') || searchTerm.includes('british columbia') || searchTerm.includes('bc')) {
+    return airports.find(a => a.iata === 'YVR'); // Vancouver
+  }
+  if (cleanedSearch.includes('toronto') || searchTerm.includes('ontario')) {
+    return airports.find(a => a.iata === 'YYZ'); // Toronto
+  }
+  if (cleanedSearch.includes('montreal') || searchTerm.includes('quebec')) {
+    return airports.find(a => a.iata === 'YUL'); // Montreal
   }
   
   // International airports
