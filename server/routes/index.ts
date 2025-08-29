@@ -134,8 +134,8 @@ export function registerRoutes(app: Express): Server {
           
         // Calculate revenue from shipments (using estimated cost as proxy)
         db.select({ 
-          totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${shipments.estimatedCost} IS NOT NULL THEN ${shipments.estimatedCost} * 100 ELSE 0 END), 0)`,
-          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${shipments.createdAt} >= NOW() - INTERVAL '30 days' AND ${shipments.estimatedCost} IS NOT NULL THEN ${shipments.estimatedCost} * 100 ELSE 0 END), 0)`
+          totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN estimated_cost IS NOT NULL THEN estimated_cost * 100 ELSE 0 END), 0)`,
+          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' AND estimated_cost IS NOT NULL THEN estimated_cost * 100 ELSE 0 END), 0)`
         })
         .from(shipments)
         .where(eq(shipments.userId, userId))
