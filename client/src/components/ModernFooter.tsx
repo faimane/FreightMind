@@ -76,9 +76,9 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
                 </a>
               </li>
               <li>
-                <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                <Link href="/contact" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Contact Support
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -90,14 +90,14 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
             </h3>
             <ul className="space-y-2">
               <li>
-                <a href="/privacy" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                <Link href="/privacy" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Privacy Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/terms" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                <Link href="/terms" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Terms of Service
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
