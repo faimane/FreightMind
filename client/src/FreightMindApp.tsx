@@ -26,7 +26,6 @@ import { ContextualAIInsights } from './components/ContextualAIInsights';
 import { SubscriptionErrorHandler } from './components/SubscriptionErrorHandler';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
-import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import DarkModeToggle from './components/ui/DarkModeToggle';
 import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
@@ -89,9 +88,6 @@ function ResponsiveSidebar() {
 
   ];
 
-  const analyticsMenu = [
-    { label: t('navigation.analytics'), icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
-  ];
 
   const accountMenu = [
     { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
@@ -152,26 +148,6 @@ function ResponsiveSidebar() {
             </div>
           ))}
 
-          {/* Analytics Section */}
-          <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ANALYTICS</div>
-          {analyticsMenu.map((item) => (
-            <div
-              key={item.label}
-              onClick={() => handleNavClick(item.path)}
-              className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
-                location === item.path
-                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
-                  : 'text-gray-700 dark:text-gray-200'
-              }`}
-            >
-              <div className={`group-hover:scale-110 transition-transform ${
-                location === item.path ? 'text-white' : item.color
-              }`}>
-                {item.icon}
-              </div>
-              <span className="font-medium text-sm">{item.label}</span>
-            </div>
-          ))}
 
           {/* Account Section */}
           <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ACCOUNT</div>
@@ -265,7 +241,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/subscription" component={SubscriptionPage} />
               <Route path="/payment-required" component={PaymentRequiredPage} />
 
-              <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
               <Route path="/ui-showcase" component={UIShowcasePage} />
@@ -337,7 +312,6 @@ export function FreightMindApp() {
           <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/fleet" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/warehouses" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/analytics" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/contextual-insights" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/settings" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
