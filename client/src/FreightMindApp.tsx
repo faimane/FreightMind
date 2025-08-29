@@ -176,13 +176,11 @@ function ResponsiveSidebar() {
             <div
               onClick={async () => {
                 try {
-                  await logout();
                   setIsMobileMenuOpen(false);
-                  // Force redirect to landing page
-                  window.location.replace('/');
+                  await logout();
                 } catch (error) {
                   console.error('Logout error:', error);
-                  // Still redirect even if logout fails
+                  // Fallback redirect if logout fails
                   window.location.replace('/');
                 }
               }}
@@ -309,7 +307,7 @@ export function FreightMindApp() {
     );
   }
 
-  // Allow direct access to dashboard and other pages for development
+  // Redirect unauthenticated users to landing page
   if (!user) {
     return (
       <div className="overflow-x-hidden">
@@ -333,7 +331,8 @@ export function FreightMindApp() {
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
 
-          <Route path="/" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          {/* Redirect root path to landing page when not authenticated */}
+          <Route path="/" component={LandingPage} />
           <Route component={LoginPage} />
         </Switch>
       </div>
