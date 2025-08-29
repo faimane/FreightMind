@@ -373,35 +373,6 @@ export default function LandingPage() {
             </div>
           </motion.div>
           
-          
-          
-          <motion.div variants={fadeUpVariants}>
-            <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.legal.title')}</h4>
-            <ul className="space-y-3">
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <a href="https://www.ushtc.co" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors hover:text-cyan-400">
-                  {t('landing.footer.legal.about')}
-                </a>
-              </motion.li>
-              
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <button 
-                  onClick={() => setLocation('/privacy')}
-                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
-                >
-                  {t('landing.footer.legal.privacy')}
-                </button>
-              </motion.li>
-              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
-                <button 
-                  onClick={() => setLocation('/terms')}
-                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
-                >
-                  {t('landing.footer.legal.terms')}
-                </button>
-              </motion.li>
-            </ul>
-          </motion.div>
         </div>
         
         <motion.div 
