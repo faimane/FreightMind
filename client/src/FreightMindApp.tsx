@@ -21,7 +21,7 @@ import {
   LogOut
 } from "lucide-react";
 import { FleetManagement } from './components/FleetManagement';
-import { Dashboard as EnhancedDashboard } from './components/Dashboard';
+
 import { ContextualAIInsights } from './components/ContextualAIInsights';
 import { SubscriptionErrorHandler } from './components/SubscriptionErrorHandler';
 import AccountSettingsPage from './pages/AccountSettingsPage';
@@ -249,7 +249,18 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
-              <Route path="/" component={EnhancedDashboard} />
+              <Route path="/" component={() => (
+                <div className="flex items-center justify-center min-h-[60vh]">
+                  <div className="text-center space-y-4">
+                    <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
+                      Welcome to FreightMind
+                    </h1>
+                    <p className="text-gray-600 dark:text-gray-400">
+                      Select a feature from the navigation menu to get started
+                    </p>
+                  </div>
+                </div>
+              )} />
             </Switch>
           </div>
         </main>
@@ -316,7 +327,7 @@ export function FreightMindApp() {
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
 
-          <Route path="/" component={LoginPage} />
+          <Route path="/" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route component={LoginPage} />
         </Switch>
       </div>
