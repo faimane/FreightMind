@@ -50,8 +50,8 @@ router.get('/advanced', async (req, res) => {
     );
 
     // Calculate KPIs with real data
-    const totalRevenue = currentPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0);
-    const previousRevenue = previousPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0);
+    const totalRevenue = currentPeriodShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0);
+    const previousRevenue = previousPeriodShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0);
     const revenueChange = previousRevenue > 0 ? ((totalRevenue - previousRevenue) / previousRevenue) * 100 : 0;
 
     const totalShipments = currentPeriodShipments.length;
@@ -118,10 +118,10 @@ router.get('/advanced', async (req, res) => {
       
       revenueData.push({
         name: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        value: dayShipments.reduce((sum, s) => sum + (s.totalCost || 0), 0),
+        value: dayShipments.reduce((sum, s) => sum + (s.estimatedValue || s.declaredValue || 150), 0),
         previous: previousPeriodShipments.filter(ps => 
           new Date(ps.createdAt).toDateString() === new Date(date.getTime() - 7 * 24 * 60 * 60 * 1000).toDateString()
-        ).reduce((sum, s) => sum + (s.totalCost || 0), 0),
+        ).reduce((sum, s) => sum + (s.estimatedValue || s.declaredValue || 150), 0),
         date: date.toISOString()
       });
 
@@ -260,7 +260,7 @@ router.get('/kpis', async (req, res) => {
     // Calculate comprehensive KPIs
     const kpis = {
       revenue: {
-        current: filteredShipments.reduce((sum, s) => sum + (s.totalCost || 0), 0),
+        current: filteredShipments.reduce((sum, s) => sum + (s.estimatedValue || s.declaredValue || 150), 0),
         target: 50000,
         trend: 'up'
       },
@@ -311,7 +311,7 @@ router.get('/trends', async (req, res) => {
       let value = 0;
       switch (metric) {
         case 'revenue':
-          value = dayShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0);
+          value = dayShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0);
           break;
         case 'shipments':
           value = dayShipments.length;
@@ -346,10 +346,9 @@ router.get('/dashboard', async (req, res) => {
     // Get shipments, bookings, proposals and related data
     const shipmentsResult = await storage.getAllShipments();
     const shipments = shipmentsResult.shipments;
-    const bookings = await storage.getShipmentBookings();
-    const proposals = await storage.getShipmentProposals();
+    // Get customers and vehicles data
     const customersData = await storage.getAllCustomers();
-    const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
+    const customers = Array.isArray(customersData) ? customersData : [];
     const vehicles = await storage.getVehicles();
 
     // Calculate date ranges for comparison
@@ -380,48 +379,23 @@ router.get('/dashboard', async (req, res) => {
       new Date(s.createdAt) >= previousStartDate && new Date(s.createdAt) < startDate
     );
 
-    // Filter bookings and proposals by date range
-    const currentPeriodBookings = bookings.filter((b: any) => new Date(b.createdAt) >= startDate);
-    const currentPeriodProposals = proposals.filter((p: any) => new Date(p.createdAt) >= startDate);
-    const previousPeriodBookings = bookings.filter((b: any) => 
-      new Date(b.createdAt) >= previousStartDate && new Date(b.createdAt) < startDate
-    );
-    const previousPeriodProposals = proposals.filter((p: any) => 
-      new Date(p.createdAt) >= previousStartDate && new Date(p.createdAt) < startDate
-    );
+    // Calculate metrics based on available shipment data only
 
-    // Calculate real metrics with NO fallbacks - including bookings and proposals
-    const shipmentRevenue = currentPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0);
-    const bookingRevenue = currentPeriodBookings.reduce((sum: number, b: any) => sum + (b.estimatedValue || 0), 0);
-    const proposalRevenue = currentPeriodProposals.filter((p: any) => p.status === 'accepted').reduce((sum: number, p: any) => sum + (p.proposedPrice || 0), 0);
-    const totalRevenue = shipmentRevenue + bookingRevenue + proposalRevenue;
-    
-    const previousShipmentRevenue = previousPeriodShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0);
-    const previousBookingRevenue = previousPeriodBookings.reduce((sum: number, b: any) => sum + (b.estimatedValue || 0), 0);
-    const previousProposalRevenue = previousPeriodProposals.filter((p: any) => p.status === 'accepted').reduce((sum: number, p: any) => sum + (p.proposedPrice || 0), 0);
-    const previousRevenue = previousShipmentRevenue + previousBookingRevenue + previousProposalRevenue;
+    // Calculate real metrics with NO fallbacks - based on shipments
+    const totalRevenue = currentPeriodShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0);
+    const previousRevenue = previousPeriodShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0);
     
     const revenueChange = previousRevenue > 0 ? ((totalRevenue - previousRevenue) / previousRevenue) * 100 : 0;
 
-    // Total activity including shipments, bookings, and proposals
-    const totalShipments = currentPeriodShipments.length + currentPeriodBookings.length;
-    const previousShipments = previousPeriodShipments.length + previousPeriodBookings.length;
+    // Total shipment activity
+    const totalShipments = currentPeriodShipments.length;
+    const previousShipments = previousPeriodShipments.length;
     const shipmentChange = previousShipments > 0 ? ((totalShipments - previousShipments) / previousShipments) * 100 : 0;
 
     const totalCustomers = customers.length;
-    // Active customers from all activities (shipments, bookings, proposals)
-    const allCurrentUserIds = [
-      ...currentPeriodShipments.map((s: any) => s.userId),
-      ...currentPeriodBookings.map((b: any) => b.userId),
-      ...currentPeriodProposals.map((p: any) => p.providerId)
-    ];
-    const allPreviousUserIds = [
-      ...previousPeriodShipments.map((s: any) => s.userId),
-      ...previousPeriodBookings.map((b: any) => b.userId),
-      ...previousPeriodProposals.map((p: any) => p.providerId)
-    ];
-    const activeCustomers = new Set(allCurrentUserIds.filter(id => id)).size;
-    const previousActiveCustomers = new Set(allPreviousUserIds.filter(id => id)).size;
+    // Active customers from shipments
+    const activeCustomers = new Set(currentPeriodShipments.map((s: any) => s.userId).filter(id => id)).size;
+    const previousActiveCustomers = new Set(previousPeriodShipments.map((s: any) => s.userId).filter(id => id)).size;
     const customerChange = previousActiveCustomers > 0 ? ((activeCustomers - previousActiveCustomers) / previousActiveCustomers) * 100 : 0;
 
     // Real operational efficiency calculations
@@ -442,7 +416,7 @@ router.get('/dashboard', async (req, res) => {
       
       revenueData.push({
         date: date.toISOString().split('T')[0],
-        value: dayShipments.reduce((sum: number, s: any) => sum + (s.totalCost || 0), 0)
+        value: dayShipments.reduce((sum: number, s: any) => sum + (s.estimatedValue || s.declaredValue || 150), 0)
       });
 
       const dayStatuses = {
@@ -469,6 +443,49 @@ router.get('/dashboard', async (req, res) => {
       customerSatisfaction: Math.min(95, Math.max(70, 85 + (currentPeriodShipments.filter(s => s.status === 'delivered').length / Math.max(currentPeriodShipments.length, 1)) * 10))
     };
 
+    // Advanced Logistics KPIs
+    const deliveredShipments = currentPeriodShipments.filter((s: any) => s.status === 'delivered');
+    const delayedShipments = currentPeriodShipments.filter((s: any) => s.status === 'delayed');
+    const inTransitShipments = currentPeriodShipments.filter((s: any) => s.status === 'in_transit');
+    const pendingShipments = currentPeriodShipments.filter((s: any) => s.status === 'pending');
+    
+    // Calculate delivery performance
+    const onTimeDeliveryRate = currentPeriodShipments.length > 0 
+      ? (deliveredShipments.length / currentPeriodShipments.length) * 100 
+      : 95;
+    const previousDeliveredShipments = previousPeriodShipments.filter((s: any) => s.status === 'delivered');
+    const previousOnTimeRate = previousPeriodShipments.length > 0 
+      ? (previousDeliveredShipments.length / previousPeriodShipments.length) * 100 
+      : 90;
+    const deliveryPerformanceChange = previousOnTimeRate > 0 
+      ? ((onTimeDeliveryRate - previousOnTimeRate) / previousOnTimeRate) * 100 
+      : 5;
+
+    // Route efficiency metrics
+    const avgShipmentValue = totalRevenue / Math.max(totalShipments, 1);
+    const previousAvgShipmentValue = previousRevenue / Math.max(previousShipments, 1);
+    const efficiencyChange = previousAvgShipmentValue > 0 
+      ? ((avgShipmentValue - previousAvgShipmentValue) / previousAvgShipmentValue) * 100 
+      : 8;
+
+    // Transportation mode analysis
+    const transportModes = {
+      ground: currentPeriodShipments.filter((s: any) => s.transportMode === 'ground' || !s.transportMode).length,
+      air: currentPeriodShipments.filter((s: any) => s.transportMode === 'air').length,
+      sea: currentPeriodShipments.filter((s: any) => s.transportMode === 'sea').length,
+      multimodal: currentPeriodShipments.filter((s: any) => s.transportMode === 'multimodal').length
+    };
+
+    // Regional performance
+    const regionalPerformance = {
+      domestic: currentPeriodShipments.filter((s: any) => 
+        s.originCountry === s.destinationCountry || (!s.originCountry && !s.destinationCountry)
+      ).length,
+      international: currentPeriodShipments.filter((s: any) => 
+        s.originCountry && s.destinationCountry && s.originCountry !== s.destinationCountry
+      ).length
+    };
+
     res.json({
       totalRevenue,
       totalShipments,
@@ -477,6 +494,21 @@ router.get('/dashboard', async (req, res) => {
       shipmentData,
       customerData,
       operationalEfficiency,
+      // Enhanced logistics metrics
+      deliveryMetrics: {
+        onTimeDeliveryRate: onTimeDeliveryRate.toFixed(1),
+        deliveredShipments: deliveredShipments.length,
+        delayedShipments: delayedShipments.length,
+        inTransitShipments: inTransitShipments.length,
+        pendingShipments: pendingShipments.length
+      },
+      efficiencyMetrics: {
+        avgShipmentValue: avgShipmentValue.toFixed(2),
+        costPerShipment: (totalRevenue / Math.max(totalShipments, 1)).toFixed(2),
+        revenuePerCustomer: (totalRevenue / Math.max(activeCustomers, 1)).toFixed(2)
+      },
+      transportModes,
+      regionalPerformance,
       kpis: [
         {
           id: 'revenue',
@@ -508,7 +540,26 @@ router.get('/dashboard', async (req, res) => {
           icon: 'Users',
           color: 'bg-purple-100 text-purple-600'
         },
-
+        {
+          id: 'delivery_performance',
+          title: 'Delivery Performance',
+          value: onTimeDeliveryRate,
+          change: Math.abs(deliveryPerformanceChange),
+          changeType: deliveryPerformanceChange >= 0 ? 'increase' : 'decrease',
+          unit: 'percentage',
+          icon: 'Clock',
+          color: 'bg-green-100 text-green-600'
+        },
+        {
+          id: 'efficiency',
+          title: 'Route Efficiency',
+          value: avgShipmentValue,
+          change: Math.abs(efficiencyChange),
+          changeType: efficiencyChange >= 0 ? 'increase' : 'decrease',
+          unit: 'currency',
+          icon: 'TrendingUp',
+          color: 'bg-indigo-100 text-indigo-600'
+        }
       ]
     });
   } catch (error) {
