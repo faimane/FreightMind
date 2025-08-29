@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'wouter';
 
 interface ModernFooterProps {
   className?: string;
@@ -31,14 +32,14 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
             </h3>
             <ul className="space-y-2">
               <li>
-                <a href="/features" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                <Link href="/features" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Features
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/pricing" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                <Link href="/pricing" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Pricing
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
