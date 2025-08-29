@@ -246,9 +246,10 @@ const InsightCard: React.FC<{ insight: ContextualInsight }> = ({ insight }) => {
         {insight.route ? (
           <Dialog>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="ml-4">
+              <Button size="sm" variant="outline" className="ml-2 sm:ml-4 w-full sm:w-auto">
                 <Eye className="w-4 h-4 mr-1" />
-                {t('aiInsights.viewRoute')}
+                <span className="hidden sm:inline">{t('aiInsights.viewRoute')}</span>
+                <span className="sm:hidden">Route</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
@@ -296,7 +297,7 @@ const RouteSegments: React.FC<{ segments: RouteSegment[] }> = ({ segments }) => 
             </div>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Traffic Info */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
@@ -1050,35 +1051,41 @@ export function ContextualAIInsights() {
           </p>
         </div>
         
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <Button
             onClick={() => downloadPDFReport.mutate()}
             disabled={downloadPDFReport.isPending || !contextualInsights}
             variant="outline"
-            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+            size="sm"
+            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border-red-200 w-full sm:w-auto"
           >
             <Download className="w-4 h-4" />
-            {downloadPDFReport.isPending ? "Generating PDF..." : "Download PDF"}
+            <span className="hidden sm:inline">{downloadPDFReport.isPending ? "Generating PDF..." : "Download PDF"}</span>
+            <span className="sm:hidden">{downloadPDFReport.isPending ? "PDF..." : "PDF"}</span>
           </Button>
           
           <Button
             onClick={() => downloadHTMLReport.mutate()}
             disabled={downloadHTMLReport.isPending || !contextualInsights}
             variant="outline"
-            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+            size="sm"
+            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 w-full sm:w-auto"
           >
             <Download className="w-4 h-4" />
-            {downloadHTMLReport.isPending ? "Generating HTML..." : "Download HTML"}
+            <span className="hidden sm:inline">{downloadHTMLReport.isPending ? "Generating HTML..." : "Download HTML"}</span>
+            <span className="sm:hidden">{downloadHTMLReport.isPending ? "HTML..." : "HTML"}</span>
           </Button>
           
           <Button
             onClick={() => refreshInsights.mutate()}
             disabled={refreshInsights.isPending}
             variant="outline"
-            className="flex items-center gap-2"
+            size="sm"
+            className="flex items-center gap-2 w-full sm:w-auto"
           >
             <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-            {refreshInsights.isPending ? t('aiInsights.refreshing') : t('aiInsights.refreshInsights')}
+            <span className="hidden sm:inline">{refreshInsights.isPending ? t('aiInsights.refreshing') : t('aiInsights.refreshInsights')}</span>
+            <span className="sm:hidden">{refreshInsights.isPending ? t('aiInsights.refreshing') : 'Refresh'}</span>
           </Button>
         </div>
       </div>
@@ -1091,7 +1098,7 @@ export function ContextualAIInsights() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-1">
               <AddressAutocomplete
                 id="monitor-location"
@@ -1199,7 +1206,7 @@ export function ContextualAIInsights() {
               <Truck className="w-4 h-4" />
               {t('aiInsights.transportModeSelection')}
             </Label>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div 
                 className={`flex flex-col items-center space-y-2 p-3 border-2 rounded-lg cursor-pointer transition-all ${
                   transportMode === 'auto' 
@@ -1307,16 +1314,17 @@ export function ContextualAIInsights() {
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-center gap-2">
                 <Button 
                   onClick={() => downloadPDFReport.mutate()}
                   disabled={downloadPDFReport.isPending || !contextualInsights?.insights?.length}
                   size="sm"
                   variant="outline"
-                  className="transition-all duration-200"
+                  className="transition-all duration-200 w-full sm:w-auto"
                 >
                   <Download className={`w-4 h-4 mr-2 ${downloadPDFReport.isPending ? 'animate-pulse' : ''}`} />
-                  {downloadPDFReport.isPending ? t('aiInsights.downloadingReport') : t('aiInsights.downloadReport')}
+                  <span className="hidden sm:inline">{downloadPDFReport.isPending ? t('aiInsights.downloadingReport') : t('aiInsights.downloadReport')}</span>
+                  <span className="sm:hidden">Report</span>
                 </Button>
                 <Button 
                   onClick={() => {
@@ -1329,10 +1337,11 @@ export function ContextualAIInsights() {
                   }}
                   disabled={refreshInsights.isPending}
                   size="sm"
-                  className="transition-all duration-200"
+                  className="transition-all duration-200 w-full sm:w-auto"
                 >
                   <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-                  {t('aiInsights.refreshData')}
+                  <span className="hidden sm:inline">{t('aiInsights.refreshData')}</span>
+                  <span className="sm:hidden">Refresh</span>
                 </Button>
               </div>
             </div>

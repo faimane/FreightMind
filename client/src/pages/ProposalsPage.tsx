@@ -152,7 +152,7 @@ export default function ProposalsPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-4 h-4" />
           <Input
@@ -224,7 +224,7 @@ export default function ProposalsPage() {
               </CardHeader>
               
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                   <div className="flex items-center">
                     <DollarSign className="w-4 h-4 text-green-600 mr-2" />
                     <div>
@@ -277,23 +277,27 @@ export default function ProposalsPage() {
                 </div>
 
                 {proposal.status === 'pending' && (
-                  <div className="flex space-x-3">
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto"
+                      size="sm"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" />
-                      Accept Proposal
+                      <span className="hidden sm:inline">Accept Proposal</span>
+                      <span className="sm:hidden">Accept</span>
                     </Button>
                     <Button
                       onClick={() => rejectProposalMutation.mutate(proposal.id)}
                       disabled={rejectProposalMutation.isPending}
                       variant="outline"
-                      className="border-red-600 text-red-600 hover:bg-red-50"
+                      className="border-red-600 text-red-600 hover:bg-red-50 w-full sm:w-auto"
+                      size="sm"
                     >
                       <XCircle className="w-4 h-4 mr-2" />
-                      Reject
+                      <span className="hidden sm:inline">Reject</span>
+                      <span className="sm:hidden">Reject</span>
                     </Button>
                   </div>
                 )}
