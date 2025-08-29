@@ -101,7 +101,7 @@ class MultiModalOptimizer {
   private async fetchAirData(origin: string, destination: string): Promise<any> {
     try {
       // AviationStack API integration (requires API key)
-      const apiKey = process.env.AVIATION_STACK_API_KEY;
+      const apiKey = process.env.AVIATIONSTACK_API_KEY;
       if (!apiKey) return null;
       
       const response = await fetch(`https://api.aviationstack.com/v1/flights?access_key=${apiKey}&dep_iata=${origin}&arr_iata=${destination}`);
