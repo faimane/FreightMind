@@ -68,6 +68,7 @@ function ResponsiveSidebar() {
   const [location, setLocation] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
+  const { logout } = useAuth();
 
   // Close mobile menu when route changes
   React.useEffect(() => {
@@ -169,6 +170,22 @@ function ResponsiveSidebar() {
               <span className="font-medium text-sm">{item.label}</span>
             </div>
           ))}
+
+          {/* Logout Button */}
+          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div
+              onClick={() => {
+                logout();
+                setIsMobileMenuOpen(false);
+              }}
+              className="flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all cursor-pointer group text-red-600 dark:text-red-400"
+            >
+              <div className="group-hover:scale-110 transition-transform">
+                <LogOut size={20} />
+              </div>
+              <span className="font-medium text-sm">{t('navigation.logout')}</span>
+            </div>
+          </div>
         </nav>
       </aside>
     </>
