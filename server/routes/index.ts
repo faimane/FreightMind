@@ -40,7 +40,7 @@ import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
 import axios from 'axios';
 import { db } from "../../db";
-import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles, invoices } from "../../shared/schema";
+import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles } from "../../shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "../paypal";
 import { eq, desc, sql } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
@@ -132,13 +132,12 @@ export function registerRoutes(app: Express): Server {
         db.select({ count: sql<number>`count(*)` })
           .from(vehicles),
           
-        // Calculate revenue from invoices
+        // Calculate revenue from shipments (using estimated cost as proxy)
         db.select({ 
-          totalRevenue: sql<number>`COALESCE(SUM(${invoices.totalCents}), 0)`,
-          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${invoices.issuedAt} >= NOW() - INTERVAL '30 days' THEN ${invoices.totalCents} ELSE 0 END), 0)`
+          totalRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${shipments.estimatedCost} IS NOT NULL THEN ${shipments.estimatedCost} * 100 ELSE 0 END), 0)`,
+          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${shipments.createdAt} >= NOW() - INTERVAL '30 days' AND ${shipments.estimatedCost} IS NOT NULL THEN ${shipments.estimatedCost} * 100 ELSE 0 END), 0)`
         })
-        .from(invoices)
-        .leftJoin(shipments, eq(invoices.shipmentId, shipments.id))
+        .from(shipments)
         .where(eq(shipments.userId, userId))
       ]);
 
