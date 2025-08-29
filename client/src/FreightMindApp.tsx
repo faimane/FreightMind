@@ -52,6 +52,8 @@ import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
+import FeaturesPage from './pages/FeaturesPage';
+import PricingPage from './pages/PricingPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -327,6 +329,8 @@ export function FreightMindApp() {
           <Route path="/terms" component={TermsOfUsePage} />
           <Route path="/privacy" component={PrivacyPolicyPage} />
           <Route path="/contact" component={ContactPage} />
+          <Route path="/features" component={FeaturesPage} />
+          <Route path="/pricing" component={PricingPage} />
           {/* Development access to authenticated routes */}
           <Route path="/dashboard" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
