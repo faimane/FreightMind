@@ -54,7 +54,7 @@ export default function SubscriptionWelcomePage() {
     });
     
     setTimeout(() => {
-      setLocation('/dashboard');
+      setLocation('/');
     }, 1000);
   };
 
