@@ -130,10 +130,7 @@ export function Dashboard() {
             Live metrics and KPIs from your logistics operations
           </p>
         </div>
-        <Badge variant="secondary" className="px-3 py-1 bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-700">
-          <div className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></div>
-          Live Data
-        </Badge>
+        
       </div>
 
       {/* Key Performance Indicators */}
