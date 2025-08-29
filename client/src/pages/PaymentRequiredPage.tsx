@@ -91,7 +91,7 @@ export default function PaymentRequiredPage() {
 
   const handlePaymentSuccess = () => {
     // Redirect to dashboard after successful payment
-    window.location.href = '/dashboard';
+    window.location.href = '/';
   };
 
   return (

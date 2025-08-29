@@ -307,7 +307,6 @@ export function FreightMindApp() {
           <Route path="/features" component={FeaturesPage} />
           <Route path="/pricing" component={PricingPage} />
           {/* Development access to authenticated routes */}
-          <Route path="/dashboard" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/fleet" component={() => <FreightMindAuthenticatedApp user={null} />} />
