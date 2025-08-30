@@ -17,6 +17,8 @@ import analyticsRouter from "./routes/analytics-routes";
 import elevationRouter from "./routes/elevation-routes";
 import aiAnalyticsRouter from "./routes/ai-analytics";
 import { registerPortAnalysisRoutes } from "./routes/port-analysis";
+import { registerAPIValidationRoutes } from "./routes/api-validation-routes";
+import { registerTestRoutes } from "./routes/test-routes";
 import * as stripeService from './services/stripe';
 import * as paypalService from './services/paypal';
 import * as subscriptionService from './services/subscription';
@@ -1446,6 +1448,8 @@ export function registerRoutes(app: Express): Server {
   registerPlaidRoutes(app);
   registerFleetRoutes(app);
   registerPortAnalysisRoutes(app);
+  registerAPIValidationRoutes(app);
+  registerTestRoutes(app);
 
   
   // DISABLED: Fleet tracking routes temporarily unavailable
