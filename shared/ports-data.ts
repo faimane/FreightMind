@@ -13,6 +13,7 @@ export interface Seaport {
 export interface Airport {
   name: string;
   iata: string; // IATA code
+  icao?: string; // ICAO code (optional)
   country: string;
   city: string;
   latitude: number;
@@ -42,7 +43,7 @@ export const seaports: Seaport[] = [
   { name: "Port of Agadir", code: "MAAGA", country: "Morocco", city: "Agadir", latitude: 30.4278, longitude: -9.5981 },
   
   // North American Ports - USA
-  { name: "Port of Los Angeles", code: "USLAX", country: "USA", city: "Los Angeles", latitude: 33.7465, longitude: -118.2434 },
+  { name: "Port of Los Angeles", code: "USLAX", country: "USA", city: "Los Angeles", latitude: 33.7361, longitude: -118.2644 },
   { name: "Port of New York and New Jersey", code: "USNYC", country: "USA", city: "New York", latitude: 40.6782, longitude: -74.0442 },
   { name: "Port of Miami", code: "USMIA", country: "USA", city: "Miami", latitude: 25.7617, longitude: -80.1918 },
   { name: "Port of Houston", code: "USHOU", country: "USA", city: "Houston", latitude: 29.7604, longitude: -95.3698 },
@@ -75,7 +76,7 @@ export const seaports: Seaport[] = [
   
   // Asian Ports
   { name: "Port of Shanghai", code: "CNSHA", country: "China", city: "Shanghai", latitude: 31.2304, longitude: 121.4737 },
-  { name: "Port of Singapore", code: "SGSIN", country: "Singapore", city: "Singapore", latitude: 1.2966, longitude: 103.7764 },
+  { name: "Port of Singapore", code: "SGSIN", country: "Singapore", city: "Singapore", latitude: 1.2966, longitude: 103.8558 },
   { name: "Port of Hong Kong", code: "HKHKG", country: "Hong Kong", city: "Hong Kong", latitude: 22.3193, longitude: 114.1694 },
   { name: "Port of Busan", code: "KRPUS", country: "South Korea", city: "Busan", latitude: 35.1796, longitude: 129.0756 },
   { name: "Port of Tokyo", code: "JPTYO", country: "Japan", city: "Tokyo", latitude: 35.6762, longitude: 139.6503 },
@@ -87,9 +88,9 @@ export const seaports: Seaport[] = [
 
 export const airports: Airport[] = [
   // European Airports
-  { name: "Heathrow Airport", iata: "LHR", country: "United Kingdom", city: "London", latitude: 51.4700, longitude: -0.4543 },
-  { name: "Charles de Gaulle Airport", iata: "CDG", country: "France", city: "Paris", latitude: 49.0097, longitude: 2.5479 },
-  { name: "Frankfurt am Main Airport", iata: "FRA", country: "Germany", city: "Frankfurt", latitude: 50.0263, longitude: 8.5431 },
+  { name: "Heathrow Airport", iata: "LHR", icao: "EGLL", country: "United Kingdom", city: "London", latitude: 51.4700, longitude: -0.4543 },
+  { name: "Charles de Gaulle Airport", iata: "CDG", icao: "LFPG", country: "France", city: "Paris", latitude: 49.0097, longitude: 2.5479 },
+  { name: "Frankfurt am Main Airport", iata: "FRA", icao: "EDDF", country: "Germany", city: "Frankfurt", latitude: 50.0263, longitude: 8.5431 },
   { name: "Amsterdam Airport Schiphol", iata: "AMS", country: "Netherlands", city: "Amsterdam", latitude: 52.3105, longitude: 4.7683 },
   { name: "Madrid-Barajas Airport", iata: "MAD", country: "Spain", city: "Madrid", latitude: 40.4719, longitude: -3.5626 },
   { name: "Barcelona-El Prat Airport", iata: "BCN", country: "Spain", city: "Barcelona", latitude: 41.2971, longitude: 2.0785 },
@@ -109,8 +110,8 @@ export const airports: Airport[] = [
   { name: "Tangier Ibn Battuta Airport", iata: "TNG", country: "Morocco", city: "Tangier", latitude: 35.7267, longitude: -5.9169 },
   
   // North American Airports - USA
-  { name: "John F. Kennedy International Airport", iata: "JFK", country: "USA", city: "New York", latitude: 40.6413, longitude: -73.7781 },
-  { name: "Los Angeles International Airport", iata: "LAX", country: "USA", city: "Los Angeles", latitude: 33.9425, longitude: -118.4081 },
+  { name: "John F. Kennedy International Airport", iata: "JFK", icao: "KJFK", country: "USA", city: "New York", latitude: 40.6413, longitude: -73.7781 },
+  { name: "Los Angeles International Airport", iata: "LAX", icao: "KLAX", country: "USA", city: "Los Angeles", latitude: 33.9425, longitude: -118.4081 },
   { name: "O'Hare International Airport", iata: "ORD", country: "USA", city: "Chicago", latitude: 41.9742, longitude: -87.9073 },
   { name: "Miami International Airport", iata: "MIA", country: "USA", city: "Miami", latitude: 25.7957, longitude: -80.2870 },
   { name: "Dallas/Fort Worth International Airport", iata: "DFW", country: "USA", city: "Dallas", latitude: 32.8968, longitude: -97.0380 },
@@ -147,7 +148,7 @@ export const airports: Airport[] = [
   { name: "Shanghai Pudong International Airport", iata: "PVG", country: "China", city: "Shanghai", latitude: 31.1443, longitude: 121.8083 },
   { name: "Singapore Changi Airport", iata: "SIN", country: "Singapore", city: "Singapore", latitude: 1.3644, longitude: 103.9915 },
   { name: "Hong Kong International Airport", iata: "HKG", country: "Hong Kong", city: "Hong Kong", latitude: 22.3080, longitude: 113.9185 },
-  { name: "Tokyo Narita International Airport", iata: "NRT", country: "Japan", city: "Tokyo", latitude: 35.7647, longitude: 140.3864 },
+  { name: "Tokyo Narita International Airport", iata: "NRT", country: "Japan", city: "Tokyo", latitude: 35.7720, longitude: 140.3929 },
   { name: "Seoul Incheon International Airport", iata: "ICN", country: "South Korea", city: "Seoul", latitude: 37.4602, longitude: 126.4407 },
   { name: "Suvarnabhumi Airport", iata: "BKK", country: "Thailand", city: "Bangkok", latitude: 13.6900, longitude: 100.7501 },
   { name: "Kuala Lumpur International Airport", iata: "KUL", country: "Malaysia", city: "Kuala Lumpur", latitude: 2.7456, longitude: 101.7072 },

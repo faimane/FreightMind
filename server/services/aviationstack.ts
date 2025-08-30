@@ -229,11 +229,29 @@ class AviationStackService {
       const airportInsights = await Promise.all(
         nearbyAirports.slice(0, 5).map(async (airport) => {
           const flights = await this.getFlightsForAirport(airport.iata_code);
-          const cargoFlights = flights.filter(flight => 
-            flight.airline.name.toLowerCase().includes('cargo') ||
-            flight.airline.name.toLowerCase().includes('freight') ||
-            flight.flight.number.includes('CAR')
-          );
+          // Enhanced cargo flight detection using the same patterns as port-analysis
+          const cargoFlights = flights.filter(flight => {
+            if (!flight) return false;
+            
+            const airlineName = flight.airline?.name?.toLowerCase() || '';
+            const isCargoAirline = ['cargo', 'freight', 'fedex', 'ups', 'dhl', 'express', 
+              'air cargo', 'logistics', 'tcx', 'aad', 'aci', 'aal',
+              'turkish cargo', 'lufthansa cargo', 'cargolux',
+              'atlas air', 'polar air', 'kalitta air'].some(pattern => 
+                airlineName.includes(pattern.toLowerCase())
+              );
+            
+            const flightNumber = flight.flight?.number || flight.flight?.iata || '';
+            const isCargoFlightNumber = [/CAR\d+/i, /FGT\d+/i, /CPX\d+/i, /LCX\d+/i,
+              /GTI\d+/i, /FDX\d+/i, /UPS\d+/i, /DHL\d+/i].some(pattern => 
+                pattern.test(flightNumber)
+              );
+            
+            const aircraftType = flight.aircraft?.iata || '';
+            const isCargoAircraft = ['74F', 'B7F', 'A3F', 'DC8', 'MD1'].includes(aircraftType);
+            
+            return isCargoAirline || isCargoFlightNumber || isCargoAircraft;
+          });
 
           const activeFlights = flights.filter(f => f.flight_status === 'active').length;
           const avgDelay = flights.reduce((sum, f) => 
