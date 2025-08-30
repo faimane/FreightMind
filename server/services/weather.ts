@@ -22,12 +22,40 @@ export interface WeatherAlert {
   end: string;
 }
 
+export interface ElevationWeatherData {
+  elevation: number;
+  temperature: number;
+  windSpeed: number;
+  visibility: number;
+  elevationRisk: 'low' | 'medium' | 'high';
+  mountainousConditions?: {
+    passConditions: string;
+    snowLineElevation?: number;
+    temperatureLapse: number; // °C per 100m
+  };
+}
+
+export interface TransportModeWeatherImpact {
+  mode: 'air' | 'sea' | 'ground' | 'auto';
+  weatherSensitivity: 'low' | 'medium' | 'high';
+  specificRisks: string[];
+  delayMultiplier: number; // Factor to multiply base delay risk
+  recommendations: string[];
+}
+
 export interface RouteWeatherAnalysis {
   originWeather: WeatherData;
   destinationWeather: WeatherData;
   routeRiskLevel: 'low' | 'medium' | 'high';
   weatherRecommendations: string[];
   delayRisk: number; // 0-100 percentage
+  elevationAnalysis?: {
+    maxElevation: number;
+    elevationWeather: ElevationWeatherData[];
+    mountainPassRisks: string[];
+  };
+  transportModeImpact?: TransportModeWeatherImpact;
+  routeSegmentWeather?: WeatherData[]; // Weather along route segments
 }
 
 const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
@@ -169,12 +197,15 @@ export async function getWeatherForecast(location: string, days: number = 5): Pr
 }
 
 /**
- * Analyze weather conditions for a shipping route
+ * Enhanced weather analysis with elevation and transport mode considerations
  */
-export async function analyzeRouteWeather(
+export async function analyzeRouteWeatherEnhanced(
   origin: string, 
   destination: string,
-  estimatedDeliveryDays: number = 3
+  estimatedDeliveryDays: number = 3,
+  transportMode: 'air' | 'sea' | 'ground' | 'auto' = 'auto',
+  elevationData?: Array<{ lat: number; lng: number; elevation: number }>,
+  routeSegments?: Array<{ lat: number; lng: number; city?: string }>
 ): Promise<RouteWeatherAnalysis> {
   try {
     // Get current weather for both locations
@@ -183,30 +214,86 @@ export async function analyzeRouteWeather(
       getWeatherByLocationName(destination)
     ]);
 
-    // Calculate overall route risk
-    const routeRiskLevel = calculateRouteRisk(originWeather, destinationWeather);
-    
-    // Generate weather-based recommendations
-    const weatherRecommendations = generateWeatherRecommendations(
-      originWeather, 
-      destinationWeather, 
-      estimatedDeliveryDays
+    // Get weather for route segments if provided
+    let routeSegmentWeather: WeatherData[] = [];
+    if (routeSegments && routeSegments.length > 0) {
+      try {
+        const segmentWeatherPromises = routeSegments
+          .filter(segment => segment.city)
+          .map(segment => getWeatherByLocationName(segment.city!));
+        
+        routeSegmentWeather = await Promise.all(segmentWeatherPromises);
+      } catch (error) {
+        logger.warn('Failed to fetch some route segment weather data', { error });
+      }
+    }
+
+    // Perform elevation weather analysis if elevation data is provided
+    let elevationAnalysis;
+    if (elevationData && elevationData.length > 0) {
+      elevationAnalysis = await analyzeElevationWeather(elevationData);
+    }
+
+    // Analyze transport mode specific weather impact
+    const transportModeImpact = analyzeTransportModeWeatherImpact(
+      transportMode,
+      originWeather,
+      destinationWeather,
+      elevationAnalysis
     );
 
-    // Calculate delay risk percentage
-    const delayRisk = calculateDelayRisk(originWeather, destinationWeather);
+    // Calculate enhanced route risk considering elevation and transport mode
+    const routeRiskLevel = calculateEnhancedRouteRisk(
+      originWeather, 
+      destinationWeather,
+      transportModeImpact,
+      elevationAnalysis,
+      routeSegmentWeather
+    );
+    
+    // Generate enhanced weather-based recommendations
+    const weatherRecommendations = generateEnhancedWeatherRecommendations(
+      originWeather, 
+      destinationWeather, 
+      estimatedDeliveryDays,
+      transportMode,
+      elevationAnalysis
+    );
+
+    // Calculate enhanced delay risk
+    const delayRisk = calculateEnhancedDelayRisk(
+      originWeather, 
+      destinationWeather,
+      transportModeImpact,
+      elevationAnalysis
+    );
 
     return {
       originWeather,
       destinationWeather,
       routeRiskLevel,
       weatherRecommendations,
-      delayRisk
+      delayRisk,
+      elevationAnalysis,
+      transportModeImpact,
+      routeSegmentWeather: routeSegmentWeather.length > 0 ? routeSegmentWeather : undefined
     };
   } catch (error) {
-    logger.error('Error analyzing route weather', { origin, destination, error });
+    logger.error('Error analyzing enhanced route weather', { origin, destination, transportMode, error });
     throw new Error('Failed to analyze route weather conditions');
   }
+}
+
+/**
+ * Analyze weather conditions for a shipping route (legacy function for compatibility)
+ */
+export async function analyzeRouteWeather(
+  origin: string, 
+  destination: string,
+  estimatedDeliveryDays: number = 3
+): Promise<RouteWeatherAnalysis> {
+  // Use enhanced analysis with default parameters for backward compatibility
+  return analyzeRouteWeatherEnhanced(origin, destination, estimatedDeliveryDays, 'auto');
 }
 
 /**
@@ -330,7 +417,293 @@ function generateWeatherRecommendations(
 }
 
 /**
- * Calculate delay risk percentage based on weather conditions
+ * Analyze elevation-specific weather conditions
+ */
+async function analyzeElevationWeather(
+  elevationData: Array<{ lat: number; lng: number; elevation: number }>
+): Promise<{
+  maxElevation: number;
+  elevationWeather: ElevationWeatherData[];
+  mountainPassRisks: string[];
+}> {
+  const maxElevation = Math.max(...elevationData.map(point => point.elevation));
+  const mountainPassRisks: string[] = [];
+  const elevationWeather: ElevationWeatherData[] = [];
+
+  // Analyze high elevation points (above 1000m)
+  const highElevationPoints = elevationData.filter(point => point.elevation > 1000);
+  
+  for (const point of highElevationPoints) {
+    // Estimate temperature at elevation using lapse rate (6.5°C per 1000m)
+    const temperatureLapse = (point.elevation / 100) * 0.65; // °C per 100m
+    const estimatedTemp = 15 - temperatureLapse; // Assuming base temp of 15°C at sea level
+    
+    // Estimate wind speed increase with elevation (10% per 100m)
+    const windMultiplier = 1 + (point.elevation / 1000) * 0.1;
+    const estimatedWindSpeed = 5 * windMultiplier; // Base wind speed 5 m/s
+    
+    // Estimate visibility (often reduced at high elevations due to clouds)
+    const estimatedVisibility = point.elevation > 2000 ? 5 : 10; // km
+    
+    let elevationRisk: 'low' | 'medium' | 'high' = 'low';
+    if (point.elevation > 3000 || estimatedTemp < -10) elevationRisk = 'high';
+    else if (point.elevation > 2000 || estimatedTemp < 0) elevationRisk = 'medium';
+    
+    const elevationWeatherPoint: ElevationWeatherData = {
+      elevation: point.elevation,
+      temperature: Math.round(estimatedTemp),
+      windSpeed: Math.round(estimatedWindSpeed * 10) / 10,
+      visibility: estimatedVisibility,
+      elevationRisk,
+      mountainousConditions: {
+        passConditions: estimatedTemp < 0 ? 'icy conditions possible' : 'normal conditions',
+        snowLineElevation: estimatedTemp < 0 ? point.elevation : undefined,
+        temperatureLapse: 0.65
+      }
+    };
+    
+    elevationWeather.push(elevationWeatherPoint);
+  }
+
+  // Generate mountain pass risks
+  if (maxElevation > 2000) {
+    mountainPassRisks.push('High altitude route - monitor for altitude-related weather changes');
+  }
+  if (maxElevation > 3000) {
+    mountainPassRisks.push('Extreme elevation - severe weather conditions possible');
+  }
+  if (elevationWeather.some(point => point.temperature < 0)) {
+    mountainPassRisks.push('Freezing conditions at elevation - ice and snow risk');
+  }
+  if (elevationWeather.some(point => point.windSpeed > 15)) {
+    mountainPassRisks.push('High winds at elevation - vehicle stability concerns');
+  }
+
+  return {
+    maxElevation,
+    elevationWeather,
+    mountainPassRisks
+  };
+}
+
+/**
+ * Analyze transport mode specific weather impact
+ */
+function analyzeTransportModeWeatherImpact(
+  transportMode: 'air' | 'sea' | 'ground' | 'auto',
+  originWeather: WeatherData,
+  destinationWeather: WeatherData,
+  elevationAnalysis?: any
+): TransportModeWeatherImpact {
+  const impact: TransportModeWeatherImpact = {
+    mode: transportMode,
+    weatherSensitivity: 'medium',
+    specificRisks: [],
+    delayMultiplier: 1.0,
+    recommendations: []
+  };
+
+  switch (transportMode) {
+    case 'air':
+      impact.weatherSensitivity = 'high';
+      impact.delayMultiplier = 1.5;
+      
+      // Air transport specific risks
+      if (originWeather.windSpeed > 15 || destinationWeather.windSpeed > 15) {
+        impact.specificRisks.push('High winds may cause flight delays');
+        impact.delayMultiplier += 0.3;
+      }
+      if (originWeather.visibility < 5 || destinationWeather.visibility < 5) {
+        impact.specificRisks.push('Poor visibility may ground flights');
+        impact.delayMultiplier += 0.4;
+      }
+      if (originWeather.description.includes('thunderstorm') || destinationWeather.description.includes('thunderstorm')) {
+        impact.specificRisks.push('Thunderstorms can cause significant flight disruptions');
+        impact.delayMultiplier += 0.5;
+      }
+      
+      impact.recommendations.push('Monitor weather closely for flight schedule changes');
+      break;
+      
+    case 'sea':
+      impact.weatherSensitivity = 'medium';
+      impact.delayMultiplier = 1.2;
+      
+      // Sea transport specific risks
+      if (originWeather.windSpeed > 20 || destinationWeather.windSpeed > 20) {
+        impact.specificRisks.push('High seas due to strong winds');
+        impact.delayMultiplier += 0.2;
+      }
+      if (originWeather.description.includes('storm') || destinationWeather.description.includes('storm')) {
+        impact.specificRisks.push('Storms can cause port closures and rough seas');
+        impact.delayMultiplier += 0.3;
+      }
+      
+      impact.recommendations.push('Consider port weather conditions for loading/unloading delays');
+      break;
+      
+    case 'ground':
+      impact.weatherSensitivity = 'medium';
+      impact.delayMultiplier = 1.1;
+      
+      // Ground transport specific risks
+      if (originWeather.description.includes('snow') || destinationWeather.description.includes('snow')) {
+        impact.specificRisks.push('Snow and ice conditions affect road safety');
+        impact.delayMultiplier += 0.4;
+      }
+      if (originWeather.description.includes('rain') || destinationWeather.description.includes('rain')) {
+        impact.specificRisks.push('Wet road conditions may slow traffic');
+        impact.delayMultiplier += 0.1;
+      }
+      if (elevationAnalysis && elevationAnalysis.maxElevation > 2000) {
+        impact.specificRisks.push('Mountain passes subject to elevation weather effects');
+        impact.delayMultiplier += 0.2;
+      }
+      
+      impact.recommendations.push('Monitor road conditions along route');
+      break;
+      
+    case 'auto':
+      // Auto mode considers all transport types
+      impact.weatherSensitivity = 'medium';
+      impact.delayMultiplier = 1.0;
+      impact.recommendations.push('Weather impact varies by selected transport mode');
+      break;
+  }
+
+  return impact;
+}
+
+/**
+ * Enhanced route risk calculation with elevation and transport mode
+ */
+function calculateEnhancedRouteRisk(
+  originWeather: WeatherData,
+  destinationWeather: WeatherData,
+  transportModeImpact?: TransportModeWeatherImpact,
+  elevationAnalysis?: any,
+  routeSegmentWeather?: WeatherData[]
+): 'low' | 'medium' | 'high' {
+  let riskScore = 0;
+  
+  // Base weather risk
+  const riskLevels = { low: 1, medium: 2, high: 3 };
+  const baseRisk = Math.max(
+    riskLevels[originWeather.riskLevel], 
+    riskLevels[destinationWeather.riskLevel]
+  );
+  riskScore += baseRisk * 20;
+  
+  // Transport mode risk
+  if (transportModeImpact) {
+    const sensitivityScore = { low: 0, medium: 10, high: 20 }[transportModeImpact.weatherSensitivity];
+    riskScore += sensitivityScore;
+    riskScore += (transportModeImpact.delayMultiplier - 1) * 30;
+  }
+  
+  // Elevation risk
+  if (elevationAnalysis) {
+    const highRiskElevations = elevationAnalysis.elevationWeather?.filter(
+      (point: ElevationWeatherData) => point.elevationRisk === 'high'
+    ).length || 0;
+    riskScore += highRiskElevations * 15;
+    
+    if (elevationAnalysis.maxElevation > 3000) riskScore += 20;
+    else if (elevationAnalysis.maxElevation > 2000) riskScore += 10;
+  }
+  
+  // Route segment weather risk
+  if (routeSegmentWeather && routeSegmentWeather.length > 0) {
+    const segmentHighRisk = routeSegmentWeather.filter(weather => weather.riskLevel === 'high').length;
+    riskScore += segmentHighRisk * 10;
+  }
+  
+  if (riskScore >= 70) return 'high';
+  if (riskScore >= 40) return 'medium';
+  return 'low';
+}
+
+/**
+ * Enhanced weather recommendations with elevation and transport mode
+ */
+function generateEnhancedWeatherRecommendations(
+  originWeather: WeatherData,
+  destinationWeather: WeatherData,
+  estimatedDeliveryDays: number,
+  transportMode: 'air' | 'sea' | 'ground' | 'auto',
+  elevationAnalysis?: any
+): string[] {
+  const recommendations: string[] = [];
+  
+  // Include basic weather recommendations
+  const baseRecommendations = generateWeatherRecommendations(
+    originWeather,
+    destinationWeather,
+    estimatedDeliveryDays
+  );
+  recommendations.push(...baseRecommendations);
+  
+  // Transport mode specific recommendations
+  if (transportMode === 'air') {
+    if (originWeather.windSpeed > 15 || destinationWeather.windSpeed > 15) {
+      recommendations.push('Flight delays likely due to high winds - consider flexible scheduling');
+    }
+  } else if (transportMode === 'ground') {
+    if (elevationAnalysis && elevationAnalysis.mountainPassRisks.length > 0) {
+      recommendations.push(...elevationAnalysis.mountainPassRisks);
+    }
+  }
+  
+  // Elevation-specific recommendations
+  if (elevationAnalysis) {
+    if (elevationAnalysis.maxElevation > 2000) {
+      recommendations.push('High elevation route - check mountain pass conditions');
+    }
+    
+    const freezingElevations = elevationAnalysis.elevationWeather?.filter(
+      (point: ElevationWeatherData) => point.temperature < 0
+    ).length || 0;
+    
+    if (freezingElevations > 0) {
+      recommendations.push(`${freezingElevations} elevation points with freezing conditions - winter preparations needed`);
+    }
+  }
+  
+  return recommendations.filter((rec, index, arr) => arr.indexOf(rec) === index); // Remove duplicates
+}
+
+/**
+ * Enhanced delay risk calculation
+ */
+function calculateEnhancedDelayRisk(
+  originWeather: WeatherData,
+  destinationWeather: WeatherData,
+  transportModeImpact?: TransportModeWeatherImpact,
+  elevationAnalysis?: any
+): number {
+  let riskPercentage = calculateDelayRisk(originWeather, destinationWeather);
+  
+  // Apply transport mode multiplier
+  if (transportModeImpact) {
+    riskPercentage *= transportModeImpact.delayMultiplier;
+  }
+  
+  // Add elevation risk
+  if (elevationAnalysis) {
+    const highRiskElevations = elevationAnalysis.elevationWeather?.filter(
+      (point: ElevationWeatherData) => point.elevationRisk === 'high'
+    ).length || 0;
+    riskPercentage += highRiskElevations * 5;
+    
+    if (elevationAnalysis.maxElevation > 3000) riskPercentage += 15;
+    else if (elevationAnalysis.maxElevation > 2000) riskPercentage += 8;
+  }
+  
+  return Math.min(riskPercentage, 95); // Cap at 95%
+}
+
+/**
+ * Calculate delay risk percentage based on weather conditions (legacy function)
  */
 function calculateDelayRisk(originWeather: WeatherData, destinationWeather: WeatherData): number {
   let riskPercentage = 0;

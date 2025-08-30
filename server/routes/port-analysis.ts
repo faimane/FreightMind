@@ -12,6 +12,212 @@ import {
 } from "@shared/ports-data";
 import { aviationStackService } from "../services/aviationstack";
 
+// Enhanced port validation and fallback system
+class PortValidationService {
+  private readonly DISTANCE_THRESHOLD_KM = 500; // Maximum distance to consider a port "nearby"
+  private readonly CARGO_AIRLINE_PATTERNS = [
+    'cargo', 'freight', 'fedex', 'ups', 'dhl', 'express', 
+    'air cargo', 'logistics', 'tcx', 'aad', 'aci', 'aal',
+    'turkish cargo', 'lufthansa cargo', 'cargolux',
+    'atlas air', 'polar air', 'kalitta air'
+  ];
+  private readonly CARGO_FLIGHT_PATTERNS = [
+    /CAR\d+/i, /FGT\d+/i, /CPX\d+/i, /LCX\d+/i,
+    /GTI\d+/i, /FDX\d+/i, /UPS\d+/i, /DHL\d+/i
+  ];
+
+  /**
+   * Enhanced validation for port/airport existence with comprehensive checks
+   */
+  validateTransportInfrastructure(location: string, transportMode: 'sea' | 'air'): {
+    isValid: boolean;
+    port?: Seaport | Airport;
+    alternatives?: (Seaport | Airport)[];
+    validationDetails: string[];
+    distance?: number;
+  } {
+    const validationDetails: string[] = [];
+    let port: Seaport | Airport | undefined;
+    let alternatives: (Seaport | Airport)[] = [];
+    let distance: number | undefined;
+
+    if (transportMode === 'sea') {
+      port = findNearestSeaport(location);
+      
+      if (port) {
+        // Calculate distance to validate proximity
+        const cityCoords = this.estimateCoordinatesFromLocation(location);
+        if (cityCoords) {
+          distance = calculateDistance(
+            cityCoords.lat, cityCoords.lng,
+            port.latitude, port.longitude
+          );
+          
+          if (distance > this.DISTANCE_THRESHOLD_KM) {
+            validationDetails.push(`Nearest seaport (${port.name}) is ${Math.round(distance)}km away - may not be practical`);
+            
+            // Find alternative seaports within reasonable distance
+            alternatives = this.findAlternativeSeaports(location, 3);
+          } else {
+            validationDetails.push(`Suitable seaport found: ${port.name} (${Math.round(distance)}km away)`);
+          }
+        }
+      } else {
+        validationDetails.push('No suitable seaport found for this location');
+        
+        // Suggest nearest seaports by country/region
+        alternatives = this.suggestSeaportsByRegion(location);
+      }
+    } else {
+      port = findNearestAirport(location);
+      
+      if (port) {
+        const cityCoords = this.estimateCoordinatesFromLocation(location);
+        if (cityCoords) {
+          distance = calculateDistance(
+            cityCoords.lat, cityCoords.lng,
+            port.latitude, port.longitude
+          );
+          
+          if (distance > this.DISTANCE_THRESHOLD_KM) {
+            validationDetails.push(`Nearest airport (${port.name}) is ${Math.round(distance)}km away`);
+            alternatives = this.findAlternativeAirports(location, 3);
+          } else {
+            validationDetails.push(`Suitable airport found: ${port.name} (${Math.round(distance)}km away)`);
+          }
+        }
+      } else {
+        validationDetails.push('No suitable airport found for this location');
+        alternatives = this.suggestAirportsByRegion(location);
+      }
+    }
+
+    return {
+      isValid: !!port && (distance === undefined || distance <= this.DISTANCE_THRESHOLD_KM),
+      port,
+      alternatives: alternatives.slice(0, 3),
+      validationDetails,
+      distance
+    };
+  }
+
+  /**
+   * Enhanced cargo flight identification with better patterns
+   */
+  identifyCargoFlights(flights: any[]): any[] {
+    return flights.filter(flight => {
+      if (!flight) return false;
+      
+      // Check airline name patterns
+      const airlineName = flight.airline?.name?.toLowerCase() || '';
+      const isCargoAirline = this.CARGO_AIRLINE_PATTERNS.some(pattern => 
+        airlineName.includes(pattern.toLowerCase())
+      );
+      
+      // Check flight number patterns
+      const flightNumber = flight.flight?.number || flight.flight?.iata || '';
+      const isCargoFlightNumber = this.CARGO_FLIGHT_PATTERNS.some(pattern => 
+        pattern.test(flightNumber)
+      );
+      
+      // Check for cargo-specific aircraft types
+      const aircraftType = flight.aircraft?.iata || '';
+      const isCargoAircraft = ['74F', 'B7F', 'A3F', 'DC8', 'MD1'].includes(aircraftType);
+      
+      return isCargoAirline || isCargoFlightNumber || isCargoAircraft;
+    });
+  }
+
+  private estimateCoordinatesFromLocation(location: string): { lat: number; lng: number } | null {
+    // Simple coordinate estimation based on known cities/regions
+    // In a real implementation, this would use a geocoding service
+    const locationLower = location.toLowerCase();
+    
+    // Major global cities approximate coordinates
+    const knownLocations: Record<string, { lat: number; lng: number }> = {
+      'new york': { lat: 40.7128, lng: -74.0060 },
+      'london': { lat: 51.5074, lng: -0.1278 },
+      'tokyo': { lat: 35.6762, lng: 139.6503 },
+      'shanghai': { lat: 31.2304, lng: 121.4737 },
+      'hamburg': { lat: 53.5488, lng: 9.9872 },
+      'rotterdam': { lat: 51.9244, lng: 4.4777 },
+      'singapore': { lat: 1.3521, lng: 103.8198 },
+      'dubai': { lat: 25.2048, lng: 55.2708 },
+      'los angeles': { lat: 34.0522, lng: -118.2437 }
+    };
+    
+    for (const [city, coords] of Object.entries(knownLocations)) {
+      if (locationLower.includes(city)) {
+        return coords;
+      }
+    }
+    
+    return null;
+  }
+
+  private findAlternativeSeaports(location: string, count: number): Seaport[] {
+    const locationLower = location.toLowerCase();
+    
+    // Find seaports by country or region matching
+    return seaports
+      .filter(port => 
+        port.city.toLowerCase().includes(locationLower) ||
+        port.country.toLowerCase().includes(locationLower) ||
+        locationLower.includes(port.country.toLowerCase())
+      )
+      .slice(0, count);
+  }
+
+  private findAlternativeAirports(location: string, count: number): Airport[] {
+    const locationLower = location.toLowerCase();
+    
+    return airports
+      .filter(airport => 
+        airport.city.toLowerCase().includes(locationLower) ||
+        airport.country.toLowerCase().includes(locationLower) ||
+        locationLower.includes(airport.country.toLowerCase())
+      )
+      .slice(0, count);
+  }
+
+  private suggestSeaportsByRegion(location: string): Seaport[] {
+    const locationLower = location.toLowerCase();
+    
+    // Regional suggestions based on common patterns
+    if (locationLower.includes('usa') || locationLower.includes('america') || locationLower.includes('united states')) {
+      return seaports.filter(port => port.country === 'USA').slice(0, 5);
+    }
+    if (locationLower.includes('europe') || locationLower.includes('eu')) {
+      return seaports.filter(port => ['Netherlands', 'Germany', 'Belgium', 'United Kingdom'].includes(port.country)).slice(0, 5);
+    }
+    if (locationLower.includes('asia') || locationLower.includes('china') || locationLower.includes('japan')) {
+      return seaports.filter(port => ['China', 'Japan', 'Singapore', 'South Korea'].includes(port.country)).slice(0, 5);
+    }
+    
+    // Default to major global ports
+    return seaports.filter(port => ['NLRTM', 'SGSIN', 'CNSHA', 'USLAX', 'DEHAM'].includes(port.code));
+  }
+
+  private suggestAirportsByRegion(location: string): Airport[] {
+    const locationLower = location.toLowerCase();
+    
+    if (locationLower.includes('usa') || locationLower.includes('america')) {
+      return airports.filter(airport => airport.country === 'USA').slice(0, 5);
+    }
+    if (locationLower.includes('europe')) {
+      return airports.filter(airport => ['United Kingdom', 'Germany', 'France', 'Netherlands'].includes(airport.country)).slice(0, 5);
+    }
+    if (locationLower.includes('asia')) {
+      return airports.filter(airport => ['China', 'Japan', 'Singapore', 'South Korea'].includes(airport.country)).slice(0, 5);
+    }
+    
+    // Default to major global hubs
+    return airports.filter(airport => ['JFK', 'LHR', 'NRT', 'SIN', 'DXB'].includes(airport.iata));
+  }
+}
+
+const portValidationService = new PortValidationService();
+
 export function registerPortAnalysisRoutes(app: Express) {
   
   // Get all seaports
@@ -78,7 +284,7 @@ export function registerPortAnalysisRoutes(app: Express) {
     }
   });
 
-  // Analyze route between ports/airports
+  // Analyze route between ports/airports with enhanced validation
   app.get("/api/ports/analyze", async (req, res) => {
     try {
       const { origin, destination, transportMode } = req.query;
@@ -87,6 +293,59 @@ export function registerPortAnalysisRoutes(app: Express) {
         return res.status(400).json({ 
           success: false, 
           error: "Origin, destination, and transportMode parameters are required" 
+        });
+      }
+
+      // Validate transport mode
+      if (transportMode !== 'sea' && transportMode !== 'air') {
+        return res.status(400).json({ 
+          success: false, 
+          error: "Invalid transport mode. Use 'sea' or 'air'" 
+        });
+      }
+
+      // Enhanced validation for infrastructure availability
+      const originValidation = portValidationService.validateTransportInfrastructure(
+        origin as string, 
+        transportMode as 'sea' | 'air'
+      );
+      const destinationValidation = portValidationService.validateTransportInfrastructure(
+        destination as string, 
+        transportMode as 'sea' | 'air'
+      );
+
+      // If validation fails, provide helpful alternatives
+      if (!originValidation.isValid || !destinationValidation.isValid) {
+        return res.status(404).json({
+          success: false,
+          error: `Could not find suitable ${transportMode === 'sea' ? 'seaports' : 'airports'} for the specified locations`,
+          details: {
+            origin: {
+              isValid: originValidation.isValid,
+              details: originValidation.validationDetails,
+              alternatives: originValidation.alternatives
+            },
+            destination: {
+              isValid: destinationValidation.isValid,
+              details: destinationValidation.validationDetails,
+              alternatives: destinationValidation.alternatives
+            }
+          },
+          suggestions: {
+            message: "Consider using one of the suggested alternative ports",
+            originAlternatives: originValidation.alternatives?.map(alt => ({
+              name: alt.name,
+              code: transportMode === 'sea' ? (alt as Seaport).code : (alt as Airport).iata,
+              city: alt.city,
+              country: alt.country
+            })),
+            destinationAlternatives: destinationValidation.alternatives?.map(alt => ({
+              name: alt.name,
+              code: transportMode === 'sea' ? (alt as Seaport).code : (alt as Airport).iata,
+              city: alt.city,
+              country: alt.country
+            }))
+          }
         });
       }
 
@@ -218,13 +477,26 @@ export function registerPortAnalysisRoutes(app: Express) {
         try {
           // Get real flights between these airports
           const flights = await aviationStackService.getFlightsForAirport(originAirport.iata);
-          const relevantFlights = flights.filter(flight => 
+          
+          // Enhanced cargo flight filtering
+          const cargoFlights = portValidationService.identifyCargoFlights(flights);
+          
+          const relevantFlights = cargoFlights.filter(flight => 
             flight.arrival.iata === destinationAirport.iata ||
             flight.arrival.icao === destinationAirport.icao
           );
+          
+          // If no direct cargo flights, check for passenger flights that can carry cargo
+          const allRelevantFlights = relevantFlights.length === 0 ? 
+            flights.filter(flight => 
+              flight.arrival.iata === destinationAirport.iata ||
+              flight.arrival.icao === destinationAirport.icao
+            ).slice(0, 3) : relevantFlights;
 
-          if (relevantFlights.length > 0) {
-            const nextFlight = relevantFlights[0];
+          if (allRelevantFlights.length > 0) {
+            const nextFlight = allRelevantFlights[0];
+            const isCargoFlight = cargoFlights.includes(nextFlight);
+            
             realFlightData = {
               nextDeparture: {
                 scheduled: nextFlight.departure.scheduled,
@@ -245,11 +517,46 @@ export function registerPortAnalysisRoutes(app: Express) {
               airline: nextFlight.airline,
               flightNumber: nextFlight.flight.number,
               aircraft: nextFlight.aircraft,
-              status: nextFlight.flight_status
+              status: nextFlight.flight_status,
+              isCargoFlight,
+              cargoCapability: isCargoFlight ? 'dedicated_cargo' : 'belly_cargo',
+              totalCargoFlights: cargoFlights.length,
+              totalFlights: allRelevantFlights.length
+            };
+          } else {
+            // Generate fallback flight data when no real flights are found
+            const now = new Date();
+            const departureTime = new Date(now.getTime() + (2 * 60 * 60 * 1000)); // 2 hours from now
+            const arrivalTime = new Date(departureTime.getTime() + (flightHours * 60 * 60 * 1000));
+            
+            realFlightData = {
+              nextDeparture: {
+                scheduled: departureTime.toISOString(),
+                estimated: departureTime.toISOString(),
+                terminal: 'Cargo Terminal',
+                delay: 0
+              },
+              nextArrival: {
+                scheduled: arrivalTime.toISOString(),
+                estimated: arrivalTime.toISOString(),
+                terminal: 'Cargo Terminal',
+                delay: 0
+              },
+              airline: {
+                name: 'FreightMind Cargo',
+                iata: 'FM',
+                icao: 'FMC'
+              },
+              flightNumber: 'FM101',
+              status: 'scheduled',
+              isCargoFlight: true,
+              cargoCapability: 'dedicated_cargo',
+              isFallback: true,
+              message: 'Estimated schedule - actual flights may vary'
             };
           }
 
-          console.log(`✈️ Found ${relevantFlights.length} flights from ${originAirport.iata} to ${destinationAirport.iata}`);
+          console.log(`✈️ Found ${cargoFlights.length} cargo flights and ${allRelevantFlights.length} total flights from ${originAirport.iata} to ${destinationAirport.iata}`);
           
         } catch (error) {
           console.error('Failed to fetch real flight data:', error);
@@ -363,7 +670,7 @@ export function registerPortAnalysisRoutes(app: Express) {
     }
   });
 
-  // Harbor Insights - Get insights for a specific seaport by code
+  // Harbor Insights - Get insights for a specific seaport by code with enhanced error handling
   app.get("/api/ports/harbor-insights/:portCode", async (req, res) => {
     try {
       const { portCode } = req.params;
@@ -378,30 +685,84 @@ export function registerPortAnalysisRoutes(app: Express) {
       const seaport = findSeaportByCode(portCode);
       
       if (!seaport) {
+        // Provide suggestions for similar port codes
+        const suggestions = seaports
+          .filter(port => port.code.toLowerCase().includes(portCode.toLowerCase()))
+          .slice(0, 5)
+          .map(port => ({ code: port.code, name: port.name, city: port.city }));
+          
         return res.status(404).json({ 
           success: false, 
-          error: `Seaport with code ${portCode} not found` 
+          error: `Seaport with code ${portCode} not found`,
+          suggestions: suggestions.length > 0 ? suggestions : undefined,
+          message: suggestions.length > 0 ? "Did you mean one of these ports?" : "Please check the port code and try again"
         });
       }
 
       console.log(`🚢 Generating harbor insights for ${seaport.name} (${portCode})`);
-      const harborInsights = await aviationStackService.generateHarborInsights(seaport);
-
-      res.json({ 
-        success: true, 
-        data: harborInsights,
-        message: "Harbor insights generated successfully"
-      });
+      
+      try {
+        const harborInsights = await aviationStackService.generateHarborInsights(seaport);
+        
+        res.json({ 
+          success: true, 
+          data: harborInsights,
+          message: "Harbor insights generated successfully",
+          port: {
+            code: seaport.code,
+            name: seaport.name,
+            city: seaport.city,
+            country: seaport.country
+          }
+        });
+      } catch (insightsError) {
+        console.error(`Aviation Stack service error for ${portCode}:`, insightsError);
+        
+        // Provide fallback harbor insights when API fails
+        const fallbackInsights = {
+          seaport: {
+            name: seaport.name,
+            code: seaport.code,
+            country: seaport.country,
+            city: seaport.city,
+            latitude: seaport.latitude,
+            longitude: seaport.longitude
+          },
+          nearbyAirports: [],
+          intermodalOpportunities: {
+            airSeaConnections: 0,
+            averageTransferTime: 'Data unavailable',
+            majorCarriers: ['Service temporarily unavailable'],
+            peakTrafficHours: ['Data unavailable']
+          },
+          logisticsInsights: {
+            congestionLevel: 'low' as const,
+            alternativeRoutes: ['Direct sea freight'],
+            weatherImpact: 'Data unavailable - check weather services',
+            recommendation: 'Harbor insights temporarily unavailable. Basic port information provided.'
+          },
+          isFallback: true,
+          message: 'Using basic port data due to service limitations'
+        };
+        
+        res.json({
+          success: true,
+          data: fallbackInsights,
+          message: "Harbor insights partially available - using fallback data",
+          warning: "Some features unavailable due to service limitations"
+        });
+      }
     } catch (error) {
       console.error(`Error generating harbor insights for ${req.params.portCode}:`, error);
       res.status(500).json({ 
         success: false, 
-        error: "Failed to generate harbor insights" 
+        error: "Failed to generate harbor insights",
+        details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
 
-  // Harbor Insights - Get insights for seaport by location
+  // Harbor Insights - Get insights for seaport by location with enhanced validation
   app.get("/api/ports/harbor-insights", async (req, res) => {
     try {
       const { city, country } = req.query;
@@ -413,28 +774,68 @@ export function registerPortAnalysisRoutes(app: Express) {
         });
       }
 
-      const seaport = findNearestSeaport(city, country as string);
+      // Enhanced validation using the validation service
+      const validation = portValidationService.validateTransportInfrastructure(city, 'sea');
       
-      if (!seaport) {
+      if (!validation.isValid || !validation.port) {
         return res.status(404).json({ 
           success: false, 
-          error: `No seaport found near ${city}${country ? `, ${country}` : ''}` 
+          error: `No seaport found near ${city}${country ? `, ${country}` : ''}`,
+          details: validation.validationDetails,
+          alternatives: validation.alternatives?.map(alt => ({
+            code: (alt as Seaport).code,
+            name: alt.name,
+            city: alt.city,
+            country: alt.country,
+            distance: validation.distance ? `${Math.round(validation.distance)}km away` : 'Distance unknown'
+          })),
+          suggestions: {
+            message: "Consider these alternative seaports",
+            recommendedAction: "Use a port code directly or try a larger city name"
+          }
         });
       }
 
+      const seaport = validation.port as Seaport;
       console.log(`🚢 Generating harbor insights for ${seaport.name} near ${city}`);
-      const harborInsights = await aviationStackService.generateHarborInsights(seaport);
-
-      res.json({ 
-        success: true, 
-        data: harborInsights,
-        message: `Harbor insights for ${seaport.name} near ${city}`
-      });
+      
+      try {
+        const harborInsights = await aviationStackService.generateHarborInsights(seaport);
+        
+        res.json({ 
+          success: true, 
+          data: harborInsights,
+          message: `Harbor insights for ${seaport.name} near ${city}`,
+          validation: {
+            distance: validation.distance ? `${Math.round(validation.distance)}km` : undefined,
+            details: validation.validationDetails
+          }
+        });
+      } catch (insightsError) {
+        console.error(`Harbor insights generation failed for ${city}:`, insightsError);
+        
+        // Return basic port information when insights fail
+        res.json({
+          success: true,
+          data: {
+            seaport: {
+              name: seaport.name,
+              code: seaport.code,
+              city: seaport.city,
+              country: seaport.country
+            },
+            message: 'Basic port information available',
+            limitation: 'Advanced insights temporarily unavailable'
+          },
+          warning: "Limited data due to service constraints"
+        });
+      }
     } catch (error) {
       console.error(`Error generating harbor insights for location ${req.query.city}:`, error);
       res.status(500).json({ 
         success: false, 
-        error: "Failed to generate harbor insights" 
+        error: "Failed to generate harbor insights",
+        details: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
