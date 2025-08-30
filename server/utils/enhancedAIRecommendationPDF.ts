@@ -172,11 +172,28 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         const rightX = marginX + 280;
         let itemY = currentY + 15;
 
-        // Ensure distance is never N/A
+        // Format distance to show both km and miles
         const formatDistance = (distance: string) => {
-          if (!distance || distance === 'N/A' || distance === 'undefined') {
+          if (!distance || distance === 'N/A' || distance === 'undefined' || distance === 'null') {
             return 'Distance calculating...';
           }
+          
+          // Extract numeric value from distance string (e.g., "633km" -> 633)
+          const kmMatch = distance.match(/(\d+(?:\.\d+)?)\s*km/i);
+          if (kmMatch) {
+            const km = parseFloat(kmMatch[1]);
+            const miles = Math.round(km * 0.621371);
+            return `${km.toLocaleString()}km (${miles.toLocaleString()} mi)`;
+          }
+          
+          // If no km found, return as-is but try to add miles if it's a pure number
+          const numMatch = distance.match(/^(\d+(?:\.\d+)?)/);
+          if (numMatch) {
+            const km = parseFloat(numMatch[1]);
+            const miles = Math.round(km * 0.621371);
+            return `${km.toLocaleString()}km (${miles.toLocaleString()} mi)`;
+          }
+          
           return distance;
         };
         
@@ -332,10 +349,35 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         
         currentY += 30;
 
-        const totalRecs = data.recommendations.length;
-        const criticalCount = data.recommendations.filter(r => r.severity === 'critical').length;
-        const warningCount = data.recommendations.filter(r => r.severity === 'warning').length;
-        const infoCount = data.recommendations.filter(r => r.severity === 'info').length;
+        // Helper function for deduplication - defined here to avoid duplication
+        const deduplicateRecommendations = (recs: Recommendation[]) => {
+          const seen = new Set<string>();
+          return recs.filter(rec => {
+            // Filter out elevation analysis recommendations (should only appear in elevation section)
+            if (rec.title.toLowerCase().includes('elevation') || 
+                rec.category === 'elevation' || 
+                rec.title.toLowerCase().includes('altitude') ||
+                rec.description.toLowerCase().includes('elevation analysis')) {
+              return false;
+            }
+            
+            // Create normalized key for deduplication
+            const normalizedTitle = rec.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const normalizedDesc = rec.description.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
+            const key = `${normalizedTitle}-${normalizedDesc}`;
+            
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        };
+        
+        // Use deduplicated recommendations for accurate counts
+        const deduplicatedRecs = deduplicateRecommendations(data.recommendations);
+        const totalRecs = deduplicatedRecs.length;
+        const criticalCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'critical').length;
+        const warningCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'warning').length;
+        const infoCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'info').length;
 
         // Create 4-card layout
         const cardWidth = (pageWidth - 60) / 4;
@@ -495,12 +537,12 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
              .font('Helvetica-Bold')
              .text('Elevation Analysis', marginX + 15, currentY + 10);
 
-          // Elevation metrics in a grid
+          // Elevation metrics in a grid - fix data access and remove problematic symbols
           const elevationMetrics = [
-            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || 0}m`, icon: '^' },
-            { label: 'Total Loss', value: `${elevation.totalElevationLoss || 0}m`, icon: 'v' },
-            { label: 'Max Elevation', value: `${elevation.maxElevation || 0}m`, icon: '#' },
-            { label: 'Route Profile', value: elevation.routeProfile || 'balanced', icon: '~' }
+            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m`, icon: '↗' },
+            { label: 'Total Loss', value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m`, icon: '↘' },
+            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m`, icon: '⛰' },
+            { label: 'Route Profile', value: elevation.routeProfile || elevation.profile || 'balanced', icon: '📊' }
           ];
 
           let metricY = currentY + 30;
@@ -511,7 +553,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
             doc.fillColor(colors.dark)
                .fontSize(10)
                .font('Helvetica-Bold')
-               .text(`${metric.icon} ${metric.label}:`, metricX, metricY);
+               .text(`• ${metric.label}:`, metricX, metricY);
             
             doc.fillColor('#059669')
                .fontSize(10)
@@ -566,23 +608,35 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         
         currentY += 30;
 
-        // Deduplicate recommendations by title and description similarity
-        const deduplicateRecommendations = (recs: Recommendation[]) => {
+        // Apply deduplication to recommendations - inline implementation
+        const deduplicatedRecs = (() => {
           const seen = new Set<string>();
-          return recs.filter(rec => {
-            const key = `${rec.title.toLowerCase()}-${rec.description.toLowerCase()}`;
+          return data.recommendations.filter(rec => {
+            // Filter out elevation analysis recommendations (should only appear in elevation section)
+            if (rec.title.toLowerCase().includes('elevation') || 
+                rec.category === 'elevation' || 
+                rec.title.toLowerCase().includes('altitude') ||
+                rec.description.toLowerCase().includes('elevation analysis')) {
+              return false;
+            }
+            
+            // Create normalized key for deduplication
+            const normalizedTitle = rec.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const normalizedDesc = rec.description.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
+            const key = `${normalizedTitle}-${normalizedDesc}`;
+            
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
           });
-        };
+        })();
         
-        const allRecs = deduplicateRecommendations(data.recommendations);
+        const allRecs = deduplicatedRecs;
         
         // Group recommendations by severity
-        const critical = allRecs.filter(r => r.severity === 'critical');
-        const warnings = allRecs.filter(r => r.severity === 'warning');
-        const info = allRecs.filter(r => r.severity === 'info');
+        const critical = allRecs.filter((r: Recommendation) => r.severity === 'critical');
+        const warnings = allRecs.filter((r: Recommendation) => r.severity === 'warning');
+        const info = allRecs.filter((r: Recommendation) => r.severity === 'info');
 
         // Render each group
         [
@@ -601,7 +655,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           
           currentY += 25;
 
-          group.items.forEach(rec => {
+          group.items.forEach((rec: Recommendation) => {
             checkPageSpace(90);
 
             // Card background
@@ -623,12 +677,15 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
                .font('Helvetica-Bold')
                .text(rec.title, marginX + 15, currentY + 10, { width: pageWidth - 120 });
 
-            // Confidence badge - round to remove unnecessary precision
-            if (rec.confidence) {
+            // Confidence badge - round to whole numbers for professional appearance
+            if (rec.confidence && rec.confidence > 0) {
               const roundedConfidence = Math.round(rec.confidence);
-              doc.fillColor(group.color)
-                 .fontSize(9)
-                 .text(`${roundedConfidence}%`, marginX + pageWidth - 80, currentY + 12);
+              if (roundedConfidence > 0) {
+                doc.fillColor(group.color)
+                   .fontSize(9)
+                   .font('Helvetica-Bold')
+                   .text(`${roundedConfidence}%`, marginX + pageWidth - 80, currentY + 12);
+              }
             }
 
             // Description
