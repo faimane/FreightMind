@@ -160,11 +160,49 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
         });
       }
     } else {
-      // STEP 3: Create new FreightMind user account
+      // STEP 3: Determine subscription plan based on AWS contract dimension
+      let planDetails = {
+        planName: "Starter",
+        monthlyPrice: 25,
+        maxShipments: 20,
+        maxUsers: 1
+      };
+
+      // Map AWS contract dimensions to FreightMind plans
+      switch (awsProductCode) {
+        case "freightmind_starter":
+          planDetails = {
+            planName: "Starter",
+            monthlyPrice: 25,
+            maxShipments: 20,
+            maxUsers: 1
+          };
+          break;
+        case "freightmind_pro":
+          planDetails = {
+            planName: "Pro", 
+            monthlyPrice: 35,
+            maxShipments: 150,
+            maxUsers: 5
+          };
+          break;
+        case "freightmind_business":
+          planDetails = {
+            planName: "Business",
+            monthlyPrice: 89,
+            maxShipments: 500,
+            maxUsers: null // unlimited
+          };
+          break;
+        default:
+          logger.warn(`Unknown AWS product code: ${awsProductCode}, defaulting to Starter plan`);
+      }
+
+      // STEP 4: Create new FreightMind user account
       const userData = {
         username: `aws-${awsCustomerId}`,
         email: `aws-customer-${awsCustomerId}@marketplace.temp`,
-        fullName: `AWS Customer ${awsCustomerId}`,
+        fullName: `AWS Customer ${awsCustomerId} (${planDetails.planName})`,
         role: "manager" as const,
         
         // AWS Marketplace fields
@@ -245,10 +283,10 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
 
       logger.info(`AWS fulfillment completed for customer ${awsCustomerId}, user ${user.id}`);
 
-      // STEP 5: Redirect to FreightMind dashboard
+      // STEP 5: Redirect to FreightMind dashboard with plan information
       const redirectUrl = isNewUser 
-        ? `/dashboard?welcome=aws&setup=required&awsCustomer=${encodeURIComponent(awsCustomerId)}`
-        : `/dashboard?awsCustomer=${encodeURIComponent(awsCustomerId)}`;
+        ? `/dashboard?welcome=aws&setup=required&awsCustomer=${encodeURIComponent(awsCustomerId)}&plan=${encodeURIComponent(planDetails.planName)}&maxShipments=${planDetails.maxShipments}`
+        : `/dashboard?awsCustomer=${encodeURIComponent(awsCustomerId)}&plan=${encodeURIComponent(planDetails.planName)}`;
       
       res.redirect(redirectUrl);
 
