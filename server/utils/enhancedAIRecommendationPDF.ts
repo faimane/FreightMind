@@ -537,12 +537,12 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
              .font('Helvetica-Bold')
              .text('Elevation Analysis', marginX + 15, currentY + 10);
 
-          // Elevation metrics in a grid - fix data access and remove problematic symbols
+          // Elevation metrics in a grid - clean professional symbols
           const elevationMetrics = [
-            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m`, icon: '↗' },
-            { label: 'Total Loss', value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m`, icon: '↘' },
-            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m`, icon: '⛰' },
-            { label: 'Route Profile', value: elevation.routeProfile || elevation.profile || 'balanced', icon: '📊' }
+            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m`, icon: '+' },
+            { label: 'Total Loss', value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m`, icon: '-' },
+            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m`, icon: '^' },
+            { label: 'Route Profile', value: elevation.routeProfile || elevation.profile || 'balanced', icon: '~' }
           ];
 
           let metricY = currentY + 30;
