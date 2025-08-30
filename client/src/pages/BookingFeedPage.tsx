@@ -101,11 +101,11 @@ export default function BookingFeedPage() {
     },
   });
 
-  // Fetch all bookings
+  // Fetch all bookings for marketplace feed (all users)
   const { data: bookingsData, isLoading } = useQuery({
-    queryKey: ['/api/shipment-bookings'],
+    queryKey: ['/api/shipment-bookings', 'marketplace'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=marketplace', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
@@ -132,7 +132,7 @@ export default function BookingFeedPage() {
       return await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
       toast({
         title: "Success",
         description: "Booking liked successfully!",
@@ -155,7 +155,7 @@ export default function BookingFeedPage() {
       });
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
       setNewComment(prev => ({ ...prev, [variables.bookingId]: '' }));
       toast({
         title: "Success",
@@ -177,7 +177,7 @@ export default function BookingFeedPage() {
       return await apiRequest('DELETE', `/api/shipment-bookings/comments/${commentId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
       toast({
         title: "Success",
         description: "Comment deleted successfully!",
