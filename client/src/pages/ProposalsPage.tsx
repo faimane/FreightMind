@@ -281,7 +281,7 @@ export default function ProposalsPage() {
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}
-                      className="bg-green-600 hover:bg-green-700 text-white w-full lg:w-auto">
+                      className="bg-green-600 hover:bg-green-700 text-white w-full lg:w-auto"
                       size="sm"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" />
@@ -292,7 +292,7 @@ export default function ProposalsPage() {
                       onClick={() => rejectProposalMutation.mutate(proposal.id)}
                       disabled={rejectProposalMutation.isPending}
                       variant="outline"
-                      className="border-red-600 text-red-600 hover:bg-red-50 w-full lg:w-auto">
+                      className="border-red-600 text-red-600 hover:bg-red-50 w-full lg:w-auto"
                       size="sm"
                     >
                       <XCircle className="w-4 h-4 mr-2" />
