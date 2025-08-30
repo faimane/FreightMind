@@ -252,7 +252,15 @@ export function registerPortAnalysisRoutes(app: Express) {
       const port = findNearestSeaport(city, country as string);
       
       if (!port) {
-        return res.status(404).json({ success: false, error: "No nearby seaport found" });
+        return res.json({ 
+          success: false, 
+          error: "No nearby seaport found", 
+          fallback: {
+            message: "No seaports available for this location",
+            recommendation: "Consider alternative transport modes or nearest major port",
+            transportAlternatives: ["air", "ground"]
+          }
+        });
       }
 
       res.json({ success: true, data: port });
@@ -274,7 +282,15 @@ export function registerPortAnalysisRoutes(app: Express) {
       const airport = findNearestAirport(city, country as string);
       
       if (!airport) {
-        return res.status(404).json({ success: false, error: "No nearby airport found" });
+        return res.json({ 
+          success: false, 
+          error: "No nearby airport found", 
+          fallback: {
+            message: "No cargo airports available for this location",
+            recommendation: "Consider alternative transport modes or nearest major airport",
+            transportAlternatives: ["sea", "ground"]
+          }
+        });
       }
 
       res.json({ success: true, data: airport });
