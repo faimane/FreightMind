@@ -632,7 +632,7 @@ export default function BookingsPage() {
               </div>
 
               {/* Form Actions */}
-              <div className="flex justify-end space-x-4">
+              <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -641,12 +641,14 @@ export default function BookingsPage() {
                     setEditingBooking(null);
                     resetForm();
                   }}
+                  className="w-full sm:w-auto"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
+                  className="w-full sm:w-auto"
                 >
                   {createMutation.isPending || updateMutation.isPending
                     ? 'Saving...'
@@ -714,25 +716,28 @@ export default function BookingsPage() {
                       </span>
                     </CardDescription>
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-2">
                     <Badge className={getStatusColor(booking.status)}>
                       {booking.status}
                     </Badge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEdit(booking)}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDelete(booking.id)}
-                      className="text-red-600 hover:text-red-800"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(booking)}
+                        className="h-8 w-8"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(booking.id)}
+                        className="text-red-600 hover:text-red-800 h-8 w-8"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardHeader>
@@ -876,20 +881,21 @@ export default function BookingsPage() {
                           <div className="text-sm text-gray-500">
                             Submitted {formatDate(proposal.createdAt)}
                           </div>
-                          <div className="flex space-x-3">
+                          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => rejectProposalMutation.mutate(proposal.id)}
                               disabled={rejectProposalMutation.isPending}
-                              className="border-red-300 text-red-700 hover:bg-red-50"
+                              className="border-red-300 text-red-700 hover:bg-red-50 w-full sm:w-auto"
                             >
                               {rejectProposalMutation.isPending ? (
                                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
                               ) : (
                                 <>
                                   <X className="w-4 h-4 mr-1" />
-                                  Reject
+                                  <span className="hidden sm:inline">Reject</span>
+                                  <span className="sm:hidden">Reject</span>
                                 </>
                               )}
                             </Button>
@@ -897,14 +903,15 @@ export default function BookingsPage() {
                               size="sm"
                               onClick={() => acceptProposalMutation.mutate(proposal.id)}
                               disabled={acceptProposalMutation.isPending}
-                              className="bg-[#24A8AF] hover:bg-[#1e8c94]"
+                              className="bg-[#24A8AF] hover:bg-[#1e8c94] w-full sm:w-auto"
                             >
                               {acceptProposalMutation.isPending ? (
                                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                               ) : (
                                 <>
                                   <Check className="w-4 h-4 mr-1" />
-                                  Accept
+                                  <span className="hidden sm:inline">Accept</span>
+                                  <span className="sm:hidden">Accept</span>
                                 </>
                               )}
                             </Button>
