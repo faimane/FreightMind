@@ -1,0 +1,38 @@
+API Request Error: 
+Object {method: "GET", url: "/api/payment/methods", status: 404, statusText: "Not Found", error: "Cannot GET /api/payment/methods", …}
+
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400
+API Request Failed: 
+Object {method: "GET", url: "/api/payment/methods", error: "Cannot GET /api/payment/methods", type: "API Error", stack: "Error: Cannot GET /api/payment/methods↵    at apiRequest…", …}
+error: "Cannot GET /api/payment/methods"
+method: "GET"
+requestData: undefined
+stack: "Error: Cannot GET /api/payment/methods↵ at apiRequest (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/queryClient.ts:105:13)↵ at async queryFn (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/hooks/usePaymentMethods.ts:7:24)"
+type: "API Error"
+url: "/api/payment/methods"
+[[Prototype]]: Object
+
+API Request Error: 
+Object {method: "GET", url: "/api/payment/methods", status: 404, statusText: "Not Found", error: "Cannot GET /api/payment/methods", …}
+error: "Cannot GET /api/payment/methods"
+method: "GET"
+requestData: undefined
+responseData: Object
+status: 404
+statusText: "Not Found"
+url: "/api/payment/methods"
+[[Prototype]]: Object
+
+API Request Failed: 
+Object {method: "GET", url: "/api/payment/methods", error: "Cannot GET /api/payment/methods", type: "API Error", stack: "Error: Cannot GET /api/payment/methods↵    at apiRequest…", …}
+error: "Cannot GET /api/payment/methods"
+method: "GET"
+requestData: undefined
+stack: "Error: Cannot GET /api/payment/methods↵ at apiRequest (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/lib/queryClient.ts:105:13)↵ at async queryFn (https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev/src/hooks/usePaymentMethods.ts:7:24)"
+type: "API Error"
+url: "/api/payment/methods"
+[[Prototype]]: Object
+

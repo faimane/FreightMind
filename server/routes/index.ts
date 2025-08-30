@@ -2644,6 +2644,30 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Payment method availability endpoint
+  app.get("/api/payment/methods", async (req, res) => {
+    try {
+      const stripeAvailable = !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY);
+      
+      // Check PayPal availability
+      const paypalAvailable = !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
+      
+      res.json({
+        stripe: {
+          available: stripeAvailable,
+          publicKey: stripeAvailable ? process.env.VITE_STRIPE_PUBLIC_KEY : null
+        },
+        paypal: {
+          available: paypalAvailable,
+          clientId: paypalAvailable ? process.env.PAYPAL_CLIENT_ID : null
+        }
+      });
+    } catch (error: any) {
+      console.error('Error checking payment methods:', error);
+      res.status(500).json({ error: 'Failed to check payment methods' });
+    }
+  });
+
   // PayPal setup endpoint - both old and new routes for compatibility
   app.get("/setup", async (req, res) => {
     await loadPaypalDefault(req, res);
