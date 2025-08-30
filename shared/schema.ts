@@ -97,6 +97,12 @@ export const users = pgTable("users", {
   stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
   subscriptionStatus: text("subscription_status").default("trial"), // trial, active, canceled, past_due
   
+  // AWS Marketplace Integration
+  awsCustomerId: text("aws_customer_id"), // AWS Marketplace customer identifier
+  awsProductCode: text("aws_product_code"), // AWS Marketplace product code
+  awsAccountId: text("aws_account_id"), // AWS customer account ID
+  awsFulfillmentStatus: text("aws_fulfillment_status"), // pending, fulfilled, cancelled
+  
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
