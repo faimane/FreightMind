@@ -1,0 +1,95 @@
+Call the AWS Marketplace Entitlement API (to verify subscription).
+
+Create or link the user account in FreightMind.
+
+Redirect the customer to their dashboard.
+
+2. Example Express.js Route
+import express from "express";
+import fetch from "node-fetch";
+
+const router = express.Router();
+
+// Fulfillment endpoint
+router.get("/aws", async (req, res) => {
+  try {
+    const token = req.query["x-amzn-marketplace-token"];
+
+    if (!token) {
+      return res.status(400).send("Missing AWS Marketplace token");
+    }
+
+    // STEP 1: Call AWS Marketplace to resolve the token
+    // (this requires IAM credentials with AWSMarketplaceMeteringFullAccess)
+    const awsRes = await fetch("https://marketplace.us-east-1.amazonaws.com/resolveCustomer", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": "AWSMPMeteringService.ResolveCustomer",
+        "X-Amz-Date": new Date().toISOString(),
+        // You also need to sign this request with SigV4 (AWS SDK handles it better than fetch)
+      },
+      body: JSON.stringify({ RegistrationToken: token }),
+    });
+
+    const data = await awsRes.json();
+
+    /**
+     * data will include:
+     * {
+     *   "CustomerIdentifier": "cust-123456",
+     *   "ProductCode": "prod-abcdef123",
+     *   "CustomerAWSAccountId": "123456789012"
+     * }
+     */
+
+    // STEP 2: Create or link FreightMind account
+    const customerId = data.CustomerIdentifier;
+
+    // Example: store in your DB
+    // await db.customers.upsert({
+    //   where: { awsCustomerId: customerId },
+    //   update: {},
+    //   create: { awsCustomerId: customerId, plan: "SaaS-Logistics" }
+    // });
+
+    // STEP 3: Redirect customer to their FreightMind dashboard
+    return res.redirect(`/dashboard?awsCustomer=${customerId}`);
+  } catch (err) {
+    console.error("AWS Fulfillment error:", err);
+    return res.status(500).send("Error during AWS Marketplace fulfillment");
+  }
+});
+
+export default router;
+
+3. AWS SDK Alternative (Better for Prod)
+
+Instead of manually signing requests, use the AWS SDK for JavaScript (v3):
+
+npm install @aws-sdk/client-marketplace-metering
+
+
+Then in your route:
+
+import { MarketplaceMeteringClient, ResolveCustomerCommand } from "@aws-sdk/client-marketplace-metering";
+
+const client = new MarketplaceMeteringClient({ region: "us-east-1" });
+
+router.get("/aws", async (req, res) => {
+  const token = req.query["x-amzn-marketplace-token"];
+  if (!token) return res.status(400).send("Missing token");
+
+  try {
+    const command = new ResolveCustomerCommand({ RegistrationToken: token });
+    const response = await client.send(command);
+
+    // response.CustomerIdentifier, response.ProductCode, response.CustomerAWSAccountId
+    // Save to DB and provision account here
+
+    res.redirect(`/dashboard?awsCustomer=${response.CustomerIdentifier}`);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("AWS resolution failed");
+  }
+});
