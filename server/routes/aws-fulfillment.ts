@@ -5,28 +5,57 @@
 
 import express, { Request, Response } from "express";
 import { MarketplaceMeteringClient, ResolveCustomerCommand } from "@aws-sdk/client-marketplace-metering";
-import { db } from "../../db";
+import { db } from "../../db/index";
 import { users, insertUserSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import logger from "../services/logger";
 import crypto from "crypto";
+import { AWSEnvironmentValidator } from "../services/aws-environment-validator";
+import rateLimit from "express-rate-limit";
 
 const router = express.Router();
 
-// Initialize AWS Marketplace client
-const marketplaceClient = new MarketplaceMeteringClient({ 
-  region: process.env.AWS_REGION || "us-east-1",
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || ""
-  }
+// Rate limiting for AWS fulfillment endpoints
+const awsFulfillmentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // limit each IP to 10 requests per windowMs
+  message: {
+    error: "Too many AWS fulfillment requests",
+    message: "Please try again later"
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
+
+// Validate AWS environment and initialize client
+let marketplaceClient: MarketplaceMeteringClient;
+
+try {
+  const awsConfig = AWSEnvironmentValidator.getAWSConfig();
+  marketplaceClient = new MarketplaceMeteringClient({ 
+    region: awsConfig.region,
+    ...(awsConfig.accessKeyId && awsConfig.secretAccessKey && {
+      credentials: {
+        accessKeyId: awsConfig.accessKeyId,
+        secretAccessKey: awsConfig.secretAccessKey,
+        ...(awsConfig.sessionToken && { sessionToken: awsConfig.sessionToken })
+      }
+    })
+  });
+  logger.info("AWS Marketplace client initialized successfully");
+} catch (error) {
+  logger.error("Failed to initialize AWS Marketplace client", { error });
+  // Create a placeholder client to prevent runtime errors
+  marketplaceClient = new MarketplaceMeteringClient({ 
+    region: "us-east-1"
+  });
+}
 
 /**
  * AWS Marketplace fulfillment endpoint
  * Called when customer subscribes through AWS Marketplace
  */
-router.get("/aws", async (req: Request, res: Response) => {
+router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) => {
   try {
     // Get AWS Marketplace token from query parameters
     const token = req.query["x-amzn-marketplace-token"] as string;
@@ -36,6 +65,25 @@ router.get("/aws", async (req: Request, res: Response) => {
       return res.status(400).json({ 
         error: "Missing AWS Marketplace token",
         message: "Invalid fulfillment request"
+      });
+    }
+
+    // Validate token format (AWS Marketplace tokens are typically base64-encoded)
+    if (typeof token !== 'string' || token.length < 10 || token.length > 2048) {
+      logger.error("AWS Marketplace fulfillment: Invalid token format", { tokenLength: token?.length });
+      return res.status(400).json({ 
+        error: "Invalid AWS Marketplace token format",
+        message: "Token format validation failed"
+      });
+    }
+
+    // Sanitize token (remove any potentially harmful characters)
+    const sanitizedToken = token.replace(/[^\w+/=\-]/g, '');
+    if (sanitizedToken !== token) {
+      logger.error("AWS Marketplace fulfillment: Token contains invalid characters");
+      return res.status(400).json({ 
+        error: "Invalid AWS Marketplace token",
+        message: "Token contains invalid characters"
       });
     }
 
@@ -69,31 +117,48 @@ router.get("/aws", async (req: Request, res: Response) => {
     });
 
     // STEP 2: Check if user already exists with this AWS customer ID
-    let existingUser = await db.query.users.findFirst({
-      where: eq(users.awsCustomerId, awsCustomerId)
-    });
+    let existingUser;
+    try {
+      existingUser = await db.query.users.findFirst({
+        where: eq(users.awsCustomerId, awsCustomerId)
+      });
+    } catch (dbError) {
+      logger.error("Database query failed for existing user lookup", { dbError, awsCustomerId });
+      return res.status(500).json({
+        error: "Database error",
+        message: "Unable to check existing user status"
+      });
+    }
 
     let user;
     let isNewUser = false;
 
     if (existingUser) {
       // Update existing user's AWS information
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          awsProductCode,
-          awsAccountId,
-          awsFulfillmentStatus: "fulfilled",
-          isSubscribed: true,
-          subscriptionStatus: "active",
-          isTrial: false,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, existingUser.id))
-        .returning();
+      try {
+        const [updatedUser] = await db
+          .update(users)
+          .set({
+            awsProductCode,
+            awsAccountId,
+            awsFulfillmentStatus: "fulfilled",
+            isSubscribed: true,
+            subscriptionStatus: "active",
+            isTrial: false,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, existingUser.id))
+          .returning();
 
-      user = updatedUser;
-      logger.info(`Updated existing user ${existingUser.id} with AWS fulfillment`);
+        user = updatedUser;
+        logger.info(`Updated existing user ${existingUser.id} with AWS fulfillment`);
+      } catch (updateError) {
+        logger.error("Failed to update existing user", { updateError, userId: existingUser.id });
+        return res.status(500).json({
+          error: "User update failed",
+          message: "Unable to update user with AWS subscription"
+        });
+      }
     } else {
       // STEP 3: Create new FreightMind user account
       const userData = {
@@ -148,42 +213,52 @@ router.get("/aws", async (req: Request, res: Response) => {
     }
 
     // STEP 4: Create user session
-    (req.session as any).userId = user.id;
-    req.session.user = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      companyName: user.companyName,
-      isTrial: user.isTrial || false,
-      isSubscribed: user.isSubscribed || false,
-      subscriptionStatus: user.subscriptionStatus,
-      trialEndsAt: user.trialEndsAt?.toISOString(),
-      isActive: !user.isDeleted,
-      isVerified: user.emailVerified || false,
-      createdAt: user.createdAt.toISOString()
-    };
+    try {
+      (req.session as any).userId = user.id;
+      req.session.user = {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        companyName: user.companyName,
+        isTrial: user.isTrial || false,
+        isSubscribed: user.isSubscribed || false,
+        subscriptionStatus: user.subscriptionStatus,
+        trialEndsAt: user.trialEndsAt?.toISOString(),
+        isActive: !user.isDeleted,
+        isVerified: user.emailVerified || false,
+        createdAt: user.createdAt.toISOString()
+      };
 
-    // Save session
-    req.session.save((err) => {
-      if (err) {
-        logger.error('AWS fulfillment session save error:', err);
-        return res.status(500).json({ 
-          error: "Session creation failed",
-          message: "Unable to create user session"
+      // Save session with proper error handling
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) {
+            logger.error('AWS fulfillment session save error:', err);
+            reject(new Error("Session creation failed"));
+          } else {
+            resolve();
+          }
         });
-      }
+      });
 
       logger.info(`AWS fulfillment completed for customer ${awsCustomerId}, user ${user.id}`);
 
       // STEP 5: Redirect to FreightMind dashboard
       const redirectUrl = isNewUser 
-        ? `/dashboard?welcome=aws&setup=required&awsCustomer=${awsCustomerId}`
-        : `/dashboard?awsCustomer=${awsCustomerId}`;
+        ? `/dashboard?welcome=aws&setup=required&awsCustomer=${encodeURIComponent(awsCustomerId)}`
+        : `/dashboard?awsCustomer=${encodeURIComponent(awsCustomerId)}`;
       
       res.redirect(redirectUrl);
-    });
+
+    } catch (sessionError) {
+      logger.error('Session creation failed:', sessionError);
+      return res.status(500).json({ 
+        error: "Session creation failed",
+        message: "Unable to create user session"
+      });
+    }
 
   } catch (error) {
     logger.error("AWS Marketplace fulfillment error:", error);
@@ -268,13 +343,47 @@ router.get("/aws/customer-info", async (req: Request, res: Response) => {
 /**
  * Health check for AWS integration
  */
-router.get("/aws/health", (req: Request, res: Response) => {
-  res.json({
-    status: "healthy",
-    service: "aws-marketplace-fulfillment",
-    region: process.env.AWS_REGION || "us-east-1",
-    timestamp: new Date().toISOString()
-  });
+router.get("/aws/health", async (req: Request, res: Response) => {
+  try {
+    // Validate AWS environment
+    const envValidation = AWSEnvironmentValidator.validateEnvironment();
+    
+    // Test database connection
+    let dbStatus = "healthy";
+    try {
+      await db.query.users.findFirst({ limit: 1 });
+    } catch (dbError) {
+      dbStatus = "unhealthy";
+      logger.error("Database health check failed", { dbError });
+    }
+
+    const healthStatus = {
+      status: envValidation.isValid && dbStatus === "healthy" ? "healthy" : "degraded",
+      service: "aws-marketplace-fulfillment",
+      region: process.env.AWS_REGION || "us-east-1",
+      timestamp: new Date().toISOString(),
+      checks: {
+        awsEnvironment: {
+          status: envValidation.isValid ? "healthy" : "unhealthy",
+          errors: envValidation.errors
+        },
+        database: {
+          status: dbStatus
+        }
+      }
+    };
+
+    const statusCode = healthStatus.status === "healthy" ? 200 : 503;
+    res.status(statusCode).json(healthStatus);
+  } catch (error) {
+    logger.error("Health check failed", { error });
+    res.status(503).json({
+      status: "unhealthy",
+      service: "aws-marketplace-fulfillment",
+      timestamp: new Date().toISOString(),
+      error: "Health check failed"
+    });
+  }
 });
 
 export default router;
