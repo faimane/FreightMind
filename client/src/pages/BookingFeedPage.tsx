@@ -338,7 +338,7 @@ export default function BookingFeedPage() {
           </div>
           
           {/* Search and Filters */}
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <Input
@@ -348,11 +348,11 @@ export default function BookingFeedPage() {
                 className="pl-10 bg-[#f9fafb] pt-[5px] pb-[5px]"
               />
             </div>
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="appearance-none border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0d2250] pt-[5px] pb-[5px]"
+                className="appearance-none border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0d2250] pt-[5px] pb-[5px] w-full sm:w-auto"
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
@@ -436,7 +436,7 @@ export default function BookingFeedPage() {
                   </div>
 
                   {/* Shipment Details */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <div className="flex items-center space-x-2">
                       <Package className="w-4 h-4 text-gray-400" />
                       <span className="text-sm text-gray-600">{booking.requestedShipmentType}</span>
@@ -472,13 +472,13 @@ export default function BookingFeedPage() {
                   )}
 
                   {/* Social Actions */}
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-                    <div className="flex items-center space-x-4">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-4 border-t border-gray-200 gap-3 sm:gap-0">
+                    <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleLike(booking.id)}
-                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white space-x-1"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white gap-1"
                       >
                         <Heart className="w-4 h-4" />
                         <span>{booking.likesCount || 0}</span>
@@ -488,19 +488,19 @@ export default function BookingFeedPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => toggleComments(booking.id)}
-                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white space-x-1"
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white gap-1"
                       >
                         <MessageCircle className="w-4 h-4" />
                         <span>{booking.commentsCount || 0}</span>
                       </Button>
                       
-                      <div className="flex items-center space-x-1 text-gray-600">
+                      <div className="flex items-center gap-1 text-gray-600">
                         <Eye className="w-4 h-4" />
                         <span>{booking.views || 0}</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                       <Dialog open={proposalDialogOpen[booking.id]} onOpenChange={(open) => {
                         if (open) {
                           openProposalDialog(booking.id);
@@ -512,10 +512,11 @@ export default function BookingFeedPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-white"
+                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-white w-full sm:w-auto"
                           >
-                            <Send className="w-4 h-4 mr-1" />
-                            {t('bookingFeed.submitProposal')}
+                            <Send className="w-4 h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">{t('bookingFeed.submitProposal')}</span>
+                            <span className="sm:hidden">Proposal</span>
                           </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-[500px] bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700">
@@ -607,17 +608,18 @@ export default function BookingFeedPage() {
                               />
                             </div>
                           </div>
-                          <div className="flex justify-end space-x-2">
+                          <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-2">
                             <Button
                               variant="outline"
                               onClick={() => closeProposalDialog(booking.id)}
+                              className="w-full sm:w-auto"
                             >
                               {t('customers.actions.cancel')}
                             </Button>
                             <Button
                               onClick={() => handleProposalSubmit(booking.id)}
                               disabled={proposalMutation.isPending}
-                              className="bg-blue-600 hover:bg-blue-700 text-white"
+                              className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto"
                             >
                               {proposalMutation.isPending ? t('bookingFeed.proposal.submitting') : t('bookingFeed.submitProposal')}
                             </Button>
@@ -625,30 +627,32 @@ export default function BookingFeedPage() {
                         </DialogContent>
                       </Dialog>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleShare(booking, 'facebook')}
-                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
-                      >
-                        <Facebook className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleShare(booking, 'linkedin')}
-                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
-                      >
-                        <Linkedin className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleShare(booking, 'x')}
-                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
+                      <div className="flex gap-1 sm:gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleShare(booking, 'facebook')}
+                          className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
+                        >
+                          <Facebook className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleShare(booking, 'linkedin')}
+                          className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
+                        >
+                          <Linkedin className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleShare(booking, 'x')}
+                          className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
 
@@ -656,8 +660,8 @@ export default function BookingFeedPage() {
                   {showComments[booking.id] && (
                     <div className="mt-4 pt-4 border-t border-gray-200">
                       {/* Add Comment */}
-                      <div className="flex space-x-3 mb-4">
-                        <Avatar className="w-8 h-8">
+                      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                        <Avatar className="w-8 h-8 flex-shrink-0">
                           <AvatarFallback>
                             <User className="w-4 h-4" />
                           </AvatarFallback>
@@ -677,9 +681,10 @@ export default function BookingFeedPage() {
                               size="sm"
                               onClick={() => handleComment(booking.id)}
                               disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
-                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
+                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-3 sm:px-4 py-2 font-medium shadow-md text-white w-full sm:w-auto"
                             >
-                              {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
+                              <span className="hidden sm:inline">{commentMutation.isPending ? 'Posting...' : 'Post Comment'}</span>
+                              <span className="sm:hidden">{commentMutation.isPending ? 'Posting...' : 'Post'}</span>
                             </Button>
                           </div>
                         </div>
@@ -688,18 +693,18 @@ export default function BookingFeedPage() {
                       {/* Comments List */}
                       <div className="space-y-3">
                         {booking.comments?.map((comment) => (
-                          <div key={comment.id} className="flex space-x-3">
-                            <Avatar className="w-8 h-8">
+                          <div key={comment.id} className="flex gap-3">
+                            <Avatar className="w-8 h-8 flex-shrink-0">
                               <AvatarFallback>
                                 {comment.userName.substring(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <div className="flex-1">
+                            <div className="flex-1 min-w-0">
                               <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-3">
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className="font-medium text-sm text-gray-900 dark:text-white">{comment.userName}</span>
-                                  <div className="flex items-center space-x-2">
-                                    <span className="text-xs text-gray-500">
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-1 gap-1">
+                                  <span className="font-medium text-sm text-gray-900 dark:text-white truncate">{comment.userName}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-gray-500 whitespace-nowrap">
                                       {formatDate(comment.createdAt)}
                                     </span>
                                     {currentUser && comment.userId === currentUser.id && (
@@ -708,14 +713,14 @@ export default function BookingFeedPage() {
                                         size="sm"
                                         onClick={() => deleteCommentMutation.mutate(comment.id)}
                                         disabled={deleteCommentMutation.isPending}
-                                        className="text-red-500 hover:text-red-700 h-6 w-6 p-0"
+                                        className="text-red-500 hover:text-red-700 h-6 w-6 p-0 flex-shrink-0"
                                       >
                                         <Trash2 className="w-3 h-3" />
                                       </Button>
                                     )}
                                   </div>
                                 </div>
-                                <p className="text-sm text-gray-800 dark:text-gray-200">{comment.content}</p>
+                                <p className="text-sm text-gray-800 dark:text-gray-200 break-words">{comment.content}</p>
                               </div>
                             </div>
                           </div>
