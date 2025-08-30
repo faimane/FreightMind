@@ -20,6 +20,7 @@ import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
 import { healthRouter } from "./health";
+import awsFulfillmentRouter from "./aws-fulfillment";
 import elevationRouter from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
@@ -262,6 +263,9 @@ export function registerRoutes(app: Express): Server {
   
   // Subscription & Billing Routes
   setupSubscriptionRoutes(app);
+  
+  // AWS Marketplace Fulfillment Routes
+  app.use("/api/fulfillment", awsFulfillmentRouter);
   
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
