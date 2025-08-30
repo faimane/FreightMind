@@ -133,7 +133,7 @@ export function AITestSuite() {
           <CardTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5" />
             AI Recommendation System Test Suite
-            <Badge variant="outline" className="ml-2">
+            <Badge variant="secondary" className="ml-2">
               Comprehensive Validation
             </Badge>
           </CardTitle>
@@ -164,7 +164,7 @@ export function AITestSuite() {
                 </div>
                 <div>
                   <span className="font-medium">Status:</span> 
-                  <Badge variant="outline" className="ml-1">Ready</Badge>
+                  <Badge variant="secondary" className="ml-1">Ready</Badge>
                 </div>
               </div>
             </div>
@@ -272,8 +272,8 @@ export function AITestSuite() {
                             {getCategoryIcon(category)}
                             <span className="font-medium capitalize">{category}</span>
                             {testDocs?.data?.categories?.[category] && (
-                              <Badge variant="outline" className="text-xs">
-                                {testDocs.data.categories[category].testCases} tests
+                              <Badge variant="secondary" className="text-xs">
+                                {testDocs?.data?.categories?.[category]?.testCases} tests
                               </Badge>
                             )}
                           </div>
@@ -314,7 +314,7 @@ export function AITestSuite() {
                               <XCircle className="h-4 w-4 text-red-600" />
                             )}
                             <span className="font-medium">{result.testId}</span>
-                            <Badge variant={result.passed ? 'default' : 'destructive'}>
+                            <Badge variant={result.passed ? 'default' : 'warning'}>
                               {result.passed ? 'PASS' : 'FAIL'}
                             </Badge>
                           </div>
