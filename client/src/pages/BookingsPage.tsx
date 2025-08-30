@@ -428,7 +428,7 @@ export default function BookingsPage() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
+                    className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full lg:w-auto"
                   >
                     <option value="all">{t('common.allStatus', 'All Status')}</option>
                     <option value="pending">{t('shipments.status.pending', 'Pending')}</option>
@@ -454,7 +454,7 @@ export default function BookingsPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Route Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <AddressAutocomplete
                   id="origin"
                   label="Origin"
@@ -474,7 +474,7 @@ export default function BookingsPage() {
               </div>
 
               {/* Shipment Details */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Shipment Type
@@ -506,7 +506,7 @@ export default function BookingsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Dimensions
@@ -531,7 +531,7 @@ export default function BookingsPage() {
               </div>
 
               {/* Dates */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Pickup Date
@@ -848,7 +848,7 @@ export default function BookingsPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
                           <div className="bg-gray-50 p-3 rounded-md">
                             <div className="text-sm font-medium text-gray-700">Quoted Price</div>
                             <div className="text-lg font-bold text-[#0E2C54]">

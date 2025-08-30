@@ -277,27 +277,27 @@ export default function ProposalsPage() {
                 </div>
 
                 {proposal.status === 'pending' && (
-                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                  <div className="flex flex-col lg:flex-row gap-2 lg:gap-3">
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}
-                      className="bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto"
+                      className="bg-green-600 hover:bg-green-700 text-white w-full lg:w-auto">
                       size="sm"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden sm:inline">Accept Proposal</span>
-                      <span className="sm:hidden">Accept</span>
+                      <span className="hidden lg:inline">Accept Proposal</span>
+                      <span className="lg:hidden">Accept</span>
                     </Button>
                     <Button
                       onClick={() => rejectProposalMutation.mutate(proposal.id)}
                       disabled={rejectProposalMutation.isPending}
                       variant="outline"
-                      className="border-red-600 text-red-600 hover:bg-red-50 w-full sm:w-auto"
+                      className="border-red-600 text-red-600 hover:bg-red-50 w-full lg:w-auto">
                       size="sm"
                     >
                       <XCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden sm:inline">Reject</span>
-                      <span className="sm:hidden">Reject</span>
+                      <span className="hidden lg:inline">Reject</span>
+                      <span className="lg:hidden">Reject</span>
                     </Button>
                   </div>
                 )}
