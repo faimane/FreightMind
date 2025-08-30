@@ -510,14 +510,14 @@ export function registerPortAnalysisRoutes(app: Express) {
           
           const relevantFlights = cargoFlights.filter(flight => 
             flight.arrival.iata === destinationAirport.iata ||
-            flight.arrival.icao === destinationAirport.icao
+            (destinationAirport.icao && flight.arrival.icao === destinationAirport.icao)
           );
           
           // If no direct cargo flights, check for passenger flights that can carry cargo
           const allRelevantFlights = relevantFlights.length === 0 ? 
             flights.filter(flight => 
               flight.arrival.iata === destinationAirport.iata ||
-              flight.arrival.icao === destinationAirport.icao
+              (destinationAirport.icao && flight.arrival.icao === destinationAirport.icao)
             ).slice(0, 3) : relevantFlights;
 
           if (allRelevantFlights.length > 0) {

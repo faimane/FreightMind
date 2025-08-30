@@ -289,9 +289,14 @@ class MultiModalOptimizer {
   private async fetchRailData(origin: string, destination: string): Promise<any> {
     try {
       // OpenRailwayMap API integration
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const response = await fetch(`https://api.openrailwaymap.org/route?from=${encodeURIComponent(origin)}&to=${encodeURIComponent(destination)}`, {
-        timeout: 5000
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         throw new Error(`Rail API returned ${response.status}: ${response.statusText}`);
@@ -327,9 +332,14 @@ class MultiModalOptimizer {
         return this.getFallbackAirData(origin, destination);
       }
       
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const response = await fetch(`https://api.aviationstack.com/v1/flights?access_key=${apiKey}&dep_iata=${origin}&arr_iata=${destination}`, {
-        timeout: 5000
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         throw new Error(`Aviation API returned ${response.status}: ${response.statusText}`);
@@ -374,9 +384,14 @@ class MultiModalOptimizer {
         return this.getFallbackMaritimeData(originPort, destinationPort);
       }
       
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      
       const response = await fetch(`https://services.marinetraffic.com/api/exportvesseltrack/v:2/${apiKey}/timespan:60/port_from:${originPort}/port_to:${destinationPort}`, {
-        timeout: 10000
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         throw new Error(`Maritime API returned ${response.status}: ${response.statusText}`);
@@ -422,9 +437,14 @@ class MultiModalOptimizer {
         return this.getFallbackWeatherData(location);
       }
       
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&appid=${apiKey}&units=metric`, {
-        timeout: 5000
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         throw new Error(`Weather API returned ${response.status}: ${response.statusText}`);
@@ -469,9 +489,14 @@ class MultiModalOptimizer {
       }
       
       // Note: Air Quality API requires latitude/longitude, so this is a simplified approach
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const response = await fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=40.7128&lon=-74.0060&appid=${apiKey}`, {
-        timeout: 5000
+        signal: controller.signal
       });
+      
+      clearTimeout(timeoutId);
       
       if (!response.ok) {
         throw new Error(`AQI API returned ${response.status}: ${response.statusText}`);
@@ -785,7 +810,7 @@ IMPORTANT: Respond ONLY with a valid JSON object matching this exact structure:
 
 Do NOT include markdown formatting or code blocks. Return only the JSON object.`;
 
-      const response = await anthropic.messages.create({
+      const response = await anthropic!.messages.create({
         model: 'claude-3-7-sonnet-20250219', // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
