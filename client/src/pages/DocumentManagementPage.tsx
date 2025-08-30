@@ -757,7 +757,7 @@ export default function DocumentManagementPage() {
                     </Select>
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-gray-900 dark:text-white font-medium">Shipper Name</Label>
                       <Input 
@@ -784,7 +784,7 @@ export default function DocumentManagementPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-gray-900 dark:text-white font-medium">Shipper Address</Label>
                       <Textarea 
@@ -835,7 +835,7 @@ export default function DocumentManagementPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                       <Label className="text-gray-900 dark:text-white font-medium">Quantity</Label>
                       <Input 
@@ -982,7 +982,7 @@ export default function DocumentManagementPage() {
                           Shipper Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="shipperName">Company Name</Label>
                           <Input
@@ -1062,7 +1062,7 @@ export default function DocumentManagementPage() {
                           Consignee Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="consigneeName">Company Name</Label>
                           <Input
@@ -1144,7 +1144,7 @@ export default function DocumentManagementPage() {
                       </CardHeader>
                       <CardContent>
                         {documentForm.items.map((item, index) => (
-                          <div key={index} className="grid grid-cols-6 gap-4 mb-4 p-4 border rounded">
+                          <div key={index} className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4 p-4 border rounded">
                             <div className="col-span-2">
                               <Label>Description</Label>
                               <Input
@@ -1217,7 +1217,7 @@ export default function DocumentManagementPage() {
                           Charges & Pricing (Manual Entry)
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-3 gap-4">
+                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
                           <Label htmlFor="freightCharges">Freight Charges</Label>
                           <Input
@@ -1301,7 +1301,7 @@ export default function DocumentManagementPage() {
                           Transport Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="portOfLoading">Port of Loading / Origin</Label>
                           <Input
@@ -1378,7 +1378,7 @@ export default function DocumentManagementPage() {
                     {/* Totals Display */}
                     <Card>
                       <CardContent className="pt-6">
-                        <div className="grid grid-cols-3 gap-4 text-center">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                           <div>
                             <p className="text-sm text-gray-800 dark:text-gray-300 font-medium">Total Weight</p>
                             <p className="text-2xl font-bold">{calculateTotals().totalWeight.toFixed(2)} kg</p>
@@ -1439,7 +1439,7 @@ export default function DocumentManagementPage() {
                     </div>
                   </div>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-48">
+                    <SelectTrigger className="w-full lg:w-48">
                       <SelectValue placeholder="Filter by status" />
                     </SelectTrigger>
                     <SelectContent>
