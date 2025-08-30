@@ -13,28 +13,58 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
     });
     
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const errorMessage = errorData.error || errorData.message || `Request failed with ${response.status}`;
+      let errorData = {};
+      let errorText = '';
+      
+      try {
+        errorText = await response.text();
+        errorData = errorText ? JSON.parse(errorText) : {};
+      } catch (parseError) {
+        errorData = { error: errorText || `HTTP ${response.status}` };
+      }
+      
+      const errorMessage = errorData.error || errorData.message || `Request failed with ${response.status}: ${response.statusText}`;
       
       console.error("API Error Details:", {
         url,
         status: response.status,
         statusText: response.statusText,
         error: errorMessage,
-        responseData: errorData
+        responseData: errorData,
+        rawResponse: errorText
       });
+      
+      // For fallback responses (non-critical errors), log but don't throw
+      if (errorData.fallback && response.status !== 500) {
+        console.info("API returned fallback data:", {
+          url,
+          fallback: errorData.fallback,
+          message: errorMessage
+        });
+        // Return the error data instead of throwing for fallback scenarios
+        return { success: false, ...errorData };
+      }
       
       throw new Error(errorMessage);
     }
     
     return response.json();
   } catch (error) {
-    console.error("API call failed:", {
+    // Provide better error context and prevent empty error objects
+    const errorMessage = error instanceof Error ? error.message : 'Unknown network error';
+    const errorDetails = {
       url,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: errorMessage,
+      type: error instanceof TypeError ? 'Network Error' : 'API Error',
       stack: error instanceof Error ? error.stack : undefined
-    });
-    throw error;
+    };
+    
+    console.error("API call failed:", errorDetails);
+    
+    // Throw a more descriptive error
+    const enhancedError = new Error(errorMessage);
+    enhancedError.name = errorDetails.type;
+    throw enhancedError;
   }
 };
 
@@ -114,13 +144,22 @@ export async function apiRequest(method: string, url: string, data?: any) {
       return responseText;
     }
   } catch (error) {
-    console.error("API call failed:", {
+    // Enhanced error handling for better debugging
+    const errorMessage = error instanceof Error ? error.message : 'Unknown network error';
+    const errorDetails = {
       method,
       url,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: errorMessage,
+      type: error instanceof TypeError ? 'Network Error' : 'API Error',
       stack: error instanceof Error ? error.stack : undefined,
       requestData: data
-    });
-    throw error;
+    };
+    
+    console.error("API Request Failed:", errorDetails);
+    
+    // Create enhanced error with better context
+    const enhancedError = new Error(`${method} ${url}: ${errorMessage}`);
+    enhancedError.name = errorDetails.type;
+    throw enhancedError;
   }
 }
