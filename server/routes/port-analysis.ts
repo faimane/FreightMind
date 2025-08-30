@@ -332,9 +332,10 @@ export function registerPortAnalysisRoutes(app: Express) {
 
       // If validation fails, provide helpful alternatives
       if (!originValidation.isValid || !destinationValidation.isValid) {
-        return res.status(404).json({
+        return res.json({
           success: false,
           error: `Could not find suitable ${transportMode === 'sea' ? 'seaports' : 'airports'} for the specified locations`,
+          fallback: true,
           details: {
             origin: {
               isValid: originValidation.isValid,
@@ -375,9 +376,14 @@ export function registerPortAnalysisRoutes(app: Express) {
         const destinationSeaport = findNearestSeaport(destination as string);
         
         if (!originSeaport || !destinationSeaport) {
-          return res.status(404).json({ 
+          return res.json({ 
             success: false, 
-            error: "Could not find suitable seaports for the specified locations" 
+            error: "Could not find suitable seaports for the specified locations",
+            fallback: {
+              message: "No seaports available for this route",
+              recommendation: "Consider alternative transport modes or nearest major ports",
+              transportAlternatives: ["air", "ground"]
+            }
           });
         }
 
@@ -469,9 +475,14 @@ export function registerPortAnalysisRoutes(app: Express) {
         const destinationAirport = findNearestAirport(destination as string);
         
         if (!originAirport || !destinationAirport) {
-          return res.status(404).json({ 
+          return res.json({ 
             success: false, 
-            error: "Could not find suitable airports for the specified locations" 
+            error: "Could not find suitable airports for the specified locations",
+            fallback: {
+              message: "No cargo airports available for this route",
+              recommendation: "Consider alternative transport modes or nearest major airports",
+              transportAlternatives: ["sea", "ground"]
+            }
           });
         }
 
@@ -707,11 +718,15 @@ export function registerPortAnalysisRoutes(app: Express) {
           .slice(0, 5)
           .map(port => ({ code: port.code, name: port.name, city: port.city }));
           
-        return res.status(404).json({ 
+        return res.json({ 
           success: false, 
           error: `Seaport with code ${portCode} not found`,
           suggestions: suggestions.length > 0 ? suggestions : undefined,
-          message: suggestions.length > 0 ? "Did you mean one of these ports?" : "Please check the port code and try again"
+          message: suggestions.length > 0 ? "Did you mean one of these ports?" : "Please check the port code and try again",
+          fallback: {
+            message: "Port code not found in database",
+            recommendation: "Use port suggestions or try a different code"
+          }
         });
       }
 
@@ -794,7 +809,7 @@ export function registerPortAnalysisRoutes(app: Express) {
       const validation = portValidationService.validateTransportInfrastructure(city, 'sea');
       
       if (!validation.isValid || !validation.port) {
-        return res.status(404).json({ 
+        return res.json({ 
           success: false, 
           error: `No seaport found near ${city}${country ? `, ${country}` : ''}`,
           details: validation.validationDetails,
@@ -808,6 +823,10 @@ export function registerPortAnalysisRoutes(app: Express) {
           suggestions: {
             message: "Consider these alternative seaports",
             recommendedAction: "Use a port code directly or try a larger city name"
+          },
+          fallback: {
+            message: "No seaport infrastructure found in this location",
+            recommendation: "Try a major coastal city or use specific port codes"
           }
         });
       }
@@ -901,10 +920,14 @@ export function registerPortAnalysisRoutes(app: Express) {
         .map(result => result.reason.message);
 
       if (successful.length === 0) {
-        return res.status(404).json({ 
+        return res.json({ 
           success: false, 
           error: "No valid seaports found for comparison",
-          details: failed
+          details: failed,
+          fallback: {
+            message: "All requested ports failed validation",
+            recommendation: "Check port codes and try again with valid seaport codes"
+          }
         });
       }
 
@@ -1048,9 +1071,14 @@ export function registerPortAnalysisRoutes(app: Express) {
         const destinationAirport = findNearestAirport(destination as string);
         
         if (!originAirport || !destinationAirport) {
-          return res.status(404).json({ 
+          return res.json({ 
             success: false, 
-            error: "Could not find suitable airports for the specified locations" 
+            error: "Could not find suitable airports for the specified locations",
+            fallback: {
+              message: "No airports found for port-to-port routing",
+              recommendation: "Try direct port analysis or consider ground transport",
+              transportAlternatives: ["sea", "ground"]
+            }
           });
         }
 
