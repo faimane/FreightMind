@@ -551,7 +551,14 @@ export function ContextualAIInsights() {
         
         return response.json();
       } catch (error) {
-        console.error('API call failed:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        console.error('Contextual insights API failed:', {
+          endpoint: '/api/ai/contextual-insights',
+          origin: routeData.origin,
+          destination: routeData.destination,
+          error: errorMessage,
+          type: error instanceof Error ? error.constructor.name : typeof error
+        });
         throw error;
       }
     },
@@ -589,7 +596,15 @@ export function ContextualAIInsights() {
         
         return response.json();
       } catch (error) {
-        console.error('Refresh insights API call failed:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        console.error('Refresh insights API failed:', {
+          endpoint: '/api/ai/contextual-insights',
+          origin: routeData.origin,
+          destination: routeData.destination,
+          error: errorMessage,
+          type: error instanceof Error ? error.constructor.name : typeof error,
+          refresh: true
+        });
         throw error;
       }
     },

@@ -4454,7 +4454,8 @@ export function registerRoutes(app: Express): Server {
           processWithFallback = true;
           log(`Processing addresses without commas: ${originStr} -> ${destinationStr}`);
         } else {
-          return res.status(400).json({ 
+          return res.json({ 
+            success: false,
             error: "Please provide complete addresses with city and country (e.g., 'الرياض، السعودية' or 'Paris, France')",
             route: {
               origin: originStr,
@@ -4462,7 +4463,12 @@ export function registerRoutes(app: Express): Server {
               segments: [],
               distance: 0
             },
-            insights: []
+            insights: [],
+            fallback: {
+              message: "Incomplete address format detected",
+              recommendation: "Include city and country separated by comma for better results",
+              examples: ["Paris, France", "الرياض، السعودية", "New York, NY, USA"]
+            }
           });
         }
       }
