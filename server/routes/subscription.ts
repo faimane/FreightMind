@@ -357,13 +357,19 @@ export function setupSubscriptionRoutes(app: Express): void {
         });
       }
 
-      // Check if user is in trial or pending payment status
-      if (user.subscriptionStatus === 'pending_payment' || user.subscriptionStatus === 'trial') {
+      // Check if user is in pending payment status (but allow active subscriptions even if in trial)
+      if (user.subscriptionStatus === 'pending_payment') {
         return res.json({ 
           invoices: [], 
-          message: user.subscriptionStatus === 'trial' 
-            ? "You're currently in your free trial period. Billing will begin after your trial ends."
-            : "Your subscription is pending payment. Once payment is completed, your billing history will appear here."
+          message: "Your subscription is pending payment. Once payment is completed, your billing history will appear here."
+        });
+      }
+
+      // For trial users with no active subscription
+      if (user.subscriptionStatus === 'trial' && !user.isSubscribed) {
+        return res.json({ 
+          invoices: [], 
+          message: "You're currently in your free trial period. Billing will begin after your trial ends."
         });
       }
 
@@ -371,20 +377,19 @@ export function setupSubscriptionRoutes(app: Express): void {
       if (stripe) {
         const invoices = await stripe.invoices.list({
           customer: user.stripeCustomerId,
-          limit: 50,
-          status: 'paid'
+          limit: 50
+          // Show all invoices (paid, open, void, etc.) for better transparency
         });
 
         const subscriptionInvoices = invoices.data
-          .filter(invoice => invoice.subscription) // Only subscription invoices
           .map(invoice => ({
             id: invoice.id,
             number: invoice.number,
-            amount: invoice.amount_paid / 100, // Convert cents to dollars
+            amount: (invoice.amount_paid || invoice.amount_due || 0) / 100, // Handle different amounts
             currency: invoice.currency.toUpperCase(),
             date: new Date(invoice.created * 1000).toISOString(),
-            status: 'paid',
-            description: `FreightMind Subscription`,
+            status: invoice.status, // Show actual status (paid, void, open, etc.)
+            description: invoice.subscription ? `FreightMind Subscription` : `FreightMind Service`,
             pdfUrl: invoice.invoice_pdf
           }));
 
@@ -401,6 +406,7 @@ export function setupSubscriptionRoutes(app: Express): void {
       });
     }
   });
+
 
   // Test endpoints for premium features (with middleware protection)
   app.get("/api/ai-recommendations/test", (req, res) => {
