@@ -115,11 +115,19 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    // Get bookings based on view type
+    // Get user role to determine what bookings to show
+    const [currentUser] = await db.select()
+      .from(users)
+      .where(eq(users.id, userId));
+
+    // Get bookings based on view type and user role
     let bookings;
     let countQuery;
     
-    if (viewType === 'my-bookings') {
+    // For admin/manager users, default to showing all bookings unless specifically requesting 'my-bookings'
+    const shouldShowAllBookings = (currentUser?.role === 'admin' || currentUser?.role === 'manager') && viewType !== 'my-bookings';
+    
+    if (viewType === 'my-bookings' && !shouldShowAllBookings) {
       // Show only current user's bookings
       bookings = await db.select()
         .from(shipmentBookings)
@@ -132,7 +140,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         .from(shipmentBookings)
         .where(eq(shipmentBookings.userId, userId));
     } else {
-      // Marketplace view - show all bookings from all users
+      // Marketplace view - show all bookings from all users (for admin/manager users or when explicitly requested)
       bookings = await db.select()
         .from(shipmentBookings)
         .orderBy(desc(shipmentBookings.createdAt))
