@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -26,7 +27,9 @@ import {
   Camera,
   Save,
   Edit,
-  Lock
+  Lock,
+  CreditCard,
+  AlertTriangle
 } from 'lucide-react';
 
 interface UserProfile {
@@ -70,6 +73,17 @@ export default function AccountSettingsPage() {
     },
     refetchOnWindowFocus: true,
     staleTime: 0, // Always refetch when component mounts
+  });
+
+  // Fetch subscription status
+  const { data: subscriptionStatus, isLoading: subscriptionLoading } = useQuery({
+    queryKey: ['/api/subscription/status'],
+    queryFn: async () => {
+      const response = await fetch('/api/subscription/status', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch subscription status');
+      return response.json();
+    },
+    refetchOnWindowFocus: true,
   });
 
   // Profile form
@@ -185,6 +199,27 @@ export default function AccountSettingsPage() {
       toast({
         title: "Password Update Failed",
         description: "Unable to change password. Please check your current password.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Cancel subscription mutation
+  const cancelSubscription = useMutation({
+    mutationFn: async (data: { cancelImmediately?: boolean; reason?: string }) => {
+      return await apiRequest('POST', '/api/subscription/cancel', data);
+    },
+    onSuccess: (response) => {
+      toast({
+        title: "Subscription Cancelled",
+        description: response.message,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/subscription/status'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Cancellation Failed",
+        description: error.message || "Unable to cancel subscription. Please try again.",
         variant: "destructive",
       });
     },
@@ -580,6 +615,148 @@ export default function AccountSettingsPage() {
                   {updatePassword.isPending ? 'Updating...' : 'Update Password'}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          {/* Subscription Management Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5" />
+                Subscription Management
+              </CardTitle>
+              <CardDescription>
+                Manage your FreightMind subscription and billing settings
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {subscriptionLoading ? (
+                <div className="space-y-4">
+                  <div className="animate-pulse">
+                    <div className="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
+                    <div className="h-8 bg-gray-200 rounded"></div>
+                  </div>
+                </div>
+              ) : subscriptionStatus?.isSubscribed ? (
+                <div className="space-y-6">
+                  {/* Current Subscription Info */}
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium text-gray-900">
+                          {subscriptionStatus.planName || 'Current Plan'}
+                        </h3>
+                        <Badge variant={
+                          subscriptionStatus.subscriptionStatus === 'active' ? 'default' :
+                          subscriptionStatus.subscriptionStatus === 'cancel_pending' ? 'destructive' :
+                          'secondary'
+                        }>
+                          {subscriptionStatus.subscriptionStatus === 'active' ? 'Active' :
+                           subscriptionStatus.subscriptionStatus === 'cancel_pending' ? 'Cancelling' :
+                           subscriptionStatus.subscriptionStatus || 'Unknown'}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-gray-600">
+                        {subscriptionStatus.monthlyPrice ? 
+                          `$${subscriptionStatus.monthlyPrice}/month` : 
+                          'Monthly billing'
+                        }
+                      </p>
+                      {subscriptionStatus.subscriptionStatus === 'cancel_pending' && (
+                        <p className="text-sm text-orange-600">
+                          Your subscription will end at the end of your current billing period
+                        </p>
+                      )}
+                      {subscriptionStatus.nextBillingDate && (
+                        <p className="text-xs text-gray-500">
+                          Next billing: {new Date(subscriptionStatus.nextBillingDate).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                    
+                    {/* Cancel Subscription Button */}
+                    {subscriptionStatus.subscriptionStatus === 'active' && (
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button variant="destructive" size="sm" className="flex items-center gap-2">
+                            <AlertTriangle className="w-4 h-4" />
+                            Cancel Subscription
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Cancel Subscription</DialogTitle>
+                            <DialogDescription>
+                              Are you sure you want to cancel your FreightMind subscription? 
+                              You'll lose access to premium features like AI-powered route optimization, 
+                              advanced analytics, and unlimited shipment tracking.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                              <h4 className="font-medium text-sm">When would you like to cancel?</h4>
+                              <div className="space-y-2">
+                                <label className="flex items-center space-x-2">
+                                  <input type="radio" name="cancelTiming" value="period_end" defaultChecked />
+                                  <span className="text-sm">At the end of my billing period (recommended)</span>
+                                </label>
+                                <label className="flex items-center space-x-2">
+                                  <input type="radio" name="cancelTiming" value="immediately" />
+                                  <span className="text-sm">Immediately (no refund)</span>
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button variant="outline">Keep My Subscription</Button>
+                            <Button
+                              variant="destructive"
+                              onClick={() => {
+                                const cancelImmediately = (document.querySelector('input[name="cancelTiming"]:checked') as HTMLInputElement)?.value === 'immediately';
+                                cancelSubscription.mutate({ 
+                                  cancelImmediately,
+                                  reason: 'User initiated cancellation from settings page'
+                                });
+                              }}
+                              disabled={cancelSubscription.isPending}
+                            >
+                              {cancelSubscription.isPending ? 'Cancelling...' : 'Yes, Cancel Subscription'}
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                    )}
+                  </div>
+
+                  <Separator />
+
+                  {/* Subscription Features */}
+                  {subscriptionStatus.features && subscriptionStatus.features.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-gray-900 mb-3">Your Plan Includes:</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {subscriptionStatus.features.map((feature: string, index: number) => (
+                          <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            {feature}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-6">
+                  <CreditCard className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="font-medium text-gray-900 mb-2">No Active Subscription</h3>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Upgrade to unlock premium logistics features and AI-powered insights
+                  </p>
+                  <Button className="w-full sm:w-auto">
+                    View Subscription Plans
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
