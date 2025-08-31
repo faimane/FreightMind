@@ -19,6 +19,7 @@ import { registerFleetAssignmentRoutes } from "./fleet-assignment";
 import { registerEmailTestRoutes } from "./email-test-routes";
 import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
+import { stripe } from "../services/stripe-subscription";
 import { healthRouter } from "./health";
 import awsFulfillmentRouter from "./aws-fulfillment";
 import elevationRouter from "./elevation-routes";
@@ -264,6 +265,7 @@ export function registerRoutes(app: Express): Server {
   // Subscription & Billing Routes
   setupSubscriptionRoutes(app);
   
+
   // AWS Marketplace Fulfillment Routes
   app.use("/api/fulfillment", awsFulfillmentRouter);
   

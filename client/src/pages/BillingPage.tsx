@@ -325,10 +325,22 @@ export default function BillingPage() {
                       <div className="flex items-center gap-4">
                         <div className="text-right">
                           <div className="font-bold text-gray-900 dark:text-white">
-                            {t('billing.billingHistory.amount', { amount: invoice.amount.toFixed(2) })}
+                            ${invoice.amount.toFixed(2)} {invoice.currency}
                           </div>
-                          <Badge variant={invoice.status === 'paid' ? 'active' : 'pending'}>
-                            {t(`billing.billingHistory.status.${invoice.status}`)}
+                          <Badge variant={
+                            invoice.status === 'paid' ? 'default' : 
+                            invoice.status === 'open' ? 'secondary' : 
+                            invoice.status === 'draft' ? 'outline' : 'destructive'
+                          } className={
+                            invoice.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                            invoice.status === 'open' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                            invoice.status === 'draft' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200' :
+                            'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                          }>
+                            {invoice.status === 'paid' ? 'Paid' :
+                             invoice.status === 'open' ? 'Pending' :
+                             invoice.status === 'draft' ? 'Draft' :
+                             invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                           </Badge>
                         </div>
                         <Button
