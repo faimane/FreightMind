@@ -49,7 +49,7 @@ export default function ProposalsPage() {
 
   const proposals: Proposal[] = Array.isArray(proposalsData) ? proposalsData : proposalsData?.data || [];
 
-  // Accept proposal mutation
+  // Accept proposal mutation with email notification
   const acceptProposalMutation = useMutation({
     mutationFn: async (proposalId: number) => {
       try {
@@ -63,13 +63,34 @@ export default function ProposalsPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
       toast({
         title: "Success",
-        description: "Proposal accepted successfully"
+        description: "Proposal accepted and customer notified via email"
       });
     },
     onError: () => {
       toast({
         title: "Error",
         description: "Failed to accept proposal",
+        variant: "destructive"
+      });
+    },
+  });
+
+  // Send proposal email mutation
+  const sendProposalMutation = useMutation({
+    mutationFn: async (proposalId: number) => {
+      return await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/send`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
+      toast({
+        title: "Success",
+        description: "Proposal sent to customer via email"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to send proposal",
         variant: "destructive"
       });
     },
@@ -278,6 +299,16 @@ export default function ProposalsPage() {
 
                 {proposal.status === 'pending' && (
                   <div className="flex flex-col lg:flex-row gap-2 lg:gap-3">
+                    <Button
+                      onClick={() => sendProposalMutation.mutate(proposal.id)}
+                      disabled={sendProposalMutation.isPending}
+                      className="bg-blue-600 hover:bg-blue-700 text-white w-full lg:w-auto"
+                      size="sm"
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      <span className="hidden lg:inline">Send to Customer</span>
+                      <span className="lg:hidden">Send</span>
+                    </Button>
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}

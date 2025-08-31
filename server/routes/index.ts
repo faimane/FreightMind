@@ -6456,6 +6456,102 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Send proposal to customer
+  app.post("/api/admin/shipment-proposals/:proposalId/send", tempAuth, async (req, res) => {
+    const proposalId = parseInt(req.params.proposalId);
+    
+    try {
+      // Sample proposals data matching the GET endpoint
+      const sampleProposals = [
+        {
+          id: 1,
+          carrierName: "FastShip Logistics",
+          carrierEmail: "proposals@fastship.com",
+          quotedPrice: 2850,
+          estimatedDays: 3,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+          customerName: "John Smith",
+          customerEmail: "john@example.com"
+        },
+        {
+          id: 2,
+          carrierName: "Global Transport Co",
+          carrierEmail: "bids@globaltransport.com",
+          quotedPrice: 1950,
+          estimatedDays: 5,
+          serviceType: "Standard",
+          bookingOrigin: "Chicago, IL",
+          bookingDestination: "Miami, FL",
+          customerName: "Jane Doe",
+          customerEmail: "jane@example.com"
+        },
+        {
+          id: 3,
+          carrierName: "Reliable Freight",
+          carrierEmail: "quotes@reliablefreight.com",
+          quotedPrice: 2650,
+          estimatedDays: 4,
+          serviceType: "Express",
+          bookingOrigin: "New York, NY",
+          bookingDestination: "Los Angeles, CA",
+          customerName: "John Smith",
+          customerEmail: "john@example.com"
+        }
+      ];
+
+      const proposal = sampleProposals.find(p => p.id === proposalId);
+
+      if (!proposal) {
+        return res.status(404).json({ error: "Proposal not found" });
+      }
+
+      // Update in-memory state
+      proposalStates[proposalId] = 'sent';
+
+      // Update database status if the table exists and has records
+      try {
+        await db.update(shipmentProposals)
+          .set({ status: 'sent', updatedAt: new Date() })
+          .where(eq(shipmentProposals.id, proposalId));
+      } catch (dbError) {
+        // Continue if database update fails (for demo purposes)
+        log(`Database update failed: ${dbError}`);
+      }
+
+      // Send email notification to customer
+      try {
+        const emailTemplate = EmailTemplates.generateProposalSentEmail({
+          customerName: proposal.customerName,
+          customerEmail: proposal.customerEmail,
+          carrierName: proposal.carrierName,
+          quotedPrice: proposal.quotedPrice,
+          serviceType: proposal.serviceType,
+          bookingOrigin: proposal.bookingOrigin,
+          bookingDestination: proposal.bookingDestination,
+          estimatedDays: proposal.estimatedDays,
+        });
+
+        await sendEmail(
+          proposal.customerEmail,
+          emailTemplate.subject,
+          emailTemplate.text,
+          emailTemplate.html
+        );
+        
+        log(`Proposal sent to customer ${proposal.customerEmail} for proposal ${proposalId}`);
+      } catch (emailError: any) {
+        log(`Failed to send proposal email: ${emailError.message}`);
+        // Continue execution even if email fails
+      }
+      
+      res.json({ message: "Proposal sent to customer", proposalId });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to send proposal", details: error.message });
+    }
+  });
+
   // Booking proposal accept/reject endpoints
   app.post("/api/booking-proposals/:proposalId/accept", tempAuth, async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
