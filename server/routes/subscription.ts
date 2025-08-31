@@ -351,7 +351,20 @@ export function setupSubscriptionRoutes(app: Express): void {
       });
 
       if (!user?.stripeCustomerId) {
-        return res.json({ invoices: [] }); // No subscription billing if no Stripe customer
+        return res.json({ 
+          invoices: [], 
+          message: "No billing history available - subscription not set up yet" 
+        });
+      }
+
+      // Check if user is in trial or pending payment status
+      if (user.subscriptionStatus === 'pending_payment' || user.subscriptionStatus === 'trial') {
+        return res.json({ 
+          invoices: [], 
+          message: user.subscriptionStatus === 'trial' 
+            ? "You're currently in your free trial period. Billing will begin after your trial ends."
+            : "Your subscription is pending payment. Once payment is completed, your billing history will appear here."
+        });
       }
 
       // Get subscription invoices from Stripe
