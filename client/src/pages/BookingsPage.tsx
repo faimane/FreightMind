@@ -81,11 +81,11 @@ export default function BookingsPage() {
     budgetRange: ''
   });
 
-  // Fetch all bookings
+  // Fetch all bookings (for manager/admin users, this will show all bookings by default)
   const { data: bookingsData, isLoading } = useQuery({
     queryKey: ['/api/shipment-bookings'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=marketplace', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
