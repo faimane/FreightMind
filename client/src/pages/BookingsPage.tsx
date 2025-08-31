@@ -345,11 +345,11 @@ export default function BookingsPage() {
   };
 
   return (
-    <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
+    <div className="space-y-3 sm:space-y-4 lg:space-y-6 p-3 sm:p-4 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">{t('booking.title', 'Shipment Bookings')}</h1>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 truncate">{t('booking.title', 'Shipment Bookings')}</h1>
           <p className="text-sm lg:text-base text-gray-600 mt-1">{t('booking.subtitle', 'Manage your shipping requests and bookings')}</p>
         </div>
         <Button
@@ -358,52 +358,50 @@ export default function BookingsPage() {
             setEditingBooking(null);
             resetForm();
           }}
-          className="flex items-center gap-2 w-full sm:w-auto"
+          className="flex items-center gap-2 w-full sm:w-auto justify-center"
         >
           <Plus className="w-4 h-4" />
           <span className="hidden sm:inline">{t('booking.newBooking', 'New Booking')}</span>
-          <span className="sm:hidden">New</span>
+          <span className="sm:hidden">New Booking</span>
         </Button>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
+      <div className="border-b border-gray-200 overflow-x-auto">
+        <nav className="-mb-px flex space-x-4 sm:space-x-8 min-w-max px-2 sm:px-0">
           <button
             onClick={() => setActiveTab('bookings')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+            className={`py-3 px-3 sm:px-1 border-b-2 font-medium text-sm whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'bookings'
                 ? 'border-[#0E2C54] text-[#0E2C54]'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
             }`}
           >
-            <div className="flex items-center space-x-2">
-              <Package className="w-4 h-4" />
-              <span>{t('booking.bookingList', 'Bookings Management')}</span>
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                activeTab === 'bookings' ? 'bg-[#0E2C54] text-white' : 'bg-gray-100 text-gray-800'
-              }`}>
-                {filteredBookings.length}
-              </span>
-            </div>
+            <Package className="w-4 h-4" />
+            <span className="hidden sm:inline">{t('booking.bookingList', 'Bookings Management')}</span>
+            <span className="sm:hidden">Bookings</span>
+            <span className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              activeTab === 'bookings' ? 'bg-[#0E2C54] text-white' : 'bg-gray-100 text-gray-800'
+            }`}>
+              {filteredBookings.length}
+            </span>
           </button>
           <button
             onClick={() => setActiveTab('proposals')}
-            className={`py-2 px-1 border-b-2 font-medium text-sm ${
+            className={`py-3 px-3 sm:px-1 border-b-2 font-medium text-sm whitespace-nowrap flex items-center gap-2 ${
               activeTab === 'proposals'
                 ? 'border-[#24A8AF] text-[#24A8AF]'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
             }`}
           >
-            <div className="flex items-center space-x-2">
-              <FileText className="w-4 h-4" />
-              <span>{t('navigation.proposals', 'Proposals')}</span>
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                activeTab === 'proposals' ? 'bg-[#24A8AF] text-white' : 'bg-gray-100 text-gray-800'
-              }`}>
-                {proposals.length}
-              </span>
-            </div>
+            <FileText className="w-4 h-4" />
+            <span className="hidden sm:inline">{t('navigation.proposals', 'Proposals')}</span>
+            <span className="sm:hidden">Proposals</span>
+            <span className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              activeTab === 'proposals' ? 'bg-[#24A8AF] text-white' : 'bg-gray-100 text-gray-800'
+            }`}>
+              {proposals.length}
+            </span>
           </button>
         </nav>
       </div>
@@ -454,7 +452,7 @@ export default function BookingsPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Route Information */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <AddressAutocomplete
                   id="origin"
                   label="Origin"
@@ -474,7 +472,7 @@ export default function BookingsPage() {
               </div>
 
               {/* Shipment Details */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Shipment Type
@@ -483,7 +481,7 @@ export default function BookingsPage() {
                     required
                     value={formData.requestedShipmentType}
                     onChange={(e) => setFormData(prev => ({ ...prev, requestedShipmentType: e.target.value }))}
-                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
                   >
                     <option value="">Select shipment type</option>
                     <option value="standard">Standard</option>
@@ -502,11 +500,12 @@ export default function BookingsPage() {
                     value={formData.weight}
                     onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
                     placeholder="0.0"
+                    className="text-sm sm:text-base"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Dimensions
@@ -515,6 +514,7 @@ export default function BookingsPage() {
                     value={formData.dimensions}
                     onChange={(e) => setFormData(prev => ({ ...prev, dimensions: e.target.value }))}
                     placeholder="L x W x H (cm)"
+                    className="text-sm sm:text-base"
                   />
                 </div>
                 <div>
@@ -526,12 +526,13 @@ export default function BookingsPage() {
                     value={formData.estimatedValue}
                     onChange={(e) => setFormData(prev => ({ ...prev, estimatedValue: e.target.value }))}
                     placeholder="0.00"
+                    className="text-sm sm:text-base"
                   />
                 </div>
               </div>
 
               {/* Dates */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Pickup Date
@@ -540,6 +541,7 @@ export default function BookingsPage() {
                     type="date"
                     value={formData.requestedPickupDate}
                     onChange={(e) => setFormData(prev => ({ ...prev, requestedPickupDate: e.target.value }))}
+                    className="text-sm sm:text-base"
                   />
                 </div>
                 <div>
@@ -550,13 +552,14 @@ export default function BookingsPage() {
                     type="date"
                     value={formData.requestedDeliveryDate}
                     onChange={(e) => setFormData(prev => ({ ...prev, requestedDeliveryDate: e.target.value }))}
+                    className="text-sm sm:text-base"
                   />
                 </div>
               </div>
 
               {/* Contact Information */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="sm:col-span-2 md:col-span-1">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Contact Name
                   </label>
@@ -564,6 +567,7 @@ export default function BookingsPage() {
                     value={formData.contactName}
                     onChange={(e) => setFormData(prev => ({ ...prev, contactName: e.target.value }))}
                     placeholder="Full name"
+                    className="text-sm sm:text-base"
                   />
                 </div>
                 <div>
@@ -575,6 +579,7 @@ export default function BookingsPage() {
                     value={formData.contactPhone}
                     onChange={(e) => setFormData(prev => ({ ...prev, contactPhone: e.target.value }))}
                     placeholder="+1 (555) 123-4567"
+                    className="text-sm sm:text-base"
                   />
                 </div>
                 <div>
@@ -586,6 +591,7 @@ export default function BookingsPage() {
                     value={formData.contactEmail}
                     onChange={(e) => setFormData(prev => ({ ...prev, contactEmail: e.target.value }))}
                     placeholder="email@example.com"
+                    className="text-sm sm:text-base"
                   />
                 </div>
               </div>

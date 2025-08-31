@@ -74,11 +74,11 @@ export default function BillingPage() {
     }
   });
 
-  // Fetch billing history
+  // Fetch subscription billing history only
   const { data: billingHistory, isLoading: historyLoading } = useQuery({
-    queryKey: ['/api/billing/history'],
+    queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/billing/history');
+      const response = await apiRequest('GET', '/api/subscription/billing');
       return response.json();
     }
   });
@@ -289,10 +289,10 @@ export default function BillingPage() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {t('billing.billingHistory.title')}
+                {t('billing.subscriptionBilling.title', 'Subscription Billing')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400">
-                {t('billing.subtitle')}
+                {t('billing.subscriptionBilling.subtitle', 'View and download your FreightMind subscription invoices')}
               </p>
             </div>
           </div>

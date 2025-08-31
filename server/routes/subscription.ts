@@ -336,6 +336,59 @@ export function setupSubscriptionRoutes(app: Express): void {
     }
   });
 
+  // Get subscription billing history
+  app.get("/api/subscription/billing", async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      
+      // Get user's subscription details
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId)
+      });
+
+      if (!user?.stripeCustomerId) {
+        return res.json({ invoices: [] }); // No subscription billing if no Stripe customer
+      }
+
+      // Get subscription invoices from Stripe
+      if (stripe) {
+        const invoices = await stripe.invoices.list({
+          customer: user.stripeCustomerId,
+          limit: 50,
+          status: 'paid'
+        });
+
+        const subscriptionInvoices = invoices.data
+          .filter(invoice => invoice.subscription) // Only subscription invoices
+          .map(invoice => ({
+            id: invoice.id,
+            number: invoice.number,
+            amount: invoice.amount_paid / 100, // Convert cents to dollars
+            currency: invoice.currency.toUpperCase(),
+            date: new Date(invoice.created * 1000).toISOString(),
+            status: 'paid',
+            description: `FreightMind Subscription`,
+            pdfUrl: invoice.invoice_pdf
+          }));
+
+        res.json({ invoices: subscriptionInvoices });
+      } else {
+        res.json({ invoices: [] });
+      }
+
+    } catch (error: any) {
+      console.error("Error fetching subscription billing:", error);
+      res.status(500).json({ 
+        message: "Error fetching subscription billing",
+        error: error.message 
+      });
+    }
+  });
+
   // Test endpoints for premium features (with middleware protection)
   app.get("/api/ai-recommendations/test", (req, res) => {
     res.json({ 
