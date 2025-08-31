@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { format } from 'date-fns';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
@@ -347,11 +348,24 @@ export default function BillingPage() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <Receipt className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 dark:text-gray-400">{t('billing.billingHistory.noInvoices')}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-500">
-                {t('billing.billingHistory.noInvoicesDesc')}
+              <Clock className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+              <p className="text-gray-900 dark:text-white font-medium mb-2">
+                {subscriptionStatus?.subscriptionStatus === 'trial' 
+                  ? 'Free Trial Active' 
+                  : subscriptionStatus?.subscriptionStatus === 'pending_payment'
+                  ? 'Payment Pending'
+                  : t('billing.billingHistory.noInvoices')}
               </p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {billingHistory?.message || t('billing.billingHistory.noInvoicesDesc')}
+              </p>
+              {subscriptionStatus?.subscriptionStatus === 'trial' && subscriptionStatus?.trialEndsAt && (
+                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 max-w-sm mx-auto">
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    Your trial ends on {format(new Date(subscriptionStatus.trialEndsAt), 'MMM dd, yyyy')}
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </GlassCard>
