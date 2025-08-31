@@ -268,6 +268,74 @@ export function setupSubscriptionRoutes(app: Express): void {
     }
   });
 
+  // Cancel subscription
+  app.post("/api/subscription/cancel", async (req, res) => {
+    try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const userId = req.session.user.id;
+      const { cancelImmediately = false, reason } = req.body;
+
+      // Get user's subscription status
+      const subscriptionStatus = await getUserSubscriptionStatus(userId);
+      
+      if (!subscriptionStatus.isSubscribed || !subscriptionStatus.stripeSubscriptionId) {
+        return res.status(400).json({ 
+          message: "No active subscription found to cancel" 
+        });
+      }
+
+      // Cancel the Stripe subscription
+      if (cancelImmediately) {
+        // Cancel immediately
+        await stripe.subscriptions.cancel(subscriptionStatus.stripeSubscriptionId);
+        
+        // Update user status
+        await db.update(users)
+          .set({
+            isSubscribed: false,
+            subscriptionStatus: 'cancelled',
+            isTrial: false
+          })
+          .where(eq(users.id, userId));
+      } else {
+        // Cancel at period end (let them use the service until their billing period ends)
+        await stripe.subscriptions.update(subscriptionStatus.stripeSubscriptionId, {
+          cancel_at_period_end: true
+        });
+        
+        // Update user status to show cancellation pending
+        await db.update(users)
+          .set({
+            subscriptionStatus: 'cancel_pending'
+          })
+          .where(eq(users.id, userId));
+      }
+
+      // Log cancellation reason if provided
+      if (reason) {
+        console.log(`Subscription cancelled for user ${userId}. Reason: ${reason}`);
+      }
+
+      res.json({ 
+        message: cancelImmediately 
+          ? "Subscription cancelled successfully" 
+          : "Subscription will be cancelled at the end of your current billing period",
+        cancelImmediately,
+        periodEnd: !cancelImmediately
+      });
+
+    } catch (error: any) {
+      console.error("Error cancelling subscription:", error);
+      res.status(500).json({ 
+        message: "Error cancelling subscription",
+        error: error.message 
+      });
+    }
+  });
+
   // Test endpoints for premium features (with middleware protection)
   app.get("/api/ai-recommendations/test", (req, res) => {
     res.json({ 
