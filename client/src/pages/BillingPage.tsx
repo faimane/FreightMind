@@ -80,7 +80,11 @@ export default function BillingPage() {
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/subscription/billing');
-      return response.json();
+      const data = await response.json();
+      console.log('[FRONTEND DEBUG] Billing data received:', data);
+      console.log('[FRONTEND DEBUG] Invoices array:', data?.invoices);
+      console.log('[FRONTEND DEBUG] Invoices length:', data?.invoices?.length);
+      return data;
     }
   });
 
@@ -305,6 +309,7 @@ export default function BillingPage() {
             </div>
           ) : billingHistory?.invoices?.length > 0 ? (
             <div className="space-y-4">
+              {console.log('[FRONTEND DEBUG] Rendering invoices:', billingHistory.invoices)}
               {billingHistory.invoices.map((invoice: any) => (
                 <Card key={invoice.id} className="border border-gray-200 dark:border-gray-700">
                   <CardContent className="p-4">
