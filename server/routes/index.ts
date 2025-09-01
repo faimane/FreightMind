@@ -1912,9 +1912,8 @@ export function registerRoutes(app: Express): Server {
 
       // PDF Header with Logo
       doc.fontSize(24).text('🚛 FreightMind', 50, 50);
-      doc.fontSize(12).text('Logistics Management Platform', 50, 80);
       
-      // Company info - exact address without extra info
+      // Company info - exact address only
       doc.fontSize(10).text('US High-Tech Conception LLC', 50, 120);
       doc.text('30 N Gould St, Sheridan, WY 82801, USA', 50, 135);
       doc.text('support@freightmind.com', 50, 150);
@@ -1938,7 +1937,6 @@ export function registerRoutes(app: Express): Server {
       doc.text('_'.repeat(80), 50, 315);
       
       doc.text('FreightMind Core - Monthly Subscription', 50, 335);
-      doc.text('Complete logistics management solution', 50, 350);
       doc.text(`$${invoiceData.amount.toFixed(2)}`, 450, 335);
       
       // Total
