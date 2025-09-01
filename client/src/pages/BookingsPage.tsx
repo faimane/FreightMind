@@ -731,7 +731,8 @@ export default function BookingsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleEdit(booking)}
-                        className="h-8 w-8"
+                        className="h-8 w-8 p-1 hover:bg-blue-50 hover:text-blue-600"
+                        title="Edit booking"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -739,7 +740,8 @@ export default function BookingsPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDelete(booking.id)}
-                        className="text-red-600 hover:text-red-800 h-8 w-8"
+                        className="text-red-600 hover:text-red-800 hover:bg-red-50 h-8 w-8 p-1"
+                        title="Delete booking"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
