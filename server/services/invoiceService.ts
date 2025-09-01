@@ -44,16 +44,16 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     });
 
     // Header with Logo
-    doc.fontSize(24).text("🚛 FreightMind", { align: "left" });
+    doc.fontSize(24).fillColor("#2563eb").text("🚛 FreightMind", { align: "left" });
     doc.moveDown(0.5);
-    doc.fontSize(10).fillColor("#666666");
+    doc.fontSize(10).fillColor("#000000");
     doc.text("US High-Tech Conception LLC");
     doc.text("30 N Gould St, Sheridan, WY 82801, USA");
     doc.text("support@freightmind.com");
     doc.moveDown();
 
     // Invoice title
-    doc.fontSize(18).fillColor("#000000").text("INVOICE", { align: "right" });
+    doc.fontSize(18).fillColor("#2563eb").text("INVOICE", { align: "right" });
     doc.moveDown(0.5);
 
     // Invoice details
@@ -67,8 +67,8 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     doc.moveDown(2);
 
     // Customer details
-    doc.fontSize(12).text("Bill To:", { underline: true });
-    doc.fontSize(10);
+    doc.fontSize(12).fillColor("#2563eb").text("Bill To:", { underline: true });
+    doc.fontSize(10).fillColor("#000000");
     doc.text(opts.customerName || opts.customerEmail);
     doc.text(opts.customerEmail);
     doc.moveDown(2);
@@ -81,7 +81,7 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     let currentY = tableTop;
 
     // Table header
-    doc.font("Helvetica-Bold");
+    doc.font("Helvetica-Bold").fillColor("#2563eb");
     doc.text(tableHeaders[0], 50, currentY);
     doc.text(tableHeaders[1], 450, currentY, { align: "right" });
     
@@ -91,7 +91,7 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     currentY += 10;
 
     // Table content
-    doc.font("Helvetica");
+    doc.font("Helvetica").fillColor("#000000");
     
     // Main item
     doc.text("FreightMind Core - Monthly Subscription", 50, currentY);
@@ -111,7 +111,7 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     currentY += 10;
 
     // Total
-    doc.font("Helvetica-Bold");
+    doc.font("Helvetica-Bold").fillColor("#2563eb");
     doc.fontSize(12);
     doc.text("Total:", 350, currentY);
     doc.text("$35.00", 450, currentY, { align: "right" });
