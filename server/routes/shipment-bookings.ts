@@ -18,11 +18,11 @@ import { v4 as uuidv4 } from 'uuid';
 import { checkTrialExpired, checkShipmentLimit, incrementShipmentUsage } from "../middleware/subscription-limits";
 import { sendBookingConfirmationEmail } from "../services/postmark-email";
 // import { sendProposalAcceptedEmail, sendShipmentCreatedEmail } from "../services/mailer.js"; // Disabled temporarily
-// Authentication middleware that checks session
+// Authentication middleware that checks session (Fixed to match actual session structure)
 const tempAuth = (req: any, res: any, next: any) => {
-  if (req.session && req.session.userId) {
+  if (req.session && req.session.user && req.session.user.id) {
     req.isAuthenticated = () => true;
-    req.user = { id: req.session.userId, role: req.session.userRole };
+    req.user = { id: req.session.user.id, role: req.session.user.role };
     next();
   } else {
     req.isAuthenticated = () => false;
@@ -124,10 +124,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
     let bookings;
     let countQuery;
     
-    // For admin/manager users, default to showing all bookings unless specifically requesting 'my-bookings'
-    const shouldShowAllBookings = (currentUser?.role === 'admin' || currentUser?.role === 'manager') && viewType !== 'my-bookings';
-    
-    if (viewType === 'my-bookings' && !shouldShowAllBookings) {
+    if (viewType === 'my-bookings') {
       // Show only current user's bookings
       bookings = await db.select()
         .from(shipmentBookings)
@@ -140,7 +137,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         .from(shipmentBookings)
         .where(eq(shipmentBookings.userId, userId));
     } else {
-      // Marketplace view - show all bookings from all users (for admin/manager users or when explicitly requested)
+      // Marketplace view - show all bookings from all users (regardless of current user role)
       bookings = await db.select()
         .from(shipmentBookings)
         .orderBy(desc(shipmentBookings.createdAt))
