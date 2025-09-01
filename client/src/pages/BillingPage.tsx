@@ -76,12 +76,21 @@ export default function BillingPage() {
   });
 
   // Fetch subscription billing history only
-  const { data: billingHistory, isLoading: historyLoading } = useQuery({
+  const { data: billingHistory, isLoading: historyLoading, error: billingError } = useQuery({
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/subscription/billing');
-      return response.json();
-    }
+      try {
+        const response = await apiRequest('GET', '/api/subscription/billing');
+        const data = await response.json();
+        console.log('[BILLING SUCCESS] Data received:', data);
+        return data;
+      } catch (error) {
+        console.error('[BILLING ERROR] Query failed:', error);
+        throw error;
+      }
+    },
+    retry: 1,
+    staleTime: 30000
   });
 
   const handleStartTrial = () => {
@@ -303,13 +312,7 @@ export default function BillingPage() {
               <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full mx-auto" />
               <p className="text-gray-600 dark:text-gray-400 mt-2">{t('billing.billingHistory.loading')}</p>
             </div>
-          ) : (() => {
-            console.log('[BILLING DEBUG] billingHistory:', billingHistory);
-            console.log('[BILLING DEBUG] invoices:', billingHistory?.invoices);
-            console.log('[BILLING DEBUG] length:', billingHistory?.invoices?.length);
-            console.log('[BILLING DEBUG] condition result:', billingHistory?.invoices?.length > 0);
-            return billingHistory?.invoices?.length > 0;
-          })() ? (
+          ) : billingHistory?.invoices?.length > 0 ? (
             <div className="space-y-4">
               {billingHistory.invoices.map((invoice: any) => (
                 <Card key={invoice.id} className="border border-gray-200 dark:border-gray-700">
