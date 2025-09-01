@@ -79,38 +79,18 @@ export default function BillingPage() {
   const { data: billingHistory, isLoading: historyLoading, error: billingError } = useQuery({
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
-      try {
-        console.log('[BILLING] Starting fetch...');
-        
-        // Use fetch directly instead of apiRequest to avoid any wrapper issues
-        const response = await fetch('/api/subscription/billing', {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        console.log('[BILLING] Response status:', response.status);
-        console.log('[BILLING] Response ok:', response.ok);
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        
-        const text = await response.text();
-        console.log('[BILLING] Raw response text:', text);
-        
-        const data = JSON.parse(text);
-        console.log('[BILLING SUCCESS] Parsed data:', data);
-        console.log('[BILLING SUCCESS] Invoices:', data?.invoices);
-        
-        return data;
-      } catch (error) {
-        console.error('[BILLING ERROR] Query failed:', error);
-        console.error('[BILLING ERROR] Error message:', error.message);
-        console.error('[BILLING ERROR] Error stack:', error.stack);
-        throw error;
+      const response = await fetch('/api/subscription/billing', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
+      
+      return response.json();
     },
     retry: 1,
     staleTime: 30000
@@ -130,7 +110,18 @@ export default function BillingPage() {
 
   const handleDownloadBill = async (billId: string) => {
     try {
-      const response = await apiRequest('GET', `/api/billing/download/${billId}`);
+      // Use fetch directly to avoid parsing issues
+      const response = await fetch(`/api/billing/download/${billId}`, {
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/pdf',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
       const blob = await response.blob();
       
       // Create download link
@@ -148,6 +139,7 @@ export default function BillingPage() {
         description: t('billing.billingHistory.downloadStartedDesc'),
       });
     } catch (error) {
+      console.error('Download error:', error);
       toast({
         title: t('billing.billingHistory.downloadFailed'),
         description: t('billing.billingHistory.downloadFailedDesc'),
