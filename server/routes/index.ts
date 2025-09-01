@@ -1914,11 +1914,11 @@ export function registerRoutes(app: Express): Server {
       doc.fontSize(24).text('🚛 FreightMind', 50, 50, { color: '#2563eb' });
       doc.fontSize(12).text('Professional Logistics Management Platform', 50, 80);
       
-      // Company info - High Tech Connection
-      doc.fontSize(10).text('High Tech Connection', 50, 120);
+      // Company info - US High-Tech Conception LLC
+      doc.fontSize(10).text('US High-Tech Conception LLC', 50, 120);
       doc.text('FreightMind Division', 50, 135);
-      doc.text('123 Business Avenue, Suite 100', 50, 150);
-      doc.text('New York, NY 10001, USA', 50, 165);
+      doc.text('30 N Gould St', 50, 150);
+      doc.text('Sheridan, WY 82801, USA', 50, 165);
       doc.text('Email: support@freightmind.com', 50, 180);
       doc.text('Phone: +1 (555) 123-4567', 50, 195);
       
@@ -1959,8 +1959,8 @@ export function registerRoutes(app: Express): Server {
       doc.fontSize(14).text(`TOTAL: $${invoiceData.amount.toFixed(2)}`, 360, tableY + 145, { color: '#2563eb' });
       
       // Footer - Company info only (no logo)
-      doc.fontSize(8).text('High Tech Connection - FreightMind Division', 50, 500, { align: 'center' });
-      doc.text('123 Business Avenue, Suite 100, New York, NY 10001, USA', 50, 515, { align: 'center' });
+      doc.fontSize(8).text('US High-Tech Conception LLC - FreightMind Division', 50, 500, { align: 'center' });
+      doc.text('30 N Gould St, Sheridan, WY 82801, USA', 50, 515, { align: 'center' });
       doc.text('Thank you for your business! For support: support@freightmind.com | +1 (555) 123-4567', 50, 530, { align: 'center' });
       doc.text('Payment Terms: Net 30 days | All transactions processed securely', 50, 545, { align: 'center' });
       
