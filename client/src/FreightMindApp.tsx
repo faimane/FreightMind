@@ -109,7 +109,7 @@ function ResponsiveSidebar() {
         className="md:hidden fixed top-20 left-4 z-50 p-2 rounded-lg bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700"
         aria-label="Toggle mobile menu"
       >
-        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        {isMobileMenuOpen ? <X size={20} className="text-red-600" /> : <Menu size={20} className="text-blue-600" />}
       </button>
 
       {/* Mobile Overlay */}
