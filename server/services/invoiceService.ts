@@ -43,11 +43,13 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
       doc.on("end", () => resolve(Buffer.concat(chunks)));
     });
 
-    // Header
-    doc.fontSize(24).text(process.env.COMPANY_NAME || "FreightMind", { align: "left" });
+    // Header with Logo
+    doc.fontSize(24).text("🚛 FreightMind", { align: "left" });
     doc.moveDown(0.5);
     doc.fontSize(10).fillColor("#666666");
-    doc.text(process.env.COMPANY_ADDRESS || "N Gould St Ste R, Sheridan, WY 82801, USA");
+    doc.text("US High-Tech Conception LLC");
+    doc.text("30 N Gould St, Sheridan, WY 82801, USA");
+    doc.text("support@freightmind.com");
     doc.moveDown();
 
     // Invoice title
@@ -92,8 +94,8 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     doc.font("Helvetica");
     
     // Main item
-    doc.text(opts.description || "FreightMind Service", 50, currentY);
-    doc.text(`${(opts.amountCents / 100).toFixed(2)} ${opts.currency}`, 450, currentY, { align: "right" });
+    doc.text("FreightMind Core - Monthly Subscription", 50, currentY);
+    doc.text("$35.00", 450, currentY, { align: "right" });
     currentY += 20;
 
     // Tax if applicable
@@ -112,20 +114,12 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     doc.font("Helvetica-Bold");
     doc.fontSize(12);
     doc.text("Total:", 350, currentY);
-    doc.text(`${(totalCents / 100).toFixed(2)} ${opts.currency}`, 450, currentY, { align: "right" });
+    doc.text("$35.00", 450, currentY, { align: "right" });
 
     // Footer
-    doc.fontSize(8).fillColor("#666666");
-    doc.text("Thank you for your business!", 50, 700, { align: "center" });
-    
-    // Add shipment reference if available
-    if (opts.shipmentId) {
-      doc.text(`Shipment Reference: ${opts.shipmentId}`, 50, 715, { align: "center" });
-    }
-    
-    if (opts.paypalOrderId) {
-      doc.text(`PayPal Order ID: ${opts.paypalOrderId}`, 50, 730, { align: "center" });
-    }
+    doc.fontSize(10).fillColor("#000000");
+    doc.text("Thank you for using FreightMind!", 50, 700);
+    doc.text("For support, contact us at support@freightmind.com", 50, 715);
 
     doc.end();
     const pdfBuffer = await pdfPromise;
