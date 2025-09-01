@@ -81,11 +81,11 @@ export default function BookingsPage() {
     budgetRange: ''
   });
 
-  // Fetch all bookings (for manager/admin users, this will show all bookings by default)
+  // Fetch only the current user's bookings (personal bookings management)
   const { data: bookingsData, isLoading } = useQuery({
-    queryKey: ['/api/shipment-bookings'],
+    queryKey: ['/api/shipment-bookings', 'my-bookings'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings?view=marketplace', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=my-bookings', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
@@ -126,7 +126,7 @@ export default function BookingsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
       setShowCreateForm(false);
       resetForm();
       toast({
@@ -151,7 +151,7 @@ export default function BookingsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
       setEditingBooking(null);
       resetForm();
       toast({
@@ -176,7 +176,7 @@ export default function BookingsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
       toast({
         title: "Success",
         description: "Booking deleted successfully!",
@@ -209,7 +209,7 @@ export default function BookingsPage() {
     onSuccess: (data) => {
       console.log('Accept success:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
       toast({
         title: "Success",
         description: "Proposal accepted successfully"
