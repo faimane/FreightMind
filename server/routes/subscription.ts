@@ -375,19 +375,11 @@ export function setupSubscriptionRoutes(app: Express): void {
 
       // Get subscription invoices from Stripe
       if (stripe) {
-        console.log(`[DEBUG] Fetching invoices for customer: ${user.stripeCustomerId}`);
         const invoices = await stripe.invoices.list({
           customer: user.stripeCustomerId,
           limit: 50
           // Show all invoices (paid, open, void, etc.) for better transparency
         });
-
-        console.log(`[DEBUG] Stripe returned ${invoices.data.length} invoices`);
-        console.log(`[DEBUG] First invoice:`, invoices.data[0] ? {
-          id: invoices.data[0].id,
-          status: invoices.data[0].status,
-          amount: invoices.data[0].amount_paid || invoices.data[0].amount_due
-        } : 'No invoices');
 
         const subscriptionInvoices = invoices.data
           .map(invoice => ({
@@ -401,10 +393,8 @@ export function setupSubscriptionRoutes(app: Express): void {
             pdfUrl: invoice.invoice_pdf
           }));
 
-        console.log(`[DEBUG] Processed ${subscriptionInvoices.length} invoices for response`);
         res.json({ invoices: subscriptionInvoices });
       } else {
-        console.log('[DEBUG] Stripe not available, returning empty invoices');
         res.json({ invoices: [] });
       }
 
