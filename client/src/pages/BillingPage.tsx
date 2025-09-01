@@ -80,7 +80,11 @@ export default function BillingPage() {
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/subscription/billing');
-      return response.json();
+      const data = await response.json();
+      console.log('[DEBUG] Billing History Response:', data);
+      console.log('[DEBUG] Invoices Array:', data?.invoices);
+      console.log('[DEBUG] Invoices Length:', data?.invoices?.length);
+      return data;
     }
   });
 
