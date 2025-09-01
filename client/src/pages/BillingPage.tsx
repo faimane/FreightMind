@@ -80,11 +80,7 @@ export default function BillingPage() {
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/subscription/billing');
-      const data = await response.json();
-      console.log('[FRONTEND DEBUG] Billing data received:', data);
-      console.log('[FRONTEND DEBUG] Invoices array:', data?.invoices);
-      console.log('[FRONTEND DEBUG] Invoices length:', data?.invoices?.length);
-      return data;
+      return response.json();
     }
   });
 
@@ -307,9 +303,14 @@ export default function BillingPage() {
               <div className="animate-spin w-6 h-6 border-4 border-primary border-t-transparent rounded-full mx-auto" />
               <p className="text-gray-600 dark:text-gray-400 mt-2">{t('billing.billingHistory.loading')}</p>
             </div>
-          ) : billingHistory?.invoices?.length > 0 ? (
+          ) : (() => {
+            console.log('[BILLING DEBUG] billingHistory:', billingHistory);
+            console.log('[BILLING DEBUG] invoices:', billingHistory?.invoices);
+            console.log('[BILLING DEBUG] length:', billingHistory?.invoices?.length);
+            console.log('[BILLING DEBUG] condition result:', billingHistory?.invoices?.length > 0);
+            return billingHistory?.invoices?.length > 0;
+          })() ? (
             <div className="space-y-4">
-              {console.log('[FRONTEND DEBUG] Rendering invoices:', billingHistory.invoices)}
               {billingHistory.invoices.map((invoice: any) => (
                 <Card key={invoice.id} className="border border-gray-200 dark:border-gray-700">
                   <CardContent className="p-4">
