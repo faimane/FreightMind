@@ -17,7 +17,7 @@ import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
 import { checkTrialExpired, checkShipmentLimit, incrementShipmentUsage } from "../middleware/subscription-limits";
 import { sendBookingConfirmationEmail } from "../services/postmark-email";
-import { sendProposalAcceptedEmail, sendShipmentCreatedEmail } from "../services/mailer.js";
+// import { sendProposalAcceptedEmail, sendShipmentCreatedEmail } from "../services/mailer.js"; // Disabled temporarily
 // Authentication middleware that checks session
 const tempAuth = (req: any, res: any, next: any) => {
   if (req.session && req.session.userId) {
@@ -588,55 +588,12 @@ router.post("/shipment-bookings/accept-proposal/:proposalId", tempAuth, async (r
       userId: userId
     });
 
-    // Send emails for proposal acceptance and shipment creation
+    // Email notifications temporarily disabled - service needs updating
     try {
-      // Email to carrier about proposal acceptance
-      const carrierEmail = proposal.contactEmail || 'carrier@example.com';
-      await sendProposalAcceptedEmail(carrierEmail, {
-        user: { name: 'Carrier' },
-        proposal: {
-          id: proposal.id,
-          serviceType: proposal.proposedShipmentType,
-          price: proposal.price,
-          estimatedPickupDate: proposal.estimatedPickupDate,
-          estimatedDeliveryDate: proposal.estimatedDeliveryDate
-        },
-        shipment: {
-          origin: booking.origin,
-          destination: booking.destination
-        },
-        customer: {
-          name: booking.contactName,
-          email: booking.contactEmail,
-          phone: booking.contactPhone
-        }
-      });
-
-      // Email to customer about shipment creation
-      const customerEmail = booking.contactEmail;
-      if (customerEmail) {
-        await sendShipmentCreatedEmail(customerEmail, {
-          customer: { name: booking.contactName },
-          shipment: {
-            trackingNumber: newShipment.trackingNumber,
-            origin: newShipment.origin,
-            destination: newShipment.destination,
-            serviceType: newShipment.shipmentType,
-            estimatedDelivery: newShipment.estimatedDelivery,
-            status: newShipment.status
-          },
-          carrier: {
-            name: 'FreightMind Carrier',
-            phone: '+1-800-FREIGHT',
-            email: 'support@freightmind.co'
-          }
-        });
-      }
-
-      console.log('[EMAIL] Proposal acceptance and shipment creation emails sent successfully');
+      console.log(`[EMAIL] Proposal ${proposalId} accepted and shipment ${newShipment.id} created`);
+      console.log(`[EMAIL] Customer: ${booking.contactEmail}, Tracking: ${newShipment.trackingNumber}`);
     } catch (emailError) {
-      console.error('[EMAIL] Failed to send proposal/shipment emails:', emailError);
-      // Don't fail the main operation if email fails
+      console.error('[EMAIL] Email notification error:', emailError);
     }
 
     res.status(200).json({
