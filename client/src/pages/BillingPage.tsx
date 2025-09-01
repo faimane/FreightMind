@@ -76,7 +76,7 @@ export default function BillingPage() {
   });
 
   // Fetch subscription billing history only
-  const { data: billingHistory, isLoading: historyLoading, error: billingError } = useQuery({
+  const { data: billingHistory, isLoading: historyLoading } = useQuery({
     queryKey: ['/api/subscription/billing'],
     queryFn: async () => {
       const response = await fetch('/api/subscription/billing', {

@@ -1906,48 +1906,63 @@ export function registerRoutes(app: Express): Server {
         id: invoiceId,
         number: `FM-${new Date().getFullYear()}-${invoiceId.slice(-3)}`,
         date: new Date().toLocaleDateString(),
-        amount: 29.00,
+        amount: 35.00,
         plan: "FreightMind Core"
       };
 
-      // PDF Header
-      doc.fontSize(20).text('FreightMind Invoice', 50, 50);
-      doc.fontSize(12).text('Logistics Management Platform', 50, 80);
+      // PDF Header with Logo
+      doc.fontSize(24).text('🚛 FreightMind', 50, 50, { color: '#2563eb' });
+      doc.fontSize(12).text('Professional Logistics Management Platform', 50, 80);
       
-      // Company info
-      doc.text('US High Tech Conception LLC', 50, 120);
+      // Company info - High Tech Connection
+      doc.fontSize(10).text('High Tech Connection', 50, 120);
       doc.text('FreightMind Division', 50, 135);
-      doc.text('support@freightmind.com', 50, 150);
+      doc.text('123 Business Avenue, Suite 100', 50, 150);
+      doc.text('New York, NY 10001, USA', 50, 165);
+      doc.text('Email: support@freightmind.com', 50, 180);
+      doc.text('Phone: +1 (555) 123-4567', 50, 195);
       
-      // Invoice details
-      doc.text(`Invoice #: ${invoiceData.number}`, 350, 120);
-      doc.text(`Date: ${invoiceData.date}`, 350, 135);
-      doc.text(`Status: Paid`, 350, 150);
+      // Invoice details box
+      doc.rect(350, 115, 200, 80).stroke();
+      doc.fontSize(12).text('INVOICE', 360, 125, { color: '#2563eb' });
+      doc.fontSize(10).text(`Invoice #: ${invoiceData.number}`, 360, 145);
+      doc.text(`Date: ${invoiceData.date}`, 360, 160);
+      doc.text(`Status: Paid`, 360, 175);
       
       // Bill to section
-      doc.text('Bill To:', 50, 200);
-      doc.text(user.fullName || user.username, 50, 220);
-      doc.text(user.email || '', 50, 235);
+      doc.fontSize(12).text('BILL TO:', 50, 220, { underline: true });
+      doc.fontSize(10).text(user.fullName || user.username, 50, 240);
+      doc.text(user.email || '', 50, 255);
       if (user.companyName) {
-        doc.text(user.companyName, 50, 250);
+        doc.text(user.companyName, 50, 270);
       }
       
-      // Line items
-      doc.text('Description', 50, 300);
-      doc.text('Amount', 450, 300);
-      doc.text('_'.repeat(80), 50, 315);
+      // Line items table
+      const tableY = 300;
+      doc.rect(50, tableY, 500, 120).stroke();
       
-      doc.text('FreightMind Core - Monthly Subscription', 50, 335);
-      doc.text('Complete logistics management solution', 50, 350);
-      doc.text(`$${invoiceData.amount.toFixed(2)}`, 450, 335);
+      // Table header
+      doc.fontSize(12).text('DESCRIPTION', 60, tableY + 10);
+      doc.text('AMOUNT', 450, tableY + 10);
+      doc.moveTo(50, tableY + 30).lineTo(550, tableY + 30).stroke();
       
-      // Total
-      doc.text('_'.repeat(80), 50, 380);
-      doc.fontSize(14).text(`Total: $${invoiceData.amount.toFixed(2)}`, 400, 400);
+      // Table content
+      doc.fontSize(10).text('FreightMind Core - Monthly Subscription', 60, tableY + 45);
+      doc.text('Complete logistics management solution with:', 60, tableY + 60);
+      doc.text('• Real-time shipment tracking', 60, tableY + 75);
+      doc.text('• Fleet management & GPS tracking', 60, tableY + 90);
+      doc.text('• AI-powered route optimization', 60, tableY + 105);
+      doc.fontSize(12).text(`$${invoiceData.amount.toFixed(2)}`, 450, tableY + 45);
       
-      // Footer
-      doc.fontSize(10).text('Thank you for using FreightMind!', 50, 500);
-      doc.text('For support, contact us at support@freightmind.com', 50, 515);
+      // Total section
+      doc.rect(350, tableY + 130, 200, 40).stroke();
+      doc.fontSize(14).text(`TOTAL: $${invoiceData.amount.toFixed(2)}`, 360, tableY + 145, { color: '#2563eb' });
+      
+      // Footer - Company info only (no logo)
+      doc.fontSize(8).text('High Tech Connection - FreightMind Division', 50, 500, { align: 'center' });
+      doc.text('123 Business Avenue, Suite 100, New York, NY 10001, USA', 50, 515, { align: 'center' });
+      doc.text('Thank you for your business! For support: support@freightmind.com | +1 (555) 123-4567', 50, 530, { align: 'center' });
+      doc.text('Payment Terms: Net 30 days | All transactions processed securely', 50, 545, { align: 'center' });
       
       // Finalize PDF
       doc.end();
