@@ -13,6 +13,10 @@ import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import session from "express-session";
+import connectPg from "connect-pg-simple";
+
+// Initialize PostgreSQL session store
+const PostgresStore = connectPg(session);
 
 // Lazy Redis init so app runs without Redis
 let RedisStore: any;
@@ -29,7 +33,26 @@ async function maybeInitRedis() {
     RedisStore = RedisStoreConstructor(session);
     return new RedisStore({ client: redisClient });
   } catch (error) {
-    console.warn("[SECURITY] Redis setup failed, falling back to MemoryStore:", error);
+    console.warn("[SECURITY] Redis setup failed, falling back to PostgreSQL:", error);
+    return undefined;
+  }
+}
+
+// Create PostgreSQL session store as fallback
+function createPostgresStore() {
+  if (!process.env.DATABASE_URL) {
+    console.warn("[SECURITY] Missing DATABASE_URL, using MemoryStore");
+    return undefined;
+  }
+  
+  try {
+    return new PostgresStore({
+      conString: process.env.DATABASE_URL,
+      tableName: 'sessions',
+      createTableIfMissing: false, // Table should already exist
+    });
+  } catch (error) {
+    console.warn("[SECURITY] PostgreSQL session store failed:", error);
     return undefined;
   }
 }
@@ -106,8 +129,17 @@ export async function applySecurity(app: Application) {
   });
   app.use(["/api/login", "/api/auth", "/auth/login"], authLimiter);
 
-  // ----- Sessions with secure cookies; optional Redis store -----
-  const store = await maybeInitRedis();
+  // ----- Sessions with secure cookies; Redis or PostgreSQL store -----
+  let store = await maybeInitRedis();
+  
+  // If Redis is not available, use PostgreSQL as fallback
+  if (!store) {
+    store = createPostgresStore();
+    console.log("[SECURITY] Using PostgreSQL session store");
+  } else {
+    console.log("[SECURITY] Using Redis session store");
+  }
+  
   const oneHour = 60 * 60 * 1000;
 
   if (!process.env.SESSION_SECRET) {
@@ -121,6 +153,7 @@ export async function applySecurity(app: Application) {
       resave: false,
       saveUninitialized: false,
       rolling: true,
+      store: store, // Use Redis or PostgreSQL store
       cookie: {
         secure: process.env.NODE_ENV === 'production', // Only secure in production
         httpOnly: true,
