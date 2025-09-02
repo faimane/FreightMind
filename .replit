@@ -36,5 +36,18 @@ task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
 
+[[workflows.workflow]]
+name = "Deploy to Production"
+author = 42251443
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "echo \"✅ Build completed - ready for deployment\""
+
 [agent]
 integrations = ["javascript_stripe==1.0.0"]

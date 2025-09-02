@@ -282,6 +282,7 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
       });
 
       logger.info(`AWS fulfillment completed for customer ${awsCustomerId}, user ${user.id}`);
+      logger.info(`Deployment verification: Contract dimension ${awsProductCode} -> Plan ${planDetails.planName}`);
 
       // STEP 5: Redirect to FreightMind dashboard with plan information
       const redirectUrl = isNewUser 
