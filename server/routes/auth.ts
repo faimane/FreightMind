@@ -117,7 +117,7 @@ export function setupAuthRoutes(app: Express) {
         email,
         password: hashedPassword,
         fullName: fullName || username,
-        role: 'manager',
+        role: 'admin',
         emailVerified: false,
         isTrial: true,
         trialEndsAt: trialEndDate,
