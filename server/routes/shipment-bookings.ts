@@ -138,7 +138,8 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         .from(shipmentBookings)
         .where(eq(shipmentBookings.userId, userId));
     } else {
-      // Marketplace view - show all bookings from all users (regardless of current user role)
+      // Marketplace view - show ALL bookings from ALL users (FIXED: no user filtering)
+      console.log(`[MARKETPLACE_FIX] Loading ALL bookings from ALL users - no filtering applied`);
       bookings = await db.select()
         .from(shipmentBookings)
         .orderBy(desc(shipmentBookings.createdAt))
@@ -147,10 +148,12 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       
       countQuery = db.select({ total: count() })
         .from(shipmentBookings);
+      console.log(`[MARKETPLACE_FIX] Marketplace query executed - should show ALL users bookings`);
     }
 
     // Count total bookings for pagination
     const [{ total }] = await countQuery;
+    console.log(`[MARKETPLACE_FIX] Total bookings found: ${total}, viewType: ${viewType}, userId: ${userId}`);
 
     // For each booking, fetch associated proposals, likes, comments, and user info
     const bookingsWithProposals = await Promise.all(bookings.map(async (booking) => {
