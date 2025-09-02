@@ -579,7 +579,7 @@ export function registerRoutes(app: Express): Server {
         email,
         fullName,
         companyName: companyName || null,
-        role: "manager",
+        role: "admin",
         isTrial: true,
         trialEndsAt: trialEndDate,
         isSubscribed: false,
