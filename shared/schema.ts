@@ -286,6 +286,10 @@ export const shipmentBookings = pgTable("shipment_bookings", {
   return {
     statusIdx: index("idx_shipment_bookings_status").on(table.status),
     userIdIdx: index("idx_shipment_bookings_user_id").on(table.userId),
+    // Performance indices for booking feed ordering and pagination
+    createdAtDescIdx: index("idx_shipment_bookings_created_at_desc").on(table.createdAt.desc(), table.id.desc()),
+    userCreatedAtIdx: index("idx_shipment_bookings_user_created_at").on(table.userId, table.createdAt.desc(), table.id.desc()),
+    statusCreatedAtIdx: index("idx_shipment_bookings_status_created_at").on(table.status, table.createdAt.desc()),
   };
 });
 
