@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { generateInvoiceAndEmail, getInvoiceDownloadUrl, checkInvoiceExists } from "../services/invoiceService";
-import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer";
+// import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer"; // Mailer service disabled
 import { db } from "@db";
 import { invoices, users } from "@shared/schema";
 import { eq } from "drizzle-orm";
