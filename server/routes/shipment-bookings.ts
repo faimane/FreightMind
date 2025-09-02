@@ -110,6 +110,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
     const limit = Number(req.query.limit || "10");
     const offset = (page - 1) * limit;
     const viewType = req.query.view || 'my-bookings';
+    console.log(`[MARKETPLACE] viewType: ${viewType}, query: ${JSON.stringify(req.query)}, userId: ${userId}`);
     
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -213,7 +214,12 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
         limit,
         pages: Math.ceil(Number(total) / limit)
       },
-      viewType
+      viewType,
+      debug: {
+        queryView: req.query.view,
+        actualViewType: viewType,
+        userId: userId
+      }
     });
   } catch (error: any) {
     console.error("Error fetching shipment bookings:", error);
