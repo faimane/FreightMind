@@ -121,9 +121,7 @@ export default function BookingsPage() {
   // Create booking mutation
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', '/api/shipment-bookings', data);
-      if (!response.ok) throw new Error('Failed to create booking');
-      return response.json();
+      return await apiRequest('POST', '/api/shipment-bookings', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
@@ -146,9 +144,7 @@ export default function BookingsPage() {
   // Update booking mutation
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...data }: any) => {
-      const response = await apiRequest('PUT', `/api/shipment-bookings/${id}`, data);
-      if (!response.ok) throw new Error('Failed to update booking');
-      return response.json();
+      return await apiRequest('PUT', `/api/shipment-bookings/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
