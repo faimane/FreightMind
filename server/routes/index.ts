@@ -6139,11 +6139,17 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Temporary authentication middleware for booking routes
+  // Temporary authentication middleware for booking routes (Fixed to match session structure)
   const tempAuth = (req: any, res: any, next: any) => {
-    req.isAuthenticated = () => true;
-    req.user = { id: 1, role: 'admin' };
-    next();
+    if (req.session && req.session.user && req.session.user.id) {
+      req.isAuthenticated = () => true;
+      req.user = { id: req.session.user.id, role: req.session.user.role };
+      next();
+    } else {
+      req.isAuthenticated = () => false;
+      req.user = null;
+      res.status(401).json({ message: "Not authenticated" });
+    }
   };
 
 
