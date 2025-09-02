@@ -105,7 +105,9 @@ export default function BookingFeedPage() {
   const { data: bookingsData, isLoading } = useQuery({
     queryKey: ['/api/shipment-bookings', 'marketplace'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings?view=marketplace', { credentials: 'include' });
+      const buildInfo = (window as any).__FREIGHTMIND_BUILD__ || {};
+      const cacheParam = buildInfo.commit ? `&v=${buildInfo.commit}` : `&t=${Date.now()}`;
+      const response = await fetch(`/api/shipment-bookings?view=marketplace${cacheParam}`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },

@@ -34,6 +34,7 @@ import { setupDriverRoutes } from "./driver";
 import shipmentBookingRouter from "./shipment-bookings";
 import { shipmentRoutesRouter } from "./shipment-routes";
 import { billingRouter } from "./billing";
+import versionRouter from "./version";
 // import enhancedRoutesRouter from "./enhanced-routes.js"; // Removed - conflicting file
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
@@ -277,6 +278,7 @@ export function registerRoutes(app: Express): Server {
   
   // Billing and Invoice Management
   app.use("/api/billing", billingRouter);
+  app.use("/", versionRouter);
   // app.use("/api", enhancedRoutesRouter); // Disabled - conflicting routes
   
   // Shipment tracking endpoint

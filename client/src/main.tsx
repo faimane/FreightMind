@@ -5,6 +5,10 @@ import App from './FreightMindApp.tsx'
 import './index.css'
 import './i18n'
 import './paypal-error-suppression'
+import { BUILD_INFO } from "./buildInfo";
+
+// Attach build info for debugging (no UI change)
+(window as any).__FREIGHTMIND_BUILD__ = BUILD_INFO;
 
 // Global error handler to suppress PayPal script errors and prevent Vite overlay
 window.addEventListener('error', (event) => {

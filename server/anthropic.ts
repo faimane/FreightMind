@@ -97,6 +97,23 @@ export async function getShippingRecommendations(
   transportMode?: string
 ): Promise<ShippingRecommendation> {
   try {
+    // Input validation and guards for stability
+    if (!data || typeof data !== 'object') {
+      throw new Error('Invalid data: shipping data object is required');
+    }
+    
+    if (!data.origin?.trim() || !data.destination?.trim()) {
+      throw new Error('Invalid data: origin and destination are required');
+    }
+    
+    if (typeof data.weight !== 'number' || data.weight <= 0) {
+      throw new Error('Invalid data: weight must be a positive number');
+    }
+    
+    if (!data.shipmentType?.trim()) {
+      throw new Error('Invalid data: shipmentType is required');
+    }
+
     logger.info("Starting getShippingRecommendations function with data:", {
       origin: data.origin,
       destination: data.destination,
@@ -603,16 +620,32 @@ Please provide an analysis with the following JSON structure:
 }
 `;
 
-    // Call Anthropic API with enhanced system prompt
+    // Call Anthropic API with enhanced system prompt and retry logic
     logger.info("Calling Anthropic API for shipment analysis...");
-    const response = await anthropic.messages.create({
-      model: 'claude-3-7-sonnet-20250219',
-      max_tokens: 1024,
-      messages: [{ role: 'user', content: prompt }],
-      system: `You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested.
-      
+    let response;
+    let retryCount = 0;
+    const maxRetries = 3;
+    
+    while (retryCount < maxRetries) {
+      try {
+        response = await anthropic.messages.create({
+          model: 'claude-3-7-sonnet-20250219',
+          max_tokens: 1024,
+          messages: [{ role: 'user', content: prompt }],
+          system: `You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested.
+          
 IMPORTANT: You should respond in the language specified in the "Output Language" field. Provide all text values in the JSON in that language. The field names should remain in English, but all the content should be in the requested language. You are fluent in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali.`
-    });
+        });
+        break;
+      } catch (retryError: any) {
+        retryCount++;
+        if (retryCount >= maxRetries) throw retryError;
+        
+        const waitTime = Math.pow(2, retryCount) * 1000; // Exponential backoff
+        logger.warn(`API call failed, retrying in ${waitTime}ms (attempt ${retryCount}/${maxRetries})`);
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+      }
+    }
 
     // Extract text from response content
     const responseContent = response.content[0];

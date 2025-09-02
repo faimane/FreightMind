@@ -106,8 +106,9 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
 router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
-    const page = Number(req.query.page || "1");
-    const limit = Number(req.query.limit || "10");
+    // Input guards for stable pagination
+    const page = Math.max(1, Math.min(Number(req.query.page || "1"), 1000));
+    const limit = Math.max(1, Math.min(Number(req.query.limit || "10"), 100));
     const offset = (page - 1) * limit;
     const viewType = req.query.view || 'my-bookings';
     console.log(`[MARKETPLACE] viewType: ${viewType}, query: ${JSON.stringify(req.query)}, userId: ${userId}`);
@@ -130,7 +131,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       bookings = await db.select()
         .from(shipmentBookings)
         .where(eq(shipmentBookings.userId, userId))
-        .orderBy(desc(shipmentBookings.createdAt))
+        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
         .limit(limit)
         .offset(offset);
       
@@ -142,7 +143,7 @@ router.get("/shipment-bookings", tempAuth, async (req: any, res: Response) => {
       console.log(`[MARKETPLACE_FIX] Loading ALL bookings from ALL users - no filtering applied`);
       bookings = await db.select()
         .from(shipmentBookings)
-        .orderBy(desc(shipmentBookings.createdAt))
+        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
         .limit(limit)
         .offset(offset);
       
