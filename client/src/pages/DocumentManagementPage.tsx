@@ -719,23 +719,24 @@ export default function DocumentManagementPage() {
   // DEVELOPMENT MODE: All users have document access - premium lock removed
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white dark:bg-gradient-to-br dark:from-gray-900 dark:to-gray-800 p-4 sm:p-6">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Document Management</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">Create, manage, and generate shipping documents</p>
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white truncate">Document Management</h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-1 text-sm sm:text-base">Create, manage, and generate shipping documents</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
             <Dialog open={showGenerateDocument} onOpenChange={setShowGenerateDocument}>
               <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2">
+                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center">
                   <Download className="h-4 w-4" />
-                  Generate Document
+                  <span className="hidden xs:inline">Generate Document</span>
+                  <span className="xs:hidden">Generate</span>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Generate Document</DialogTitle>
                 </DialogHeader>
@@ -909,13 +910,14 @@ export default function DocumentManagementPage() {
             
             <Dialog open={showCreateDocument} onOpenChange={setShowCreateDocument}>
               <DialogTrigger asChild>
-                <Button className="flex items-center gap-2">
+                <Button className="flex items-center gap-2 w-full sm:w-auto justify-center">
                   <Plus className="h-4 w-4" />
-                  Create Document
+                  <span className="hidden xs:inline">Create Document</span>
+                  <span className="xs:hidden">Create</span>
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
-            <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-6xl mx-4 max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Document</DialogTitle>
               </DialogHeader>
@@ -1400,11 +1402,11 @@ export default function DocumentManagementPage() {
                     </Card>
 
                     {/* Form Actions */}
-                    <div className="flex justify-end gap-3">
-                      <Button type="button" variant="outline" onClick={() => setShowCreateDocument(false)}>
+                    <div className="flex flex-col sm:flex-row justify-end gap-3">
+                      <Button type="button" variant="outline" onClick={() => setShowCreateDocument(false)} className="w-full sm:w-auto">
                         Cancel
                       </Button>
-                      <Button type="submit" disabled={createDocumentMutation.isPending}>
+                      <Button type="submit" disabled={createDocumentMutation.isPending} className="w-full sm:w-auto">
                         {createDocumentMutation.isPending ? 'Creating...' : 'Create Document'}
                       </Button>
                     </div>
@@ -1416,16 +1418,16 @@ export default function DocumentManagementPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="documents" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
-            <TabsTrigger value="templates">Templates</TabsTrigger>
+        <Tabs defaultValue="documents" className="space-y-4 sm:space-y-6">
+          <TabsList className="grid w-full grid-cols-2 h-auto">
+            <TabsTrigger value="documents" className="text-sm sm:text-base py-2 sm:py-3">Documents</TabsTrigger>
+            <TabsTrigger value="templates" className="text-sm sm:text-base py-2 sm:py-3">Templates</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="documents" className="space-y-6">
+          <TabsContent value="documents" className="space-y-4 sm:space-y-6">
             {/* Filters */}
             <Card>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1">
                     <div className="relative">
@@ -1439,7 +1441,7 @@ export default function DocumentManagementPage() {
                     </div>
                   </div>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full lg:w-48">
+                    <SelectTrigger className="w-full sm:w-48">
                       <SelectValue placeholder="Filter by status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1466,34 +1468,34 @@ export default function DocumentManagementPage() {
               ) : (
                 filteredDocuments.map((document: Document) => (
                   <Card key={document.id} className="hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div className="flex items-center space-x-4 min-w-0 flex-1">
-                          <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
-                            <FileText className="h-6 w-6 text-blue-600" />
+                    <CardContent className="p-4 sm:p-6">
+                      <div className="flex flex-col space-y-4 sm:space-y-0 sm:flex-row sm:items-center justify-between">
+                        <div className="flex items-start sm:items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
+                          <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex-shrink-0">
+                            <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <h3 className="font-semibold flex flex-col sm:flex-row sm:items-center gap-2">
-                              <span className="truncate">{document.documentNumber}</span>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-col xs:flex-row xs:items-center gap-2">
+                              <h3 className="font-semibold text-gray-900 dark:text-white truncate text-sm sm:text-base">{document.documentNumber}</h3>
                               {document.id.startsWith('doc-001') || document.id.startsWith('doc-002') ? (
                                 <Badge variant="warning" className="text-xs w-fit">Demo</Badge>
                               ) : (
                                 <Badge variant="success" className="text-xs w-fit">User Created</Badge>
                               )}
-                            </h3>
-                            <p className="text-sm text-gray-800 dark:text-gray-300 truncate">
+                            </div>
+                            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
                               {document.shipper?.name} → {document.consignee?.name}
                             </p>
-                            <p className="text-xs text-gray-700 dark:text-gray-400">
+                            <p className="text-xs text-gray-500 dark:text-gray-500">
                               Created: {new Date(document.createdAt).toLocaleDateString()}
                             </p>
                           </div>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                          <Badge className={`${getStatusColor(document.status)} text-white w-fit`}>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 min-w-0">
+                          <Badge className={`${getStatusColor(document.status)} text-white w-fit self-start sm:self-center text-xs`}>
                             {document.status}
                           </Badge>
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-col xs:flex-row gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1502,10 +1504,10 @@ export default function DocumentManagementPage() {
                                 documentType: document.type 
                               })}
                               disabled={generateDocumentMutation.isPending}
-                              className="flex items-center gap-1"
+                              className="flex items-center justify-center gap-1 text-xs sm:text-sm"
                             >
-                              <Download className="h-4 w-4" />
-                              <span className="hidden sm:inline">Download</span>
+                              <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                              <span className="hidden xs:inline">Download</span>
                             </Button>
                             {document.id.startsWith('doc-') && (
                               <Button
@@ -1513,10 +1515,10 @@ export default function DocumentManagementPage() {
                                 size="sm"
                                 onClick={() => deleteDocumentMutation.mutate(document.id)}
                                 disabled={deleteDocumentMutation.isPending}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50 flex items-center gap-1"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-1 text-xs sm:text-sm"
                               >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="hidden sm:inline">Delete</span>
+                                <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
+                                <span className="hidden xs:inline">Delete</span>
                               </Button>
                             )}
                           </div>
@@ -1529,31 +1531,37 @@ export default function DocumentManagementPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="templates" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <TabsContent value="templates" className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {DOCUMENT_TEMPLATES.map((template) => (
                 <Card key={template.id} className="hover:shadow-md transition-shadow">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <FileText className="h-5 w-5" />
-                      {template.name}
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                      <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <span className="truncate">{template.name}</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-800 dark:text-gray-300 mb-4">{template.description}</p>
+                  <CardContent className="space-y-4">
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{template.description}</p>
                     <div className="space-y-2">
                       <p className="text-xs font-semibold text-gray-700 dark:text-gray-400">Required Fields:</p>
                       <div className="flex flex-wrap gap-1">
-                        {template.fields.map((field) => (
+                        {template.fields.slice(0, 4).map((field) => (
                           <Badge key={field} variant="default" className="text-xs">
                             {field.replace('_', ' ')}
                           </Badge>
                         ))}
+                        {template.fields.length > 4 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{template.fields.length - 4} more
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     <Button 
-                      className="w-full mt-4" 
+                      className="w-full" 
                       variant="outline"
+                      size="sm"
                       onClick={() => {
                         setSelectedTemplate(template.id);
                         setShowCreateDocument(true);
