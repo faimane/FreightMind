@@ -41,6 +41,7 @@ import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
 import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
+import { requireAuth } from '../middleware/auth';
 import axios from 'axios';
 import { db } from "../../db";
 import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles } from "../../shared/schema";
@@ -1251,126 +1252,40 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Shipments API endpoints
-  app.get("/api/shipments", async (req, res) => {
+  app.get("/api/shipments", requireAuth, async (req, res) => {
     try {
       const { db } = await import("../../db");
       const { shipments } = await import("../../shared/schema");
-      const { desc, eq } = await import("drizzle-orm");
+      const { desc, eq, and } = await import("drizzle-orm");
       
-      // Fetch shipments from database with proper column references
+      const userId = req.session.user.id;
+      console.log(`[SHIPMENTS] Fetching shipments for authenticated user: ${userId}`);
+      
+      // Fetch shipments from database filtered by user ID
       let shipmentsData = await db.query.shipments.findMany({
         orderBy: desc(shipments.createdAt),
         limit: 100,
-        where: eq(shipments.isDeleted, false)
+        where: and(
+          eq(shipments.userId, userId),
+          eq(shipments.isDeleted, false)
+        )
       });
       
-      // If no shipments in database, return demo data for document creation
+      console.log(`[SHIPMENTS] Found ${shipmentsData.length} shipments for user ${userId}`);
+      
+      // Return empty array if no shipments for this user (no demo data for user-specific view)
       if (shipmentsData.length === 0) {
-        const demoShipments = [
-          {
-            id: 1,
-            trackingNumber: "FM-2025-001",
-            origin: "New York, NY, USA",
-            destination: "London, UK",
-            status: "in_transit",
-            shipmentType: "express",
-            weight: 25.5,
-            dimensions: "12x12x8",
-            estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-            cost: 125.50,
-            customerName: "Global Corp",
-            createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-            updatedAt: new Date().toISOString()
-          },
-          {
-            id: 2,
-            trackingNumber: "FM-2025-002",
-            origin: "Los Angeles, CA, USA",
-            destination: "Tokyo, Japan",
-            status: "pending",
-            shipmentType: "standard",
-            weight: 15.2,
-            dimensions: "10x8x6",
-            estimatedDelivery: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000).toISOString(),
-            cost: 89.75,
-            customerName: "Tech Solutions",
-            createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-            updatedAt: new Date().toISOString()
-          },
-          {
-            id: 3,
-            trackingNumber: "FM-2025-003",
-            origin: "Hamburg, Germany",
-            destination: "Shanghai, China",
-            status: "delivered",
-            shipmentType: "freight",
-            weight: 850.0,
-            dimensions: "120x80x100",
-            estimatedDelivery: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-            cost: 2850.00,
-            customerName: "Maritime Logistics",
-            createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-            updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-          },
-          {
-            id: 4,
-            trackingNumber: "FM-2025-004",
-            origin: "Dubai, UAE",
-            destination: "Mumbai, India",
-            status: "in_transit",
-            shipmentType: "express",
-            weight: 42.8,
-            dimensions: "80x60x40",
-            estimatedDelivery: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
-            cost: 485.50,
-            customerName: "Middle East Trading",
-            createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-            updatedAt: new Date().toISOString()
-          },
-          {
-            id: 5,
-            trackingNumber: "FM-2025-005",
-            origin: "São Paulo, Brazil",
-            destination: "Miami, FL, USA",
-            status: "pending",
-            shipmentType: "air_freight",
-            weight: 186.5,
-            dimensions: "100x70x50",
-            estimatedDelivery: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString(),
-            cost: 1250.75,
-            customerName: "South American Exports",
-            createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-        ];
-        
-        res.json({ shipments: demoShipments });
-        return;
+        return res.json({ shipments: [] });
       }
       
-      // Format shipments for frontend
-      const formattedShipments = shipmentsData.map(shipment => ({
-        id: shipment.id,
-        trackingNumber: shipment.trackingNumber,
-        origin: shipment.origin,
-        destination: shipment.destination,
-        status: shipment.status,
-        shipmentType: shipment.shipmentType,
-        weight: shipment.weight,
-        dimensions: shipment.dimensions,
-        estimatedDelivery: shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery).toISOString().split('T')[0] : null,
-        cost: shipment.estimatedValue || 0,
-        customerName: shipment.customerName || "Unknown Customer",
-        createdAt: shipment.createdAt.toISOString(),
-        updatedAt: shipment.updatedAt.toISOString()
-      }));
-      
-      res.json({ shipments: formattedShipments });
+      // Return user's shipments
+      res.json({ shipments: shipmentsData });
     } catch (error) {
-      log(`Error fetching shipments: ${error}`);
+      console.error("[SHIPMENTS] Error fetching user shipments:", error);
       res.status(500).json({ message: "Failed to fetch shipments" });
     }
   });
+
 
   app.post("/api/shipments", async (req, res) => {
     try {
