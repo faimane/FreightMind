@@ -702,24 +702,24 @@ export default function BookingsPage() {
           filteredBookings.map((booking: Booking) => (
             <Card key={booking.id} className="hover:shadow-lg transition-shadow">
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-lg">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="text-base sm:text-lg truncate">
                       {booking.origin} → {booking.destination}
                     </CardTitle>
-                    <CardDescription className="flex items-center space-x-4 mt-2">
+                    <CardDescription className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 mt-2 gap-1 sm:gap-0">
                       <span className="flex items-center">
-                        <Package className="w-4 h-4 mr-1" />
-                        {booking.requestedShipmentType}
+                        <Package className="w-4 h-4 mr-1 shrink-0" />
+                        <span className="truncate">{booking.requestedShipmentType}</span>
                       </span>
                       <span className="flex items-center">
-                        <Clock className="w-4 h-4 mr-1" />
-                        {formatDate(booking.createdAt)}
+                        <Clock className="w-4 h-4 mr-1 shrink-0" />
+                        <span className="text-sm">{formatDate(booking.createdAt)}</span>
                       </span>
                     </CardDescription>
                   </div>
-                  <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-2">
-                    <Badge className={getStatusColor(booking.status)}>
+                  <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2">
+                    <Badge className={`${getStatusColor(booking.status)} text-xs px-2 py-1`}>
                       {booking.status}
                     </Badge>
                     <div className="flex gap-1">
@@ -747,7 +747,7 @@ export default function BookingsPage() {
               </CardHeader>
 
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4">
                   {booking.weight && (
                     <div className="flex items-center space-x-2">
                       <Package className="w-4 h-4 text-gray-400" />
@@ -771,21 +771,21 @@ export default function BookingsPage() {
                 </div>
 
                 {booking.contactName && (
-                  <div className="flex items-center space-x-4 text-sm text-gray-600 mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-gray-600 mb-2">
                     <div className="flex items-center space-x-1">
-                      <User className="w-4 h-4" />
-                      <span>{booking.contactName}</span>
+                      <User className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{booking.contactName}</span>
                     </div>
                     {booking.contactPhone && (
                       <div className="flex items-center space-x-1">
-                        <Phone className="w-4 h-4" />
-                        <span>{booking.contactPhone}</span>
+                        <Phone className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{booking.contactPhone}</span>
                       </div>
                     )}
                     {booking.contactEmail && (
                       <div className="flex items-center space-x-1">
-                        <Mail className="w-4 h-4" />
-                        <span>{booking.contactEmail}</span>
+                        <Mail className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{booking.contactEmail}</span>
                       </div>
                     )}
                   </div>
