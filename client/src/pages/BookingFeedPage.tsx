@@ -107,7 +107,7 @@ export default function BookingFeedPage() {
     queryFn: async () => {
       const buildInfo = (window as any).__FREIGHTMIND_BUILD__ || {};
       const cacheParam = buildInfo.commit ? `&v=${buildInfo.commit}` : `&t=${Date.now()}`;
-      const response = await fetch(`/api/shipment-bookings?view=marketplace${cacheParam}`, { credentials: 'include' });
+      const response = await fetch(`/api/shipment-bookings?view=marketplace&limit=100${cacheParam}`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },

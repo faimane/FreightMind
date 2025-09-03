@@ -111,7 +111,9 @@ router.get("/shipment-bookings", async (req: any, res: Response) => {
     
     // Input guards for stable pagination
     const page = Math.max(1, Math.min(Number(req.query.page || "1"), 1000));
-    const limit = Math.max(1, Math.min(Number(req.query.limit || "10"), 100));
+    // Default to 50 bookings for marketplace view to show more content by default
+    const defaultLimit = viewType === 'marketplace' ? "50" : "10";
+    const limit = Math.max(1, Math.min(Number(req.query.limit || defaultLimit), 100));
     const offset = (page - 1) * limit;
     
     console.log(`[MARKETPLACE] viewType: ${viewType}, query: ${JSON.stringify(req.query)}`);
