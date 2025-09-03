@@ -27,7 +27,8 @@ import {
   Mail,
   FileText,
   Check,
-  X
+  X,
+  AlertCircle
 } from 'lucide-react';
 
 interface Booking {
