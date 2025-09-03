@@ -81,11 +81,11 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
     arrivalPort: ''
   });
 
-  // Fetch booking requests from the correct endpoint
+  // Fetch booking requests from the correct endpoint with unique query key
   const { data: bookingsData, isLoading } = useQuery({
-    queryKey: ['/api/shipment-bookings'],
+    queryKey: ['/api/shipment-bookings', 'booking-system'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=booking-system&limit=20', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
@@ -129,7 +129,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         title: successTitle,
         description: successDescription
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'booking-system'] });
       setBookingForm({
         customerName: '',
         customerEmail: '',
