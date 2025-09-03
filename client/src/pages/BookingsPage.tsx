@@ -85,7 +85,7 @@ export default function BookingsPage() {
   const { data: bookingsData, isLoading } = useQuery({
     queryKey: ['/api/shipment-bookings', 'my-bookings'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings?view=my-bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=my-bookings&limit=50', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
