@@ -102,74 +102,37 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
   }
 });
 
-// Get all bookings for marketplace view (all users' public bookings)
+// Get user's bookings (authentication required)
 router.get("/shipment-bookings", async (req: any, res: Response) => {
   try {
-    // For marketplace view, authentication is optional
-    // For my-bookings view, authentication is required
-    const viewType = req.query.view || 'marketplace';
+    // Always require authentication for privacy and security
+    if (!req.session || !req.session.user || !req.session.user.id) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    const userId = req.session.user.id;
+    console.log(`[BOOKINGS] Fetching bookings for authenticated user: ${userId}`);
     
     // Input guards for stable pagination
     const page = Math.max(1, Math.min(Number(req.query.page || "1"), 1000));
-    // Default to 50 bookings for marketplace view to show more content by default
-    const defaultLimit = viewType === 'marketplace' ? "50" : "10";
-    const limit = Math.max(1, Math.min(Number(req.query.limit || defaultLimit), 100));
+    const limit = Math.max(1, Math.min(Number(req.query.limit || "50"), 100));
     const offset = (page - 1) * limit;
-    
-    console.log(`[MARKETPLACE] viewType: ${viewType}, query: ${JSON.stringify(req.query)}`);
-    
-    // Only require authentication for 'my-bookings' view
-    let userId = null;
-    if (viewType === 'my-bookings') {
-      // Check authentication for personal bookings
-      if (!req.session || !req.session.user || !req.session.user.id) {
-        return res.status(401).json({ message: "Authentication required for personal bookings" });
-      }
-      userId = req.session.user.id;
-      console.log(`[MARKETPLACE] Authenticated user for my-bookings: ${userId}`);
-    } else {
-      console.log(`[MARKETPLACE] Public marketplace access - no authentication required`);
-    }
 
-    // Get bookings based on view type - no user role restrictions for marketplace
-    let bookings;
-    let countQuery;
+    // Always filter bookings by authenticated user for privacy and security
+    const bookings = await db.select()
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.userId, userId))
+      .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
+      .limit(limit)
+      .offset(offset);
     
-    if (viewType === 'my-bookings' && userId) {
-      // Show only current user's bookings (requires authentication)
+    const countQuery = db.select({ total: count() })
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.userId, userId));
       
-      bookings = await db.select()
-        .from(shipmentBookings)
-        .where(eq(shipmentBookings.userId, userId))
-        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
-        .limit(limit)
-        .offset(offset);
-      
-      countQuery = db.select({ total: count() })
-        .from(shipmentBookings)
-        .where(eq(shipmentBookings.userId, userId));
-        
-      console.log(`[MARKETPLACE] Personal bookings query for user ${userId}`);
-    } else {
-      // Marketplace view - PUBLIC ACCESS - show ALL bookings from ALL users
-      console.log(`[MARKETPLACE_PRODUCTION_FIX] MARKETPLACE PUBLIC ACCESS - Loading ALL bookings from ALL users`);
-      console.log(`[MARKETPLACE_PRODUCTION_FIX] No authentication required, no user filtering applied`);
-      
-      bookings = await db.select()
-        .from(shipmentBookings)
-        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
-        .limit(limit)
-        .offset(offset);
-      
-      countQuery = db.select({ total: count() })
-        .from(shipmentBookings);
-        
-      console.log(`[MARKETPLACE_PRODUCTION_FIX] Public marketplace query executed - ALL users bookings accessible`);
-    }
-
     // Count total bookings for pagination
     const [{ total }] = await countQuery;
-    console.log(`[MARKETPLACE_PRODUCTION_FIX] Total bookings found: ${total}, viewType: ${viewType}, userId: ${userId || 'PUBLIC_ACCESS'}`);
+    console.log(`[BOOKINGS] Found ${total} bookings for user ${userId}`);
 
     // For each booking, fetch associated proposals, likes, comments, and user info
     const bookingsWithProposals = await Promise.all(bookings.map(async (booking) => {
@@ -201,27 +164,13 @@ router.get("/shipment-bookings", async (req: any, res: Response) => {
       
       const commentsCount = comments.length;
       
-      // Get user info for marketplace view
-      let userInfo = null;
-      if (viewType !== 'my-bookings') {
-        const [user] = await db.select({
-          id: users.id,
-          username: users.username,
-          fullName: users.fullName,
-          companyName: users.companyName
-        })
-        .from(users)
-        .where(eq(users.id, booking.userId));
-        userInfo = user;
-      }
-        
+      // Since we're showing only user's own bookings, no need to fetch user info
       return {
         ...booking,
         proposals,
         likesCount: Number(likesCount),
         commentsCount: Number(commentsCount),
-        comments: comments,
-        user: userInfo
+        comments: comments
       };
     }));
 
@@ -233,11 +182,9 @@ router.get("/shipment-bookings", async (req: any, res: Response) => {
         limit,
         pages: Math.ceil(Number(total) / limit)
       },
-      viewType,
       debug: {
-        queryView: req.query.view,
-        actualViewType: viewType,
-        userId: userId
+        userId: userId,
+        resultCount: bookingsWithProposals.length
       }
     });
   } catch (error: any) {
