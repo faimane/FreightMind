@@ -102,37 +102,60 @@ router.post("/shipment-bookings", tempAuth, checkTrialExpired, checkShipmentLimi
   }
 });
 
-// Get user's bookings (authentication required)
+// Get bookings (marketplace or user-specific based on view parameter)
 router.get("/shipment-bookings", async (req: any, res: Response) => {
   try {
-    // Always require authentication for privacy and security
-    if (!req.session || !req.session.user || !req.session.user.id) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-    
-    const userId = req.session.user.id;
-    console.log(`[BOOKINGS] Fetching bookings for authenticated user: ${userId}`);
+    const viewType = req.query.view || 'marketplace';
     
     // Input guards for stable pagination
     const page = Math.max(1, Math.min(Number(req.query.page || "1"), 1000));
-    const limit = Math.max(1, Math.min(Number(req.query.limit || "50"), 100));
+    const defaultLimit = viewType === 'marketplace' ? "50" : "20";
+    const limit = Math.max(1, Math.min(Number(req.query.limit || defaultLimit), 100));
     const offset = (page - 1) * limit;
-
-    // Always filter bookings by authenticated user for privacy and security
-    const bookings = await db.select()
-      .from(shipmentBookings)
-      .where(eq(shipmentBookings.userId, userId))
-      .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
-      .limit(limit)
-      .offset(offset);
     
-    const countQuery = db.select({ total: count() })
-      .from(shipmentBookings)
-      .where(eq(shipmentBookings.userId, userId));
+    console.log(`[BOOKINGS] viewType: ${viewType}, query: ${JSON.stringify(req.query)}`);
+    
+    let bookings;
+    let countQuery;
+    let userId = null;
+    
+    if (viewType === 'marketplace') {
+      // Marketplace view - show ALL users' bookings (public)
+      console.log(`[MARKETPLACE] Public marketplace access - showing all bookings`);
+      
+      bookings = await db.select()
+        .from(shipmentBookings)
+        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
+        .limit(limit)
+        .offset(offset);
+      
+      countQuery = db.select({ total: count() })
+        .from(shipmentBookings);
+        
+    } else {
+      // Personal views require authentication
+      if (!req.session || !req.session.user || !req.session.user.id) {
+        return res.status(401).json({ message: "Authentication required for personal bookings" });
+      }
+      
+      userId = req.session.user.id;
+      console.log(`[BOOKINGS] Fetching personal bookings for authenticated user: ${userId}`);
+      
+      bookings = await db.select()
+        .from(shipmentBookings)
+        .where(eq(shipmentBookings.userId, userId))
+        .orderBy(desc(shipmentBookings.createdAt), desc(shipmentBookings.id))
+        .limit(limit)
+        .offset(offset);
+      
+      countQuery = db.select({ total: count() })
+        .from(shipmentBookings)
+        .where(eq(shipmentBookings.userId, userId));
+    }
       
     // Count total bookings for pagination
     const [{ total }] = await countQuery;
-    console.log(`[BOOKINGS] Found ${total} bookings for user ${userId}`);
+    console.log(`[BOOKINGS] Found ${total} bookings for ${viewType} view ${userId ? `(user ${userId})` : '(public)'}`);
 
     // For each booking, fetch associated proposals, likes, comments, and user info
     const bookingsWithProposals = await Promise.all(bookings.map(async (booking) => {
@@ -164,13 +187,27 @@ router.get("/shipment-bookings", async (req: any, res: Response) => {
       
       const commentsCount = comments.length;
       
-      // Since we're showing only user's own bookings, no need to fetch user info
+      // Get user info for marketplace view
+      let userInfo = null;
+      if (viewType === 'marketplace') {
+        const [user] = await db.select({
+          id: users.id,
+          username: users.username,
+          fullName: users.fullName,
+          companyName: users.companyName
+        })
+        .from(users)
+        .where(eq(users.id, booking.userId));
+        userInfo = user;
+      }
+        
       return {
         ...booking,
         proposals,
         likesCount: Number(likesCount),
         commentsCount: Number(commentsCount),
-        comments: comments
+        comments: comments,
+        user: userInfo
       };
     }));
 
@@ -182,8 +219,11 @@ router.get("/shipment-bookings", async (req: any, res: Response) => {
         limit,
         pages: Math.ceil(Number(total) / limit)
       },
+      viewType,
       debug: {
-        userId: userId,
+        queryView: req.query.view,
+        actualViewType: viewType,
+        userId: userId || 'PUBLIC_ACCESS',
         resultCount: bookingsWithProposals.length
       }
     });
