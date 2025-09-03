@@ -17,7 +17,9 @@ import { eq, desc, and, isNull, count } from "drizzle-orm";
 import { v4 as uuidv4 } from 'uuid';
 import { checkTrialExpired, checkShipmentLimit, incrementShipmentUsage } from "../middleware/subscription-limits";
 import { sendBookingConfirmationEmail } from "../services/postmark-email";
+import { requireAuth } from "../middleware/auth";
 // import { sendProposalAcceptedEmail, sendShipmentCreatedEmail } from "../services/mailer.js"; // Disabled temporarily
+
 // Authentication middleware that checks session (Fixed to match actual session structure)
 const tempAuth = (req: any, res: any, next: any) => {
   if (req.session && req.session.user && req.session.user.id) {
@@ -896,14 +898,12 @@ router.delete("/shipment-bookings/comments/:commentId", tempAuth, async (req: an
 });
 
 // Delete booking (only by booking owner)
-router.delete("/shipment-bookings/:id", tempAuth, async (req: any, res: Response) => {
+router.delete("/shipment-bookings/:id", requireAuth, async (req: any, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
-    const userId = req.user?.id;
+    const userId = req.user.id; // requireAuth ensures user exists
     
-    if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
+    console.log(`[DELETE] Attempting to delete booking ${bookingId} for user ${userId}`);
 
     // Get the booking to verify ownership
     const [booking] = await db.select()
