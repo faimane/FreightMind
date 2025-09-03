@@ -895,4 +895,56 @@ router.delete("/shipment-bookings/comments/:commentId", tempAuth, async (req: an
   }
 });
 
+// Delete booking (only by booking owner)
+router.delete("/shipment-bookings/:id", tempAuth, async (req: any, res: Response) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const userId = req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Get the booking to verify ownership
+    const [booking] = await db.select()
+      .from(shipmentBookings)
+      .where(eq(shipmentBookings.id, bookingId));
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    // Check if user owns the booking
+    if (booking.userId !== userId) {
+      return res.status(403).json({ message: "You can only delete your own bookings" });
+    }
+
+    // Delete associated data first (proposals, comments, likes)
+    await db.delete(shipmentProposals).where(eq(shipmentProposals.bookingId, bookingId));
+    await db.delete(bookingComments).where(eq(bookingComments.bookingId, bookingId));
+    await db.delete(bookingLikes).where(eq(bookingLikes.bookingId, bookingId));
+
+    // Delete the booking
+    await db.delete(shipmentBookings)
+      .where(eq(shipmentBookings.id, bookingId));
+
+    // Log the activity
+    await db.insert(activities).values({
+      type: "booking_deleted",
+      description: `Shipment booking deleted: ${booking.origin} → ${booking.destination}`,
+      entityId: bookingId,
+      entityType: "shipment_booking",
+      userId: userId
+    });
+
+    res.status(200).json({ message: "Booking deleted successfully" });
+  } catch (error: any) {
+    console.error("Error deleting booking:", error);
+    res.status(500).json({ 
+      message: "Error deleting booking", 
+      error: error.message 
+    });
+  }
+});
+
 export default router;
