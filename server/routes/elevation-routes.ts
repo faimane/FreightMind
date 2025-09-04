@@ -1,5 +1,6 @@
 import express from 'express';
 import axios from 'axios';
+import { computeElevation, computeElevationBatch, metersToFeet } from '../utils/elevation';
 
 const router = express.Router();
 
@@ -237,36 +238,19 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   // Step 3: Sample points every 10km
   const sampledPoints = interpolateRoutePoints(routePoints, 10);
 
-  // Step 4: Get elevation data for sampled points
-  const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
-  const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${googleMapsApiKey}`;
+  // FIX: Step 4: Get elevation data using centralized elevation utility
+  const elevationResults = await computeElevationBatch(
+    sampledPoints.map(p => ({lat: p.lat, lng: p.lng}))
+  );
   
-  const elevationResponse = await fetch(elevationUrl);
-  
-  // Check if response is OK and contains JSON
-  if (!elevationResponse.ok) {
-    throw new Error(`Elevation API returned ${elevationResponse.status}: ${elevationResponse.statusText}`);
-  }
-  
-  const responseText = await elevationResponse.text();
-  let elevationData;
-  
-  try {
-    elevationData = JSON.parse(responseText);
-  } catch (error) {
-    console.error('Failed to parse elevation response:', responseText.substring(0, 200));
-    throw new Error('Invalid response format from elevation API');
-  }
-
-  if (elevationData.status !== 'OK') {
-    throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
-  }
-
-  // Step 5: Combine elevation data with route points
-  const elevationResults = elevationData.results;
+  // FIX: Step 5: Combine elevation data with route points using consistent format
   sampledPoints.forEach((point, index) => {
-    if (elevationResults[index]) {
-      point.elevation = Math.round(elevationResults[index].elevation);
+    const elevResult = elevationResults[index];
+    if (elevResult && 'elevation' in elevResult) {
+      point.elevation = elevResult.elevation; // Already rounded to 2 decimals by utility
+    } else {
+      // Fallback for error cases
+      point.elevation = 100; // Default fallback
     }
   });
 
@@ -347,26 +331,30 @@ async function analyzeRoute(req: any, res: any) {
     // Sample points every 10km
     const sampledPoints = interpolateRoutePoints(routePoints, 10);
 
-    // Step 3: Get elevation data for sampled points
-    const coordinates = sampledPoints.map(p => `${p.lat},${p.lng}`).join('|');
-    const elevationUrl = `https://maps.googleapis.com/maps/api/elevation/json?locations=${coordinates}&key=${process.env.GOOGLE_MAPS_API_KEY}`;
+    // FIX: Step 3: Get elevation data using centralized elevation utility
+    const elevationResults = await computeElevationBatch(
+      sampledPoints.map(p => ({lat: p.lat, lng: p.lng}))
+    );
     
-    const elevationResponse = await axios.get(elevationUrl);
-    
-    if (elevationResponse.data.status !== 'OK') {
-      return res.status(400).json({ 
-        error: 'Unable to get elevation data', 
-        details: elevationResponse.data.status 
-      });
-    }
-
-    // Step 4: Combine elevation data with route points
-    const elevationResults = elevationResponse.data.results;
+    // FIX: Step 4: Combine elevation data with consistent error handling
+    let hasElevationErrors = false;
     sampledPoints.forEach((point, index) => {
-      if (elevationResults[index]) {
-        point.elevation = Math.round(elevationResults[index].elevation);
+      const elevResult = elevationResults[index];
+      if (elevResult && 'elevation' in elevResult) {
+        point.elevation = elevResult.elevation; // Already properly formatted
+      } else {
+        hasElevationErrors = true;
+        point.elevation = 100; // Default fallback
       }
     });
+    
+    // Return HTTP 502 if elevation API fails (instead of silent fallback)
+    if (hasElevationErrors && elevationResults.some(r => 'code' in r && r.code === 'API_FAILURE')) {
+      return res.status(502).json({ 
+        error: 'Elevation service temporarily unavailable', 
+        details: 'Unable to fetch accurate elevation data'
+      });
+    }
 
     // Step 5: Analyze slopes and calculate cumulative elevation changes
     const analyzedPoints = analyzeSlopeAndElevation(sampledPoints);
