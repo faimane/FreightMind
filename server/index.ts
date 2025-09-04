@@ -34,8 +34,8 @@ declare module "express-session" {
 
 const app = express();
 
-// Configure trust proxy for Replit environment with specific proxy settings
-app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
+// FIX: Configure trust proxy for both local and production reverse proxy environments
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? true : ['loopback', 'linklocal', 'uniquelocal']);
 
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
@@ -88,7 +88,8 @@ app.use(session({
   saveUninitialized: false,
   name: 'freightmind.sid',
   cookie: {
-    secure: process.env.NODE_ENV === 'production', // Only secure in production
+    // FIX: Dynamic secure flag for production HTTPS and local HTTPS testing
+    secure: process.env.NODE_ENV === 'production' || process.env.HTTPS === 'true',
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     sameSite: 'lax'
