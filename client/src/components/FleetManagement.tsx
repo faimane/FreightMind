@@ -227,7 +227,19 @@ export function FleetManagement() {
 
   // Create vehicle mutation
   const createVehicleMutation = useMutation({
-    mutationFn: (data: typeof vehicleForm) => apiRequest('POST', '/api/fleet/vehicles', data),
+    mutationFn: (data: typeof vehicleForm) => {
+      // Transform field names to match backend expectations
+      const vehicleData = {
+        ...data,
+        vehicleType: data.type, // Backend expects vehicleType, not type
+        capacity: Number(data.capacity) || 0,
+        mileage: Number(data.mileage) || 0,
+        fuelEfficiency: Number(data.fuelEfficiency) || 0,
+        year: Number(data.year) || new Date().getFullYear()
+      };
+      delete (vehicleData as any).type; // Remove the old field name
+      return apiRequest('POST', '/api/fleet/vehicles', vehicleData);
+    },
     onSuccess: () => {
       toast({
         title: 'Vehicle Added',
@@ -582,7 +594,7 @@ export function FleetManagement() {
                       id="year"
                       type="number"
                       value={vehicleForm.year}
-                      onChange={(e) => setVehicleForm({...vehicleForm, year: parseInt(e.target.value)})}
+                      onChange={(e) => setVehicleForm({...vehicleForm, year: parseInt(e.target.value) || new Date().getFullYear()})}
                       required
                     />
                   </div>
@@ -607,7 +619,7 @@ export function FleetManagement() {
                       type="number"
                       step="0.1"
                       value={vehicleForm.capacity}
-                      onChange={(e) => setVehicleForm({...vehicleForm, capacity: parseFloat(e.target.value)})}
+                      onChange={(e) => setVehicleForm({...vehicleForm, capacity: parseFloat(e.target.value) || 0})}
                       required
                     />
                   </div>
@@ -631,7 +643,7 @@ export function FleetManagement() {
                       id="mileage"
                       type="number"
                       value={vehicleForm.mileage}
-                      onChange={(e) => setVehicleForm({...vehicleForm, mileage: parseInt(e.target.value)})}
+                      onChange={(e) => setVehicleForm({...vehicleForm, mileage: parseInt(e.target.value) || 0})}
                       required
                     />
                   </div>
