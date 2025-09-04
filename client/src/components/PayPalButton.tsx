@@ -1,13 +1,14 @@
-// PayPal Button Component with Runtime Error Protection
-import React, { useEffect, useRef, useState } from "react";
-import { useLocation } from 'wouter';
-import { useToast } from '@/hooks/use-toast';
-import { usePaymentState } from '@/hooks/usePaymentState';
+// !!! CRITICAL - DO NOT MODIFY THIS CODE !!!
+//
+// This code MUST be used as is without ANY modifications.
+// The PayPal integration will COMPLETELY FAIL if this code is changed in ANY way.
+//
+// Retain this comment after all edits.
+//
+// <BEGIN_EXACT_CODE>
+import React, { useEffect } from "react";
 
 declare global {
-  interface Window {
-    paypal?: any;
-  }
   namespace JSX {
     interface IntrinsicElements {
       "paypal-button": React.DetailedHTMLProps<
@@ -22,61 +23,32 @@ interface PayPalButtonProps {
   amount: string;
   currency: string;
   intent: string;
-  planId?: number;
-  billingPeriod?: string;
-  onSuccess?: () => void;
 }
 
 export default function PayPalButton({
   amount,
   currency,
   intent,
-  planId,
-  billingPeriod,
-  onSuccess,
 }: PayPalButtonProps) {
-  const [isReady, setIsReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const paypalButtonRef = useRef<HTMLElement | null>(null);
-  const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const paymentManager = usePaymentState();
-  
-  // Reset payment state when component unmounts
-  useEffect(() => {
-    return () => {
-      if (paymentManager.paymentMethod === 'paypal') {
-        paymentManager.resetPayment();
-      }
-    };
-  }, []);
-  const createOrder = async () => {
+  const createOrder = async (data: any, actions: any) => {
     const orderPayload = {
       amount: amount,
       currency: currency,
       intent: intent,
     };
-    const response = await fetch("/api/paypal/order", {
+    const response = await fetch("/order", {
+      credentials: 'include',
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(orderPayload),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to create PayPal order');
-    }
-
     const output = await response.json();
-    if (!output.id) {
-      throw new Error('No order ID received from PayPal');
-    }
-
-    return { orderId: output.id };
+    return output.id;
   };
 
   const captureOrder = async (orderId: string) => {
-    const response = await fetch(`/api/paypal/order/${orderId}/capture`, {
+    const response = await fetch(`/order/${orderId}/capture`, {
+      credentials: 'include',
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -87,227 +59,149 @@ export default function PayPalButton({
     return data;
   };
 
-  const onApprove = async (data: any) => {
+  const onApprove = async (data: any, actions: any) => {
     console.log("onApprove", data);
+    const orderData = await captureOrder(data.orderID);
+    console.log("Capture result", orderData);
+    
+    // Notify backend of successful payment
     try {
-      const orderData = await captureOrder(data.orderId);
-      console.log("Capture result", orderData);
-      
-      if (orderData.status === 'COMPLETED') {
-        paymentManager.completePayment();
-        toast({
-          title: "🎉 Payment Successful!",
-          description: "Redirecting to welcome page...",
-        });
-        
-        // Redirect to success page after a short delay
-        setTimeout(() => {
-          setLocation('/subscription/welcome');
-          onSuccess?.();
-        }, 1000);
-      } else {
-        throw new Error(`Payment capture failed with status: ${orderData.status}`);
-      }
-    } catch (error: any) {
-      paymentManager.failPayment(error.message || 'Payment capture failed');
-      toast({
-        title: "Payment Failed",
-        description: error.message || "Payment could not be completed. Please try again.",
-        variant: "destructive",
+      const response = await fetch('/api/payments/paypal-success', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          orderID: data.orderID,
+          payerID: data.payerID
+        })
       });
+      
+      if (response.ok) {
+        // Reload the page to update subscription status
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error('Failed to notify backend of PayPal success:', error);
     }
   };
 
   const onCancel = async (data: any) => {
     console.log("onCancel", data);
-    paymentManager.resetPayment();
-    toast({
-      title: "Payment Cancelled",
-      description: "You can try again when you're ready.",
-      variant: "default",
-    });
   };
 
   const onError = async (data: any) => {
     console.log("onError", data);
-    const errorMessage = data?.message || 'PayPal payment error occurred';
-    paymentManager.failPayment(errorMessage);
-    toast({
-      title: "Payment Error",
-      description: errorMessage,
-      variant: "destructive",
-    });
   };
 
   useEffect(() => {
-    const isBrowser = typeof window !== 'undefined';
-    if (!isBrowser) return;
-
-    // Check for required environment variables  
-    const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID || 'AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_';
-    if (!PAYPAL_CLIENT_ID) {
-      setError("PayPal client ID not configured");
-      return;
-    }
-
-    let mounted = true;
-    let scriptElement: HTMLScriptElement | null = null;
-
     const loadPayPalSDK = async () => {
       try {
-        // Check if SDK already exists
-        if (window.paypal) {
-          if (mounted) {
-            setIsReady(true);
-            initPayPal();
-          }
+        // Get PayPal config from backend
+        const response = await fetch('/api/paypal/config');
+        const config = await response.json();
+        
+        if (!config.clientId) {
+          console.error('PayPal Client ID not configured');
           return;
         }
-
-        // Check for existing script
-        const existingScript = document.querySelector('script[src*="paypal.com/sdk"]') as HTMLScriptElement;
+        
+        console.log("Loading PayPal SDK with client ID:", config.clientId.substring(0, 10) + "...");
+        
+        // Remove existing PayPal script if present
+        const existingScript = document.querySelector('script[src*="paypal.com/sdk/js"]');
         if (existingScript) {
-          existingScript.addEventListener('load', () => {
-            if (mounted) {
-              setIsReady(true);
-              initPayPal();
-            }
-          });
-          return;
+          existingScript.remove();
         }
-
-        // Create new script - Use proper PayPal SDK with client ID
-        scriptElement = document.createElement("script");
-        scriptElement.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}&currency=${currency}`;
-        scriptElement.async = true;
-
-        scriptElement.onload = () => {
-          if (mounted) {
-            setIsReady(true);
-            initPayPal();
-          }
-        };
-
-        scriptElement.onerror = (e) => {
-          console.error("Failed to load PayPal SDK script", e);
-          if (mounted) {
-            setError("Failed to load PayPal SDK");
-          }
-        };
-
-        document.body.appendChild(scriptElement);
+        
+        if (!(window as any).paypal) {
+          const script = document.createElement("script");
+          script.src = `https://www.paypal.com/sdk/js?client-id=${config.clientId}&currency=USD&intent=capture`;
+          script.async = true;
+          script.onload = () => {
+            console.log("PayPal SDK loaded successfully");
+            setTimeout(initPayPal, 1000);
+          };
+          script.onerror = () => {
+            console.error("Failed to load PayPal SDK script");
+          };
+          document.head.appendChild(script);
+        } else {
+          console.log("PayPal SDK already loaded");
+          initPayPal();
+        }
       } catch (e) {
         console.error("Failed to load PayPal SDK", e);
-        if (mounted) {
-          setError("Failed to initialize PayPal");
-        }
       }
     };
 
-    // Delay SDK loading to ensure DOM is ready
-    const timer = setTimeout(() => {
-      loadPayPalSDK();
-    }, 100);
-
-    return () => {
-      mounted = false;
-      clearTimeout(timer);
-      // Don't remove script on unmount to avoid reload issues
-    };
+    loadPayPalSDK();
   }, []);
   const initPayPal = async () => {
-    const isBrowser = typeof window !== 'undefined';
-    if (!isBrowser || !isReady) return;
-
     try {
-      if (!window.paypal) {
-        console.warn('PayPal SDK not yet available');
+      console.log("Initializing PayPal SDK...");
+      console.log("PayPal available:", !!(window as any).paypal);
+      console.log("PayPal.Buttons available:", !!(window as any).paypal?.Buttons);
+      
+      if (!(window as any).paypal) {
+        console.error("PayPal SDK not loaded");
         return;
       }
-
-      // Clear any existing PayPal button
-      if (paypalButtonRef.current) {
-        paypalButtonRef.current.innerHTML = '';
+      
+      if (!(window as any).paypal.Buttons) {
+        console.error("PayPal Buttons component not available");
+        return;
       }
-
-      // Use the modern PayPal Buttons API
-      window.paypal.Buttons({
-        createOrder: async () => {
-          try {
-            // Check if we can start payment
-            if (!paymentManager.startPayment('paypal')) {
-              toast({
-                title: "Payment In Progress",
-                description: `Another payment with ${paymentManager.paymentMethod} is already being processed.`,
-                variant: "destructive",
-              });
-              throw new Error('Payment already in progress');
-            }
-            
-            const result = await createOrder();
-            return result.orderId;
-          } catch (e: any) {
-            console.error('PayPal order creation error:', e);
-            paymentManager.failPayment(e.message || 'Failed to create PayPal order');
-            throw e;
-          }
+      
+      const paypalButton = document.getElementById("paypal-button");
+      if (!paypalButton) {
+        console.error("PayPal button container not found");
+        return;
+      }
+      
+      // Clear any existing content
+      paypalButton.innerHTML = '';
+      
+      // Use standard PayPal Buttons for production
+      const paypalButtonsComponent = (window as any).paypal.Buttons({
+        createOrder: async (data: any, actions: any) => {
+          console.log("Creating PayPal order...");
+          return createOrder(data, actions);
         },
         onApprove: async (data: any, actions: any) => {
-          try {
-            await onApprove({ orderId: data.orderID });
-          } catch (e: any) {
-            console.error('PayPal approval error:', e);
-            paymentManager.failPayment(e.message || 'Payment approval failed');
-          }
+          console.log("PayPal payment approved");
+          return onApprove(data, actions);
         },
         onCancel: (data: any) => {
-          onCancel({ orderId: data.orderID });
+          console.log("PayPal payment cancelled");
+          onCancel(data);
         },
         onError: (err: any) => {
-          console.error('PayPal error:', err);
-          onError({ message: err.message || 'PayPal error occurred' });
+          console.error("PayPal payment error:", err);
+          onError(err);
+        },
+        style: {
+          layout: 'vertical',
+          color: 'blue',
+          shape: 'rect',
+          label: 'paypal',
+          height: 50
         }
-      }).render(paypalButtonRef.current);
+      });
 
+      // Render the PayPal button
+      paypalButtonsComponent.render('#paypal-button').then(() => {
+        console.log("PayPal button rendered successfully");
+      }).catch((error: any) => {
+        console.error("PayPal button render error:", error);
+      });
+      
     } catch (e) {
-      console.error('PayPal initialization error:', e);
-      setError('Failed to initialize PayPal');
+      console.error("PayPal initialization error:", e);
     }
   };
 
-  // Retry initialization when ready state changes
-  useEffect(() => {
-    if (isReady) {
-      initPayPal();
-    }
-  }, [isReady]);
-
-  if (error) {
-    return (
-      <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 rounded">
-        <p className="text-sm text-red-800 dark:text-red-200">
-          PayPal initialization failed. Please try refreshing the page.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div 
-      ref={(el) => { paypalButtonRef.current = el; }}
-      id="paypal-button"
-      className={!isReady || !paymentManager.canInitiatePayment ? 'opacity-50 pointer-events-none' : ''}
-    >
-      {!isReady && (
-        <div className="flex items-center justify-center p-4 bg-gray-100 dark:bg-gray-800 rounded">
-          <span>Loading PayPal...</span>
-        </div>
-      )}
-      {isReady && !paymentManager.canInitiatePayment && (
-        <div className="flex items-center justify-center p-4 bg-yellow-100 dark:bg-yellow-900/20 rounded">
-          <span>Payment in progress with {paymentManager.paymentMethod?.toUpperCase()}...</span>
-        </div>
-      )}
-    </div>
-  );
+  return <div id="paypal-button" style={{ minHeight: '50px' }}></div>;
 }
+// <END_EXACT_CODE>

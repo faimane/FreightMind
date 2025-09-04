@@ -33,11 +33,11 @@ import {
   Package,
   DollarSign
 } from 'lucide-react';
-import * as ExcelJS from 'exceljs';
+import * as XLSX from 'xlsx';
 
 interface Customer {
   id: number;
-  customerId?: string;
+  customerId: string;
   name: string;
   email: string;
   phone: string;
@@ -49,9 +49,7 @@ interface Customer {
   shipmentCount?: number;
   totalValue?: number;
   status: 'active' | 'inactive';
-  isActive?: boolean;
   createdAt: Date;
-  updatedAt?: Date;
 }
 
 interface CustomerFormData {
@@ -79,9 +77,6 @@ export function CustomersPageModern() {
   
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [cityFilter, setCityFilter] = useState('all');
@@ -105,58 +100,17 @@ export function CustomersPageModern() {
   });
 
   // Fetch customers
-  const { data: customersResponse, isLoading, error } = useQuery({
+  const { data: customersResponse, isLoading } = useQuery({
     queryKey: ['/api/customers'],
-    queryFn: async () => {
-      const response = await fetch('/api/customers', {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch customers: ${response.status}`);
-      }
-      
-      return response.json();
-    },
-    refetchOnWindowFocus: false,
-    staleTime: 0
+    queryFn: () => apiRequest('GET', '/api/customers').then(res => res.json()),
   });
 
-  const rawCustomers = customersResponse?.data || [];
-  const customers = rawCustomers.map((customer: any) => ({
-    ...customer,
-    customerId: customer.id?.toString() || customer.customerId || `CUST-${customer.id}`,
-    status: customer.isActive !== undefined ? (customer.isActive ? 'active' : 'inactive') : 'active',
-    city: customer.city || '',
-    country: customer.country || '',
-    contactPerson: customer.contactPerson || '',
-    company: customer.company || ''
-  }));
-
-  if (customers.length > 0) {
-  }
+  const customers = customersResponse?.data || [];
 
   // Create customer mutation
   const createCustomerMutation = useMutation({
-    mutationFn: async (customerData: CustomerFormData) => {
-      const response = await fetch('/api/customers', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(customerData),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to create customer: ${response.status}`);
-      }
-      
-      return response.json();
-    },
+    mutationFn: (customerData: CustomerFormData) => 
+      apiRequest('POST', '/api/customers', customerData),
     onSuccess: () => {
       toast({
         title: t('customers.created'),
@@ -177,22 +131,8 @@ export function CustomersPageModern() {
 
   // Bulk import mutation
   const bulkImportMutation = useMutation({
-    mutationFn: async (customersData: CustomerFormData[]) => {
-      const response = await fetch('/api/customers/bulk-import', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ customers: customersData }),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to import customers: ${response.status}`);
-      }
-      
-      return response.json();
-    },
+    mutationFn: (customersData: CustomerFormData[]) => 
+      apiRequest('POST', '/api/customers/bulk-import', { customers: customersData }),
     onSuccess: (response) => {
       const result = response as any;
       setImportResult(result);
@@ -215,76 +155,6 @@ export function CustomersPageModern() {
     },
   });
 
-  // Update customer mutation
-  const updateCustomerMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: CustomerFormData }) => {
-      const response = await fetch(`/api/customers/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to update customer: ${response.status}`);
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
-      setEditingCustomer(null);
-      resetForm();
-      toast({
-        title: t('customers.success.updated', 'Customer Updated'),
-        description: t('customers.success.updatedDesc', 'Customer has been successfully updated.'),
-      });
-    },
-    onError: (error: any) => {
-      console.error('Customer update error:', error);
-      toast({
-        title: t('customers.error.updateFailed', 'Update Failed'),
-        description: error.message || t('customers.error.updateFailedDesc', 'Failed to update customer. Please try again.'),
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Delete customer mutation
-  const deleteCustomerMutation = useMutation({
-    mutationFn: async (customerId: number) => {
-      const response = await fetch(`/api/customers/${customerId}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to delete customer: ${response.status}`);
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
-      setShowDeleteDialog(false);
-      setCustomerToDelete(null);
-      toast({
-        title: t('customers.success.deleted', 'Customer Deleted'),
-        description: t('customers.success.deletedDesc', 'Customer has been successfully deleted.'),
-      });
-    },
-    onError: (error: any) => {
-      console.error('Customer deletion error:', error);
-      toast({
-        title: t('customers.error.deleteFailed', 'Deletion Failed'),
-        description: error.message || t('customers.error.deleteFailedDesc', 'Failed to delete customer. Please try again.'),
-        variant: 'destructive',
-      });
-    },
-  });
-
   const resetForm = () => {
     setFormData({
       name: '',
@@ -300,37 +170,7 @@ export function CustomersPageModern() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingCustomer) {
-      updateCustomerMutation.mutate({ id: editingCustomer.id, data: formData });
-    } else {
-      createCustomerMutation.mutate(formData);
-    }
-  };
-
-  const handleEdit = (customer: Customer) => {
-    setEditingCustomer(customer);
-    setFormData({
-      name: customer.name,
-      email: customer.email,
-      phone: customer.phone,
-      address: customer.address,
-      city: customer.city || '',
-      country: customer.country || '',
-      company: customer.company || '',
-      contactPerson: customer.contactPerson || ''
-    });
-    setShowCreateForm(true);
-  };
-
-  const handleDelete = (customer: Customer) => {
-    setCustomerToDelete(customer);
-    setShowDeleteDialog(true);
-  };
-
-  const confirmDelete = () => {
-    if (customerToDelete) {
-      deleteCustomerMutation.mutate(customerToDelete.id);
-    }
+    createCustomerMutation.mutate(formData);
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -343,39 +183,13 @@ export function CustomersPageModern() {
     setImportProgress(0);
 
     const reader = new FileReader();
-    reader.onload = async (e) => {
+    reader.onload = (e) => {
       try {
-        const data = e.target?.result as ArrayBuffer;
-        const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(data);
-        const worksheet = workbook.worksheets[0];
-        
-        // Convert ExcelJS worksheet to JSON format
-        const jsonData: any[] = [];
-        const headers: string[] = [];
-        
-        // Get headers from first row
-        const firstRow = worksheet.getRow(1);
-        firstRow.eachCell((cell, colNumber) => {
-          headers[colNumber - 1] = cell.text;
-        });
-        
-        // Process data rows
-        worksheet.eachRow((row, rowNumber) => {
-          if (rowNumber === 1) return; // Skip header row
-          
-          const rowData: any = {};
-          row.eachCell((cell, colNumber) => {
-            const headerName = headers[colNumber - 1];
-            if (headerName) {
-              rowData[headerName] = cell.value;
-            }
-          });
-          
-          if (Object.keys(rowData).length > 0) {
-            jsonData.push(rowData);
-          }
-        });
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet);
 
         if (!jsonData || jsonData.length === 0) {
           toast({
@@ -495,28 +309,10 @@ export function CustomersPageModern() {
       }
     ];
 
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Customers');
-    
-    // Add headers
-    const headers = Object.keys(templateData[0]);
-    worksheet.addRow(headers);
-    
-    // Add data rows
-    templateData.forEach(row => {
-      worksheet.addRow(Object.values(row));
-    });
-    
-    // Download the file
-    workbook.xlsx.writeBuffer().then((buffer) => {
-      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'customer_import_template.xlsx';
-      link.click();
-      window.URL.revokeObjectURL(url);
-    });
+    const worksheet = XLSX.utils.json_to_sheet(templateData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
+    XLSX.writeFile(workbook, 'customer_import_template.xlsx');
   };
 
   const exportCustomers = () => {
@@ -536,44 +332,24 @@ export function CustomersPageModern() {
       'Created': new Date(customer.createdAt).toLocaleDateString()
     }));
 
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Customers');
-    
-    // Add headers
-    const headers = Object.keys(exportData[0]);
-    worksheet.addRow(headers);
-    
-    // Add data rows
-    exportData.forEach((row: any) => {
-      worksheet.addRow(Object.values(row));
-    });
-    
-    // Download the file
-    workbook.xlsx.writeBuffer().then((buffer) => {
-      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `customers_export_${new Date().toISOString().split('T')[0]}.xlsx`;
-      link.click();
-      window.URL.revokeObjectURL(url);
-    });
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
+    XLSX.writeFile(workbook, `customers_export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   // Filter customers
   const filteredCustomers = customers.filter((customer: Customer) => {
-    const matchesSearch = !searchQuery || 
-                         customer.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         customer.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         (customer.customerId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const matchesSearch = customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         customer.customerId.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          (customer.company || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || customer.status === statusFilter;
-    const matchesCity = cityFilter === 'all' || customer.city === cityFilter || (!customer.city && cityFilter === '');
+    const matchesCity = cityFilter === 'all' || customer.city === cityFilter;
 
     return matchesSearch && matchesStatus && matchesCity;
   });
-
 
   // Get unique cities for filter
   const uniqueCities = Array.from(new Set(customers.map((c: Customer) => c.city).filter(Boolean)));
@@ -882,7 +658,7 @@ export function CustomersPageModern() {
                     <p className="text-sm text-gray-600 mt-1 font-medium">{customer.customerId}</p>
                   </div>
                   <Badge 
-                    variant={customer.status === 'active' ? 'active' : 'default'}
+                    variant={customer.status === 'active' ? 'default' : 'secondary'}
                     className={customer.status === 'active' 
                       ? 'bg-green-100 text-green-800 border-green-200 shadow-sm' 
                       : 'bg-gray-100 text-gray-600 border-gray-200'
@@ -950,36 +726,6 @@ export function CustomersPageModern() {
                 <div className="text-xs text-gray-400 text-center border-t border-gray-100 pt-2">
                   {t('customers.table.joined')}: {new Date(customer.createdAt).toLocaleDateString()}
                 </div>
-
-                {/* ACTION BUTTONS */}
-                <div className="border-t border-gray-100 pt-3 flex gap-2 justify-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('Edit clicked for customer:', customer.id);
-                      handleEdit(customer);
-                    }}
-                    className="flex items-center gap-1"
-                  >
-                    <Edit className="w-3 h-3" />
-                    Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('Delete clicked for customer:', customer.id);
-                      handleDelete(customer);
-                    }}
-                    className="flex items-center gap-1 text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Delete
-                  </Button>
-                </div>
               </CardContent>
             </Card>
           ))}
@@ -1005,9 +751,6 @@ export function CustomersPageModern() {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
                     </th>
                   </tr>
                 </thead>
@@ -1047,37 +790,9 @@ export function CustomersPageModern() {
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={customer.status === 'active' ? 'active' : 'default'}>
+                        <Badge variant={customer.status === 'active' ? 'default' : 'secondary'}>
                           {customer.status}
                         </Badge>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex items-center gap-2 justify-end">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              console.log('Table Edit clicked for customer:', customer.id);
-                              handleEdit(customer);
-                            }}
-                            className="text-blue-600 hover:text-blue-700"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              console.log('Table Delete clicked for customer:', customer.id);
-                              handleDelete(customer);
-                            }}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1113,24 +828,13 @@ export function CustomersPageModern() {
         </div>
       )}
 
-      {/* Create/Edit Customer Dialog */}
-      <Dialog open={showCreateForm} onOpenChange={(open) => {
-        setShowCreateForm(open);
-        if (!open) {
-          setEditingCustomer(null);
-          resetForm();
-        }
-      }}>
+      {/* Create Customer Dialog */}
+      <Dialog open={showCreateForm} onOpenChange={setShowCreateForm}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>
-              {editingCustomer ? t('customers.actions.edit', 'Edit Customer') : t('customers.newCustomer')}
-            </DialogTitle>
+            <DialogTitle>{t('customers.newCustomer')}</DialogTitle>
             <DialogDescription>
-              {editingCustomer 
-                ? t('customers.editDesc', 'Update customer information') 
-                : t('customers.newCustomerDesc')
-              }
+              {t('customers.newCustomerDesc')}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -1142,8 +846,6 @@ export function CustomersPageModern() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.namePlaceholder', 'Enter customer name')}
                 />
               </div>
               <div>
@@ -1154,8 +856,6 @@ export function CustomersPageModern() {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.emailPlaceholder', 'customer@example.com')}
                 />
               </div>
               <div>
@@ -1164,8 +864,6 @@ export function CustomersPageModern() {
                   id="phone"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.phonePlaceholder', '+1 234 567 8900')}
                 />
               </div>
               <div>
@@ -1174,8 +872,6 @@ export function CustomersPageModern() {
                   id="company"
                   value={formData.company}
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.companyPlaceholder', 'Company name')}
                 />
               </div>
               <div>
@@ -1184,8 +880,6 @@ export function CustomersPageModern() {
                   id="contactPerson"
                   value={formData.contactPerson}
                   onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.contactPersonPlaceholder', 'Contact person')}
                 />
               </div>
               <div>
@@ -1194,8 +888,6 @@ export function CustomersPageModern() {
                   id="city"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.cityPlaceholder', 'City')}
                 />
               </div>
               <div className="col-span-2">
@@ -1204,8 +896,6 @@ export function CustomersPageModern() {
                   id="address"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.addressPlaceholder', 'Full address')}
                 />
               </div>
               <div>
@@ -1214,8 +904,6 @@ export function CustomersPageModern() {
                   id="country"
                   value={formData.country}
                   onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                  className="bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                  placeholder={t('customers.form.countryPlaceholder', 'Country')}
                 />
               </div>
             </div>
@@ -1223,51 +911,11 @@ export function CustomersPageModern() {
               <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
                 {t('customers.actions.cancel')}
               </Button>
-              <Button type="submit" disabled={createCustomerMutation.isPending || updateCustomerMutation.isPending}>
-                {editingCustomer 
-                  ? (updateCustomerMutation.isPending ? t('common.updating', 'Updating...') : t('customers.actions.update', 'Update Customer'))
-                  : (createCustomerMutation.isPending ? t('customers.form.processing', 'Creating...') : t('customers.actions.save'))
-                }
+              <Button type="submit" disabled={createCustomerMutation.isPending}>
+                {createCustomerMutation.isPending ? t('customers.form.processing', 'Creating...') : t('customers.actions.save')}
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600">
-              <AlertCircle className="w-5 h-5" />
-              {t('customers.actions.confirmDelete', 'Confirm Deletion')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('customers.deleteWarning', 'Are you sure you want to delete this customer? This action cannot be undone.')}
-              {customerToDelete && (
-                <div className="mt-2 p-2 bg-gray-50 rounded text-sm">
-                  <strong>{customerToDelete.name}</strong><br />
-                  {customerToDelete.email}
-                </div>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end space-x-2">
-            <Button type="button" variant="outline" onClick={() => setShowDeleteDialog(false)}>
-              {t('customers.actions.cancel')}
-            </Button>
-            <Button 
-              type="button" 
-              variant="destructive" 
-              onClick={confirmDelete}
-              disabled={deleteCustomerMutation.isPending}
-            >
-              {deleteCustomerMutation.isPending 
-                ? t('common.deleting', 'Deleting...') 
-                : t('customers.actions.delete', 'Delete Customer')
-              }
-            </Button>
-          </div>
         </DialogContent>
       </Dialog>
     </div>

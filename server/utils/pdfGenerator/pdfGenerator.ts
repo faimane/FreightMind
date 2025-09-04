@@ -221,11 +221,11 @@ export class PDFGenerator {
          .text(`${item.weight} kg`, weightX, currentY);
       
       if (item.dimensions) {
-        doc.fontSize(8).text(item.dimensions, dimensionsX, currentY, { width: 70 });
+        doc.text(item.dimensions, dimensionsX, currentY, { width: 70, fontSize: 8 });
       }
       
       if (item.hsCode) {
-        doc.fontSize(8).text(item.hsCode, hsCodeX, currentY);
+        doc.text(item.hsCode, hsCodeX, currentY, { fontSize: 8 });
       }
       
       if (item.packageType) {

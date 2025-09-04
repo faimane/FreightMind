@@ -1,229 +1,47 @@
 {
-  "CallerReference": "freightmind-production-2025",
-  "Comment": "FreightMind Production CloudFront Distribution",
-  "DefaultRootObject": "index.html",
-  "Enabled": true,
-  "HttpVersion": "http2",
-  "PriceClass": "PriceClass_100",
-  "ViewerCertificate": {
-    "CloudFrontDefaultCertificate": true,
-    "MinimumProtocolVersion": "TLSv1.2_2021"
-  },
-  "Origins": {
-    "Quantity": 2,
-    "Items": [
-      {
-        "Id": "S3-freightmind-static",
-        "DomainName": "freightmind-production-static.s3.amazonaws.com",
-        "S3OriginConfig": {
-          "OriginAccessIdentity": ""
-        },
-        "ConnectionAttempts": 3,
-        "ConnectionTimeout": 10
-      },
-      {
-        "Id": "ALB-freightmind-api",
-        "DomainName": "freightmind-alb.us-east-1.elb.amazonaws.com",
-        "CustomOriginConfig": {
-          "HTTPPort": 80,
-          "HTTPSPort": 443,
-          "OriginProtocolPolicy": "http-only",
-          "OriginSslProtocols": {
-            "Quantity": 3,
-            "Items": ["TLSv1", "TLSv1.1", "TLSv1.2"]
-          },
-          "OriginReadTimeout": 30,
-          "OriginKeepaliveTimeout": 5
-        }
-      }
-    ]
-  },
-  "DefaultCacheBehavior": {
-    "TargetOriginId": "S3-freightmind-static",
-    "ViewerProtocolPolicy": "redirect-to-https",
-    "AllowedMethods": {
-      "Quantity": 2,
-      "Items": ["GET", "HEAD"],
-      "CachedMethods": {
-        "Quantity": 2,
-        "Items": ["GET", "HEAD"]
+  "comment": "FreightMind CloudFront Configuration",
+  "defaultRootObject": "index.html",
+  "origins": [
+    {
+      "id": "S3-freightmind-frontend",
+      "domainName": "freightmind-frontend.s3.amazonaws.com",
+      "s3OriginConfig": {
+        "originAccessIdentity": ""
       }
     },
-    "Compress": true,
-    "MinTTL": 0,
-    "DefaultTTL": 86400,
-    "MaxTTL": 31536000,
-    "ForwardedValues": {
-      "QueryString": false,
-      "Cookies": {
-        "Forward": "none"
-      },
-      "Headers": {
-        "Quantity": 0
+    {
+      "id": "API-backend",
+      "domainName": "your-backend-domain.com",
+      "customOriginConfig": {
+        "httpPort": 80,
+        "httpsPort": 443,
+        "originProtocolPolicy": "https-only",
+        "originSslProtocols": ["TLSv1.2"]
       }
-    },
-    "TrustedSigners": {
-      "Enabled": false,
-      "Quantity": 0
-    },
-    "SmoothStreaming": false
-  },
-  "CacheBehaviors": {
-    "Quantity": 4,
-    "Items": [
-      {
-        "PathPattern": "/api/*",
-        "TargetOriginId": "ALB-freightmind-api",
-        "ViewerProtocolPolicy": "https-only",
-        "AllowedMethods": {
-          "Quantity": 7,
-          "Items": ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"],
-          "CachedMethods": {
-            "Quantity": 2,
-            "Items": ["GET", "HEAD"]
-          }
-        },
-        "Compress": true,
-        "MinTTL": 0,
-        "DefaultTTL": 0,
-        "MaxTTL": 0,
-        "ForwardedValues": {
-          "QueryString": true,
-          "Cookies": {
-            "Forward": "all"
-          },
-          "Headers": {
-            "Quantity": 6,
-            "Items": [
-              "Authorization",
-              "Content-Type",
-              "Accept",
-              "X-Requested-With",
-              "Origin",
-              "Referer"
-            ]
-          }
-        },
-        "TrustedSigners": {
-          "Enabled": false,
-          "Quantity": 0
-        }
-      },
-      {
-        "PathPattern": "/auth/*",
-        "TargetOriginId": "ALB-freightmind-api",
-        "ViewerProtocolPolicy": "https-only",
-        "AllowedMethods": {
-          "Quantity": 7,
-          "Items": ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"],
-          "CachedMethods": {
-            "Quantity": 2,
-            "Items": ["GET", "HEAD"]
-          }
-        },
-        "Compress": false,
-        "MinTTL": 0,
-        "DefaultTTL": 0,
-        "MaxTTL": 0,
-        "ForwardedValues": {
-          "QueryString": true,
-          "Cookies": {
-            "Forward": "all"
-          },
-          "Headers": {
-            "Quantity": 1,
-            "Items": ["*"]
-          }
-        },
-        "TrustedSigners": {
-          "Enabled": false,
-          "Quantity": 0
-        }
-      },
-      {
-        "PathPattern": "*.js",
-        "TargetOriginId": "S3-freightmind-static",
-        "ViewerProtocolPolicy": "https-only",
-        "AllowedMethods": {
-          "Quantity": 2,
-          "Items": ["GET", "HEAD"],
-          "CachedMethods": {
-            "Quantity": 2,
-            "Items": ["GET", "HEAD"]
-          }
-        },
-        "Compress": true,
-        "MinTTL": 31536000,
-        "DefaultTTL": 31536000,
-        "MaxTTL": 31536000,
-        "ForwardedValues": {
-          "QueryString": false,
-          "Cookies": {
-            "Forward": "none"
-          }
-        },
-        "TrustedSigners": {
-          "Enabled": false,
-          "Quantity": 0
-        }
-      },
-      {
-        "PathPattern": "*.css",
-        "TargetOriginId": "S3-freightmind-static",
-        "ViewerProtocolPolicy": "https-only",
-        "AllowedMethods": {
-          "Quantity": 2,
-          "Items": ["GET", "HEAD"],
-          "CachedMethods": {
-            "Quantity": 2,
-            "Items": ["GET", "HEAD"]
-          }
-        },
-        "Compress": true,
-        "MinTTL": 31536000,
-        "DefaultTTL": 31536000,
-        "MaxTTL": 31536000,
-        "ForwardedValues": {
-          "QueryString": false,
-          "Cookies": {
-            "Forward": "none"
-          }
-        },
-        "TrustedSigners": {
-          "Enabled": false,
-          "Quantity": 0
-        }
-      }
-    ]
-  },
-  "CustomErrorResponses": {
-    "Quantity": 2,
-    "Items": [
-      {
-        "ErrorCode": 404,
-        "ResponsePagePath": "/index.html",
-        "ResponseCode": "200",
-        "ErrorCachingMinTTL": 300
-      },
-      {
-        "ErrorCode": 403,
-        "ResponsePagePath": "/index.html",
-        "ResponseCode": "200",
-        "ErrorCachingMinTTL": 300
-      }
-    ]
-  },
-  "Logging": {
-    "Enabled": true,
-    "IncludeCookies": false,
-    "Bucket": "freightmind-logs.s3.amazonaws.com",
-    "Prefix": "cloudfront/"
-  },
-  "WebACLId": "",
-  "Restrictions": {
-    "GeoRestriction": {
-      "RestrictionType": "none",
-      "Quantity": 0
     }
-  }
+  ],
+  "defaultCacheBehavior": {
+    "targetOriginId": "S3-freightmind-frontend",
+    "viewerProtocolPolicy": "redirect-to-https",
+    "compress": true,
+    "cachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+  },
+  "cacheBehaviors": [
+    {
+      "pathPattern": "/api/*",
+      "targetOriginId": "API-backend",
+      "viewerProtocolPolicy": "https-only",
+      "cachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+      "originRequestPolicyId": "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
+    }
+  ],
+  "customErrorResponses": [
+    {
+      "errorCode": 404,
+      "responseCode": 200,
+      "responsePagePath": "/index.html"
+    }
+  ],
+  "enabled": true,
+  "priceClass": "PriceClass_100"
 }

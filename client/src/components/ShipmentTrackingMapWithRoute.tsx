@@ -207,11 +207,9 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
   const [originCoords, setOriginCoords] = useState<Location | null>(null);
   const [destinationCoords, setDestinationCoords] = useState<Location | null>(null);
 
-  const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-  
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: MAPS_KEY || '',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
   });
 
   const onLoad = useCallback((map: any) => {
@@ -380,7 +378,7 @@ const ShipmentTrackingMapWithRoute: React.FC<ShipmentTrackingMapProps> = ({
           </div>
         </CardHeader>
         <CardContent>
-          {!MAPS_KEY ? (
+          {!import.meta.env.VITE_GOOGLE_MAPS_API_KEY ? (
             <div className="flex items-center justify-center h-96 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
               <div className="text-center">
                 <MapPin className="mx-auto h-12 w-12 text-gray-400 mb-4" />

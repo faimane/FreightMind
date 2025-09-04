@@ -449,8 +449,8 @@ export async function createPaypalSubscription(userId: number, planId: number) {
     // Save initial subscription record (will be updated after approval)
     const now = new Date();
     await db.insert(userSubscriptions).values({
-      userId: userId,
-      planId: planId,
+      userId,
+      planId,
       status: 'pending_approval',
       currentPeriodStart: now,
       currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), // 30 days from now

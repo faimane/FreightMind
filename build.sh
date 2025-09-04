@@ -24,13 +24,12 @@ npx vite build --mode production
 
 # Build backend
 echo "⚙️  Building optimized backend..."
-npx esbuild server/index.production.ts \
+npx esbuild server/index.ts \
   --platform=node \
   --packages=external \
   --bundle \
   --format=esm \
   --outdir=dist \
-  --outfile=dist/index.js \
   --minify \
   --sourcemap
 
@@ -39,10 +38,24 @@ echo "📁 Copying production files..."
 cp package*.json dist/
 cp -r shared dist/ 2>/dev/null || true
 
-# Copy production dependencies from main package.json
+# Create production package.json
 echo "📝 Creating production package.json..."
-cp package.json dist/
-cp package-lock.json dist/ 2>/dev/null || true
+cat > dist/package.json << 'EOF'
+{
+  "name": "freightmind-production",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "latest",
+    "drizzle-orm": "latest",
+    "pg": "latest"
+  }
+}
+EOF
 
 echo "✅ Production build complete!"
 echo "📊 Build size:"

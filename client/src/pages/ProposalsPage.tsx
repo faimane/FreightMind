@@ -49,7 +49,7 @@ export default function ProposalsPage() {
 
   const proposals: Proposal[] = Array.isArray(proposalsData) ? proposalsData : proposalsData?.data || [];
 
-  // Accept proposal mutation with email notification
+  // Accept proposal mutation
   const acceptProposalMutation = useMutation({
     mutationFn: async (proposalId: number) => {
       try {
@@ -63,34 +63,13 @@ export default function ProposalsPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
       toast({
         title: "Success",
-        description: "Proposal accepted and customer notified via email"
+        description: "Proposal accepted successfully"
       });
     },
     onError: () => {
       toast({
         title: "Error",
         description: "Failed to accept proposal",
-        variant: "destructive"
-      });
-    },
-  });
-
-  // Send proposal email mutation
-  const sendProposalMutation = useMutation({
-    mutationFn: async (proposalId: number) => {
-      return await apiRequest('POST', `/api/admin/shipment-proposals/${proposalId}/send`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/shipment-proposals'] });
-      toast({
-        title: "Success",
-        description: "Proposal sent to customer via email"
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error", 
-        description: "Failed to send proposal",
         variant: "destructive"
       });
     },
@@ -173,7 +152,7 @@ export default function ProposalsPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-4 h-4" />
           <Input
@@ -245,7 +224,7 @@ export default function ProposalsPage() {
               </CardHeader>
               
               <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                   <div className="flex items-center">
                     <DollarSign className="w-4 h-4 text-green-600 mr-2" />
                     <div>
@@ -298,37 +277,23 @@ export default function ProposalsPage() {
                 </div>
 
                 {proposal.status === 'pending' && (
-                  <div className="flex flex-col lg:flex-row gap-2 lg:gap-3">
-                    <Button
-                      onClick={() => sendProposalMutation.mutate(proposal.id)}
-                      disabled={sendProposalMutation.isPending}
-                      className="bg-blue-600 hover:bg-blue-700 text-white w-full lg:w-auto"
-                      size="sm"
-                    >
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Send to Customer</span>
-                      <span className="lg:hidden">Send</span>
-                    </Button>
+                  <div className="flex space-x-3">
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}
-                      className="bg-green-600 hover:bg-green-700 text-white w-full lg:w-auto"
-                      size="sm"
+                      className="bg-green-600 hover:bg-green-700 text-white"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Accept Proposal</span>
-                      <span className="lg:hidden">Accept</span>
+                      Accept Proposal
                     </Button>
                     <Button
                       onClick={() => rejectProposalMutation.mutate(proposal.id)}
                       disabled={rejectProposalMutation.isPending}
                       variant="outline"
-                      className="border-red-600 text-red-600 hover:bg-red-50 w-full lg:w-auto"
-                      size="sm"
+                      className="border-red-600 text-red-600 hover:bg-red-50"
                     >
                       <XCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Reject</span>
-                      <span className="lg:hidden">Reject</span>
+                      Reject
                     </Button>
                   </div>
                 )}

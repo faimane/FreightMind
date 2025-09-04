@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { loadGoogleMaps } from '../lib/loadGoogleMaps';
 
 interface ShipmentMapProps {
   shipment: {
@@ -30,18 +29,32 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
   const markersRef = useRef<google.maps.Marker[]>([]);
 
   useEffect(() => {
-    const loadMaps = async () => {
-      try {
-        const google = await loadGoogleMaps();
-        if (!google) {
-          setError('Google Maps API key not configured');
-          return;
-        }
+    const loadGoogleMaps = () => {
+      if (window.google && window.google.maps) {
         initializeMap();
-      } catch (err) {
-        console.error('Failed to load Google Maps:', err);
-        setError('Failed to load Google Maps');
+        return;
       }
+
+      const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        setError('Google Maps API key not configured');
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry`;
+      script.async = true;
+      script.defer = true;
+      
+      script.onload = () => {
+        initializeMap();
+      };
+      
+      script.onerror = () => {
+        setError('Failed to load Google Maps');
+      };
+
+      document.head.appendChild(script);
     };
 
     const initializeMap = () => {
@@ -150,7 +163,7 @@ export function ShipmentMap({ shipment, driverLocation, className = "" }: Shipme
       });
     };
 
-    loadMaps();
+    loadGoogleMaps();
   }, []);
 
   // Update markers when driver location changes

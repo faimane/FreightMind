@@ -52,10 +52,11 @@ export default function ResetPasswordPage() {
 
   const resetPasswordMutation = useMutation({
     mutationFn: async (data: ResetPasswordForm) => {
-      return await apiRequest("POST", "/api/auth/reset-password", {
+      const response = await apiRequest("POST", "/api/auth/reset-password", {
         token,
         newPassword: data.newPassword
       });
+      return response.json();
     },
     onSuccess: () => {
       setIsSuccess(true);

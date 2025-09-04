@@ -14,8 +14,8 @@ export function PremiumFeatureLock({ feature, title, description, children }: Pr
   const handleUpgrade = async () => {
     try {
       const response = await apiRequest('POST', '/api/subscription/create-checkout', {
-        successUrl: `${window.location.origin}/?upgraded=true`,
-        cancelUrl: `${window.location.origin}/?upgrade=cancelled`,
+        successUrl: `${window.location.origin}/dashboard?upgraded=true`,
+        cancelUrl: `${window.location.origin}/dashboard?upgrade=cancelled`,
       });
 
       const data = await response.json();

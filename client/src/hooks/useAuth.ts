@@ -7,11 +7,6 @@ interface User {
   email: string;
   fullName: string;
   role: string;
-  isTrial?: boolean;
-  trialEndsAt?: string;
-  isSubscribed?: boolean;
-  subscriptionStatus?: string;
-  subscriptionPlanId?: number;
 }
 
 interface AuthResponse {
@@ -84,28 +79,21 @@ export function useAuth() {
   const logout = async (): Promise<void> => {
     try {
       setIsLoading(true);
-      
-      // Call logout endpoint
-      const response = await fetch('/api/auth/logout', {
+      await fetch('/api/logout', {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
       
-      // Clear all cached data regardless of response
+      // Clear all cached data
       queryClient.clear();
       
-      // Force immediate redirect to landing page
-      window.location.replace('/');
-      
+      // Redirect to landing page
+      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
-      
-      // Clear cache and redirect even if request fails
+      // Still clear cache and redirect even if logout request fails
       queryClient.clear();
-      window.location.replace('/');
+      window.location.href = '/';
     } finally {
       setIsLoading(false);
     }

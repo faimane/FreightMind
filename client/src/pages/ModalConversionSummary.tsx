@@ -100,7 +100,7 @@ const ModalConversionSummary: React.FC = () => {
               <h1 className="text-2xl font-bold">FreightMind Modal Conversion</h1>
             </div>
             <nav className="flex items-center gap-6">
-              <Link href="/" className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors">
+              <Link href="/dashboard" className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors">
                 Dashboard <ChevronRight className="h-4 w-4" />
               </Link>
               <Link href="/ui-modernization" className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors">

@@ -1,11 +1,20 @@
 import "express-session";
-import { SessionUser } from "../server/types/session";
 
 declare module "express-session" {
   interface SessionData {
-    userId?: number;
-    userRole?: string;
-    user?: SessionUser;
+    user?: {
+      id: number;
+      username: string;
+      email?: string;
+      firstName?: string;
+      lastName?: string;
+      fullName?: string;
+      role?: string;
+      isActive?: boolean;
+      isVerified?: boolean;
+      createdAt?: string;
+      firebaseUid?: string;
+    };
     googleOAuthState?: string;
   }
 }

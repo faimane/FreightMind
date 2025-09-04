@@ -167,11 +167,11 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                👥
+                🌐
               </motion.div>
-              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">Customer Management</h3>
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.realTimeTracking.title')}</h3>
               <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
-                Comprehensive CRM system to manage customers, track interactions, and maintain detailed contact information for efficient relationship management.
+                {t('landing.features.realTimeTracking.description')}
               </p>
             </motion.div>
             <motion.div 
@@ -343,6 +343,24 @@ export default function LandingPage() {
             variants={staggerContainer}
             className="flex justify-center gap-4 flex-wrap"
           >
+            <motion.button 
+              variants={fadeUpVariants}
+              className="bg-white text-blue-600 px-8 py-4 rounded-full font-bold hover:bg-slate-100 transition-all shadow-lg"
+              whileHover={{ scale: 1.05, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 400 }}
+            >
+              {t('landing.cta.startTrial')} →
+            </motion.button>
+            <motion.button 
+              variants={fadeUpVariants}
+              className="border-2 border-white px-8 py-4 rounded-full text-white hover:bg-white hover:text-blue-600 transition-all font-medium"
+              whileHover={{ scale: 1.05, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 400 }}
+            >
+              {t('landing.cta.scheduleDemo')}
+            </motion.button>
           </motion.div>
         </div>
       </motion.section>
@@ -367,12 +385,55 @@ export default function LandingPage() {
             </p>
             <div className="space-y-2">
               <p className="text-xs">
-                <span className="text-slate-300">{t('landing.footer.company.email')}:</span> support@freightmind.co
+                <span className="text-slate-300">{t('landing.footer.company.email')}:</span> contact@freightmind.com
               </p>
               
             </div>
           </motion.div>
           
+          <motion.div variants={fadeUpVariants}>
+            <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.product.title')}</h4>
+            <ul className="space-y-3">
+              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
+                <a href="#features" className="hover:text-white transition-colors hover:text-cyan-400">
+                  {t('landing.footer.product.features')}
+                </a>
+              </motion.li>
+              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
+                <a href="#pricing" className="hover:text-white transition-colors hover:text-cyan-400">
+                  {t('landing.footer.product.pricing')}
+                </a>
+              </motion.li>
+            </ul>
+          </motion.div>
+          
+          <motion.div variants={fadeUpVariants}>
+            <h4 className="text-white font-semibold mb-4 text-base">{t('landing.footer.legal.title')}</h4>
+            <ul className="space-y-3">
+              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
+                <a href="https://www.ushtc.co" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors hover:text-cyan-400">
+                  {t('landing.footer.legal.about')}
+                </a>
+              </motion.li>
+              
+              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
+                <button 
+                  onClick={() => setLocation('/privacy')}
+                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
+                >
+                  {t('landing.footer.legal.privacy')}
+                </button>
+              </motion.li>
+              <motion.li whileHover={{ x: 5 }} transition={{ type: "spring", stiffness: 400 }}>
+                <button 
+                  onClick={() => setLocation('/terms')}
+                  className="hover:text-white transition-colors hover:text-cyan-400 text-left"
+                >
+                  {t('landing.footer.legal.terms')}
+                </button>
+              </motion.li>
+            </ul>
+          </motion.div>
         </div>
         
         <motion.div 
@@ -385,9 +446,7 @@ export default function LandingPage() {
             </p>
             <div className="flex gap-6">
               <motion.a 
-                href="https://web.facebook.com/profile.php?id=61577620719269" 
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#facebook" 
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -395,9 +454,7 @@ export default function LandingPage() {
                 {t('landing.footer.social.facebook')}
               </motion.a>
               <motion.a 
-                href="https://linkedin.com/showcase/freightmind" 
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#linkedin" 
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}

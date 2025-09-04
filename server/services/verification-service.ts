@@ -3,7 +3,7 @@ import { users, devices, verificationTokens } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { createToken, verifyToken } from './token';
 import { logger } from '../middleware/logger';
-import { sendEmailVerification, sendDeviceLinkingEmail } from './postmark-email';
+import { sendVerificationEmail, sendDeviceLinkingEmail } from './email-service';
 
 /**
  * Generate and send an email verification link
@@ -26,10 +26,11 @@ export async function sendEmailVerificationLink(
     const verificationLink = `${process.env.BASE_URL || ''}/api/verification/verify-email?token=${token}`;
     
     // Send verification email
-    const success = !!(await sendEmailVerification({
-      to: email,
-      url: verificationLink
-    }));
+    const success = await sendVerificationEmail(
+      email,
+      username,
+      verificationLink
+    );
     
     if (success) {
       logger.info(`Email verification link sent to ${email} for user ${userId}`);
@@ -190,11 +191,11 @@ export async function requestDeviceVerification(
     const verificationLink = `${process.env.BASE_URL || ''}/api/verification/verify-device?token=${token}`;
     
     // Send device linking email
-    const deviceInfoString = `${deviceInfo.name} (${deviceInfo.type} - ${deviceInfo.osName} ${deviceInfo.osVersion})`;
     const success = await sendDeviceLinkingEmail(
       email,
-      token,
-      deviceInfoString
+      username,
+      deviceInfo.name,
+      verificationLink
     );
     
     if (success) {

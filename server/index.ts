@@ -6,19 +6,36 @@ import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
-import { applySecurity } from "./security";
-import compression from 'compression';
-import { performanceMonitor } from './services/performance-monitor';
-import { databaseHealth } from './services/database-health';
-import { cacheManager } from './services/cache-manager';
-import monitoringRoutes from './routes/monitoring';
-import productionConfig from './config/production';
-import { validateServerEnvironment } from './env-validator';
 
-// Import session types
-import './types/session';
+// Extend session interface
+declare module "express-session" {
+  interface SessionData {
+    user?: {
+      id: number;
+      username: string;
+      email?: string;
+      firstName?: string;
+      lastName?: string;
+      fullName?: string;
+      companyName?: string;
+      role?: string;
+      isActive?: boolean;
+      isVerified?: boolean;
+      isTrial?: boolean;
+      trialEndsAt?: Date | null;
+      isSubscribed?: boolean;
+      subscriptionStatus?: string;
+      createdAt?: string | Date;
+      firebaseUid?: string;
+    };
+    googleOAuthState?: string;
+  }
+}
 
 const app = express();
+
+// Configure trust proxy for Replit environment with specific proxy settings
+app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
 
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
@@ -34,19 +51,49 @@ app.use((req, res, next) => {
   next();
 });
 
-// Add compression for production
-if (process.env.NODE_ENV === 'production') {
-  app.use(compression(productionConfig.performance.compression));
-}
-
-// Add performance monitoring
-app.use(performanceMonitor.trackRequest());
+// Apply security headers using Helmet
+app.use(helmet({
+  contentSecurityPolicy: process.env.NODE_ENV === 'development' ? false : {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://maps.googleapis.com", "https://js.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com", "https://accounts.google.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://*.googleapis.com", "https://*.gstatic.com"],
+      connectSrc: ["'self'", "https://api.stripe.com", "https://api.paypal.com", "https://maps.googleapis.com", "https://firebaseinstallations.googleapis.com", "https://accounts.google.com", "wss:", "ws:"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'self'", "https://js.stripe.com", "https://hooks.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com", "https://accounts.google.com"],
+    },
+  },
+  hsts: {
+    maxAge: 31536000, // 1 year
+    includeSubDomains: true,
+    preload: true
+  },
+  frameguard: { action: 'sameorigin' },
+  noSniff: true,
+  xssFilter: true,
+  hidePoweredBy: true,
+  referrerPolicy: { policy: 'same-origin' },
+}));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
-// Add monitoring routes
-app.use('/api/monitoring', monitoringRoutes);
+// Configure session middleware with memory store for now (will switch to PostgreSQL after fixing conflicts)
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
+  resave: false,
+  saveUninitialized: false,
+  name: 'freightmind.sid',
+  cookie: {
+    secure: process.env.NODE_ENV === 'production', // Only secure in production
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    sameSite: 'lax'
+  }
+}));
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -80,24 +127,6 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Validate environment variables on startup
-    validateServerEnvironment();
-    
-    // Initialize production services
-    if (process.env.NODE_ENV === 'production') {
-      // Warm up cache
-      await cacheManager.warmup();
-      
-      // Create database indexes
-      await databaseHealth.createOptimalIndexes();
-      
-      // Start monitoring
-      log('Production optimizations initialized');
-    }
-    
-    // Apply Phase A security hardening BEFORE all other middleware
-    await applySecurity(app);
-
     // Setup authentication routes first
     setupAuthRoutes(app);
     
@@ -121,8 +150,10 @@ app.use((req, res, next) => {
       serveStatic(app);
     }
 
-    // Use PORT from environment or default to 5000 for Replit
-    const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
+    // ALWAYS serve the app on port 5000
+    // this serves both the API and the client.
+    // It is the only port that is not firewalled.
+    const port = 5000;
     server.listen({
       port,
       host: "0.0.0.0",

@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { format } from 'date-fns';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
@@ -13,8 +12,6 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import StripeCheckout from '@/components/StripeCheckout';
 import PayPalButton from '@/components/PayPalButton';
-import { usePaymentState } from '@/hooks/usePaymentState';
-import { useAvailablePaymentMethods } from '@/hooks/usePaymentMethods';
 import { apiRequest } from '@/lib/queryClient';
 import { 
   CreditCard, 
@@ -56,15 +53,6 @@ export default function BillingPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation();
-  const paymentManager = usePaymentState();
-  const { stripe: stripeAvailable, paypal: paypalAvailable, any: anyPaymentMethod } = useAvailablePaymentMethods();
-  
-  // Reset payment state when modal is closed
-  useEffect(() => {
-    if (!showPaymentModal) {
-      paymentManager.resetPayment();
-    }
-  }, [showPaymentModal]);
 
   // Fetch subscription status
   const { data: subscriptionStatus, isLoading: statusLoading } = useQuery({
@@ -75,25 +63,13 @@ export default function BillingPage() {
     }
   });
 
-  // Fetch subscription billing history only
+  // Fetch billing history
   const { data: billingHistory, isLoading: historyLoading } = useQuery({
-    queryKey: ['/api/subscription/billing'],
+    queryKey: ['/api/billing/history'],
     queryFn: async () => {
-      const response = await fetch('/api/subscription/billing', {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
+      const response = await apiRequest('GET', '/api/billing/history');
       return response.json();
-    },
-    retry: 1,
-    staleTime: 30000
+    }
   });
 
   const handleStartTrial = () => {
@@ -110,18 +86,7 @@ export default function BillingPage() {
 
   const handleDownloadBill = async (billId: string) => {
     try {
-      // Use fetch directly to avoid parsing issues
-      const response = await fetch(`/api/billing/download/${billId}`, {
-        credentials: 'include',
-        headers: {
-          'Accept': 'application/pdf',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
+      const response = await apiRequest('GET', `/api/billing/download/${billId}`);
       const blob = await response.blob();
       
       // Create download link
@@ -139,7 +104,6 @@ export default function BillingPage() {
         description: t('billing.billingHistory.downloadStartedDesc'),
       });
     } catch (error) {
-      console.error('Download error:', error);
       toast({
         title: t('billing.billingHistory.downloadFailed'),
         description: t('billing.billingHistory.downloadFailedDesc'),
@@ -149,7 +113,6 @@ export default function BillingPage() {
   };
 
   const closeModal = () => {
-    paymentManager.resetPayment();
     setShowPaymentModal(false);
   };
 
@@ -167,23 +130,23 @@ export default function BillingPage() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
-      <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-12">
+      <div className="container mx-auto px-6 py-12">
         {/* Header */}
-        <GlassCard className="text-center mb-8 sm:mb-12">
-          <div className="flex items-center justify-center mb-4 sm:mb-6">
-            <div className="p-3 sm:p-4 bg-gradient-to-r from-neon-primary to-neon-accent rounded-lg">
-              <CreditCard className="w-8 sm:w-10 h-8 sm:h-10 text-white" />
+        <GlassCard className="text-center mb-12">
+          <div className="flex items-center justify-center mb-6">
+            <div className="p-4 bg-gradient-to-r from-neon-primary to-neon-accent rounded-lg">
+              <CreditCard className="w-10 h-10 text-white" />
             </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4">
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
             {t('billing.title')}
           </h1>
-          <p className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto px-4">
+          <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             {t('billing.subtitle')}
           </p>
         </GlassCard>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
           {/* Subscription Status */}
           <GlassCard className="space-y-6">
             <div className="flex items-center gap-4">
@@ -314,10 +277,10 @@ export default function BillingPage() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {t('billing.subscriptionBilling.title', 'Subscription Billing')}
+                {t('billing.billingHistory.title')}
               </h2>
               <p className="text-gray-600 dark:text-gray-400">
-                {t('billing.subscriptionBilling.subtitle', 'View and download your FreightMind subscription invoices')}
+                {t('billing.subtitle')}
               </p>
             </div>
           </div>
@@ -349,22 +312,10 @@ export default function BillingPage() {
                       <div className="flex items-center gap-4">
                         <div className="text-right">
                           <div className="font-bold text-gray-900 dark:text-white">
-                            ${invoice.amount.toFixed(2)} {invoice.currency}
+                            {t('billing.billingHistory.amount', { amount: invoice.amount.toFixed(2) })}
                           </div>
-                          <Badge variant={
-                            invoice.status === 'paid' ? 'default' : 
-                            invoice.status === 'open' ? 'secondary' : 
-                            invoice.status === 'draft' ? 'outline' : 'destructive'
-                          } className={
-                            invoice.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                            invoice.status === 'open' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                            invoice.status === 'draft' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200' :
-                            'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                          }>
-                            {invoice.status === 'paid' ? 'Paid' :
-                             invoice.status === 'open' ? 'Pending' :
-                             invoice.status === 'draft' ? 'Draft' :
-                             invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                          <Badge variant={invoice.status === 'paid' ? 'active' : 'pending'}>
+                            {t(`billing.billingHistory.status.${invoice.status}`)}
                           </Badge>
                         </div>
                         <Button
@@ -384,24 +335,11 @@ export default function BillingPage() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <Clock className="w-12 h-12 text-blue-500 mx-auto mb-4" />
-              <p className="text-gray-900 dark:text-white font-medium mb-2">
-                {subscriptionStatus?.subscriptionStatus === 'trial' 
-                  ? 'Free Trial Active' 
-                  : subscriptionStatus?.subscriptionStatus === 'pending_payment'
-                  ? 'Payment Pending'
-                  : t('billing.billingHistory.noInvoices')}
+              <Receipt className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 dark:text-gray-400">{t('billing.billingHistory.noInvoices')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-500">
+                {t('billing.billingHistory.noInvoicesDesc')}
               </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {billingHistory?.message || t('billing.billingHistory.noInvoicesDesc')}
-              </p>
-              {subscriptionStatus?.subscriptionStatus === 'trial' && subscriptionStatus?.trialEndsAt && (
-                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 max-w-sm mx-auto">
-                  <p className="text-sm text-blue-700 dark:text-blue-300">
-                    Your trial ends on {format(new Date(subscriptionStatus.trialEndsAt), 'MMM dd, yyyy')}
-                  </p>
-                </div>
-              )}
             </div>
           )}
         </GlassCard>
@@ -438,44 +376,29 @@ export default function BillingPage() {
               </div>
 
               {/* Payment Options */}
-              {anyPaymentMethod ? (
-                <Tabs defaultValue={stripeAvailable ? "stripe" : "paypal"} className="w-full">
-                  <TabsList className={`grid w-full ${stripeAvailable && paypalAvailable ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    {stripeAvailable && <TabsTrigger value="stripe">💳 Credit Card</TabsTrigger>}
-                    {paypalAvailable && <TabsTrigger value="paypal">🅿️ PayPal</TabsTrigger>}
-                  </TabsList>
+              <Tabs defaultValue="stripe" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="stripe">💳 Credit Card</TabsTrigger>
+                  <TabsTrigger value="paypal">🅿️ PayPal</TabsTrigger>
+                </TabsList>
                 
-                  {stripeAvailable && (
-                    <TabsContent value="stripe" className="space-y-4">
-                      <StripeCheckout
-                        amount={freightMindPlan.price}
-                        planName={freightMindPlan.name}
-                        onSuccess={handlePaymentSuccess}
-                      />
-                    </TabsContent>
-                  )}
-                  
-                  {paypalAvailable && (
-                    <TabsContent value="paypal" className="space-y-4">
-                      <PayPalButton
-                        amount={freightMindPlan.price.toString()}
-                        currency="USD"
-                        intent="CAPTURE"
-                        onSuccess={handlePaymentSuccess}
-                      />
-                    </TabsContent>
-                  )}
-                </Tabs>
-              ) : (
-                <div className="text-center p-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-                  <h3 className="text-lg font-semibold text-yellow-800 dark:text-yellow-200 mb-2">
-                    Payment Methods Unavailable
-                  </h3>
-                  <p className="text-yellow-700 dark:text-yellow-300">
-                    No payment methods are currently configured. Please contact support to enable payments.
-                  </p>
-                </div>
-              )}
+                <TabsContent value="stripe" className="space-y-4">
+                  <StripeCheckout
+                    amount={freightMindPlan.price}
+                    planName={freightMindPlan.name}
+                    onSuccess={handlePaymentSuccess}
+                  />
+                </TabsContent>
+                
+                <TabsContent value="paypal" className="space-y-4">
+                  <PayPalButton
+                    amount={freightMindPlan.price.toString()}
+                    currency="USD"
+                    intent="CAPTURE"
+                    onSuccess={handlePaymentSuccess}
+                  />
+                </TabsContent>
+              </Tabs>
             </div>
           </DialogContent>
         </Dialog>

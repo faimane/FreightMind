@@ -30,20 +30,19 @@ export const EnhancedModal: React.FC<EnhancedModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 md:p-6 z-50 overflow-y-auto">
+    <div className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
       <div 
         className={cn(
           "w-full max-h-[95vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700",
           "transform transition-all duration-300 scale-100 opacity-100",
-          "mx-auto",
           sizeClasses[size]
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 py-3 sm:py-4 rounded-t-xl z-10">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900 dark:text-white truncate">{title}</h2>
+        <div className="sticky top-0 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 py-4 rounded-t-xl z-10">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{title}</h2>
             {showCloseButton && (
               <button
                 onClick={onClose}
@@ -56,7 +55,7 @@ export const EnhancedModal: React.FC<EnhancedModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-6 md:p-8">
+        <div className="p-6">
           {children}
         </div>
       </div>

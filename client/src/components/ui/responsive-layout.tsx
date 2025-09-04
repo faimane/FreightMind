@@ -44,10 +44,10 @@ export function HorizontalScrollContainer({ children, className = '' }: Responsi
   );
 }
 
-// Stats/Metrics grid: responsive for mobile-first
+// Stats/Metrics grid: grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4
 export function MetricsGrid({ children, className = '' }: ResponsiveLayoutProps) {
   return (
-    <div className={cn('grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4', className)}>
+    <div className={cn('grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4', className)}>
       {children}
     </div>
   );
@@ -62,13 +62,11 @@ export function DashboardLayout({ children, className = '' }: ResponsiveLayoutPr
   );
 }
 
-// Table responsive wrapper with proper mobile handling
+// Table responsive wrapper: overflow-x-auto
 export function ResponsiveTable({ children, className = '' }: ResponsiveLayoutProps) {
   return (
-    <div className={cn('overflow-x-auto -mx-4 sm:-mx-6 lg:mx-0', className)}>
-      <div className="inline-block min-w-full align-middle">
-        {children}
-      </div>
+    <div className={cn('overflow-x-auto', className)}>
+      {children}
     </div>
   );
 }

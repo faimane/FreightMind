@@ -112,12 +112,9 @@ export async function createPaypalOrder(req: Request, res: Response) {
         .json({ error: "Invalid intent. Intent is required." });
     }
 
-    // Ensure intent is uppercase for PayPal API
-    const paypalIntent = intent.toUpperCase();
-    
     const collect = {
       body: {
-        intent: paypalIntent,
+        intent: intent,
         purchaseUnits: [
           {
             amount: {
@@ -126,17 +123,6 @@ export async function createPaypalOrder(req: Request, res: Response) {
             },
           },
         ],
-        paymentSource: {
-          paypal: {
-            experienceContext: {
-              paymentMethodPreference: "UNRESTRICTED",
-              brandName: "FreightMind",
-              locale: "en-US",
-              landingPage: "LOGIN" as any,
-              userAction: "PAY_NOW"
-            }
-          }
-        }
       },
       prefer: "return=minimal",
     };
@@ -181,37 +167,17 @@ export async function capturePaypalOrder(req: Request, res: Response) {
 
 export async function loadPaypalDefault(req: Request, res: Response) {
   try {
-    // Return client ID for PayPal SDK initialization
-    const clientId = process.env.PAYPAL_CLIENT_ID;
-    
-    if (!clientId) {
-      return res.status(503).json({ 
-        error: "PayPal is not configured",
-        clientId: null 
-      });
+    if (!isPayPalEnabled) {
+      return res.status(503).json({ error: "PayPal is not available" });
     }
-    
-    // Also get client token if available
-    let clientToken = null;
-    if (isPayPalEnabled) {
-      try {
-        clientToken = await getClientToken();
-      } catch (error) {
-        console.log("Could not get client token:", error);
-      }
-    }
-    
+
+    const clientToken = await getClientToken();
     res.json({
-      clientId,
       clientToken,
-      environment: 'production'
     });
   } catch (error) {
-    console.error("PayPal setup error:", error);
-    res.status(500).json({ 
-      error: "Failed to initialize PayPal",
-      clientId: null 
-    });
+    console.error("Failed to get PayPal client token:", error);
+    res.status(500).json({ error: "PayPal setup failed" });
   }
 }
 // <END_EXACT_CODE>

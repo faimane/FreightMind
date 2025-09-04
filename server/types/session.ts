@@ -1,7 +1,18 @@
 // Centralized session types for FreightMind
 
-// Remove this declaration since it conflicts with shared/session.d.ts
-// Express Request interface is extended in shared/session.d.ts
+declare global {
+  namespace Express {
+    interface Request {
+      user?: SessionUser;
+    }
+  }
+}
+
+declare module 'express-session' {
+  interface SessionData {
+    user?: SessionUser;
+  }
+}
 
 export interface SessionUser {
   id: number;

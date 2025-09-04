@@ -1,74 +1,46 @@
 # FreightMind - Logistics Management Platform
 
 ## Overview
-FreightMind is a comprehensive logistics management platform designed to provide end-to-end freight management capabilities. It supports shipment tracking, fleet management, warehouse operations, and real-time GPS tracking across both web and mobile applications. The platform aims to streamline logistics processes, optimize routes, manage inventory, and provide AI-powered insights for efficient supply chain operations. It integrates various third-party services to deliver a robust and interconnected solution for global freight management with a clear business vision for market leadership.
+FreightMind is a comprehensive logistics management platform designed to provide end-to-end freight management capabilities. It supports shipment tracking, fleet management, warehouse operations, and real-time GPS tracking across both web and mobile applications. The platform aims to streamline logistics processes, optimize routes, manage inventory, and provide AI-powered insights for efficient supply chain operations. It integrates various third-party services to deliver a robust and interconnected solution for global freight management.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
-Branch Management: All changes should go to replit-agent branch, main branch protected from direct modifications.
-AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI dependency required.
 
 ## System Architecture
 
 ### UI/UX Decisions
--   **Frontend Framework**: React with TypeScript.
--   **UI Library**: Radix UI components styled with Tailwind CSS for a modern and accessible interface.
--   **Styling**: Tailwind CSS with custom theme extensions for consistent branding and visual appeal, including professional logo branding.
--   **Accessibility**: Comprehensive contrast accessibility fixes across all interactive elements.
--   **Responsiveness**: Designed to adapt across web and mobile platforms.
--   **Multilingual Support**: Full internationalization for 8 languages (English, French, German, Spanish, Chinese, Arabic, Turkish, Dutch) with RTL support for Arabic.
--   **PDF Generation**: Professional PDF layouts for documents and AI insights with proper branding.
+- **Frontend Framework**: React with TypeScript.
+- **UI Library**: Radix UI components styled with Tailwind CSS for a modern and accessible interface.
+- **Styling**: Tailwind CSS with custom theme extensions to ensure consistent branding and visual appeal, including professional logo branding.
+- **Accessibility**: Comprehensive contrast accessibility fixes applied across all popups and interactive elements for improved readability.
+- **Responsiveness**: Designed to adapt across web and mobile platforms with shared backend infrastructure.
+- **Multilingual Support**: Full internationalization for 8 languages (English, French, German, Spanish, Chinese, Arabic, Turkish, Dutch) across all modules including dashboard metrics, fleet management, billing, booking, and notifications, with RTL support for Arabic.
+- **PDF Generation**: Professional PDF layouts for documents and AI insights with proper margins, headers, footers, automatic page breaks, and consistent branding.
 
 ### Technical Implementations
--   **Frontend State Management**: React hooks and context.
--   **Frontend Build Tool**: Vite.
--   **Backend Framework**: Express.js with TypeScript.
--   **Database**: PostgreSQL with Drizzle ORM, connection pooling, optimized indexes, and health monitoring.
--   **Authentication**: Session-based authentication with multi-role system (admin, warehouse_staff, driver, user).
--   **Security**: Comprehensive security middleware (Helmet, CORS, rate limiting), SQL injection prevention, XSS protection, HTTPS enforcement.
--   **Performance**: Request compression, in-memory caching with LRU eviction, response time tracking, slow query detection.
--   **Monitoring**: Health check endpoints (/api/monitoring/health, /ready, /metrics), database metrics, cache performance, memory usage tracking.
--   **Real-time Capabilities**: WebSocket integration for live GPS tracking.
--   **File Storage**: Local file system with configurable AWS S3 support.
--   **Document Management**: Generation of logistics documents (bills of lading, invoices, CMR documents) with customization and PDF download.
--   **Payment Processing**: Integration with Stripe and PayPal for subscriptions and usage-based billing.
--   **AI-Powered Features**: Integration with Anthropic Claude for advanced logistics insights, route optimization, weather-aware planning, and automated document generation.
--   **Route Analysis**: Intelligent route segmentation with dynamic intervals, real-time GPS tracking, elevation analysis, traffic analysis, and mixed-mode transport optimization using Google Maps API.
--   **Fleet Management**: Real-time GPS tracking, driver mobile app integration, vehicle assignment, and route optimization.
--   **Warehouse Management**: Inventory tracking, multi-warehouse operations, stock level monitoring, and CSV import/export.
--   **Deployment Strategy**: Production-optimized with separate entry point (server/index.production.ts) that excludes dev dependencies. AWS EC2 deployment on port 8000 via GitHub Actions with S3/CloudFront for frontend. Environment variables managed via .env file at /opt/freightmind/.env with proper permissions (600). Includes graceful shutdown handling, static file serving, and production-specific optimizations.
+- **Frontend State Management**: React hooks and context.
+- **Frontend Build Tool**: Vite with custom configuration.
+- **Backend Framework**: Express.js with TypeScript.
+- **Database**: PostgreSQL with Drizzle ORM, featuring a comprehensive schema for logistics operations.
+- **Authentication**: Session-based authentication with multi-role system (admin, warehouse_staff, driver, user).
+- **Real-time Capabilities**: WebSocket integration for live GPS tracking and updates.
+- **File Storage**: Local file system with configurable AWS S3 support for document storage.
+- **Document Management**: Generation of various logistics documents (bills of lading, invoices, CMR documents) with full customization and PDF download capabilities.
+- **Payment Processing**: Integration with Stripe and PayPal for subscriptions and usage-based billing.
+- **AI-Powered Features**: Integration with Anthropic Claude for advanced logistics insights, including route optimization, weather-aware planning, and automated document generation.
+- **Route Analysis**: Intelligent route segmentation with dynamic intervals, real-time GPS tracking, elevation analysis, traffic analysis, and mixed-mode transport (ground, air, sea) optimization using Google Maps API.
+- **Fleet Management**: Real-time GPS tracking, driver mobile app integration, vehicle assignment, and route optimization.
+- **Warehouse Management**: Inventory tracking, multi-warehouse operations, stock level monitoring, and CSV import/export.
+- **Deployment Strategy**: Optimized for Replit development and production deployment on AWS using ECS Fargate or EC2/S3/Route53 for scalability and cost-efficiency, with CI/CD pipelines via GitHub Actions.
 
 ### Feature Specifications
--   **User Management**: Multi-role system and session-based authentication.
--   **Shipment Management**: End-to-end shipment lifecycle tracking, document generation, and real-time status updates.
--   **Fleet Tracking**: Real-time GPS, vehicle assignment, and route optimization.
--   **Warehouse Management**: Inventory, multi-warehouse, stock alerts, CSV.
--   **Payment Integration**: Stripe and PayPal for secure transactions and subscription management.
--   **AI Integration**: Anthropic Claude for intelligent route optimization, weather-aware planning, and multilingual support for AI recommendations.
--   **Route Intelligence**: Highway-optimized routes, realistic travel times, and authentic geographical waypoints derived from Google Maps API.
-
-## Production Readiness Status
-
-### Security & Compliance
-- **Authentication**: Multi-factor auth, secure session management, API key authentication
-- **Data Protection**: Encrypted passwords, secure cookies, input validation with Zod
-- **Security Headers**: Helmet.js, CSP, CORS whitelisting, XSS/SQL injection prevention
-- **Rate Limiting**: API endpoint protection against abuse
-- **Compliance**: GDPR ready, PCI DSS compliant payment processing
-
-### Performance & Monitoring
-- **Database**: Connection pooling, optimized indexes, automatic VACUUM scheduling
-- **Caching**: In-memory LRU cache with namespace support, hit rate monitoring
-- **Monitoring Endpoints**: /api/monitoring/health, /ready, /metrics, /database, /system
-- **Performance Tracking**: Request duration, memory usage, CPU metrics, slow query detection
-- **Error Handling**: Global error handler, structured logging with Winston, circuit breaker pattern
-
-### Business Features
-- **Core Logistics**: Shipment tracking, fleet management, warehouse operations
-- **Payments**: Stripe & PayPal integration, subscription management, usage-based billing
-- **Email Services**: Postmark integration for transactional emails with retry logic
-- **AI Integration**: Anthropic Claude for route optimization and intelligent recommendations
-- **Documentation**: Multi-format document generation (PDF, Excel), professional templates
+- **User Management**: Multi-role system and session-based authentication.
+- **Shipment Management**: End-to-end shipment lifecycle tracking, document generation, and real-time status updates.
+- **Fleet Tracking**: Real-time GPS, vehicle assignment, and route optimization.
+- **Warehouse Management**: Inventory, multi-warehouse, stock alerts, CSV.
+- **Payment Integration**: Stripe and PayPal for secure transactions and subscription management.
+- **AI Integration**: Anthropic Claude for intelligent route optimization, weather-aware planning, and multilingual support for AI recommendations.
+- **Route Intelligence**: Highway-optimized routes, realistic travel times, and authentic geographical waypoints derived from Google Maps API.
 
 ## External Dependencies
 

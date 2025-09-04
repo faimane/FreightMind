@@ -27,13 +27,12 @@ import {
   ChevronDown,
   Facebook,
   Linkedin,
-  X,
+  Twitter,
   Eye,
   Send,
   Clock,
   User,
-  FileText,
-  Trash2
+  FileText
 } from 'lucide-react';
 
 interface Booking {
@@ -60,8 +59,6 @@ interface Booking {
   comments?: Comment[];
   likes?: number;
   views?: number;
-  likesCount?: number;
-  commentsCount?: number;
 }
 
 interface Comment {
@@ -91,23 +88,11 @@ export default function BookingFeedPage() {
     notes: ''
   });
 
-  // Fetch current user
-  const { data: currentUser } = useQuery({
-    queryKey: ['/api/user'],
-    queryFn: async () => {
-      const response = await fetch('/api/user', { credentials: 'include' });
-      if (!response.ok) throw new Error('Failed to fetch user');
-      return response.json();
-    },
-  });
-
-  // Fetch all bookings for marketplace feed (all users)
+  // Fetch all bookings
   const { data: bookingsData, isLoading } = useQuery({
-    queryKey: ['/api/shipment-bookings', 'marketplace'],
+    queryKey: ['/api/shipment-bookings'],
     queryFn: async () => {
-      const buildInfo = (window as any).__FREIGHTMIND_BUILD__ || {};
-      const cacheParam = buildInfo.commit ? `&v=${buildInfo.commit}` : `&t=${Date.now()}`;
-      const response = await fetch(`/api/shipment-bookings?view=marketplace&limit=100${cacheParam}`, { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
@@ -131,10 +116,12 @@ export default function BookingFeedPage() {
   // Like booking mutation
   const likeMutation = useMutation({
     mutationFn: async (bookingId: number) => {
-      return await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`, {});
+      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/like`);
+      if (!response.ok) throw new Error('Failed to like booking');
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       toast({
         title: "Success",
         description: "Booking liked successfully!",
@@ -152,12 +139,14 @@ export default function BookingFeedPage() {
   // Comment mutation
   const commentMutation = useMutation({
     mutationFn: async ({ bookingId, content }: { bookingId: number; content: string }) => {
-      return await apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, {
+      const response = await apiRequest('POST', `/api/shipment-bookings/${bookingId}/comments`, {
         content
       });
+      if (!response.ok) throw new Error('Failed to add comment');
+      return response.json();
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
       setNewComment(prev => ({ ...prev, [variables.bookingId]: '' }));
       toast({
         title: "Success",
@@ -173,34 +162,15 @@ export default function BookingFeedPage() {
     },
   });
 
-  // Delete comment mutation
-  const deleteCommentMutation = useMutation({
-    mutationFn: async (commentId: number) => {
-      return await apiRequest('DELETE', `/api/shipment-bookings/comments/${commentId}`, {});
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
-      toast({
-        title: "Success",
-        description: "Comment deleted successfully!",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to delete comment",
-        variant: "destructive",
-      });
-    },
-  });
-
   // Proposal creation mutation
   const proposalMutation = useMutation({
     mutationFn: async ({ bookingId, proposalData }: { bookingId: number; proposalData: any }) => {
-      return await apiRequest('POST', '/api/admin/shipment-proposals', { 
+      const response = await apiRequest('POST', '/api/admin/shipment-proposals', { 
         ...proposalData, 
         bookingId 
       });
+      if (!response.ok) throw new Error('Failed to create proposal');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/booking-proposals'] });
@@ -274,7 +244,7 @@ export default function BookingFeedPage() {
     setProposalDialogOpen(prev => ({ ...prev, [bookingId]: false }));
   };
 
-  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'x') => {
+  const handleShare = (booking: Booking, platform: 'facebook' | 'linkedin' | 'twitter') => {
     const url = `${window.location.origin}/bookings/${booking.id}`;
     const text = `Check out this shipping booking: ${booking.origin} → ${booking.destination}`;
     
@@ -286,7 +256,7 @@ export default function BookingFeedPage() {
       case 'linkedin':
         shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
         break;
-      case 'x':
+      case 'twitter':
         shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
         break;
     }
@@ -295,7 +265,7 @@ export default function BookingFeedPage() {
     
     toast({
       title: "Shared",
-      description: `Booking shared on ${platform === 'x' ? 'X' : platform}!`,
+      description: `Booking shared on ${platform}!`,
     });
   };
 
@@ -328,33 +298,33 @@ export default function BookingFeedPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4 gap-2">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{t('bookingFeed.title')}</h1>
-              <p className="text-sm sm:text-base text-gray-600 truncate">{t('bookingFeed.subtitle')}</p>
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">{t('bookingFeed.title')}</h1>
+              <p className="text-gray-600">{t('bookingFeed.subtitle')}</p>
             </div>
-            <Badge className="px-2 sm:px-3 py-1 bg-gray-100 text-gray-800 text-xs sm:text-sm shrink-0">
+            <Badge variant="outline" className="px-3 py-1">
               {filteredBookings.length} {filteredBookings.length === 1 ? t('bookingFeed.booking') : t('bookingFeed.bookings')}
             </Badge>
           </div>
           
           {/* Search and Filters */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+          <div className="flex gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <Input
                 placeholder={t('bookingFeed.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 text-sm sm:text-base border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full"
+                className="pl-10 bg-[#f9fafb] pt-[5px] pb-[5px]"
               />
             </div>
-            <div className="relative w-full sm:w-40 lg:w-48">
+            <div className="relative">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-md px-3 sm:px-4 py-2 pr-8 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full text-gray-700"
+                className="appearance-none border border-gray-300 rounded-md px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-[#0d2250] pt-[5px] pb-[5px]"
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
@@ -368,7 +338,7 @@ export default function BookingFeedPage() {
         </div>
       </div>
       {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+      <div className="max-w-4xl mx-auto px-4 py-6">
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -421,43 +391,24 @@ export default function BookingFeedPage() {
 
                 <CardContent className="pt-0">
                   {/* Route Information */}
-                  <div className="mb-4 p-3 sm:p-4 bg-gray-50 rounded-lg">
-                    {/* Desktop layout */}
-                    <div className="hidden sm:flex items-center justify-between">
-                      <div className="flex items-center space-x-2 min-w-0 flex-1">
-                        <MapPin className="w-5 h-5 text-blue-600 shrink-0" />
-                        <span className="font-medium text-sm lg:text-base truncate">{booking.origin}</span>
-                      </div>
-                      <div className="flex-1 flex items-center justify-center mx-4">
-                        <div className="h-px bg-gray-300 flex-1"></div>
-                        <Truck className="w-5 h-5 text-gray-400 mx-2 shrink-0" />
-                        <div className="h-px bg-gray-300 flex-1"></div>
-                      </div>
-                      <div className="flex items-center space-x-2 min-w-0 flex-1 justify-end">
-                        <MapPin className="w-5 h-5 text-green-600 shrink-0" />
-                        <span className="font-medium text-sm lg:text-base truncate">{booking.destination}</span>
-                      </div>
+                  <div className="flex items-center justify-between mb-4 p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium">{booking.origin}</span>
                     </div>
-                    {/* Mobile layout */}
-                    <div className="sm:hidden space-y-3">
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
-                        <span className="text-sm font-medium text-gray-600">From:</span>
-                        <span className="text-sm font-medium truncate">{booking.origin}</span>
-                      </div>
-                      <div className="flex items-center justify-center">
-                        <Truck className="w-4 h-4 text-gray-400" />
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <MapPin className="w-4 h-4 text-green-600 shrink-0" />
-                        <span className="text-sm font-medium text-gray-600">To:</span>
-                        <span className="text-sm font-medium truncate">{booking.destination}</span>
-                      </div>
+                    <div className="flex-1 flex items-center justify-center">
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                      <Truck className="w-5 h-5 text-gray-400 mx-2" />
+                      <div className="h-px bg-gray-300 flex-1"></div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="w-5 h-5 text-green-600" />
+                      <span className="font-medium">{booking.destination}</span>
                     </div>
                   </div>
 
                   {/* Shipment Details */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <div className="flex items-center space-x-2">
                       <Package className="w-4 h-4 text-gray-400" />
                       <span className="text-sm text-gray-600">{booking.requestedShipmentType}</span>
@@ -493,36 +444,35 @@ export default function BookingFeedPage() {
                   )}
 
                   {/* Social Actions */}
-                  <div className="flex flex-col gap-3 pt-4 border-t border-gray-200">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleLike(booking.id)}
-                          className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-3 py-2 font-medium shadow-md text-white gap-1"
-                        >
-                          <Heart className="w-4 h-4" />
-                          <span>{booking.likesCount || 0}</span>
-                        </Button>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleComments(booking.id)}
-                          className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-3 py-2 font-medium shadow-md text-white gap-1"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          <span>{booking.commentsCount || 0}</span>
-                        </Button>
-                        
-                        <div className="flex items-center gap-1 text-gray-600">
-                          <Eye className="w-4 h-4" />
-                          <span>{booking.views || 0}</span>
-                        </div>
+                  <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <div className="flex items-center space-x-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleLike(booking.id)}
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white space-x-1"
+                      >
+                        <Heart className="w-4 h-4" />
+                        <span>{booking.likes || 0}</span>
+                      </Button>
+                      
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleComments(booking.id)}
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white space-x-1"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>{booking.comments?.length || 0}</span>
+                      </Button>
+                      
+                      <div className="flex items-center space-x-1 text-gray-600">
+                        <Eye className="w-4 h-4" />
+                        <span>{booking.views || 0}</span>
                       </div>
+                    </div>
 
-                      <div className="flex items-center gap-2 flex-wrap justify-end sm:justify-start">
+                    <div className="flex items-center space-x-2">
                       <Dialog open={proposalDialogOpen[booking.id]} onOpenChange={(open) => {
                         if (open) {
                           openProposalDialog(booking.id);
@@ -534,35 +484,34 @@ export default function BookingFeedPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-white w-full sm:w-auto"
+                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md border-green-600 hover:bg-green-50 text-white"
                           >
-                            <Send className="w-4 h-4 sm:mr-1" />
-                            <span className="hidden sm:inline">{t('bookingFeed.submitProposal')}</span>
-                            <span className="sm:hidden">Proposal</span>
+                            <Send className="w-4 h-4 mr-1" />
+                            {t('bookingFeed.submitProposal')}
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700">
+                        <DialogContent className="sm:max-w-[500px]">
                           <DialogHeader>
-                            <DialogTitle className="text-gray-900 dark:text-white">{t('bookingFeed.submitProposal')}</DialogTitle>
-                            <DialogDescription className="text-gray-600 dark:text-gray-300">
+                            <DialogTitle>{t('bookingFeed.submitProposal')}</DialogTitle>
+                            <DialogDescription>
                               {t('bookingFeed.proposalDescription', 'Submit your proposal for this booking: {{origin}} → {{destination}}', { origin: booking.origin, destination: booking.destination })}
                             </DialogDescription>
                           </DialogHeader>
                           <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start sm:items-center gap-2 sm:gap-4">
-                              <Label htmlFor="carrierName" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="carrierName" className="text-right">
                                 {t('bookingFeed.proposal.companyName')} *
                               </Label>
                               <Input
                                 id="carrierName"
                                 value={proposalForm.carrierName}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, carrierName: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 text-sm sm:text-base border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                className="col-span-3"
                                 placeholder={t('bookingFeed.proposal.companyNamePlaceholder')}
                               />
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start sm:items-center gap-2 sm:gap-4">
-                              <Label htmlFor="carrierEmail" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="carrierEmail" className="text-right">
                                 {t('customers.email')} *
                               </Label>
                               <Input
@@ -570,12 +519,12 @@ export default function BookingFeedPage() {
                                 type="email"
                                 value={proposalForm.carrierEmail}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, carrierEmail: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 text-sm sm:text-base border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                className="col-span-3"
                                 placeholder="contact@yourcompany.com"
                               />
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start sm:items-center gap-2 sm:gap-4">
-                              <Label htmlFor="quotedPrice" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="quotedPrice" className="text-right">
                                 Quoted Price *
                               </Label>
                               <Input
@@ -583,12 +532,12 @@ export default function BookingFeedPage() {
                                 type="number"
                                 value={proposalForm.quotedPrice}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, quotedPrice: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 text-sm sm:text-base border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                className="col-span-3"
                                 placeholder="2500"
                               />
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start sm:items-center gap-2 sm:gap-4">
-                              <Label htmlFor="estimatedDays" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="estimatedDays" className="text-right">
                                 Delivery Days *
                               </Label>
                               <Input
@@ -596,18 +545,18 @@ export default function BookingFeedPage() {
                                 type="number"
                                 value={proposalForm.estimatedDays}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, estimatedDays: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 text-sm sm:text-base border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                className="col-span-3"
                                 placeholder="3"
                               />
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start sm:items-center gap-2 sm:gap-4">
-                              <Label htmlFor="serviceType" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="serviceType" className="text-right">
                                 Service Type
                               </Label>
                               <select
                                 value={proposalForm.serviceType}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, serviceType: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 <option value="">Select service type</option>
                                 <option value="standard">Standard</option>
@@ -616,32 +565,31 @@ export default function BookingFeedPage() {
                                 <option value="economy">Economy</option>
                               </select>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 items-start gap-2 sm:gap-4">
-                              <Label htmlFor="notes" className="text-left sm:text-right text-gray-900 dark:text-white font-medium text-sm">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="notes" className="text-right">
                                 {t('bookingFeed.proposal.notes')}
                               </Label>
                               <Textarea
                                 id="notes"
                                 value={proposalForm.notes}
                                 onChange={(e) => setProposalForm(prev => ({ ...prev, notes: e.target.value }))}
-                                className="col-span-1 sm:col-span-3 text-sm sm:text-base border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                className="col-span-3"
                                 placeholder={t('bookingFeed.proposal.notesPlaceholder')}
                                 rows={3}
                               />
                             </div>
                           </div>
-                          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
+                          <div className="flex justify-end space-x-2">
                             <Button
                               variant="outline"
                               onClick={() => closeProposalDialog(booking.id)}
-                              className="w-full sm:w-auto text-sm sm:text-base"
                             >
                               {t('customers.actions.cancel')}
                             </Button>
                             <Button
                               onClick={() => handleProposalSubmit(booking.id)}
                               disabled={proposalMutation.isPending}
-                              className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto"
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                             >
                               {proposalMutation.isPending ? t('bookingFeed.proposal.submitting') : t('bookingFeed.submitProposal')}
                             </Button>
@@ -649,33 +597,30 @@ export default function BookingFeedPage() {
                         </DialogContent>
                       </Dialog>
 
-                        <div className="flex gap-1 sm:gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleShare(booking, 'facebook')}
-                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
-                          >
-                            <Facebook className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleShare(booking, 'linkedin')}
-                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
-                          >
-                            <Linkedin className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleShare(booking, 'x')}
-                            className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-2 sm:px-4 py-2 font-medium shadow-md text-white"
-                          >
-                            <X className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'facebook')}
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
+                      >
+                        <Facebook className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'linkedin')}
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
+                      >
+                        <Linkedin className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleShare(booking, 'twitter')}
+                        className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
+                      >
+                        <Twitter className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
 
@@ -683,8 +628,8 @@ export default function BookingFeedPage() {
                   {showComments[booking.id] && (
                     <div className="mt-4 pt-4 border-t border-gray-200">
                       {/* Add Comment */}
-                      <div className="flex flex-col sm:flex-row gap-3 mb-4">
-                        <Avatar className="w-8 h-8 flex-shrink-0">
+                      <div className="flex space-x-3 mb-4">
+                        <Avatar className="w-8 h-8">
                           <AvatarFallback>
                             <User className="w-4 h-4" />
                           </AvatarFallback>
@@ -697,17 +642,16 @@ export default function BookingFeedPage() {
                               ...prev, 
                               [booking.id]: e.target.value 
                             }))}
-                            className="min-h-[60px] resize-none border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
+                            className="min-h-[60px] resize-none"
                           />
                           <div className="flex justify-end mt-2">
                             <Button
                               size="sm"
                               onClick={() => handleComment(booking.id)}
                               disabled={!newComment[booking.id]?.trim() || commentMutation.isPending}
-                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-3 sm:px-4 py-2 font-medium shadow-md text-white w-full sm:w-auto"
+                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 font-medium shadow-md text-white"
                             >
-                              <span className="hidden sm:inline">{commentMutation.isPending ? 'Posting...' : 'Post Comment'}</span>
-                              <span className="sm:hidden">{commentMutation.isPending ? 'Posting...' : 'Post'}</span>
+                              {commentMutation.isPending ? 'Posting...' : 'Post Comment'}
                             </Button>
                           </div>
                         </div>
@@ -716,34 +660,21 @@ export default function BookingFeedPage() {
                       {/* Comments List */}
                       <div className="space-y-3">
                         {booking.comments?.map((comment) => (
-                          <div key={comment.id} className="flex gap-3">
-                            <Avatar className="w-8 h-8 flex-shrink-0">
+                          <div key={comment.id} className="flex space-x-3">
+                            <Avatar className="w-8 h-8">
                               <AvatarFallback>
                                 {comment.userName.substring(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <div className="flex-1 min-w-0">
-                              <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-3">
-                                <div className="flex items-start justify-between mb-2">
-                                  <div className="flex flex-col min-w-0 flex-1">
-                                    <span className="font-medium text-sm text-gray-900 dark:text-white break-words">{comment.userName}</span>
-                                    <span className="text-xs text-gray-500 mt-0.5">
-                                      {formatDate(comment.createdAt)}
-                                    </span>
-                                  </div>
-                                  {currentUser && comment.userId === currentUser.id && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => deleteCommentMutation.mutate(comment.id)}
-                                      disabled={deleteCommentMutation.isPending}
-                                      className="text-red-500 hover:text-red-700 h-6 w-6 p-0 flex-shrink-0 ml-2"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </Button>
-                                  )}
+                            <div className="flex-1">
+                              <div className="bg-gray-100 rounded-lg p-3">
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="font-medium text-sm">{comment.userName}</span>
+                                  <span className="text-xs text-gray-500">
+                                    {formatDate(comment.createdAt)}
+                                  </span>
                                 </div>
-                                <p className="text-sm text-gray-800 dark:text-gray-200 break-words leading-relaxed">{comment.content}</p>
+                                <p className="text-sm text-gray-700">{comment.content}</p>
                               </div>
                             </div>
                           </div>

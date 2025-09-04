@@ -170,7 +170,7 @@ async function applyFleetSchema() {
         EXECUTE FUNCTION update_updated_at_column();
     `);
 
-    // Production schema setup complete - no sample data in production
+    // Insert sample fleet data for development
     await client.query(`
       INSERT INTO vehicles (vehicle_id, license_plate, make, model, year, type, capacity, fuel_type, status, mileage, fuel_efficiency, current_location)
       VALUES 
@@ -232,7 +232,7 @@ async function applyFleetSchema() {
 
     console.log('Fleet management schema applied successfully!');
     console.log('Created tables: vehicles, drivers, maintenance_records, vehicle_location_history, driver_performance_logs, vehicle_fuel_logs');
-    console.log('Production fleet schema ready for real data');
+    console.log('Added sample data for demonstration');
     
   } catch (error) {
     console.error('Error applying fleet schema:', error);

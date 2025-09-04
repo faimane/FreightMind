@@ -279,7 +279,7 @@ export default function EmailTestPage() {
             </div>
             <div>
               <Label>From Address</Label>
-              <p className="text-gray-600 dark:text-gray-300">support@freightmind.co</p>
+              <p className="text-gray-600 dark:text-gray-300">support@ushtc.co</p>
             </div>
             <div>
               <Label>Template Engine</Label>

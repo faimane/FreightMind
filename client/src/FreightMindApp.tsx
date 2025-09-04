@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { queryClient } from '@/lib/queryClient';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { 
   LayoutDashboard, 
   Package, 
@@ -21,20 +20,19 @@ import {
   LogOut
 } from "lucide-react";
 import { FleetManagement } from './components/FleetManagement';
-import { Dashboard } from './components/Dashboard';
+import { Dashboard as EnhancedDashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
-import { SubscriptionErrorHandler } from './components/SubscriptionErrorHandler';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import { CustomersPageModern } from './components/CustomersPageModern';
+import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 import DarkModeToggle from './components/ui/DarkModeToggle';
 import { LanguageSelector } from './components/LanguageSelector';
 import WarehouseManagementPage from './pages/WarehouseManagementPage';
 import BillingPage from './pages/BillingPage';
 import SubscriptionPage from './pages/SubscriptionPage';
-import SubscriptionWelcomePage from './pages/SubscriptionWelcomePage';
-import PaymentRequiredPage from './pages/PaymentRequiredPage';
 
-// Trial components removed - using new subscription enforcement system
+import TrialBanner from './components/TrialBanner';
+import TrialExpiredModal from './components/TrialExpiredModal';
 // import ShipmentMapPage from './pages/ShipmentMapPage'; // DISABLED: Tracking feature temporarily disabled
 import DocumentManagementPage from './pages/DocumentManagementPage';
 import BookingsPage from './pages/BookingsPage';
@@ -46,13 +44,10 @@ import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
 
-
 import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
-import FeaturesPage from './pages/FeaturesPage';
-import PricingPage from './pages/PricingPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -62,22 +57,22 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/hooks/useAuth';
 
-// QueryClient is now imported from @/lib/queryClient with proper default query function
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      retry: 1,
+    },
+  },
+});
 
 function ResponsiveSidebar() {
   const [location, setLocation] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
-  const { logout } = useAuth();
-
-  // Close mobile menu when route changes
-  React.useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location]);
 
   const menu = [
     { label: t('navigation.dashboard'), icon: <LayoutDashboard size={20} />, path: "/" },
-    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
     { label: t('navigation.shipments'), icon: <Package size={20} />, path: "/shipments" },
     { label: t('navigation.bookings'), icon: <CalendarDays size={20} />, path: "/bookings" },
     { label: t('navigation.bookingFeed'), icon: <Activity size={20} />, path: "/booking-feed" },
@@ -86,9 +81,12 @@ function ResponsiveSidebar() {
     { label: t('navigation.fleet'), icon: <Truck size={20} />, path: "/fleet" },
     { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
     { label: t('navigation.documents'), icon: <FileText size={20} />, path: "/documents" },
-
   ];
 
+  const analyticsMenu = [
+    { label: t('navigation.analytics'), icon: <LineChart size={20} />, path: "/analytics", color: "text-rose-600" },
+    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
+  ];
 
   const accountMenu = [
     { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
@@ -109,7 +107,7 @@ function ResponsiveSidebar() {
         className="md:hidden fixed top-20 left-4 z-50 p-2 rounded-lg bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700"
         aria-label="Toggle mobile menu"
       >
-        {isMobileMenuOpen ? <X size={20} className="text-red-600" /> : <Menu size={20} className="text-blue-600" />}
+        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       {/* Mobile Overlay */}
@@ -149,6 +147,26 @@ function ResponsiveSidebar() {
             </div>
           ))}
 
+          {/* Analytics Section */}
+          <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ANALYTICS</div>
+          {analyticsMenu.map((item) => (
+            <div
+              key={item.label}
+              onClick={() => handleNavClick(item.path)}
+              className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
+                location === item.path
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                  : 'text-gray-700 dark:text-gray-200'
+              }`}
+            >
+              <div className={`group-hover:scale-110 transition-transform ${
+                location === item.path ? 'text-white' : item.color
+              }`}>
+                {item.icon}
+              </div>
+              <span className="font-medium text-sm">{item.label}</span>
+            </div>
+          ))}
 
           {/* Account Section */}
           <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ACCOUNT</div>
@@ -170,28 +188,6 @@ function ResponsiveSidebar() {
               <span className="font-medium text-sm">{item.label}</span>
             </div>
           ))}
-
-          {/* Logout Button */}
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <div
-              onClick={async () => {
-                try {
-                  setIsMobileMenuOpen(false);
-                  await logout();
-                } catch (error) {
-                  console.error('Logout error:', error);
-                  // Fallback redirect if logout fails
-                  window.location.replace('/');
-                }
-              }}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all cursor-pointer group text-red-600 dark:text-red-400"
-            >
-              <div className="group-hover:scale-110 transition-transform">
-                <LogOut size={20} />
-              </div>
-              <span className="font-medium text-sm">{t('navigation.logout')}</span>
-            </div>
-          </div>
         </nav>
       </aside>
     </>
@@ -201,7 +197,7 @@ function ResponsiveSidebar() {
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
   const { t } = useTranslation();
-
+  
   useTheme();
 
   return (
@@ -215,7 +211,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                 FreightMind
               </h1>
             </div>
-
+            
             <div className="flex items-center gap-2 sm:gap-4">
               <LanguageSelector />
               <DarkModeToggle />
@@ -229,6 +225,14 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                   {user?.fullName || 'Demo User'}
                 </span>
               </div>
+              {user && (
+                <button
+                  onClick={logout}
+                  className="px-3 py-2 text-xs sm:text-sm bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
+                >
+                  {t('navigation.logout')}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -236,10 +240,10 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
       <div className="flex pt-16">
         <ResponsiveSidebar />
-
+        
         {/* Main Content - Responsive */}
         <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
-
+          <TrialBanner />
           <div className="max-w-full mx-auto">
             <Switch>
               <Route path="/shipments" component={ShipmentManagementPage} />
@@ -250,12 +254,10 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/fleet" component={FleetManagement} />
               <Route path="/warehouses" component={WarehouseManagementPage} />
               <Route path="/documents" component={DocumentManagementPage} />
-
               <Route path="/billing" component={BillingPage} />
-              <Route path="/subscription/welcome" component={SubscriptionWelcomePage} />
               <Route path="/subscription" component={SubscriptionPage} />
-              <Route path="/payment-required" component={PaymentRequiredPage} />
 
+              <Route path="/analytics" component={AnalyticsDashboard} />
               <Route path="/contextual-insights" component={ContextualAIInsights} />
               <Route path="/settings" component={AccountSettingsPage} />
               <Route path="/ui-showcase" component={UIShowcasePage} />
@@ -264,7 +266,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
-              <Route path="/" component={Dashboard} />
+              <Route path="/" component={EnhancedDashboard} />
             </Switch>
           </div>
         </main>
@@ -275,26 +277,8 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
 export function FreightMindApp() {
   const { user, isLoading } = useAuth();
-  const [location, setLocation] = useLocation();
-
+  
   useTheme();
-
-  // Check for trial expiration and redirect if needed
-  React.useEffect(() => {
-    if (user && user.isTrial && user.trialEndsAt) {
-      const trialEndDate = new Date(user.trialEndsAt);
-      const now = new Date();
-
-      // If trial expired and user is not subscribed, redirect to payment page
-      if (now > trialEndDate && !user.isSubscribed) {
-        // Allow access to payment-related pages only
-        const allowedPaths = ['/payment-required', '/subscription', '/logout'];
-        if (!allowedPaths.includes(location)) {
-          setLocation('/payment-required');
-        }
-      }
-    }
-  }, [user, location, setLocation]);
 
   if (isLoading) {
     return (
@@ -307,32 +291,30 @@ export function FreightMindApp() {
     );
   }
 
-  // Redirect unauthenticated users to landing page
+  // Allow direct access to dashboard and other pages for development
   if (!user) {
     return (
       <div className="overflow-x-hidden">
         <Switch>
-          <Route path="/welcome" component={LandingPage} />
+          <Route path="/" component={LandingPage} />
           <Route path="/login" component={LoginPage} />
           <Route path="/forgot-password" component={ForgotPasswordPage} />
           <Route path="/reset-password" component={ResetPasswordPage} />
           <Route path="/terms" component={TermsOfUsePage} />
           <Route path="/privacy" component={PrivacyPolicyPage} />
           <Route path="/contact" component={ContactPage} />
-          <Route path="/features" component={FeaturesPage} />
-          <Route path="/pricing" component={PricingPage} />
           {/* Development access to authenticated routes */}
+          <Route path="/dashboard" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/fleet" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/warehouses" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/analytics" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/contextual-insights" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/settings" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
 
-          {/* Redirect root path to landing page when not authenticated */}
-          <Route path="/" component={LandingPage} />
           <Route component={LoginPage} />
         </Switch>
       </div>
@@ -340,14 +322,16 @@ export function FreightMindApp() {
   }
 
   return (
-    <FreightMindAuthenticatedApp user={user} />
+    <>
+      <FreightMindAuthenticatedApp user={user} />
+      <TrialExpiredModal />
+    </>
   );
 }
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <SubscriptionErrorHandler />
       <FreightMindApp />
     </QueryClientProvider>
   );

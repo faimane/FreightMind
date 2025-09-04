@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 import { MapPin, Route, Truck, Package, Navigation, Clock } from 'lucide-react';
 import { Badge } from './badge';
-import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
 
 interface ShipmentMapProps {
   selectedShipment?: {
@@ -26,17 +25,6 @@ export function ShipmentMap({ selectedShipment, shipments, onShipmentSelect }: S
   const [directionsRenderer, setDirectionsRenderer] = useState<google.maps.DirectionsRenderer | null>(null);
   const [markers, setMarkers] = useState<google.maps.Marker[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-
-  // Load Google Maps using centralized loader
-  useEffect(() => {
-    const initGoogleMaps = async () => {
-      const google = await loadGoogleMaps();
-      if (google?.maps) {
-        setIsLoaded(true);
-      }
-    };
-    initGoogleMaps();
-  }, []);
 
   // Initialize Google Maps
   useEffect(() => {
@@ -158,12 +146,19 @@ export function ShipmentMap({ selectedShipment, shipments, onShipmentSelect }: S
       setMap(mapInstance);
       setDirectionsService(dirService);
       setDirectionsRenderer(dirRenderer);
+      setIsLoaded(true);
     };
 
-    if (isLoaded && window.google?.maps) {
+    if (window.google?.maps) {
       initializeMap();
+    } else {
+      // Load Google Maps API
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY}&libraries=places,geometry`;
+      script.onload = () => initializeMap();
+      document.head.appendChild(script);
     }
-  }, [isLoaded]);
+  }, []);
 
   // Create shipment markers
   useEffect(() => {

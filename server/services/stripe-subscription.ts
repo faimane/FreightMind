@@ -51,7 +51,7 @@ export async function createSubscriptionWithTrial(
   planId?: number
 ): Promise<Stripe.Subscription> {
   try {
-    // Get the specified plan or default to Starter plan
+    // Get the FreightMind Core plan or specified plan
     let plan;
     if (planId) {
       plan = await db.query.subscriptionPlans.findFirst({
@@ -59,7 +59,7 @@ export async function createSubscriptionWithTrial(
       });
     } else {
       plan = await db.query.subscriptionPlans.findFirst({
-        where: eq(subscriptionPlans.name, 'Starter')
+        where: eq(subscriptionPlans.name, 'FreightMind Core')
       });
     }
 
@@ -67,8 +67,7 @@ export async function createSubscriptionWithTrial(
       throw new Error('Subscription plan not found');
     }
 
-    // Create Stripe subscription with 3-day trial for Starter plan
-    const trialDays = plan.name === 'Starter' ? 3 : 7;
+    // Create Stripe subscription with 7-day trial
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
       items: [
@@ -83,7 +82,7 @@ export async function createSubscriptionWithTrial(
           },
         },
       ],
-      trial_period_days: trialDays,
+      trial_period_days: 7,
       payment_behavior: 'default_incomplete',
       expand: ['latest_invoice.payment_intent'],
       metadata: {
@@ -94,7 +93,7 @@ export async function createSubscriptionWithTrial(
 
     // Update user with subscription details
     const trialEndDate = new Date();
-    trialEndDate.setDate(trialEndDate.getDate() + trialDays);
+    trialEndDate.setDate(trialEndDate.getDate() + 7);
 
     await db.update(users)
       .set({
@@ -105,7 +104,7 @@ export async function createSubscriptionWithTrial(
       })
       .where(eq(users.id, userId));
 
-    console.log(`Created subscription ${subscription.id} with ${trialDays}-day trial for user ${userId}`);
+    console.log(`Created subscription ${subscription.id} with 7-day trial for user ${userId}`);
     return subscription;
   } catch (error) {
     console.error('Error creating subscription:', error);
@@ -191,8 +190,7 @@ export async function cancelSubscription(userId: number): Promise<void> {
 export async function createCheckoutSession(
   userId: number,
   successUrl: string,
-  cancelUrl: string,
-  planId?: number
+  cancelUrl: string
 ): Promise<string> {
   try {
     const user = await db.query.users.findFirst({
@@ -214,20 +212,13 @@ export async function createCheckoutSession(
       });
     }
 
-    // Get specified plan or default to Starter plan
-    let plan;
-    if (planId) {
-      plan = await db.query.subscriptionPlans.findFirst({
-        where: eq(subscriptionPlans.id, planId)
-      });
-    } else {
-      plan = await db.query.subscriptionPlans.findFirst({
-        where: eq(subscriptionPlans.name, 'Starter')
-      });
-    }
+    // Get FreightMind Core plan
+    const plan = await db.query.subscriptionPlans.findFirst({
+      where: eq(subscriptionPlans.name, 'FreightMind Core')
+    });
 
     if (!plan) {
-      throw new Error(`Plan not found (ID: ${planId || 'Starter'})`);
+      throw new Error('FreightMind Core plan not found');
     }
 
     const session = await stripe.checkout.sessions.create({
@@ -251,7 +242,7 @@ export async function createCheckoutSession(
         },
       ],
       subscription_data: {
-        trial_period_days: 3, // 3-day trial for all new subscriptions
+        trial_period_days: user.isTrial ? 0 : 7, // No trial if already had one
         metadata: {
           userId: userId.toString(),
           planId: plan.id.toString(),
@@ -348,8 +339,8 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       hasAiAccess,
       hasDocumentAccess,
       nextBillingDate,
-      monthlyPrice: 25.00, // Starter plan pricing
-      planName: 'Starter Plan',
+      monthlyPrice: 29.00, // FreightMind Core at $29/month
+      planName: 'FreightMind Pro (Development Mode)',
     };
   } catch (error) {
     console.error('Error getting subscription status:', error);

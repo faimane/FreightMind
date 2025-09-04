@@ -3,54 +3,6 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
-// Route Segments for detailed route information
-export const routeSegments = pgTable("route_segments", {
-  id: serial("id").primaryKey(),
-  shipmentId: integer("shipment_id").notNull().references(() => shipments.id, { onDelete: "cascade" }),
-  seq: integer("seq").notNull(),
-  startLat: real("start_lat").notNull(),
-  startLng: real("start_lng").notNull(),
-  endLat: real("end_lat").notNull(),
-  endLng: real("end_lng").notNull(),
-  distanceM: integer("distance_m").notNull(),
-  durationS: integer("duration_s").notNull(),
-  trafficDelayS: integer("traffic_delay_s").default(0),
-  elevationGainM: integer("elevation_gain_m").default(0),
-  elevationLossM: integer("elevation_loss_m").default(0),
-  weather: jsonb("weather"), // {tempK, wind, precip, description}
-  polyline: text("polyline"),
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => ({
-  shipmentSeqIdx: index("idx_route_segments_shipment_seq").on(table.shipmentId, table.seq),
-}));
-
-export const insertRouteSegmentSchema = createInsertSchema(routeSegments);
-export type RouteSegment = typeof routeSegments.$inferSelect;
-export type InsertRouteSegment = z.infer<typeof insertRouteSegmentSchema>;
-
-// Invoices for billing
-export const invoices = pgTable("invoices", {
-  id: serial("id").primaryKey(),
-  shipmentId: integer("shipment_id").references(() => shipments.id, { onDelete: "set null" }),
-  paypalOrderId: text("paypal_order_id"),
-  invoiceNumber: text("invoice_number").unique(),
-  amountCents: integer("amount_cents").notNull(),
-  currency: text("currency").notNull(),
-  taxCents: integer("tax_cents").default(0),
-  totalCents: integer("total_cents").notNull(),
-  s3Key: text("s3_key"),
-  status: text("status").notNull().default("issued"), // issued, void, refunded
-  issuedAt: timestamp("issued_at").defaultNow(),
-  customerEmail: text("customer_email"),
-  customerName: text("customer_name"),
-}, (table) => ({
-  paypalOrderIdx: index("idx_invoices_order").on(table.paypalOrderId),
-}));
-
-export const insertInvoiceSchema = createInsertSchema(invoices);
-export type Invoice = typeof invoices.$inferSelect;
-export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
-
 // Users & Authentication
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -58,7 +10,7 @@ export const users = pgTable("users", {
   password: text("password"), // Allow null for Firebase users
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
-  role: text("role").notNull().default("admin"), // admin (future: warehouse_staff, driver, client)
+  role: text("role").notNull().default("manager"), // manager (future: admin, warehouse_staff, driver, client)
   firebaseUid: text("firebase_uid").unique(), // Firebase User ID for Google Auth
   
   // Extended profile fields
@@ -97,12 +49,6 @@ export const users = pgTable("users", {
   stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
   subscriptionStatus: text("subscription_status").default("trial"), // trial, active, canceled, past_due
   
-  // AWS Marketplace Integration
-  awsCustomerId: text("aws_customer_id"), // AWS Marketplace customer identifier
-  awsProductCode: text("aws_product_code"), // AWS Marketplace product code
-  awsAccountId: text("aws_account_id"), // AWS customer account ID
-  awsFulfillmentStatus: text("aws_fulfillment_status"), // pending, fulfilled, cancelled
-  
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -125,15 +71,6 @@ export const insertUserSchema = baseInsertUserSchema.extend({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
-
-// Sessions table for express-session PostgreSQL store
-export const sessions = pgTable("sessions", {
-  sid: text("sid").primaryKey(),
-  sess: jsonb("sess").notNull(),
-  expire: timestamp("expire").notNull(),
-}, (table) => ({
-  expireIdx: index("idx_sessions_expire").on(table.expire),
-}));
 
 // Monthly Usage Tracking
 export const userUsage = pgTable("user_usage", {
@@ -286,10 +223,6 @@ export const shipmentBookings = pgTable("shipment_bookings", {
   return {
     statusIdx: index("idx_shipment_bookings_status").on(table.status),
     userIdIdx: index("idx_shipment_bookings_user_id").on(table.userId),
-    // Performance indices for booking feed ordering and pagination
-    createdAtDescIdx: index("idx_shipment_bookings_created_at_desc").on(table.createdAt.desc(), table.id.desc()),
-    userCreatedAtIdx: index("idx_shipment_bookings_user_created_at").on(table.userId, table.createdAt.desc(), table.id.desc()),
-    statusCreatedAtIdx: index("idx_shipment_bookings_status_created_at").on(table.status, table.createdAt.desc()),
   };
 });
 
@@ -360,42 +293,6 @@ export const insertShipmentProposalSchema = createInsertSchema(shipmentProposals
 export type InsertShipmentProposal = z.infer<typeof insertShipmentProposalSchema>;
 export type ShipmentProposal = typeof shipmentProposals.$inferSelect;
 
-// Booking Likes
-export const bookingLikes = pgTable("booking_likes", {
-  id: serial("id").primaryKey(),
-  bookingId: integer("booking_id").references(() => shipmentBookings.id).notNull(),
-  userId: integer("user_id").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-}, (table) => {
-  return {
-    bookingUserIdx: index("idx_booking_likes_booking_user").on(table.bookingId, table.userId),
-  };
-});
-
-export const insertBookingLikeSchema = createInsertSchema(bookingLikes);
-export type InsertBookingLike = z.infer<typeof insertBookingLikeSchema>;
-export type BookingLike = typeof bookingLikes.$inferSelect;
-
-// Booking Comments
-export const bookingComments = pgTable("booking_comments", {
-  id: serial("id").primaryKey(),
-  bookingId: integer("booking_id").references(() => shipmentBookings.id).notNull(),
-  userId: integer("user_id").references(() => users.id).notNull(),
-  content: text("content").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-}, (table) => {
-  return {
-    bookingIdIdx: index("idx_booking_comments_booking_id").on(table.bookingId),
-  };
-});
-
-export const insertBookingCommentSchema = createInsertSchema(bookingComments, {
-  content: (schema) => schema.min(1, "Comment content is required"),
-});
-export type InsertBookingComment = z.infer<typeof insertBookingCommentSchema>;
-export type BookingComment = typeof bookingComments.$inferSelect;
-
 // Shipments
 export const shipments = pgTable("shipments", {
   id: serial("id").primaryKey(),
@@ -432,11 +329,6 @@ export const shipments = pgTable("shipments", {
   declaredValue: real("declared_value"),
   priority: text("priority").default("medium"), // low, medium, high, urgent
   specialInstructions: text("special_instructions"),
-  
-  // Sea and Air Transport Port/Airport Information
-  departurePort: text("departure_port"), // IATA code for airports, UN/LOCODE for seaports
-  arrivalPort: text("arrival_port"), // IATA code for airports, UN/LOCODE for seaports
-  transportMode: text("transport_mode").default("ground"), // ground, air, sea, multimodal
   
   userId: integer("user_id").references(() => users.id).notNull(), // shipment creator/owner
   customerId: integer("customer_id").references(() => customers.id), // customer reference
@@ -503,9 +395,6 @@ export const insertShipmentSchema = createInsertSchema(shipments, {
   customerId: (schema) => schema.optional(),
   status: (schema) => schema.default("pending"),
   actualDelivery: (schema) => schema.optional(),
-  departurePort: (schema) => schema.optional(),
-  arrivalPort: (schema) => schema.optional(),
-  transportMode: (schema) => schema.optional(),
 });
 
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
@@ -1979,7 +1868,6 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   maxWarehouses: integer("max_warehouses"), // Maximum number of warehouses, null for unlimited
   maxShipmentsPerMonth: integer("max_shipments_per_month"), // Shipment limit, null for unlimited
   maxIntegrations: integer("max_integrations"), // Integration limit, null for unlimited
-  maxCrmCustomers: integer("max_crm_customers"), // CRM customer limit, null for unlimited
   includesAiRecommendations: boolean("includes_ai_recommendations").notNull().default(false),
   includesDeviceTracking: boolean("includes_device_tracking").notNull().default(false),
   includesApiSyncing: boolean("includes_api_syncing").notNull().default(false),
