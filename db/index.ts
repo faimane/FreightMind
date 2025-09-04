@@ -12,11 +12,13 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }, // Always use SSL for Neon
   connectionTimeoutMillis: 30000, // 30 second timeout
-  idleTimeoutMillis: 60000, // 60 second idle timeout
-  max: 3, // Further reduced pool size for better connection management
+  idleTimeoutMillis: 120000, // FIX: 2 minutes idle timeout (was 1 minute) for session stability
+  max: 5, // FIX: Increased to 5 connections for session store + app queries
+  min: 1, // FIX: Minimum 1 connection always available
   allowExitOnIdle: false, // Keep pool alive
   statement_timeout: 30000, // 30 second statement timeout
   query_timeout: 30000, // 30 second query timeout
+  acquireTimeoutMillis: 10000, // FIX: 10 second timeout to acquire connection from pool
 });
 
 // Add error handlers to the pool

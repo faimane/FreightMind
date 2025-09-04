@@ -72,6 +72,15 @@ export const insertUserSchema = baseInsertUserSchema.extend({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+// FIX: User session table for PostgreSQL session store (production persistence)
+export const userSessions = pgTable("user_sessions", {
+  sid: text("sid").primaryKey(), // Session ID
+  sess: jsonb("sess").notNull(), // Session data
+  expire: timestamp("expire").notNull(), // Expiration timestamp
+}, (table) => ({
+  expireIdx: index("IDX_user_sessions_expire").on(table.expire), // Index for efficient cleanup
+}));
+
 // Monthly Usage Tracking
 export const userUsage = pgTable("user_usage", {
   id: serial("id").primaryKey(),

@@ -6,6 +6,7 @@ import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import helmet from "helmet";
+import { pool } from "../db";
 
 // Extend session interface
 declare module "express-session" {
@@ -81,17 +82,32 @@ app.use(helmet({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
-// Configure session middleware with memory store for now (will switch to PostgreSQL after fixing conflicts)
+// FIX: PostgreSQL session store for production persistence (users stay logged in across deployments)
+const PgSession = connectPg(session);
+const sessionStore = new PgSession({
+  pool: pool,
+  tableName: "user_sessions",
+  createTableIfMissing: true,
+  // Efficient cleanup configuration
+  pruneSessionInterval: 24 * 60, // Clean expired sessions once daily (in minutes)
+  // Error handling to prevent crashes
+  errorLog: (error) => {
+    console.error("PostgreSQL session store error:", error.message || error);
+  },
+});
+
 app.use(session({
+  store: sessionStore, // FIX: Use PostgreSQL instead of memory store
   secret: process.env.SESSION_SECRET || 'freightmind-secret-key',
-  resave: false,
-  saveUninitialized: false,
+  resave: false, // Don't save session if unmodified
+  saveUninitialized: false, // Don't create session until something stored
+  rolling: true, // Reset expiration on each request
   name: 'freightmind.sid',
   cookie: {
     // FIX: Dynamic secure flag for production HTTPS and local HTTPS testing
     secure: process.env.NODE_ENV === 'production' || process.env.HTTPS === 'true',
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    maxAge: 7 * 24 * 60 * 60 * 1000, // FIX: 7 days for better UX (was 1 day)
     sameSite: 'lax'
   }
 }));
