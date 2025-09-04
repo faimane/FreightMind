@@ -42,6 +42,7 @@ import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weath
 import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
 import { requireAuth } from '../middleware/auth';
+import { getLocalizedFallback } from '../utils/translation';
 import axios from 'axios';
 import { db } from "../../db";
 import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles } from "../../shared/schema";
@@ -56,6 +57,15 @@ import { GLOBAL_AIRPORTS, GLOBAL_HARBOURS, findNearestAirport, findNearestHarbou
 const log = (message: string) => {
   console.log(`[${new Date().toISOString()}] ${message}`);
 };
+
+// Calculate distance between cities (simplified implementation)
+function calculateDistanceBetweenCities(origin: string, destination: string): number {
+  // Simple calculation based on city name differences - in real app would use proper geolocation
+  const originHash = origin.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+  const destHash = destination.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+  const distance = Math.abs(originHash - destHash) % 2000 + 100; // 100-2100 km range
+  return distance;
+}
 
 // Initialize Stripe if available
 let stripe: Stripe | null = null;
@@ -1889,7 +1899,7 @@ export function registerRoutes(app: Express): Server {
 
       // Create actual Stripe payment intent
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: "2023-10-16",
+        apiVersion: "2024-06-20",
       });
 
       const paymentIntent = await stripe.paymentIntents.create({
@@ -2390,8 +2400,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate route segments with proper transport mode handling
-      let routeData, routeSegments, segmentCount, isMixedMode;
-      let airportData = null, portData = null;
+      let routeData: any;
+      let routeSegments: any[] = [];
+      let segmentCount: number = 0;
+      let isMixedMode: boolean = false;
+      let airportData: any = null;
+      let portData: any = null;
       
       if (transportMode === 'air') {
         // For air transport, use Google Places API to find real airports
