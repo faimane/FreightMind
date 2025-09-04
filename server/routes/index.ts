@@ -3657,12 +3657,10 @@ export function registerRoutes(app: Express): Server {
     }
   };
 
-  // Calculate real elevation for ground segments using Google Elevation API
+  // FIX: Calculate real elevation using centralized elevation utility
   const calculateElevation = async (progress: number, segmentType: string, origin?: string, destination?: string) => {
     try {
-      const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
-      if (!googleMapsApiKey || !origin || !destination) {
-        // Fallback to realistic simulated data
+      if (!origin || !destination) {
         return generateRealisticElevationFallback(progress, segmentType);
       }
 
@@ -3678,30 +3676,25 @@ export function registerRoutes(app: Express): Server {
       const lat = originCoords.lat + (destCoords.lat - originCoords.lat) * progress;
       const lng = originCoords.lng + (destCoords.lng - originCoords.lng) * progress;
 
-      // Get real elevation data from Google Elevation API
-      const elevationResponse = await fetch(
-        `https://maps.googleapis.com/maps/api/elevation/json?locations=${lat},${lng}&key=${googleMapsApiKey}`
-      );
+      // FIX: Use centralized elevation computation
+      const { computeElevation, metersToFeet } = await import('../utils/elevation');
+      const elevationResult = await computeElevation(lat, lng);
 
-      const elevationData = await elevationResponse.json();
-
-      if (elevationData.status === 'OK' && elevationData.results.length > 0) {
-        const elevation = elevationData.results[0].elevation;
-        
+      if (elevationResult && 'elevation' in elevationResult) {
         // Calculate grade estimation (simplified)
         const prevElevation = segmentType.includes('airport') ? 50 : 
                              segmentType.includes('port') ? 10 : 100;
-        const elevationDiff = elevation - prevElevation;
+        const elevationDiff = elevationResult.elevation - prevElevation;
         const grade = Math.round((elevationDiff / 1000) * 100) / 100; // Approximate grade
 
         return {
-          meters: Math.round(elevation),
-          feet: Math.round(elevation * 3.28084),
+          meters: elevationResult.elevation, // Already rounded to 2 decimals
+          feet: metersToFeet(elevationResult.elevation),
           grade: grade
         };
       }
     } catch (error) {
-      console.log(`Elevation API failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.log(`Elevation calculation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
 
     // Fallback to realistic simulation
@@ -3720,8 +3713,8 @@ export function registerRoutes(app: Express): Server {
     const grade = Math.round(elevationVariation * 0.1 * 100) / 100;
     
     return {
-      meters: Math.round(elevation),
-      feet: Math.round(elevation * 3.28084),
+      meters: Math.round(elevation * 100) / 100, // FIX: Consistent 2-decimal precision  
+      feet: Math.round(elevation * 3.28084 * 100) / 100, // FIX: Consistent precision in feet
       grade: grade
     };
   };
