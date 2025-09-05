@@ -209,7 +209,7 @@ export default function LoginPage() {
 
                 <div className="text-center">
                   <Link href="/forgot-password">
-                    <Button variant="ghost" className="text-sm text-blue-600 hover:text-blue-800">
+                    <Button variant="ghost" className="text-sm text-white hover:text-gray-200">
                       Forgot your password?
                     </Button>
                   </Link>
