@@ -1,0 +1,318 @@
+Correct separation of env vars (frontend vs backend)
+Frontend (Vite SPA) — build-time, safe to expose
+
+Use only these, and never include secrets:
+
+VITE_PAYPAL_CLIENT_ID=Abc...            # PayPal public client ID
+VITE_PAYPAL_CURRENCY=USD                # optional
+VITE_STRIPE_PUBLIC_KEY=pk_live_...      # Stripe publishable key (pk_)
+VITE_GOOGLE_MAPS_API_KEY=...            # Browser key (HTTP referrer restricted)
+
+Backend (Node/Express) — runtime secrets (NOT prefixed with VITE)
+PAYPAL_CLIENT_ID=Abc...
+PAYPAL_CLIENT_SECRET=EExx...            # server-only
+PAYPAL_WEBHOOK_ID=WH-...                # the webhook "ID" from PayPal
+STRIPE_SECRET_KEY=sk_live_...           # or a properly scoped rk_live_… (see note below)
+STRIPE_WEBHOOK_SECRET=whsec_...         # from Stripe CLI/Dashboard
+
+
+🔎 About your “rk_” Stripe key:
+rk_live_... is a restricted key, not “invalid”. It will fail if it lacks permissions for the APIs you call (e.g., Checkout Sessions, PaymentIntents, Customers). Easiest path: use your standard sk_live_... on the backend. If you insist on rk_live_..., edit its scope to allow:
+
+checkout.sessions write
+
+payment_intents write
+
+customers write (if you create customers)
+
+prices/products read (if you look them up)
+
+2) Fix the production build/deploy pipeline
+A) GitHub Actions (frontend job): inject VITE_ before npm run build
+- name: Build frontend
+  working-directory: frontend
+  env:
+    VITE_PAYPAL_CLIENT_ID: ${{ secrets.VITE_PAYPAL_CLIENT_ID }}
+    VITE_PAYPAL_CURRENCY: ${{ secrets.VITE_PAYPAL_CURRENCY }}
+    VITE_STRIPE_PUBLIC_KEY: ${{ secrets.VITE_STRIPE_PUBLIC_KEY }}
+    VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+  run: |
+    npm ci
+    npm run build
+
+B) Systemd (backend) — load secrets at runtime (example)
+
+/etc/systemd/system/freightmind.service
+
+[Service]
+EnvironmentFile=/etc/freightmind.env
+# or use multiple Environment= lines, but EnvironmentFile keeps it clean
+
+
+/etc/freightmind.env (owned root:root, chmod 600)
+
+NODE_ENV=production
+PAYPAL_CLIENT_ID=...
+PAYPAL_CLIENT_SECRET=...
+PAYPAL_WEBHOOK_ID=...
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+DATABASE_URL=...
+# + other backend-only secrets
+
+
+Then:
+
+sudo systemctl daemon-reload
+sudo systemctl restart freightmind
+
+3) Remove the server compile error
+
+You have: Property 'closeConnections' does not exist on type 'DatabaseHealthService'.
+
+Pick one approach (based on your DB layer):
+
+If you use Prisma:
+
+Replace the bad call with:
+
+await prisma.$disconnect();
+
+If you use Sequelize:
+await sequelize.close();
+
+If you use pg Pool:
+await pool.end();
+
+Or, implement the missing method:
+// DatabaseHealthService.ts
+export class DatabaseHealthService {
+  constructor(private pool: Pool) {}
+  async closeConnections() {
+    await this.pool.end();
+  }
+}
+
+
+…and make sure the calling code imports the updated type.
+
+4) Make PayPal work safely (server-side create/capture)
+
+Install
+
+npm i @paypal/checkout-server-sdk
+
+
+paypal.ts (backend)
+
+import * as paypal from "@paypal/checkout-server-sdk";
+
+const env = new paypal.core.LiveEnvironment(
+  process.env.PAYPAL_CLIENT_ID!,
+  process.env.PAYPAL_CLIENT_SECRET!
+);
+// use SandboxEnvironment for tests
+const client = new paypal.core.PayPalHttpClient(env);
+
+export async function createOrder(total: string, currency = "USD") {
+  const request = new paypal.orders.OrdersCreateRequest();
+  request.requestBody({
+    intent: "CAPTURE",
+    purchase_units: [{ amount: { currency_code: currency, value: total } }]
+  });
+  const response = await client.execute(request);
+  return response.result; // contains id
+}
+
+export async function captureOrder(orderId: string) {
+  const request = new paypal.orders.OrdersCaptureRequest(orderId);
+  request.requestBody({});
+  const response = await client.execute(request);
+  return response.result; // contains capture details
+}
+
+
+routes (backend)
+
+import express from "express";
+import { createOrder, captureOrder } from "./paypal";
+const router = express.Router();
+
+router.post("/api/paypal/create-order", async (req, res) => {
+  const { total, currency } = req.body;
+  const order = await createOrder(total, currency || "USD");
+  res.json({ id: order.id });
+});
+
+router.post("/api/paypal/capture-order", async (req, res) => {
+  const { orderId } = req.body;
+  const result = await captureOrder(orderId);
+  res.json(result);
+});
+
+export default router;
+
+
+Frontend (example)
+
+// Load PayPal JS with your client-id from Vite:
+const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+
+// 1) POST /api/paypal/create-order -> get order id
+// 2) Pass that id to paypal.Buttons({ createOrder: () => id, onApprove: capture })
+// 3) On approve -> POST /api/paypal/capture-order
+
+// Note: no client secret ever touches the browser.
+
+
+If you use Subscriptions with Plans, you still keep server-side verification and webhooks. The client only uses the client ID.
+
+PayPal webhook (verify)
+
+Save PAYPAL_WEBHOOK_ID=WH-xxxx.
+
+On webhook receive, call the PayPal SDK verify endpoint (or use the transmission headers) and check event types like PAYMENT.CAPTURE.COMPLETED.
+
+5) Make Stripe Checkout work reliably
+
+Install
+
+npm i stripe
+
+
+backend/stripe.ts
+
+import Stripe from "stripe";
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: "2024-06-20",
+});
+
+
+Create Checkout Session (one-time)
+
+// POST /api/stripe/create-checkout-session
+import { stripe } from "./stripe";
+import express from "express";
+const router = express.Router();
+
+router.post("/api/stripe/create-checkout-session", async (req, res) => {
+  const { priceId, quantity = 1, successUrl, cancelUrl } = req.body;
+
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",            // or "subscription" for recurring
+    line_items: [{ price: priceId, quantity }],
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    // customer or customer_email optional
+  });
+
+  res.json({ id: session.id, url: session.url });
+});
+
+export default router;
+
+
+Subscriptions
+
+Use mode: "subscription" and pass your Stripe Price IDs (price_...) for your Starter/Pro/Business plans.
+
+Frontend
+
+Use VITE_STRIPE_PUBLIC_KEY=pk_live_... with @stripe/stripe-js to redirect to session.url or use redirectToCheckout({ sessionId }).
+
+Stripe webhooks (essential)
+
+// POST /api/stripe/webhook
+import express from "express";
+import { stripe } from "./stripe";
+const router = express.Router();
+
+router.post("/api/stripe/webhook", express.raw({ type: "application/json" }), (req, res) => {
+  const sig = req.headers["stripe-signature"]!;
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  } catch (err) {
+    return res.status(400).send(`Webhook Error: ${(err as Error).message}`);
+  }
+
+  // Handle events like checkout.session.completed, invoice.paid, customer.subscription.created
+  switch (event.type) {
+    case "checkout.session.completed":
+      // mark order/subscription active in your DB
+      break;
+    // add more cases
+  }
+  res.json({ received: true });
+});
+
+
+Do not expose STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET to the browser.
+
+6) Add a preflight env validator to prevent “works on dev, breaks on prod”
+
+Backend (zod-based guard)
+
+import { z } from "zod";
+
+const ServerEnv = z.object({
+  NODE_ENV: z.string(),
+  PAYPAL_CLIENT_ID: z.string().min(3),
+  PAYPAL_CLIENT_SECRET: z.string().min(10),
+  STRIPE_SECRET_KEY: z.string().startsWith("sk_").or(z.string().startsWith("rk_")),
+  STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
+  // …add DB, etc.
+});
+
+ServerEnv.parse(process.env);
+
+
+Frontend (build-time check)
+
+if (!import.meta.env.VITE_PAYPAL_CLIENT_ID) throw new Error("VITE_PAYPAL_CLIENT_ID missing");
+if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY?.startsWith("pk_")) throw new Error("VITE_STRIPE_PUBLIC_KEY invalid");
+
+
+Wire these into:
+
+Backend: start-up before creating the server.
+
+Frontend: a tiny script imported by main.tsx or as a Vite plugin that fails the build if missing.
+
+7) Minimal test checklist (before shipping)
+
+Console clean: No warnings about missing VITE_*.
+
+Network tests:
+
+POST /api/paypal/create-order → returns { id }
+
+POST /api/paypal/capture-order with that id → returns capture data
+
+POST /api/stripe/create-checkout-session → returns { url } and redirects OK
+
+Webhooks:
+
+Stripe: receive checkout.session.completed in test mode with Stripe CLI, DB updated.
+
+PayPal: receive PAYMENT.CAPTURE.COMPLETED (sandbox), DB updated.
+
+Keys scoped & restricted:
+
+Google Maps key restricted to *.freightmind.co referrers.
+
+No server secrets present in the SPA bundle (grep -R "PAYPAL_CLIENT_SECRET" dist/ → empty).
+
+8) Quick fixes you asked for (copy/paste)
+Remove the dangerous var from frontend
+# from repo root
+git grep -n "VITE_PAYPAL_CLIENT_SECRET"
+# delete occurrences in frontend code and CI
+# rotate the secret in PayPal dashboard after removing
+
+Add the missing VITE vars to your deploy script (if you build on EC2)
+export VITE_PAYPAL_CLIENT_ID="..."
+export VITE_PAYPAL_CURRENCY="USD"
+export VITE_STRIPE_PUBLIC_KEY="pk_live_..."
+export VITE_GOOGLE_MAPS_API_KEY="..."
+npm run build

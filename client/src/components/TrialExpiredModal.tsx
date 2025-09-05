@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ interface TrialExpiredModalProps {
 }
 
 export default function TrialExpiredModal() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const { data: trialStatus } = useQuery({
     queryKey: ['/api/user/trial-status'],
@@ -56,38 +58,38 @@ export default function TrialExpiredModal() {
             <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-full">
               <Clock className="h-6 w-6 text-orange-600" />
             </div>
-            <DialogTitle className="text-xl">Trial Expired</DialogTitle>
+            <DialogTitle className="text-xl">{t('trial.expired')}</DialogTitle>
           </div>
           <DialogDescription className="text-base">
-            Your 7-day free trial of FreightMind has ended. Subscribe now to continue managing your logistics operations.
+            {t('trial.expiredDescription')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 my-6">
           <div className="bg-blue-50 dark:bg-blue-950/30 p-4 rounded-lg">
             <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
-              FreightMind Core - $29/month
+              {t('trial.coreTitle')}
             </h4>
             <ul className="space-y-2 text-sm text-blue-800 dark:text-blue-200">
               <li className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                Unlimited shipment tracking
+                {t('trial.features.unlimitedTracking')}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                AI-powered route optimization
+                {t('trial.features.aiOptimization')}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                Document generation
+                {t('trial.features.documentGeneration')}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                Fleet management
+                {t('trial.features.fleetManagement')}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                24/7 customer support
+                {t('trial.features.customerSupport')}
               </li>
             </ul>
           </div>
@@ -96,10 +98,10 @@ export default function TrialExpiredModal() {
         <div className="flex gap-3">
           <Button onClick={handleSubscribe} className="flex-1">
             <CreditCard className="w-4 h-4 mr-2" />
-            Subscribe Now
+            {t('trial.subscribeNow')}
           </Button>
           <Button variant="outline" onClick={handleLogout}>
-            Logout
+            {t('auth.logout')}
           </Button>
         </div>
       </DialogContent>

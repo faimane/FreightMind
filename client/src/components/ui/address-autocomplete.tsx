@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Input } from './input';
 import { MapPin, Clock, ChevronDown } from 'lucide-react';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
+import { usePlacesAutocomplete } from '../../hooks/usePlacesAutocomplete';
 
 interface AddressSuggestion {
   place_id: string;
@@ -19,6 +21,8 @@ interface AddressAutocompleteProps {
   className?: string;
   disabled?: boolean;
   id?: string;
+  label?: string;
+  required?: boolean;
 }
 
 export function AddressAutocomplete({
@@ -28,21 +32,35 @@ export function AddressAutocomplete({
   placeholder = "Enter address",
   className,
   disabled = false,
-  id
+  id,
+  label,
+  required
 }: AddressAutocompleteProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inputValue, setInputValue] = useState(value);
+  const [googleMapsReady, setGoogleMapsReady] = useState(false);
   const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize Google Maps services
+  // Initialize Google Maps services using the robust loader
   useEffect(() => {
-    if (window.google && window.google.maps) {
-      autocompleteService.current = new window.google.maps.places.AutocompleteService();
-    }
+    const initGoogleMaps = async () => {
+      try {
+        const google = await loadGoogleMaps();
+        if (google?.maps?.places) {
+          autocompleteService.current = new google.maps.places.AutocompleteService();
+          setGoogleMapsReady(true);
+        }
+      } catch (error) {
+        console.warn('[AddressAutocomplete] Google Maps not available, falling back to basic suggestions');
+      }
+    };
+
+    initGoogleMaps();
   }, []);
 
   // Close dropdown when clicking outside
@@ -381,23 +399,23 @@ export function AddressAutocomplete({
           onFocus={handleInputFocus}
           onBlur={handleInputBlur}
           placeholder={placeholder}
-          className={`${className} pr-8`}
+          className={`${className} pr-8 border-gray-900 bg-white text-gray-900 placeholder:text-gray-700`}
           disabled={disabled}
           autoComplete="off"
         />
-        <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-700" />
       </div>
       
       {isOpen && (suggestions.length > 0 || loading) && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
           {loading ? (
             <div className="flex items-center justify-center py-4">
-              <Clock className="w-4 h-4 animate-spin mr-2 text-gray-400" />
+              <Clock className="w-4 h-4 animate-spin mr-2 text-gray-700" />
               <span className="text-sm text-gray-500">Loading suggestions...</span>
             </div>
           ) : suggestions.length === 0 ? (
             <div className="flex items-center justify-center py-4 text-gray-500">
-              <MapPin className="w-4 h-4 mr-2" />
+              <MapPin className="w-4 h-4 mr-2 text-gray-700" />
               <span className="text-sm">No addresses found</span>
             </div>
           ) : (
@@ -409,12 +427,12 @@ export function AddressAutocomplete({
                   className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
                 >
                   <div className="flex items-start gap-3">
-                    <MapPin className="w-4 h-4 mt-1 text-gray-400 flex-shrink-0" />
+                    <MapPin className="w-4 h-4 mt-1 text-gray-700 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-gray-900 truncate text-sm">
                         {suggestion.structured_formatting.main_text}
                       </div>
-                      <div className="text-xs text-gray-500 truncate">
+                      <div className="text-xs text-gray-700 truncate">
                         {suggestion.structured_formatting.secondary_text}
                       </div>
                     </div>

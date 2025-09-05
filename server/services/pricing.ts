@@ -16,6 +16,9 @@ export interface PlanFeatures {
   drivers: number;
   depots: number;
   api: boolean;
+  crmCustomers?: number; // CRM customer limit
+  aiLevel?: 'basic' | 'advanced' | 'unlimited'; // AI optimization level
+  multilingual?: boolean; // Multilingual support
 }
 
 export interface PricingPlan {
@@ -58,36 +61,36 @@ export const PRICING_CONFIG: PricingConfig = {
   aiEngine: 0.07, // AI per shipment optional
 };
 
-// FreightMind Plans
+// FreightMind Plans - Updated to match subscription system requirements
 export const PRICING_PLANS: Record<string, PricingPlan> = {
   starter: {
     name: 'Starter',
-    price: 49,
+    price: 25,
     features: {
-      shipments: 50,
-      drivers: 5,
+      shipments: 5, // 5 shipments per month
+      drivers: 1,
       depots: 1,
-      api: false,
+      api: false, // No API access
     }
   },
-  growth: {
-    name: 'Growth',
-    price: 129,
+  pro: {
+    name: 'Pro',
+    price: 35,
     features: {
-      shipments: 200,
-      drivers: 20,
+      shipments: 100, // 100 shipments per month
+      drivers: 5,
       depots: 3,
-      api: true,
+      api: true, // Basic API access
     }
   },
-  enterprise: {
-    name: 'Enterprise',
-    price: 299,
+  business: {
+    name: 'Business',
+    price: 89,
     features: {
-      shipments: 500,
-      drivers: 50,
-      depots: 5,
-      api: true,
+      shipments: 500, // 500 shipments per month
+      drivers: 50, // Unlimited in practice
+      depots: 10, // Unlimited in practice
+      api: true, // Full API access
     },
     dedicatedSupport: true,
     integrationHelp: true,
@@ -194,12 +197,23 @@ export function calculateEnterpriseOverage(usage: UsageEstimate) {
 }
 
 /**
- * Check if a plan includes AI features
- * DEVELOPMENT MODE: All plans include AI features
+ * Check if a plan includes AI features based on subscription requirements
  */
 export function planIncludesAI(planName: string): boolean {
-  // DEVELOPMENT MODE: All plans include AI recommendations
-  return true;
+  // All plans include AI but different levels
+  return true; // Basic AI for Starter, Advanced for Pro, Unlimited for Business
+}
+
+/**
+ * Get AI level for a plan
+ */
+export function getAiLevel(planName: string): 'basic' | 'advanced' | 'unlimited' {
+  switch(planName.toLowerCase()) {
+    case 'starter': return 'basic';
+    case 'pro': return 'advanced';
+    case 'business': return 'unlimited';
+    default: return 'basic';
+  }
 }
 
 /**
@@ -212,12 +226,39 @@ export function userHasAiAccess(planName: string, userRole?: string): boolean {
 }
 
 /**
- * Check if a plan includes API access
- * DEVELOPMENT MODE: All plans include API access
+ * Check if a plan includes API access based on subscription requirements
  */
 export function planIncludesAPI(planName: string): boolean {
-  // DEVELOPMENT MODE: All plans include API access
-  return true;
+  // Only Pro and Business plans include API access
+  return planName.toLowerCase() !== 'starter';
+}
+
+/**
+ * Check if a plan includes full API access
+ */
+export function planIncludesFullAPI(planName: string): boolean {
+  // Only Business plan includes full API access
+  return planName.toLowerCase() === 'business';
+}
+
+/**
+ * Check if a plan includes multilingual support
+ */
+export function planIncludesMultilingual(planName: string): boolean {
+  // Only Business plan includes multilingual (8 languages)
+  return planName.toLowerCase() === 'business';
+}
+
+/**
+ * Get CRM customer limit for a plan
+ */
+export function getCrmCustomerLimit(planName: string): number | null {
+  switch(planName.toLowerCase()) {
+    case 'starter': return null; // No CRM access
+    case 'pro': return 100;
+    case 'business': return 1000;
+    default: return null;
+  }
 }
 
 /**

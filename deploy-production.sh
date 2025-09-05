@@ -1,248 +1,218 @@
 #!/bin/bash
-
-# FreightMind Complete Production Deployment Script
-# Deploys full stack application to AWS with infrastructure setup
+# FreightMind Production Deployment Script
+# This script configures the production environment with proper environment variables
 
 set -e
 
-# Configuration
-ENVIRONMENT=${1:-"production"}
-AWS_REGION=${2:-"us-east-1"}
-DOMAIN_NAME=${3:-"freightmind.com"}
-DB_PASSWORD=${4}
+echo "🚀 FreightMind Production Deployment Configuration"
+echo "=================================================="
 
-if [ -z "$DB_PASSWORD" ]; then
-    echo "❌ Database password required. Usage: ./deploy-production.sh production us-east-1 freightmind.com YOUR_DB_PASSWORD"
-    exit 1
-fi
+# Create application directory
+sudo mkdir -p /opt/freightmind
+cd /opt/freightmind
 
-echo "🚀 FreightMind Complete Production Deployment Starting..."
-echo "   Environment: $ENVIRONMENT"
-echo "   Region: $AWS_REGION"
-echo "   Domain: $DOMAIN_NAME"
+# Create the .env file with production configuration
+echo "📝 Creating production environment configuration..."
+sudo tee /opt/freightmind/.env >/dev/null <<'ENVVARS'
+# --- Core Configuration ---
+NODE_ENV=production
+PORT=8000
+APP_URL=https://app.freightmind.co
 
-# Check dependencies
-if ! command -v aws &> /dev/null; then
-    echo "❌ AWS CLI not found. Please install AWS CLI first."
-    exit 1
-fi
+# --- Database ---
+DATABASE_URL=${DATABASE_URL}                 # REQUIRED - PostgreSQL connection string
+DATABASE_HOST=${DATABASE_HOST}
+DATABASE_PORT=${DATABASE_PORT}
+DATABASE_NAME=${DATABASE_NAME}
+DATABASE_USER=${DATABASE_USER}
+DATABASE_PASSWORD=${DATABASE_PASSWORD}
 
-if ! command -v docker &> /dev/null; then
-    echo "❌ Docker not found. Please install Docker first."
-    exit 1
-fi
+# --- Authentication ---
+SESSION_SECRET=${SESSION_SECRET}             # REQUIRED - Strong random string
+JWT_SECRET=${JWT_SECRET}
 
-# Step 1: Deploy Infrastructure
-echo "🏗️  Step 1: Deploying AWS Infrastructure..."
-aws cloudformation deploy \
-    --template-file infrastructure/cloudformation-template.yml \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --parameter-overrides \
-        Environment=${ENVIRONMENT} \
-        DomainName=${DOMAIN_NAME} \
-        DatabasePassword=${DB_PASSWORD} \
-    --capabilities CAPABILITY_IAM \
-    --region ${AWS_REGION}
+# --- Payment Processing ---
+STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}       # REQUIRED for payment processing
+STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
+STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+PAYPAL_CLIENT_ID=${PAYPAL_CLIENT_ID}
+PAYPAL_CLIENT_SECRET=${PAYPAL_CLIENT_SECRET}
 
-# Get infrastructure outputs
-echo "📋 Getting infrastructure details..."
-VPC_ID=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`VPCId`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- Email Service ---
+POSTMARK_API_TOKEN=${POSTMARK_API_TOKEN}     # Optional but recommended
+FREIGHTMIND_FROM_EMAIL=${FREIGHTMIND_FROM_EMAIL}
+FREIGHTMIND_FROM_NAME=FreightMind
+SUPPORT_EMAIL=${SUPPORT_EMAIL}
 
-DB_ENDPOINT=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`DatabaseEndpoint`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- External APIs ---
+ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}       # For AI features
+GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
 
-ALB_DNS=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`LoadBalancerDNS`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- Frontend Build-Time Variables (VITE_ prefix required) ---
+VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}
+VITE_PAYPAL_CURRENCY=${VITE_PAYPAL_CURRENCY:-USD}
+VITE_PAYPAL_PLAN_ID=${VITE_PAYPAL_PLAN_ID}
+VITE_STRIPE_PUBLIC_KEY=${VITE_STRIPE_PUBLIC_KEY}
+VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY}
 
-ECS_CLUSTER=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`ECSClusterName`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- AWS Services (if using) ---
+AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+AWS_REGION=${AWS_REGION:-us-east-1}
+AWS_S3_BUCKET=${AWS_S3_BUCKET}
 
-S3_BUCKET=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`S3BucketName`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- Security & CORS ---
+ALLOWED_ORIGINS=https://app.freightmind.co,https://freightmind.co,https://d181ysuy9grw6r.cloudfront.net
 
-CLOUDFRONT_DOMAIN=$(aws cloudformation describe-stacks \
-    --stack-name freightmind-${ENVIRONMENT} \
-    --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDomainName`].OutputValue' \
-    --output text --region ${AWS_REGION})
+# --- Monitoring ---
+SENTRY_DSN=${SENTRY_DSN}
+MONITORING_API_KEY=${MONITORING_API_KEY}
 
-echo "✅ Infrastructure deployed successfully!"
-echo "   VPC ID: $VPC_ID"
-echo "   Database: $DB_ENDPOINT"
-echo "   Load Balancer: $ALB_DNS"
-echo "   ECS Cluster: $ECS_CLUSTER"
-echo "   S3 Bucket: $S3_BUCKET"
-echo "   CloudFront: $CLOUDFRONT_DOMAIN"
+# --- Application Settings ---
+STATIC_DIR=/opt/freightmind/client/dist
+UPLOADS_DIR=/opt/freightmind/uploads
+LOG_LEVEL=info
+ENVVARS
 
-# Step 2: Store Environment Variables in Parameter Store
-echo "🔐 Step 2: Setting up environment variables..."
-DATABASE_URL="postgresql://postgres:${DB_PASSWORD}@${DB_ENDPOINT}:5432/freightmind"
+# Set proper ownership and permissions
+sudo chown ec2-user:ec2-user /opt/freightmind/.env
+sudo chmod 600 /opt/freightmind/.env
 
-aws ssm put-parameter \
-    --name "/freightmind/database-url" \
-    --value "$DATABASE_URL" \
-    --type "SecureString" \
-    --overwrite \
-    --region ${AWS_REGION}
+echo "✅ Environment configuration created"
 
-aws ssm put-parameter \
-    --name "/freightmind/session-secret" \
-    --value "$(openssl rand -base64 32)" \
-    --type "SecureString" \
-    --overwrite \
-    --region ${AWS_REGION}
+# Create required directories
+echo "📁 Creating application directories..."
+sudo mkdir -p /opt/freightmind/uploads
+sudo mkdir -p /opt/freightmind/logs
+sudo mkdir -p /opt/freightmind/temp
+sudo chown -R ec2-user:ec2-user /opt/freightmind
 
-echo "✅ Environment variables configured in Parameter Store"
+# Install Node.js dependencies
+echo "📦 Installing production dependencies..."
+npm ci --production
 
-# Step 3: Run Database Migrations
-echo "🗄️  Step 3: Setting up database..."
-export DATABASE_URL="$DATABASE_URL"
+# Build the application
+echo "🔨 Building production application..."
+npm run build
+
+# Run database migrations
+echo "🗄️ Running database migrations..."
 npm run db:push
-npm run db:seed
 
-echo "✅ Database setup complete"
+# Create systemd service
+echo "⚙️ Creating systemd service..."
+sudo tee /etc/systemd/system/freightmind.service >/dev/null <<'SERVICE'
+[Unit]
+Description=FreightMind Logistics Platform
+After=network.target
 
-# Step 4: Deploy Backend
-echo "🚀 Step 4: Deploying backend to ECS..."
-chmod +x aws-backend-deploy.sh
-./aws-backend-deploy.sh ecs ${AWS_REGION} ${ENVIRONMENT}
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/freightmind
+ExecStart=/usr/bin/node server/index.production.js
+Restart=always
+RestartSec=10
+StandardOutput=append:/opt/freightmind/logs/app.log
+StandardError=append:/opt/freightmind/logs/error.log
+Environment=NODE_ENV=production
 
-# Create ECS Service
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-ECR_URI="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/freightmind-backend"
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/freightmind/uploads /opt/freightmind/logs /opt/freightmind/temp
 
-# Get subnet IDs
-SUBNET_IDS=$(aws ec2 describe-subnets \
-    --filters "Name=vpc-id,Values=$VPC_ID" "Name=tag:Name,Values=*public*" \
-    --query 'Subnets[].SubnetId' \
-    --output text --region ${AWS_REGION})
+[Install]
+WantedBy=multi-user.target
+SERVICE
 
-SECURITY_GROUP_ID=$(aws ec2 describe-security-groups \
-    --filters "Name=vpc-id,Values=$VPC_ID" "Name=group-name,Values=*ECS*" \
-    --query 'SecurityGroups[0].GroupId' \
-    --output text --region ${AWS_REGION})
+# Reload systemd and start service
+echo "🚀 Starting FreightMind service..."
+sudo systemctl daemon-reload
+sudo systemctl enable freightmind.service
+sudo systemctl restart freightmind.service
 
-TARGET_GROUP_ARN=$(aws elbv2 describe-target-groups \
-    --names "${ENVIRONMENT}-freightmind-tg" \
-    --query 'TargetGroups[0].TargetGroupArn' \
-    --output text --region ${AWS_REGION})
+# Setup nginx configuration
+echo "🌐 Configuring nginx..."
+sudo tee /etc/nginx/sites-available/freightmind >/dev/null <<'NGINX'
+server {
+    listen 80;
+    server_name app.freightmind.co;
 
-# Create ECS Service
-aws ecs create-service \
-    --cluster ${ECS_CLUSTER} \
-    --service-name freightmind-service \
-    --task-definition freightmind-backend:1 \
-    --desired-count 2 \
-    --launch-type FARGATE \
-    --network-configuration "awsvpcConfiguration={subnets=[${SUBNET_IDS// /,}],securityGroups=[$SECURITY_GROUP_ID],assignPublicIp=ENABLED}" \
-    --load-balancers "targetGroupArn=$TARGET_GROUP_ARN,containerName=freightmind-backend,containerPort=5000" \
-    --region ${AWS_REGION}
-
-echo "✅ Backend service deployed"
-
-# Step 5: Deploy Frontend
-echo "🌐 Step 5: Deploying frontend..."
-export VITE_API_BASE_URL="https://${ALB_DNS}"
-chmod +x aws-deploy.sh
-./aws-deploy.sh ${S3_BUCKET} "" ${AWS_REGION} ${ENVIRONMENT}
-
-echo "✅ Frontend deployed"
-
-# Step 6: Setup Monitoring
-echo "📊 Step 6: Setting up monitoring and alerts..."
-
-# Create CloudWatch Dashboard
-cat > dashboard.json << EOF
-{
-  "widgets": [
-    {
-      "type": "metric",
-      "properties": {
-        "metrics": [
-          ["AWS/ECS", "CPUUtilization", "ServiceName", "freightmind-service", "ClusterName", "${ECS_CLUSTER}"],
-          [".", "MemoryUtilization", ".", ".", ".", "."]
-        ],
-        "period": 300,
-        "stat": "Average",
-        "region": "${AWS_REGION}",
-        "title": "ECS Service Metrics"
-      }
-    },
-    {
-      "type": "metric",
-      "properties": {
-        "metrics": [
-          ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${ALB_DNS}"],
-          [".", "TargetResponseTime", ".", "."]
-        ],
-        "period": 300,
-        "stat": "Sum",
-        "region": "${AWS_REGION}",
-        "title": "Load Balancer Metrics"
-      }
-    }
-  ]
+    # Redirect HTTP to HTTPS
+    return 301 https://$server_name$request_uri;
 }
-EOF
 
-aws cloudwatch put-dashboard \
-    --dashboard-name "FreightMind-${ENVIRONMENT}" \
-    --dashboard-body file://dashboard.json \
-    --region ${AWS_REGION}
+server {
+    listen 443 ssl http2;
+    server_name app.freightmind.co;
 
-# Create CloudWatch Alarms
-aws cloudwatch put-metric-alarm \
-    --alarm-name "FreightMind-HighCPU-${ENVIRONMENT}" \
-    --alarm-description "FreightMind high CPU usage" \
-    --metric-name CPUUtilization \
-    --namespace AWS/ECS \
-    --statistic Average \
-    --period 300 \
-    --threshold 80 \
-    --comparison-operator GreaterThanThreshold \
-    --evaluation-periods 2 \
-    --region ${AWS_REGION}
+    # SSL configuration (update with your certificates)
+    ssl_certificate /etc/letsencrypt/live/app.freightmind.co/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.freightmind.co/privkey.pem;
+    
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer-when-downgrade" always;
+    add_header Content-Security-Policy "default-src 'self' https:; script-src 'self' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://api.anthropic.com wss://app.freightmind.co;" always;
+    
+    # Performance
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/xml text/javascript application/json application/javascript application/xml+rss application/rss+xml application/atom+xml image/svg+xml text/javascript application/vnd.ms-fontobject application/x-font-ttf font/opentype;
+    
+    location / {
+        proxy_pass http://localhost:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # WebSocket support
+        proxy_read_timeout 86400;
+    }
+    
+    # Static assets caching
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+}
+NGINX
 
-echo "✅ Monitoring setup complete"
+# Enable nginx site
+sudo ln -sf /etc/nginx/sites-available/freightmind /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
 
-# Final Summary
-echo ""
-echo "🎉 FreightMind Production Deployment Complete!"
-echo ""
-echo "📋 Deployment Summary:"
-echo "   Frontend URL: https://${CLOUDFRONT_DOMAIN}"
-echo "   API URL: https://${ALB_DNS}"
-echo "   Database: ${DB_ENDPOINT}"
-echo "   ECS Cluster: ${ECS_CLUSTER}"
-echo ""
-echo "🔧 Next Steps:"
-echo "1. Set up custom domain and SSL certificate"
-echo "2. Configure Route 53 DNS records"
-echo "3. Set up backup and disaster recovery"
-echo "4. Configure auto-scaling policies"
-echo "5. Set up CI/CD pipeline"
-echo ""
-echo "🔐 Environment Variables:"
-echo "   All secrets are stored in AWS Parameter Store under /freightmind/"
-echo "   Database URL: /freightmind/database-url"
-echo "   Session Secret: /freightmind/session-secret"
-echo ""
-echo "📊 Monitoring:"
-echo "   CloudWatch Dashboard: FreightMind-${ENVIRONMENT}"
-echo "   Log Group: /ecs/${ENVIRONMENT}-freightmind"
-echo ""
+# Health check
+echo "🏥 Running health check..."
+sleep 5
+curl -f http://localhost:8000/api/monitoring/health || {
+    echo "❌ Health check failed!"
+    sudo journalctl -u freightmind.service -n 50
+    exit 1
+}
 
-# Clean up temporary files
-rm -f dashboard.json task-definition.json
-
-echo "✅ All done! Your FreightMind application is now running in production on AWS!"
+echo "✅ FreightMind deployment complete!"
+echo ""
+echo "📊 Service Status:"
+sudo systemctl status freightmind.service --no-pager
+echo ""
+echo "🔍 View logs with: sudo journalctl -u freightmind.service -f"
+echo "🌐 Application URL: https://app.freightmind.co"
+echo ""
+echo "📋 Post-deployment checklist:"
+echo "  1. Verify SSL certificates are properly configured"
+echo "  2. Test all critical user flows"
+echo "  3. Monitor application logs for errors"
+echo "  4. Configure backup strategy"
+echo "  5. Set up monitoring alerts"

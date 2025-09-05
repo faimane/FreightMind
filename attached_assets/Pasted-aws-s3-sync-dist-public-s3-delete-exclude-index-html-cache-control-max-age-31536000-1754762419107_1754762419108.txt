@@ -1,0 +1,39 @@
+aws s3 sync dist/public/ s3://***  --delete --exclude "index.html" --cache-control "max-age=31536000, public, immutable"
+  aws s3 cp dist/public/index.html s3://*** /index.html --cache-control "no-cache, no-store, must-revalidate" --content-type "text/html"
+  aws cloudfront create-invalidation --distribution-id  --paths "/*"
+  shell: /usr/bin/bash -e {0}
+  env:
+    AWS_REGION: us-east-1
+    NODE_VERSION: 20
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: ***
+    AWS_SECRET_ACCESS_KEY: ***
+delete: s3://***/assets/index-BeEUvM7T.css
+Completed 0 Bytes/9.2 MiB (0 Bytes/s) with 7 file(s) remaining
+Completed 1.0 MiB/9.2 MiB (8.4 MiB/s) with 7 file(s) remaining
+Completed 2.0 MiB/9.2 MiB (16.1 MiB/s) with 7 file(s) remaining
+Completed 3.0 MiB/9.2 MiB (23.0 MiB/s) with 7 file(s) remaining
+delete: s3://***/assets/index-_jYpJbg2.js
+Completed 3.0 MiB/9.2 MiB (23.0 MiB/s) with 6 file(s) remaining
+Completed 3.0 MiB/9.2 MiB (15.5 MiB/s) with 6 file(s) remaining
+upload: dist/public/freightmind-logo.svg to s3://***/freightmind-logo.svg
+Completed 3.0 MiB/9.2 MiB (15.5 MiB/s) with 5 file(s) remaining
+Completed 3.0 MiB/9.2 MiB (13.8 MiB/s) with 5 file(s) remaining
+upload: dist/public/report.html to s3://***/report.html
+Completed 3.0 MiB/9.2 MiB (13.8 MiB/s) with 4 file(s) remaining
+Completed 3.6 MiB/9.2 MiB (13.7 MiB/s) with 4 file(s) remaining
+Completed 3.7 MiB/9.2 MiB (14.0 MiB/s) with 4 file(s) remaining
+upload: dist/public/assets/index-BHU_mPo4.css to s3://***/assets/index-BHU_mPo4.css
+Completed 3.7 MiB/9.2 MiB (14.0 MiB/s) with 3 file(s) remaining
+Completed 4.7 MiB/9.2 MiB (17.8 MiB/s) with 3 file(s) remaining
+Completed 5.7 MiB/9.2 MiB (21.1 MiB/s) with 3 file(s) remaining
+Completed 6.2 MiB/9.2 MiB (20.6 MiB/s) with 3 file(s) remaining
+Completed 6.4 MiB/9.2 MiB (15.5 MiB/s) with 3 file(s) remaining
+upload: dist/public/freightmind-landing-logo.png to s3://***/freightmind-landing-logo.png
+Completed 6.4 MiB/9.2 MiB (15.5 MiB/s) with 2 file(s) remaining
+upload: dist/public/freightmind-logo.png to s3://***/freightmind-logo.png
+Completed 6.4 MiB/9.2 MiB (15.5 MiB/s) with 1 file(s) remaining
+upload: dist/public/assets/index-C3miBgI5.js to s3://***/assets/index-C3miBgI5.js
+
+Unknown options: /index.html
+Error: Process completed with exit code 252.

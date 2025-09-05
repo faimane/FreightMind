@@ -1,13 +1,27 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MapPin, Loader2, Globe } from 'lucide-react';
+import { MapPin, Loader2, Globe, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
 
-// Google Maps types
+// Google Maps Web Components
 declare global {
   interface Window {
     google: typeof google;
+  }
+  namespace JSX {
+    interface IntrinsicElements {
+      'gmpx-place-autocomplete': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement> & {
+          placeholder?: string;
+          types?: string;
+          'component-restrictions'?: string;
+          language?: string;
+        },
+        HTMLElement
+      >;
+    }
   }
 }
 
@@ -39,114 +53,24 @@ interface GooglePlacesAutocompleteProps {
   language?: string;
 }
 
-// Load Google Maps script
-const loadGoogleMapsScript = (() => {
-  let promise: Promise<void> | null = null;
-  
-  return () => {
-    if (promise) return promise;
-    
-    promise = new Promise((resolve, reject) => {
-      // Check if already loaded
-      if (window.google && window.google.maps && window.google.maps.places) {
-        resolve();
-        return;
-      }
-      
-      const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-      console.log('🔑 API Key available:', !!apiKey, apiKey ? `(${apiKey.slice(0, 8)}...)` : 'None');
-      if (!apiKey) {
-        console.warn('VITE_GOOGLE_MAPS_API_KEY not found, using fallback suggestions');
-        resolve();
-        return;
-      }
-      
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&loading=async`;
-      script.async = true;
-      script.defer = true;
-      
-      script.onload = () => resolve();
-      script.onerror = () => {
-        console.warn('Failed to load Google Maps API, using fallback suggestions');
-        resolve();
-      };
-      
-      document.head.appendChild(script);
-    });
-    
-    return promise;
-  };
-})();
+// Use centralized Google Maps loader (prevents memory leaks)
+const loadGoogleMapsScript = () => {
+  return loadGoogleMaps().then(() => {
+    return Promise.resolve();
+  });
+};
 
-// Worldwide cities database for comprehensive autocomplete
-const worldwideCities = [
-  // Europe
-  'Paris, France', 'London, United Kingdom', 'Berlin, Germany', 'Madrid, Spain', 'Rome, Italy',
-  'Amsterdam, Netherlands', 'Vienna, Austria', 'Brussels, Belgium', 'Stockholm, Sweden', 'Oslo, Norway',
-  'Copenhagen, Denmark', 'Helsinki, Finland', 'Warsaw, Poland', 'Prague, Czech Republic', 'Budapest, Hungary',
-  'Zurich, Switzerland', 'Barcelona, Spain', 'Milan, Italy', 'Munich, Germany', 'Dublin, Ireland',
-  
-  // North America
-  'New York, NY, USA', 'Los Angeles, CA, USA', 'Chicago, IL, USA', 'Houston, TX, USA', 'Phoenix, AZ, USA',
-  'Philadelphia, PA, USA', 'San Antonio, TX, USA', 'San Diego, CA, USA', 'Dallas, TX, USA', 'San Jose, CA, USA',
-  'Toronto, ON, Canada', 'Montreal, QC, Canada', 'Vancouver, BC, Canada', 'Calgary, AB, Canada', 'Ottawa, ON, Canada',
-  'Mexico City, Mexico', 'Guadalajara, Mexico', 'Monterrey, Mexico', 'Puebla, Mexico', 'Tijuana, Mexico',
-  
-  // Asia
-  'Tokyo, Japan', 'Delhi, India', 'Shanghai, China', 'Dhaka, Bangladesh', 'São Paulo, Brazil',
-  'Cairo, Egypt', 'Mexico City, Mexico', 'Beijing, China', 'Mumbai, India', 'Osaka, Japan',
-  'Chongqing, China', 'Karachi, Pakistan', 'Istanbul, Turkey', 'Kinshasa, Democratic Republic of Congo',
-  'Lagos, Nigeria', 'Buenos Aires, Argentina', 'Kolkata, India', 'Manila, Philippines', 'Tianjin, China',
-  'Guangzhou, China', 'Rio de Janeiro, Brazil', 'Lahore, Pakistan', 'Bangalore, India', 'Shenzhen, China',
-  'Seoul, South Korea', 'Jakarta, Indonesia', 'Chennai, India', 'Lima, Peru', 'Bogotá, Colombia',
-  
-  // Middle East & Africa
-  'Dubai, UAE', 'Riyadh, Saudi Arabia', 'Tehran, Iran', 'Baghdad, Iraq', 'Kuwait City, Kuwait',
-  'Doha, Qatar', 'Muscat, Oman', 'Manama, Bahrain', 'Amman, Jordan', 'Beirut, Lebanon',
-  'Cairo, Egypt', 'Alexandria, Egypt', 'Casablanca, Morocco', 'Rabat, Morocco', 'Tunis, Tunisia',
-  'Algiers, Algeria', 'Lagos, Nigeria', 'Abuja, Nigeria', 'Nairobi, Kenya', 'Addis Ababa, Ethiopia',
-  'Cape Town, South Africa', 'Johannesburg, South Africa', 'Durban, South Africa', 'Pretoria, South Africa',
-  
-  // Oceania
-  'Sydney, Australia', 'Melbourne, Australia', 'Brisbane, Australia', 'Perth, Australia', 'Adelaide, Australia',
-  'Auckland, New Zealand', 'Wellington, New Zealand', 'Christchurch, New Zealand', 'Hamilton, New Zealand',
-  
-  // South America
-  'São Paulo, Brazil', 'Rio de Janeiro, Brazil', 'Salvador, Brazil', 'Brasília, Brazil', 'Fortaleza, Brazil',
-  'Belo Horizonte, Brazil', 'Manaus, Brazil', 'Curitiba, Brazil', 'Recife, Brazil', 'Porto Alegre, Brazil',
-  'Buenos Aires, Argentina', 'Córdoba, Argentina', 'Rosario, Argentina', 'Mendoza, Argentina',
-  'Lima, Peru', 'Arequipa, Peru', 'Trujillo, Peru', 'Chiclayo, Peru',
-  'Bogotá, Colombia', 'Medellín, Colombia', 'Cali, Colombia', 'Barranquilla, Colombia',
-  'Santiago, Chile', 'Valparaíso, Chile', 'Concepción, Chile', 'La Paz, Bolivia', 'Santa Cruz, Bolivia',
-  'Quito, Ecuador', 'Guayaquil, Ecuador', 'Caracas, Venezuela', 'Maracaibo, Venezuela',
-  'Montevideo, Uruguay', 'Asunción, Paraguay', 'Georgetown, Guyana', 'Paramaribo, Suriname'
-];
+// Google Maps API Key - production ready (no fallbacks)
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
-// Generate comprehensive worldwide suggestions
+// Note: Production version relies on Google Places API for real address data
+// No fallback city database needed in production
+
+// Production fallback when Google Maps API is unavailable
 function generateFallbackSuggestions(query: string): google.maps.places.AutocompletePrediction[] {
-  const searchTerm = query.toLowerCase().trim();
-  
-  if (searchTerm.length < 2) return [];
-  
-  const matchingSuggestions = worldwideCities
-    .filter(city => city.toLowerCase().includes(searchTerm))
-    .slice(0, 8) // Limit to 8 suggestions
-    .map((city, index) => ({
-      description: city,
-      place_id: `worldwide-${searchTerm}-${index}`,
-      structured_formatting: {
-        main_text: city.split(',')[0],
-        secondary_text: city.split(',').slice(1).join(',').trim(),
-        main_text_matched_substrings: [],
-        secondary_text_matched_substrings: []
-      },
-      types: ['locality', 'political'],
-      matched_substrings: [],
-      terms: []
-    } as google.maps.places.AutocompletePrediction));
-
-  return matchingSuggestions;
+  // Production version should only rely on Google Places API
+  // Return empty array if API is unavailable
+  return [];
 }
 
 export function GooglePlacesAutocomplete({
@@ -165,56 +89,83 @@ export function GooglePlacesAutocomplete({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isGoogleLoaded, setIsGoogleLoaded] = useState(false);
-  
+  const [useWebComponent, setUseWebComponent] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteService = useRef<google.maps.places.AutocompleteService | null>(null);
+  const placeAutocompleteElement = useRef<any>(null);
   const placesService = useRef<google.maps.places.PlacesService | null>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
 
-  // Initialize Google Maps services
+  // Initialize Google Maps using centralized loader with new PlaceAutocompleteElement
   useEffect(() => {
-    console.log('🔄 Loading Google Maps API...');
-    
-    // Set a timeout to check if Google API loads
-    const checkGoogleTimeout = setTimeout(() => {
-      console.log('⏰ Google API timeout - using worldwide database');
-      setIsGoogleLoaded(false);
-    }, 5000);
-    
-    loadGoogleMapsScript().then(() => {
-      console.log('📍 Google Maps script loaded, checking availability...');
-      
-      // Wait a bit for Google services to initialize
-      setTimeout(() => {
-        if (window.google && window.google.maps && window.google.maps.places) {
-          try {
-            console.log('✅ Google Maps Places API available');
-            autocompleteService.current = new google.maps.places.AutocompleteService();
-            
-            // Create a map element for PlacesService (required but hidden)
-            const mapDiv = document.createElement('div');
-            const map = new google.maps.Map(mapDiv);
-            placesService.current = new google.maps.places.PlacesService(map);
-            
+    const initGoogleMaps = async () => {
+      try {
+        console.log('🚀 Loading Google Maps with Extended Components...');
+        await loadGoogleMapsScript();
+        
+        // Wait for the Extended Component Library to be available
+        let attempts = 0;
+        const maxAttempts = 50;
+        
+        const checkWebComponent = () => {
+          attempts++;
+          if (customElements.get('gmpx-place-autocomplete')) {
+            console.log('✅ gmpx-place-autocomplete Web Component is available');
+            setUseWebComponent(true);
             setIsGoogleLoaded(true);
-            clearTimeout(checkGoogleTimeout);
-            console.log('🎯 Google Places services initialized successfully');
-          } catch (error) {
-            console.warn('❌ Error initializing Google Places services:', error);
-            setIsGoogleLoaded(false);
+            setupWebComponent();
+          } else if (attempts < maxAttempts) {
+            setTimeout(checkWebComponent, 100);
+          } else {
+            console.warn('⚠️ Web Component not available, using legacy API');
+            setUseWebComponent(false);
+            initLegacyAPI();
           }
-        } else {
-          console.warn('❌ Google Maps Places API not available - using worldwide database');
+        };
+
+        checkWebComponent();
+      } catch (error) {
+        console.warn('Error loading Google Maps:', error);
+        setUseWebComponent(false);
+        setIsGoogleLoaded(false);
+      }
+    };
+
+    const setupWebComponent = () => {
+      if (!placeAutocompleteElement.current) return;
+
+      const handlePlaceChange = (event: CustomEvent) => {
+        console.log('🎯 Place changed:', event.detail);
+        const place = event.detail.place;
+        if (place?.formatted_address) {
+          setInputValue(place.formatted_address);
+          onChange(place.formatted_address, place);
+        }
+      };
+
+      placeAutocompleteElement.current.addEventListener('gmpx-placechange', handlePlaceChange);
+      
+      return () => {
+        placeAutocompleteElement.current?.removeEventListener('gmpx-placechange', handlePlaceChange);
+      };
+    };
+
+    const initLegacyAPI = async () => {
+      if (window.google?.maps?.places) {
+        try {
+          // Create a map element for PlacesService (required but hidden)
+          const mapDiv = document.createElement('div');
+          const map = new window.google.maps.Map(mapDiv);
+          placesService.current = new window.google.maps.places.PlacesService(map);
+          setIsGoogleLoaded(true);
+        } catch (error) {
+          console.warn('Error initializing Google Places services:', error);
           setIsGoogleLoaded(false);
         }
-      }, 1000);
-    }).catch(error => {
-      console.error('🚨 Failed to load Google Maps API:', error);
-      setIsGoogleLoaded(false);
-      clearTimeout(checkGoogleTimeout);
-    });
+      }
+    };
 
-    return () => clearTimeout(checkGoogleTimeout);
+    initGoogleMaps();
   }, []);
 
   useEffect(() => {
@@ -224,7 +175,7 @@ export function GooglePlacesAutocomplete({
   // Get address suggestions from Google Places API
   const getAddressSuggestions = useCallback(async (query: string) => {
     console.log('🔍 Search query:', query);
-    
+
     if (!query || query.length < 2) {
       console.log('⚠️ Query too short, clearing suggestions');
       setSuggestions([]);
@@ -233,22 +184,30 @@ export function GooglePlacesAutocomplete({
 
     console.log('🔄 Starting search...');
     setIsLoading(true);
-    
+
     try {
-      if (autocompleteService.current) {
+      // Fallback to basic geocoding service if new API not available
+      if (placeAutocompleteElement.current || window.google?.maps?.places?.AutocompleteService) {
         console.log('🌍 Using Google Places API with query:', query);
+        
+        // Note: Using legacy AutocompleteService API 
+        // Google deprecated this as of March 2025 but it still works for existing customers
+        // New customers should use PlaceAutocompleteElement instead
+        const service = new window.google.maps.places.AutocompleteService();
         const request: google.maps.places.AutocompletionRequest = {
           input: query,
           types: types,
           // No componentRestrictions - allow worldwide results
-          language: language || navigator.language || 'en'
+          language: language || navigator.language || 'en',
+          // Ensure API key is used if provided
+          ...(GOOGLE_MAPS_API_KEY && { key: GOOGLE_MAPS_API_KEY })
         };
-        
+
         console.log('📡 API Request:', request);
-        
-        autocompleteService.current.getPlacePredictions(request, (predictions, status) => {
+
+        service.getPlacePredictions(request, (predictions, status) => {
           console.log('📥 API Response - Status:', status, 'Predictions:', predictions);
-          
+
           if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
             console.log('✅ Found', predictions.length, 'suggestions');
             setSuggestions(predictions);
@@ -281,7 +240,7 @@ export function GooglePlacesAutocomplete({
       setSuggestions([]);
       setIsLoading(false);
     }
-  }, [types, language]);
+  }, [types, language, GOOGLE_MAPS_API_KEY]);
 
   // Get detailed place information
   const getPlaceDetails = useCallback(async (placeId: string): Promise<PlaceDetails | null> => {
@@ -291,7 +250,7 @@ export function GooglePlacesAutocomplete({
           placeId: placeId,
           fields: ['formatted_address', 'geometry', 'address_components', 'place_id', 'name']
         };
-        
+
         placesService.current.getDetails(request, (place, status) => {
           if (status === google.maps.places.PlacesServiceStatus.OK && place) {
             resolve(place as PlaceDetails);
@@ -327,7 +286,7 @@ export function GooglePlacesAutocomplete({
     setInputValue(prediction.description);
     setSuggestions([]);
     setShowSuggestions(false);
-    
+
     const details = await getPlaceDetails(prediction.place_id);
     onChange(prediction.description, details || undefined);
   };
@@ -383,50 +342,52 @@ export function GooglePlacesAutocomplete({
           {required && <span className="text-red-500 ml-1">*</span>}
         </Label>
       )}
-      
+
       <div className="relative">
-        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
-          {isGoogleLoaded ? <MapPin className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
-        </div>
-        
-        <Input
-          ref={inputRef}
-          id={`google-places-input-${label}`}
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          onFocus={handleFocus}
-          placeholder={placeholder}
-          className={cn("pl-10 pr-10", className)}
-          autoComplete="address-line1"
-        />
-        
+        {useWebComponent && isGoogleLoaded ? (
+          <gmpx-place-autocomplete
+            ref={placeAutocompleteElement}
+            placeholder={placeholder}
+            types={types.join(',')}
+            language={language || navigator.language}
+            className={cn(
+              "w-full pl-10 pr-10 py-2 border border-gray-900 bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder:text-gray-700 dark:bg-gray-800 dark:border-gray-400 dark:text-white",
+              className
+            )}
+          />
+        ) : (
+          <>
+            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-700">
+              {isGoogleLoaded ? <CheckCircle className="h-4 w-4 text-green-500" /> : <Globe className="h-4 w-4" />}
+            </div>
+
+            <Input
+              ref={inputRef}
+              id={`google-places-input-${label}`}
+              type="text"
+              value={inputValue}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              onBlur={handleBlur}
+              onFocus={handleFocus}
+              placeholder={placeholder}
+              className={cn("pl-10 pr-10", className)}
+              autoComplete="address-line1"
+            />
+          </>
+        )}
+
         {isLoading && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-gray-700" />
           </div>
         )}
       </div>
 
       {/* API Status Indicator */}
-      <div className="mt-1 text-xs text-gray-500 flex items-center gap-1">
-        {isGoogleLoaded ? (
-          <>
-            <MapPin className="h-3 w-3" />
-            <span>Google Places API + Worldwide Database</span>
-          </>
-        ) : (
-          <>
-            <Globe className="h-3 w-3" />
-            <span>Worldwide Cities Database (120+ countries)</span>
-          </>
-        )}
-      </div>
 
-      {/* Suggestions Dropdown */}
-      {showSuggestions && suggestions.length > 0 && (
+      {/* Suggestions Dropdown - only show for legacy API */}
+      {!useWebComponent && showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-auto">
           {suggestions.map((prediction, index) => (
             <div
@@ -467,8 +428,8 @@ export function GooglePlacesAutocomplete({
         </div>
       )}
 
-      {/* Powered by Google */}
-      {isGoogleLoaded && showSuggestions && suggestions.length > 0 && (
+      {/* Powered by Google - only show for legacy API */}
+      {!useWebComponent && isGoogleLoaded && showSuggestions && suggestions.length > 0 && (
         <div className="absolute bottom-0 right-0 transform translate-y-full">
           <div className="text-xs text-gray-400 mt-1 text-right">
             Powered by Google

@@ -209,7 +209,7 @@ export default function LoginPage() {
 
                 <div className="text-center">
                   <Link href="/forgot-password">
-                    <Button variant="ghost" className="text-sm text-white hover:text-gray-200">
+                    <Button variant="ghost" className="inline-flex items-center justify-center rounded-xl sm:text-base transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary focus-visible:ring-offset-2 focus-visible:shadow-lg focus-visible:shadow-neon-primary/25 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 touch-manipulation bg-gradient-to-r from-neon-primary to-neon-accent hover:from-neon-accent hover:to-neon-primary px-4 py-2 sm:py-2.5 font-medium shadow-md min-h-[40px] sm:min-h-[44px] text-sm hover:text-blue-800 text-[#ebedf5]">
                       Forgot your password?
                     </Button>
                   </Link>

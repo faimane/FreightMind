@@ -1,0 +1,165 @@
+name: Deploy FreightMind to AWS
+
+on:
+  push:
+    branches: [ replit-agent, main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: freightmind-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-1
+  NODE_VERSION: '20'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - run: npm ci
+      - run: npm test
+
+  build-and-deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+        env:
+          NODE_ENV: production
+      - name: Run DB migrations (Drizzle)
+        run: npx drizzle-kit push --force --config=./drizzle.config.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy frontend to S3
+        run: |
+          aws s3 sync dist/public/ s3://${{ secrets.S3_BUCKET_NAME }} --delete --exclude "index.html" --cache-control "max-age=31536000, public, immutable"
+          aws s3 cp dist/public/index.html s3://${{ secrets.S3_BUCKET_NAME }}/index.html --cache-control "no-cache, no-store, must-revalidate" --content-type "text/html"
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
+      - name: Package backend for EC2 (with node_modules)
+        run: |
+          npm ci --omit=dev
+          mkdir -p deploy-package
+          cp -r dist/* deploy-package/
+          cp -r node_modules deploy-package/
+          cp package.json package-lock.json deploy-package/
+          cp -r uploads deploy-package/ || mkdir -p deploy-package/uploads
+          cp -r generated-documents deploy-package/ || mkdir -p deploy-package/generated-documents
+          # systemd service template
+          cat > deploy-package/freightmind.service <<'EOF'
+[Unit]
+ Check failure on line 72 in .github/workflows/deploy-freightmind.yml
+
+
+GitHub Actions
+/ .github/workflows/deploy-freightmind.yml
+Invalid workflow file
+
+You have an error in your yaml syntax on line 72
+Description=FreightMind Logistics Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/freightmind
+Environment=NODE_ENV=production
+Environment=DATABASE_URL=${DATABASE_URL}
+Environment=SESSION_SECRET=${SESSION_SECRET}
+Environment=ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+Environment=VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY}
+Environment=AWS_SES_FROM_EMAIL=support@freightmind.co
+Environment=AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+Environment=AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+Environment=AWS_REGION=us-east-1
+Environment=APP_URL=${APP_URL}
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=freightmind
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+          cat > deploy-package/deploy.sh <<'EOF'
+#!/bin/bash
+set -e
+echo "🚀 Deploying FreightMind backend..."
+sudo systemctl stop freightmind || true
+sudo cp freightmind.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable freightmind
+sudo systemctl start freightmind
+sleep 10
+if sudo systemctl is-active --quiet freightmind; then
+  echo "✅ FreightMind service is running"
+else
+  echo "❌ FreightMind failed to start"
+  sudo journalctl -u freightmind --no-pager -n 50
+  exit 1
+fi
+EOF
+
+          chmod +x deploy-package/deploy.sh
+          tar -czf freightmind-backend.tar.gz -C deploy-package .
+
+      - name: Deploy backend to EC2
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/id_rsa freightmind-backend.tar.gz ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/tmp/
+          ssh -i ~/.ssh/id_rsa ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "
+            sudo mkdir -p /opt/freightmind-backup &&
+            sudo cp -r /opt/freightmind/* /opt/freightmind-backup/ 2>/dev/null || true &&
+            sudo mkdir -p /opt/freightmind &&
+            sudo chown ec2-user:ec2-user /opt/freightmind &&
+            tar -xzf /tmp/freightmind-backend.tar.gz -C /opt/freightmind &&
+            cd /opt/freightmind &&
+            DATABASE_URL='${{ secrets.DATABASE_URL }}' \
+            SESSION_SECRET='${{ secrets.SESSION_SECRET }}' \
+            ANTHROPIC_API_KEY='${{ secrets.ANTHROPIC_API_KEY }}' \
+            VITE_GOOGLE_MAPS_API_KEY='${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}' \
+            AWS_ACCESS_KEY_ID='${{ secrets.AWS_ACCESS_KEY_ID }}' \
+            AWS_SECRET_ACCESS_KEY='${{ secrets.AWS_SECRET_ACCESS_KEY }}' \
+            APP_URL='http://${{ secrets.EC2_HOST }}' \
+            envsubst < freightmind.service > /tmp/freightmind.service &&
+            sudo mv /tmp/freightmind.service /opt/freightmind/freightmind.service &&
+            bash deploy.sh &&
+            rm -f /tmp/freightmind-backend.tar.gz
+          "
+      - name: Health check
+        run: |
+          echo "⏳ Waiting for app..."
+          sleep 30
+          if curl -f -m 10 "http://${{ secrets.EC2_HOST }}/api/health"; then
+            echo "✅ App healthy"
+          else
+            echo "❌ App unhealthy"
+            ssh -i ~/.ssh/id_rsa ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "sudo journalctl -u freightmind --no-pager -n 50"
+            exit 1
+          fi

@@ -1,0 +1,27 @@
+Act as a senior full-stack engineer. Refactor my app so it is fully production-ready with NO sample data or placeholders. Make the following exact changes:
+
+1. **Google Maps Migration**
+   - Replace all usage of `google.maps.places.Autocomplete` with the new recommended `google.maps.places.PlaceAutocompleteElement` according to Google’s migration guide: https://developers.google.com/maps/documentation/javascript/places-migration-overview
+   - Ensure the frontend loads and initializes `PlaceAutocompleteElement` correctly inside my React/Vite app.
+   - Remove all deprecated Autocomplete code and replace with proper event listeners for `place_changed` equivalents.
+
+2. **Production Data**
+   - Remove ALL mock/sample/demo data across the app (frontend and backend).
+   - Ensure all components, forms, and APIs work only with real database data from my connected PostgreSQL/Neon instance.
+   - Validate that shipment creation, proposals, likes, comments, and documents (Bill of Lading, CMR, etc.) use real DB queries.
+
+3. **Accessibility Fix**
+   - Resolve the `Warning: Missing Description or aria-describedby={undefined} for {DialogContent}` by ensuring every dialog has a valid `DialogDescription` or `aria-describedby`.
+
+4. **Error Handling**
+   - Fix `Error: Failed to like booking`, `Error: Failed to submit proposal`, and `Error: Failed to add comment` by:
+     - Making sure API endpoints exist and return proper JSON.
+     - Adding frontend error boundaries and graceful fallbacks with user-friendly messages.
+     - Confirming database writes/updates succeed (transactions committed).
+
+5. **General Production Readiness**
+   - Ensure environment variables (Google Maps API, PayPal, DB URL, Session secret, etc.) are read securely and no defaults are hardcoded.
+   - Remove all console warnings/errors in production mode.
+   - Confirm that success notifications (e.g., “Shipment created successfully”, “Document generated”, “Shared on Facebook/X”) are preserved and styled cleanly.
+
+Deliver a fully updated codebase that builds without warnings in Vite, runs without errors in production, and uses only real database data with Google Maps’ new PlaceAutocompleteElement.

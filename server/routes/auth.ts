@@ -6,6 +6,8 @@ import { eq, and } from "drizzle-orm";
 import logger from "../services/logger";
 import { hashPassword, verifyPassword } from "../services/auth";
 import { z } from "zod";
+import { sendWelcomeEmail, sendEmailVerification, sendPasswordReset } from "../services/postmark-email";
+import { verificationTokens } from "@shared/schema";
 
 /**
  * Configure authentication routes
@@ -16,27 +18,31 @@ export function setupAuthRoutes(app: Express) {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;
-      
+
       if (!username || !password) {
         return res.status(400).json({ message: "Username and password required" });
       }
-      
+
       // Find user by username or email
       const user = await db.query.users.findFirst({
         where: eq(users.username, username)
       });
-      
+
       if (!user || !user.password) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
-      
+
       // Verify password
       const isValidPassword = await verifyPassword(password, user.password);
       if (!isValidPassword) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
-      
-      // Set session with full user info needed for subscription checks
+
+      // Set session with user object format
+      (req.session as any).userId = user.id;
+      // Store role in session (userRole may not be in session type but it works)
+
+      // Also set full user info for other parts that need it
       req.session.user = {
         id: user.id,
         username: user.username,
@@ -52,17 +58,17 @@ export function setupAuthRoutes(app: Express) {
         isVerified: user.emailVerified || false,
         createdAt: user.createdAt.toISOString()
       };
-      
+
       // Save session explicitly
       req.session.save((err) => {
         if (err) {
           console.error('Session save error:', err);
           return res.status(500).json({ message: "Session save failed" });
         }
-        
+
         console.log('User logged in and session saved:', user.username);
         console.log('Session ID:', req.sessionID);
-        
+
         const { password: _, ...userWithoutPassword } = user;
         res.json(userWithoutPassword);
       });
@@ -71,46 +77,84 @@ export function setupAuthRoutes(app: Express) {
       res.status(500).json({ message: "Login failed" });
     }
   });
-  
+
   // User registration
   app.post("/api/auth/register", async (req, res) => {
     try {
       const { username, email, password, fullName } = req.body;
-      
+
       if (!username || !email || !password) {
         return res.status(400).json({ message: "Username, email, and password required" });
       }
-      
-      // Check if user exists
+
+      // Check if user exists by username
       const existingUser = await db.query.users.findFirst({
         where: eq(users.username, username)
       });
-      
+
       if (existingUser) {
         return res.status(409).json({ message: "Username already exists" });
       }
-      
+
+      // Check if email already exists
+      const existingEmail = await db.query.users.findFirst({
+        where: eq(users.email, email)
+      });
+
+      if (existingEmail) {
+        return res.status(409).json({ message: "Email already registered. Please use a different email or login with your existing account." });
+      }
+
       // Hash password and create user
       const hashedPassword = await hashPassword(password);
-      
-      // Set trial end date (7 days from now)
+
+      // Set trial end date (3 days from now)
       const trialEndDate = new Date();
-      trialEndDate.setDate(trialEndDate.getDate() + 7);
-      
+      trialEndDate.setDate(trialEndDate.getDate() + 3);
+
       const [newUser] = await db.insert(users).values({
         username,
         email,
         password: hashedPassword,
         fullName: fullName || username,
-        role: 'manager',
+        role: 'admin',
         emailVerified: false,
         isTrial: true,
         trialEndsAt: trialEndDate,
         isSubscribed: false,
         subscriptionStatus: 'trial'
       }).returning();
-      
-      // Set session with full user info needed for subscription checks
+
+      // Send welcome email
+      try {
+        await sendWelcomeEmail(newUser.email, newUser.username);
+        console.log('Welcome email sent to:', newUser.email);
+
+        // Also send email verification
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+        // Save verification token to verificationTokens table
+        await db.insert(verificationTokens).values({
+          token: verificationToken,
+          userId: newUser.id,
+          type: 'email_verification',
+          expires: verificationExpires
+        });
+
+        const verificationUrl = `${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`;
+        await sendEmailVerification({ to: newUser.email, url: verificationUrl });
+        console.log('Verification email sent to:', newUser.email);
+      } catch (emailError) {
+        console.error('Failed to send welcome/verification email:', emailError);
+        // Continue with registration even if email fails
+      }
+
+      // Set session with both formats for backward compatibility
+      req.session.userId = newUser.id;
+      // Store role in session (userRole may not be in session type but it works)
+
+      // Also set full user info needed for subscription checks
       req.session.user = {
         id: newUser.id,
         username: newUser.username,
@@ -126,35 +170,66 @@ export function setupAuthRoutes(app: Express) {
         isVerified: newUser.emailVerified || false,
         createdAt: newUser.createdAt.toISOString()
       };
-      
+
       // Save session explicitly
       req.session.save((err) => {
         if (err) {
           console.error('Session save error:', err);
           return res.status(500).json({ message: "Session save failed" });
         }
-        
+
         console.log('User registered and session saved:', newUser.username);
         console.log('Session ID:', req.sessionID);
-        
+
         const { password: _, ...userWithoutPassword } = newUser;
         res.json(userWithoutPassword);
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Registration error:', error);
-      res.status(500).json({ message: "Registration failed" });
+
+      // Handle specific database errors
+      if (error.code === '23505') { // PostgreSQL unique constraint violation
+        if (error.constraint === 'users_email_unique') {
+          return res.status(409).json({ 
+            message: "Email already registered. Please use a different email or login with your existing account." 
+          });
+        }
+        if (error.constraint === 'users_username_unique') {
+          return res.status(409).json({ 
+            message: "Username already exists. Please choose a different username." 
+          });
+        }
+      }
+
+      // Generic error response
+      res.status(500).json({ message: "Registration failed. Please try again." });
     }
   });
-  
+
   // User logout
   app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        console.error('Logout error:', err);
-        return res.status(500).json({ message: "Logout failed" });
-      }
-      res.json({ message: "Logged out successfully" });
-    });
+    const sessionId = req.sessionID;
+    console.log(`Logout attempt for session ${sessionId}`);
+    
+    if (req.session) {
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Logout error:', err);
+          return res.status(500).json({ message: "Logout failed" });
+        }
+        
+        // Clear session cookies
+        res.clearCookie('connect.sid');
+        res.clearCookie('freightmind.sid');
+        res.clearCookie('session');
+        
+        console.log(`Successfully logged out and destroyed session ${sessionId}`);
+        res.json({ message: "Logged out successfully", redirect: "/" });
+      });
+    } else {
+      console.log('No session to destroy');
+      res.json({ message: "Already logged out", redirect: "/" });
+    }
   });
 
   // Forgot password - send reset token
@@ -186,10 +261,18 @@ export function setupAuthRoutes(app: Express) {
         })
         .where(eq(users.id, user.id));
 
-      // TODO: Send email with reset link
-      // For now, we'll just log the token (in production, send email)
-      console.log(`Password reset token for ${email}: ${resetToken}`);
-      console.log(`Reset link: ${req.protocol}://${req.get('Host')}/reset-password?token=${resetToken}`);
+      // Send password reset email
+      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
+
+      try {
+        await sendPasswordReset({ to: user.email, url: resetUrl });
+        console.log('Password reset email sent to:', user.email);
+      } catch (emailError) {
+        console.error('Failed to send password reset email:', emailError);
+        // Log the reset link as fallback
+        console.log(`Password reset token for ${email}: ${resetToken}`);
+        console.log(`Reset link: ${resetUrl}`);
+      }
 
       res.json({ message: "If that email exists, you'll receive a password reset link." });
     } catch (error) {
@@ -245,5 +328,16 @@ export function setupAuthRoutes(app: Express) {
       console.error('Reset password error:', error);
       res.status(500).json({ message: "Failed to reset password" });
     }
+  });
+
+  // Route to check authentication status (example)
+  app.get("/api/auth/status", (req: Request, res: Response, next: NextFunction) => {
+    // The original code had extensive logging here, which is now simplified.
+    // If there's no user in the session, it directly returns a 401.
+    if (!req.session?.user) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    // If a user exists in the session, return user info
+    res.json({ user: req.session.user });
   });
 }

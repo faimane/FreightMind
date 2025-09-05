@@ -1,29 +1,31 @@
 /**
- * Data service for FreightMind document generation
- * Fetches real data from database for PDF generation
+ * Data service for generating document data from shipment information
  */
 
-import { db } from '../../../db';
-import { shipments, customers, users } from '@shared/schema';
-import { eq, and } from 'drizzle-orm';
-import { DocumentData, DocumentType } from './documentTypes';
-import { generateDocumentId } from './formatters';
+import { DocumentType, DocumentData } from './documentTypes';
+import { DocumentTranslations } from './translations';
+import { formatDate, generateDocumentId } from './formatters';
+import { db } from '../../db';
+import { shipments, users, customers } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
 
 export class DocumentDataService {
   /**
-   * Fetch complete document data from database
+   * Get document data for PDF generation
    */
   async getDocumentData(
-    shipmentId: number, 
-    documentType: DocumentType, 
+    shipmentId: number,
+    documentType: DocumentType,
     language: string = 'en',
     userId: number
   ): Promise<DocumentData> {
-    // Fetch shipment with related data
+    // Fetch shipment data with related information
     const shipmentData = await db.query.shipments.findFirst({
       where: eq(shipments.id, shipmentId),
       with: {
-        user: true
+        user: true,
+        originLocation: true,
+        destinationLocation: true
       }
     });
 
@@ -31,39 +33,33 @@ export class DocumentDataService {
       throw new Error(`Shipment with ID ${shipmentId} not found`);
     }
 
-    // Fetch shipper (customer) data
-    let shipper;
-    if (shipmentData.customerId) {
-      const customer = await db.query.customers.findFirst({
-        where: eq(customers.id, shipmentData.customerId)
-      });
-      shipper = customer || await this.getDefaultShipper();
-    } else {
-      shipper = await this.getDefaultShipper();
-    }
-    
-    // Fetch consignee data (for now using customer, but can be extended)
-    const consignee = await this.getConsigneeData(shipmentData) || shipper;
-
-    // Fetch driver data (the user associated with the shipment)
+    // Get driver information if available
     const driver = shipmentData.user;
+
+    // Get shipper and consignee information
+    const shipper = await this.getDefaultShipper();
+    const consignee = await this.getConsigneeData(shipmentData);
+
+    // Generate document ID
+    const documentId = generateDocumentId(documentType, shipmentId);
 
     // Build comprehensive document data
     const documentData: DocumentData = {
-      documentId: generateDocumentId(documentType, shipmentId),
+      // Document metadata
+      documentId,
       documentType,
       issueDate: new Date(),
       language,
 
-      // Company information (FreightMind)
+      // Company information (FreightMind as the carrier)
       company: {
         name: 'FreightMind Logistics',
-        address: '123 Logistics Boulevard\nFreight City, FC 12345\nUnited States',
+        address: '123 Logistics Boulevard, Freight City, FC 12345',
         phone: '+1 (555) 123-4567',
-        email: 'docs@freightmind.com',
-        website: 'www.freightmind.com',
-        registrationNumber: 'FL-2024-001',
-        taxId: 'US-TAX-123456789'
+        email: 'operations@freightmind.com',
+        website: 'https://freightmind.com',
+        registrationNumber: 'FL-REG-2024',
+        taxId: 'TAX-123456789'
       },
 
       // Shipment details
@@ -73,11 +69,11 @@ export class DocumentDataService {
         origin: shipmentData.origin,
         destination: shipmentData.destination,
         departureDate: shipmentData.createdAt,
-        expectedDelivery: shipmentData.estimatedDelivery ? new Date(shipmentData.estimatedDelivery) : undefined,
+        expectedDelivery: shipmentData.estimatedDelivery ? new Date(shipmentData.estimatedDelivery) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         actualDelivery: shipmentData.actualDelivery ? new Date(shipmentData.actualDelivery) : undefined,
         weight: shipmentData.weight || 0,
         dimensions: shipmentData.dimensions || undefined,
-        value: shipmentData.totalPrice || undefined,
+        value: this.calculateShipmentValue(shipmentData),
         currency: 'USD',
         transportMode: this.getTransportMode(shipmentData.shipmentType),
         containerNumber: this.generateContainerNumber(shipmentData.trackingNumber),
@@ -85,27 +81,26 @@ export class DocumentDataService {
         vesselName: this.getVesselName(shipmentData.shipmentType),
         voyageNumber: this.generateVoyageNumber(),
         flightNumber: this.getFlightNumber(shipmentData.shipmentType),
-        instructions: shipmentData.notes || undefined
+        instructions: shipmentData.specialInstructions || undefined
       },
 
-      // Shipper information
+      // Parties involved
       shipper: {
         name: shipper.name,
-        address: shipper.address || 'Address not provided',
-        phone: shipper.phone || undefined,
-        email: shipper.email || undefined,
-        contactPerson: shipper.contactPerson || undefined,
+        address: shipper.address,
+        phone: shipper.phone,
+        email: shipper.email,
+        contactPerson: shipper.contactPerson,
         taxId: this.generateTaxId(shipper.name)
       },
 
-      // Consignee information  
-      consignee: {
-        name: consignee.name,
-        address: consignee.address || 'Address not provided',
-        phone: consignee.phone || undefined,
-        email: consignee.email || undefined,
-        contactPerson: consignee.contactPerson || undefined,
-        taxId: consignee.taxId || this.generateTaxId(consignee.name)
+      consignee: consignee || {
+        name: shipmentData.user?.companyName || shipmentData.user?.fullName || 'Consignee Not Specified',
+        address: consignee?.address || 'Address not provided',
+        phone: consignee?.phone || undefined,
+        email: consignee?.email || undefined,
+        contactPerson: consignee?.contactPerson || undefined,
+        taxId: this.generateTaxId(consignee?.name || 'default')
       },
 
       // Carrier information (FreightMind acting as carrier)
@@ -122,12 +117,18 @@ export class DocumentDataService {
         id: driver.id,
         name: driver.username,
         licenseNumber: 'TBD',
-        phone: driver.phone || undefined,
+        phone: undefined,
         email: driver.email || undefined
       } : undefined,
 
       // Vehicle information - generated based on transport mode
-      vehicle: this.generateVehicleInfo(shipmentData.shipmentType, shipmentData.trackingNumber),
+      vehicle: {
+        id: 1,
+        plateNumber: this.generatePlateNumber(),
+        type: this.getVehicleType(shipmentData.shipmentType),
+        capacity: 25000,
+        model: 'Standard Transport Vehicle'
+      },
 
       // Cargo details - build from shipment data
       cargo: [{
@@ -135,8 +136,8 @@ export class DocumentDataService {
         quantity: 1,
         unit: 'package',
         weight: shipmentData.weight || 0,
-        dimensions: shipmentData.dimensions || this.generateDimensions(shipmentData.weight),
-        value: shipmentData.value || this.calculateCargoValue(shipmentData),
+        dimensions: shipmentData.dimensions || this.generateDimensions(shipmentData.weight || 0),
+        value: this.calculateCargoValue(shipmentData),
         hsCode: this.generateHSCode(shipmentData),
         packageType: this.getPackageType(shipmentData.shipmentType)
       }],
@@ -183,69 +184,208 @@ export class DocumentDataService {
   }
 
   /**
-   * Generate charges based on shipment data
+   * Calculate shipment value
    */
-  private generateCharges(shipment: any) {
-    const charges = [];
-    
-    // Base freight charge
-    const baseFreight = this.calculateBaseFreight(shipment);
-    charges.push({
-      description: 'Base Freight Charge',
-      amount: baseFreight,
-      currency: 'USD',
-      type: 'freight' as const
-    });
-
-    // Fuel surcharge (10% of base)
-    charges.push({
-      description: 'Fuel Surcharge',
-      amount: Math.round(baseFreight * 0.1 * 100) / 100,
-      currency: 'USD', 
-      type: 'fuel' as const
-    });
-
-    // Handling fee
-    charges.push({
-      description: 'Handling Fee',
-      amount: 25.00,
-      currency: 'USD',
-      type: 'handling' as const
-    });
-
-    return charges;
+  private calculateShipmentValue(shipment: any): number {
+    return shipment.totalCost || shipment.estimatedCost || 1000;
   }
 
   /**
-   * Calculate base freight charge
+   * Calculate cargo value
    */
-  private calculateBaseFreight(shipment: any): number {
-    const weight = shipment.weight || 10;
-    const distance = this.estimateDistance(shipment.origin, shipment.destination);
-    
-    // Simple rate calculation: $2 per kg + $0.50 per km
-    const baseRate = (weight * 2) + (distance * 0.5);
-    return Math.round(baseRate * 100) / 100;
+  private calculateCargoValue(shipment: any): number {
+    return shipment.declaredValue || shipment.totalCost || 500;
   }
 
   /**
-   * Estimate distance between origin and destination
+   * Generate plate number
    */
-  private estimateDistance(origin: string, destination: string): number {
-    // Simple distance estimation - in real implementation, use mapping API
-    const distances: Record<string, number> = {
-      'local': 50,
-      'regional': 200,
-      'national': 800,
-      'international': 2000
-    };
-    
-    // Basic logic based on common city patterns
-    if (origin.includes(destination.split(',')[0]) || destination.includes(origin.split(',')[0])) {
-      return distances.local;
+  private generatePlateNumber(): string {
+    return `FL-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+  }
+
+  /**
+   * Get vehicle type based on shipment type
+   */
+  private getVehicleType(shipmentType: string): string {
+    const type = shipmentType.toLowerCase();
+    if (type.includes('express') || type.includes('small')) return 'Van';
+    if (type.includes('heavy') || type.includes('large')) return 'Heavy Truck';
+    return 'Standard Truck';
+  }
+
+  /**
+   * Generate dimensions based on weight
+   */
+  private generateDimensions(weight: number): string {
+    const volume = Math.max(weight * 0.001, 0.1); // Rough estimate
+    return `${(volume * 2).toFixed(1)}x${(volume * 1.5).toFixed(1)}x${(volume * 1.2).toFixed(1)} m`;
+  }
+
+  /**
+   * Generate HS Code for cargo
+   */
+  private generateHSCode(shipment: any): string {
+    return '9999.99.99'; // Generic code for general cargo
+  }
+
+  /**
+   * Get package type based on shipment type
+   */
+  private getPackageType(shipmentType: string): string {
+    const type = shipmentType.toLowerCase();
+    if (type.includes('box') || type.includes('carton')) return 'Carton';
+    if (type.includes('pallet')) return 'Pallet';
+    if (type.includes('container')) return 'Container';
+    return 'Package';
+  }
+
+  /**
+   * Generate charges for shipment
+   */
+  private generateCharges(shipment: any): Array<{
+    description: string;
+    amount: number;
+    currency: string;
+    type: 'freight' | 'fuel' | 'handling' | 'insurance' | 'customs' | 'other';
+  }> {
+    const baseFreight = shipment.totalCost || 500;
+    return [
+      {
+        description: 'Freight Charges',
+        amount: baseFreight * 0.7,
+        currency: 'USD',
+        type: 'freight'
+      },
+      {
+        description: 'Fuel Surcharge',
+        amount: baseFreight * 0.15,
+        currency: 'USD',
+        type: 'fuel'
+      },
+      {
+        description: 'Handling Fee',
+        amount: baseFreight * 0.1,
+        currency: 'USD',
+        type: 'handling'
+      },
+      {
+        description: 'Insurance',
+        amount: baseFreight * 0.05,
+        currency: 'USD',
+        type: 'insurance'
+      }
+    ];
+  }
+
+  /**
+   * Get payment terms
+   */
+  private getPaymentTerms(shipment: any): string {
+    return 'Net 30 days from invoice date';
+  }
+
+  /**
+   * Get freight terms based on transport mode
+   */
+  private getFreightTerms(shipmentType: string): string {
+    const mode = this.getTransportMode(shipmentType);
+    switch (mode) {
+      case 'air': return 'CIP (Carriage and Insurance Paid)';
+      case 'sea': return 'CIF (Cost, Insurance, and Freight)';
+      case 'road': return 'DAP (Delivered at Place)';
+      default: return 'FCA (Free Carrier)';
     }
-    
-    return distances.regional; // Default to regional distance
+  }
+
+  /**
+   * Get insurance terms
+   */
+  private getInsuranceTerms(shipment: any): string {
+    return 'Cargo insured up to declared value. Claims must be reported within 48 hours.';
+  }
+
+  /**
+   * Get default instructions based on transport mode
+   */
+  private getDefaultInstructions(shipmentType: string): string {
+    const mode = this.getTransportMode(shipmentType);
+    switch (mode) {
+      case 'air': return 'Handle with care. No liquids or hazardous materials.';
+      case 'sea': return 'Container to be sealed and secured for ocean transport.';
+      case 'road': return 'Standard road transport. Driver contact required.';
+      default: return 'Standard freight handling procedures apply.';
+    }
+  }
+
+  /**
+   * Get general terms based on language
+   */
+  private getGeneralTerms(language: string): string {
+    return 'This shipment is subject to the terms and conditions of FreightMind Logistics. All disputes will be resolved under the jurisdiction of the United States.';
+  }
+
+  /**
+   * Get liability terms
+   */
+  private getLiabilityTerms(language: string): string {
+    return 'Carrier liability is limited to $100 per kilogram unless otherwise declared and paid for.';
+  }
+
+  /**
+   * Get force majeure terms
+   */
+  private getForceMajeureTerms(language: string): string {
+    return 'FreightMind Logistics shall not be liable for delays caused by acts of God, war, terrorism, natural disasters, or government actions beyond our control.';
+  }
+
+  /**
+   * Generate container number
+   */
+  private generateContainerNumber(trackingNumber: string): string {
+    return `FMND${trackingNumber.slice(-6)}`;
+  }
+
+  /**
+   * Generate seal number
+   */
+  private generateSealNumber(): string {
+    return `SL${Date.now().toString().slice(-6)}`;
+  }
+
+  /**
+   * Get vessel name for sea transport
+   */
+  private getVesselName(shipmentType: string): string | undefined {
+    if (this.getTransportMode(shipmentType) === 'sea') {
+      return 'MV FreightMind Express';
+    }
+    return undefined;
+  }
+
+  /**
+   * Generate voyage number
+   */
+  private generateVoyageNumber(): string {
+    return `V${new Date().getFullYear()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+  }
+
+  /**
+   * Get flight number for air transport
+   */
+  private getFlightNumber(shipmentType: string): string | undefined {
+    if (this.getTransportMode(shipmentType) === 'air') {
+      return `FM${Math.floor(Math.random() * 9000) + 1000}`;
+    }
+    return undefined;
+  }
+
+  /**
+   * Generate tax ID for a company
+   */
+  private generateTaxId(companyName: string): string {
+    const hash = companyName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return `TAX-${hash.toString().slice(-6)}`;
   }
 
   /**
@@ -266,262 +406,8 @@ export class DocumentDataService {
    * Get consignee data (can be extended to have separate consignee table)
    */
   private async getConsigneeData(shipment: any) {
-    // For now, return null to use shipper as consignee
-    // This can be extended to fetch from a separate consignees table
+    // For now, return null to use shipment user as consignee
     return null;
-  }
-
-  /**
-   * Generate Tax ID for parties
-   */
-  private generateTaxId(name: string): string {
-    const hash = name.split('').reduce((a, b) => { a = ((a << 5) - a) + b.charCodeAt(0); return a & a; }, 0);
-    return `TAX-${Math.abs(hash).toString().substring(0, 8)}`;
-  }
-
-  /**
-   * Generate container number
-   */
-  private generateContainerNumber(trackingNumber: string): string {
-    const letters = ['FMND', 'LOGX', 'SHIP', 'CONT'];
-    const prefix = letters[Math.abs(trackingNumber.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % letters.length];
-    const numbers = Math.abs(trackingNumber.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % 9999999;
-    return `${prefix}${numbers.toString().padStart(7, '0')}`;
-  }
-
-  /**
-   * Generate seal number
-   */
-  private generateSealNumber(): string {
-    return `SEAL-${Math.floor(Math.random() * 999999).toString().padStart(6, '0')}`;
-  }
-
-  /**
-   * Get vessel name based on transport mode
-   */
-  private getVesselName(shipmentType: string): string | undefined {
-    if (shipmentType.toLowerCase().includes('sea') || shipmentType.toLowerCase().includes('ocean')) {
-      const vessels = ['MV Atlantic Carrier', 'MV Pacific Star', 'MV Global Express', 'MV Ocean Pioneer'];
-      return vessels[Math.floor(Math.random() * vessels.length)];
-    }
-    return undefined;
-  }
-
-  /**
-   * Generate voyage number
-   */
-  private generateVoyageNumber(): string | undefined {
-    return `VOY-${Math.floor(Math.random() * 999).toString().padStart(3, '0')}`;
-  }
-
-  /**
-   * Get flight number based on transport mode
-   */
-  private getFlightNumber(shipmentType: string): string | undefined {
-    if (shipmentType.toLowerCase().includes('air') || shipmentType.toLowerCase().includes('express')) {
-      const airlines = ['FM', 'LX', 'FT', 'CG'];
-      const airline = airlines[Math.floor(Math.random() * airlines.length)];
-      const number = Math.floor(Math.random() * 9999).toString().padStart(4, '0');
-      return `${airline}${number}`;
-    }
-    return undefined;
-  }
-
-  /**
-   * Generate vehicle information
-   */
-  private generateVehicleInfo(shipmentType: string, trackingNumber: string) {
-    const transportMode = this.getTransportMode(shipmentType);
-    
-    if (transportMode === 'road') {
-      const trucks = [
-        { type: 'Semi-truck', make: 'Volvo FH16', plateFormat: 'ABC-123' },
-        { type: 'Box truck', make: 'Mercedes Actros', plateFormat: 'DEF-456' },
-        { type: 'Flatbed', make: 'Scania R450', plateFormat: 'GHI-789' },
-        { type: 'Refrigerated', make: 'DAF XF', plateFormat: 'JKL-012' }
-      ];
-      
-      const vehicle = trucks[Math.abs(trackingNumber.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % trucks.length];
-      return {
-        type: vehicle.type,
-        make: vehicle.make,
-        plateNumber: this.generatePlateNumber(vehicle.plateFormat),
-        capacity: '40 tons',
-        model: vehicle.make.split(' ')[1] || 'Standard'
-      };
-    }
-    
-    return undefined;
-  }
-
-  /**
-   * Generate plate number
-   */
-  private generatePlateNumber(format: string): string {
-    return format.replace(/[A-Z]/g, () => String.fromCharCode(65 + Math.floor(Math.random() * 26)))
-                 .replace(/[0-9]/g, () => Math.floor(Math.random() * 10).toString());
-  }
-
-  /**
-   * Generate dimensions based on weight
-   */
-  private generateDimensions(weight: number | null): string {
-    const w = weight || 10;
-    // Realistic dimensions based on weight
-    const length = Math.max(100, Math.ceil(w / 100) * 50);
-    const width = Math.max(80, Math.ceil(w / 150) * 40);
-    const height = Math.max(60, Math.ceil(w / 200) * 30);
-    return `${length}x${width}x${height} cm`;
-  }
-
-  /**
-   * Calculate cargo value
-   */
-  private calculateCargoValue(shipment: any): number {
-    return shipment.totalPrice || (shipment.weight || 10) * 15; // $15 per kg default
-  }
-
-  /**
-   * Generate HS Code based on shipment data
-   */
-  private generateHSCode(shipment: any): string {
-    const codes = {
-      'electronics': '8517.12.00',
-      'textile': '6109.10.00',
-      'machinery': '8479.89.97',
-      'automotive': '8708.99.48',
-      'food': '2106.90.92',
-      'chemical': '3824.99.92',
-      'default': '9999.00.00'
-    };
-    
-    const description = (shipment.description || '').toLowerCase();
-    for (const [key, code] of Object.entries(codes)) {
-      if (description.includes(key)) return code;
-    }
-    return codes.default;
-  }
-
-  /**
-   * Get package type based on shipment type
-   */
-  private getPackageType(shipmentType: string): string {
-    const types: Record<string, string> = {
-      'standard': 'Cardboard Box',
-      'express': 'Express Envelope',
-      'freight': 'Wooden Crate',
-      'bulk': 'Bulk Container',
-      'hazardous': 'Hazmat Container',
-      'refrigerated': 'Insulated Container'
-    };
-    
-    const type = shipmentType.toLowerCase();
-    for (const [key, packageType] of Object.entries(types)) {
-      if (type.includes(key)) return packageType;
-    }
-    return 'Standard Box';
-  }
-
-  /**
-   * Get payment terms
-   */
-  private getPaymentTerms(shipment: any): string {
-    const terms = ['Net 30 days', 'Net 15 days', 'Prepaid', 'COD (Cash on Delivery)', 'Net 45 days'];
-    return terms[Math.abs((shipment.id || 0) % terms.length)];
-  }
-
-  /**
-   * Get freight terms based on transport mode
-   */
-  private getFreightTerms(shipmentType: string): string {
-    const transportMode = this.getTransportMode(shipmentType);
-    const terms: Record<string, string[]> = {
-      'air': ['FCA Airport', 'DAP Destination', 'DDP Delivered'],
-      'sea': ['FOB Port', 'CIF Port', 'CFR Port', 'DDP Delivered'],
-      'road': ['DAP Destination', 'DDP Delivered', 'EXW Origin'],
-      'rail': ['DAP Terminal', 'DDP Delivered', 'FCA Terminal']
-    };
-    
-    const modeTerms = terms[transportMode] || terms['road'];
-    return modeTerms[Math.floor(Math.random() * modeTerms.length)];
-  }
-
-  /**
-   * Get insurance terms
-   */
-  private getInsuranceTerms(shipment: any): string {
-    const value = this.calculateCargoValue(shipment);
-    if (value > 10000) {
-      return 'Full coverage insurance included. Coverage up to declared value with $100 deductible.';
-    } else if (value > 5000) {
-      return 'Standard insurance coverage included. Coverage up to $5,000 with $50 deductible.';
-    }
-    return 'Basic carrier liability coverage. Limited to $500 per package unless additional insurance purchased.';
-  }
-
-  /**
-   * Get default instructions based on transport mode
-   */
-  private getDefaultInstructions(shipmentType: string): string {
-    const transportMode = this.getTransportMode(shipmentType);
-    const instructions: Record<string, string> = {
-      'air': 'Handle with care. Keep upright. No stacking above 3 units.',
-      'sea': 'Secure against moisture. Container must remain sealed until destination.',
-      'road': 'Standard freight handling. Delivery during business hours preferred.',
-      'rail': 'Rail-safe packaging required. Notify consignee 24 hours before arrival.'
-    };
-    return instructions[transportMode] || instructions['road'];
-  }
-
-  /**
-   * Get general terms and conditions
-   */
-  private getGeneralTerms(language: string): string {
-    const terms: Record<string, string> = {
-      'en': 'All shipments subject to FreightMind Terms of Service. Shipper warrants goods are legally exportable and importable. FreightMind reserves right to inspect cargo.',
-      'fr': 'Toutes les expéditions sont soumises aux Conditions de Service FreightMind. L\'expéditeur garantit que les marchandises sont légalement exportables et importables.',
-      'es': 'Todos los envíos están sujetos a los Términos de Servicio de FreightMind. El remitente garantiza que los bienes son legalmente exportables e importables.',
-      'de': 'Alle Sendungen unterliegen den FreightMind Nutzungsbedingungen. Der Versender gewährleistet, dass die Waren legal exportierbar und importierbar sind.',
-      'zh': '所有货物均受FreightMind服务条款约束。发货人保证货物可合法出口和进口。',
-      'ar': 'جميع الشحنات تخضع لشروط خدمة FreightMind. يضمن الشاحن أن البضائع قابلة للتصدير والاستيراد بشكل قانوني.',
-      'tr': 'Tüm sevkiyatlar FreightMind Hizmet Şartlarına tabidir. Gönderici malların yasal olarak ihraç ve ithal edilebilir olduğunu garanti eder.',
-      'nl': 'Alle zendingen zijn onderworpen aan FreightMind Servicevoorwaarden. Verzender garandeert dat goederen legaal exporteerbaar en importeerbaar zijn.'
-    };
-    return terms[language] || terms['en'];
-  }
-
-  /**
-   * Get liability terms
-   */
-  private getLiabilityTerms(language: string): string {
-    const terms: Record<string, string> = {
-      'en': 'FreightMind liability limited to actual damages not exceeding shipment value. Claims must be filed within 30 days of delivery.',
-      'fr': 'La responsabilité FreightMind est limitée aux dommages réels ne dépassant pas la valeur de l\'expédition. Les réclamations doivent être déposées dans les 30 jours.',
-      'es': 'La responsabilidad de FreightMind se limita a daños reales que no excedan el valor del envío. Los reclamos deben presentarse dentro de 30 días.',
-      'de': 'FreightMind Haftung begrenzt auf tatsächliche Schäden, die den Sendungswert nicht übersteigen. Ansprüche müssen innerhalb von 30 Tagen geltend gemacht werden.',
-      'zh': 'FreightMind责任仅限于不超过货物价值的实际损失。索赔必须在交付后30天内提出。',
-      'ar': 'مسؤولية FreightMind محدودة بالأضرار الفعلية التي لا تتجاوز قيمة الشحنة. يجب تقديم المطالبات خلال 30 يوماً.',
-      'tr': 'FreightMind sorumluluğu sevkiyat değerini aşmayan fiili hasarlarla sınırlıdır. Talepler teslimat sonrası 30 gün içinde yapılmalıdır.',
-      'nl': 'FreightMind aansprakelijkheid beperkt tot werkelijke schade niet hoger dan zendingswaarde. Claims binnen 30 dagen na levering indienen.'
-    };
-    return terms[language] || terms['en'];
-  }
-
-  /**
-   * Get force majeure terms
-   */
-  private getForceMajeureTerms(language: string): string {
-    const terms: Record<string, string> = {
-      'en': 'FreightMind not liable for delays caused by acts of God, war, strikes, government actions, or other circumstances beyond our control.',
-      'fr': 'FreightMind n\'est pas responsable des retards causés par des cas de force majeure, guerre, grèves, actions gouvernementales ou autres circonstances hors de notre contrôle.',
-      'es': 'FreightMind no es responsable de retrasos causados por actos de Dios, guerra, huelgas, acciones gubernamentales u otras circunstancias fuera de nuestro control.',
-      'de': 'FreightMind haftet nicht für Verzögerungen durch höhere Gewalt, Krieg, Streiks, Regierungsmaßnahmen oder andere Umstände außerhalb unserer Kontrolle.',
-      'zh': 'FreightMind不承担因不可抗力、战争、罢工、政府行为或其他超出我们控制范围的情况造成的延误责任。',
-      'ar': 'FreightMind غير مسؤولة عن التأخير الناجم عن أعمال الله أو الحرب أو الإضرابات أو الإجراءات الحكومية أو الظروف الأخرى الخارجة عن سيطرتنا.',
-      'tr': 'FreightMind, doğal afetler, savaş, grevler, hükümet eylemleri veya kontrolümüz dışındaki diğer durumlardan kaynaklanan gecikmelerden sorumlu değildir.',
-      'nl': 'FreightMind is niet aansprakelijk voor vertragingen veroorzaakt door overmacht, oorlog, stakingen, overheidsacties of andere omstandigheden buiten onze controle.'
-    };
-    return terms[language] || terms['en'];
   }
 
   /**
@@ -532,11 +418,12 @@ export class DocumentDataService {
     documentType: DocumentType,
     documentId: string,
     userId: number,
-    status: 'draft' | 'final' | 'signed' = 'draft'
-  ) {
-    // This would save to a documents table - implement based on your schema
-    console.log(`Document generated: ${documentId} for shipment ${shipmentId} by user ${userId}`);
+    status: 'draft' | 'final' | 'signed'
+  ): Promise<void> {
+    // TODO: Implement document record saving to database
+    console.log(`Document generated: ${documentType} for shipment ${shipmentId} by user ${userId}`);
   }
 }
 
+// Export singleton instance
 export const documentDataService = new DocumentDataService();

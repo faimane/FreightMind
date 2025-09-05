@@ -15,24 +15,38 @@ import { Calendar, Clock, Package, Truck, Ship, Plane, MapPin, DollarSign } from
 
 interface BookingRequest {
   id?: number;
+  userId?: number;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
   pickupAddress: string;
   deliveryAddress: string;
+  origin?: string;
+  destination?: string;
   shipmentType: 'standard' | 'express' | 'overnight' | 'freight';
+  requestedShipmentType?: string;
   transportMode: 'road' | 'rail' | 'sea' | 'air';
   packageType: string;
   weight: number;
   dimensions: string;
   description: string;
+  items?: string;
   declaredValue: number;
+  estimatedValue?: number;
   pickupDate: string;
+  requestedPickupDate?: string;
   deliveryDate: string;
+  requestedDeliveryDate?: string;
   specialInstructions?: string;
   status: 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
   estimatedCost: number;
+  contactName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
   createdAt?: Date;
+  // Port and Airport fields for sea/air transport
+  departurePort?: string;
+  arrivalPort?: string;
 }
 
 interface BookingSystemProps {
@@ -62,14 +76,16 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
     deliveryDate: '',
     specialInstructions: '',
     status: 'pending',
-    estimatedCost: 0
+    estimatedCost: 0,
+    departurePort: '',
+    arrivalPort: ''
   });
 
-  // Fetch booking requests from the correct endpoint
+  // Fetch booking requests from the correct endpoint with unique query key
   const { data: bookingsData, isLoading } = useQuery({
-    queryKey: ['/api/shipment-bookings'],
+    queryKey: ['/api/shipment-bookings', 'booking-system-personal'],
     queryFn: async () => {
-      const response = await fetch('/api/shipment-bookings', { credentials: 'include' });
+      const response = await fetch('/api/shipment-bookings?view=my-bookings&limit=20', { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json();
     },
@@ -113,7 +129,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         title: successTitle,
         description: successDescription
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'booking-system-personal'] });
       setBookingForm({
         customerName: '',
         customerEmail: '',
@@ -134,10 +150,17 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         estimatedCost: 0
       });
     },
-    onError: () => {
-      const errorDescription = mode === 'shipment'
+    onError: (error: any) => {
+      let errorDescription = mode === 'shipment'
         ? t('notifications.shipmentFailed', 'Failed to create shipment')
         : t('notifications.bookingFailed', 'Failed to create booking');
+      
+      // Handle authentication errors specifically
+      if (error.message && error.message.includes('Authentication required')) {
+        errorDescription = "Please log in to create shipments. Click the user icon in the top right to sign in.";
+      } else if (error.message) {
+        errorDescription = error.message;
+      }
 
       toast({
         title: t('common.error'),
@@ -149,6 +172,16 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate description field
+    if (!bookingForm.description || bookingForm.description.trim().length < 2) {
+      toast({
+        title: t('common.error'),
+        description: 'Package description must be at least 2 characters',
+        variant: 'destructive'
+      });
+      return;
+    }
     
     // Calculate estimated cost based on weight, distance, and transport mode
     const baseCost = bookingForm.weight * 2.5;
@@ -169,6 +202,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
     
     createBookingMutation.mutate({
       ...bookingForm,
+      description: bookingForm.description.trim(),
       estimatedCost
     });
   };
@@ -197,16 +231,16 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-gray-200 pb-4">
-        <h1 className="text-2xl font-bold text-gray-900">{t('booking.title', 'Booking Management')}</h1>
-        <p className="text-gray-600 mt-1">{t('booking.subtitle', 'Create and manage shipping bookings')}</p>
+      <div className="border-b border-gray-200 pb-3 sm:pb-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{t('booking.title', 'Booking Management')}</h1>
+        <p className="text-sm sm:text-base text-gray-600 mt-1">{t('booking.subtitle', 'Create and manage shipping bookings')}</p>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+      <div className="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-1 bg-gray-100 rounded-lg p-1">
         <button
           onClick={() => setActiveTab('create')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'create'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -219,7 +253,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         </button>
         <button
           onClick={() => setActiveTab('list')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'list'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -229,7 +263,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
         </button>
         <button
           onClick={() => setActiveTab('feed')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-colors touch-manipulation ${
             activeTab === 'feed'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
@@ -259,32 +293,35 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Customer Information */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                  <Label htmlFor="customerName">{t('customers.contact', 'Contact Person')}</Label>
+                  <Label htmlFor="customerName" className="text-gray-900 dark:text-white font-medium">{t('customers.contact', 'Contact Person')}</Label>
                   <Input
                     id="customerName"
                     value={bookingForm.customerName}
                     onChange={(e) => setBookingForm({...bookingForm, customerName: e.target.value})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="customerEmail">{t('customers.email', 'Email')}</Label>
+                  <Label htmlFor="customerEmail" className="text-gray-900 dark:text-white font-medium">{t('customers.email', 'Email')}</Label>
                   <Input
                     id="customerEmail"
                     type="email"
                     value={bookingForm.customerEmail}
                     onChange={(e) => setBookingForm({...bookingForm, customerEmail: e.target.value})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="customerPhone">{t('customers.phone', 'Phone')}</Label>
+                  <Label htmlFor="customerPhone" className="text-gray-900 dark:text-white font-medium">{t('customers.phone', 'Phone')}</Label>
                   <Input
                     id="customerPhone"
                     value={bookingForm.customerPhone}
                     onChange={(e) => setBookingForm({...bookingForm, customerPhone: e.target.value})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
@@ -315,9 +352,9 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               </div>
 
               {/* Shipment Details */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="shipmentType">{t('booking.shipmentType', 'Service Type')}</Label>
+                  <Label htmlFor="shipmentType" className="text-gray-900 dark:text-white font-medium">{t('booking.shipmentType', 'Service Type')}</Label>
                   <select
                     id="shipmentType"
                     value={bookingForm.shipmentType}
@@ -331,7 +368,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="transportMode">{t('booking.transportMode', 'Transport Mode')}</Label>
+                  <Label htmlFor="transportMode" className="text-gray-900 dark:text-white font-medium">{t('booking.transportMode', 'Transport Mode')}</Label>
                   <select
                     id="transportMode"
                     value={bookingForm.transportMode}
@@ -344,23 +381,105 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                     <option value="air">{t('booking.air', 'Air')}</option>
                   </select>
                 </div>
+                
+              </div>
+
+              {/* Conditional Port/Airport Fields for Sea/Air Transport - Always visible when sea/air selected */}
+              {(bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air') && (
+                <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                  <div className="flex items-center gap-2 mb-4">
+                    {bookingForm.transportMode === 'air' ? (
+                      <>
+                        <Plane className="w-5 h-5 text-blue-600" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                          {t('booking.airportDetails', 'Airport Details')}
+                        </h3>
+                      </>
+                    ) : (
+                      <>
+                        <Ship className="w-5 h-5 text-blue-600" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                          {t('booking.seaportDetails', 'Seaport Details')}
+                        </h3>
+                      </>
+                    )}
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="departurePort" className="text-gray-900 dark:text-white font-medium text-base">
+                        {bookingForm.transportMode === 'air' 
+                          ? t('booking.departureAirport', 'Departure Airport') 
+                          : t('booking.departurePort', 'Departure Port')
+                        } *
+                      </Label>
+                      <Input
+                        id="departurePort"
+                        placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
+                        value={bookingForm.departurePort || ''}
+                        onChange={(e) => setBookingForm({...bookingForm, departurePort: e.target.value})}
+                        className="mt-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                        required={bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air'}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        {bookingForm.transportMode === 'air' 
+                          ? 'Enter IATA code (3-letter airport code)'
+                          : 'Enter UN/LOCODE (5-character port code)'
+                        }
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="arrivalPort" className="text-gray-900 dark:text-white font-medium text-base">
+                        {bookingForm.transportMode === 'air' 
+                          ? t('booking.arrivalAirport', 'Arrival Airport') 
+                          : t('booking.arrivalPort', 'Arrival Port')
+                        } *
+                      </Label>
+                      <Input
+                        id="arrivalPort"
+                        placeholder={bookingForm.transportMode === 'air' ? 'e.g., JFK, LAX, LHR' : 'e.g., USNYC, DEHAM, SGSIN'}
+                        value={bookingForm.arrivalPort || ''}
+                        onChange={(e) => setBookingForm({...bookingForm, arrivalPort: e.target.value})}
+                        className="mt-2 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                        required={bookingForm.transportMode === 'sea' || bookingForm.transportMode === 'air'}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        {bookingForm.transportMode === 'air' 
+                          ? 'Enter IATA code (3-letter airport code)'
+                          : 'Enter UN/LOCODE (5-character port code)'
+                        }
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="text-sm text-blue-700 bg-blue-100 dark:bg-blue-800 dark:text-blue-200 p-3 rounded-md">
+                    <strong>Note:</strong> Both departure and arrival {bookingForm.transportMode === 'air' ? 'airports' : 'ports'} are required for {bookingForm.transportMode === 'air' ? 'air' : 'sea'} transport booking.
+                  </div>
+                </div>
+              )}
+
+              {/* Weight and Declared Value */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="weight">{t('shipments.details.weight', 'Weight (kg)')}</Label>
+                  <Label htmlFor="weight" className="text-gray-900 dark:text-white font-medium">{t('shipments.details.weight', 'Weight (kg)')}</Label>
                   <Input
                     id="weight"
                     type="number"
                     value={bookingForm.weight}
                     onChange={(e) => setBookingForm({...bookingForm, weight: parseFloat(e.target.value)})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="declaredValue">{t('booking.declaredValue', 'Declared Value ($)')}</Label>
+                  <Label htmlFor="declaredValue" className="text-gray-900 dark:text-white font-medium">{t('booking.declaredValue', 'Declared Value ($)')}</Label>
                   <Input
                     id="declaredValue"
                     type="number"
                     value={bookingForm.declaredValue}
                     onChange={(e) => setBookingForm({...bookingForm, declaredValue: parseFloat(e.target.value)})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
@@ -369,22 +488,24 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               {/* Package Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="packageType">{t('booking.packageType', 'Package Type')}</Label>
+                  <Label htmlFor="packageType" className="text-gray-900 dark:text-white font-medium">{t('booking.packageType', 'Package Type')}</Label>
                   <Input
                     id="packageType"
                     value={bookingForm.packageType}
                     onChange={(e) => setBookingForm({...bookingForm, packageType: e.target.value})}
                     placeholder={t('booking.packageTypePlaceholder', 'e.g., Box, Pallet, Envelope')}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="dimensions">{t('shipments.details.dimensions', 'Dimensions (L x W x H cm)')}</Label>
+                  <Label htmlFor="dimensions" className="text-gray-900 dark:text-white font-medium">{t('shipments.details.dimensions', 'Dimensions (L x W x H cm)')}</Label>
                   <Input
                     id="dimensions"
                     value={bookingForm.dimensions}
                     onChange={(e) => setBookingForm({...bookingForm, dimensions: e.target.value})}
                     placeholder="50 x 40 x 30"
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
@@ -393,22 +514,24 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               {/* Dates */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="pickupDate">{t('booking.pickupDate', 'Pickup Date')}</Label>
+                  <Label htmlFor="pickupDate" className="text-gray-900 dark:text-white font-medium">{t('booking.pickupDate', 'Pickup Date')}</Label>
                   <Input
                     id="pickupDate"
                     type="date"
                     value={bookingForm.pickupDate}
                     onChange={(e) => setBookingForm({...bookingForm, pickupDate: e.target.value})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="deliveryDate">{t('booking.deliveryDate', 'Preferred Delivery Date')}</Label>
+                  <Label htmlFor="deliveryDate" className="text-gray-900 dark:text-white font-medium">{t('booking.deliveryDate', 'Preferred Delivery Date')}</Label>
                   <Input
                     id="deliveryDate"
                     type="date"
                     value={bookingForm.deliveryDate}
                     onChange={(e) => setBookingForm({...bookingForm, deliveryDate: e.target.value})}
+                    className="border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
                   />
                 </div>
@@ -417,14 +540,19 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
               {/* Description and Instructions */}
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="description">{t('booking.description', 'Package Description')}</Label>
+                  <Label htmlFor="description" className="text-gray-900 dark:text-white font-medium">{t('booking.description', 'Package Description')} <span className="text-red-500">*</span></Label>
                   <Textarea
                     id="description"
                     value={bookingForm.description}
                     onChange={(e) => setBookingForm({...bookingForm, description: e.target.value})}
-                    placeholder={t('booking.descriptionPlaceholder', 'Describe the contents and any special requirements')}
+                    placeholder={t('booking.descriptionPlaceholder', 'Describe the contents and any special requirements (minimum 2 characters)')}
+                    className="min-h-[100px] border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
                     required
+                    minLength={2}
                   />
+                  {bookingForm.description && bookingForm.description.length < 2 && (
+                    <p className="text-red-500 text-sm mt-1">Package description must be at least 2 characters</p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="specialInstructions">{t('booking.specialInstructions', 'Special Instructions')}</Label>
@@ -479,30 +607,30 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                         {t(`booking.status.${booking.status}`, booking.status)}
                       </Badge>
                     </div>
-                    <CardDescription>{booking.contactEmail}</CardDescription>
+                    <CardDescription>{booking.customerEmail || booking.contactEmail}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.origin}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.origin || booking.pickupAddress}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600 truncate">{booking.destination}</span>
+                      <span className="text-sm text-gray-600 truncate">{booking.destination || booking.deliveryAddress}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <Truck className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-600">{t(`booking.${booking.requestedShipmentType}`, booking.requestedShipmentType)}</span>
+                        <span className="text-sm text-gray-600">{t(`booking.${booking.requestedShipmentType || booking.shipmentType}`, booking.requestedShipmentType || booking.shipmentType)}</span>
                       </div>
                       <div className="flex items-center space-x-1">
                         <DollarSign className="w-4 h-4 text-green-600" />
-                        <span className="font-medium text-green-600">${booking.estimatedValue || 0}</span>
+                        <span className="font-medium text-green-600">${booking.estimatedValue || booking.declaredValue || 0}</span>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600">{booking.requestedPickupDate || 'TBD'}</span>
+                      <span className="text-sm text-gray-600">{booking.requestedPickupDate || booking.pickupDate || 'TBD'}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -526,7 +654,7 @@ export function BookingSystem({ mode = 'booking' }: BookingSystemProps) {
                   <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
                   <div className="flex-1">
                     <p className="text-sm">
-                      <span className="font-medium">{booking.contactName}</span> {t('booking.submitted', 'submitted a new booking request')}
+                      <span className="font-medium">{booking.contactName || booking.customerName}</span> {t('booking.submitted', 'submitted a new booking request')}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'Recently'}

@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
 import { 
   Package, 
   Warehouse, 
@@ -481,10 +481,36 @@ export default function WarehouseManagementPage() {
 
     try {
       const data = await file.arrayBuffer();
-      const workbook = XLSX.read(data);
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(data);
+      const worksheet = workbook.worksheets[0];
+      
+      // Convert ExcelJS worksheet to JSON format
+      const jsonData: any[] = [];
+      const headers: string[] = [];
+      
+      // Get headers from first row
+      const firstRow = worksheet.getRow(1);
+      firstRow.eachCell((cell, colNumber) => {
+        headers[colNumber - 1] = cell.text;
+      });
+      
+      // Process data rows
+      worksheet.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return; // Skip header row
+        
+        const rowData: any = {};
+        row.eachCell((cell, colNumber) => {
+          const headerName = headers[colNumber - 1];
+          if (headerName) {
+            rowData[headerName] = cell.value;
+          }
+        });
+        
+        if (Object.keys(rowData).length > 0) {
+          jsonData.push(rowData);
+        }
+      });
 
       await importMutation.mutateAsync(jsonData);
     } catch (error) {
@@ -548,14 +574,32 @@ export default function WarehouseManagementPage() {
       }
     ];
 
-    const ws = XLSX.utils.json_to_sheet(templateData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Inventory Template');
-    XLSX.writeFile(wb, 'warehouse-inventory-template.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet(t('warehouse.inventoryTemplate'));
+    
+    // Add headers
+    const headers = Object.keys(templateData[0]);
+    worksheet.addRow(headers);
+    
+    // Add data rows
+    templateData.forEach(row => {
+      worksheet.addRow(Object.values(row));
+    });
+    
+    // Download the file
+    workbook.xlsx.writeBuffer().then((buffer) => {
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'warehouse-inventory-template.xlsx';
+      link.click();
+      window.URL.revokeObjectURL(url);
+    });
     
     toast({
-      title: 'Template Downloaded',
-      description: 'Use this template to format your inventory data for import.',
+      title: t('warehouse.templateDownloaded'),
+      description: t('warehouse.templateDownloadedDesc'),
     });
   };
 
@@ -721,13 +765,13 @@ export default function WarehouseManagementPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'in_stock':
-        return <Badge className="bg-green-100 text-green-800">In Stock</Badge>;
+        return <Badge className="bg-green-100 text-green-800">{t('warehouses.status.inStock')}</Badge>;
       case 'low_stock':
-        return <Badge className="bg-yellow-100 text-yellow-800">Low Stock</Badge>;
+        return <Badge className="bg-yellow-100 text-yellow-800">{t('warehouses.status.lowStock')}</Badge>;
       case 'out_of_stock':
-        return <Badge className="bg-red-100 text-red-800">Out of Stock</Badge>;
+        return <Badge className="bg-red-100 text-red-800">{t('warehouses.status.outOfStock')}</Badge>;
       case 'discontinued':
-        return <Badge className="bg-gray-100 text-gray-800">Discontinued</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800">{t('warehouses.status.discontinued')}</Badge>;
       default:
         return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
     }
@@ -762,19 +806,19 @@ export default function WarehouseManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">
-            Advanced Warehouse Management
+            {t('warehouse.title')}
           </h1>
           <p className="text-sm lg:text-base text-gray-600 mt-1">
-            Intelligent inventory control with AI-powered optimization
+            {t('warehouse.subtitle')}
           </p>
           <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <Package className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{inventoryData?.items?.length || 0} total items</span>
+              <span>{inventoryData?.items?.length || 0} {t('warehouse.totalItems').toLowerCase()}</span>
             </div>
             <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
               <AlertTriangle className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{reorderAlerts?.alerts?.length || 0} alerts</span>
+              <span>{reorderAlerts?.alerts?.length || 0} {t('warehouse.alerts').toLowerCase()}</span>
             </div>
           </div>
         </div>
@@ -786,7 +830,7 @@ export default function WarehouseManagementPage() {
             className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Download Template</span>
+            <span className="hidden sm:inline">{t('warehouse.downloadTemplate')}</span>
           </Button>
           <Button
             variant="outline"
@@ -905,7 +949,7 @@ export default function WarehouseManagementPage() {
             <div className="mt-4">
               <div className="flex items-center text-sm text-green-600">
                 <TrendingUp className="w-4 h-4 mr-1" />
-                <span>+12.3% from last month</span>
+                <span>+12.3% {t('warehouse.fromLastMonth')}</span>
               </div>
             </div>
           </CardContent>
@@ -916,10 +960,10 @@ export default function WarehouseManagementPage() {
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex space-x-8 overflow-x-auto">
           {[
-            { id: 'inventory', name: 'Inventory', icon: Package },
-            { id: 'reorder', name: 'Reorder Alerts', icon: AlertTriangle },
-            { id: 'optimization', name: 'Space Optimization', icon: Target },
-            { id: 'movements', name: 'Stock Movements', icon: Activity }
+            { id: 'inventory', name: t('warehouse.inventory'), icon: Package },
+            { id: 'reorder', name: t('warehouse.alerts'), icon: AlertTriangle },
+            { id: 'optimization', name: t('warehouse.optimization'), icon: Target },
+            { id: 'movements', name: t('warehouse.stockMovements'), icon: Activity }
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -1022,28 +1066,28 @@ export default function WarehouseManagementPage() {
                   <CardContent className="p-4 lg:p-6">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <h3 className="font-semibold text-gray-900 mb-1 text-sm lg:text-base">
+                        <h3 className="font-semibold text-gray-900 dark:text-white mb-1 text-sm lg:text-base">
                           {item.name}
                         </h3>
-                        <p className="text-xs lg:text-sm text-gray-500">SKU: {item.sku}</p>
+                        <p className="text-xs lg:text-sm text-gray-700 dark:text-gray-300">SKU: {item.sku}</p>
                       </div>
                       {getStatusBadge(item.status)}
                     </div>
                     
                     <div className="space-y-2 mb-4">
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.stock')}:</span>
-                        <span className="font-medium">{item.currentStock}</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.stock')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{item.currentStock}</span>
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.location')}:</span>
-                        <span className="font-medium">
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.location')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">
                           {item.location ? `${item.location.zone}-${item.location.aisle}-${item.location.shelf}` : t('warehouse.notAssigned')}
                         </span>
                       </div>
                       <div className="flex justify-between text-xs lg:text-sm">
-                        <span className="text-gray-600">{t('warehouse.value')}:</span>
-                        <span className="font-medium">${(item.totalValue || 0).toFixed(2)}</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.value')}:</span>
+                        <span className="font-medium text-gray-900 dark:text-white">${(item.totalValue || 0).toFixed(2)}</span>
                       </div>
                     </div>
                     
@@ -1692,50 +1736,50 @@ export default function WarehouseManagementPage() {
                 {selectedItem.name}
               </DialogTitle>
               <DialogDescription>
-                SKU: {selectedItem.sku} | {getStatusBadge(selectedItem.status)}
+                {t('warehouses.sku')}: {selectedItem.sku} | {getStatusBadge(selectedItem.status)}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Stock Information</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.stockInformation')}</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Current Stock:</span>
-                      <span className="font-medium">{selectedItem.currentStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.currentStock')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{selectedItem.currentStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Minimum Stock:</span>
-                      <span>{selectedItem.minimumStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.minimumStock')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.minimumStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Maximum Stock:</span>
-                      <span>{selectedItem.maximumStock}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.maximumStock')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.maximumStock}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Reorder Point:</span>
-                      <span>{selectedItem.reorderPoint}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.reorderPoint')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.reorderPoint}</span>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Location Details</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.location')} Details</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Warehouse:</span>
-                      <span className="font-medium">{selectedItem.location?.warehouse || 'Not assigned'}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.warehouses')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">{selectedItem.location?.warehouse || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Zone:</span>
-                      <span>{selectedItem.location?.zone || 'Not assigned'}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.zone')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.zone || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Aisle:</span>
-                      <span>{selectedItem.location?.aisle || 'Not assigned'}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.aisles')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.aisle || t('warehouse.notAssigned')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Shelf:</span>
-                      <span>{selectedItem.location?.shelf || 'Not assigned'}</span>
+                      <span className="text-gray-800 dark:text-gray-200">Shelf:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.location?.shelf || t('warehouse.notAssigned')}</span>
                     </div>
                   </div>
                 </div>
@@ -1743,36 +1787,36 @@ export default function WarehouseManagementPage() {
               
               {selectedItem.description && (
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Description</h4>
-                  <p className="text-sm text-gray-600">{selectedItem.description}</p>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.description')}</h4>
+                  <p className="text-sm text-gray-800 dark:text-gray-200">{selectedItem.description}</p>
                 </div>
               )}
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Financial Information</h4>
+                  <h4 className="font-medium text-gray-900 dark:text-white mb-2">Financial Information</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Unit Price:</span>
-                      <span className="font-medium">${(selectedItem?.unitPrice || 0).toFixed(2)}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.unitPrice')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">${(selectedItem?.unitPrice || 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Total Value:</span>
-                      <span className="font-medium">${(selectedItem?.totalValue || 0).toFixed(2)}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.totalValue')}:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">${(selectedItem?.totalValue || 0).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
                 {selectedItem.dimensions && (
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Dimensions</h4>
+                    <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.dimensions')}</h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">L x W x H:</span>
-                        <span>{selectedItem.dimensions.length} x {selectedItem.dimensions.width} x {selectedItem.dimensions.height} cm</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.length')} x {t('warehouse.width')} x {t('warehouse.height')}:</span>
+                        <span className="text-gray-900 dark:text-white">{selectedItem.dimensions.length} x {selectedItem.dimensions.width} x {selectedItem.dimensions.height} cm</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Weight:</span>
-                        <span>{selectedItem.dimensions.weight} kg</span>
+                        <span className="text-gray-800 dark:text-gray-200">{t('warehouse.weight')}:</span>
+                        <span className="text-gray-900 dark:text-white">{selectedItem.dimensions.weight} kg</span>
                       </div>
                     </div>
                   </div>
@@ -1780,34 +1824,34 @@ export default function WarehouseManagementPage() {
               </div>
               
               <div>
-                <h4 className="font-medium text-gray-900 mb-2">Additional Information</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white mb-2">{t('warehouse.additionalInformation')}</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   {selectedItem.supplier && (
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Supplier:</span>
-                      <span>{selectedItem.supplier}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.supplier')}:</span>
+                      <span className="text-gray-900 dark:text-white">{selectedItem.supplier}</span>
                     </div>
                   )}
                   {selectedItem.barcode && (
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Barcode:</span>
-                      <span className="font-mono">{selectedItem.barcode}</span>
+                      <span className="text-gray-800 dark:text-gray-200">{t('warehouse.barcode')}:</span>
+                      <span className="font-mono text-gray-900 dark:text-white">{selectedItem.barcode}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Last Restocked:</span>
-                    <span>{new Date(selectedItem.lastRestocked).toLocaleDateString()}</span>
+                    <span className="text-gray-800 dark:text-gray-200">{t('warehouse.lastRestocked')}:</span>
+                    <span className="text-gray-900 dark:text-white">{selectedItem.lastRestocked ? new Date(selectedItem.lastRestocked).toLocaleDateString() : 'Invalid Date'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Category:</span>
-                    <span>{selectedItem.category}</span>
+                    <span className="text-gray-800 dark:text-gray-200">{t('warehouse.category')}:</span>
+                    <span className="text-gray-900 dark:text-white">{selectedItem.category}</span>
                   </div>
                 </div>
               </div>
             </div>
             <div className="flex gap-2 justify-end">
               <Button variant="outline" onClick={() => setSelectedItem(null)}>
-                Close
+                {t('warehouses.close')}
               </Button>
               <Button 
                 onClick={() => {
@@ -1816,7 +1860,7 @@ export default function WarehouseManagementPage() {
                   setShowStockAdjustment(true);
                 }}
               >
-                Adjust Stock
+                {t('warehouses.adjustStock')}
               </Button>
             </div>
           </DialogContent>

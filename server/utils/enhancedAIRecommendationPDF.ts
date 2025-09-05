@@ -102,59 +102,67 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       const pageWidth = 545;
       const marginX = 50;
 
-      // Helper function to check page space and add new page if needed
-      function checkPageSpace(requiredHeight: number) {
-        if (currentY + requiredHeight > 750) {
+      // Helper function to check page space and add new page if needed - Fixed pagination
+      const checkPageSpace = (requiredHeight: number) => {
+        if (currentY + requiredHeight > 720) {
           doc.addPage();
           currentY = 50;
         }
-      }
+      };
 
       // Enhanced Header Section (matching HTML)
-      function addHeader() {
+      const addHeader = () => {
         // Background header bar
         doc.fillColor(colors.primary)
            .rect(0, 0, 595, 120)
            .fill();
 
-        // FreightMind logo area (blue circle with truck icon simulation)
+        // FreightMind logo area (blue circle with icon)
         doc.fillColor('#ffffff')
            .circle(297, 60, 25)
            .fill();
         
         doc.fillColor(colors.primary)
-           .fontSize(20)
-           .text('🚛', 287, 45);
-
-        // Main title
-        doc.fillColor('#ffffff')
-           .fontSize(24)
+           .fontSize(16)
            .font('Helvetica-Bold')
-           .text('FreightMind | AI Insights Recommendations Report', marginX, 35, {
+           .text('FM', 287, 52);
+
+        // Main title - Fixed overlapping text
+        doc.fillColor('#ffffff')
+           .fontSize(22)
+           .font('Helvetica-Bold')
+           .text('FreightMind | AI Insights', marginX, 30, {
+             align: 'center',
+             width: pageWidth
+           });
+        
+        // Second line of title
+        doc.fontSize(20)
+           .text('Recommendations Report', marginX, 55, {
              align: 'center',
              width: pageWidth
            });
 
-        // Subtitle
-        doc.fontSize(14)
+        // Subtitle - Adjusted position
+        doc.fontSize(12)
            .font('Helvetica')
-           .text('Optimizing route efficiency using elevation, weather & traffic analysis', marginX, 65, {
+           .text('Optimizing route efficiency using elevation, weather & traffic analysis', marginX, 85, {
              align: 'center',
              width: pageWidth
            });
 
-        currentY = 140;
+        currentY = 130;
       }
 
       // Route Information Section (matching HTML grid layout)
-      function addRouteInformation() {
+      const addRouteInformation = () => {
         checkPageSpace(120);
         
         // Section header
         doc.fillColor(colors.dark)
            .fontSize(18)
            .font('Helvetica-Bold')
-           .text('🛣️  Route Information', marginX, currentY);
+           .text('Route Information', marginX, currentY);
         
         currentY += 30;
 
@@ -171,14 +179,51 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         const rightX = marginX + 280;
         let itemY = currentY + 15;
 
+        // Format distance to show both km and miles
+        const formatDistance = (distance: string) => {
+          if (!distance || distance === 'N/A' || distance === 'undefined' || distance === 'null') {
+            return 'Distance calculating...';
+          }
+          
+          // Extract numeric value from distance string (e.g., "633km" -> 633)
+          const kmMatch = distance.match(/(\d+(?:\.\d+)?)\s*km/i);
+          if (kmMatch) {
+            const km = parseFloat(kmMatch[1]);
+            const miles = Math.round(km * 0.621371);
+            return `${km.toLocaleString()}km (${miles.toLocaleString()} mi)`;
+          }
+          
+          // If no km found, return as-is but try to add miles if it's a pure number
+          const numMatch = distance.match(/^(\d+(?:\.\d+)?)/);
+          if (numMatch) {
+            const km = parseFloat(numMatch[1]);
+            const miles = Math.round(km * 0.621371);
+            return `${km.toLocaleString()}km (${miles.toLocaleString()} mi)`;
+          }
+          
+          return distance;
+        };
+        
         const leftItems = [
           ['Origin:', data.routeData.origin],
           ['Destination:', data.routeData.destination],
-          ['Distance:', data.routeData.distance]
+          ['Distance:', formatDistance(data.routeData.distance)]
         ];
 
+        // Fix transport mode display
+        const getTransportModeDisplay = (mode: string) => {
+          switch(mode) {
+            case 'auto': return 'Road (Optimized)';
+            case 'ground': return 'Road';
+            case 'air': return 'Air';
+            case 'sea': return 'Sea';
+            case 'multi-modal': return 'Multi-modal';
+            default: return 'Road';
+          }
+        };
+        
         const rightItems = [
-          ['Mode:', data.routeData.transportMode || 'ground'],
+          ['Mode:', getTransportModeDisplay(data.routeData.transportMode || 'ground')],
           ['Generated At:', data.generatedAt.toLocaleString()],
           ['Language:', data.language === 'en' ? 'English' : data.language.toUpperCase()]
         ];
@@ -215,10 +260,10 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         });
 
         currentY += 100;
-      }
+      };
 
       // User Information Section (matching HTML)
-      function addUserInformation() {
+      const addUserInformation = () => {
         if (!data.user || (!data.user.name && !data.user.fullName && !data.user.username)) {
           return;
         }
@@ -228,7 +273,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('👤  User Information', marginX, currentY);
+           .text('User Information', marginX, currentY);
         
         currentY += 25;
 
@@ -240,7 +285,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
            .rect(marginX, currentY, pageWidth, 50)
            .stroke();
 
-        const userName = data.user.fullName || data.user.name || data.user.username;
+        const userName = data.user.fullName || data.user.name || data.user.username || 'Unknown User';
         
         doc.fillColor(colors.dark)
            .fontSize(12)
@@ -258,7 +303,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Route Segments Section (matching HTML)
-      function addRouteSegments() {
+      const addRouteSegments = () => {
         if (!data.routeData.segments || data.routeData.segments.length === 0) {
           return;
         }
@@ -268,7 +313,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('🛤️  Route Segments', marginX, currentY);
+           .text('Route Segments', marginX, currentY);
         
         currentY += 25;
 
@@ -301,20 +346,45 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Executive Summary Dashboard (matching HTML metrics)
-      function addExecutiveSummary() {
+      const addExecutiveSummary = () => {
         checkPageSpace(120);
 
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('📊  Executive Summary', marginX, currentY);
+           .text('Executive Summary', marginX, currentY);
         
         currentY += 30;
 
-        const totalRecs = data.recommendations.length;
-        const criticalCount = data.recommendations.filter(r => r.severity === 'critical').length;
-        const warningCount = data.recommendations.filter(r => r.severity === 'warning').length;
-        const infoCount = data.recommendations.filter(r => r.severity === 'info').length;
+        // Helper function for deduplication - defined here to avoid duplication
+        const deduplicateRecommendations = (recs: Recommendation[]) => {
+          const seen = new Set<string>();
+          return recs.filter(rec => {
+            // Filter out elevation analysis recommendations (should only appear in elevation section)
+            if (rec.title.toLowerCase().includes('elevation') || 
+                rec.category === 'elevation' || 
+                rec.title.toLowerCase().includes('altitude') ||
+                rec.description.toLowerCase().includes('elevation analysis')) {
+              return false;
+            }
+            
+            // Create normalized key for deduplication
+            const normalizedTitle = rec.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const normalizedDesc = rec.description.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
+            const key = `${normalizedTitle}-${normalizedDesc}`;
+            
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        };
+        
+        // Use deduplicated recommendations for accurate counts
+        const deduplicatedRecs = deduplicateRecommendations(data.recommendations);
+        const totalRecs = deduplicatedRecs.length;
+        const criticalCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'critical').length;
+        const warningCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'warning').length;
+        const infoCount = deduplicatedRecs.filter((r: Recommendation) => r.severity === 'info').length;
 
         // Create 4-card layout
         const cardWidth = (pageWidth - 60) / 4;
@@ -322,9 +392,9 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
 
         const metrics = [
           { value: totalRecs, label: 'Total Recommendations', color: colors.primary, bg: '#eff6ff' },
-          { value: criticalCount, label: '🔴 Critical Alerts', color: colors.critical, bg: '#fef2f2' },
-          { value: warningCount, label: '🟠 Warnings', color: colors.warning, bg: '#fffbeb' },
-          { value: infoCount, label: '✅ Optimizations', color: colors.success, bg: '#f0fdf4' }
+          { value: criticalCount, label: 'Critical Alerts', color: colors.critical, bg: '#fef2f2' },
+          { value: warningCount, label: 'Warnings', color: colors.warning, bg: '#fffbeb' },
+          { value: infoCount, label: 'Optimizations', color: colors.success, bg: '#f0fdf4' }
         ];
 
         metrics.forEach((metric, index) => {
@@ -360,13 +430,14 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         currentY += 90;
       }
 
-      // Environmental Data Section (weather, traffic, air quality)
-      function addEnvironmentalData() {
+      // Environmental Data Section (weather, traffic, air quality, elevation)
+      const addEnvironmentalData = () => {
         const hasWeather = data.weatherData || data.routeData.weatherData;
         const hasTraffic = data.trafficData || data.routeData.trafficData;
         const hasAirQuality = data.airQualityData || data.routeData.airQualityData;
+        const hasElevation = data.elevationData || data.routeData.elevationData;
         
-        if (!hasWeather && !hasTraffic && !hasAirQuality) {
+        if (!hasWeather && !hasTraffic && !hasAirQuality && !hasElevation) {
           return;
         }
 
@@ -375,7 +446,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('🌤️  Environmental Conditions', marginX, currentY);
+           .text('Environmental Factors', marginX, currentY);
         
         currentY += 30;
 
@@ -393,7 +464,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           doc.fillColor(colors.primary)
              .fontSize(12)
              .font('Helvetica-Bold')
-             .text('🌡️ Weather Conditions', marginX + 15, currentY + 10);
+             .text('Weather Conditions', marginX + 15, currentY + 10);
           
           const weatherText = `${weather.temperature || 'N/A'}°C - ${weather.description || weather.conditions || 'Clear'}`;
           doc.fillColor(colors.dark)
@@ -418,7 +489,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           doc.fillColor(colors.warning)
              .fontSize(12)
              .font('Helvetica-Bold')
-             .text('🚦 Traffic Analysis', marginX + 15, currentY + 10);
+             .text('Traffic Analysis', marginX + 15, currentY + 10);
           
           const trafficText = `${traffic.congestionLevel || 'Normal'} congestion - +${traffic.estimatedDelay || 0} min delay`;
           doc.fillColor(colors.dark)
@@ -443,7 +514,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           doc.fillColor('#7c3aed')
              .fontSize(12)
              .font('Helvetica-Bold')
-             .text('💨 Air Quality Index', marginX + 15, currentY + 10);
+             .text('Air Quality Index', marginX + 15, currentY + 10);
           
           const aqiText = `AQI: ${airQuality.aqi || 'N/A'} - ${airQuality.category || 'Unknown'}`;
           doc.fillColor(colors.dark)
@@ -453,16 +524,80 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
 
           currentY += 50;
         }
-      }
+
+        // Enhanced Elevation Analysis Data
+        if (hasElevation) {
+          const elevation = data.elevationData || data.routeData.elevationData;
+          
+          checkPageSpace(120);
+          
+          // Elevation Analysis Header
+          doc.fillColor('#f0fdf4')
+             .rect(marginX, currentY, pageWidth, 100)
+             .fill()
+             .strokeColor('#bbf7d0')
+             .rect(marginX, currentY, pageWidth, 100)
+             .stroke();
+
+          doc.fillColor('#059669')
+             .fontSize(12)
+             .font('Helvetica-Bold')
+             .text('Elevation Analysis', marginX + 15, currentY + 10);
+
+          // Elevation metrics in a grid - clean professional symbols
+          const elevationMetrics = [
+            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m`, icon: '+' },
+            { label: 'Total Loss', value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m`, icon: '-' },
+            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m`, icon: '^' },
+            { label: 'Route Profile', value: elevation.routeProfile || elevation.profile || 'balanced', icon: '~' }
+          ];
+
+          let metricY = currentY + 30;
+          elevationMetrics.forEach((metric, index) => {
+            const metricX = marginX + 15 + (index % 2) * 250;
+            if (index === 2) metricY += 25;
+
+            doc.fillColor(colors.dark)
+               .fontSize(10)
+               .font('Helvetica-Bold')
+               .text(`• ${metric.label}:`, metricX, metricY);
+            
+            doc.fillColor('#059669')
+               .fontSize(10)
+               .font('Helvetica')
+               .text(metric.value, metricX + 90, metricY);
+            
+            if (index === 1) metricY += 25;
+          });
+
+          // Fuel Efficiency Impact
+          if (elevation.fuelEfficiencyMessage) {
+            doc.fillColor(colors.dark)
+               .fontSize(9)
+               .font('Helvetica-Bold')
+               .text('Fuel Impact:', marginX + 15, currentY + 75);
+            
+            doc.fillColor(colors.dark)
+               .fontSize(9)
+               .font('Helvetica')
+               .text(elevation.fuelEfficiencyMessage.replace(/[⛽⚡⚖️🚛]/g, '').trim(), marginX + 85, currentY + 75, { 
+                 width: pageWidth - 120,
+                 lineGap: 1
+               });
+          }
+
+          currentY += 110;
+        }
+      };
 
       // Enhanced AI Recommendations Section (matching HTML structure)
-      function addAIRecommendations() {
+      const addAIRecommendations = () => {
         if (!data.recommendations || data.recommendations.length === 0) {
           checkPageSpace(60);
           doc.fillColor(colors.dark)
              .fontSize(16)
              .font('Helvetica-Bold')
-             .text('💡  AI Recommendations', marginX, currentY);
+             .text('AI Recommendations', marginX, currentY);
           
           currentY += 30;
           doc.fillColor(colors.secondary)
@@ -476,20 +611,45 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         doc.fillColor(colors.dark)
            .fontSize(16)
            .font('Helvetica-Bold')
-           .text('💡  AI Recommendations', marginX, currentY);
+           .text('AI Recommendations', marginX, currentY);
         
         currentY += 30;
 
+        // Apply deduplication to recommendations - inline implementation
+        const deduplicatedRecs = (() => {
+          const seen = new Set<string>();
+          return data.recommendations.filter(rec => {
+            // Filter out elevation analysis recommendations (should only appear in elevation section)
+            if (rec.title.toLowerCase().includes('elevation') || 
+                rec.category === 'elevation' || 
+                rec.title.toLowerCase().includes('altitude') ||
+                rec.description.toLowerCase().includes('elevation analysis')) {
+              return false;
+            }
+            
+            // Create normalized key for deduplication
+            const normalizedTitle = rec.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const normalizedDesc = rec.description.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
+            const key = `${normalizedTitle}-${normalizedDesc}`;
+            
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        })();
+        
+        const allRecs = deduplicatedRecs;
+        
         // Group recommendations by severity
-        const critical = data.recommendations.filter(r => r.severity === 'critical');
-        const warnings = data.recommendations.filter(r => r.severity === 'warning');
-        const info = data.recommendations.filter(r => r.severity === 'info');
+        const critical = allRecs.filter((r: Recommendation) => r.severity === 'critical');
+        const warnings = allRecs.filter((r: Recommendation) => r.severity === 'warning');
+        const info = allRecs.filter((r: Recommendation) => r.severity === 'info');
 
         // Render each group
         [
-          { items: critical, title: '🔴 Critical Alerts', color: colors.critical },
-          { items: warnings, title: '🟠 Warnings', color: colors.warning },
-          { items: info, title: '✅ Optimizations', color: colors.info }
+          { items: critical, title: 'Critical Alerts', color: colors.critical },
+          { items: warnings, title: 'Warnings', color: colors.warning },
+          { items: info, title: 'Optimizations', color: colors.info }
         ].forEach(group => {
           if (group.items.length === 0) return;
 
@@ -502,7 +662,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           
           currentY += 25;
 
-          group.items.forEach(rec => {
+          group.items.forEach((rec: Recommendation) => {
             checkPageSpace(90);
 
             // Card background
@@ -524,11 +684,15 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
                .font('Helvetica-Bold')
                .text(rec.title, marginX + 15, currentY + 10, { width: pageWidth - 120 });
 
-            // Confidence badge
-            if (rec.confidence) {
-              doc.fillColor(group.color)
-                 .fontSize(9)
-                 .text(`${rec.confidence}%`, marginX + pageWidth - 80, currentY + 12);
+            // Confidence badge - round to whole numbers for professional appearance
+            if (rec.confidence && rec.confidence > 0) {
+              const roundedConfidence = Math.round(rec.confidence);
+              if (roundedConfidence > 0) {
+                doc.fillColor(group.color)
+                   .fontSize(9)
+                   .font('Helvetica-Bold')
+                   .text(`${roundedConfidence}%`, marginX + pageWidth - 80, currentY + 12);
+              }
             }
 
             // Description
@@ -552,16 +716,16 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
       }
 
       // Footer function
-      function addFooter() {
+      const addFooter = () => {
         const pageCount = doc.bufferedPageRange().count;
         for (let i = 0; i < pageCount; i++) {
           doc.switchToPage(i);
           
-          // Footer line
+          // Footer line - Fixed positioning to prevent blank pages
           doc.strokeColor(colors.secondary)
              .lineWidth(1)
-             .moveTo(marginX, 770)
-             .lineTo(marginX + pageWidth, 770)
+             .moveTo(marginX, 750)
+             .lineTo(marginX + pageWidth, 750)
              .stroke();
 
           // Footer text
@@ -570,13 +734,13 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
              .text(
                `Generated by FreightMind AI | Page ${i + 1} of ${pageCount} | Report ID: FM-AI-${data.generatedAt.toISOString().replace(/[:.]/g, '').slice(0, -1)}`,
                marginX,
-               780,
+               760,
                { width: pageWidth, align: 'center' }
              );
 
           // Copyright
           doc.fontSize(8)
-             .text('© 2025 FreightMind Logistics', marginX, 795, { width: pageWidth, align: 'center' });
+             .text('© 2025 FreightMind Logistics', marginX, 775, { width: pageWidth, align: 'center' });
         }
       }
 

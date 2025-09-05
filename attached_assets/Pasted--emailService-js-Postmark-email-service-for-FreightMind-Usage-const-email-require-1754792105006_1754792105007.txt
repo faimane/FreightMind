@@ -1,0 +1,191 @@
+// emailService.js
+// Postmark email service for FreightMind
+// Usage:
+//   const email = require('./emailService');
+//   await email.sendPasswordReset({ to: 'user@example.com', url: 'https://freightmind.co/reset?token=...' });
+
+const postmark = require('postmark');
+
+const REQUIRED_ENV = ['POSTMARK_API_TOKEN', 'FREIGHTMIND_FROM_EMAIL'];
+for (const k of REQUIRED_ENV) {
+  if (!process.env[k]) {
+    console.warn(`[emailService] Missing env ${k}. Set it in your environment/secrets.`);
+  }
+}
+
+const client = new postmark.ServerClient(process.env.POSTMARK_API_TOKEN);
+
+/** Brand defaults */
+const BRAND = {
+  name: 'FreightMind',
+  website: 'https://freightmind.co',
+  supportEmail: process.env.FREIGHTMIND_FROM_EMAIL || 'support@freightmind.co',
+  fromName: process.env.FREIGHTMIND_FROM_NAME || 'FreightMind Support',
+  footer: '© ' + new Date().getFullYear() + ' FreightMind • Secure logistics, made simple.',
+};
+
+/** Simple retry helper (3 tries, exponential backoff) */
+async function withRetry(fn, tries = 3) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (err) {
+      lastErr = err;
+      const delay = Math.min(1000 * 2 ** i, 8000);
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+  throw lastErr;
+}
+
+/** Minimal branded HTML wrapper */
+function wrapHTML({ title, bodyHTML }) {
+  return `
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${title || BRAND.name}</title>
+    <meta http-equiv="x-ua-compatible" content="ie=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body style="margin:0;background:#f6f7fb;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;color:#111;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.08);overflow:hidden;">
+            <tr>
+              <td style="padding:24px 28px;border-bottom:1px solid #eef0f3;">
+                <div style="font-weight:700;font-size:18px;">${BRAND.name}</div>
+                <div style="font-size:12px;color:#6b7280;">${title || ''}</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 28px 8px;">
+                ${bodyHTML}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 28px 26px;color:#6b7280;font-size:12px;border-top:1px solid #eef0f3;">
+                <div>${BRAND.footer}</div>
+                <div style="margin-top:6px;">
+                  Need help? <a href="mailto:${BRAND.supportEmail}">${BRAND.supportEmail}</a> •
+                  <a href="${BRAND.website}" target="_blank" rel="noopener">Website</a>
+                </div>
+              </td>
+            </tr>
+          </table>
+          <div style="color:#9ca3af;font-size:11px;margin-top:10px;">
+            You’re receiving this because you have an account or interaction with ${BRAND.name}.
+          </div>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+/**
+ * Low-level HTML sender
+ * @param {{to:string, subject:string, html:string, text?:string, messageStream?:string, fromEmail?:string, fromName?:string}} p
+ */
+async function sendHTML({ to, subject, html, text, messageStream, fromEmail, fromName }) {
+  const From = `${fromName || BRAND.fromName} <${fromEmail || BRAND.supportEmail}>`;
+  return withRetry(() =>
+    client.sendEmail({
+      From,
+      To: to,
+      Subject: subject,
+      HtmlBody: html,
+      TextBody: text,
+      MessageStream: messageStream || 'outbound', // or 'broadcast' if you create it in Postmark
+      TrackOpens: true,
+      TrackLinks: 'HtmlAndText',
+    })
+  );
+}
+
+/**
+ * Password reset email
+ * @param {{to:string, url:string}} p
+ */
+async function sendPasswordReset({ to, url }) {
+  const subject = 'Reset your FreightMind password';
+  const html = wrapHTML({
+    title: subject,
+    bodyHTML: `
+      <p>We received a request to reset your password.</p>
+      <p><a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600">Reset Password</a></p>
+      <p style="color:#6b7280;font-size:14px;">If you didn’t request this, you can safely ignore this email.</p>
+    `,
+  });
+  return sendHTML({ to, subject, html, text: `Reset your password: ${url}` });
+}
+
+/**
+ * Email verification (account confirmation)
+ * @param {{to:string, url:string}} p
+ */
+async function sendEmailVerification({ to, url }) {
+  const subject = 'Verify your FreightMind email';
+  const html = wrapHTML({
+    title: subject,
+    bodyHTML: `
+      <p>For your security, please verify this email address to enable official FreightMind communications.</p>
+      <p><a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:600">Verify Email</a></p>
+      <p style="color:#6b7280;font-size:14px;">This link expires soon. If it stops working, request a new one from your account.</p>
+    `,
+  });
+  return sendHTML({ to, subject, html, text: `Verify your email: ${url}` });
+}
+
+/**
+ * Generic transactional (simple)
+ * @param {{to:string, subject:string, htmlBody:string, textBody?:string}} p
+ */
+async function sendTransactional({ to, subject, htmlBody, textBody }) {
+  const html = wrapHTML({ title: subject, bodyHTML: htmlBody });
+  return sendHTML({ to, subject, html, text: textBody });
+}
+
+/**
+ * Send with Postmark Template (by alias or ID)
+ * (Create templates in Postmark, then call with alias & model)
+ * @param {{to:string, templateAlias:string|number, templateModel:Object, messageStream?:string}} p
+ */
+async function sendTemplate({ to, templateAlias, templateModel, messageStream }) {
+  return withRetry(() =>
+    client.sendEmailWithTemplate({
+      From: `${BRAND.fromName} <${BRAND.supportEmail}>`,
+      To: to,
+      TemplateAlias: templateAlias, // or TemplateId
+      TemplateModel: templateModel,
+      MessageStream: messageStream || 'outbound',
+    })
+  );
+}
+
+/**
+ * Batch sending (up to 500 messages)
+ * @param {Array<{to:string, subject:string, htmlBody:string, textBody?:string}>} items
+ */
+async function sendBatch(items) {
+  const Messages = items.map(({ to, subject, htmlBody, textBody }) => ({
+    From: `${BRAND.fromName} <${BRAND.supportEmail}>`,
+    To: to,
+    Subject: subject,
+    HtmlBody: wrapHTML({ title: subject, bodyHTML: htmlBody }),
+    TextBody: textBody,
+    MessageStream: 'broadcast',
+  }));
+  return withRetry(() => client.sendEmailBatch(Messages));
+}
+
+module.exports = {
+  sendHTML,
+  sendTransactional,
+  sendTemplate,
+  sendPasswordReset,
+  sendEmailVerification,
+  sendBatch,
+  _wrapHTML: wrapHTML, // exported for testing/customization
+};

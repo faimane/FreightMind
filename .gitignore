@@ -271,3 +271,11 @@ tramp
 # Local development files
 .replit
 replit.nix
+# Deployment Protection - Critical Files
+/.replit.lock
+/deployment-config.json.backup
+/aws-build/
+/backend-deploy/
+*.deploy.log
+*.build.log
+

@@ -1,0 +1,98 @@
+Run mkdir -p ~/.ssh
+  mkdir -p ~/.ssh
+  echo "***
+  ***
+  ***
+  ***
+  ***
+  ***
+  ***" > ~/.ssh/id_rsa
+  chmod 600 ~/.ssh/id_rsa
+  ssh-keyscan -H *** >> ~/.ssh/known_hosts
+  
+  scp -i ~/.ssh/id_rsa freightmind-backend.tar.gz ***@***:/tmp/
+  
+  ssh -i ~/.ssh/id_rsa ***@*** "
+    sudo mkdir -p /opt/freightmind-backup &&
+    sudo cp -r /opt/freightmind/* /opt/freightmind-backup/ 2>/dev/null || true &&
+    sudo mkdir -p /opt/freightmind &&
+    sudo chown ***:*** /opt/freightmind &&
+    tar -xzf /tmp/freightmind-backend.tar.gz -C /opt/freightmind &&
+    cd /opt/freightmind &&
+    DATABASE_URL='***' \
+    SESSION_SECRET='***' \
+    ANTHROPIC_API_KEY='***' \
+    VITE_GOOGLE_MAPS_API_KEY='***' \
+    AWS_ACCESS_KEY_ID='***' \
+    AWS_SECRET_ACCESS_KEY='***' \
+    APP_URL='http://***' \
+    envsubst < freightmind.service > /tmp/freightmind.service &&
+    sudo mv /tmp/freightmind.service /opt/freightmind/freightmind.service &&
+    bash deploy.sh &&
+    rm -f /tmp/freightmind-backend.tar.gz
+  "
+  shell: /usr/bin/bash -e {0}
+  env:
+    AWS_REGION: us-east-1
+    NODE_VERSION: 20
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_ACCESS_KEY_ID: ***
+    AWS_SECRET_ACCESS_KEY: ***
+# ***:22 SSH-2.0-OpenSSH_8.7
+# ***:22 SSH-2.0-OpenSSH_8.7
+# ***:22 SSH-2.0-OpenSSH_8.7
+# ***:22 SSH-2.0-OpenSSH_8.7
+# ***:22 SSH-2.0-OpenSSH_8.7
+🚀 Deploying FreightMind backend...
+❌ FreightMind failed to start
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async ModuleLoader.import (node:internal/modules/esm/loader:337:24)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async loadESM (node:internal/process/esm_loader:34:7)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async handleMainPromise (node:internal/modules/run_main:106:12) {
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   issues: [
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     {
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       code: 'too_small',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       minimum: 10,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       type: 'string',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       inclusive: true,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       exact: false,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       message: 'PayPal client secret must be at least 10 characters',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       path: [Array]
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     },
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     {
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       code: 'custom',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       message: 'Stripe secret key must start with sk_ or rk_',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       path: [Array]
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     }
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   ],
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   addIssue: [Function (anonymous)],
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   addIssues: [Function (anonymous)],
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   errors: [
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     {
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       code: 'too_small',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       minimum: 10,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       type: 'string',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       inclusive: true,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       exact: false,
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       message: 'PayPal client secret must be at least 10 characters',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       path: [Array]
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     },
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     {
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       code: 'custom',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       message: 'Stripe secret key must start with sk_ or rk_',
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:       path: [Array]
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     }
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:   ]
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]: }
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]: [2025-08-20T09:48:39.852Z] Failed to start server: Invalid server environment configuration
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]: Server startup error: Error: Invalid server environment configuration
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at kr (file:///opt/freightmind/index.js:1057:14015)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at file:///opt/freightmind/index.js:1057:14930
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at file:///opt/freightmind/index.js:1057:16465
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async ModuleLoader.import (node:internal/modules/esm/loader:337:24)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async loadESM (node:internal/process/esm_loader:34:7)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal freightmind[3770060]:     at async handleMainPromise (node:internal/modules/run_main:106:12)
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal systemd[1]: freightmind.service: Main process exited, code=exited, status=1/FAILURE
+Aug 20 09:48:39 ip-172-31-47-250.ec2.internal systemd[1]: freightmind.service: Failed with result 'exit-code'.
+Error: Process completed with exit code 1.

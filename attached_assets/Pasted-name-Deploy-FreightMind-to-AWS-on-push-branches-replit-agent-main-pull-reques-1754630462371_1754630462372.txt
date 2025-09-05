@@ -1,0 +1,251 @@
+name: Deploy FreightMind to AWS
+
+on:
+  push:
+    branches: [ replit-agent, main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: freightmind-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-1
+  NODE_VERSION: '20'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+  build-and-deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy frontend to S3
+        run: |
+          aws s3 sync dist/public/ s3://${{ secrets.S3_BUCKET_NAME }} --delete \
+            --exclude "index.html" \
+            --cache-control "max-age=31536000, public, immutable"
+          BUCKET_NAME=$(echo "${{ secrets.S3_BUCKET_NAME }}" | tr -d '[:space:]')
+          aws s3 cp dist/public/index.html s3://${BUCKET_NAME}/index.html \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --content-type "text/html"
+          aws s3 sync dist/public/ s3://${{ secrets.S3_BUCKET_NAME }} \
+            --exclude "*" --include "*.js" \
+            --content-type "application/javascript" \
+            --content-encoding "gzip" \
+            --cache-control "max-age=31536000, public, immutable"
+          aws s3 sync dist/public/ s3://${{ secrets.S3_BUCKET_NAME }} \
+            --exclude "*" --include "*.css" \
+            --content-type "text/css" \
+            --content-encoding "gzip" \
+            --cache-control "max-age=31536000, public, immutable"
+      - name: Create CloudFront invalidation
+        run: |
+          if [ ! -z "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" ]; then
+            echo "Creating CloudFront invalidation..."
+            INVALIDATION_ID=$(aws cloudfront create-invalidation \
+              --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+              --paths "/*" \
+              --query 'Invalidation.Id' \
+              --output text)
+            echo "✅ CloudFront invalidation created: $INVALIDATION_ID"
+          else
+            echo "⚠️ CloudFront distribution ID not configured"
+          fi
+      - name: Prepare backend deployment package
+        run: |
+          mkdir -p deploy-package
+          cp dist/index.js deploy-package/
+          chmod +x deploy-package/index.js
+          cp package.json deploy-package/
+          cp package-lock.json deploy-package/
+          cp -r shared deploy-package/ || echo "No shared directory"
+          cp -r db deploy-package/ || echo "No db directory"
+          cp -r uploads deploy-package/ || mkdir -p deploy-package/uploads
+          cp -r generated-documents deploy-package/ || mkdir -p deploy-package/generated-documents
+          cat > deploy-package/freightmind.service << 'EOFSERVICE'
+[Unit]
+ Check failure on line 115 in .github/workflows/deploy-freightmind.yml
+
+
+GitHub Actions
+/ .github/workflows/deploy-freightmind.yml
+Invalid workflow file
+
+You have an error in your yaml syntax on line 115
+Description=FreightMind Logistics Platform
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/opt/freightmind
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=freightmind
+
+[Install]
+WantedBy=multi-user.target
+EOFSERVICE
+
+          cat > deploy-package/deploy.sh << 'EOFDEPLOY'
+#!/bin/bash
+set -e
+
+echo "🚀 Deploying FreightMind backend..."
+
+sudo systemctl stop freightmind || echo "Service not running"
+npm ci --production --silent
+npm run db:push || echo "Database migration failed"
+
+sudo cp freightmind.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable freightmind
+sudo systemctl start freightmind
+sleep 10
+sudo systemctl status freightmind --no-pager
+
+echo "✅ Backend deployment completed"
+EOFDEPLOY
+
+          chmod +x deploy-package/deploy.sh
+          tar -czf freightmind-backend.tar.gz -C deploy-package .
+
+      - name: Deploy backend to EC2
+        run: |
+          set -euo pipefail
+          if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
+            echo "❌ EC2_SSH_KEY secret is missing"; exit 1
+          fi
+          if [ -z "${{ secrets.EC2_HOST }}" ] || [ -z "${{ secrets.EC2_USER }}" ]; then
+            echo "❌ EC2_HOST or EC2_USER secret missing"; exit 1
+          fi
+          mkdir -p ~/.ssh
+          cat > ~/.ssh/id_rsa <<'KEY'
+${{ secrets.EC2_SSH_KEY }}
+KEY
+          sed -i 's/\r$//' ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+          if [ ! -s ~/.ssh/id_rsa ]; then
+            echo "❌ SSH key is empty after writing"; exit 1
+          fi
+
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -i ~/.ssh/id_rsa freightmind-backend.tar.gz ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/tmp/
+
+          ssh -i ~/.ssh/id_rsa ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
+sudo mkdir -p /opt/freightmind-backup
+sudo cp -r /opt/freightmind/* /opt/freightmind-backup/ 2>/dev/null || echo "No existing deployment to backup"
+
+sudo mkdir -p /opt/freightmind
+sudo chown ec2-user:ec2-user /opt/freightmind
+
+cd /opt/freightmind
+tar -xzf /tmp/freightmind-backend.tar.gz
+
+export DATABASE_URL=$(aws ssm get-parameter --name "/freightmind-production/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+export SESSION_SECRET=$(aws ssm get-parameter --name "/freightmind-production/SESSION_SECRET" --with-decryption --query 'Parameter.Value' --output text --region us-east-1)
+export NODE_ENV=production
+
+bash deploy.sh
+rm /tmp/freightmind-backend.tar.gz
+ENDSSH
+
+      - name: Health check and verification
+        run: |
+          echo "⏳ Waiting for application to start..."
+          sleep 30
+          for i in {1..5}; do
+            echo "🏥 Health check attempt $i/5..."
+            if curl -f -m 10 "http://${{ secrets.EC2_HOST }}/api/health"; then
+              echo "✅ Health check passed!"
+              HEALTH_PASSED=true
+              break
+            else
+              echo "❌ Health check failed, retrying in 15 seconds..."
+              sleep 15
+            fi
+            if [ $i -eq 5 ]; then
+              echo "❌ Health check failed after 5 attempts"
+              ssh -i ~/.ssh/id_rsa ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDLOGS'
+echo "📋 Application logs:"
+sudo journalctl -u freightmind --no-pager -n 50
+
+echo "📋 Nginx status:"
+sudo systemctl status nginx --no-pager
+ENDLOGS
+
+              exit 1
+            fi
+          done
+
+          if [ ! -z "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" ]; then
+            CLOUDFRONT_DOMAIN=$(aws cloudfront get-distribution \
+              --id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+              --query 'Distribution.DomainName' \
+              --output text)
+          fi
+
+          echo ""
+          echo "🎉 Deployment completed successfully!"
+          if [ ! -z "$CLOUDFRONT_DOMAIN" ]; then
+            echo "   🌍 Global CDN: https://$CLOUDFRONT_DOMAIN"
+          fi
+          echo "   🖥️  Direct EC2: http://${{ secrets.EC2_HOST }}"
+          echo "   🏥 Health Check: http://${{ secrets.EC2_HOST }}/api/health"
+
+      - name: Deployment notification
+        if: always()
+        run: |
+          if [ "${{ job.status }}" == "success" ]; then
+            echo "✅ FreightMind deployed successfully to AWS!"
+          else
+            echo "❌ Deployment failed. Check the logs above for details."
+          fi

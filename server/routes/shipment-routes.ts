@@ -1,0 +1,175 @@
+import { Router, Request, Response } from "express";
+import { computeAndStoreRouteSegments, getRouteSegments } from "../services/routeService";
+import { db } from "@db";
+import { shipments, routeSegments } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import * as postmarkEmail from "../services/postmark-email";
+
+export const shipmentRoutesRouter = Router();
+
+// Recompute route segments for a shipment
+shipmentRoutesRouter.post("/shipments/:id/route/recompute", async (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id);
+    
+    if (isNaN(shipmentId)) {
+      return res.status(400).json({ error: "Invalid shipment ID" });
+    }
+
+    // Get shipment details
+    const shipment = await db.query.shipments.findFirst({
+      where: eq(shipments.id, shipmentId)
+    });
+
+    if (!shipment) {
+      return res.status(404).json({ error: "Shipment not found" });
+    }
+
+    // Parse coordinates from shipment data
+    const originLat = shipment.originLat || parseFloat(shipment.origin?.split(',')[0] || "0");
+    const originLng = shipment.originLng || parseFloat(shipment.origin?.split(',')[1] || "0");
+    const destLat = shipment.destinationLat || parseFloat(shipment.destination?.split(',')[0] || "0");
+    const destLng = shipment.destinationLng || parseFloat(shipment.destination?.split(',')[1] || "0");
+
+    if (!originLat || !originLng || !destLat || !destLng) {
+      return res.status(400).json({ error: "Shipment missing valid coordinates" });
+    }
+
+    // Compute and store route segments
+    const result = await computeAndStoreRouteSegments(
+      shipmentId,
+      { lat: originLat, lng: originLng },
+      { lat: destLat, lng: destLng }
+    );
+
+    res.json({ 
+      success: true,
+      message: "Route segments recomputed successfully",
+      ...result
+    });
+  } catch (error) {
+    console.error("Error recomputing route:", error);
+    res.status(500).json({ error: "Failed to recompute route segments" });
+  }
+});
+
+// Get route segments for a shipment
+shipmentRoutesRouter.get("/shipments/:id/route", async (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id);
+    
+    if (isNaN(shipmentId)) {
+      return res.status(400).json({ error: "Invalid shipment ID" });
+    }
+
+    const segments = await getRouteSegments(shipmentId);
+    
+    // Calculate totals
+    const totalDistance = segments.reduce((sum, seg) => sum + seg.distanceM, 0);
+    const totalDuration = segments.reduce((sum, seg) => sum + seg.durationS, 0);
+    const totalTrafficDelay = segments.reduce((sum, seg) => sum + (seg.trafficDelayS || 0), 0);
+    const totalElevationGain = segments.reduce((sum, seg) => sum + (seg.elevationGainM || 0), 0);
+    const totalElevationLoss = segments.reduce((sum, seg) => sum + (seg.elevationLossM || 0), 0);
+
+    res.json({
+      segments,
+      summary: {
+        segmentCount: segments.length,
+        totalDistanceM: totalDistance,
+        totalDistanceKm: (totalDistance / 1000).toFixed(2),
+        totalDurationS: totalDuration,
+        totalDurationHours: (totalDuration / 3600).toFixed(2),
+        totalTrafficDelayS: totalTrafficDelay,
+        totalElevationGainM: totalElevationGain,
+        totalElevationLossM: totalElevationLoss,
+        weather: segments[0]?.weather || null
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching route segments:", error);
+    res.status(500).json({ error: "Failed to fetch route segments" });
+  }
+});
+
+// Enhanced shipment creation with email notification
+shipmentRoutesRouter.post("/shipments/create-with-notification", async (req: Request, res: Response) => {
+  try {
+    const shipmentData = req.body;
+    
+    // Create the shipment (assuming this is handled by existing endpoint)
+    // This is a placeholder - integrate with your existing shipment creation logic
+    const newShipment = await db.insert(shipments).values({
+      ...shipmentData,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
+
+    const created = newShipment[0];
+
+    // Send shipment creation email
+    if (created.customerEmail) {
+      setImmediate(async () => {
+        try {
+          await postmarkEmail.sendShipmentNotification(
+            created.customerEmail!,
+            {
+              trackingNumber: created.trackingNumber,
+              status: created.status,
+              origin: created.origin,
+              destination: created.destination,
+              estimatedDelivery: created.estimatedDelivery?.toISOString()
+            }
+          );
+          console.log(`Shipment notification sent to ${created.customerEmail}`);
+        } catch (emailError) {
+          console.error("Failed to send shipment notification:", emailError);
+        }
+      });
+
+      // Also send internal notification if configured
+      const internalEmail = process.env.INTERNAL_NOTIFICATIONS_EMAIL;
+      if (internalEmail) {
+        setImmediate(async () => {
+          try {
+            await postmarkEmail.sendEmail(
+              internalEmail,
+              `[Internal] New Shipment: ${created.trackingNumber}`,
+              `New shipment created:\nTracking: ${created.trackingNumber}\nCustomer: ${created.customerName} (${created.customerEmail})\nRoute: ${created.origin} → ${created.destination}`,
+              `<h3>New Shipment Created</h3>
+              <p><strong>Tracking:</strong> ${created.trackingNumber}</p>
+              <p><strong>Customer:</strong> ${created.customerName} (${created.customerEmail})</p>
+              <p><strong>Route:</strong> ${created.origin} → ${created.destination}</p>`
+            );
+          } catch (err) {
+            console.error("Failed to send internal notification:", err);
+          }
+        });
+      }
+    }
+
+    // Compute route segments in background
+    if (created.originLat && created.originLng && created.destinationLat && created.destinationLng) {
+      setImmediate(async () => {
+        try {
+          await computeAndStoreRouteSegments(
+            created.id,
+            { lat: created.originLat!, lng: created.originLng! },
+            { lat: created.destinationLat!, lng: created.destinationLng! }
+          );
+          console.log(`Route segments computed for shipment ${created.id}`);
+        } catch (err) {
+          console.error("Failed to compute route segments:", err);
+        }
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      shipment: created,
+      message: "Shipment created successfully"
+    });
+  } catch (error) {
+    console.error("Error creating shipment:", error);
+    res.status(500).json({ error: "Failed to create shipment" });
+  }
+});

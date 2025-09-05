@@ -25,9 +25,9 @@ const FleetTrackingTest: React.FC = () => {
 
   // Check for Google Maps API key
   useEffect(() => {
-    const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-    if (key) {
-      setApiKey(key);
+    const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (MAPS_KEY) {
+      setApiKey(MAPS_KEY);
     } else {
       setError('Google Maps API key not configured');
     }

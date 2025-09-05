@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ interface EmailAuthFormProps {
 }
 
 export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: EmailAuthFormProps) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('login');
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [signupData, setSignupData] = useState({
@@ -38,7 +40,7 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
     setFormError('');
     
     if (!loginData.email || !loginData.password) {
-      setFormError('Please fill in all fields');
+      setFormError(t('auth.pleaseFillAllFields'));
       return;
     }
 
@@ -54,17 +56,17 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
     setFormError('');
     
     if (!signupData.email || !signupData.password || !signupData.fullName) {
-      setFormError('Please fill in all required fields');
+      setFormError(t('auth.pleaseFillAllRequiredFields'));
       return;
     }
 
     if (signupData.password !== signupData.confirmPassword) {
-      setFormError('Passwords do not match');
+      setFormError(t('auth.passwordsDoNotMatch'));
       return;
     }
 
     if (signupData.password.length < 6) {
-      setFormError('Password must be at least 6 characters');
+      setFormError(t('auth.passwordMinLength'));
       return;
     }
 
@@ -85,14 +87,14 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold text-blue-600">FreightMind</CardTitle>
-          <CardDescription>Smart Logistics Management Platform</CardDescription>
+          <CardDescription>{t('auth.platformDescription')}</CardDescription>
         </CardHeader>
         
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              <TabsTrigger value="login">{t('auth.login')}</TabsTrigger>
+              <TabsTrigger value="signup">{t('auth.signup')}</TabsTrigger>
             </TabsList>
             
             {(error || formError) && (
@@ -104,13 +106,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('auth.email')}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="email"
                       type="email"
-                      placeholder="Enter your email"
+                      placeholder={t('auth.enterEmail')}
                       value={loginData.email}
                       onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
                       className="pl-10"
@@ -120,13 +122,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">{t('auth.password')}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="password"
                       type="password"
-                      placeholder="Enter your password"
+                      placeholder={t('auth.enterPassword')}
                       value={loginData.password}
                       onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
                       className="pl-10"
@@ -139,10 +141,10 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Logging in...
+                      {t('auth.loggingIn')}
                     </>
                   ) : (
-                    'Login'
+                    t('auth.login')
                   )}
                 </Button>
                 
@@ -153,7 +155,7 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                   onClick={handleAdminLogin}
                   disabled={isLoading}
                 >
-                  Demo Login (Admin)
+                  {t('auth.demoLogin')}
                 </Button>
               </form>
             </TabsContent>
@@ -161,13 +163,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
             <TabsContent value="signup">
               <form onSubmit={handleSignup} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email *</Label>
+                  <Label htmlFor="signup-email">{t('auth.emailRequired')}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="signup-email"
                       type="email"
-                      placeholder="Enter your email"
+                      placeholder={t('auth.enterEmail')}
                       value={signupData.email}
                       onChange={(e) => setSignupData({ ...signupData, email: e.target.value })}
                       className="pl-10"
@@ -177,13 +179,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="fullName">Full Name *</Label>
+                  <Label htmlFor="fullName">{t('auth.fullNameRequired')}</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="fullName"
                       type="text"
-                      placeholder="Enter your full name"
+                      placeholder={t('auth.enterFullName')}
                       value={signupData.fullName}
                       onChange={(e) => setSignupData({ ...signupData, fullName: e.target.value })}
                       className="pl-10"
@@ -193,13 +195,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
+                  <Label htmlFor="phone">{t('auth.phone')}</Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="phone"
                       type="tel"
-                      placeholder="Enter your phone number"
+                      placeholder={t('auth.enterPhone')}
                       value={signupData.phone}
                       onChange={(e) => setSignupData({ ...signupData, phone: e.target.value })}
                       className="pl-10"
@@ -209,13 +211,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="address">Address</Label>
+                  <Label htmlFor="address">{t('auth.address')}</Label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="address"
                       type="text"
-                      placeholder="Enter your address"
+                      placeholder={t('auth.enterAddress')}
                       value={signupData.address}
                       onChange={(e) => setSignupData({ ...signupData, address: e.target.value })}
                       className="pl-10"
@@ -225,13 +227,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password *</Label>
+                  <Label htmlFor="signup-password">{t('auth.passwordRequired')}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="signup-password"
                       type="password"
-                      placeholder="Enter your password"
+                      placeholder={t('auth.enterPassword')}
                       value={signupData.password}
                       onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
                       className="pl-10"
@@ -241,13 +243,13 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="confirm-password">Confirm Password *</Label>
+                  <Label htmlFor="confirm-password">{t('auth.confirmPasswordRequired')}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
                       id="confirm-password"
                       type="password"
-                      placeholder="Confirm your password"
+                      placeholder={t('auth.confirmPassword')}
                       value={signupData.confirmPassword}
                       onChange={(e) => setSignupData({ ...signupData, confirmPassword: e.target.value })}
                       className="pl-10"
@@ -260,10 +262,10 @@ export default function EmailAuthForm({ onLogin, onSignup, isLoading, error }: E
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating account...
+                      {t('auth.creatingAccount')}
                     </>
                   ) : (
-                    'Create Account'
+                    t('auth.createAccount')
                   )}
                 </Button>
               </form>

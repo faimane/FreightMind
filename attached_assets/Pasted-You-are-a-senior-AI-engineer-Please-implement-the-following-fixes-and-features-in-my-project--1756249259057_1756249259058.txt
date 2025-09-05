@@ -1,0 +1,93 @@
+You are a senior AI engineer. Please implement the following fixes and features in my project:
+
+---
+
+1. **Fix API Call Error Handling**
+   - Currently all API requests fail with `API call failed: Error {}`.
+   - The error message is swallowed because the frontend is not reading the JSON/body properly.
+   - Fix by:
+     - Wrapping `fetch` in `try/catch`.
+     - Logging `status`, `statusText`, and any JSON `error` field returned by backend.
+     - Ensure backend always returns structured JSON:
+       `{ success: false, error: "Detailed message here" }`.
+   - Example improved error handling in frontend:
+
+     ```ts
+     async function callApi(url: string, options: RequestInit = {}) {
+       try {
+         const res = await fetch(url, options);
+         const data = await res.json().catch(() => null);
+         if (!res.ok) {
+           throw new Error(data?.error || `Request failed: ${res.status} ${res.statusText}`);
+         }
+         return data;
+       } catch (err) {
+         console.error("API Error:", err);
+         alert("API call failed: " + (err.message || "Unknown error"));
+         throw err;
+       }
+     }
+     ```
+
+---
+
+2. **Harbor & Airport Analysis**
+   - Extend shipment module to include seaport and airport information.
+   - Add two new DB fields in the shipment model:
+     - `departurePort` (string, nullable)
+     - `arrivalPort` (string, nullable)
+   - Create migration for these fields.
+   - For UI:
+     - Show dropdown/autocomplete for ports.
+     - Support:
+       - Seaports (UN/LOCODE)
+       - Airports (IATA code)
+   - Example DB migration (Postgres / Drizzle):
+
+     ```ts
+     await db.schema.alterTable("shipments", (t) => {
+       t.string("departurePort");
+       t.string("arrivalPort");
+     });
+     ```
+
+---
+
+3. **Harbor & Airport Sample Data**
+   - Add static JSON for testing (later can fetch from APIs).
+   - Example seaports:
+     ```json
+     [
+       { "name": "Port of Tangier Med", "code": "MAPTM", "country": "Morocco" },
+       { "name": "Port of Rotterdam", "code": "NLRTM", "country": "Netherlands" },
+       { "name": "Port of Shanghai", "code": "CNSHA", "country": "China" }
+     ]
+     ```
+   - Example airports:
+     ```json
+     [
+       { "name": "Casablanca Mohammed V International", "iata": "CMN", "country": "Morocco" },
+       { "name": "John F. Kennedy International", "iata": "JFK", "country": "USA" },
+       { "name": "Frankfurt am Main Airport", "iata": "FRA", "country": "Germany" }
+     ]
+     ```
+
+---
+
+4. **Harbor & Airport Analysis Feature**
+   - Add analysis module that:
+     - Displays departure/arrival port names & codes.
+     - Calculates distance between ports/airports (Haversine formula).
+     - Displays route summary:
+       `Departure: Tangier Med (MAPTM) → Arrival: Rotterdam (NLRTM) | Distance: 2,135 km`.
+   - For air shipments: show estimated flight time (distance / avg 850 km/h).
+   - For sea shipments: show estimated shipping days (distance / avg 30 knots ≈ 55 km/h).
+
+---
+
+✅ Deliverables:
+- Fix error handler so API calls never show just `{}`.
+- Add DB migration for `departurePort` and `arrivalPort`.
+- Add static sample data for seaports and airports.
+- Implement harbor & airport analysis in backend + frontend.
+- Display distance & ETA for sea and air shipments.

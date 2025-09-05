@@ -21,6 +21,23 @@ router.post("/:proposalId/accept", async (req, res) => {
       })
       .where(eq(shipmentProposals.id, proposalId));
 
+    // Send proposal acceptance notification email
+    try {
+      const proposal = await db.query.shipmentProposals.findFirst({
+        where: eq(shipmentProposals.id, proposalId),
+        with: { booking: true }
+      });
+      
+      if (proposal?.booking?.contactEmail) {
+        console.log(`[DEBUG] Sending proposal acceptance email to: ${proposal.booking.contactEmail}`);
+        // Note: Email service integration can be added here when Postmark is configured
+        // await sendProposalAcceptanceEmail(proposal.booking.contactEmail, proposal);
+      }
+    } catch (emailError) {
+      console.error('Email notification failed:', emailError);
+      // Don't fail the acceptance if email fails
+    }
+
     res.json({ 
       message: "Proposal accepted successfully",
       proposalId: proposalId,

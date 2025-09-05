@@ -127,9 +127,18 @@ export default function ShipmentMapPage() {
       setShowCreateForm(false);
     },
     onError: (error: any) => {
+      let description = "Failed to create shipment";
+      
+      // Handle authentication errors specifically
+      if (error.message && error.message.includes('Authentication required')) {
+        description = "Please log in to create shipments. Click the user icon in the top right to sign in.";
+      } else if (error.message) {
+        description = error.message;
+      }
+
       toast({
         title: "Error Creating Shipment",
-        description: error.message || "Failed to create shipment",
+        description: description,
         variant: "destructive"
       });
     }
