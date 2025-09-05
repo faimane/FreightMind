@@ -86,7 +86,7 @@ app.use(express.urlencoded({ extended: false }));
 const PgSession = connectPg(session);
 const sessionStore = new PgSession({
   pool: pool,
-  tableName: "user_sessions",
+  tableName: "session", // FIX: Use standard table name that library expects
   createTableIfMissing: true,
   // Efficient cleanup configuration
   pruneSessionInterval: 24 * 60, // Clean expired sessions once daily (in minutes)
