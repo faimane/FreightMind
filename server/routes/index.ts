@@ -1290,7 +1290,7 @@ export function registerRoutes(app: Express): Server {
 
   app.post("/api/shipments", requireAuth, async (req, res) => {
     try {
-      const { origin, destination, weight, dimensions, shipmentType, customerName, contactPhone, contactEmail, estimatedDelivery: userEstimatedDelivery } = req.body;
+      const { origin, destination, weight, dimensions, shipmentType, customerName, contactPhone, contactEmail, estimatedDelivery: userEstimatedDelivery, description } = req.body;
       
       // Minimal required fields - origin, destination, customerName
       if (!origin || !destination || !customerName) {
@@ -1318,13 +1318,14 @@ export function registerRoutes(app: Express): Server {
         destination,
         status: "pending" as const,
         shipmentType: shipmentType || "standard",
-        weight: parsedWeight,
-        dimensions: dimensions || "Not specified",
+        weight: parsedWeight || null,
+        dimensions: dimensions || null,
         estimatedDelivery: calculatedDelivery,
         estimatedValue: estimatedCost,
         customerName: customerName,
         customerPhone: contactPhone || "",
         customerEmail: contactEmail || "",
+        notes: description || null,
         userId: userId,
         isDeleted: false
       };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,10 +8,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
+import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 
 interface OptimizedRoute {
   totalDistance: number;
@@ -76,6 +78,9 @@ export default function ShipmentManagementPage() {
     destination: '',
     customerName: '',
     estimatedDelivery: '',
+    weight: '',
+    dimensions: '',
+    description: '',
     status: 'pending' as const
   });
   
@@ -101,6 +106,9 @@ export default function ShipmentManagementPage() {
         destination: '',
         customerName: '',
         estimatedDelivery: '',
+        weight: '',
+        dimensions: '',
+        description: '',
         status: 'pending'
       });
       toast({
@@ -361,37 +369,31 @@ export default function ShipmentManagementPage() {
                 </DialogDescription>
               </DialogHeader>
               
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="origin" className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-green-600" />
-                    {t('shipments.origin', 'Origin')}
-                  </Label>
-                  <Input
-                    id="origin"
-                    placeholder={t('shipments.originPlaceholder', 'e.g., Paris, France')}
-                    value={newShipment.origin}
-                    onChange={(e) => setNewShipment({ ...newShipment, origin: e.target.value })}
-                  />
-                </div>
+              <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                {/* Origin with Google Autocomplete */}
+                <AddressAutocomplete
+                  id="origin"
+                  label={t('shipments.origin', 'Origin') + ' *'}
+                  placeholder={t('shipments.originPlaceholder', 'Start typing an address...')}
+                  value={newShipment.origin}
+                  onChange={(value) => setNewShipment({ ...newShipment, origin: value })}
+                  required
+                />
                 
-                <div className="grid gap-2">
-                  <Label htmlFor="destination" className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-red-600" />
-                    {t('shipments.destination', 'Destination')}
-                  </Label>
-                  <Input
-                    id="destination"
-                    placeholder={t('shipments.destinationPlaceholder', 'e.g., Berlin, Germany')}
-                    value={newShipment.destination}
-                    onChange={(e) => setNewShipment({ ...newShipment, destination: e.target.value })}
-                  />
-                </div>
+                {/* Destination with Google Autocomplete */}
+                <AddressAutocomplete
+                  id="destination"
+                  label={t('shipments.destination', 'Destination') + ' *'}
+                  placeholder={t('shipments.destinationPlaceholder', 'Start typing an address...')}
+                  value={newShipment.destination}
+                  onChange={(value) => setNewShipment({ ...newShipment, destination: value })}
+                  required
+                />
                 
                 <div className="grid gap-2">
                   <Label htmlFor="customerName" className="flex items-center gap-2">
                     <User className="w-4 h-4 text-blue-600" />
-                    {t('shipments.customerName', 'Customer Name')}
+                    {t('shipments.customerName', 'Customer Name')} *
                   </Label>
                   <Input
                     id="customerName"
@@ -412,6 +414,58 @@ export default function ShipmentManagementPage() {
                     value={newShipment.estimatedDelivery}
                     onChange={(e) => setNewShipment({ ...newShipment, estimatedDelivery: e.target.value })}
                   />
+                </div>
+
+                {/* Optional Fields Section */}
+                <div className="border-t pt-4 mt-2">
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                    {t('shipments.optionalFields', 'Optional Details')}
+                  </p>
+                  
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-2">
+                      <Label htmlFor="weight" className="flex items-center gap-2">
+                        <Scale className="w-4 h-4 text-orange-600" />
+                        {t('shipments.weight', 'Weight (kg)')}
+                      </Label>
+                      <Input
+                        id="weight"
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        placeholder="e.g., 25.5"
+                        value={newShipment.weight}
+                        onChange={(e) => setNewShipment({ ...newShipment, weight: e.target.value })}
+                      />
+                    </div>
+                    
+                    <div className="grid gap-2">
+                      <Label htmlFor="dimensions" className="flex items-center gap-2">
+                        <Box className="w-4 h-4 text-indigo-600" />
+                        {t('shipments.dimensions', 'Dimensions')}
+                      </Label>
+                      <Input
+                        id="dimensions"
+                        placeholder="e.g., 40x30x20 cm"
+                        value={newShipment.dimensions}
+                        onChange={(e) => setNewShipment({ ...newShipment, dimensions: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="grid gap-2 mt-3">
+                    <Label htmlFor="description" className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-gray-600" />
+                      {t('shipments.description', 'Description')}
+                    </Label>
+                    <Textarea
+                      id="description"
+                      placeholder={t('shipments.descriptionPlaceholder', 'Additional details about the shipment...')}
+                      value={newShipment.description}
+                      onChange={(e) => setNewShipment({ ...newShipment, description: e.target.value })}
+                      rows={3}
+                    />
+                  </div>
                 </div>
               </div>
               
