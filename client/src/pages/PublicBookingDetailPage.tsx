@@ -84,6 +84,15 @@ export default function PublicBookingDetailPage() {
 
   const { data, isLoading, error } = useQuery<BookingDetail>({
     queryKey: ['/api/public/bookings', slug],
+    queryFn: async () => {
+      const response = await fetch(`/api/public/bookings/${slug}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error('Booking not found');
+      }
+      return response.json();
+    },
     enabled: !!slug
   });
 
@@ -125,6 +134,9 @@ export default function PublicBookingDetailPage() {
         credentials: 'include'
       });
       return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/public/bookings', slug] });
     }
   });
 

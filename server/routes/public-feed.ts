@@ -25,8 +25,11 @@ function generateSlug(id: number, origin: string, destination: string): string {
 
 router.get('/bookings', async (req, res) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
+    const parsedPage = parseInt(req.query.page as string);
+    const parsedLimit = parseInt(req.query.limit as string);
+    
+    const page = (!isNaN(parsedPage) && parsedPage >= 1) ? parsedPage : 1;
+    const limit = (!isNaN(parsedLimit) && parsedLimit >= 1) ? Math.min(parsedLimit, 50) : 20;
     const offset = (page - 1) * limit;
     const filter = req.query.filter as string || 'all';
 

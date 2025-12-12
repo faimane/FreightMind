@@ -126,6 +126,9 @@ function BookingCard({ publication }: { publication: BookingPublication }) {
         credentials: 'include'
       });
       return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/public/bookings'] });
     }
   });
 
