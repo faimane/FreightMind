@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight } from 'lucide-react';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
 
 interface OptimizedRoute {
@@ -500,6 +501,28 @@ export default function ShipmentManagementPage() {
                       <p className="text-xs mt-1 max-w-xs">{t('shipments.shareAndSelect', 'Share your location above, then click "Optimize Route" on any shipment below')}</p>
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Interactive Map */}
+              <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <div className="flex items-center gap-2 mb-4">
+                  <Map className="h-5 w-5 text-blue-600" />
+                  <h3 className="font-semibold text-gray-900 dark:text-white">
+                    {t('shipments.liveMap', 'Live Route Map')}
+                  </h3>
+                  <span className="text-xs text-gray-500 ml-auto">
+                    {filteredShipments.length} {t('shipments.shipmentsOnMap', 'shipments')}
+                  </span>
+                </div>
+                <div className="h-[400px] rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                  <RouteOptimizationMap
+                    driverLocation={driverLocation}
+                    shipments={filteredShipments}
+                    selectedShipment={selectedShipmentForRoute}
+                    optimizedRoute={optimizedRoute}
+                    onShipmentSelect={(shipment) => handleOptimizeRoute(shipment)}
+                  />
                 </div>
               </div>
             </CardContent>

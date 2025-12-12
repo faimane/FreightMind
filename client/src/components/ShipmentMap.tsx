@@ -1,272 +1,386 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { loadGoogleMaps } from '../lib/loadGoogleMaps';
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
-interface ShipmentMapProps {
+interface Shipment {
+  id: number;
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  status: 'pending' | 'in_transit' | 'delivered' | 'delayed';
+  customerName: string;
+  createdAt: string;
+  estimatedDelivery: string;
+}
+
+interface SingleShipmentMapProps {
   shipment: {
     id: number;
     trackingNumber: string;
     originAddress?: string;
     destinationAddress?: string;
     status: string;
-    currentLocation?: {
-      lat: number;
-      lng: number;
-    };
+    currentLocation?: { lat: number; lng: number };
   };
-  driverLocation?: {
-    lat: number;
-    lng: number;
-    heading?: number;
-    speed?: number;
-  };
+  driverLocation?: { lat: number; lng: number; heading?: number; speed?: number };
   className?: string;
 }
 
-export function ShipmentMap({ shipment, driverLocation, className = "" }: ShipmentMapProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+interface MultiShipmentMapProps {
+  driverLocation: { lat: number; lng: number } | null;
+  shipments: Shipment[];
+  selectedShipment: Shipment | null;
+  optimizedRoute: {
+    totalDistance: number;
+    totalDuration: number;
+    waypoints: Array<{ name: string; lat: number; lng: number }>;
+  } | null;
+  onShipmentSelect?: (shipment: Shipment) => void;
+  className?: string;
+}
+
+export function ShipmentMap({ shipment, driverLocation, className = "" }: SingleShipmentMapProps) {
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
 
   useEffect(() => {
-    const loadMaps = async () => {
-      try {
-        const google = await loadGoogleMaps();
-        if (!google) {
-          setError('Google Maps API key not configured');
-          return;
-        }
-        initializeMap();
-      } catch (err) {
-        console.error('Failed to load Google Maps:', err);
-        setError('Failed to load Google Maps');
-      }
-    };
+    if (!mapContainerRef.current || mapRef.current) return;
 
-    const initializeMap = () => {
-      if (!mapRef.current) return;
+    const center: [number, number] = driverLocation 
+      ? [driverLocation.lat, driverLocation.lng] 
+      : [40.7128, -74.006];
 
-      try {
-        const map = new google.maps.Map(mapRef.current, {
-          zoom: 12,
-          center: { lat: 40.7128, lng: -74.0060 },
-          mapTypeId: google.maps.MapTypeId.ROADMAP,
-        });
+    mapRef.current = L.map(mapContainerRef.current, {
+      center,
+      zoom: 12,
+    });
 
-        mapInstanceRef.current = map;
-        setMapLoaded(true);
-        
-        // Add initial markers
-        addMarkers(map);
-        
-      } catch (err) {
-        console.error('Map initialization error:', err);
-        setError('Failed to initialize map');
-      }
-    };
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(mapRef.current);
 
-    const addMarkers = (map: google.maps.Map) => {
-      // Clear existing markers
-      markersRef.current.forEach(marker => marker.setMap(null));
-      markersRef.current = [];
-
-      // Origin marker
-      const originMarker = new google.maps.Marker({
-        position: { lat: 40.7831, lng: -73.9712 },
-        map: map,
-        title: 'Origin: ' + (shipment.originAddress || 'New York, NY'),
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#10B981',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        }
-      });
-      markersRef.current.push(originMarker);
-
-      // Destination marker
-      const destMarker = new google.maps.Marker({
-        position: { lat: 40.7589, lng: -73.9851 },
-        map: map,
-        title: 'Destination: ' + (shipment.destinationAddress || 'Los Angeles, CA'),
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#EF4444',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        }
-      });
-      markersRef.current.push(destMarker);
-
-      // Driver location marker if available
-      if (driverLocation) {
-        const driverMarker = new google.maps.Marker({
-          position: { lat: driverLocation.lat, lng: driverLocation.lng },
-          map: map,
-          title: `Driver - Speed: ${driverLocation.speed || 0} mph`,
-          icon: {
-            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-            scale: 6,
-            fillColor: '#3B82F6',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
-            rotation: driverLocation.heading || 0,
-          }
-        });
-        markersRef.current.push(driverMarker);
-
-        // Center on driver
-        map.setCenter({ lat: driverLocation.lat, lng: driverLocation.lng });
-        map.setZoom(14);
-      }
-
-      // Draw route
-      const directionsService = new google.maps.DirectionsService();
-      const directionsRenderer = new google.maps.DirectionsRenderer({
-        suppressMarkers: true,
-        polylineOptions: {
-          strokeColor: '#3B82F6',
-          strokeWeight: 3,
-          strokeOpacity: 0.8
-        }
-      });
-      
-      directionsRenderer.setMap(map);
-      
-      directionsService.route({
-        origin: { lat: 40.7831, lng: -73.9712 },
-        destination: { lat: 40.7589, lng: -73.9851 },
-        travelMode: google.maps.TravelMode.DRIVING,
-      }, (result, status) => {
-        if (status === 'OK' && result) {
-          directionsRenderer.setDirections(result);
-        }
-      });
-    };
-
-    loadMaps();
-  }, []);
-
-  // Update markers when driver location changes
-  useEffect(() => {
-    if (mapLoaded && mapInstanceRef.current) {
-      const map = mapInstanceRef.current;
-      
-      // Clear existing markers
-      markersRef.current.forEach(marker => marker.setMap(null));
-      markersRef.current = [];
-
-      // Re-add all markers with updated driver location
-      const addMarkersWithDriver = () => {
-        // Origin marker
-        const originMarker = new google.maps.Marker({
-          position: { lat: 40.7831, lng: -73.9712 },
-          map: map,
-          title: 'Origin: ' + (shipment.originAddress || 'New York, NY'),
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: '#10B981',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
-          }
-        });
-        markersRef.current.push(originMarker);
-
-        // Destination marker
-        const destMarker = new google.maps.Marker({
-          position: { lat: 40.7589, lng: -73.9851 },
-          map: map,
-          title: 'Destination: ' + (shipment.destinationAddress || 'Los Angeles, CA'),
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: '#EF4444',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
-          }
-        });
-        markersRef.current.push(destMarker);
-
-        // Driver location marker if available
-        if (driverLocation) {
-          const driverMarker = new google.maps.Marker({
-            position: { lat: driverLocation.lat, lng: driverLocation.lng },
-            map: map,
-            title: `Driver - Speed: ${driverLocation.speed || 0} mph`,
-            icon: {
-              path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-              scale: 6,
-              fillColor: '#3B82F6',
-              fillOpacity: 1,
-              strokeColor: '#ffffff',
-              strokeWeight: 2,
-              rotation: driverLocation.heading || 0,
-            }
-          });
-          markersRef.current.push(driverMarker);
-
-          // Update map center
-          map.setCenter({ lat: driverLocation.lat, lng: driverLocation.lng });
-        }
-      };
-
-      addMarkersWithDriver();
+    if (driverLocation) {
+      L.marker([driverLocation.lat, driverLocation.lng])
+        .addTo(mapRef.current)
+        .bindPopup(`<b>Driver Location</b><br>Speed: ${driverLocation.speed || 0} mph`);
     }
-  }, [driverLocation, mapLoaded, shipment]);
 
-  if (error) {
-    return (
-      <div className={`bg-red-50 border border-red-200 rounded-lg p-4 ${className}`}>
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-red-800">Map Error</h3>
-            <p className="text-sm text-red-700 mt-1">{error}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, [driverLocation]);
 
   return (
     <div className={`relative ${className}`}>
-      {!mapLoaded && (
-        <div className="absolute inset-0 bg-gray-100 flex items-center justify-center z-10 rounded-lg">
-          <div className="text-center">
-            <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
-            <p className="text-sm text-gray-600">Loading map...</p>
+      <div ref={mapContainerRef} className="w-full h-full min-h-[400px] rounded-lg" />
+    </div>
+  );
+}
+
+export function RouteOptimizationMap({
+  driverLocation,
+  shipments,
+  selectedShipment,
+  optimizedRoute,
+  onShipmentSelect,
+  className = "",
+}: MultiShipmentMapProps) {
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.Marker[]>([]);
+  const routeLineRef = useRef<L.Polyline | null>(null);
+  const [shipmentCoords, setShipmentCoords] = useState<Map<number, { lat: number; lng: number }>>(new Map());
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const defaultCenter: [number, number] = driverLocation 
+      ? [driverLocation.lat, driverLocation.lng] 
+      : [48.8566, 2.3522];
+
+    mapRef.current = L.map(mapContainerRef.current, {
+      center: defaultCenter,
+      zoom: 6,
+      zoomControl: true,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(mapRef.current);
+
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const geocodeAddress = async (address: string): Promise<{ lat: number; lng: number } | null> => {
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`,
+          { headers: { 'User-Agent': 'FreightMind/1.0' } }
+        );
+        const data = await response.json();
+        if (data && data.length > 0) {
+          return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        }
+      } catch (error) {
+        console.error('Geocoding error:', error);
+      }
+      return null;
+    };
+
+    const geocodeShipments = async () => {
+      if (shipments.length === 0) return;
+      
+      setIsLoading(true);
+      const newCoords = new Map<number, { lat: number; lng: number }>();
+      
+      for (const shipment of shipments) {
+        if (!shipmentCoords.has(shipment.id)) {
+          const coords = await geocodeAddress(shipment.destination);
+          if (coords) {
+            newCoords.set(shipment.id, coords);
+          }
+          await new Promise(resolve => setTimeout(resolve, 300));
+        } else {
+          const existing = shipmentCoords.get(shipment.id);
+          if (existing) newCoords.set(shipment.id, existing);
+        }
+      }
+      
+      setShipmentCoords(newCoords);
+      setIsLoading(false);
+    };
+
+    geocodeShipments();
+  }, [shipments]);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    markersRef.current.forEach(marker => marker.remove());
+    markersRef.current = [];
+
+    if (driverLocation) {
+      const driverIcon = L.divIcon({
+        className: 'driver-marker',
+        html: `<div style="
+          width: 30px; 
+          height: 30px; 
+          background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%); 
+          border: 3px solid white; 
+          border-radius: 50%; 
+          box-shadow: 0 3px 10px rgba(59,130,246,0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
+        </div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      });
+
+      const driverMarker = L.marker([driverLocation.lat, driverLocation.lng], { icon: driverIcon })
+        .addTo(mapRef.current)
+        .bindPopup('<b>📍 Your Location</b><br>Current GPS position');
+      markersRef.current.push(driverMarker);
+    }
+
+    shipmentCoords.forEach((coords, shipmentId) => {
+      const shipment = shipments.find(s => s.id === shipmentId);
+      if (!shipment || !mapRef.current) return;
+
+      const isSelected = selectedShipment?.id === shipmentId;
+      
+      const shipmentIcon = L.divIcon({
+        className: 'shipment-marker',
+        html: `<div style="
+          width: ${isSelected ? '36px' : '28px'}; 
+          height: ${isSelected ? '36px' : '28px'}; 
+          background: ${isSelected ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)' : 'linear-gradient(135deg, #10B981 0%, #059669 100%)'}; 
+          border: 3px solid white; 
+          border-radius: 8px; 
+          box-shadow: 0 3px 10px ${isSelected ? 'rgba(239,68,68,0.5)' : 'rgba(16,185,129,0.4)'};
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: ${isSelected ? '16px' : '14px'};
+          ${isSelected ? 'animation: pulse 1.5s infinite;' : ''}
+        ">📦</div>`,
+        iconSize: [isSelected ? 36 : 28, isSelected ? 36 : 28],
+        iconAnchor: [isSelected ? 18 : 14, isSelected ? 18 : 14],
+      });
+      
+      const marker = L.marker([coords.lat, coords.lng], { icon: shipmentIcon })
+        .addTo(mapRef.current)
+        .bindPopup(`
+          <div style="min-width: 180px; padding: 4px;">
+            <div style="font-weight: bold; color: #1f2937; margin-bottom: 6px;">${shipment.trackingNumber}</div>
+            <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">
+              <strong>From:</strong> ${shipment.origin}
+            </div>
+            <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px;">
+              <strong>To:</strong> ${shipment.destination}
+            </div>
+            <span style="
+              display: inline-block; 
+              padding: 3px 10px; 
+              background: ${shipment.status === 'delivered' ? '#10B981' : shipment.status === 'in_transit' ? '#3B82F6' : '#6B7280'}; 
+              color: white; 
+              border-radius: 12px; 
+              font-size: 11px;
+              font-weight: 500;
+            ">${shipment.status.replace('_', ' ').toUpperCase()}</span>
+          </div>
+        `);
+      
+      if (onShipmentSelect) {
+        marker.on('click', () => onShipmentSelect(shipment));
+      }
+      
+      markersRef.current.push(marker);
+    });
+
+    const bounds: [number, number][] = [];
+    if (driverLocation) bounds.push([driverLocation.lat, driverLocation.lng]);
+    shipmentCoords.forEach(coords => bounds.push([coords.lat, coords.lng]));
+    
+    if (bounds.length > 1 && mapRef.current) {
+      mapRef.current.fitBounds(bounds, { padding: [40, 40] });
+    } else if (bounds.length === 1 && mapRef.current) {
+      mapRef.current.setView(bounds[0], 10);
+    }
+  }, [driverLocation, shipments, shipmentCoords, selectedShipment, onShipmentSelect]);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    if (routeLineRef.current) {
+      routeLineRef.current.remove();
+      routeLineRef.current = null;
+    }
+
+    if (optimizedRoute && driverLocation && selectedShipment) {
+      const selectedCoords = shipmentCoords.get(selectedShipment.id);
+      if (selectedCoords) {
+        const routePoints: [number, number][] = [
+          [driverLocation.lat, driverLocation.lng],
+          [selectedCoords.lat, selectedCoords.lng],
+        ];
+
+        routeLineRef.current = L.polyline(routePoints, {
+          color: '#10B981',
+          weight: 5,
+          opacity: 0.9,
+          dashArray: '12, 8',
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(mapRef.current);
+
+        const arrowIcon = L.divIcon({
+          className: 'route-arrow',
+          html: `<div style="
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            font-size: 14px;
+          ">🚚</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+        });
+
+        const midLat = (driverLocation.lat + selectedCoords.lat) / 2;
+        const midLng = (driverLocation.lng + selectedCoords.lng) / 2;
+        L.marker([midLat, midLng], { icon: arrowIcon }).addTo(mapRef.current);
+
+        mapRef.current.fitBounds(routePoints, { padding: [60, 60] });
+      }
+    }
+  }, [optimizedRoute, driverLocation, selectedShipment, shipmentCoords]);
+
+  return (
+    <div className={`relative ${className}`}>
+      <div ref={mapContainerRef} className="w-full h-full rounded-lg" style={{ minHeight: '350px' }} />
+      
+      <div className="absolute bottom-3 left-3 bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-lg shadow-lg p-3 text-xs z-[1000]">
+        <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2">Legend</div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white shadow flex items-center justify-center">
+            <span className="text-white text-[8px]">📍</span>
+          </div>
+          <span className="text-gray-600 dark:text-gray-300">Your Location</span>
+        </div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="w-5 h-5 rounded bg-gradient-to-br from-green-500 to-green-600 border-2 border-white shadow flex items-center justify-center text-[10px]">📦</div>
+          <span className="text-gray-600 dark:text-gray-300">Shipment</span>
+        </div>
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="w-5 h-5 rounded bg-gradient-to-br from-red-500 to-red-600 border-2 border-white shadow flex items-center justify-center text-[10px]">📦</div>
+          <span className="text-gray-600 dark:text-gray-300">Selected</span>
+        </div>
+        {optimizedRoute && (
+          <div className="flex items-center gap-2 border-t pt-1.5 mt-1.5">
+            <div className="w-5 h-0.5 bg-green-500" style={{ borderTop: '3px dashed #10B981' }}></div>
+            <span className="text-gray-600 dark:text-gray-300">Optimized Route</span>
+          </div>
+        )}
+      </div>
+
+      {optimizedRoute && selectedShipment && (
+        <div className="absolute top-3 right-3 bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-lg shadow-lg p-3 z-[1000] max-w-[180px]">
+          <div className="font-semibold text-green-700 dark:text-green-400 text-sm mb-2 flex items-center gap-1">
+            <span>✅</span> Route Ready
+          </div>
+          <div className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
+            <div><strong>{optimizedRoute.totalDistance}</strong> km</div>
+            <div><strong>{optimizedRoute.totalDuration}</strong> min</div>
           </div>
         </div>
       )}
-      <div 
-        ref={mapRef} 
-        className="w-full h-full min-h-[400px] rounded-lg"
-        style={{ minHeight: '400px' }}
-      />
-      {driverLocation && mapLoaded && (
-        <div className="absolute top-4 left-4 bg-white rounded-lg shadow-lg p-3 z-10">
-          <h4 className="font-semibold text-sm text-gray-900 mb-1">Live Tracking</h4>
-          <p className="text-xs text-gray-600">
-            Speed: {Math.round(driverLocation.speed || 0)} mph
-          </p>
-          <p className="text-xs text-gray-600">
-            Coords: {driverLocation.lat.toFixed(4)}, {driverLocation.lng.toFixed(4)}
-          </p>
+
+      {(isLoading || (shipmentCoords.size === 0 && shipments.length > 0)) && (
+        <div className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 rounded-lg z-[1000]">
+          <div className="text-center bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-3"></div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Loading map...</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Geocoding shipment locations</p>
+          </div>
         </div>
       )}
+
+      {!driverLocation && shipments.length === 0 && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100/80 dark:bg-gray-900/80 rounded-lg z-[1000]">
+          <div className="text-center p-6">
+            <div className="text-4xl mb-3">🗺️</div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">No data to display</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Share your location and add shipments</p>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes pulse {
+          0%, 100% { transform: scale(1); box-shadow: 0 3px 10px rgba(239,68,68,0.5); }
+          50% { transform: scale(1.1); box-shadow: 0 5px 15px rgba(239,68,68,0.7); }
+        }
+      `}</style>
     </div>
   );
 }
