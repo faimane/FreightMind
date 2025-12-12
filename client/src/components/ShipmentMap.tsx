@@ -293,26 +293,45 @@ export function RouteOptimizationMap({
       // Priority: use actual road coordinates from HERE API, fall back to waypoints
       let routePoints: [number, number][] = [];
       
+      // Helper to validate coordinates are in valid lat/lng range
+      const isValidCoord = (lat: number, lng: number): boolean => {
+        return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+      };
+      
       if (optimizedRoute.routeCoordinates && optimizedRoute.routeCoordinates.length > 0) {
-        // Use actual road path from HERE API (real roads, not bird's flight)
-        routePoints = optimizedRoute.routeCoordinates.map(coord => [coord.lat, coord.lng] as [number, number]);
-        console.log(`Drawing actual road path with ${routePoints.length} points`);
-      } else if (optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
+        // Validate first coordinate - if invalid, skip route coordinates entirely
+        const firstCoord = optimizedRoute.routeCoordinates[0];
+        if (isValidCoord(firstCoord.lat, firstCoord.lng)) {
+          // Use actual road path from HERE API (real roads, not bird's flight)
+          routePoints = optimizedRoute.routeCoordinates
+            .filter(coord => isValidCoord(coord.lat, coord.lng))
+            .map(coord => [coord.lat, coord.lng] as [number, number]);
+          console.log(`Drawing actual road path with ${routePoints.length} valid points`);
+        } else {
+          console.log(`Invalid route coordinates detected (${firstCoord.lat}, ${firstCoord.lng}), using waypoints instead`);
+        }
+      }
+      
+      // Fall back to waypoints if no valid route coordinates
+      if (routePoints.length < 2 && optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
         // Fall back to waypoints (straight lines between points)
         optimizedRoute.waypoints.forEach(wp => {
-          if (wp.lat && wp.lng && !(wp.lat === 0 && wp.lng === 0)) {
+          if (wp.lat && wp.lng && !(wp.lat === 0 && wp.lng === 0) && isValidCoord(wp.lat, wp.lng)) {
             routePoints.push([wp.lat, wp.lng]);
           }
         });
         console.log(`Drawing waypoint path with ${routePoints.length} points`);
-      } else {
-        // Fall back to geocoded shipment coordinates
+      }
+      
+      // Final fallback to geocoded shipment coordinates
+      if (routePoints.length < 2) {
         const selectedCoords = shipmentCoords.get(selectedShipment.id);
-        if (selectedCoords) {
+        if (selectedCoords && isValidCoord(selectedCoords.lat, selectedCoords.lng)) {
           routePoints = [
             [driverLocation.lat, driverLocation.lng],
             [selectedCoords.lat, selectedCoords.lng],
           ];
+          console.log(`Drawing fallback straight line between driver and destination`);
         }
       }
 

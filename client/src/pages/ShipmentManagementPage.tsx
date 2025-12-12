@@ -336,7 +336,7 @@ export default function ShipmentManagementPage() {
         setOptimizedRoute(optimized);
         toast({
           title: t('shipments.routeOptimized', 'Route Optimized'),
-          description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
+          description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min`
         });
       }
     } catch (error) {
@@ -764,16 +764,6 @@ export default function ShipmentManagementPage() {
                           <Clock className="h-5 w-5 mx-auto text-purple-600 mb-1" />
                           <p className="text-xl font-bold text-purple-700 dark:text-purple-400">{optimizedRoute.totalDuration} min</p>
                           <p className="text-xs text-gray-600 dark:text-gray-400">{t('shipments.estimatedTime', 'Estimated Time')}</p>
-                        </div>
-                        <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-center">
-                          <Fuel className="h-5 w-5 mx-auto text-orange-600 mb-1" />
-                          <p className="text-xl font-bold text-orange-700 dark:text-orange-400">{optimizedRoute.fuelEstimate} L</p>
-                          <p className="text-xs text-gray-600 dark:text-gray-400">{t('shipments.fuelEstimate', 'Fuel Estimate')}</p>
-                        </div>
-                        <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
-                          <Leaf className="h-5 w-5 mx-auto text-green-600 mb-1" />
-                          <p className="text-xl font-bold text-green-700 dark:text-green-400">€{(optimizedRoute.carbonSaved * 1.5).toFixed(2)}</p>
-                          <p className="text-xs text-gray-600 dark:text-gray-400">{t('shipments.savings', 'Savings')}</p>
                         </div>
                       </div>
 

@@ -2953,68 +2953,71 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // HERE Flexible Polyline decoder - decodes HERE's polyline format to lat/lng coordinates
-  // Using the official HERE flexible-polyline algorithm
+  // HERE Flexible Polyline decoder - canonical implementation per HERE spec
+  // Reference: https://github.com/heremaps/flexible-polyline
   function decodeHerePolyline(encoded: string): Array<{lat: number, lng: number}> {
-    if (!encoded || encoded.length < 2) return [];
+    if (!encoded || encoded.length < 1) return [];
     
-    // HERE uses this specific character set for Base64-like encoding
-    const DECODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    
-    const coordinates: Array<{lat: number, lng: number}> = [];
-    let i = 0;
-    
-    // Helper to decode a single varint
-    const decodeValue = (): number => {
-      let result = 0;
-      let shift = 0;
-      let c: number;
-      do {
-        c = DECODE_CHARS.indexOf(encoded[i++]);
-        if (c < 0) return 0;
-        result |= (c & 31) << shift;
-        shift += 5;
-      } while (c >= 32 && i < encoded.length);
-      // Zigzag decode
-      return (result >> 1) ^ (-(result & 1));
-    };
-    
-    // Parse header byte(s) - first character contains precision info
-    const headerChar = DECODE_CHARS.indexOf(encoded[0]);
-    const precision = headerChar & 15; // Lower 4 bits = precision (typically 5)
-    const thirdDimFlag = (headerChar >> 4) & 7; // Bits 4-6 = third dimension type
-    i = 1;
-    
-    // If third dimension exists, skip its precision byte
-    if (thirdDimFlag > 0) {
-      i = 2;
+    const DECODING_TABLE: number[] = new Array(128).fill(-1);
+    const ENCODING_TABLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    for (let i = 0; i < ENCODING_TABLE.length; i++) {
+      DECODING_TABLE[ENCODING_TABLE.charCodeAt(i)] = i;
     }
     
-    // Precision factor: divide accumulated values by 10^precision
-    const factor = Math.pow(10, precision);
+    let index = 0;
     
+    // Decode a single unsigned varint from the polyline
+    const decodeUnsignedVarint = (): number => {
+      let result = 0;
+      let shift = 0;
+      while (index < encoded.length) {
+        const value = DECODING_TABLE[encoded.charCodeAt(index++)];
+        if (value < 0) throw new Error('Invalid character in polyline');
+        result |= (value & 0x1F) << shift;
+        if ((value & 0x20) === 0) break; // No continuation bit
+        shift += 5;
+      }
+      return result;
+    };
+    
+    // Decode a signed varint (zigzag encoded)
+    const decodeSignedVarint = (): number => {
+      const value = decodeUnsignedVarint();
+      return (value & 1) !== 0 ? ~(value >> 1) : (value >> 1);
+    };
+    
+    // Parse header
+    const header = decodeUnsignedVarint();
+    const precision = header & 0x0F; // Bits 0-3: precision (typically 5)
+    const thirdDimType = (header >> 4) & 0x07; // Bits 4-6: third dimension type
+    const thirdDimPrecision = (header >> 7) & 0x0F; // Bits 7-10: third dimension precision
+    
+    const hasThirdDim = thirdDimType !== 0;
+    const multiplier = Math.pow(10, precision);
+    
+    const coordinates: Array<{lat: number, lng: number}> = [];
     let lat = 0;
     let lng = 0;
     
-    while (i < encoded.length) {
-      lat += decodeValue();
-      if (i >= encoded.length) break;
-      lng += decodeValue();
+    while (index < encoded.length) {
+      lat += decodeSignedVarint();
+      if (index >= encoded.length) break;
+      lng += decodeSignedVarint();
       
-      // Skip altitude/third dimension if present
-      if (thirdDimFlag > 0 && i < encoded.length) {
-        decodeValue();
+      // Skip third dimension if present
+      if (hasThirdDim && index < encoded.length) {
+        decodeSignedVarint();
       }
       
       coordinates.push({
-        lat: lat / factor,
-        lng: lng / factor
+        lat: lat / multiplier,
+        lng: lng / multiplier
       });
     }
     
-    // Log first coordinate for debugging
+    // Log for debugging
     if (coordinates.length > 0) {
-      log(`Decoded polyline: ${coordinates.length} points, first: (${coordinates[0].lat.toFixed(5)}, ${coordinates[0].lng.toFixed(5)})`);
+      log(`Decoded polyline: ${coordinates.length} points, precision=${precision}, first: (${coordinates[0].lat.toFixed(5)}, ${coordinates[0].lng.toFixed(5)})`);
     }
     
     return coordinates;
