@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { generateInvoiceAndEmail, getInvoiceDownloadUrl, checkInvoiceExists } from "../services/invoiceService";
-// import { sendPaymentConfirmationEmail, sendInvoiceEmail } from "../services/mailer"; // Mailer service disabled
+import { sendPaymentConfirmation } from "../services/postmark-email";
 import { db } from "@db";
 import { invoices, users } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -66,28 +66,14 @@ billingRouter.post("/paypal/webhook", async (req: Request, res: Response) => {
 
     console.log(`[PayPal Webhook] Invoice generated: ${result.invoiceNumber}`);
     
-    // Send payment confirmation email using new mailer system
+    // Send payment confirmation email using Postmark
     try {
-      await sendPaymentConfirmationEmail(email, {
-        customer: { name: customerName },
-        payment: {
-          transactionId: orderId,
-          amount: (amount / 100).toFixed(2),
-          currency: currency,
-          method: 'PayPal',
-          description: shipmentId ? `FreightMind Shipment #${shipmentId}` : "FreightMind Service",
-          date: new Date().toLocaleDateString()
-        },
-        invoice: {
-          downloadUrl: result.url
-        },
-        ...(shipmentId && {
-          shipment: {
-            trackingNumber: `FM-${shipmentId}`,
-            origin: 'Origin',
-            destination: 'Destination'
-          }
-        })
+      await sendPaymentConfirmation(email, {
+        transactionId: orderId,
+        amount: amount / 100,
+        currency: currency,
+        paymentMethod: 'PayPal',
+        description: shipmentId ? `FreightMind Shipment #${shipmentId}` : "FreightMind Service"
       });
       
       console.log(`[PayPal Webhook] Payment confirmation email sent to ${email}`);
@@ -190,26 +176,21 @@ billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
         console.log(`[Stripe Webhook] Updated user ${user.id} subscription status to ${newStatus}`);
 
         // Send billing email for successful payments
-        if (event.type === 'invoice.payment_succeeded' && subscription.status === 'active') {
+        const userEmail = user.email;
+        if (event.type === 'invoice.payment_succeeded' && subscription.status === 'active' && userEmail) {
           const invoice = event.data.object as Stripe.Invoice;
           
           try {
-            await sendPaymentConfirmationEmail(user.email, {
-              customer: { name: user.fullName || user.username },
-              payment: {
-                transactionId: invoice.id,
-                amount: ((invoice.amount_paid || 0) / 100).toFixed(2),
-                currency: (invoice.currency || 'USD').toUpperCase(),
-                method: 'Stripe',
-                description: `FreightMind ${subscription.items.data[0]?.price?.nickname || 'Subscription'}`,
-                date: new Date().toLocaleDateString()
-              },
-              invoice: {
-                downloadUrl: invoice.invoice_pdf || undefined
-              }
+            await sendPaymentConfirmation(userEmail, {
+              transactionId: invoice.id || `stripe-${Date.now()}`,
+              amount: (invoice.amount_paid || 0) / 100,
+              currency: (invoice.currency || 'USD').toUpperCase(),
+              paymentMethod: 'Stripe',
+              description: `FreightMind ${subscription.items.data[0]?.price?.nickname || 'Subscription'}`,
+              planName: subscription.items.data[0]?.price?.nickname || 'Subscription'
             });
             
-            console.log(`[Stripe Webhook] Payment confirmation email sent to ${user.email}`);
+            console.log(`[Stripe Webhook] Payment confirmation email sent to ${userEmail}`);
           } catch (emailError) {
             console.error('[Stripe Webhook] Failed to send payment confirmation email:', emailError);
             // Don't fail the webhook if email fails

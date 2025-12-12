@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "../../db";
 import { shipmentProposals, shipmentBookings } from "../../shared/schema";
 import { eq } from "drizzle-orm";
+import { sendEmail } from "../services/postmark-email";
 
 const router = Router();
 
@@ -30,8 +31,23 @@ router.post("/:proposalId/accept", async (req, res) => {
       
       if (proposal?.booking?.contactEmail) {
         console.log(`[DEBUG] Sending proposal acceptance email to: ${proposal.booking.contactEmail}`);
-        // Note: Email service integration can be added here when Postmark is configured
-        // await sendProposalAcceptanceEmail(proposal.booking.contactEmail, proposal);
+        
+        const subject = `Proposal Accepted - Booking #${proposal.bookingId}`;
+        const text = `Your proposal has been accepted for booking #${proposal.bookingId}. Route: ${proposal.booking.origin} to ${proposal.booking.destination}. Quoted price: $${proposal.price}.`;
+        const html = `
+          <h2>Proposal Accepted!</h2>
+          <p>Great news! Your shipping proposal has been accepted.</p>
+          <div style="background:#f3f4f6;padding:20px;border-radius:8px;margin:20px 0;">
+            <p><strong>Booking ID:</strong> #${proposal.bookingId}</p>
+            <p><strong>Route:</strong> ${proposal.booking.origin} → ${proposal.booking.destination}</p>
+            <p><strong>Quoted Price:</strong> $${proposal.price}</p>
+            ${proposal.estimatedDays ? `<p><strong>Estimated Delivery:</strong> ${proposal.estimatedDays} days</p>` : ''}
+          </div>
+          <p>Please proceed with the shipment arrangements. You can track progress in your dashboard.</p>
+        `;
+        
+        await sendEmail(proposal.booking.contactEmail, subject, text, html);
+        console.log(`[DEBUG] Proposal acceptance email sent successfully`);
       }
     } catch (emailError) {
       console.error('Email notification failed:', emailError);

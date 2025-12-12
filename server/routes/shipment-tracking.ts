@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { storage } from '../storage';
+import { sendShipmentNotification } from '../services/postmark-email';
 
 const router = Router();
 
@@ -170,6 +171,22 @@ router.patch('/:id', async (req, res) => {
     
     if (!updatedShipment) {
       return res.status(404).json({ message: "Shipment not found" });
+    }
+
+    // Send delivery notification email when status is delivered
+    if (status === 'delivered' && updatedShipment.customerEmail) {
+      try {
+        await sendShipmentNotification(updatedShipment.customerEmail, {
+          trackingNumber: updatedShipment.trackingNumber || `FM-${String(updatedShipment.id).padStart(6, '0')}`,
+          status: 'Delivered',
+          origin: updatedShipment.origin || 'Origin',
+          destination: updatedShipment.destination || 'Destination',
+          estimatedDelivery: new Date().toLocaleDateString()
+        });
+        console.log(`[DEBUG] Delivery notification email sent to: ${updatedShipment.customerEmail}`);
+      } catch (emailError) {
+        console.error('Delivery email notification failed:', emailError);
+      }
     }
 
     res.json({ message: "Shipment status updated successfully", shipment: updatedShipment });

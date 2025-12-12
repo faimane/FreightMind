@@ -13,6 +13,7 @@ import { eq, desc, and } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { sendShipmentNotification } from "../services/postmark-email";
 
 // Configure multer for file uploads
 const uploadDir = path.join(process.cwd(), 'uploads');
@@ -321,6 +322,26 @@ export function setupDriverRoutes(app: Express) {
           updatedAt: new Date()
         })
         .where(eq(shipments.id, parseInt(shipmentId)));
+
+      // Send delivery notification email
+      try {
+        const shipment = await db.query.shipments.findFirst({
+          where: eq(shipments.id, parseInt(shipmentId))
+        });
+        
+        if (shipment?.customerEmail) {
+          await sendShipmentNotification(shipment.customerEmail, {
+            trackingNumber: shipment.trackingNumber || `FM-${String(shipment.id).padStart(6, '0')}`,
+            status: 'Delivered',
+            origin: shipment.origin || 'Origin',
+            destination: shipment.destination || 'Destination',
+            estimatedDelivery: new Date().toLocaleDateString()
+          });
+          console.log(`[DEBUG] Delivery notification email sent to: ${shipment.customerEmail}`);
+        }
+      } catch (emailError) {
+        console.error('Delivery email notification failed:', emailError);
+      }
 
       res.json(pod);
     } catch (error) {
