@@ -57,6 +57,9 @@ export function AddressAutocomplete({
           return;
         }
 
+        // Preserve the current value before attaching autocomplete
+        const currentValue = inputRef.current.value;
+
         // Use the reliable Google Places Autocomplete directly
         const autocomplete = new google.maps.places.Autocomplete(
           inputRef.current,
@@ -65,6 +68,12 @@ export function AddressAutocomplete({
             fields: ['formatted_address', 'geometry', 'place_id', 'name']
           }
         );
+
+        // Restore the value after autocomplete initialization
+        if (currentValue && inputRef.current) {
+          inputRef.current.value = currentValue;
+          setInputValue(currentValue);
+        }
 
         // Listen for place selection
         autocomplete.addListener('place_changed', () => {
