@@ -25,6 +25,7 @@ import awsFulfillmentRouter from "./aws-fulfillment";
 import elevationRouter from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
+import publicFeedRouter from "./public-feed";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -7314,6 +7315,9 @@ export function registerRoutes(app: Express): Server {
   // Multimodal Optimization Routes  
   app.use("/api/optimization", optimizationRouter);
   app.use("/api/multimodal", optimizationRouter);
+
+  // Public Feed Routes (no authentication required)
+  app.use("/api/public", publicFeedRouter);
 
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });
