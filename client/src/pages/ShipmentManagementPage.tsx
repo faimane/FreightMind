@@ -247,22 +247,36 @@ export default function ShipmentManagementPage() {
     );
   };
 
-  // Mark shipment as picked - changes route from 3-point to 2-point
-  const handleMarkAsPicked = (shipmentId: number) => {
-    setPickedShipments(prev => {
-      const newSet = new Set(prev);
-      newSet.add(shipmentId);
-      return newSet;
-    });
-    toast({
-      title: t('shipments.markedAsPicked', 'Shipment Picked Up'),
-      description: t('shipments.routeNowDirect', 'Route will now go directly to destination')
-    });
-    // Re-optimize route if this was the selected shipment
-    if (selectedShipmentForRoute?.id === shipmentId) {
-      handleOptimizeRoute(selectedShipmentForRoute, true);
+  // Mark as picked up mutation - persists to backend
+  const markAsPickedMutation = useMutation({
+    mutationFn: async (shipmentId: number) => {
+      return await apiRequest('PATCH', `/api/shipments/${shipmentId}`, { status: 'in_transit' });
+    },
+    onSuccess: (_data, shipmentId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      // Also update local state for route optimization
+      setPickedShipments(prev => {
+        const newSet = new Set(prev);
+        newSet.add(shipmentId);
+        return newSet;
+      });
+      toast({
+        title: t('shipments.markedAsPicked', 'Shipment Picked Up'),
+        description: t('shipments.pickedUpDesc', 'Shipment is now in transit')
+      });
+      // Re-optimize route if this was the selected shipment
+      if (selectedShipmentForRoute?.id === shipmentId) {
+        handleOptimizeRoute(selectedShipmentForRoute, true);
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message || t('shipments.pickupError', 'Failed to mark shipment as picked up'),
+        variant: 'destructive'
+      });
     }
-  };
+  });
 
   // Get optimized route with fuel efficiency for selected shipment
   const handleOptimizeRoute = async (shipment?: Shipment, isPicked?: boolean) => {
@@ -1125,23 +1139,24 @@ export default function ShipmentManagementPage() {
                         {t('shipments.optimizeRoute', 'Optimize Route')}
                       </Button>
                       
-                      {/* Mark as Picked button - switches route from 3-point to 2-point */}
-                      {selectedShipmentForRoute?.id === shipment.id && !pickedShipments.has(shipment.id) && (
+                      {/* Mark as Picked button - visible for pending shipments */}
+                      {shipment.status === 'pending' && !pickedShipments.has(shipment.id) && (
                         <Button
                           variant="default"
                           size="sm"
-                          onClick={() => handleMarkAsPicked(shipment.id)}
+                          onClick={() => markAsPickedMutation.mutate(shipment.id)}
+                          disabled={markAsPickedMutation.isPending}
                           className="bg-amber-500 hover:bg-amber-600"
                         >
                           <CheckCircle className="w-4 h-4 mr-2" />
-                          {t('shipments.markAsPicked', 'Mark as Picked')}
+                          {t('shipments.markAsPicked', 'Picked Up')}
                         </Button>
                       )}
                       
-                      {pickedShipments.has(shipment.id) && (
+                      {(pickedShipments.has(shipment.id) || shipment.status === 'in_transit') && shipment.status !== 'delivered' && (
                         <Badge variant="default" className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
                           <CheckCircle className="w-3 h-3 mr-1" />
-                          {t('shipments.pickedUp', 'Picked Up')}
+                          {t('shipments.inTransit', 'In Transit')}
                         </Badge>
                       )}
                       
@@ -1192,9 +1207,10 @@ export default function ShipmentManagementPage() {
                         <Button 
                           variant="default"
                           size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700"
+                          className={`${(shipment.status === 'in_transit' || pickedShipments.has(shipment.id)) ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-400 cursor-not-allowed'}`}
                           onClick={() => markAsDeliveredMutation.mutate(shipment.id)}
-                          disabled={markAsDeliveredMutation.isPending}
+                          disabled={markAsDeliveredMutation.isPending || (shipment.status !== 'in_transit' && !pickedShipments.has(shipment.id))}
+                          title={shipment.status !== 'in_transit' && !pickedShipments.has(shipment.id) ? t('shipments.pickupFirst', 'Pick up shipment first') : ''}
                         >
                           <CheckCircle className="w-4 h-4 mr-2" />
                           {t('shipments.markDelivered', 'Delivered')}
