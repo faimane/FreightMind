@@ -758,7 +758,7 @@ export default function DocumentManagementPage() {
                     </Select>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <div>
                       <Label className="text-gray-900 dark:text-white font-medium">Shipper Name</Label>
                       <Input 
@@ -785,7 +785,7 @@ export default function DocumentManagementPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <div>
                       <Label className="text-gray-900 dark:text-white font-medium">Shipper Address</Label>
                       <Textarea 
@@ -984,7 +984,7 @@ export default function DocumentManagementPage() {
                           Shipper Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                         <div>
                           <Label htmlFor="shipperName">Company Name</Label>
                           <Input
@@ -1064,7 +1064,7 @@ export default function DocumentManagementPage() {
                           Consignee Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                         <div>
                           <Label htmlFor="consigneeName">Company Name</Label>
                           <Input
@@ -1303,7 +1303,7 @@ export default function DocumentManagementPage() {
                           Transport Information
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                         <div>
                           <Label htmlFor="portOfLoading">Port of Loading / Origin</Label>
                           <Input
