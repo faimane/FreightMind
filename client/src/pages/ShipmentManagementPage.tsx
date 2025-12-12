@@ -91,6 +91,8 @@ export default function ShipmentManagementPage() {
   const [optimizedRoute, setOptimizedRoute] = useState<OptimizedRoute | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [selectedShipmentForRoute, setSelectedShipmentForRoute] = useState<Shipment | null>(null);
+  // Track which shipments have been picked up (changes route from 3-point to 2-point)
+  const [pickedShipments, setPickedShipments] = useState<Set<number>>(new Set());
 
   // Create shipment mutation
   const createShipmentMutation = useMutation({
@@ -164,8 +166,25 @@ export default function ShipmentManagementPage() {
     );
   };
 
+  // Mark shipment as picked - changes route from 3-point to 2-point
+  const handleMarkAsPicked = (shipmentId: number) => {
+    setPickedShipments(prev => {
+      const newSet = new Set(prev);
+      newSet.add(shipmentId);
+      return newSet;
+    });
+    toast({
+      title: t('shipments.markedAsPicked', 'Shipment Picked Up'),
+      description: t('shipments.routeNowDirect', 'Route will now go directly to destination')
+    });
+    // Re-optimize route if this was the selected shipment
+    if (selectedShipmentForRoute?.id === shipmentId) {
+      handleOptimizeRoute(selectedShipmentForRoute, true);
+    }
+  };
+
   // Get optimized route with fuel efficiency for selected shipment
-  const handleOptimizeRoute = async (shipment?: Shipment) => {
+  const handleOptimizeRoute = async (shipment?: Shipment, isPicked?: boolean) => {
     const targetShipment = shipment || selectedShipmentForRoute;
     
     if (!driverLocation) {
@@ -189,84 +208,137 @@ export default function ShipmentManagementPage() {
     setSelectedShipmentForRoute(targetShipment);
     setIsOptimizing(true);
     
+    // Check if shipment is picked (2-point mode: location → destination only)
+    const isShipmentPicked = isPicked ?? pickedShipments.has(targetShipment.id);
+    
     try {
-      // Get route in two legs: Current Location → Pickup (Origin) → Destination
-      
-      // Leg 1: Current location to pickup (origin)
-      const leg1Response = await fetch(
-        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.origin)}`,
-        { credentials: 'include' }
-      );
-      
-      if (!leg1Response.ok) throw new Error('Failed to get route to pickup');
-      const leg1Data = await leg1Response.json();
-      
-      // Leg 2: Pickup (origin) to destination
-      const leg2Response = await fetch(
-        `/api/context/traffic?origin=${encodeURIComponent(targetShipment.origin)}&destination=${encodeURIComponent(targetShipment.destination)}`,
-        { credentials: 'include' }
-      );
-      
-      if (!leg2Response.ok) throw new Error('Failed to get route to destination');
-      const leg2Data = await leg2Response.json();
+      if (isShipmentPicked) {
+        // 2-point mode: Current Location → Destination directly (skip pickup)
+        const directResponse = await fetch(
+          `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.destination)}`,
+          { credentials: 'include' }
+        );
+        
+        if (!directResponse.ok) throw new Error('Failed to get route to destination');
+        const directData = await directResponse.json();
 
-      // Combine both legs for total distance and time
-      const totalDistanceKm = (leg1Data.distanceKm || 0) + (leg2Data.distanceKm || 0);
-      const totalTravelTime = (leg1Data.travelTime || 0) + (leg2Data.travelTime || 0);
-      
-      // Calculate fuel estimate based on total distance (avg 8L/100km for trucks)
-      const fuelConsumption = 8; // L/100km for trucks
-      const fuelEstimate = (totalDistanceKm / 100) * fuelConsumption;
-      const carbonSaved = fuelEstimate * 0.15; // ~15% savings with optimized route
-      const fuelCostPerLiter = 1.5; // Average fuel cost
-      const savings = carbonSaved * fuelCostPerLiter;
+        const totalDistanceKm = directData.distanceKm || 0;
+        const totalTravelTime = directData.travelTime || 0;
+        const fuelConsumption = 8;
+        const fuelEstimate = (totalDistanceKm / 100) * fuelConsumption;
+        const carbonSaved = fuelEstimate * 0.15;
+        const savings = carbonSaved * 1.5;
+        const destArrival = new Date(Date.now() + totalTravelTime * 60000);
 
-      // Calculate estimated arrival times
-      const pickupArrival = new Date(Date.now() + (leg1Data.travelTime || 0) * 60000);
-      const destArrival = new Date(Date.now() + totalTravelTime * 60000);
+        const routeCoordinates = directData.routeCoordinates && Array.isArray(directData.routeCoordinates)
+          ? directData.routeCoordinates : [];
 
-      // Combine route coordinates from both legs for actual road path
-      let allRouteCoordinates: Array<{lat: number; lng: number}> = [];
-      if (leg1Data.routeCoordinates && Array.isArray(leg1Data.routeCoordinates)) {
-        allRouteCoordinates = [...leg1Data.routeCoordinates];
+        const optimized: OptimizedRoute = {
+          totalDistance: Math.round(totalDistanceKm * 10) / 10,
+          totalDuration: totalTravelTime,
+          fuelEstimate: Math.round(fuelEstimate * 10) / 10,
+          carbonSaved: Math.round(carbonSaved * 10) / 10,
+          waypoints: [
+            {
+              name: 'Your Location',
+              lat: driverLocation.lat,
+              lng: driverLocation.lng,
+              estimatedArrival: 'Start'
+            },
+            {
+              name: targetShipment.destination,
+              lat: directData.destLat || 0,
+              lng: directData.destLng || 0,
+              estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            }
+          ],
+          routeCoordinates: routeCoordinates.length > 0 ? routeCoordinates : undefined
+        };
+
+        setOptimizedRoute(optimized);
+        toast({
+          title: t('shipments.routeOptimized', 'Route Optimized'),
+          description: `${t('shipments.directRoute', 'Direct route to')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min`
+        });
+      } else {
+        // 3-point mode: Current Location → Pickup (Origin) → Destination
+        
+        // Leg 1: Current location to pickup (origin)
+        const leg1Response = await fetch(
+          `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.origin)}`,
+          { credentials: 'include' }
+        );
+        
+        if (!leg1Response.ok) throw new Error('Failed to get route to pickup');
+        const leg1Data = await leg1Response.json();
+        
+        // Leg 2: Pickup (origin) to destination
+        const leg2Response = await fetch(
+          `/api/context/traffic?origin=${encodeURIComponent(targetShipment.origin)}&destination=${encodeURIComponent(targetShipment.destination)}`,
+          { credentials: 'include' }
+        );
+        
+        if (!leg2Response.ok) throw new Error('Failed to get route to destination');
+        const leg2Data = await leg2Response.json();
+
+        // Combine both legs for total distance and time
+        const totalDistanceKm = (leg1Data.distanceKm || 0) + (leg2Data.distanceKm || 0);
+        const totalTravelTime = (leg1Data.travelTime || 0) + (leg2Data.travelTime || 0);
+        
+        // Calculate fuel estimate based on total distance (avg 8L/100km for trucks)
+        const fuelConsumption = 8; // L/100km for trucks
+        const fuelEstimate = (totalDistanceKm / 100) * fuelConsumption;
+        const carbonSaved = fuelEstimate * 0.15; // ~15% savings with optimized route
+        const fuelCostPerLiter = 1.5; // Average fuel cost
+        const savings = carbonSaved * fuelCostPerLiter;
+
+        // Calculate estimated arrival times
+        const pickupArrival = new Date(Date.now() + (leg1Data.travelTime || 0) * 60000);
+        const destArrival = new Date(Date.now() + totalTravelTime * 60000);
+
+        // Combine route coordinates from both legs for actual road path
+        let allRouteCoordinates: Array<{lat: number; lng: number}> = [];
+        if (leg1Data.routeCoordinates && Array.isArray(leg1Data.routeCoordinates)) {
+          allRouteCoordinates = [...leg1Data.routeCoordinates];
+        }
+        if (leg2Data.routeCoordinates && Array.isArray(leg2Data.routeCoordinates)) {
+          allRouteCoordinates = [...allRouteCoordinates, ...leg2Data.routeCoordinates];
+        }
+
+        const optimized: OptimizedRoute = {
+          totalDistance: Math.round(totalDistanceKm * 10) / 10,
+          totalDuration: totalTravelTime,
+          fuelEstimate: Math.round(fuelEstimate * 10) / 10,
+          carbonSaved: Math.round(carbonSaved * 10) / 10,
+          waypoints: [
+            {
+              name: 'Your Location',
+              lat: driverLocation.lat,
+              lng: driverLocation.lng,
+              estimatedArrival: 'Start'
+            },
+            {
+              name: targetShipment.origin,
+              lat: leg1Data.destLat || 0,
+              lng: leg1Data.destLng || 0,
+              estimatedArrival: pickupArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            },
+            {
+              name: targetShipment.destination,
+              lat: leg2Data.destLat || 0,
+              lng: leg2Data.destLng || 0,
+              estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            }
+          ],
+          routeCoordinates: allRouteCoordinates.length > 0 ? allRouteCoordinates : undefined
+        };
+
+        setOptimizedRoute(optimized);
+        toast({
+          title: t('shipments.routeOptimized', 'Route Optimized'),
+          description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
+        });
       }
-      if (leg2Data.routeCoordinates && Array.isArray(leg2Data.routeCoordinates)) {
-        allRouteCoordinates = [...allRouteCoordinates, ...leg2Data.routeCoordinates];
-      }
-
-      const optimized: OptimizedRoute = {
-        totalDistance: Math.round(totalDistanceKm * 10) / 10,
-        totalDuration: totalTravelTime,
-        fuelEstimate: Math.round(fuelEstimate * 10) / 10,
-        carbonSaved: Math.round(carbonSaved * 10) / 10,
-        waypoints: [
-          {
-            name: 'Your Location',
-            lat: driverLocation.lat,
-            lng: driverLocation.lng,
-            estimatedArrival: 'Start'
-          },
-          {
-            name: targetShipment.origin,
-            lat: leg1Data.destLat || 0,
-            lng: leg1Data.destLng || 0,
-            estimatedArrival: pickupArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          },
-          {
-            name: targetShipment.destination,
-            lat: leg2Data.destLat || 0,
-            lng: leg2Data.destLng || 0,
-            estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          }
-        ],
-        routeCoordinates: allRouteCoordinates.length > 0 ? allRouteCoordinates : undefined
-      };
-
-      setOptimizedRoute(optimized);
-      toast({
-        title: t('shipments.routeOptimized', 'Route Optimized'),
-        description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
-      });
     } catch (error) {
       toast({
         title: t('common.error', 'Error'),
@@ -832,6 +904,26 @@ export default function ShipmentManagementPage() {
                         )}
                         {t('shipments.optimizeRoute', 'Optimize Route')}
                       </Button>
+                      
+                      {/* Mark as Picked button - switches route from 3-point to 2-point */}
+                      {selectedShipmentForRoute?.id === shipment.id && !pickedShipments.has(shipment.id) && (
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => handleMarkAsPicked(shipment.id)}
+                          className="bg-amber-500 hover:bg-amber-600"
+                        >
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          {t('shipments.markAsPicked', 'Mark as Picked')}
+                        </Button>
+                      )}
+                      
+                      {pickedShipments.has(shipment.id) && (
+                        <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+                          <CheckCircle className="w-3 h-3 mr-1" />
+                          {t('shipments.pickedUp', 'Picked Up')}
+                        </Badge>
+                      )}
                       
                       <Button
                         variant="outline"
