@@ -3042,23 +3042,52 @@ export function registerRoutes(app: Express): Server {
       const destStr = String(destination);
       const hereApiKey = process.env.HERE_API_KEY;
       
+      // Helper to detect if string is already lat,lng coordinates
+      const parseCoordinates = (str: string): { lat: number; lng: number } | null => {
+        const match = str.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
+        if (match) {
+          const lat = parseFloat(match[1]);
+          const lng = parseFloat(match[2]);
+          if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            return { lat, lng };
+          }
+        }
+        return null;
+      };
+      
       if (hereApiKey) {
         // Use HERE API for accurate geocoding and routing
         try {
-          // First geocode the origin and destination
-          const geocodeOrigin = await fetch(
-            `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(originStr)}&apiKey=${hereApiKey}`
-          );
-          const geocodeOriginData = await geocodeOrigin.json() as any;
+          // Check if origin/destination are already coordinates (skip geocoding)
+          const originCoordsFromStr = parseCoordinates(originStr);
+          const destCoordsFromStr = parseCoordinates(destStr);
           
-          const geocodeDest = await fetch(
-            `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(destStr)}&apiKey=${hereApiKey}`
-          );
-          const geocodeDestData = await geocodeDest.json() as any;
+          let originCoords: { lat: number; lng: number } | null = originCoordsFromStr;
+          let destCoords: { lat: number; lng: number } | null = destCoordsFromStr;
           
-          if (geocodeOriginData.items?.[0] && geocodeDestData.items?.[0]) {
-            const originCoords = geocodeOriginData.items[0].position;
-            const destCoords = geocodeDestData.items[0].position;
+          // Geocode origin if not already coordinates
+          if (!originCoords) {
+            const geocodeOrigin = await fetch(
+              `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(originStr)}&apiKey=${hereApiKey}`
+            );
+            const geocodeOriginData = await geocodeOrigin.json() as any;
+            if (geocodeOriginData.items?.[0]) {
+              originCoords = geocodeOriginData.items[0].position;
+            }
+          }
+          
+          // Geocode destination if not already coordinates
+          if (!destCoords) {
+            const geocodeDest = await fetch(
+              `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(destStr)}&apiKey=${hereApiKey}`
+            );
+            const geocodeDestData = await geocodeDest.json() as any;
+            if (geocodeDestData.items?.[0]) {
+              destCoords = geocodeDestData.items[0].position;
+            }
+          }
+          
+          if (originCoords && destCoords) {
             
             // Get route with traffic from HERE Routing API - include polyline for actual road path
             const departureTime = new Date().toISOString();
