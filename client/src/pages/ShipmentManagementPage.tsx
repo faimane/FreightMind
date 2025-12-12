@@ -6,12 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
 import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight } from 'lucide-react';
 import { BookingSystem } from '@/components/BookingSystem';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 
 interface OptimizedRoute {
   totalDistance: number;
@@ -73,7 +71,7 @@ export default function ShipmentManagementPage() {
   const [isLocating, setIsLocating] = useState(false);
   const [optimizedRoute, setOptimizedRoute] = useState<OptimizedRoute | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
-  const [destinationAddress, setDestinationAddress] = useState('');
+  const [selectedShipmentForRoute, setSelectedShipmentForRoute] = useState<Shipment | null>(null);
 
   // Share current location for route optimization
   const handleShareLocation = () => {
@@ -113,22 +111,35 @@ export default function ShipmentManagementPage() {
     );
   };
 
-  // Get optimized route with fuel efficiency
-  const handleOptimizeRoute = async () => {
-    if (!driverLocation || !destinationAddress) {
+  // Get optimized route with fuel efficiency for selected shipment
+  const handleOptimizeRoute = async (shipment?: Shipment) => {
+    const targetShipment = shipment || selectedShipmentForRoute;
+    
+    if (!driverLocation) {
       toast({
         title: t('shipments.missingInfo', 'Missing Information'),
-        description: t('shipments.shareLocationFirst', 'Please share your location and enter a destination first'),
+        description: t('shipments.shareLocationFirst', 'Please share your location first by clicking "Share My Location"'),
         variant: 'destructive'
       });
       return;
     }
 
+    if (!targetShipment) {
+      toast({
+        title: t('shipments.missingInfo', 'Missing Information'),
+        description: t('shipments.selectShipmentFirst', 'Please select a shipment to optimize the route'),
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setSelectedShipmentForRoute(targetShipment);
     setIsOptimizing(true);
+    
     try {
-      // Get route info using HERE API
+      // Get route info using HERE API - from current location to shipment destination
       const trafficResponse = await fetch(
-        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(destinationAddress)}`,
+        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.destination)}`,
         { credentials: 'include' }
       );
       
@@ -140,24 +151,35 @@ export default function ShipmentManagementPage() {
       const fuelConsumption = 8; // L/100km for trucks
       const fuelEstimate = (distanceKm / 100) * fuelConsumption;
       const carbonSaved = fuelEstimate * 0.15; // ~15% savings with optimized route
+      const fuelCostPerLiter = 1.5; // Average fuel cost
+      const totalFuelCost = fuelEstimate * fuelCostPerLiter;
+      const savings = carbonSaved * fuelCostPerLiter;
 
       const optimized: OptimizedRoute = {
         totalDistance: distanceKm,
         totalDuration: trafficData.travelTime || 60,
         fuelEstimate: Math.round(fuelEstimate * 10) / 10,
         carbonSaved: Math.round(carbonSaved * 10) / 10,
-        waypoints: [{
-          name: destinationAddress,
-          lat: 0,
-          lng: 0,
-          estimatedArrival: new Date(Date.now() + (trafficData.travelTime || 60) * 60000).toLocaleTimeString()
-        }]
+        waypoints: [
+          {
+            name: targetShipment.origin,
+            lat: 0,
+            lng: 0,
+            estimatedArrival: t('shipments.pickup', 'Pickup Point')
+          },
+          {
+            name: targetShipment.destination,
+            lat: 0,
+            lng: 0,
+            estimatedArrival: new Date(Date.now() + (trafficData.travelTime || 60) * 60000).toLocaleTimeString()
+          }
+        ]
       };
 
       setOptimizedRoute(optimized);
       toast({
         title: t('shipments.routeOptimized', 'Route Optimized'),
-        description: t('shipments.routeOptimizedDesc', `Best fuel-efficient route found: ${distanceKm}km, ${trafficData.travelTime} min`)
+        description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${distanceKm}km, ${trafficData.travelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
       });
     } catch (error) {
       toast({
@@ -364,17 +386,23 @@ export default function ShipmentManagementPage() {
                 {t('shipments.locationSharing', 'GPS Location & Route Optimization')}
               </CardTitle>
               <CardDescription>
-                {t('shipments.locationSharingDesc', 'Share your GPS location to get fuel-efficient optimized routes')}
+                {t('shipments.locationSharingDesc', 'Share your location, then select a shipment below to get the most economical route')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Share Location Section */}
+                {/* Step 1: Share Location */}
                 <div className="space-y-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">1</div>
+                    <span className="font-medium">{t('shipments.step1', 'Share Your Location')}</span>
+                  </div>
+                  
                   <Button 
                     onClick={handleShareLocation}
                     disabled={isLocating}
                     className="w-full bg-blue-600 hover:bg-blue-700"
+                    size="lg"
                   >
                     {isLocating ? (
                       <>
@@ -383,8 +411,8 @@ export default function ShipmentManagementPage() {
                       </>
                     ) : (
                       <>
-                        <MapPin className="h-4 w-4 mr-2" />
-                        {t('shipments.shareMyLocation', 'Share My Location')}
+                        <MapPin className="h-5 w-5 mr-2" />
+                        {driverLocation ? t('shipments.updateLocation', 'Update My Location') : t('shipments.shareMyLocation', 'Share My Location')}
                       </>
                     )}
                   </Button>
@@ -405,38 +433,28 @@ export default function ShipmentManagementPage() {
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    <Label>{t('shipments.destination', 'Destination')}</Label>
-                    <AddressAutocomplete
-                      value={destinationAddress}
-                      onChange={setDestinationAddress}
-                      placeholder={t('shipments.enterDestination', 'Enter destination address...')}
-                    />
+                  <div className="flex items-center gap-2 mt-4">
+                    <div className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-sm font-bold">2</div>
+                    <span className="font-medium">{t('shipments.step2', 'Select a Shipment Below')}</span>
                   </div>
-
-                  <Button 
-                    onClick={handleOptimizeRoute}
-                    disabled={isOptimizing || !driverLocation || !destinationAddress}
-                    className="w-full bg-green-600 hover:bg-green-700"
-                  >
-                    {isOptimizing ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                        {t('shipments.optimizing', 'Optimizing Route...')}
-                      </>
-                    ) : (
-                      <>
-                        <Route className="h-4 w-4 mr-2" />
-                        {t('shipments.getOptimalRoute', 'Get Optimal Fuel-Efficient Route')}
-                      </>
-                    )}
-                  </Button>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 pl-8">
+                    {t('shipments.step2Desc', 'Click the "Optimize Route" button on any shipment to calculate the best, most economical route from your current location.')}
+                  </p>
                 </div>
 
                 {/* Optimized Route Results */}
                 <div>
-                  {optimizedRoute ? (
+                  {optimizedRoute && selectedShipmentForRoute ? (
                     <div className="space-y-4">
+                      <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                        <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                          {t('shipments.optimizedFor', 'Optimized route for')}: {selectedShipmentForRoute.trackingNumber}
+                        </p>
+                        <p className="text-xs text-blue-600 dark:text-blue-400">
+                          {selectedShipmentForRoute.origin} → {selectedShipmentForRoute.destination}
+                        </p>
+                      </div>
+                      
                       <div className="grid grid-cols-2 gap-3">
                         <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-center">
                           <Navigation className="h-5 w-5 mx-auto text-blue-600 mb-1" />
@@ -455,8 +473,8 @@ export default function ShipmentManagementPage() {
                         </div>
                         <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
                           <Leaf className="h-5 w-5 mx-auto text-green-600 mb-1" />
-                          <p className="text-xl font-bold text-green-700 dark:text-green-400">{optimizedRoute.carbonSaved} L</p>
-                          <p className="text-xs text-gray-600 dark:text-gray-400">{t('shipments.fuelSaved', 'Fuel Saved')}</p>
+                          <p className="text-xl font-bold text-green-700 dark:text-green-400">€{(optimizedRoute.carbonSaved * 1.5).toFixed(2)}</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-400">{t('shipments.savings', 'Savings')}</p>
                         </div>
                       </div>
 
@@ -468,19 +486,19 @@ export default function ShipmentManagementPage() {
                         {optimizedRoute.waypoints.map((waypoint, index) => (
                           <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
                             <div className="flex items-center gap-2">
-                              <MapPin className="h-4 w-4 text-red-500" />
+                              <MapPin className={`h-4 w-4 ${index === 0 ? 'text-blue-500' : 'text-red-500'}`} />
                               <span className="text-sm">{waypoint.name}</span>
                             </div>
-                            <span className="text-xs text-gray-600">{t('shipments.eta', 'ETA')}: {waypoint.estimatedArrival}</span>
+                            <span className="text-xs text-gray-600">{waypoint.estimatedArrival}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                   ) : (
-                    <div className="text-center py-8 text-gray-500 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                    <div className="text-center py-8 text-gray-500 bg-white/50 dark:bg-gray-800/50 rounded-lg h-full flex flex-col items-center justify-center">
                       <Route className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                      <p className="text-sm">{t('shipments.noRouteYet', 'No route optimized yet')}</p>
-                      <p className="text-xs mt-1">{t('shipments.shareLocationToStart', 'Share your location and enter a destination to get started')}</p>
+                      <p className="text-sm font-medium">{t('shipments.noRouteYet', 'No route optimized yet')}</p>
+                      <p className="text-xs mt-1 max-w-xs">{t('shipments.shareAndSelect', 'Share your location above, then click "Optimize Route" on any shipment below')}</p>
                     </div>
                   )}
                 </div>
@@ -564,7 +582,23 @@ export default function ShipmentManagementPage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 mt-4 lg:mt-0">
+                    <div className="flex items-center gap-2 mt-4 lg:mt-0 flex-wrap">
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleOptimizeRoute(shipment)}
+                        disabled={isOptimizing || !driverLocation}
+                        className="bg-green-600 hover:bg-green-700"
+                        title={!driverLocation ? t('shipments.shareLocationFirst', 'Share your location first') : ''}
+                      >
+                        {isOptimizing && selectedShipmentForRoute?.id === shipment.id ? (
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                        ) : (
+                          <Route className="w-4 h-4 mr-2" />
+                        )}
+                        {t('shipments.optimizeRoute', 'Optimize Route')}
+                      </Button>
+                      
                       <Button
                         variant="outline"
                         size="sm"
