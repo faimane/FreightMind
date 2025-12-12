@@ -270,13 +270,24 @@ export function RouteOptimizationMap({
     }
   }, [driverLocation, shipments, shipmentCoords, selectedShipment, onShipmentSelect]);
 
-  useEffect(() => {
-    if (!mapRef.current) return;
+  // Store waypoint markers for cleanup
+  const waypointMarkersRef = useRef<L.Marker[]>([]);
 
+  useEffect(() => {
+    if (!mapRef.current) {
+      console.log('Map not initialized yet');
+      return;
+    }
+
+    // Clear previous route line
     if (routeLineRef.current) {
       routeLineRef.current.remove();
       routeLineRef.current = null;
     }
+    
+    // Clear previous waypoint markers
+    waypointMarkersRef.current.forEach(marker => marker.remove());
+    waypointMarkersRef.current = [];
 
     if (optimizedRoute && driverLocation && selectedShipment) {
       // Priority: use actual road coordinates from HERE API, fall back to waypoints
@@ -306,14 +317,25 @@ export function RouteOptimizationMap({
       }
 
       if (routePoints.length >= 2) {
-        // Draw the route as a solid line (actual road path)
+        console.log(`Drawing route polyline with ${routePoints.length} points, first: ${routePoints[0]}, last: ${routePoints[routePoints.length - 1]}`);
+        
+        // Draw the route as a prominent solid line (actual road path)
         routeLineRef.current = L.polyline(routePoints, {
-          color: '#10B981',
-          weight: 5,
-          opacity: 0.9,
+          color: '#22C55E', // Bright green
+          weight: 6,
+          opacity: 1,
           lineCap: 'round',
           lineJoin: 'round',
         }).addTo(mapRef.current);
+        
+        // Add a shadow/outline for better visibility
+        L.polyline(routePoints, {
+          color: '#166534', // Dark green outline
+          weight: 10,
+          opacity: 0.4,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(mapRef.current).bringToBack();
 
         // Add markers for each waypoint with labels
         optimizedRoute.waypoints.forEach((wp, index) => {
@@ -325,16 +347,16 @@ export function RouteOptimizationMap({
           if (index === 0) {
             // Start point (driver location)
             iconHtml = `<div style="
-              width: 32px;
-              height: 32px;
+              width: 36px;
+              height: 36px;
               background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
-              border: 3px solid white;
+              border: 4px solid white;
               border-radius: 50%;
               display: flex;
               align-items: center;
               justify-content: center;
-              box-shadow: 0 3px 10px rgba(59,130,246,0.5);
-              font-size: 14px;
+              box-shadow: 0 4px 12px rgba(59,130,246,0.6);
+              font-size: 16px;
               color: white;
               font-weight: bold;
             ">1</div>`;
@@ -342,16 +364,16 @@ export function RouteOptimizationMap({
           } else if (index === optimizedRoute.waypoints.length - 1) {
             // Destination point
             iconHtml = `<div style="
-              width: 32px;
-              height: 32px;
+              width: 36px;
+              height: 36px;
               background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
-              border: 3px solid white;
+              border: 4px solid white;
               border-radius: 50%;
               display: flex;
               align-items: center;
               justify-content: center;
-              box-shadow: 0 3px 10px rgba(239,68,68,0.5);
-              font-size: 14px;
+              box-shadow: 0 4px 12px rgba(239,68,68,0.6);
+              font-size: 16px;
               color: white;
               font-weight: bold;
             ">${index + 1}</div>`;
@@ -359,16 +381,16 @@ export function RouteOptimizationMap({
           } else {
             // Pickup/intermediate point
             iconHtml = `<div style="
-              width: 32px;
-              height: 32px;
+              width: 36px;
+              height: 36px;
               background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-              border: 3px solid white;
+              border: 4px solid white;
               border-radius: 50%;
               display: flex;
               align-items: center;
               justify-content: center;
-              box-shadow: 0 3px 10px rgba(245,158,11,0.5);
-              font-size: 14px;
+              box-shadow: 0 4px 12px rgba(245,158,11,0.6);
+              font-size: 16px;
               color: white;
               font-weight: bold;
             ">${index + 1}</div>`;
@@ -378,41 +400,45 @@ export function RouteOptimizationMap({
           const icon = L.divIcon({
             className: `waypoint-marker-${index}`,
             html: iconHtml,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
           });
           
-          L.marker([wp.lat, wp.lng], { icon })
+          const marker = L.marker([wp.lat, wp.lng], { icon })
             .addTo(mapRef.current!)
             .bindPopup(popupText);
+          waypointMarkersRef.current.push(marker);
         });
 
-        // Add truck icon between pickup and destination
+        // Add truck icon on the route
         if (routePoints.length >= 3) {
-          const truckIndex = Math.floor((routePoints.length - 1) * 0.6);
+          const truckIndex = Math.floor((routePoints.length - 1) * 0.5);
           const truckPoint = routePoints[truckIndex];
           
           const truckIcon = L.divIcon({
             className: 'truck-icon',
             html: `<div style="
-              width: 28px;
-              height: 28px;
+              width: 32px;
+              height: 32px;
               background: white;
               border-radius: 50%;
               display: flex;
               align-items: center;
               justify-content: center;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-              font-size: 16px;
+              box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+              font-size: 18px;
             ">🚚</div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
           });
           
-          L.marker(truckPoint, { icon: truckIcon }).addTo(mapRef.current);
+          const truckMarker = L.marker(truckPoint, { icon: truckIcon }).addTo(mapRef.current);
+          waypointMarkersRef.current.push(truckMarker);
         }
 
-        mapRef.current.fitBounds(routePoints, { padding: [60, 60] });
+        // Fit map bounds to show the entire route
+        console.log('Fitting bounds to route points');
+        mapRef.current.fitBounds(routePoints, { padding: [80, 80], maxZoom: 14 });
       }
     }
   }, [optimizedRoute, driverLocation, selectedShipment, shipmentCoords]);
