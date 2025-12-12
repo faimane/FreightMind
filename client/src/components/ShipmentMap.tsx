@@ -292,7 +292,7 @@ export function RouteOptimizationMap({
       return;
     }
 
-    // Clear previous route line
+    // Clear previous route line (no longer drawing routes)
     if (routeLineRef.current) {
       routeLineRef.current.remove();
       routeLineRef.current = null;
@@ -303,174 +303,87 @@ export function RouteOptimizationMap({
     waypointMarkersRef.current = [];
 
     if (optimizedRoute && driverLocation && selectedShipment) {
-      // Priority: use actual road coordinates from HERE API, fall back to waypoints
-      let routePoints: [number, number][] = [];
-      
       // Helper to validate coordinates are in valid lat/lng range
       const isValidCoord = (lat: number, lng: number): boolean => {
         return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
       };
-      
-      if (optimizedRoute.routeCoordinates && optimizedRoute.routeCoordinates.length > 0) {
-        // Validate first coordinate - if invalid, skip route coordinates entirely
-        const firstCoord = optimizedRoute.routeCoordinates[0];
-        if (isValidCoord(firstCoord.lat, firstCoord.lng)) {
-          // Use actual road path from HERE API (real roads, not bird's flight)
-          routePoints = optimizedRoute.routeCoordinates
-            .filter(coord => isValidCoord(coord.lat, coord.lng))
-            .map(coord => [coord.lat, coord.lng] as [number, number]);
-          console.log(`Drawing actual road path with ${routePoints.length} valid points`);
+
+      // Collect bounds for fitting map
+      const boundsPoints: [number, number][] = [];
+
+      // Add markers for each waypoint (NO route line - just markers)
+      optimizedRoute.waypoints.forEach((wp, index) => {
+        if (!wp.lat || !wp.lng || (wp.lat === 0 && wp.lng === 0) || !isValidCoord(wp.lat, wp.lng)) return;
+        
+        boundsPoints.push([wp.lat, wp.lng]);
+        
+        let iconHtml = '';
+        let popupText = '';
+        
+        if (index === 0) {
+          // Start point (driver location)
+          iconHtml = `<div style="
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(59,130,246,0.6);
+            font-size: 14px;
+          ">📍</div>`;
+          popupText = `<b>Your Location</b><br>Start Point`;
+        } else if (index === optimizedRoute.waypoints.length - 1) {
+          // Destination point - show customer name
+          iconHtml = `<div style="
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(239,68,68,0.6);
+            font-size: 14px;
+          ">🏁</div>`;
+          popupText = `<b>Destination</b><br>${wp.name}<br><small>${selectedShipment.customerName}</small><br><small>ETA: ${wp.estimatedArrival}</small>`;
         } else {
-          console.log(`Invalid route coordinates detected (${firstCoord.lat}, ${firstCoord.lng}), using waypoints instead`);
+          // Pickup point - show customer name
+          iconHtml = `<div style="
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(245,158,11,0.6);
+            font-size: 14px;
+          ">📦</div>`;
+          popupText = `<b>Pickup</b><br>${wp.name}<br><small>${selectedShipment.customerName}</small><br><small>ETA: ${wp.estimatedArrival}</small>`;
         }
-      }
-      
-      // Fall back to waypoints if no valid route coordinates
-      if (routePoints.length < 2 && optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
-        // Fall back to waypoints (straight lines between points)
-        optimizedRoute.waypoints.forEach(wp => {
-          if (wp.lat && wp.lng && !(wp.lat === 0 && wp.lng === 0) && isValidCoord(wp.lat, wp.lng)) {
-            routePoints.push([wp.lat, wp.lng]);
-          }
-        });
-        console.log(`Drawing waypoint path with ${routePoints.length} points`);
-      }
-      
-      // Final fallback to geocoded shipment coordinates
-      if (routePoints.length < 2) {
-        const selectedCoords = shipmentCoords.get(selectedShipment.id);
-        if (selectedCoords && isValidCoord(selectedCoords.lat, selectedCoords.lng)) {
-          routePoints = [
-            [driverLocation.lat, driverLocation.lng],
-            [selectedCoords.lat, selectedCoords.lng],
-          ];
-          console.log(`Drawing fallback straight line between driver and destination`);
-        }
-      }
-
-      if (routePoints.length >= 2) {
-        console.log(`Drawing route polyline with ${routePoints.length} points, first: ${routePoints[0]}, last: ${routePoints[routePoints.length - 1]}`);
         
-        // Draw the route as a prominent solid line (actual road path)
-        routeLineRef.current = L.polyline(routePoints, {
-          color: '#22C55E', // Bright green
-          weight: 6,
-          opacity: 1,
-          lineCap: 'round',
-          lineJoin: 'round',
-        }).addTo(mapRef.current);
-        
-        // Add a shadow/outline for better visibility
-        L.polyline(routePoints, {
-          color: '#166534', // Dark green outline
-          weight: 10,
-          opacity: 0.4,
-          lineCap: 'round',
-          lineJoin: 'round',
-        }).addTo(mapRef.current).bringToBack();
-
-        // Add markers for each waypoint with labels
-        optimizedRoute.waypoints.forEach((wp, index) => {
-          if (!wp.lat || !wp.lng || (wp.lat === 0 && wp.lng === 0)) return;
-          
-          let iconHtml = '';
-          let popupText = '';
-          
-          if (index === 0) {
-            // Start point (driver location)
-            iconHtml = `<div style="
-              width: 36px;
-              height: 36px;
-              background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
-              border: 4px solid white;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              box-shadow: 0 4px 12px rgba(59,130,246,0.6);
-              font-size: 16px;
-              color: white;
-              font-weight: bold;
-            ">1</div>`;
-            popupText = `<b>Start</b><br>Your Location`;
-          } else if (index === optimizedRoute.waypoints.length - 1) {
-            // Destination point
-            iconHtml = `<div style="
-              width: 36px;
-              height: 36px;
-              background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
-              border: 4px solid white;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              box-shadow: 0 4px 12px rgba(239,68,68,0.6);
-              font-size: 16px;
-              color: white;
-              font-weight: bold;
-            ">${index + 1}</div>`;
-            popupText = `<b>Destination</b><br>${wp.name}<br><small>ETA: ${wp.estimatedArrival}</small>`;
-          } else {
-            // Pickup/intermediate point
-            iconHtml = `<div style="
-              width: 36px;
-              height: 36px;
-              background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-              border: 4px solid white;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              box-shadow: 0 4px 12px rgba(245,158,11,0.6);
-              font-size: 16px;
-              color: white;
-              font-weight: bold;
-            ">${index + 1}</div>`;
-            popupText = `<b>Pickup</b><br>${wp.name}<br><small>ETA: ${wp.estimatedArrival}</small>`;
-          }
-          
-          const icon = L.divIcon({
-            className: `waypoint-marker-${index}`,
-            html: iconHtml,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18],
-          });
-          
-          const marker = L.marker([wp.lat, wp.lng], { icon })
-            .addTo(mapRef.current!)
-            .bindPopup(popupText);
-          waypointMarkersRef.current.push(marker);
+        const icon = L.divIcon({
+          className: `waypoint-marker-${index}`,
+          html: iconHtml,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
         });
+        
+        const marker = L.marker([wp.lat, wp.lng], { icon })
+          .addTo(mapRef.current!)
+          .bindPopup(popupText);
+        waypointMarkersRef.current.push(marker);
+      });
 
-        // Add truck icon on the route
-        if (routePoints.length >= 3) {
-          const truckIndex = Math.floor((routePoints.length - 1) * 0.5);
-          const truckPoint = routePoints[truckIndex];
-          
-          const truckIcon = L.divIcon({
-            className: 'truck-icon',
-            html: `<div style="
-              width: 32px;
-              height: 32px;
-              background: white;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              box-shadow: 0 3px 10px rgba(0,0,0,0.4);
-              font-size: 18px;
-            ">🚚</div>`,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
-          });
-          
-          const truckMarker = L.marker(truckPoint, { icon: truckIcon }).addTo(mapRef.current);
-          waypointMarkersRef.current.push(truckMarker);
-        }
-
-        // Fit map bounds to show the entire route
-        console.log('Fitting bounds to route points');
-        mapRef.current.fitBounds(routePoints, { padding: [80, 80], maxZoom: 14 });
+      // Fit map bounds to show all markers
+      if (boundsPoints.length > 0) {
+        console.log(`Showing ${boundsPoints.length} waypoint markers on map`);
+        mapRef.current.fitBounds(boundsPoints, { padding: [80, 80], maxZoom: 14 });
       }
     }
   }, [optimizedRoute, driverLocation, selectedShipment, shipmentCoords]);
@@ -480,25 +393,19 @@ export function RouteOptimizationMap({
       <div ref={mapContainerRef} className="w-full h-full rounded-lg" style={{ minHeight: '350px' }} />
       
       <div className="absolute bottom-3 left-3 bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-lg shadow-lg p-3 text-xs z-[1000]">
-        <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2">Route Legend</div>
+        <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2">Map Legend</div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">1</div>
-          <span className="text-gray-600 dark:text-gray-300">Start (Your Location)</span>
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white shadow flex items-center justify-center text-[10px]">📍</div>
+          <span className="text-gray-600 dark:text-gray-300">Your Location</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">2</div>
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 border-2 border-white shadow flex items-center justify-center text-[10px]">📦</div>
           <span className="text-gray-600 dark:text-gray-300">Pickup Point</span>
         </div>
-        <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-red-500 to-red-600 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">3</div>
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-red-500 to-red-600 border-2 border-white shadow flex items-center justify-center text-[10px]">🏁</div>
           <span className="text-gray-600 dark:text-gray-300">Destination</span>
         </div>
-        {optimizedRoute && (
-          <div className="flex items-center gap-2 border-t pt-1.5 mt-1.5">
-            <div className="w-5 h-0.5 bg-green-500" style={{ borderTop: '3px dashed #10B981' }}></div>
-            <span className="text-gray-600 dark:text-gray-300">Route</span>
-          </div>
-        )}
       </div>
 
       {optimizedRoute && selectedShipment && (
