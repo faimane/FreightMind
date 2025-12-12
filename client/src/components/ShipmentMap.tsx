@@ -310,52 +310,102 @@ export function RouteOptimizationMap({
           lineJoin: 'round',
         }).addTo(mapRef.current);
 
-        // Add truck icon at midpoint
-        const midIndex = Math.floor(routePoints.length / 2);
-        const midPoint = routePoints[midIndex];
-        
-        const arrowIcon = L.divIcon({
-          className: 'route-arrow',
-          html: `<div style="
-            width: 24px;
-            height: 24px;
-            background: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            font-size: 14px;
-          ">🚚</div>`,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
+        // Add markers for each waypoint with labels
+        optimizedRoute.waypoints.forEach((wp, index) => {
+          if (!wp.lat || !wp.lng || (wp.lat === 0 && wp.lng === 0)) return;
+          
+          let iconHtml = '';
+          let popupText = '';
+          
+          if (index === 0) {
+            // Start point (driver location)
+            iconHtml = `<div style="
+              width: 32px;
+              height: 32px;
+              background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+              border: 3px solid white;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 3px 10px rgba(59,130,246,0.5);
+              font-size: 14px;
+              color: white;
+              font-weight: bold;
+            ">1</div>`;
+            popupText = `<b>Start</b><br>Your Location`;
+          } else if (index === optimizedRoute.waypoints.length - 1) {
+            // Destination point
+            iconHtml = `<div style="
+              width: 32px;
+              height: 32px;
+              background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+              border: 3px solid white;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 3px 10px rgba(239,68,68,0.5);
+              font-size: 14px;
+              color: white;
+              font-weight: bold;
+            ">${index + 1}</div>`;
+            popupText = `<b>Destination</b><br>${wp.name}<br><small>ETA: ${wp.estimatedArrival}</small>`;
+          } else {
+            // Pickup/intermediate point
+            iconHtml = `<div style="
+              width: 32px;
+              height: 32px;
+              background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+              border: 3px solid white;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 3px 10px rgba(245,158,11,0.5);
+              font-size: 14px;
+              color: white;
+              font-weight: bold;
+            ">${index + 1}</div>`;
+            popupText = `<b>Pickup</b><br>${wp.name}<br><small>ETA: ${wp.estimatedArrival}</small>`;
+          }
+          
+          const icon = L.divIcon({
+            className: `waypoint-marker-${index}`,
+            html: iconHtml,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+          });
+          
+          L.marker([wp.lat, wp.lng], { icon })
+            .addTo(mapRef.current!)
+            .bindPopup(popupText);
         });
 
-        L.marker(midPoint, { icon: arrowIcon }).addTo(mapRef.current);
-
-        // Add destination marker
-        const destination = routePoints[routePoints.length - 1];
-        const destIcon = L.divIcon({
-          className: 'destination-marker',
-          html: `<div style="
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
-            border: 3px solid white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 3px 10px rgba(239,68,68,0.5);
-            font-size: 16px;
-          ">📍</div>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-        });
-        
-        L.marker(destination, { icon: destIcon })
-          .addTo(mapRef.current)
-          .bindPopup(`<b>Destination</b><br>${selectedShipment.destination}`);
+        // Add truck icon between pickup and destination
+        if (routePoints.length >= 3) {
+          const truckIndex = Math.floor((routePoints.length - 1) * 0.6);
+          const truckPoint = routePoints[truckIndex];
+          
+          const truckIcon = L.divIcon({
+            className: 'truck-icon',
+            html: `<div style="
+              width: 28px;
+              height: 28px;
+              background: white;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+              font-size: 16px;
+            ">🚚</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          });
+          
+          L.marker(truckPoint, { icon: truckIcon }).addTo(mapRef.current);
+        }
 
         mapRef.current.fitBounds(routePoints, { padding: [60, 60] });
       }
@@ -367,25 +417,23 @@ export function RouteOptimizationMap({
       <div ref={mapContainerRef} className="w-full h-full rounded-lg" style={{ minHeight: '350px' }} />
       
       <div className="absolute bottom-3 left-3 bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-lg shadow-lg p-3 text-xs z-[1000]">
-        <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2">Legend</div>
+        <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2">Route Legend</div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white shadow flex items-center justify-center">
-            <span className="text-white text-[8px]">📍</span>
-          </div>
-          <span className="text-gray-600 dark:text-gray-300">Your Location</span>
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">1</div>
+          <span className="text-gray-600 dark:text-gray-300">Start (Your Location)</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded bg-gradient-to-br from-green-500 to-green-600 border-2 border-white shadow flex items-center justify-center text-[10px]">📦</div>
-          <span className="text-gray-600 dark:text-gray-300">Shipment</span>
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">2</div>
+          <span className="text-gray-600 dark:text-gray-300">Pickup Point</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-5 h-5 rounded bg-gradient-to-br from-red-500 to-red-600 border-2 border-white shadow flex items-center justify-center text-[10px]">📦</div>
-          <span className="text-gray-600 dark:text-gray-300">Selected</span>
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-red-500 to-red-600 border-2 border-white shadow flex items-center justify-center text-[9px] text-white font-bold">3</div>
+          <span className="text-gray-600 dark:text-gray-300">Destination</span>
         </div>
         {optimizedRoute && (
           <div className="flex items-center gap-2 border-t pt-1.5 mt-1.5">
             <div className="w-5 h-0.5 bg-green-500" style={{ borderTop: '3px dashed #10B981' }}></div>
-            <span className="text-gray-600 dark:text-gray-300">Optimized Route</span>
+            <span className="text-gray-600 dark:text-gray-300">Route</span>
           </div>
         )}
       </div>

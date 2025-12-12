@@ -189,41 +189,64 @@ export default function ShipmentManagementPage() {
     setIsOptimizing(true);
     
     try {
-      // Get route info using HERE API - from current location to shipment destination
-      const trafficResponse = await fetch(
-        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.destination)}`,
+      // Get route in two legs: Current Location → Pickup (Origin) → Destination
+      
+      // Leg 1: Current location to pickup (origin)
+      const leg1Response = await fetch(
+        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(targetShipment.origin)}`,
         { credentials: 'include' }
       );
       
-      if (!trafficResponse.ok) throw new Error('Failed to get route');
-      const trafficData = await trafficResponse.json();
+      if (!leg1Response.ok) throw new Error('Failed to get route to pickup');
+      const leg1Data = await leg1Response.json();
+      
+      // Leg 2: Pickup (origin) to destination
+      const leg2Response = await fetch(
+        `/api/context/traffic?origin=${encodeURIComponent(targetShipment.origin)}&destination=${encodeURIComponent(targetShipment.destination)}`,
+        { credentials: 'include' }
+      );
+      
+      if (!leg2Response.ok) throw new Error('Failed to get route to destination');
+      const leg2Data = await leg2Response.json();
 
-      // Calculate fuel estimate based on distance (avg 8L/100km for trucks)
-      const distanceKm = trafficData.distanceKm || 50;
+      // Combine both legs for total distance and time
+      const totalDistanceKm = (leg1Data.distanceKm || 0) + (leg2Data.distanceKm || 0);
+      const totalTravelTime = (leg1Data.travelTime || 0) + (leg2Data.travelTime || 0);
+      
+      // Calculate fuel estimate based on total distance (avg 8L/100km for trucks)
       const fuelConsumption = 8; // L/100km for trucks
-      const fuelEstimate = (distanceKm / 100) * fuelConsumption;
+      const fuelEstimate = (totalDistanceKm / 100) * fuelConsumption;
       const carbonSaved = fuelEstimate * 0.15; // ~15% savings with optimized route
       const fuelCostPerLiter = 1.5; // Average fuel cost
-      const totalFuelCost = fuelEstimate * fuelCostPerLiter;
       const savings = carbonSaved * fuelCostPerLiter;
 
+      // Calculate estimated arrival times
+      const pickupArrival = new Date(Date.now() + (leg1Data.travelTime || 0) * 60000);
+      const destArrival = new Date(Date.now() + totalTravelTime * 60000);
+
       const optimized: OptimizedRoute = {
-        totalDistance: distanceKm,
-        totalDuration: trafficData.travelTime || 60,
+        totalDistance: Math.round(totalDistanceKm * 10) / 10,
+        totalDuration: totalTravelTime,
         fuelEstimate: Math.round(fuelEstimate * 10) / 10,
         carbonSaved: Math.round(carbonSaved * 10) / 10,
         waypoints: [
           {
-            name: 'Current Location',
+            name: 'Your Location',
             lat: driverLocation.lat,
             lng: driverLocation.lng,
-            estimatedArrival: t('shipments.pickup', 'Pickup Point')
+            estimatedArrival: 'Start'
+          },
+          {
+            name: targetShipment.origin,
+            lat: leg1Data.destLat || 0,
+            lng: leg1Data.destLng || 0,
+            estimatedArrival: pickupArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           },
           {
             name: targetShipment.destination,
-            lat: trafficData.destLat || 0,
-            lng: trafficData.destLng || 0,
-            estimatedArrival: new Date(Date.now() + (trafficData.travelTime || 60) * 60000).toLocaleTimeString()
+            lat: leg2Data.destLat || 0,
+            lng: leg2Data.destLng || 0,
+            estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }
         ]
       };
@@ -231,7 +254,7 @@ export default function ShipmentManagementPage() {
       setOptimizedRoute(optimized);
       toast({
         title: t('shipments.routeOptimized', 'Route Optimized'),
-        description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${distanceKm}km, ${trafficData.travelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
+        description: `${t('shipments.bestRoute', 'Best route for')} ${targetShipment.trackingNumber}: ${Math.round(totalDistanceKm)}km, ${totalTravelTime} min - ${t('shipments.savingsEstimate', 'Save')} €${savings.toFixed(2)}`
       });
     } catch (error) {
       toast({
