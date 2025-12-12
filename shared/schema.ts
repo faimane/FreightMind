@@ -2234,4 +2234,65 @@ export const shipmentProposalsRelations = relations(shipmentProposals, ({ one })
   }),
 }));
 
+// Booking Publications - for making bookings public on the feed
+export const bookingPublications = pgTable("booking_publications", {
+  id: serial("id").primaryKey(),
+  bookingId: integer("booking_id").references(() => shipmentBookings.id, { onDelete: "cascade" }).notNull().unique(),
+  publicSlug: text("public_slug").notNull().unique(),
+  headline: text("headline"),
+  summary: text("summary"),
+  heroImageUrl: text("hero_image_url"),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  visibilityStatus: text("visibility_status").notNull().default("public"), // public, unlisted, private
+  likesCount: integer("likes_count").notNull().default(0),
+  commentsCount: integer("comments_count").notNull().default(0),
+  sharesCount: integer("shares_count").notNull().default(0),
+  publishedAt: timestamp("published_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  slugIdx: index("idx_booking_publications_slug").on(table.publicSlug),
+  visibilityIdx: index("idx_booking_publications_visibility").on(table.visibilityStatus),
+  featuredIdx: index("idx_booking_publications_featured").on(table.isFeatured),
+  publishedAtIdx: index("idx_booking_publications_published_at").on(table.publishedAt.desc()),
+}));
+
+export const insertBookingPublicationSchema = createInsertSchema(bookingPublications, {
+  publicSlug: (schema) => schema.min(3, "Slug must be at least 3 characters"),
+});
+export type InsertBookingPublication = z.infer<typeof insertBookingPublicationSchema>;
+export type BookingPublication = typeof bookingPublications.$inferSelect;
+
+// Relations for booking publications (using existing bookingComments and bookingLikes tables)
+export const bookingPublicationsRelations = relations(bookingPublications, ({ one }) => ({
+  booking: one(shipmentBookings, {
+    fields: [bookingPublications.bookingId],
+    references: [shipmentBookings.id],
+  }),
+}));
+
+// Extended relations for bookingComments to include user
+export const bookingCommentsRelations = relations(bookingComments, ({ one }) => ({
+  booking: one(shipmentBookings, {
+    fields: [bookingComments.bookingId],
+    references: [shipmentBookings.id],
+  }),
+  user: one(users, {
+    fields: [bookingComments.userId],
+    references: [users.id],
+  }),
+}));
+
+// Extended relations for bookingLikes to include user
+export const bookingLikesRelations = relations(bookingLikes, ({ one }) => ({
+  booking: one(shipmentBookings, {
+    fields: [bookingLikes.bookingId],
+    references: [shipmentBookings.id],
+  }),
+  user: one(users, {
+    fields: [bookingLikes.userId],
+    references: [users.id],
+  }),
+}));
 
