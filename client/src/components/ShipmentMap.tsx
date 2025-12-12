@@ -94,6 +94,7 @@ export function RouteOptimizationMap({
   const routeLineRef = useRef<L.Polyline | null>(null);
   const [shipmentCoords, setShipmentCoords] = useState<Map<number, { lat: number; lng: number }>>(new Map());
   const [isLoading, setIsLoading] = useState(false);
+  const [geocodingAttempted, setGeocodingAttempted] = useState(false);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
@@ -139,7 +140,10 @@ export function RouteOptimizationMap({
     };
 
     const geocodeShipments = async () => {
-      if (shipments.length === 0) return;
+      if (shipments.length === 0) {
+        setGeocodingAttempted(true);
+        return;
+      }
       
       setIsLoading(true);
       const newCoords = new Map<number, { lat: number; lng: number }>();
@@ -159,6 +163,7 @@ export function RouteOptimizationMap({
       
       setShipmentCoords(newCoords);
       setIsLoading(false);
+      setGeocodingAttempted(true);
     };
 
     geocodeShipments();
@@ -355,7 +360,7 @@ export function RouteOptimizationMap({
         </div>
       )}
 
-      {(isLoading || (shipmentCoords.size === 0 && shipments.length > 0)) && (
+      {(isLoading || (!geocodingAttempted && shipments.length > 0)) && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-gray-900/70 rounded-lg z-[1000]">
           <div className="text-center bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-3"></div>
