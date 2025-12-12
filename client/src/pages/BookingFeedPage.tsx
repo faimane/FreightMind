@@ -33,7 +33,9 @@ import {
   Clock,
   User,
   FileText,
-  Trash2
+  Trash2,
+  Globe,
+  Upload
 } from 'lucide-react';
 
 interface Booking {
@@ -226,6 +228,32 @@ export default function BookingFeedPage() {
       });
     },
   });
+
+  // Publish to public feed mutation
+  const publishMutation = useMutation({
+    mutationFn: async ({ bookingId }: { bookingId: number }) => {
+      return await apiRequest('POST', '/api/feed/bookings/publish', { bookingId });
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/feed/bookings'] });
+      toast({
+        title: t('bookingFeed.publishSuccess') || "Published!",
+        description: t('bookingFeed.publishSuccessDesc') || `Your booking is now visible on the public feed at ${data?.publicUrl || '/feed'}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: t('bookingFeed.publishError') || "Error",
+        description: error?.message || t('bookingFeed.publishErrorDesc') || "Failed to publish booking. It may already be published.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handlePublishToFeed = (bookingId: number) => {
+    publishMutation.mutate({ bookingId });
+  };
 
   const handleLike = (bookingId: number) => {
     likeMutation.mutate(bookingId);
@@ -649,7 +677,21 @@ export default function BookingFeedPage() {
                         </DialogContent>
                       </Dialog>
 
-                        <div className="flex gap-1 sm:gap-2">
+                        <div className="flex gap-1 sm:gap-2 flex-wrap">
+                          {/* Publish to Public Feed - only for own bookings */}
+                          {currentUser && booking.userId === currentUser.id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handlePublishToFeed(booking.id)}
+                              disabled={publishMutation.isPending}
+                              className="inline-flex items-center justify-center rounded-xl text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:shadow-lg hover:transform hover:scale-105 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-emerald-500 hover:to-green-500 px-2 sm:px-4 py-2 font-medium shadow-md text-white"
+                              title={t('bookingFeed.publishToFeed') || "Publish to Public Feed"}
+                            >
+                              <Globe className="w-4 h-4" />
+                              <span className="hidden sm:inline ml-1">{t('bookingFeed.publish') || "Publish"}</span>
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
