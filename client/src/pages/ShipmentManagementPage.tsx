@@ -7,7 +7,6 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight } from 'lucide-react';
-import { BookingSystem } from '@/components/BookingSystem';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -503,21 +502,6 @@ export default function ShipmentManagementPage() {
                   )}
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Booking System */}
-        <div className="mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Package className="w-5 h-5 mr-2" />
-                Create New Shipment Request
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BookingSystem />
             </CardContent>
           </Card>
         </div>
