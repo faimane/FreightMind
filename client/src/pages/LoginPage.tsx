@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -187,15 +187,11 @@ export default function LoginPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <div className="relative">
-                              <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                              <Input
-                                type="password"
-                                placeholder="Enter your password"
-                                className="pl-10 bg-[#ffffff]"
-                                {...field}
-                              />
-                            </div>
+                            <PasswordInput
+                              placeholder="Enter your password"
+                              className="bg-[#ffffff]"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -307,15 +303,11 @@ export default function LoginPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <div className="relative">
-                              <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                              <Input
-                                type="password"
-                                placeholder="Create a password"
-                                className="pl-10 bg-[#ffffff]"
-                                {...field}
-                              />
-                            </div>
+                            <PasswordInput
+                              placeholder="Create a password"
+                              className="bg-[#ffffff]"
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
