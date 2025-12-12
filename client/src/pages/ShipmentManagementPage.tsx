@@ -26,6 +26,7 @@ interface OptimizedRoute {
     lng: number;
     estimatedArrival: string;
   }>;
+  routeCoordinates?: Array<{lat: number; lng: number}>; // Actual road path from HERE API
 }
 
 interface Shipment {
@@ -224,6 +225,15 @@ export default function ShipmentManagementPage() {
       const pickupArrival = new Date(Date.now() + (leg1Data.travelTime || 0) * 60000);
       const destArrival = new Date(Date.now() + totalTravelTime * 60000);
 
+      // Combine route coordinates from both legs for actual road path
+      let allRouteCoordinates: Array<{lat: number; lng: number}> = [];
+      if (leg1Data.routeCoordinates && Array.isArray(leg1Data.routeCoordinates)) {
+        allRouteCoordinates = [...leg1Data.routeCoordinates];
+      }
+      if (leg2Data.routeCoordinates && Array.isArray(leg2Data.routeCoordinates)) {
+        allRouteCoordinates = [...allRouteCoordinates, ...leg2Data.routeCoordinates];
+      }
+
       const optimized: OptimizedRoute = {
         totalDistance: Math.round(totalDistanceKm * 10) / 10,
         totalDuration: totalTravelTime,
@@ -248,7 +258,8 @@ export default function ShipmentManagementPage() {
             lng: leg2Data.destLng || 0,
             estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }
-        ]
+        ],
+        routeCoordinates: allRouteCoordinates.length > 0 ? allRouteCoordinates : undefined
       };
 
       setOptimizedRoute(optimized);

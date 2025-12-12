@@ -2953,6 +2953,82 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // HERE Flexible Polyline decoder - decodes HERE's polyline format to lat/lng coordinates
+  function decodeHerePolyline(encoded: string): Array<{lat: number, lng: number}> {
+    const DECODING_TABLE = [
+      62, -1, -1, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, -1, -1, -1, -1, -1, -1, -1,
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+      22, 23, 24, 25, -1, -1, -1, -1, 63, -1, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+      36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51
+    ];
+    
+    const coordinates: Array<{lat: number, lng: number}> = [];
+    let index = 0;
+    let lat = 0;
+    let lng = 0;
+    
+    // Skip header (first few characters contain precision info)
+    // HERE flexible polyline uses variable precision encoding
+    if (encoded.length < 2) return coordinates;
+    
+    // Decode header to get precision
+    const headerByte = DECODING_TABLE[encoded.charCodeAt(0) - 45];
+    const precision = Math.pow(10, -(headerByte & 0x0F));
+    const thirdDim = (headerByte >> 4) & 0x07;
+    index = 1;
+    
+    if (thirdDim) {
+      // Skip third dimension precision byte if present
+      index = 2;
+    }
+    
+    while (index < encoded.length) {
+      // Decode latitude delta
+      let result = 0;
+      let shift = 0;
+      let b: number;
+      do {
+        if (index >= encoded.length) break;
+        b = DECODING_TABLE[encoded.charCodeAt(index++) - 45];
+        result |= (b & 0x1F) << shift;
+        shift += 5;
+      } while (b >= 32);
+      const latDelta = ((result & 1) ? ~(result >> 1) : (result >> 1));
+      lat += latDelta;
+      
+      // Decode longitude delta
+      result = 0;
+      shift = 0;
+      do {
+        if (index >= encoded.length) break;
+        b = DECODING_TABLE[encoded.charCodeAt(index++) - 45];
+        result |= (b & 0x1F) << shift;
+        shift += 5;
+      } while (b >= 32);
+      const lngDelta = ((result & 1) ? ~(result >> 1) : (result >> 1));
+      lng += lngDelta;
+      
+      // Skip altitude if present
+      if (thirdDim) {
+        result = 0;
+        shift = 0;
+        do {
+          if (index >= encoded.length) break;
+          b = DECODING_TABLE[encoded.charCodeAt(index++) - 45];
+          result |= (b & 0x1F) << shift;
+          shift += 5;
+        } while (b >= 32);
+      }
+      
+      coordinates.push({
+        lat: lat * precision,
+        lng: lng * precision
+      });
+    }
+    
+    return coordinates;
+  }
+
   // Traffic Analysis API - Uses HERE API for accurate travel times
   app.get("/api/context/traffic", async (req, res) => {
     try {
@@ -2984,9 +3060,9 @@ export function registerRoutes(app: Express): Server {
             const originCoords = geocodeOriginData.items[0].position;
             const destCoords = geocodeDestData.items[0].position;
             
-            // Get route with traffic from HERE Routing API
+            // Get route with traffic from HERE Routing API - include polyline for actual road path
             const departureTime = new Date().toISOString();
-            const routeUrl = `https://router.hereapi.com/v8/routes?transportMode=truck&origin=${originCoords.lat},${originCoords.lng}&destination=${destCoords.lat},${destCoords.lng}&return=summary&departureTime=${departureTime}&apiKey=${hereApiKey}`;
+            const routeUrl = `https://router.hereapi.com/v8/routes?transportMode=truck&origin=${originCoords.lat},${originCoords.lng}&destination=${destCoords.lat},${destCoords.lng}&return=summary,polyline&departureTime=${departureTime}&apiKey=${hereApiKey}`;
             
             const routeRes = await fetch(routeUrl);
             const routeData = await routeRes.json() as any;
@@ -3006,7 +3082,16 @@ export function registerRoutes(app: Express): Server {
               
               const speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
               
-              log(`HERE API route: ${distanceKm}km, ${durationMinutes} min (${trafficDelayMinutes} min delay)`);
+              // Decode HERE flexible polyline to get actual road coordinates
+              const polylineEncoded = section.polyline;
+              let routeCoordinates: Array<{lat: number, lng: number}> = [];
+              
+              if (polylineEncoded) {
+                // HERE uses flexible polyline encoding - decode it
+                routeCoordinates = decodeHerePolyline(polylineEncoded);
+              }
+              
+              log(`HERE API route: ${distanceKm}km, ${durationMinutes} min (${trafficDelayMinutes} min delay), ${routeCoordinates.length} route points`);
               
               return res.json({
                 origin: originStr,
@@ -3020,6 +3105,7 @@ export function registerRoutes(app: Express): Server {
                 travelTime: durationMinutes,
                 distanceKm,
                 speedReduction,
+                routeCoordinates, // Actual road path coordinates
                 alternativeRoutes: [
                   `Main route via highways`,
                   `Alternative route via regional roads`,

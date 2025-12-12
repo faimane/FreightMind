@@ -33,7 +33,8 @@ interface MultiShipmentMapProps {
   optimizedRoute: {
     totalDistance: number;
     totalDuration: number;
-    waypoints: Array<{ name: string; lat: number; lng: number }>;
+    waypoints: Array<{ name: string; lat: number; lng: number; estimatedArrival?: string }>;
+    routeCoordinates?: Array<{lat: number; lng: number}>; // Actual road path
   } | null;
   onShipmentSelect?: (shipment: Shipment) => void;
   className?: string;
@@ -278,17 +279,21 @@ export function RouteOptimizationMap({
     }
 
     if (optimizedRoute && driverLocation && selectedShipment) {
-      // Use waypoints from optimized route if available, otherwise fall back to geocoded coords
+      // Priority: use actual road coordinates from HERE API, fall back to waypoints
       let routePoints: [number, number][] = [];
       
-      if (optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
-        // Use waypoints from the route optimization API
-        routePoints = [[driverLocation.lat, driverLocation.lng]];
+      if (optimizedRoute.routeCoordinates && optimizedRoute.routeCoordinates.length > 0) {
+        // Use actual road path from HERE API (real roads, not bird's flight)
+        routePoints = optimizedRoute.routeCoordinates.map(coord => [coord.lat, coord.lng] as [number, number]);
+        console.log(`Drawing actual road path with ${routePoints.length} points`);
+      } else if (optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
+        // Fall back to waypoints (straight lines between points)
         optimizedRoute.waypoints.forEach(wp => {
-          if (wp.lat && wp.lng) {
+          if (wp.lat && wp.lng && !(wp.lat === 0 && wp.lng === 0)) {
             routePoints.push([wp.lat, wp.lng]);
           }
         });
+        console.log(`Drawing waypoint path with ${routePoints.length} points`);
       } else {
         // Fall back to geocoded shipment coordinates
         const selectedCoords = shipmentCoords.get(selectedShipment.id);
@@ -301,11 +306,11 @@ export function RouteOptimizationMap({
       }
 
       if (routePoints.length >= 2) {
+        // Draw the route as a solid line (actual road path)
         routeLineRef.current = L.polyline(routePoints, {
           color: '#10B981',
           weight: 5,
           opacity: 0.9,
-          dashArray: '12, 8',
           lineCap: 'round',
           lineJoin: 'round',
         }).addTo(mapRef.current);
