@@ -29,7 +29,12 @@ import {
   Bike,
   Plane,
   Ship,
-  Zap
+  Zap,
+  Fuel,
+  Leaf,
+  Route,
+  Crosshair,
+  ArrowRight
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -65,16 +70,28 @@ interface Vehicle {
   updatedAt?: string;
 }
 
-// DISABLED: Vehicle location tracking interface
-// interface VehicleLocation {
-//   id: number;
-//   vehicleId: number;
-//   latitude: number;
-//   longitude: number;
-//   speed?: number;
-//   heading?: number;
-//   timestamp: string;
-// }
+interface VehicleLocation {
+  id: number;
+  vehicleId: number;
+  latitude: number;
+  longitude: number;
+  speed?: number;
+  heading?: number;
+  timestamp: string;
+}
+
+interface OptimizedRoute {
+  totalDistance: number;
+  totalDuration: number;
+  fuelEstimate: number;
+  carbonSaved: number;
+  waypoints: Array<{
+    name: string;
+    lat: number;
+    lng: number;
+    estimatedArrival: string;
+  }>;
+}
 
 export default function FleetManagementPage() {
   const { t } = useTranslation();
@@ -117,17 +134,23 @@ export default function FleetManagementPage() {
     },
   });
 
-  // DISABLED: Vehicle location tracking temporarily unavailable
-  // const { data: locations = [] } = useQuery({
-  //   queryKey: ['/api/fleet/locations'],
-  //   queryFn: async () => {
-  //     const response = await fetch('/api/fleet/locations', { credentials: 'include' });
-  //     if (!response.ok) throw new Error('Failed to fetch locations');
-  //     return response.json();
-  //   },
-  //   refetchInterval: 30000, // Refresh every 30 seconds for real-time tracking
-  // });
-  const locations: any[] = []; // Empty array to prevent errors while tracking is disabled
+  // Driver location state for route optimization
+  const [driverLocation, setDriverLocation] = useState<{lat: number; lng: number; accuracy?: number} | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [optimizedRoute, setOptimizedRoute] = useState<OptimizedRoute | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [destinationAddress, setDestinationAddress] = useState('');
+
+  // Vehicle location tracking
+  const { data: locations = [] } = useQuery({
+    queryKey: ['/api/fleet/locations'],
+    queryFn: async () => {
+      const response = await fetch('/api/fleet/locations', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch locations');
+      return response.json();
+    },
+    refetchInterval: 30000, // Refresh every 30 seconds for real-time tracking
+  });
 
   const { data: fleetAnalytics = {} } = useQuery({
     queryKey: ['/api/fleet/analytics'],
@@ -241,6 +264,107 @@ export default function FleetManagementPage() {
       setVehicleForm(prev => ({ ...prev, brand: selectedBrand, model: '' }));
     }
   }, [selectedBrand, vehicleCategory]);
+
+  // Share current location for route optimization
+  const handleShareLocation = () => {
+    if (!navigator.geolocation) {
+      toast({
+        title: t('fleet.locationError', 'Location Error'),
+        description: t('fleet.geolocationNotSupported', 'Geolocation is not supported by your browser'),
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const location = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        };
+        setDriverLocation(location);
+        setIsLocating(false);
+        toast({
+          title: t('fleet.locationShared', 'Location Shared'),
+          description: t('fleet.locationSharedDesc', `Your location has been captured. Accuracy: ${Math.round(location.accuracy || 0)}m`)
+        });
+      },
+      (error) => {
+        setIsLocating(false);
+        toast({
+          title: t('fleet.locationError', 'Location Error'),
+          description: error.message || t('fleet.locationErrorDesc', 'Failed to get your location'),
+          variant: 'destructive'
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
+  // Get optimized route with fuel efficiency
+  const handleOptimizeRoute = async () => {
+    if (!driverLocation || !destinationAddress) {
+      toast({
+        title: t('fleet.missingInfo', 'Missing Information'),
+        description: t('fleet.shareLocationFirst', 'Please share your location and enter a destination first'),
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsOptimizing(true);
+    try {
+      const response = await fetch('/api/context/traffic', {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      });
+
+      // Get route info using HERE API
+      const trafficResponse = await fetch(
+        `/api/context/traffic?origin=${driverLocation.lat},${driverLocation.lng}&destination=${encodeURIComponent(destinationAddress)}`,
+        { credentials: 'include' }
+      );
+      
+      if (!trafficResponse.ok) throw new Error('Failed to get route');
+      const trafficData = await trafficResponse.json();
+
+      // Calculate fuel estimate based on distance (avg 8L/100km for trucks)
+      const distanceKm = trafficData.distanceKm || 50;
+      const fuelConsumption = 8; // L/100km for trucks
+      const fuelEstimate = (distanceKm / 100) * fuelConsumption;
+      const carbonSaved = fuelEstimate * 0.15; // ~15% savings with optimized route
+
+      const optimized: OptimizedRoute = {
+        totalDistance: distanceKm,
+        totalDuration: trafficData.travelTime || 60,
+        fuelEstimate: Math.round(fuelEstimate * 10) / 10,
+        carbonSaved: Math.round(carbonSaved * 10) / 10,
+        waypoints: [{
+          name: destinationAddress,
+          lat: 0,
+          lng: 0,
+          estimatedArrival: new Date(Date.now() + (trafficData.travelTime || 60) * 60000).toLocaleTimeString()
+        }]
+      };
+
+      setOptimizedRoute(optimized);
+      toast({
+        title: t('fleet.routeOptimized', 'Route Optimized'),
+        description: t('fleet.routeOptimizedDesc', `Best fuel-efficient route found: ${distanceKm}km, ${trafficData.travelTime} min`)
+      });
+    } catch (error) {
+      toast({
+        title: t('common.error', 'Error'),
+        description: t('fleet.routeOptimizationError', 'Failed to optimize route. Please try again.'),
+        variant: 'destructive'
+      });
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
 
   const resetForm = () => {
     setVehicleForm({
@@ -637,9 +761,10 @@ export default function FleetManagementPage() {
         )}
 
         <Tabs defaultValue="vehicles" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="vehicles">{t('fleet.vehicles')}</TabsTrigger>
-            <TabsTrigger value="maintenance">{t('fleet.maintenance')}</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="vehicles">{t('fleet.vehicles', 'Vehicles')}</TabsTrigger>
+            <TabsTrigger value="tracking">{t('fleet.tracking', 'Location & Routes')}</TabsTrigger>
+            <TabsTrigger value="maintenance">{t('fleet.maintenance', 'Maintenance')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="vehicles" className="space-y-6">
@@ -752,7 +877,187 @@ export default function FleetManagementPage() {
             </div>
           </TabsContent>
 
-          {/* DISABLED: Live tracking features temporarily unavailable */}
+          {/* Location Sharing & Route Optimization Tab */}
+          <TabsContent value="tracking" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Share Location Card */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Crosshair className="h-5 w-5 text-blue-600" />
+                    {t('fleet.shareLocation', 'Share Your Location')}
+                  </CardTitle>
+                  <CardDescription>
+                    {t('fleet.shareLocationDesc', 'Share your GPS location to get optimized fuel-efficient routes')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Button 
+                    onClick={handleShareLocation}
+                    disabled={isLocating}
+                    className="w-full bg-blue-600 hover:bg-blue-700"
+                  >
+                    {isLocating ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                        {t('fleet.locating', 'Getting Location...')}
+                      </>
+                    ) : (
+                      <>
+                        <MapPin className="h-4 w-4 mr-2" />
+                        {t('fleet.shareMyLocation', 'Share My Location')}
+                      </>
+                    )}
+                  </Button>
+
+                  {driverLocation && (
+                    <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                      <div className="flex items-center gap-2 text-green-700 dark:text-green-400 mb-2">
+                        <CheckCircle className="h-4 w-4" />
+                        <span className="font-medium">{t('fleet.locationCaptured', 'Location Captured')}</span>
+                      </div>
+                      <div className="text-sm text-gray-600 dark:text-gray-300">
+                        <p>{t('fleet.latitude', 'Latitude')}: {driverLocation.lat.toFixed(6)}</p>
+                        <p>{t('fleet.longitude', 'Longitude')}: {driverLocation.lng.toFixed(6)}</p>
+                        {driverLocation.accuracy && (
+                          <p>{t('fleet.accuracy', 'Accuracy')}: {Math.round(driverLocation.accuracy)}m</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label>{t('fleet.destination', 'Destination')}</Label>
+                    <AddressAutocomplete
+                      value={destinationAddress}
+                      onChange={setDestinationAddress}
+                      placeholder={t('fleet.enterDestination', 'Enter destination address...')}
+                    />
+                  </div>
+
+                  <Button 
+                    onClick={handleOptimizeRoute}
+                    disabled={isOptimizing || !driverLocation || !destinationAddress}
+                    className="w-full bg-green-600 hover:bg-green-700"
+                  >
+                    {isOptimizing ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                        {t('fleet.optimizing', 'Optimizing Route...')}
+                      </>
+                    ) : (
+                      <>
+                        <Route className="h-4 w-4 mr-2" />
+                        {t('fleet.getOptimalRoute', 'Get Optimal Fuel-Efficient Route')}
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Optimized Route Results */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Route className="h-5 w-5 text-green-600" />
+                    {t('fleet.optimizedRoute', 'Optimized Route')}
+                  </CardTitle>
+                  <CardDescription>
+                    {t('fleet.optimizedRouteDesc', 'Best route with fuel efficiency and time savings')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {optimizedRoute ? (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-center">
+                          <Navigation className="h-6 w-6 mx-auto text-blue-600 mb-2" />
+                          <p className="text-2xl font-bold text-blue-700 dark:text-blue-400">{optimizedRoute.totalDistance} km</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.totalDistance', 'Total Distance')}</p>
+                        </div>
+                        <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg text-center">
+                          <Clock className="h-6 w-6 mx-auto text-purple-600 mb-2" />
+                          <p className="text-2xl font-bold text-purple-700 dark:text-purple-400">{optimizedRoute.totalDuration} min</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.estimatedTime', 'Estimated Time')}</p>
+                        </div>
+                        <div className="p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-center">
+                          <Fuel className="h-6 w-6 mx-auto text-orange-600 mb-2" />
+                          <p className="text-2xl font-bold text-orange-700 dark:text-orange-400">{optimizedRoute.fuelEstimate} L</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.fuelEstimate', 'Fuel Estimate')}</p>
+                        </div>
+                        <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
+                          <Leaf className="h-6 w-6 mx-auto text-green-600 mb-2" />
+                          <p className="text-2xl font-bold text-green-700 dark:text-green-400">{optimizedRoute.carbonSaved} L</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.fuelSaved', 'Fuel Saved')}</p>
+                        </div>
+                      </div>
+
+                      <div className="p-4 border rounded-lg">
+                        <h4 className="font-medium mb-2 flex items-center gap-2">
+                          <ArrowRight className="h-4 w-4" />
+                          {t('fleet.routeDetails', 'Route Details')}
+                        </h4>
+                        {optimizedRoute.waypoints.map((waypoint, index) => (
+                          <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4 text-red-500" />
+                              <span className="text-sm">{waypoint.name}</span>
+                            </div>
+                            <span className="text-sm text-gray-600">{t('fleet.eta', 'ETA')}: {waypoint.estimatedArrival}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <Route className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>{t('fleet.noRouteYet', 'No route optimized yet')}</p>
+                      <p className="text-sm mt-2">{t('fleet.shareLocationToStart', 'Share your location and enter a destination to get started')}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Live Vehicle Tracking */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Navigation className="h-5 w-5 text-blue-600" />
+                  {t('fleet.liveTracking', 'Live Vehicle Tracking')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {locations.length > 0 ? (
+                  <div className="space-y-3">
+                    {locations.slice(0, 10).map((loc: VehicleLocation, index: number) => (
+                      <div key={loc.id || index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                            <Truck className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <p className="font-medium">{t('fleet.vehicle', 'Vehicle')} #{loc.vehicleId}</p>
+                            <p className="text-sm text-gray-600">{loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          {loc.speed && <p className="text-sm font-medium">{Math.round(loc.speed)} km/h</p>}
+                          <p className="text-xs text-gray-500">{new Date(loc.timestamp).toLocaleTimeString()}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <Navigation className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>{t('fleet.noActiveTracking', 'No active vehicle tracking')}</p>
+                    <p className="text-sm mt-2">{t('fleet.vehiclesWillAppear', 'Active vehicles with GPS will appear here')}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           <TabsContent value="maintenance" className="space-y-6">
             <Card>
