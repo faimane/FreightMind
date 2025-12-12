@@ -332,6 +332,10 @@ export default function ShipmentManagementPage() {
         
         if (!leg2Response.ok) throw new Error('Failed to get route to destination');
         const leg2Data = await leg2Response.json();
+        
+        // Debug: Log API response coordinates
+        console.log('Leg1 (to pickup) coords:', { destLat: leg1Data.destLat, destLng: leg1Data.destLng });
+        console.log('Leg2 (to destination) coords:', { destLat: leg2Data.destLat, destLng: leg2Data.destLng });
 
         // Combine both legs for total distance and time
         const totalDistanceKm = (leg1Data.distanceKm || 0) + (leg2Data.distanceKm || 0);

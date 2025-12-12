@@ -313,7 +313,15 @@ export function RouteOptimizationMap({
 
       // Add markers for each waypoint (NO route line - just markers)
       optimizedRoute.waypoints.forEach((wp, index) => {
-        if (!wp.lat || !wp.lng || (wp.lat === 0 && wp.lng === 0) || !isValidCoord(wp.lat, wp.lng)) return;
+        // Check for valid coordinates - allow 0 as valid lat/lng but not both being 0 (invalid default)
+        const hasValidLat = typeof wp.lat === 'number' && !isNaN(wp.lat);
+        const hasValidLng = typeof wp.lng === 'number' && !isNaN(wp.lng);
+        const isBothZero = wp.lat === 0 && wp.lng === 0;
+        
+        if (!hasValidLat || !hasValidLng || isBothZero || !isValidCoord(wp.lat, wp.lng)) {
+          console.warn(`Skipping waypoint ${index} - invalid coordinates:`, wp);
+          return;
+        }
         
         boundsPoints.push([wp.lat, wp.lng]);
         
