@@ -253,7 +253,11 @@ export default function ShipmentManagementPage() {
     queryKey: ['/api/shipments'],
     queryFn: async () => {
       try {
-        const data = await apiRequest('GET', '/api/shipments');
+        const response = await apiRequest('GET', '/api/shipments');
+        if (!response.ok) {
+          throw new Error('Failed to fetch shipments');
+        }
+        const data = await response.json();
         return data;
       } catch (error: any) {
         // Check if this is a subscription-related error
@@ -266,7 +270,8 @@ export default function ShipmentManagementPage() {
     },
   });
 
-  const shipments = Array.isArray(shipmentsData) ? shipmentsData : shipmentsData?.data || [];
+  // API returns { shipments: [...] }
+  const shipments = shipmentsData?.shipments || [];
 
   // Filter shipments based on status
   const filteredShipments = shipments.filter((shipment: Shipment) => 
