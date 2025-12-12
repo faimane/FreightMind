@@ -168,6 +168,27 @@ export default function ShipmentManagementPage() {
     }
   });
 
+  // Mark as delivered mutation
+  const markAsDeliveredMutation = useMutation({
+    mutationFn: async (shipmentId: number) => {
+      return await apiRequest('PATCH', `/api/shipments/${shipmentId}`, { status: 'delivered' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      toast({
+        title: t('shipments.delivered', 'Shipment Delivered'),
+        description: t('shipments.deliveredDesc', 'Shipment has been marked as delivered')
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message || t('shipments.deliveredError', 'Failed to mark shipment as delivered'),
+        variant: 'destructive'
+      });
+    }
+  });
+
   // Handle opening edit dialog
   const handleEditShipment = (shipment: Shipment) => {
     setEditingShipment(shipment);
@@ -1166,6 +1187,19 @@ export default function ShipmentManagementPage() {
                           </div>
                         </DialogContent>
                       </Dialog>
+                      
+                      {shipment.status !== 'delivered' && (
+                        <Button 
+                          variant="default"
+                          size="sm"
+                          className="bg-emerald-600 hover:bg-emerald-700"
+                          onClick={() => markAsDeliveredMutation.mutate(shipment.id)}
+                          disabled={markAsDeliveredMutation.isPending}
+                        >
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          {t('shipments.markDelivered', 'Delivered')}
+                        </Button>
+                      )}
                       
                       <Button 
                         variant="outline" 
