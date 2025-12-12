@@ -95,8 +95,12 @@ export default function ShipmentManagementPage() {
   const createShipmentMutation = useMutation({
     mutationFn: async (data: typeof newShipment) => {
       const response = await apiRequest('POST', '/api/shipments', data);
-      if (!response.ok) throw new Error('Failed to create shipment');
-      return response.json();
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to create shipment');
+      }
+      const result = await response.json();
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
