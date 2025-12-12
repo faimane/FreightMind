@@ -168,9 +168,7 @@ export default function BookingsPage() {
   // Delete booking mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest('DELETE', `/api/shipment-bookings/${id}`);
-      if (!response.ok) throw new Error('Failed to delete booking');
-      return response.json();
+      return await apiRequest('DELETE', `/api/shipment-bookings/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
