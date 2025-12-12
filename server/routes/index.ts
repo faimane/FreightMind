@@ -2953,77 +2953,54 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // HERE Flexible Polyline decoder - canonical implementation per HERE spec
-  // Reference: https://github.com/heremaps/flexible-polyline
-  function decodeHerePolyline(encoded: string): Array<{lat: number, lng: number}> {
+  // Google Maps Polyline decoder - decodes Google's encoded polyline format
+  // Reference: https://developers.google.com/maps/documentation/utilities/polylinealgorithm
+  function decodeGooglePolyline(encoded: string): Array<{lat: number, lng: number}> {
     if (!encoded || encoded.length < 1) return [];
     
-    const DECODING_TABLE: number[] = new Array(128).fill(-1);
-    const ENCODING_TABLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    for (let i = 0; i < ENCODING_TABLE.length; i++) {
-      DECODING_TABLE[ENCODING_TABLE.charCodeAt(i)] = i;
-    }
-    
-    let index = 0;
-    
-    // Decode a single unsigned varint from the polyline
-    const decodeUnsignedVarint = (): number => {
-      let result = 0;
-      let shift = 0;
-      while (index < encoded.length) {
-        const value = DECODING_TABLE[encoded.charCodeAt(index++)];
-        if (value < 0) throw new Error('Invalid character in polyline');
-        result |= (value & 0x1F) << shift;
-        if ((value & 0x20) === 0) break; // No continuation bit
-        shift += 5;
-      }
-      return result;
-    };
-    
-    // Decode a signed varint (zigzag encoded)
-    const decodeSignedVarint = (): number => {
-      const value = decodeUnsignedVarint();
-      return (value & 1) !== 0 ? ~(value >> 1) : (value >> 1);
-    };
-    
-    // Parse header
-    const header = decodeUnsignedVarint();
-    const precision = header & 0x0F; // Bits 0-3: precision (typically 5)
-    const thirdDimType = (header >> 4) & 0x07; // Bits 4-6: third dimension type
-    const thirdDimPrecision = (header >> 7) & 0x0F; // Bits 7-10: third dimension precision
-    
-    const hasThirdDim = thirdDimType !== 0;
-    const multiplier = Math.pow(10, precision);
-    
     const coordinates: Array<{lat: number, lng: number}> = [];
+    let index = 0;
     let lat = 0;
     let lng = 0;
     
     while (index < encoded.length) {
-      lat += decodeSignedVarint();
-      if (index >= encoded.length) break;
-      lng += decodeSignedVarint();
+      // Decode latitude
+      let result = 0;
+      let shift = 0;
+      let byte: number;
+      do {
+        byte = encoded.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20 && index < encoded.length);
+      const dlat = (result & 1) ? ~(result >> 1) : (result >> 1);
+      lat += dlat;
       
-      // Skip third dimension if present
-      if (hasThirdDim && index < encoded.length) {
-        decodeSignedVarint();
-      }
+      // Decode longitude
+      result = 0;
+      shift = 0;
+      do {
+        byte = encoded.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20 && index < encoded.length);
+      const dlng = (result & 1) ? ~(result >> 1) : (result >> 1);
+      lng += dlng;
       
       coordinates.push({
-        lat: lat / multiplier,
-        lng: lng / multiplier
+        lat: lat / 1e5,
+        lng: lng / 1e5
       });
     }
     
-    // Log for debugging
     if (coordinates.length > 0) {
-      log(`Decoded polyline: ${coordinates.length} points, precision=${precision}, first: (${coordinates[0].lat.toFixed(5)}, ${coordinates[0].lng.toFixed(5)})`);
+      log(`Decoded Google polyline: ${coordinates.length} points, first: (${coordinates[0].lat.toFixed(5)}, ${coordinates[0].lng.toFixed(5)})`);
     }
     
     return coordinates;
   }
 
-  // Traffic Analysis API - Uses HERE API for accurate travel times
+  // Traffic Analysis API - Uses Google Maps Directions API for accurate routing
   app.get("/api/context/traffic", async (req, res) => {
     try {
       const { origin, destination } = req.query;
@@ -3034,7 +3011,7 @@ export function registerRoutes(app: Express): Server {
 
       const originStr = String(origin);
       const destStr = String(destination);
-      const hereApiKey = process.env.HERE_API_KEY;
+      const googleApiKey = process.env.VITE_GOOGLE_MAPS_API_KEY;
       
       // Helper to detect if string is already lat,lng coordinates
       const parseCoordinates = (str: string): { lat: number; lng: number } | null => {
@@ -3049,98 +3026,77 @@ export function registerRoutes(app: Express): Server {
         return null;
       };
       
-      if (hereApiKey) {
-        // Use HERE API for accurate geocoding and routing
+      if (googleApiKey) {
+        // Use Google Maps Directions API for accurate routing
         try {
-          // Check if origin/destination are already coordinates (skip geocoding)
-          const originCoordsFromStr = parseCoordinates(originStr);
-          const destCoordsFromStr = parseCoordinates(destStr);
+          // Build Google Directions API URL
+          const directionsUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destStr)}&mode=driving&departure_time=now&traffic_model=best_guess&key=${googleApiKey}`;
           
-          let originCoords: { lat: number; lng: number } | null = originCoordsFromStr;
-          let destCoords: { lat: number; lng: number } | null = destCoordsFromStr;
+          const directionsRes = await fetch(directionsUrl);
+          const directionsData = await directionsRes.json() as any;
           
-          // Geocode origin if not already coordinates
-          if (!originCoords) {
-            const geocodeOrigin = await fetch(
-              `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(originStr)}&apiKey=${hereApiKey}`
-            );
-            const geocodeOriginData = await geocodeOrigin.json() as any;
-            if (geocodeOriginData.items?.[0]) {
-              originCoords = geocodeOriginData.items[0].position;
-            }
-          }
-          
-          // Geocode destination if not already coordinates
-          if (!destCoords) {
-            const geocodeDest = await fetch(
-              `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(destStr)}&apiKey=${hereApiKey}`
-            );
-            const geocodeDestData = await geocodeDest.json() as any;
-            if (geocodeDestData.items?.[0]) {
-              destCoords = geocodeDestData.items[0].position;
-            }
-          }
-          
-          if (originCoords && destCoords) {
+          if (directionsData.status === 'OK' && directionsData.routes?.[0]) {
+            const route = directionsData.routes[0];
+            const leg = route.legs[0];
             
-            // Get route with traffic from HERE Routing API - include polyline for actual road path
-            const departureTime = new Date().toISOString();
-            const routeUrl = `https://router.hereapi.com/v8/routes?transportMode=truck&origin=${originCoords.lat},${originCoords.lng}&destination=${destCoords.lat},${destCoords.lng}&return=summary,polyline&departureTime=${departureTime}&apiKey=${hereApiKey}`;
+            // Extract distance and duration
+            const distanceKm = Math.round(leg.distance.value / 1000 * 10) / 10;
+            const durationMinutes = Math.round(leg.duration.value / 60);
+            const durationInTrafficMinutes = leg.duration_in_traffic 
+              ? Math.round(leg.duration_in_traffic.value / 60) 
+              : durationMinutes;
+            const trafficDelayMinutes = Math.max(0, durationInTrafficMinutes - durationMinutes);
             
-            const routeRes = await fetch(routeUrl);
-            const routeData = await routeRes.json() as any;
+            // Determine congestion level based on traffic delay percentage
+            const delayPercentage = durationMinutes > 0 ? (trafficDelayMinutes / durationMinutes) * 100 : 0;
+            let congestionLevel: 'low' | 'medium' | 'high' = 'low';
+            if (delayPercentage > 25) congestionLevel = 'high';
+            else if (delayPercentage > 10) congestionLevel = 'medium';
             
-            if (routeData.routes?.[0]?.sections?.[0]) {
-              const section = routeData.routes[0].sections[0];
-              const distanceKm = Math.round(section.summary.length / 1000 * 10) / 10;
-              const durationMinutes = Math.round(section.summary.duration / 60);
-              const baseDurationMinutes = Math.round((section.summary.baseDuration || section.summary.duration) / 60);
-              const trafficDelayMinutes = Math.max(0, durationMinutes - baseDurationMinutes);
-              
-              // Determine congestion level based on traffic delay percentage
-              const delayPercentage = baseDurationMinutes > 0 ? (trafficDelayMinutes / baseDurationMinutes) * 100 : 0;
-              let congestionLevel: 'low' | 'medium' | 'high' = 'low';
-              if (delayPercentage > 25) congestionLevel = 'high';
-              else if (delayPercentage > 10) congestionLevel = 'medium';
-              
-              const speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
-              
-              // Decode HERE flexible polyline to get actual road coordinates
-              const polylineEncoded = section.polyline;
-              let routeCoordinates: Array<{lat: number, lng: number}> = [];
-              
-              if (polylineEncoded) {
-                // HERE uses flexible polyline encoding - decode it
-                routeCoordinates = decodeHerePolyline(polylineEncoded);
-              }
-              
-              log(`HERE API route: ${distanceKm}km, ${durationMinutes} min (${trafficDelayMinutes} min delay), ${routeCoordinates.length} route points`);
-              
-              return res.json({
-                origin: originStr,
-                destination: destStr,
-                originLat: originCoords.lat,
-                originLng: originCoords.lng,
-                destLat: destCoords.lat,
-                destLng: destCoords.lng,
-                congestionLevel,
-                estimatedDelay: trafficDelayMinutes,
-                travelTime: durationMinutes,
-                distanceKm,
-                speedReduction,
-                routeCoordinates, // Actual road path coordinates
-                alternativeRoutes: [
-                  `Main route via highways`,
-                  `Alternative route via regional roads`,
-                  `Scenic route with lower traffic`
-                ],
-                source: 'HERE',
-                lastUpdated: new Date().toISOString()
-              });
+            const speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
+            
+            // Decode Google polyline to get actual road coordinates
+            const polylineEncoded = route.overview_polyline?.points;
+            let routeCoordinates: Array<{lat: number, lng: number}> = [];
+            
+            if (polylineEncoded) {
+              routeCoordinates = decodeGooglePolyline(polylineEncoded);
             }
+            
+            // Get origin and destination coordinates from response
+            const originLat = leg.start_location.lat;
+            const originLng = leg.start_location.lng;
+            const destLat = leg.end_location.lat;
+            const destLng = leg.end_location.lng;
+            
+            log(`Google Maps route: ${distanceKm}km, ${durationInTrafficMinutes} min (${trafficDelayMinutes} min delay), ${routeCoordinates.length} route points`);
+            
+            return res.json({
+              origin: originStr,
+              destination: destStr,
+              originLat,
+              originLng,
+              destLat,
+              destLng,
+              congestionLevel,
+              estimatedDelay: trafficDelayMinutes,
+              travelTime: durationInTrafficMinutes,
+              distanceKm,
+              speedReduction,
+              routeCoordinates, // Actual road path coordinates from Google
+              alternativeRoutes: [
+                `Main route via highways`,
+                `Alternative route via regional roads`,
+                `Scenic route with lower traffic`
+              ],
+              source: 'Google',
+              lastUpdated: new Date().toISOString()
+            });
+          } else {
+            log(`Google Directions API error: ${directionsData.status} - ${directionsData.error_message || 'Unknown error'}`);
           }
-        } catch (hereError) {
-          log(`HERE API error, falling back to estimation: ${hereError}`);
+        } catch (googleError) {
+          log(`Google Maps API error, falling back to estimation: ${googleError}`);
         }
       }
       
