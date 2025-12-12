@@ -823,20 +823,106 @@ export default function ShipmentManagementPage() {
                         </div>
                       </div>
 
-                      <div className="p-3 border rounded-lg bg-white dark:bg-gray-800">
-                        <h4 className="font-medium mb-2 flex items-center gap-2 text-sm">
-                          <ArrowRight className="h-4 w-4" />
-                          {t('shipments.routeDetails', 'Route Details')}
-                        </h4>
-                        {optimizedRoute.waypoints.map((waypoint, index) => (
-                          <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
-                            <div className="flex items-center gap-2">
-                              <MapPin className={`h-4 w-4 ${index === 0 ? 'text-blue-500' : 'text-red-500'}`} />
-                              <span className="text-sm">{waypoint.name}</span>
+                      {/* Step-by-Step Route Directions Card */}
+                      <div className="border-2 border-blue-200 dark:border-blue-800 rounded-xl bg-gradient-to-br from-white to-blue-50 dark:from-gray-800 dark:to-blue-900/20 overflow-hidden shadow-lg">
+                        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3">
+                          <h4 className="font-semibold text-white flex items-center gap-2">
+                            <Route className="h-5 w-5" />
+                            {t('shipments.routeDirections', 'Route Directions')}
+                          </h4>
+                        </div>
+                        
+                        <div className="p-4 space-y-0">
+                          {optimizedRoute.waypoints.map((waypoint, index) => {
+                            const isStart = index === 0;
+                            const isEnd = index === optimizedRoute.waypoints.length - 1;
+                            const isPickup = !isStart && !isEnd;
+                            
+                            return (
+                              <div key={index} className="relative">
+                                {/* Connecting Line */}
+                                {index < optimizedRoute.waypoints.length - 1 && (
+                                  <div className="absolute left-5 top-10 w-0.5 h-12 bg-gradient-to-b from-blue-400 to-blue-300 dark:from-blue-600 dark:to-blue-500" />
+                                )}
+                                
+                                <div className="flex items-start gap-4 py-3">
+                                  {/* Step Icon */}
+                                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-md ${
+                                    isStart 
+                                      ? 'bg-gradient-to-br from-blue-500 to-blue-600' 
+                                      : isEnd 
+                                        ? 'bg-gradient-to-br from-red-500 to-red-600' 
+                                        : 'bg-gradient-to-br from-amber-500 to-amber-600'
+                                  }`}>
+                                    <span className="text-white text-lg">
+                                      {isStart ? '📍' : isEnd ? '🏁' : '📦'}
+                                    </span>
+                                  </div>
+                                  
+                                  {/* Step Details */}
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <span className={`text-xs font-bold uppercase tracking-wide ${
+                                        isStart 
+                                          ? 'text-blue-600 dark:text-blue-400' 
+                                          : isEnd 
+                                            ? 'text-red-600 dark:text-red-400' 
+                                            : 'text-amber-600 dark:text-amber-400'
+                                      }`}>
+                                        {isStart ? t('shipments.stepStart', 'Start') : isEnd ? t('shipments.stepDestination', 'Destination') : t('shipments.stepPickup', 'Pickup')}
+                                      </span>
+                                      <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                        Step {index + 1}
+                                      </span>
+                                    </div>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                                      {waypoint.name}
+                                    </p>
+                                    {selectedShipmentForRoute && !isStart && (
+                                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                        {selectedShipmentForRoute.customerName}
+                                      </p>
+                                    )}
+                                  </div>
+                                  
+                                  {/* ETA Badge */}
+                                  <div className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-center ${
+                                    isStart 
+                                      ? 'bg-blue-100 dark:bg-blue-900/40' 
+                                      : isEnd 
+                                        ? 'bg-red-100 dark:bg-red-900/40' 
+                                        : 'bg-amber-100 dark:bg-amber-900/40'
+                                  }`}>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">ETA</p>
+                                    <p className={`text-sm font-bold ${
+                                      isStart 
+                                        ? 'text-blue-700 dark:text-blue-300' 
+                                        : isEnd 
+                                          ? 'text-red-700 dark:text-red-300' 
+                                          : 'text-amber-700 dark:text-amber-300'
+                                    }`}>
+                                      {waypoint.estimatedArrival}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        
+                        {/* Footer with fuel/carbon info */}
+                        <div className="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
+                              <Fuel className="h-4 w-4" />
+                              <span>~{optimizedRoute.fuelEstimate}L fuel</span>
                             </div>
-                            <span className="text-xs text-gray-600">{waypoint.estimatedArrival}</span>
+                            <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                              <Leaf className="h-4 w-4" />
+                              <span>{optimizedRoute.carbonSaved}kg CO₂ saved</span>
+                            </div>
                           </div>
-                        ))}
+                        </div>
                       </div>
                     </div>
                   ) : (
