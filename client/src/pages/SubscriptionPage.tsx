@@ -378,15 +378,45 @@ export default function SubscriptionPage() {
                 intent: "CAPTURE"
               });
             },
-            onApprove: (data: any, actions: any) => {
-              return actions.order.capture().then((details: any) => {
+            onApprove: async (data: any, actions: any) => {
+              try {
+                const details = await actions.order.capture();
                 console.log("PayPal payment approved:", details);
-                handlePaymentSuccess();
-                toast({
-                  title: "Payment Successful!",
-                  description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+                
+                // Call backend to confirm and activate subscription
+                const response = await fetch('/api/payments/paypal-success', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  body: JSON.stringify({
+                    orderId: data.orderID,
+                    payerId: data.payerID,
+                    planId: selectedPlan.id,
+                    billingPeriod: billingCycle,
+                    amount: billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
+                      selectedPlan.yearlyPrice : selectedPlan.monthlyPrice,
+                    paymentDetails: details
+                  })
                 });
-              });
+                
+                if (response.ok) {
+                  handlePaymentSuccess();
+                  toast({
+                    title: "Payment Successful!",
+                    description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+                  });
+                } else {
+                  const errorData = await response.json();
+                  throw new Error(errorData.message || 'Failed to confirm payment');
+                }
+              } catch (error: any) {
+                console.error("PayPal payment confirmation error:", error);
+                toast({
+                  title: "Payment Confirmation Error",
+                  description: error.message || "Payment received but activation failed. Please contact support.",
+                  variant: "destructive",
+                });
+              }
             },
             onError: (err: any) => {
               console.error("PayPal Buttons error:", err);
