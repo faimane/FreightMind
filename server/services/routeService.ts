@@ -40,7 +40,9 @@ export async function computeAndStoreRouteSegments(
       ? "&waypoints=" + waypoints.map(w => `${w.lat},${w.lng}`).join("|") 
       : "";
     
-    const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${destStr}${wpStr}&departure_time=now&traffic_model=best_guess&key=${key}`;
+    // Use Unix timestamp for departure_time to get accurate traffic data
+    const departureTime = Math.floor(Date.now() / 1000);
+    const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${originStr}&destination=${destStr}${wpStr}&departure_time=${departureTime}&traffic_model=best_guess&key=${key}`;
 
     const res = await fetch(url);
     const data = await res.json() as any;
@@ -124,6 +126,11 @@ export async function computeAndStoreRouteSegments(
     const segmentsToInsert = [];
     
     for (const step of allSteps) {
+      // Use duration_in_traffic if available for accurate travel time
+      const baseDuration = step.duration?.value ?? 0;
+      const trafficDuration = step.duration_in_traffic?.value ?? baseDuration;
+      const trafficDelay = Math.max(0, trafficDuration - baseDuration);
+      
       segmentsToInsert.push({
         shipmentId,
         seq: seq++,
@@ -132,12 +139,8 @@ export async function computeAndStoreRouteSegments(
         endLat: step.end_location.lat,
         endLng: step.end_location.lng,
         distanceM: step.distance?.value ?? 0,
-        durationS: step.duration?.value ?? 0,
-        trafficDelayS: Math.max(
-          0,
-          (step.duration_in_traffic?.value ?? step.duration?.value ?? 0) -
-          (step.duration?.value ?? 0)
-        ),
+        durationS: trafficDuration, // Store traffic-aware duration as the primary value
+        trafficDelayS: trafficDelay,
         elevationGainM: seq === 1 ? elevationGain : 0, // Add elevation data to first segment
         elevationLossM: seq === 1 ? elevationLoss : 0,
         weather: seq === 1 ? weather : null, // Add weather data to first segment
@@ -149,11 +152,15 @@ export async function computeAndStoreRouteSegments(
       await db.insert(routeSegments).values(segmentsToInsert);
     }
 
+    const totalDuration = segmentsToInsert.reduce((sum, seg) => sum + seg.durationS, 0);
+    const totalTrafficDelay = segmentsToInsert.reduce((sum, seg) => sum + seg.trafficDelayS, 0);
+    
     return {
       success: true,
       segmentCount: segmentsToInsert.length,
       totalDistance: segmentsToInsert.reduce((sum, seg) => sum + seg.distanceM, 0),
-      totalDuration: segmentsToInsert.reduce((sum, seg) => sum + seg.durationS, 0),
+      totalDuration, // Now includes traffic delay
+      totalTrafficDelay, // Separate traffic delay for display
       elevationGain,
       elevationLoss,
       weather
