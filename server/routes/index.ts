@@ -2954,65 +2954,67 @@ export function registerRoutes(app: Express): Server {
   });
 
   // HERE Flexible Polyline decoder - decodes HERE's polyline format to lat/lng coordinates
-  // Based on HERE's official flexible polyline specification
+  // Using the official HERE flexible-polyline algorithm
   function decodeHerePolyline(encoded: string): Array<{lat: number, lng: number}> {
     if (!encoded || encoded.length < 2) return [];
     
-    const DECODING_TABLE: Record<string, number> = {};
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split('').forEach((c, i) => {
-      DECODING_TABLE[c] = i;
-    });
+    // HERE uses this specific character set for Base64-like encoding
+    const DECODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     
     const coordinates: Array<{lat: number, lng: number}> = [];
-    let index = 0;
+    let i = 0;
     
-    // Decode header
-    const decodeUnsigned = (): number => {
+    // Helper to decode a single varint
+    const decodeValue = (): number => {
       let result = 0;
       let shift = 0;
-      let b: number;
+      let c: number;
       do {
-        b = DECODING_TABLE[encoded[index++]] || 0;
-        result |= (b & 0x1F) << shift;
+        c = DECODE_CHARS.indexOf(encoded[i++]);
+        if (c < 0) return 0;
+        result |= (c & 31) << shift;
         shift += 5;
-      } while (b >= 32 && index < encoded.length);
-      return result;
+      } while (c >= 32 && i < encoded.length);
+      // Zigzag decode
+      return (result >> 1) ^ (-(result & 1));
     };
     
-    const decodeSigned = (): number => {
-      const val = decodeUnsigned();
-      return (val & 1) ? ~(val >> 1) : (val >> 1);
-    };
+    // Parse header byte(s) - first character contains precision info
+    const headerChar = DECODE_CHARS.indexOf(encoded[0]);
+    const precision = headerChar & 15; // Lower 4 bits = precision (typically 5)
+    const thirdDimFlag = (headerChar >> 4) & 7; // Bits 4-6 = third dimension type
+    i = 1;
     
-    // Parse header
-    const header = decodeUnsigned();
-    const precision = header & 0x0F;
-    const thirdDimPrecision = (header >> 4) & 0x0F;
-    const thirdDimType = (header >> 8) & 0x07;
-    const hasThirdDim = thirdDimType !== 0;
+    // If third dimension exists, skip its precision byte
+    if (thirdDimFlag > 0) {
+      i = 2;
+    }
     
-    // Precision factor (e.g., precision 5 means divide by 10^5 = 100000)
+    // Precision factor: divide accumulated values by 10^precision
     const factor = Math.pow(10, precision);
     
     let lat = 0;
     let lng = 0;
     
-    while (index < encoded.length) {
-      // Decode latitude delta
-      lat += decodeSigned();
+    while (i < encoded.length) {
+      lat += decodeValue();
+      if (i >= encoded.length) break;
+      lng += decodeValue();
       
-      // Decode longitude delta  
-      lng += decodeSigned();
-      
-      // Skip third dimension if present
-      if (hasThirdDim) {
-        decodeSigned();
+      // Skip altitude/third dimension if present
+      if (thirdDimFlag > 0 && i < encoded.length) {
+        decodeValue();
       }
       
       coordinates.push({
         lat: lat / factor,
         lng: lng / factor
       });
+    }
+    
+    // Log first coordinate for debugging
+    if (coordinates.length > 0) {
+      log(`Decoded polyline: ${coordinates.length} points, first: (${coordinates[0].lat.toFixed(5)}, ${coordinates[0].lng.toFixed(5)})`);
     }
     
     return coordinates;
