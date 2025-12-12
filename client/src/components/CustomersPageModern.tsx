@@ -356,16 +356,16 @@ export function CustomersPageModern() {
         
         // Get headers from first row
         const firstRow = worksheet.getRow(1);
-        firstRow.eachCell((cell, colNumber) => {
+        firstRow.eachCell((cell: ExcelJS.Cell, colNumber: number) => {
           headers[colNumber - 1] = cell.text;
         });
         
         // Process data rows
-        worksheet.eachRow((row, rowNumber) => {
+        worksheet.eachRow((row: ExcelJS.Row, rowNumber: number) => {
           if (rowNumber === 1) return; // Skip header row
           
           const rowData: any = {};
-          row.eachCell((cell, colNumber) => {
+          row.eachCell((cell: ExcelJS.Cell, colNumber: number) => {
             const headerName = headers[colNumber - 1];
             if (headerName) {
               rowData[headerName] = cell.value;
