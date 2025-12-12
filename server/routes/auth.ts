@@ -108,21 +108,31 @@ export function setupAuthRoutes(app: Express) {
       // Hash password and create user
       const hashedPassword = await hashPassword(password);
 
-      // Set trial end date (3 days from now)
+      // Set trial end date (3 days from now) for regular users
+      // Admin users get full access without trial restrictions
       const trialEndDate = new Date();
       trialEndDate.setDate(trialEndDate.getDate() + 3);
+      
+      // Determine role - first user is admin, subsequent users are regular users
+      const existingUsers = await db.select({ id: users.id }).from(users).limit(1);
+      const isFirstUser = existingUsers.length === 0;
+      const userRole = isFirstUser ? 'admin' : 'user';
+      
+      // Admin users bypass trial - they have full access
+      // Regular users get 3-day free trial
+      const isAdmin = userRole === 'admin';
 
       const [newUser] = await db.insert(users).values({
         username,
         email,
         password: hashedPassword,
         fullName: fullName || username,
-        role: 'admin',
+        role: userRole,
         emailVerified: false,
-        isTrial: true,
-        trialEndsAt: trialEndDate,
-        isSubscribed: false,
-        subscriptionStatus: 'trial'
+        isTrial: !isAdmin, // Admin doesn't need trial
+        trialEndsAt: isAdmin ? null : trialEndDate, // Admin has no trial expiry
+        isSubscribed: isAdmin, // Admin has full subscription access
+        subscriptionStatus: isAdmin ? 'active' : 'trial' // Admin is active, others on trial
       }).returning();
 
       // Send welcome email

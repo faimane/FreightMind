@@ -19,6 +19,11 @@ export async function checkTrialAccess(req: AuthenticatedRequest, res: Response,
       return res.status(401).json({ message: 'Authentication required' });
     }
 
+    // Admin users always have full access - bypass all trial checks
+    if (req.user.role === 'admin') {
+      return next();
+    }
+
     // Get user's trial status from database
     const user = await db.query.users.findFirst({
       where: eq(users.id, req.user.id),
@@ -28,11 +33,17 @@ export async function checkTrialAccess(req: AuthenticatedRequest, res: Response,
         trialEndsAt: true,
         isSubscribed: true,
         subscriptionStatus: true,
+        role: true,
       }
     });
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Admin users always have full access (double-check from database)
+    if (user.role === 'admin') {
+      return next();
     }
 
     // Allow access if user has active subscription
@@ -76,16 +87,27 @@ export async function requireSubscription(req: AuthenticatedRequest, res: Respon
       return res.status(401).json({ message: 'Authentication required' });
     }
 
+    // Admin users always have full access to premium features
+    if (req.user.role === 'admin') {
+      return next();
+    }
+
     const user = await db.query.users.findFirst({
       where: eq(users.id, req.user.id),
       columns: {
         isSubscribed: true,
         subscriptionStatus: true,
+        role: true,
       }
     });
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Admin users always have full access (double-check from database)
+    if (user.role === 'admin') {
+      return next();
     }
 
     // Only allow access with active subscription
