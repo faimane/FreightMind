@@ -126,6 +126,19 @@ export function RouteOptimizationMap({
   useEffect(() => {
     const geocodeAddress = async (address: string): Promise<{ lat: number; lng: number } | null> => {
       try {
+        // Use Google Maps Geocoding API
+        const googleApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+        if (googleApiKey) {
+          const response = await fetch(
+            `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${googleApiKey}`
+          );
+          const data = await response.json();
+          if (data.status === 'OK' && data.results?.[0]?.geometry?.location) {
+            const location = data.results[0].geometry.location;
+            return { lat: location.lat, lng: location.lng };
+          }
+        }
+        // Fallback to Nominatim if Google API fails
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`,
           { headers: { 'User-Agent': 'FreightMind/1.0' } }

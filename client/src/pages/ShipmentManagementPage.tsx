@@ -94,6 +94,15 @@ export default function ShipmentManagementPage() {
   // Track which shipments have been picked up (changes route from 3-point to 2-point)
   const [pickedShipments, setPickedShipments] = useState<Set<number>>(new Set());
 
+  // Edit shipment dialog state
+  const [editingShipment, setEditingShipment] = useState<Shipment | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    origin: '',
+    destination: '',
+    customerName: '',
+    status: 'pending' as 'pending' | 'in_transit' | 'delivered' | 'delayed'
+  });
+
   // Create shipment mutation
   const createShipmentMutation = useMutation({
     mutationFn: async (data: typeof newShipment) => {
@@ -127,6 +136,49 @@ export default function ShipmentManagementPage() {
       });
     }
   });
+
+  // Update shipment mutation
+  const updateShipmentMutation = useMutation({
+    mutationFn: async (data: { id: number; origin: string; destination: string; customerName: string; status: string }) => {
+      const result = await apiRequest('PATCH', `/api/shipments/${data.id}`, data);
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      setEditingShipment(null);
+      toast({
+        title: t('shipments.updated', 'Shipment Updated'),
+        description: t('shipments.updatedDesc', 'Shipment has been updated successfully')
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message || t('shipments.updateError', 'Failed to update shipment'),
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // Handle opening edit dialog
+  const handleEditShipment = (shipment: Shipment) => {
+    setEditingShipment(shipment);
+    setEditFormData({
+      origin: shipment.origin,
+      destination: shipment.destination,
+      customerName: shipment.customerName,
+      status: shipment.status
+    });
+  };
+
+  // Handle saving edit
+  const handleSaveEdit = () => {
+    if (!editingShipment) return;
+    updateShipmentMutation.mutate({
+      id: editingShipment.id,
+      ...editFormData
+    });
+  };
 
   // Share current location for route optimization
   const handleShareLocation = () => {
@@ -915,15 +967,6 @@ export default function ShipmentManagementPage() {
                         </Badge>
                       )}
                       
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleViewTracking(shipment.trackingNumber)}
-                      >
-                        <Eye className="w-4 h-4 mr-2" />
-                        Track
-                      </Button>
-                      
                       <Dialog>
                         <DialogTrigger asChild>
                           <Button variant="outline" size="sm">
@@ -967,7 +1010,11 @@ export default function ShipmentManagementPage() {
                         </DialogContent>
                       </Dialog>
                       
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleEditShipment(shipment)}
+                      >
                         <Edit className="w-4 h-4 mr-2" />
                         Edit
                       </Button>
@@ -979,6 +1026,80 @@ export default function ShipmentManagementPage() {
           )}
         </div>
       </div>
+
+      {/* Edit Shipment Dialog */}
+      <Dialog open={!!editingShipment} onOpenChange={(open) => !open && setEditingShipment(null)}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>{t('shipments.editTitle', 'Edit Shipment')}</DialogTitle>
+            <DialogDescription>
+              {t('shipments.editDescription', 'Update the shipment details below.')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-origin">{t('shipments.origin', 'Origin')}</Label>
+              <Input
+                id="edit-origin"
+                value={editFormData.origin}
+                onChange={(e) => setEditFormData(prev => ({ ...prev, origin: e.target.value }))}
+                placeholder="Enter origin address"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-destination">{t('shipments.destination', 'Destination')}</Label>
+              <Input
+                id="edit-destination"
+                value={editFormData.destination}
+                onChange={(e) => setEditFormData(prev => ({ ...prev, destination: e.target.value }))}
+                placeholder="Enter destination address"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-customerName">{t('shipments.customerName', 'Customer Name')}</Label>
+              <Input
+                id="edit-customerName"
+                value={editFormData.customerName}
+                onChange={(e) => setEditFormData(prev => ({ ...prev, customerName: e.target.value }))}
+                placeholder="Customer name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-status">{t('shipments.status', 'Status')}</Label>
+              <Select
+                value={editFormData.status}
+                onValueChange={(value: 'pending' | 'in_transit' | 'delivered' | 'delayed') => 
+                  setEditFormData(prev => ({ ...prev, status: value }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">{t('shipments.pending', 'Pending')}</SelectItem>
+                  <SelectItem value="in_transit">{t('shipments.inTransit', 'In Transit')}</SelectItem>
+                  <SelectItem value="delivered">{t('shipments.delivered', 'Delivered')}</SelectItem>
+                  <SelectItem value="delayed">{t('shipments.delayed', 'Delayed')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingShipment(null)}>
+              {t('common.cancel', 'Cancel')}
+            </Button>
+            <Button 
+              onClick={handleSaveEdit}
+              disabled={updateShipmentMutation.isPending}
+            >
+              {updateShipmentMutation.isPending ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+              ) : null}
+              {t('common.save', 'Save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

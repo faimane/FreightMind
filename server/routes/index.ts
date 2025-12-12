@@ -1359,6 +1359,46 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update shipment
+  app.patch("/api/shipments/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { origin, destination, customerName, status } = req.body;
+      
+      const { db } = await import("../../db");
+      const { shipments } = await import("../../shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+
+      const userId = req.session?.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      // Build update object with only provided fields
+      const updateData: Record<string, any> = { updatedAt: new Date() };
+      if (origin !== undefined) updateData.origin = origin;
+      if (destination !== undefined) updateData.destination = destination;
+      if (customerName !== undefined) updateData.customerName = customerName;
+      if (status !== undefined) updateData.status = status;
+
+      // Update shipment (only if owned by user)
+      const [updatedShipment] = await db
+        .update(shipments)
+        .set(updateData)
+        .where(and(eq(shipments.id, parseInt(id)), eq(shipments.userId, userId)))
+        .returning();
+
+      if (!updatedShipment) {
+        return res.status(404).json({ message: "Shipment not found or not authorized" });
+      }
+
+      res.json({ shipment: updatedShipment, message: "Shipment updated successfully" });
+    } catch (error) {
+      log(`Error updating shipment: ${error}`);
+      res.status(500).json({ message: "Failed to update shipment" });
+    }
+  });
+
   // Helper functions for shipment calculations
   function calculateShippingCost(weight: number, shipmentType: string): number {
     const baseRate = shipmentType === "express" ? 8.50 : shipmentType === "overnight" ? 12.00 : 4.25;
