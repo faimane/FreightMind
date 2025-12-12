@@ -1039,20 +1039,18 @@ export default function ShipmentManagementPage() {
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="edit-origin">{t('shipments.origin', 'Origin')}</Label>
-              <Input
-                id="edit-origin"
+              <AddressAutocomplete
                 value={editFormData.origin}
-                onChange={(e) => setEditFormData(prev => ({ ...prev, origin: e.target.value }))}
-                placeholder="Enter origin address"
+                onChange={(value) => setEditFormData(prev => ({ ...prev, origin: value }))}
+                placeholder={t('shipments.originPlaceholder', 'Start typing an address...')}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-destination">{t('shipments.destination', 'Destination')}</Label>
-              <Input
-                id="edit-destination"
+              <AddressAutocomplete
                 value={editFormData.destination}
-                onChange={(e) => setEditFormData(prev => ({ ...prev, destination: e.target.value }))}
-                placeholder="Enter destination address"
+                onChange={(value) => setEditFormData(prev => ({ ...prev, destination: value }))}
+                placeholder={t('shipments.destinationPlaceholder', 'Start typing an address...')}
               />
             </div>
             <div className="space-y-2">
