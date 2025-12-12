@@ -2944,7 +2944,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Traffic Analysis API
+  // Traffic Analysis API - Uses HERE API for accurate travel times
   app.get("/api/context/traffic", async (req, res) => {
     try {
       const { origin, destination } = req.query;
@@ -2953,92 +2953,118 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
       }
 
-      // Enhanced traffic simulation with realistic freight vehicle calculations
-      const congestionLevels = ['low', 'medium', 'high'];
-      const congestionLevel = congestionLevels[Math.floor(Math.random() * congestionLevels.length)];
+      const originStr = String(origin);
+      const destStr = String(destination);
+      const hereApiKey = process.env.HERE_API_KEY;
       
-      const baseDelay = congestionLevel === 'high' ? 45 : congestionLevel === 'medium' ? 20 : 5;
-      const estimatedDelay = baseDelay + Math.floor(Math.random() * 15);
-      
-      // Calculate realistic travel time based on actual distance and freight vehicle speeds
-      // Try to get actual distance, fallback to estimation
-      let estimatedDistance = 500; // Default fallback
-      
-      // Declare variables outside try block to avoid scope issues
-      const originStr = String(origin).toLowerCase();
-      const destStr = String(destination).toLowerCase();
-      
-      try {
-        // Simple distance estimation based on origin/destination (can be enhanced with actual route API)
-        // Known route distances for common test routes
-        if ((originStr.includes('tangier') && destStr.includes('agadir')) || 
-            (originStr.includes('agadir') && destStr.includes('tangier'))) {
-          estimatedDistance = 844; // Tangier-Agadir actual distance
-        } else if ((originStr.includes('tangier') && destStr.includes('kenitra')) || 
-                   (originStr.includes('kenitra') && destStr.includes('tangier'))) {
-          estimatedDistance = 207; // Tangier-Kenitra actual distance
-        } else if ((originStr.includes('casablanca') && destStr.includes('rabat')) ||
-                   (originStr.includes('rabat') && destStr.includes('casablanca'))) {
-          estimatedDistance = 87;
-        } else if ((originStr.includes('madrid') && destStr.includes('barcelona')) ||
-                   (originStr.includes('barcelona') && destStr.includes('madrid'))) {
-          estimatedDistance = 621;
-        } else if ((originStr.includes('new york') || originStr.includes('usa')) && 
-                   (destStr.includes('morocco') || destStr.includes('agadir'))) {
-          estimatedDistance = 6800; // Intercontinental air freight distance
-        } else {
-          // Rough estimation based on string length/complexity
-          estimatedDistance = Math.max(150, Math.min(1200, (originStr.length + destStr.length) * 15));
+      if (hereApiKey) {
+        // Use HERE API for accurate geocoding and routing
+        try {
+          // First geocode the origin and destination
+          const geocodeOrigin = await fetch(
+            `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(originStr)}&apiKey=${hereApiKey}`
+          );
+          const geocodeOriginData = await geocodeOrigin.json() as any;
+          
+          const geocodeDest = await fetch(
+            `https://geocode.search.hereapi.com/v1/geocode?q=${encodeURIComponent(destStr)}&apiKey=${hereApiKey}`
+          );
+          const geocodeDestData = await geocodeDest.json() as any;
+          
+          if (geocodeOriginData.items?.[0] && geocodeDestData.items?.[0]) {
+            const originCoords = geocodeOriginData.items[0].position;
+            const destCoords = geocodeDestData.items[0].position;
+            
+            // Get route with traffic from HERE Routing API
+            const departureTime = new Date().toISOString();
+            const routeUrl = `https://router.hereapi.com/v8/routes?transportMode=truck&origin=${originCoords.lat},${originCoords.lng}&destination=${destCoords.lat},${destCoords.lng}&return=summary&departureTime=${departureTime}&apiKey=${hereApiKey}`;
+            
+            const routeRes = await fetch(routeUrl);
+            const routeData = await routeRes.json() as any;
+            
+            if (routeData.routes?.[0]?.sections?.[0]) {
+              const section = routeData.routes[0].sections[0];
+              const distanceKm = Math.round(section.summary.length / 1000 * 10) / 10;
+              const durationMinutes = Math.round(section.summary.duration / 60);
+              const baseDurationMinutes = Math.round((section.summary.baseDuration || section.summary.duration) / 60);
+              const trafficDelayMinutes = Math.max(0, durationMinutes - baseDurationMinutes);
+              
+              // Determine congestion level based on traffic delay percentage
+              const delayPercentage = baseDurationMinutes > 0 ? (trafficDelayMinutes / baseDurationMinutes) * 100 : 0;
+              let congestionLevel: 'low' | 'medium' | 'high' = 'low';
+              if (delayPercentage > 25) congestionLevel = 'high';
+              else if (delayPercentage > 10) congestionLevel = 'medium';
+              
+              const speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
+              
+              log(`HERE API route: ${distanceKm}km, ${durationMinutes} min (${trafficDelayMinutes} min delay)`);
+              
+              return res.json({
+                origin: originStr,
+                destination: destStr,
+                congestionLevel,
+                estimatedDelay: trafficDelayMinutes,
+                travelTime: durationMinutes,
+                distanceKm,
+                speedReduction,
+                alternativeRoutes: [
+                  `Main route via highways`,
+                  `Alternative route via regional roads`,
+                  `Scenic route with lower traffic`
+                ],
+                source: 'HERE',
+                lastUpdated: new Date().toISOString()
+              });
+            }
+          }
+        } catch (hereError) {
+          log(`HERE API error, falling back to estimation: ${hereError}`);
         }
-      } catch (error) {
-        console.log('Distance estimation fallback used');
       }
       
-      // Check if this is an intercontinental air freight route
-      const isIntercontinental = estimatedDistance > 3000 || 
-                                 ((originStr.includes('usa') || originStr.includes('new york')) && 
-                                  (destStr.includes('morocco') || destStr.includes('africa')));
+      // Fallback to estimation if HERE API not available or fails
+      const originLower = originStr.toLowerCase();
+      const destLower = destStr.toLowerCase();
       
-      let avgFreightSpeed, speedReduction, travelTime;
-      
-      if (isIntercontinental) {
-        // Air freight - use flight times and airport delays
-        avgFreightSpeed = 800; // Commercial aircraft cruise speed
-        const baseFlightTime = Math.round((estimatedDistance / avgFreightSpeed) * 60);
-        const airportDelay = congestionLevel === 'high' ? 120 : congestionLevel === 'medium' ? 60 : 30;
-        travelTime = baseFlightTime + airportDelay; // Add airport processing time
-        speedReduction = 0; // No speed reduction for air freight
+      // Known route distances for common test routes
+      let estimatedDistance = 500;
+      if ((originLower.includes('tangier') && destLower.includes('agadir')) || 
+          (originLower.includes('agadir') && destLower.includes('tangier'))) {
+        estimatedDistance = 844;
+      } else if ((originLower.includes('tangier') && destLower.includes('kenitra')) || 
+                 (originLower.includes('kenitra') && destLower.includes('tangier'))) {
+        estimatedDistance = 207;
+      } else if ((originLower.includes('casablanca') && destLower.includes('rabat')) ||
+                 (originLower.includes('rabat') && destLower.includes('casablanca'))) {
+        estimatedDistance = 87;
       } else {
-        // Ground freight - use truck speeds
-        avgFreightSpeed = congestionLevel === 'high' ? 65 : congestionLevel === 'medium' ? 75 : 85;
-        speedReduction = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
-        
-        // Calculate travel time in minutes based on distance and freight speed
-        const baseTravelTimeMinutes = Math.round((estimatedDistance / avgFreightSpeed) * 60);
-        travelTime = Math.floor(baseTravelTimeMinutes * (1 + speedReduction / 100));
+        estimatedDistance = Math.max(50, Math.min(1200, (originLower.length + destLower.length) * 10));
       }
       
-
-
-      // Generate appropriate alternative routes based on transport mode
-      const alternativeRoutes = isIntercontinental ? [
-        `Direct flight ${origin} → ${destination}`,
-        `Via European hub (Frankfurt/Paris) ${origin} → ${destination}`,
-        `Via Middle East hub (Dubai/Doha) ${origin} → ${destination}`
-      ] : [
-        `Via Highway 101 ${origin} → ${destination}`,
-        `Via Interstate 5 ${origin} → ${destination}`,
-        `Via Coastal Route ${origin} → ${destination}`
-      ];
+      // Realistic truck speed calculation
+      const avgSpeed = 70; // km/h for trucks
+      const travelTime = Math.round((estimatedDistance / avgSpeed) * 60); // minutes
+      
+      const congestionLevels = ['low', 'medium', 'high'] as const;
+      const congestionLevel = congestionLevels[Math.floor(Math.random() * congestionLevels.length)];
+      const baseDelay = congestionLevel === 'high' ? 30 : congestionLevel === 'medium' ? 15 : 5;
+      const estimatedDelay = baseDelay + Math.floor(Math.random() * 10);
+      const speedReduction = congestionLevel === 'high' ? 25 : congestionLevel === 'medium' ? 12 : 5;
 
       res.json({
-        origin,
-        destination,
+        origin: originStr,
+        destination: destStr,
         congestionLevel,
         estimatedDelay,
-        travelTime,
+        travelTime: travelTime + estimatedDelay,
+        distanceKm: estimatedDistance,
         speedReduction,
-        alternativeRoutes,
+        alternativeRoutes: [
+          `Via Highway route`,
+          `Via Regional roads`,
+          `Via Coastal Route`
+        ],
+        source: 'estimation',
         lastUpdated: new Date().toISOString()
       });
     } catch (error: any) {
