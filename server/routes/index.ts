@@ -3109,7 +3109,37 @@ export function registerRoutes(app: Express): Server {
             const destLat = leg.end_location.lat;
             const destLng = leg.end_location.lng;
             
-            log(`Google Maps route: ${distanceKm}km, ${durationInTrafficMinutes} min (${trafficDelayMinutes} min delay), ${routeCoordinates.length} route points`);
+            // Extract turn-by-turn directions from steps (max 10)
+            const directions: Array<{
+              instruction: string;
+              distance: string;
+              duration: string;
+              maneuver?: string;
+            }> = [];
+            
+            if (leg.steps && Array.isArray(leg.steps)) {
+              // Get evenly distributed steps if more than 10
+              const steps = leg.steps;
+              const maxSteps = 10;
+              const stepInterval = steps.length > maxSteps ? Math.floor(steps.length / maxSteps) : 1;
+              
+              for (let i = 0; i < steps.length && directions.length < maxSteps; i += stepInterval) {
+                const step = steps[i];
+                // Remove HTML tags from instructions
+                const cleanInstruction = step.html_instructions 
+                  ? step.html_instructions.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+                  : 'Continue';
+                
+                directions.push({
+                  instruction: cleanInstruction,
+                  distance: step.distance?.text || '',
+                  duration: step.duration?.text || '',
+                  maneuver: step.maneuver || undefined
+                });
+              }
+            }
+            
+            log(`Google Maps route: ${distanceKm}km, ${durationInTrafficMinutes} min (${trafficDelayMinutes} min delay), ${routeCoordinates.length} route points, ${directions.length} directions`);
             
             return res.json({
               origin: originStr,
@@ -3124,6 +3154,7 @@ export function registerRoutes(app: Express): Server {
               distanceKm,
               speedReduction,
               routeCoordinates, // Actual road path coordinates from Google
+              directions, // Turn-by-turn directions
               alternativeRoutes: [
                 `Main route via highways`,
                 `Alternative route via regional roads`,

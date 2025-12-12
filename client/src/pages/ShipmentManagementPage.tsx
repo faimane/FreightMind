@@ -15,6 +15,13 @@ import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 
+interface RouteDirection {
+  instruction: string;
+  distance: string;
+  duration: string;
+  maneuver?: string;
+}
+
 interface OptimizedRoute {
   totalDistance: number;
   totalDuration: number;
@@ -26,7 +33,8 @@ interface OptimizedRoute {
     lng: number;
     estimatedArrival: string;
   }>;
-  routeCoordinates?: Array<{lat: number; lng: number}>; // Actual road path from HERE API
+  routeCoordinates?: Array<{lat: number; lng: number}>;
+  directions?: RouteDirection[];
 }
 
 interface Shipment {
@@ -361,6 +369,11 @@ export default function ShipmentManagementPage() {
           allRouteCoordinates = [...allRouteCoordinates, ...leg2Data.routeCoordinates];
         }
 
+        // Combine turn-by-turn directions from both legs (max 10)
+        const allDirections: RouteDirection[] = [
+          ...(leg2Data.directions || [])
+        ].slice(0, 10);
+
         const optimized: OptimizedRoute = {
           totalDistance: Math.round(totalDistanceKm * 10) / 10,
           totalDuration: totalTravelTime,
@@ -386,7 +399,8 @@ export default function ShipmentManagementPage() {
               estimatedArrival: destArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             }
           ],
-          routeCoordinates: allRouteCoordinates.length > 0 ? allRouteCoordinates : undefined
+          routeCoordinates: allRouteCoordinates.length > 0 ? allRouteCoordinates : undefined,
+          directions: allDirections.length > 0 ? allDirections : undefined
         };
 
         setOptimizedRoute(optimized);
@@ -909,6 +923,59 @@ export default function ShipmentManagementPage() {
                             );
                           })}
                         </div>
+                        
+                        {/* Turn-by-turn Directions List */}
+                        {optimizedRoute.directions && optimizedRoute.directions.length > 0 && (
+                          <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                            <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+                              <Navigation className="h-4 w-4" />
+                              {t('shipments.turnByTurn', 'Turn-by-Turn Directions')}
+                            </h5>
+                            <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                              {optimizedRoute.directions.map((dir, idx) => {
+                                const getManeuverIcon = (maneuver?: string) => {
+                                  switch (maneuver) {
+                                    case 'turn-left': return '↰';
+                                    case 'turn-right': return '↱';
+                                    case 'turn-slight-left': return '↖';
+                                    case 'turn-slight-right': return '↗';
+                                    case 'straight': return '↑';
+                                    case 'merge': return '⤵';
+                                    case 'roundabout-left':
+                                    case 'roundabout-right': return '↻';
+                                    case 'ramp-left':
+                                    case 'ramp-right': return '⤴';
+                                    case 'fork-left':
+                                    case 'fork-right': return '⑂';
+                                    case 'uturn-left':
+                                    case 'uturn-right': return '↩';
+                                    default: return '→';
+                                  }
+                                };
+                                
+                                return (
+                                  <div key={idx} className="flex items-start gap-3 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                                    <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center flex-shrink-0">
+                                      <span className="text-blue-600 dark:text-blue-400 text-lg font-bold">
+                                        {getManeuverIcon(dir.maneuver)}
+                                      </span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm text-gray-800 dark:text-gray-200 leading-tight">
+                                        {dir.instruction}
+                                      </p>
+                                      <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        <span>{dir.distance}</span>
+                                        <span>•</span>
+                                        <span>{dir.duration}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                         
                         {/* Footer with fuel/carbon info */}
                         <div className="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
