@@ -278,13 +278,29 @@ export function RouteOptimizationMap({
     }
 
     if (optimizedRoute && driverLocation && selectedShipment) {
-      const selectedCoords = shipmentCoords.get(selectedShipment.id);
-      if (selectedCoords) {
-        const routePoints: [number, number][] = [
-          [driverLocation.lat, driverLocation.lng],
-          [selectedCoords.lat, selectedCoords.lng],
-        ];
+      // Use waypoints from optimized route if available, otherwise fall back to geocoded coords
+      let routePoints: [number, number][] = [];
+      
+      if (optimizedRoute.waypoints && optimizedRoute.waypoints.length > 0) {
+        // Use waypoints from the route optimization API
+        routePoints = [[driverLocation.lat, driverLocation.lng]];
+        optimizedRoute.waypoints.forEach(wp => {
+          if (wp.lat && wp.lng) {
+            routePoints.push([wp.lat, wp.lng]);
+          }
+        });
+      } else {
+        // Fall back to geocoded shipment coordinates
+        const selectedCoords = shipmentCoords.get(selectedShipment.id);
+        if (selectedCoords) {
+          routePoints = [
+            [driverLocation.lat, driverLocation.lng],
+            [selectedCoords.lat, selectedCoords.lng],
+          ];
+        }
+      }
 
+      if (routePoints.length >= 2) {
         routeLineRef.current = L.polyline(routePoints, {
           color: '#10B981',
           weight: 5,
@@ -294,6 +310,10 @@ export function RouteOptimizationMap({
           lineJoin: 'round',
         }).addTo(mapRef.current);
 
+        // Add truck icon at midpoint
+        const midIndex = Math.floor(routePoints.length / 2);
+        const midPoint = routePoints[midIndex];
+        
         const arrowIcon = L.divIcon({
           className: 'route-arrow',
           html: `<div style="
@@ -311,9 +331,31 @@ export function RouteOptimizationMap({
           iconAnchor: [12, 12],
         });
 
-        const midLat = (driverLocation.lat + selectedCoords.lat) / 2;
-        const midLng = (driverLocation.lng + selectedCoords.lng) / 2;
-        L.marker([midLat, midLng], { icon: arrowIcon }).addTo(mapRef.current);
+        L.marker(midPoint, { icon: arrowIcon }).addTo(mapRef.current);
+
+        // Add destination marker
+        const destination = routePoints[routePoints.length - 1];
+        const destIcon = L.divIcon({
+          className: 'destination-marker',
+          html: `<div style="
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(239,68,68,0.5);
+            font-size: 16px;
+          ">📍</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+        
+        L.marker(destination, { icon: destIcon })
+          .addTo(mapRef.current)
+          .bindPopup(`<b>Destination</b><br>${selectedShipment.destination}`);
 
         mapRef.current.fitBounds(routePoints, { padding: [60, 60] });
       }
