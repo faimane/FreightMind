@@ -36,29 +36,40 @@ interface TrialStatus {
   needsPayment: boolean;
 }
 
-function CheckoutForm({ onSuccess, selectedPlan, billingCycle }: { 
+function CheckoutForm({ onSuccess, selectedPlan, billingCycle, onProcessingChange }: { 
   onSuccess: () => void; 
   selectedPlan: SubscriptionPlan | null;
   billingCycle: 'monthly' | 'yearly';
+  onProcessingChange?: (isProcessing: boolean) => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentElementReady, setPaymentElementReady] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || !paymentElementReady) {
+      toast({
+        title: "Payment Not Ready",
+        description: "Please wait for the payment form to fully load.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setIsProcessing(true);
+    onProcessingChange?.(true);
 
     try {
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
           return_url: (typeof window !== 'undefined' ? window.location.origin : '') + '/billing',
         },
+        redirect: 'if_required',
       });
 
       if (error) {
@@ -67,33 +78,51 @@ function CheckoutForm({ onSuccess, selectedPlan, billingCycle }: {
           description: error.message,
           variant: "destructive",
         });
-      } else {
+        setIsProcessing(false);
+        onProcessingChange?.(false);
+      } else if (paymentIntent && paymentIntent.status === 'succeeded') {
         toast({
           title: "Subscription Activated!",
           description: "Welcome to FreightMind Core! Your subscription is now active.",
         });
+        setIsProcessing(false);
+        onProcessingChange?.(false);
         onSuccess();
+      } else {
+        setIsProcessing(false);
+        onProcessingChange?.(false);
       }
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Payment error:', error);
       toast({
         title: "Payment Error",
-        description: "An unexpected error occurred. Please try again.",
+        description: error?.message || "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });
-    } finally {
       setIsProcessing(false);
+      onProcessingChange?.(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <PaymentElement />
+      <PaymentElement 
+        onReady={() => setPaymentElementReady(true)}
+        onLoadError={(e) => {
+          console.error('PaymentElement load error:', e);
+          toast({
+            title: "Payment Form Error",
+            description: "Failed to load payment form. Please refresh and try again.",
+            variant: "destructive",
+          });
+        }}
+      />
       <Button 
         type="submit" 
         className="w-full" 
-        disabled={!stripe || isProcessing}
+        disabled={!stripe || !paymentElementReady || isProcessing}
       >
-        {isProcessing ? 'Processing...' : selectedPlan ? 
+        {isProcessing ? 'Processing...' : !paymentElementReady ? 'Loading...' : selectedPlan ? 
           `Subscribe to ${selectedPlan.name} - $${billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
             selectedPlan.yearlyPrice : selectedPlan.monthlyPrice}/${billingCycle === 'yearly' ? 'year' : 'month'}` :
           'Subscribe Now'
@@ -124,16 +153,17 @@ export default function SubscriptionPage() {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [sdkReady, setSdkReady] = useState(false);
+  const [isPaymentProcessing, setIsPaymentProcessing] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
   const paymentManager = usePaymentState();
   
-  // Reset payment state when modal is closed
+  // Reset payment state when modal is closed (but not during processing)
   useEffect(() => {
-    if (!showPayment && !showPayPal) {
+    if (!showPayment && !showPayPal && !isPaymentProcessing) {
       paymentManager.resetPayment();
     }
-  }, [showPayment, showPayPal]);
+  }, [showPayment, showPayPal, isPaymentProcessing]);
   const queryClient = useQueryClient();
   
   const isBrowser = typeof window !== "undefined";
@@ -236,6 +266,16 @@ export default function SubscriptionPage() {
   });
 
   const handleSubscribe = (method: 'stripe' | 'paypal') => {
+    // Don't allow new subscription if payment is processing
+    if (isPaymentProcessing) {
+      toast({
+        title: "Payment In Progress",
+        description: "Please wait for the current payment to complete.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     // Reset previous states
     setShowPayment(false);
     setShowPayPal(false);
@@ -573,11 +613,16 @@ export default function SubscriptionPage() {
                     {selectedPlan?.id === plan.id && showPayment && clientSecret && stripePromise && (
                       <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
                         <h4 className="font-semibold mb-3">Complete Your Payment</h4>
-                        <Elements stripe={stripePromise} options={{ clientSecret }}>
+                        <Elements 
+                          stripe={stripePromise} 
+                          options={{ clientSecret }}
+                          key={clientSecret}
+                        >
                           <CheckoutForm 
                             onSuccess={handlePaymentSuccess} 
                             selectedPlan={selectedPlan}
                             billingCycle={billingCycle}
+                            onProcessingChange={setIsPaymentProcessing}
                           />
                         </Elements>
                       </div>
