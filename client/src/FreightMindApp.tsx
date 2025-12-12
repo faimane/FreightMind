@@ -46,6 +46,7 @@ import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
 import PublicBookingFeedPage from './pages/PublicBookingFeedPage';
+import PublicBookingDetailPage from './pages/PublicBookingDetailPage';
 
 import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
@@ -321,7 +322,8 @@ export function FreightMindApp() {
           <Route path="/contact" component={ContactPage} />
           <Route path="/features" component={FeaturesPage} />
           <Route path="/pricing" component={PricingPage} />
-          <Route path="/feed/:slug?" component={PublicBookingFeedPage} />
+          <Route path="/feed" component={PublicBookingFeedPage} />
+          <Route path="/feed/:slug" component={PublicBookingDetailPage} />
           {/* Development access to authenticated routes */}
           <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
           <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
