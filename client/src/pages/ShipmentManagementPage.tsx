@@ -214,15 +214,15 @@ export default function ShipmentManagementPage() {
         carbonSaved: Math.round(carbonSaved * 10) / 10,
         waypoints: [
           {
-            name: targetShipment.origin,
-            lat: 0,
-            lng: 0,
+            name: 'Current Location',
+            lat: driverLocation.lat,
+            lng: driverLocation.lng,
             estimatedArrival: t('shipments.pickup', 'Pickup Point')
           },
           {
             name: targetShipment.destination,
-            lat: 0,
-            lng: 0,
+            lat: trafficData.destLat || 0,
+            lng: trafficData.destLng || 0,
             estimatedArrival: new Date(Date.now() + (trafficData.travelTime || 60) * 60000).toLocaleTimeString()
           }
         ]

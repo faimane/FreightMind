@@ -3011,6 +3011,10 @@ export function registerRoutes(app: Express): Server {
               return res.json({
                 origin: originStr,
                 destination: destStr,
+                originLat: originCoords.lat,
+                originLng: originCoords.lng,
+                destLat: destCoords.lat,
+                destLng: destCoords.lng,
                 congestionLevel,
                 estimatedDelay: trafficDelayMinutes,
                 travelTime: durationMinutes,
