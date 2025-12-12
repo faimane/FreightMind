@@ -1288,20 +1288,28 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  app.post("/api/shipments", async (req, res) => {
+  app.post("/api/shipments", requireAuth, async (req, res) => {
     try {
-      const { origin, destination, weight, dimensions, shipmentType, customerName, contactPhone, contactEmail } = req.body;
+      const { origin, destination, weight, dimensions, shipmentType, customerName, contactPhone, contactEmail, estimatedDelivery: userEstimatedDelivery } = req.body;
       
-      if (!origin || !destination || !weight || !shipmentType) {
-        return res.status(400).json({ message: "Missing required fields" });
+      // Minimal required fields - origin, destination, customerName
+      if (!origin || !destination || !customerName) {
+        return res.status(400).json({ message: "Missing required fields: origin, destination, and customerName are required" });
       }
 
       const { db } = await import("../../db");
       const { shipments } = await import("../../shared/schema");
 
       const trackingNumber = `FM-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
-      const estimatedCost = calculateShippingCost(weight, shipmentType);
-      const estimatedDelivery = calculateDeliveryDate(shipmentType);
+      const parsedWeight = weight ? parseFloat(weight) : 0;
+      const estimatedCost = parsedWeight > 0 ? calculateShippingCost(parsedWeight, shipmentType || 'standard') : 0;
+      const calculatedDelivery = userEstimatedDelivery ? new Date(userEstimatedDelivery) : calculateDeliveryDate(shipmentType || 'standard');
+
+      // Get user ID from authenticated session
+      const userId = req.session?.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
 
       // Prepare shipment data for database insertion
       const shipmentData = {
@@ -1309,15 +1317,15 @@ export function registerRoutes(app: Express): Server {
         origin,
         destination,
         status: "pending" as const,
-        shipmentType,
-        weight: parseFloat(weight),
+        shipmentType: shipmentType || "standard",
+        weight: parsedWeight,
         dimensions: dimensions || "Not specified",
-        estimatedDelivery,
+        estimatedDelivery: calculatedDelivery,
         estimatedValue: estimatedCost,
-        customerName: customerName || "Unknown Customer",
+        customerName: customerName,
         customerPhone: contactPhone || "",
         customerEmail: contactEmail || "",
-        userId: 1, // Default admin user for demo
+        userId: userId,
         isDeleted: false
       };
 

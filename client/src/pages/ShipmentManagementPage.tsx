@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
@@ -64,7 +66,18 @@ const getStatusColor = (status: string) => {
 export default function ShipmentManagementPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  
+  // Create shipment dialog state
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [newShipment, setNewShipment] = useState({
+    origin: '',
+    destination: '',
+    customerName: '',
+    estimatedDelivery: '',
+    status: 'pending' as const
+  });
   
   // GPS Location & Route Optimization state
   const [driverLocation, setDriverLocation] = useState<{lat: number; lng: number; accuracy?: number} | null>(null);
@@ -72,6 +85,37 @@ export default function ShipmentManagementPage() {
   const [optimizedRoute, setOptimizedRoute] = useState<OptimizedRoute | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [selectedShipmentForRoute, setSelectedShipmentForRoute] = useState<Shipment | null>(null);
+
+  // Create shipment mutation
+  const createShipmentMutation = useMutation({
+    mutationFn: async (data: typeof newShipment) => {
+      const response = await apiRequest('POST', '/api/shipments', data);
+      if (!response.ok) throw new Error('Failed to create shipment');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipments'] });
+      setShowCreateDialog(false);
+      setNewShipment({
+        origin: '',
+        destination: '',
+        customerName: '',
+        estimatedDelivery: '',
+        status: 'pending'
+      });
+      toast({
+        title: t('shipments.created', 'Shipment Created'),
+        description: t('shipments.createdDesc', 'Your new shipment has been created successfully')
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message || t('shipments.createError', 'Failed to create shipment'),
+        variant: 'destructive'
+      });
+    }
+  });
 
   // Share current location for route optimization
   const handleShareLocation = () => {
@@ -289,13 +333,115 @@ export default function ShipmentManagementPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="mx-auto max-w-7xl px-4 py-8">
         {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-            Shipment Management
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400">
-            Track and manage all your shipments from one central location.
-          </p>
+        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              Shipment Management
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400">
+              Track and manage all your shipments from one central location.
+            </p>
+          </div>
+          
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogTrigger asChild>
+              <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
+                <Plus className="w-5 h-5 mr-2" />
+                {t('shipments.createNew', 'Create Shipment')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Truck className="w-5 h-5 text-blue-600" />
+                  {t('shipments.createTitle', 'Create New Shipment')}
+                </DialogTitle>
+                <DialogDescription>
+                  {t('shipments.createDescription', 'Enter the shipment details to create a new tracking entry.')}
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="origin" className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-green-600" />
+                    {t('shipments.origin', 'Origin')}
+                  </Label>
+                  <Input
+                    id="origin"
+                    placeholder={t('shipments.originPlaceholder', 'e.g., Paris, France')}
+                    value={newShipment.origin}
+                    onChange={(e) => setNewShipment({ ...newShipment, origin: e.target.value })}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="destination" className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-red-600" />
+                    {t('shipments.destination', 'Destination')}
+                  </Label>
+                  <Input
+                    id="destination"
+                    placeholder={t('shipments.destinationPlaceholder', 'e.g., Berlin, Germany')}
+                    value={newShipment.destination}
+                    onChange={(e) => setNewShipment({ ...newShipment, destination: e.target.value })}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="customerName" className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-blue-600" />
+                    {t('shipments.customerName', 'Customer Name')}
+                  </Label>
+                  <Input
+                    id="customerName"
+                    placeholder={t('shipments.customerNamePlaceholder', 'e.g., John Doe')}
+                    value={newShipment.customerName}
+                    onChange={(e) => setNewShipment({ ...newShipment, customerName: e.target.value })}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="estimatedDelivery" className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-purple-600" />
+                    {t('shipments.estimatedDelivery', 'Estimated Delivery Date')}
+                  </Label>
+                  <Input
+                    id="estimatedDelivery"
+                    type="date"
+                    value={newShipment.estimatedDelivery}
+                    onChange={(e) => setNewShipment({ ...newShipment, estimatedDelivery: e.target.value })}
+                  />
+                </div>
+              </div>
+              
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCreateDialog(false)}
+                >
+                  {t('common.cancel', 'Cancel')}
+                </Button>
+                <Button
+                  onClick={() => createShipmentMutation.mutate(newShipment)}
+                  disabled={createShipmentMutation.isPending || !newShipment.origin || !newShipment.destination || !newShipment.customerName}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {createShipmentMutation.isPending ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      {t('common.creating', 'Creating...')}
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4 mr-2" />
+                      {t('shipments.createShipment', 'Create Shipment')}
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Stats Cards */}
