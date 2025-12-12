@@ -338,75 +338,86 @@ export default function SubscriptionPage() {
     };
   }, [isBrowser, PAYPAL_CLIENT_ID, PAYPAL_PLAN_ID, CURRENCY]);
 
-  // PayPal Buttons Rendering Effect
+  // PayPal Buttons Rendering Effect with retry for container availability
   useEffect(() => {
     if (!isBrowser || !sdkReady) return;
     if (!window.paypal) {
       console.error("PayPal SDK not available after load.");
       return;
     }
-    if (!containerRef.current) return;
     if (!showPayPal || !selectedPlan) return;
 
-    try {
-      // Clear any existing buttons
-      containerRef.current.innerHTML = "";
-      
-      // Calculate correct amount based on selected plan and billing cycle
-      const amount = billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
-        selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+    const renderButtons = () => {
+      const container = containerRef.current;
+      if (!container) {
+        // Container not available yet, retry after a short delay
+        setTimeout(renderButtons, 100);
+        return;
+      }
 
-      window.paypal
-        .Buttons({
-          style: { layout: "vertical" },
-          createOrder: (data: any, actions: any) => {
-            return actions.order.create({
-              purchase_units: [{
-                amount: {
-                  value: amount.toString(),
-                  currency_code: CURRENCY
-                },
-                description: `${selectedPlan.name} Plan - ${billingCycle === 'yearly' ? 'Yearly' : 'Monthly'}`
-              }],
-              intent: "CAPTURE"
-            });
-          },
-          onApprove: (data: any, actions: any) => {
-            return actions.order.capture().then((details: any) => {
-              console.log("PayPal payment approved:", details);
-              handlePaymentSuccess();
-              toast({
-                title: "Payment Successful!",
-                description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+      try {
+        // Clear any existing buttons
+        container.innerHTML = "";
+        
+        // Calculate correct amount based on selected plan and billing cycle
+        const amount = billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
+          selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+
+        window.paypal
+          .Buttons({
+            style: { layout: "vertical" },
+            createOrder: (data: any, actions: any) => {
+              return actions.order.create({
+                purchase_units: [{
+                  amount: {
+                    value: amount.toString(),
+                    currency_code: CURRENCY
+                  },
+                  description: `${selectedPlan.name} Plan - ${billingCycle === 'yearly' ? 'Yearly' : 'Monthly'}`
+                }],
+                intent: "CAPTURE"
               });
-            });
-          },
-          onError: (err: any) => {
-            console.error("PayPal Buttons error:", err);
-            toast({
-              title: "Payment Error",
-              description: "A payment error occurred. Please try again.",
-              variant: "destructive",
-            });
-          },
-          onCancel: (data: any) => {
-            console.log("PayPal subscription cancelled:", data);
-            toast({
-              title: "Payment Cancelled",
-              description: "Your payment was cancelled.",
-              variant: "destructive",
-            });
-          }
-        })
-        .render(containerRef.current);
-    } catch (err) {
-      console.error("Error rendering PayPal Buttons:", err);
-      toast({
-        title: "PayPal Error",
-        description: "Failed to initialize PayPal. Please try card payment instead.",
-        variant: "destructive",
-      });
-    }
+            },
+            onApprove: (data: any, actions: any) => {
+              return actions.order.capture().then((details: any) => {
+                console.log("PayPal payment approved:", details);
+                handlePaymentSuccess();
+                toast({
+                  title: "Payment Successful!",
+                  description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+                });
+              });
+            },
+            onError: (err: any) => {
+              console.error("PayPal Buttons error:", err);
+              toast({
+                title: "Payment Error",
+                description: "A payment error occurred. Please try again.",
+                variant: "destructive",
+              });
+            },
+            onCancel: (data: any) => {
+              console.log("PayPal subscription cancelled:", data);
+              toast({
+                title: "Payment Cancelled",
+                description: "Your payment was cancelled.",
+                variant: "destructive",
+              });
+            }
+          })
+          .render(container);
+      } catch (err) {
+        console.error("Error rendering PayPal Buttons:", err);
+        toast({
+          title: "PayPal Error",
+          description: "Failed to initialize PayPal. Please try card payment instead.",
+          variant: "destructive",
+        });
+      }
+    };
+
+    // Small delay to ensure DOM is ready
+    setTimeout(renderButtons, 50);
   }, [sdkReady, isBrowser, PAYPAL_PLAN_ID, showPayPal, selectedPlan, billingCycle]);
 
   if (isLoading) {
