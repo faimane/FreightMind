@@ -94,12 +94,8 @@ export default function ShipmentManagementPage() {
   // Create shipment mutation
   const createShipmentMutation = useMutation({
     mutationFn: async (data: typeof newShipment) => {
-      const response = await apiRequest('POST', '/api/shipments', data);
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to create shipment');
-      }
-      const result = await response.json();
+      // apiRequest already parses JSON and throws on error
+      const result = await apiRequest('POST', '/api/shipments', data);
       return result;
     },
     onSuccess: () => {
@@ -252,21 +248,9 @@ export default function ShipmentManagementPage() {
   const { data: shipmentsData, isLoading, error } = useQuery({
     queryKey: ['/api/shipments'],
     queryFn: async () => {
-      try {
-        const response = await apiRequest('GET', '/api/shipments');
-        if (!response.ok) {
-          throw new Error('Failed to fetch shipments');
-        }
-        const data = await response.json();
-        return data;
-      } catch (error: any) {
-        // Check if this is a subscription-related error
-        if (error.message?.includes('subscription') || error.message?.includes('trial')) {
-          // The apiRequest function will handle the redirect
-          throw error;
-        }
-        throw new Error('Failed to fetch shipments');
-      }
+      // apiRequest already parses JSON and returns the data directly
+      const data = await apiRequest('GET', '/api/shipments');
+      return data;
     },
   });
 
