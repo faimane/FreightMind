@@ -919,7 +919,7 @@ export default function ShipmentManagementPage() {
                       )}
                       
                       {pickedShipments.has(shipment.id) && (
-                        <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+                        <Badge variant="default" className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
                           <CheckCircle className="w-3 h-3 mr-1" />
                           {t('shipments.pickedUp', 'Picked Up')}
                         </Badge>
