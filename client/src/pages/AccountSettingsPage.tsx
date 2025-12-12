@@ -393,7 +393,7 @@ export default function AccountSettingsPage() {
                   <Separator />
 
                   {/* Personal Information */}
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First Name</Label>
                       <Input
@@ -440,7 +440,7 @@ export default function AccountSettingsPage() {
                   </div>
 
                   {/* Professional Information */}
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="company">Company</Label>
                       <Input

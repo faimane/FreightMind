@@ -326,7 +326,7 @@ export default function DriverManagementPage() {
         </TabsList>
 
         <TabsContent value="drivers" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {drivers.map((driver: Driver) => (
               <Card key={driver.id} className="cursor-pointer hover:shadow-md transition-shadow"
                     onClick={() => setSelectedDriver(driver)}>
@@ -436,7 +436,7 @@ export default function DriverManagementPage() {
         </TabsContent>
 
         <TabsContent value="mobile-app" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
