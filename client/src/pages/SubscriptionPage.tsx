@@ -339,41 +339,49 @@ export default function SubscriptionPage() {
   }, [isBrowser, PAYPAL_CLIENT_ID, PAYPAL_PLAN_ID, CURRENCY]);
 
   // PayPal Buttons Rendering Effect with retry for container availability
+  const paypalButtonsRendered = useRef(false);
+  
   useEffect(() => {
     if (!isBrowser || !sdkReady) return;
     if (!window.paypal) {
       console.error("PayPal SDK not available after load.");
       return;
     }
-    if (!showPayPal || !selectedPlan) return;
+    if (!showPayPal || !selectedPlan) {
+      paypalButtonsRendered.current = false;
+      return;
+    }
+
+    // Prevent re-rendering if already rendered for the same plan
+    if (paypalButtonsRendered.current) return;
 
     const renderButtons = () => {
       const container = containerRef.current;
       if (!container) {
-        // Container not available yet, retry after a short delay
         setTimeout(renderButtons, 100);
         return;
       }
 
       try {
-        // Clear any existing buttons
         container.innerHTML = "";
         
-        // Calculate correct amount based on selected plan and billing cycle
         const amount = billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
           selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+
+        const planInfo = { ...selectedPlan };
+        const cycle = billingCycle;
 
         window.paypal
           .Buttons({
             style: { layout: "vertical" },
-            createOrder: (data: any, actions: any) => {
+            createOrder: (_data: any, actions: any) => {
               return actions.order.create({
                 purchase_units: [{
                   amount: {
                     value: amount.toString(),
                     currency_code: CURRENCY
                   },
-                  description: `${selectedPlan.name} Plan - ${billingCycle === 'yearly' ? 'Yearly' : 'Monthly'}`
+                  description: `${planInfo.name} Plan - ${cycle === 'yearly' ? 'Yearly' : 'Monthly'}`
                 }],
                 intent: "CAPTURE"
               });
@@ -383,7 +391,6 @@ export default function SubscriptionPage() {
                 const details = await actions.order.capture();
                 console.log("PayPal payment approved:", details);
                 
-                // Call backend to confirm and activate subscription
                 const response = await fetch('/api/payments/paypal-success', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -391,10 +398,9 @@ export default function SubscriptionPage() {
                   body: JSON.stringify({
                     orderId: data.orderID,
                     payerId: data.payerID,
-                    planId: selectedPlan.id,
-                    billingPeriod: billingCycle,
-                    amount: billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
-                      selectedPlan.yearlyPrice : selectedPlan.monthlyPrice,
+                    planId: planInfo.id,
+                    billingPeriod: cycle,
+                    amount: amount,
                     paymentDetails: details
                   })
                 });
@@ -403,7 +409,7 @@ export default function SubscriptionPage() {
                   handlePaymentSuccess();
                   toast({
                     title: "Payment Successful!",
-                    description: `Your ${selectedPlan.name} subscription has been activated successfully.`,
+                    description: `Your ${planInfo.name} subscription has been activated successfully.`,
                   });
                 } else {
                   const errorData = await response.json();
@@ -420,14 +426,15 @@ export default function SubscriptionPage() {
             },
             onError: (err: any) => {
               console.error("PayPal Buttons error:", err);
+              paypalButtonsRendered.current = false;
               toast({
                 title: "Payment Error",
                 description: "A payment error occurred. Please try again.",
                 variant: "destructive",
               });
             },
-            onCancel: (data: any) => {
-              console.log("PayPal subscription cancelled:", data);
+            onCancel: (_data: any) => {
+              console.log("PayPal payment cancelled");
               toast({
                 title: "Payment Cancelled",
                 description: "Your payment was cancelled.",
@@ -435,9 +442,13 @@ export default function SubscriptionPage() {
               });
             }
           })
-          .render(container);
+          .render(container)
+          .then(() => {
+            paypalButtonsRendered.current = true;
+          });
       } catch (err) {
         console.error("Error rendering PayPal Buttons:", err);
+        paypalButtonsRendered.current = false;
         toast({
           title: "PayPal Error",
           description: "Failed to initialize PayPal. Please try card payment instead.",
@@ -446,9 +457,8 @@ export default function SubscriptionPage() {
       }
     };
 
-    // Small delay to ensure DOM is ready
     setTimeout(renderButtons, 50);
-  }, [sdkReady, isBrowser, PAYPAL_PLAN_ID, showPayPal, selectedPlan, billingCycle]);
+  }, [sdkReady, isBrowser, showPayPal, selectedPlan?.id, billingCycle]);
 
   if (isLoading) {
     return (
