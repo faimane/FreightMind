@@ -14,7 +14,7 @@ import { useLocation } from "wouter";
 
 
 const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  username: z.string().min(1, "Username or email is required"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -165,12 +165,12 @@ export default function LoginPage() {
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Username</FormLabel>
+                          <FormLabel>Username or Email</FormLabel>
                           <FormControl>
                             <div className="relative">
                               <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                               <Input
-                                placeholder="Enter your username"
+                                placeholder="Enter your username or email"
                                 className="pl-10 bg-[#ffffff]"
                                 {...field}
                               />

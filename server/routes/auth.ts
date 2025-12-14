@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import crypto from "crypto";
 import { db } from "../../db";
 import { users, insertUserSchema } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import logger from "../services/logger";
 import { hashPassword, verifyPassword } from "../services/auth";
 import { z } from "zod";
@@ -25,7 +25,7 @@ export function setupAuthRoutes(app: Express) {
 
       // Find user by username or email
       const user = await db.query.users.findFirst({
-        where: eq(users.username, username)
+        where: or(eq(users.username, username), eq(users.email, username))
       });
 
       if (!user || !user.password) {
