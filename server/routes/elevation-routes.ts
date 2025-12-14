@@ -268,62 +268,6 @@ function generateFuelEfficiencyMessage(analysis: ElevationAnalysis): string {
   }
 }
 
-/**
- * Enhanced fallback elevation data for when Google Maps API fails
- */
-function generateFallbackElevation(routePoints: CoordinatePoint[], totalDistance: number): ElevationAnalysis {
-  console.log('Generating fallback elevation data for route');
-  
-  // Simulate realistic elevation changes based on geographic patterns
-  const fallbackPoints = routePoints.map((point, index) => {
-    // Simple elevation simulation based on geographic patterns
-    const progressRatio = index / (routePoints.length - 1);
-    
-    // Create varied elevation profile
-    const baseElevation = 200 + Math.sin(progressRatio * Math.PI * 2) * 150;
-    const randomVariation = (Math.random() - 0.5) * 50;
-    
-    return {
-      ...point,
-      elevation: Math.max(0, Math.round(baseElevation + randomVariation)),
-      slope: index === 0 ? 'flat' : 
-             (Math.random() > 0.6 ? 'ascending' : 
-              Math.random() > 0.3 ? 'descending' : 'flat') as 'ascending' | 'descending' | 'flat'
-    };
-  });
-  
-  // Calculate basic elevation statistics
-  let totalElevationGain = 0;
-  let totalElevationLoss = 0;
-  
-  for (let i = 1; i < fallbackPoints.length; i++) {
-    const elevDiff = fallbackPoints[i].elevation! - fallbackPoints[i-1].elevation!;
-    if (elevDiff > 0) {
-      totalElevationGain += elevDiff;
-    } else {
-      totalElevationLoss += Math.abs(elevDiff);
-    }
-  }
-  
-  const netElevation = totalElevationGain - totalElevationLoss;
-  const routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced' = 
-    netElevation > 100 ? 'uphill-dominant' :
-    netElevation < -100 ? 'downhill-dominant' : 'balanced';
-  
-  const analysis: ElevationAnalysis = {
-    route: fallbackPoints,
-    totalDistance: Math.round(totalDistance * 10) / 10,
-    totalElevationGain: Math.round(totalElevationGain),
-    totalElevationLoss: Math.round(totalElevationLoss),
-    fuelEfficiencyMessage: '',
-    routeProfile
-  };
-  
-  analysis.fuelEfficiencyMessage = generateFuelEfficiencyMessage(analysis) + 
-    ' (Note: Elevation data estimated due to service limitations)';
-  
-  return analysis;
-}
 
 // Route for elevation analysis
 // GET route for frontend compatibility
@@ -397,25 +341,14 @@ router.get('/analyze', async (req, res) => {
       cached: false,
       ...analysis
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Elevation analysis error:', error);
-    console.warn('Google Maps API key not configured, using fallback elevation data');
     
-    // Simple fallback without detailed elevation analysis
-    const fallbackAnalysis = {
-      route: [{ lat: 40.7128, lng: -74.0060 }, { lat: 42.3601, lng: -71.0589 }], // NYC to Boston example
-      totalDistance: 300,
-      totalElevationGain: 150,
-      totalElevationLoss: 120,
-      fuelEfficiencyMessage: 'Estimated efficiency based on average terrain',
-      routeProfile: 'balanced' as const
-    };
-    
-    return res.json({
-      success: true,
-      isFallback: true,
-      message: 'Using estimated elevation data - Google Maps API not available',
-      ...fallbackAnalysis
+    return res.status(503).json({
+      success: false,
+      error: 'Elevation service temporarily unavailable',
+      message: error.message || 'Unable to retrieve real elevation data. Please try again later.',
+      details: 'Real worldwide elevation data from Google Maps is required but currently unavailable.'
     });
   }
 });
@@ -426,21 +359,7 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
 
   const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
   if (!googleMapsApiKey) {
-    console.warn('Google Maps API key not configured, using fallback elevation data');
-    
-    // Generate fallback when API key is missing
-    const fallbackRoutePoints: CoordinatePoint[] = [];
-    const steps = 15;
-    
-    for (let i = 0; i <= steps; i++) {
-      const ratio = i / steps;
-      const lat = startLat + (endLat - startLat) * ratio;
-      const lng = startLng + (endLng - startLng) * ratio;
-      fallbackRoutePoints.push({ lat, lng });
-    }
-    
-    const fallbackDistance = calculateDistance(startLat, startLng, endLat, endLng);
-    return generateFallbackElevation(fallbackRoutePoints, fallbackDistance);
+    throw new Error('Google Maps API key not configured. Real worldwide elevation data is required.');
   }
 
   // Step 1: Get route polyline from Google Directions API
@@ -449,32 +368,14 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   const directionsData = await directionsResponse.json();
 
   if (directionsData.status !== 'OK' || !directionsData.routes.length) {
-    console.warn(`Google Directions API issue: ${directionsData.status}, attempting fallback`);
+    console.warn(`Google Directions API issue: ${directionsData.status}`);
     
-    // Handle impossible routes (like Alaska to continental US) with fallback
+    // No driving route available (overseas, impossible route, etc.)
     if (directionsData.status === 'ZERO_RESULTS' || directionsData.status === 'NOT_FOUND') {
-      console.log('No direct route found, generating straight-line fallback elevation analysis');
-      
-      const fallbackRoutePoints: CoordinatePoint[] = [];
-      const steps = 20; // More points for long-distance routes
-      
-      for (let i = 0; i <= steps; i++) {
-        const ratio = i / steps;
-        const lat = startLat + (endLat - startLat) * ratio;
-        const lng = startLng + (endLng - startLng) * ratio;
-        fallbackRoutePoints.push({ lat, lng });
-      }
-      
-      const fallbackDistance = calculateDistance(startLat, startLng, endLat, endLng);
-      const analysis = generateFallbackElevation(fallbackRoutePoints, fallbackDistance);
-      
-      // Add note about straight-line approximation
-      analysis.fuelEfficiencyMessage += ' (Note: Analysis based on straight-line approximation due to routing limitations)';
-      
-      return analysis;
+      throw new Error(`No driving route available between these locations. Elevation analysis requires a valid driving route.`);
     }
     
-    throw new Error(`Unable to get route data: ${directionsData.status}`);
+    throw new Error(`Unable to get route data from Google Directions API: ${directionsData.status}`);
   }
 
   // Step 2: Decode polyline to get route points
@@ -518,19 +419,12 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
       if (elevationData.status !== 'OK') {
         console.warn(`Elevation API error for batch: ${elevationData.status}`);
         
-        // For API quota exceeded, try to use cached data or fallback
-        if (elevationData.status === 'OVER_QUERY_LIMIT' || elevationData.status === 'REQUEST_DENIED') {
-          console.log('API quota exceeded, generating fallback elevation for batch');
-          
-          // Generate synthetic elevation data for this batch
-          const syntheticResults = batch.map((point, index) => ({
-            elevation: 200 + Math.sin(index * 0.1) * 100 + (Math.random() - 0.5) * 50,
-            location: { lat: point.lat, lng: point.lng },
-            resolution: 1 // Synthetic data marker
-          }));
-          
-          allElevationResults = allElevationResults.concat(syntheticResults);
-          continue; // Skip to next batch
+        // All errors should return proper error response - no fake data
+        if (elevationData.status === 'OVER_QUERY_LIMIT') {
+          throw new Error('Google Elevation API quota exceeded. Real elevation data is required but temporarily unavailable.');
+        }
+        if (elevationData.status === 'REQUEST_DENIED') {
+          throw new Error('Google Elevation API access denied. Please check API key configuration.');
         }
         
         throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
@@ -564,21 +458,18 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     if (elevationData.status !== 'OK') {
       console.warn(`Single request elevation API error: ${elevationData.status}`);
       
-      // Handle quota/permission issues with fallback
-      if (elevationData.status === 'OVER_QUERY_LIMIT' || elevationData.status === 'REQUEST_DENIED') {
-        console.log('API quota exceeded, generating synthetic elevation data');
-        
-        allElevationResults = sampledPoints.map((point, index) => ({
-          elevation: 200 + Math.sin(index * 0.1) * 100 + (Math.random() - 0.5) * 50,
-          location: { lat: point.lat, lng: point.lng },
-          resolution: 1 // Synthetic data marker
-        }));
-      } else {
-        throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
+      // All errors should return proper error response - no fake data
+      if (elevationData.status === 'OVER_QUERY_LIMIT') {
+        throw new Error('Google Elevation API quota exceeded. Real elevation data is required but temporarily unavailable.');
       }
-    } else {
-      allElevationResults = elevationData.results;
+      if (elevationData.status === 'REQUEST_DENIED') {
+        throw new Error('Google Elevation API access denied. Please check API key configuration.');
+      }
+      
+      throw new Error(`Elevation API error: ${elevationData.status} - ${elevationData.error_message || 'Unknown error'}`);
     }
+    
+    allElevationResults = elevationData.results;
   }
 
   // Step 5: Combine elevation data with route points

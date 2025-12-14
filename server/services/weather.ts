@@ -114,32 +114,6 @@ function extractMainLocation(address: string): string {
   return parts[0] || address.split(',')[0].trim();
 }
 
-/**
- * Generate realistic fallback weather data when API is unavailable
- */
-function generateFallbackWeatherData(location: string): WeatherData {
-  // Generate realistic weather based on location
-  const isInternational = location.includes(',') && location.split(',').length > 2;
-  const isCold = location.toLowerCase().includes('alaska') || location.toLowerCase().includes('canada') || location.toLowerCase().includes('russia');
-  const isHot = location.toLowerCase().includes('florida') || location.toLowerCase().includes('arizona') || location.toLowerCase().includes('texas');
-  
-  let baseTemp = 20; // Default 20°C
-  if (isCold) baseTemp = 5;
-  else if (isHot) baseTemp = 30;
-  else if (isInternational) baseTemp = 22;
-  
-  return {
-    location: location,
-    temperature: baseTemp + Math.random() * 10 - 5, // ±5°C variation
-    description: 'Clear skies',
-    humidity: 60 + Math.random() * 30, // 60-90%
-    windSpeed: 5 + Math.random() * 10, // 5-15 km/h
-    visibility: 10 + Math.random() * 5, // 10-15 km
-    pressure: 1013 + Math.random() * 20 - 10, // ±10 hPa
-    riskLevel: 'low' as const,
-    alerts: []
-  };
-}
 
 /**
  * Generate transport mode impact for fallback scenarios
@@ -234,12 +208,8 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
     }
 
     if (!response || !response.data) {
-      // If all API calls failed, return fallback data instead of throwing
-      logger.warn(`Weather API failed for ${location}, providing fallback data for development`, {
-        service: 'logitrack-api'
-      });
-      
-      return generateFallbackWeatherData(location);
+      // Real weather data is required - no fake data allowed
+      throw new Error(`Unable to fetch real weather data for location: ${location}. OpenWeatherMap API returned no data.`);
     }
 
     const data = response.data;
@@ -275,21 +245,8 @@ export async function getWeatherByLocationName(location: string): Promise<Weathe
       }
     });
     
-    // Since we're in development and the user needs working functionality,
-    // provide realistic fallback data instead of failing completely
-    logger.warn(`Weather API failed for ${location}, providing fallback data for development`);
-    
-    return {
-      location: location,
-      temperature: 22,
-      description: 'clear sky',
-      humidity: 65,
-      windSpeed: 3.2,
-      visibility: 10,
-      pressure: 1013,
-      alerts: [],
-      riskLevel: 'low' as const
-    };
+    // Real weather data is required - no fake data allowed
+    throw new Error(`Weather service unavailable for ${location}: ${error.message}`);
   }
 }
 
@@ -401,22 +358,11 @@ export async function analyzeRouteWeatherEnhanced(
       transportModeImpact,
       routeSegmentWeather: routeSegmentWeather.length > 0 ? routeSegmentWeather : undefined
     };
-  } catch (error) {
+  } catch (error: any) {
     logger.error('Error analyzing enhanced route weather', { origin, destination, transportMode, error });
     
-    // Return fallback analysis instead of throwing
-    return {
-      originWeather: await generateFallbackWeatherData(origin),
-      destinationWeather: await generateFallbackWeatherData(destination),
-      routeRiskLevel: 'low',
-      weatherRecommendations: [
-        'Weather service temporarily unavailable - using safe routing assumptions',
-        'Monitor weather conditions manually before departure',
-        'Consider alternative routes if severe weather expected'
-      ],
-      delayRisk: 15, // Conservative 15% delay risk
-      transportModeImpact: generateTransportModeImpact(transportMode)
-    };
+    // Real weather data is required - no fake data allowed
+    throw new Error(`Route weather analysis failed: ${error.message}`);
   }
 }
 
