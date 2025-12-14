@@ -50,3 +50,8 @@ task = "shell.exec"
 args = "echo \"✅ Build completed - ready for deployment\""
 
 [agent]
+
+[userenv]
+
+[userenv.shared]
+BASE_URL = "https://freightmind.co"
