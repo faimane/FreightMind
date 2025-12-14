@@ -8,12 +8,15 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
+// Production-ready pool configuration
+const isProduction = process.env.NODE_ENV === 'production';
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }, // Always use SSL for Neon
   connectionTimeoutMillis: 30000, // 30 second timeout
   idleTimeoutMillis: 60000, // 60 second idle timeout
-  max: 3, // Further reduced pool size for better connection management
+  max: isProduction ? 20 : 5, // Higher pool for production load balancing
+  min: isProduction ? 2 : 1, // Maintain minimum connections
   allowExitOnIdle: false, // Keep pool alive
   statement_timeout: 30000, // 30 second statement timeout
   query_timeout: 30000, // 30 second query timeout

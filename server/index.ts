@@ -14,6 +14,7 @@ import { cacheManager } from './services/cache-manager';
 import monitoringRoutes from './routes/monitoring';
 import productionConfig from './config/production';
 import { validateServerEnvironment } from './env-validator';
+import { pool } from '@db';
 
 // Import session types
 import './types/session';
@@ -139,6 +140,46 @@ app.use((req, res, next) => {
         log(`Server error: ${error.message}`);
       }
     });
+
+    // Graceful shutdown handlers for rolling deployments
+    let isShuttingDown = false;
+
+    const gracefulShutdown = async (signal: string) => {
+      if (isShuttingDown) return;
+      isShuttingDown = true;
+
+      log(`Received ${signal}. Starting graceful shutdown...`);
+
+      // Stop accepting new connections
+      server.close(async () => {
+        log('HTTP server closed');
+
+        try {
+          // Close database connections
+          await pool.end();
+          log('Database pool closed');
+
+          // Clear cache
+          cacheManager.clear();
+          log('Cache cleared');
+
+          log('Graceful shutdown complete');
+          process.exit(0);
+        } catch (error: any) {
+          log(`Error during shutdown: ${error.message}`);
+          process.exit(1);
+        }
+      });
+
+      // Force shutdown after 30 seconds
+      setTimeout(() => {
+        log('Forcing shutdown after timeout');
+        process.exit(1);
+      }, 30000);
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   } catch (error: any) {
     log(`Failed to start server: ${error.message}`);

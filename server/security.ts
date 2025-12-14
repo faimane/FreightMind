@@ -153,14 +153,13 @@ export async function applySecurity(app: Application) {
       resave: false,
       saveUninitialized: false,
       rolling: true,
-      store: store, // Use Redis or PostgreSQL store
+      store: store, // Redis or PostgreSQL store; MemoryStore if neither available
       cookie: {
         secure: process.env.NODE_ENV === 'production', // Only secure in production
         httpOnly: true,
         sameSite: "lax",
         maxAge: oneHour,
       },
-      store, // undefined -> MemoryStore; will switch to Redis if REDIS_URL provided
     })
   );
 

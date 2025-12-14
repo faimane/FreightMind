@@ -14,14 +14,24 @@ import { verificationTokens } from "@shared/schema";
  */
 
 export function setupAuthRoutes(app: Express) {
+  // Login validation schema
+  const loginSchema = z.object({
+    username: z.string().min(1, "Username or email is required"),
+    password: z.string().min(1, "Password is required"),
+  });
+
   // User login with username/password
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { username, password } = req.body;
-
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password required" });
+      // Validate request body with Zod
+      const validationResult = loginSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: validationResult.error.errors[0]?.message || "Invalid input" 
+        });
       }
+
+      const { username, password } = validationResult.data;
 
       // Find user by username or email
       const user = await db.query.users.findFirst({
@@ -78,14 +88,27 @@ export function setupAuthRoutes(app: Express) {
     }
   });
 
+  // Registration validation schema
+  const registerSchema = z.object({
+    username: z.string().min(3, "Username must be at least 3 characters"),
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    fullName: z.string().min(2, "Full name must be at least 2 characters").optional(),
+    companyName: z.string().optional(),
+  });
+
   // User registration
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const { username, email, password, fullName } = req.body;
-
-      if (!username || !email || !password) {
-        return res.status(400).json({ message: "Username, email, and password required" });
+      // Validate request body with Zod
+      const validationResult = registerSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: validationResult.error.errors[0]?.message || "Invalid input" 
+        });
       }
+
+      const { username, email, password, fullName } = validationResult.data;
 
       // Check if user exists by username
       const existingUser = await db.query.users.findFirst({
