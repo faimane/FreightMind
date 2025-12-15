@@ -1,0 +1,203 @@
+name: Deploy to AWS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  AWS_REGION: 'us-east-1'
+  S3_BUCKET: 'freightmind-frontend'
+  CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+  EC2_HOST: ${{ secrets.EC2_HOST }}
+  EC2_USER: 'ec2-user'
+  APP_DIR: '/opt/freightmind'
+
+jobs:
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: dist/public
+          retention-days: 1
+
+      - name: Upload backend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-build
+          path: |
+            dist
+            package.json
+            package-lock.json
+            drizzle.config.ts
+          retention-days: 1
+
+  deploy-frontend:
+    name: Deploy Frontend to S3/CloudFront
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: dist/public
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync to S3
+        run: |
+          aws s3 sync dist/public s3://${{ env.S3_BUCKET }} \
+            --delete \
+            --cache-control "public, max-age=31536000" \
+            --exclude "index.html" \
+            --exclude "*.json"
+          
+          aws s3 cp dist/public/index.html s3://${{ env.S3_BUCKET }}/index.html \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+
+  deploy-backend:
+    name: Deploy Backend to EC2
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Download backend build
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-build
+          path: .
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Create deployment package
+        run: |
+          tar -czf deploy.tar.gz \
+            dist \
+            package.json \
+            package-lock.json \
+            drizzle.config.ts
+
+      - name: Copy files to EC2
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            deploy.tar.gz \
+            ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/
+
+      - name: Deploy on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'ENDSSH'
+            set -e
+            
+            # Backup current deployment
+            if [ -d "${{ env.APP_DIR }}" ]; then
+              sudo cp -r ${{ env.APP_DIR }} ${{ env.APP_DIR }}.backup.$(date +%Y%m%d_%H%M%S)
+            fi
+            
+            # Extract new deployment
+            sudo mkdir -p ${{ env.APP_DIR }}
+            cd ${{ env.APP_DIR }}
+            sudo tar -xzf /tmp/deploy.tar.gz
+            
+            # Install production dependencies
+            sudo npm ci --omit=dev
+            
+            # Run database migrations
+            sudo npm run db:push
+            
+            # Restart application
+            sudo systemctl restart freightmind || sudo pm2 restart freightmind
+            
+            # Cleanup
+            rm /tmp/deploy.tar.gz
+            
+            # Keep only last 3 backups
+            ls -dt ${{ env.APP_DIR }}.backup.* 2>/dev/null | tail -n +4 | xargs -r sudo rm -rf
+          ENDSSH
+
+  health-check:
+    name: Verify Deployment
+    needs: [deploy-frontend, deploy-backend]
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Wait for deployment to stabilize
+        run: sleep 30
+
+      - name: Health check - Backend API
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            https://api.freightmind.co/api/monitoring/health || echo "000")
+          
+          if [ "$response" != "200" ]; then
+            echo "Backend health check failed with status: $response"
+            exit 1
+          fi
+          echo "Backend health check passed"
+
+      - name: Health check - Frontend
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" \
+            https://freightmind.co || echo "000")
+          
+          if [ "$response" != "200" ]; then
+            echo "Frontend health check failed with status: $response"
+            exit 1
+          fi
+          echo "Frontend health check passed"
+
+      - name: Notify success
+        if: success()
+        run: echo "Deployment completed successfully!"
+
+      - name: Notify failure
+        if: failure()
+        run: echo "Deployment failed! Check logs for details."
