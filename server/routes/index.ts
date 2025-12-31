@@ -4555,13 +4555,16 @@ export function registerRoutes(app: Express): Server {
     }
   };
 
-  // Contextual AI Insights API
+  // Contextual AI Insights API - supports optional plannedDate for future planning
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
       console.log('DEBUG: Using SECOND endpoint (line 4334) with elevation integration, transportMode:', req.query.transportMode);
-      const { origin, destination, routeType = 'highway', language = 'en', refresh } = req.query;
+      const { origin, destination, routeType = 'highway', language = 'en', refresh, plannedDate } = req.query;
       
-      log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${refresh ? ', Refresh: true' : ''})`);
+      const plannedDateStr = plannedDate ? String(plannedDate) : null;
+      const dateContext = plannedDateStr ? ` for planned date ${plannedDateStr}` : '';
+      
+      log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${dateContext}${refresh ? ', Refresh: true' : ''})`);
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
@@ -4614,9 +4617,14 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Fetch real-time contextual data including elevation analysis
+      // Use weather forecast when a future planned date is provided
       const [originWeather, destinationWeather, elevationData] = await Promise.all([
-        getWeatherByLocationName(originStr).catch(() => null),
-        getWeatherByLocationName(destinationStr).catch(() => null),
+        plannedDateStr 
+          ? getWeatherForDate(originStr, plannedDateStr).catch(() => null)
+          : getWeatherByLocationName(originStr).catch(() => null),
+        plannedDateStr 
+          ? getWeatherForDate(destinationStr, plannedDateStr).catch(() => null)
+          : getWeatherByLocationName(destinationStr).catch(() => null),
         // Call elevation analysis - always get distance data, elevation only for ground transport
         (() => {
           const transportMode = req.query.transportMode;
@@ -5057,6 +5065,8 @@ export function registerRoutes(app: Express): Server {
       res.json({
         route: { origin, destination },
         insights,
+        plannedDate: plannedDateStr,
+        isForecast: !!plannedDateStr,
         summary: {
           totalInsights: insights.length,
           criticalAlerts: insights.filter(i => i.severity === 'critical').length,
