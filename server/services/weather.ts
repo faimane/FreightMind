@@ -292,6 +292,12 @@ export async function getWeatherForDate(location: string, targetDate: string): P
     }
 
     const targetDateTime = new Date(targetDate);
+    
+    // Validate date format
+    if (isNaN(targetDateTime.getTime())) {
+      throw new Error(`Invalid date format: ${targetDate}. Please use YYYY-MM-DD format.`);
+    }
+    
     const now = new Date();
     const daysAhead = Math.ceil((targetDateTime.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
@@ -300,9 +306,9 @@ export async function getWeatherForDate(location: string, targetDate: string): P
       return getWeatherByLocationName(location);
     }
 
-    // OpenWeatherMap free tier only supports 5 days forecast
+    // OpenWeatherMap free tier only supports 5 days forecast - enforce this limit
     if (daysAhead > 5) {
-      logger.warn(`Forecast requested for ${daysAhead} days ahead, using 5-day limit`);
+      throw new Error(`Forecast only available for up to 5 days ahead. Requested date is ${daysAhead} days in the future.`);
     }
 
     // Get forecast data

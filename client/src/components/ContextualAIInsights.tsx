@@ -1354,11 +1354,11 @@ export function ContextualAIInsights() {
                   value={plannedDate}
                   onChange={(e) => setPlannedDate(e.target.value)}
                   min={new Date().toISOString().split('T')[0]}
-                  max={new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                  max={new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
                   className="w-full sm:w-48 transition-all duration-200 focus:ring-2 focus:ring-purple-500"
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  {t('aiInsights.futureDateDesc', 'Select a date for weather forecasts (up to 14 days ahead)')}
+                  {t('aiInsights.futureDateDesc', 'Select a date for weather forecasts (up to 5 days ahead)')}
                 </p>
               </div>
               {plannedDate && (
