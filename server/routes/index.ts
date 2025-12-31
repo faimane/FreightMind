@@ -39,7 +39,7 @@ import versionRouter from "./version";
 // import enhancedRoutesRouter from "./enhanced-routes.js"; // Removed - conflicting file
 import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
-import { getWeatherByLocationName, analyzeRouteWeather } from "../services/weather";
+import { getWeatherByLocationName, analyzeRouteWeather, getWeatherForDate } from "../services/weather";
 import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
 import { requireAuth } from '../middleware/auth';
@@ -2892,10 +2892,10 @@ export function registerRoutes(app: Express): Server {
 
   // Contextual Data Endpoints
   
-  // Weather Data API
+  // Weather Data API - supports optional date parameter for weather forecasts
   app.get("/api/context/weather", async (req, res) => {
     try {
-      const { location } = req.query;
+      const { location, date } = req.query;
       
       // Enhanced validation to prevent short/incomplete location queries
       if (!location || typeof location !== 'string') {
@@ -2914,7 +2914,24 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Location appears incomplete. Please provide a valid city name." });
       }
 
-      const weatherData = await getWeatherByLocationName(trimmedLocation);
+      let weatherData;
+      let isForecast = false;
+
+      // If a future date is provided, use forecast API
+      if (date && typeof date === 'string') {
+        const targetDate = new Date(date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        if (targetDate > today) {
+          weatherData = await getWeatherForDate(trimmedLocation, date);
+          isForecast = true;
+        } else {
+          weatherData = await getWeatherByLocationName(trimmedLocation);
+        }
+      } else {
+        weatherData = await getWeatherByLocationName(trimmedLocation);
+      }
       
       res.json({
         location: weatherData.location,
@@ -2925,6 +2942,8 @@ export function registerRoutes(app: Express): Server {
         visibility: weatherData.visibility,
         pressure: weatherData.pressure,
         riskLevel: weatherData.riskLevel,
+        isForecast: isForecast,
+        forecastDate: isForecast ? date : null,
         lastUpdated: new Date().toISOString()
       });
     } catch (error: any) {

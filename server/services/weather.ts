@@ -277,6 +277,109 @@ export async function getWeatherForecast(location: string, days: number = 5): Pr
 }
 
 /**
+ * Get weather data for a specific future date (up to 5 days ahead)
+ * Returns forecast data for the target date, formatted like current weather
+ */
+export async function getWeatherForDate(location: string, targetDate: string): Promise<WeatherData> {
+  try {
+    if (!OPENWEATHER_API_KEY) {
+      throw new Error('OpenWeather API key not configured');
+    }
+
+    const trimmedLocation = location?.trim();
+    if (!trimmedLocation || trimmedLocation.length < 3) {
+      throw new Error(`Location "${location}" is too short. Minimum 3 characters required.`);
+    }
+
+    const targetDateTime = new Date(targetDate);
+    const now = new Date();
+    const daysAhead = Math.ceil((targetDateTime.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+    // If the date is today or in the past, use current weather
+    if (daysAhead <= 0) {
+      return getWeatherByLocationName(location);
+    }
+
+    // OpenWeatherMap free tier only supports 5 days forecast
+    if (daysAhead > 5) {
+      logger.warn(`Forecast requested for ${daysAhead} days ahead, using 5-day limit`);
+    }
+
+    // Get forecast data
+    const response = await axios.get('https://api.openweathermap.org/data/2.5/forecast', {
+      params: {
+        q: trimmedLocation,
+        appid: OPENWEATHER_API_KEY,
+        units: 'metric'
+      },
+      timeout: 5000
+    });
+
+    if (!response.data || !response.data.list || response.data.list.length === 0) {
+      throw new Error(`No forecast data available for ${location}`);
+    }
+
+    // Find the forecast closest to the target date (noon of that day)
+    const targetNoon = new Date(targetDate);
+    targetNoon.setHours(12, 0, 0, 0);
+    
+    let closestForecast = response.data.list[0];
+    let closestDiff = Infinity;
+
+    for (const forecast of response.data.list) {
+      const forecastTime = new Date(forecast.dt * 1000);
+      const diff = Math.abs(forecastTime.getTime() - targetNoon.getTime());
+      if (diff < closestDiff) {
+        closestDiff = diff;
+        closestForecast = forecast;
+      }
+    }
+
+    // Calculate risk level based on forecast conditions
+    const riskLevel = calculateForecastRisk(closestForecast);
+
+    return {
+      location: response.data.city?.name || location,
+      temperature: Math.round(closestForecast.main.temp),
+      description: closestForecast.weather[0].description,
+      humidity: closestForecast.main.humidity,
+      windSpeed: closestForecast.wind?.speed || 0,
+      visibility: closestForecast.visibility ? closestForecast.visibility / 1000 : 10,
+      pressure: closestForecast.main.pressure,
+      riskLevel,
+      alerts: []
+    };
+  } catch (error: any) {
+    logger.error('Error fetching weather forecast for date', { location, targetDate, error: error.message });
+    throw new Error(`Weather forecast unavailable for ${location} on ${targetDate}: ${error.message}`);
+  }
+}
+
+/**
+ * Calculate risk level from forecast data
+ */
+function calculateForecastRisk(forecast: any): 'low' | 'medium' | 'high' {
+  const temp = forecast.main.temp;
+  const windSpeed = forecast.wind?.speed || 0;
+  const weatherMain = forecast.weather[0]?.main?.toLowerCase() || '';
+  const pop = forecast.pop || 0; // Probability of precipitation
+
+  // High risk conditions
+  if (temp < -10 || temp > 40) return 'high';
+  if (windSpeed > 20) return 'high';
+  if (weatherMain.includes('storm') || weatherMain.includes('extreme')) return 'high';
+  if (pop > 0.7 && (weatherMain.includes('rain') || weatherMain.includes('snow'))) return 'high';
+
+  // Medium risk conditions
+  if (temp < 0 || temp > 35) return 'medium';
+  if (windSpeed > 10) return 'medium';
+  if (pop > 0.5) return 'medium';
+  if (weatherMain.includes('rain') || weatherMain.includes('snow')) return 'medium';
+
+  return 'low';
+}
+
+/**
  * Enhanced weather analysis with elevation and transport mode considerations
  */
 export async function analyzeRouteWeatherEnhanced(
