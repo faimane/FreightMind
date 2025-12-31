@@ -34,7 +34,8 @@ import {
   Download,
   Plane,
   Ship,
-  Car
+  Car,
+  CalendarDays
 } from 'lucide-react';
 
 interface WeatherData {
@@ -339,6 +340,7 @@ export function ContextualAIInsights() {
   });
   const [routeType, setRouteType] = useState<'highway' | 'normal'>('highway');
   const [transportMode, setTransportMode] = useState<'auto' | 'air' | 'sea' | 'ground'>('auto');
+  const [plannedDate, setPlannedDate] = useState<string>(''); // Optional future date for planning
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
 
   // Check subscription status
@@ -351,16 +353,21 @@ export function ContextualAIInsights() {
     },
   });
 
-  // Fetch real-time contextual data
+  // Fetch real-time contextual data (with optional future date for forecasts)
   const { data: weatherData, isLoading: weatherLoading, refetch: refetchWeather } = useQuery({
-    queryKey: ['/api/context/weather', selectedLocation],
+    queryKey: ['/api/context/weather', selectedLocation, plannedDate],
     queryFn: async () => {
       // Validate location before making API call
       if (!selectedLocation || selectedLocation.trim().length < 3) {
         throw new Error('Location must be at least 3 characters long');
       }
       
-      const response = await fetch(`/api/context/weather?location=${encodeURIComponent(selectedLocation)}`, { 
+      let url = `/api/context/weather?location=${encodeURIComponent(selectedLocation)}`;
+      if (plannedDate) {
+        url += `&date=${encodeURIComponent(plannedDate)}`;
+      }
+      
+      const response = await fetch(url, { 
         credentials: 'include' 
       });
       if (!response.ok) {
@@ -527,7 +534,7 @@ export function ContextualAIInsights() {
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
-    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language],
+    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language, plannedDate],
     queryFn: async () => {
       // Validate that we have proper addresses before making the API call
       if (!routeData.origin || !routeData.destination) {
@@ -540,7 +547,11 @@ export function ContextualAIInsights() {
       }
       
       try {
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}`, { 
+        let url = `/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}`;
+        if (plannedDate) {
+          url += `&plannedDate=${encodeURIComponent(plannedDate)}`;
+        }
+        const response = await fetch(url, { 
           credentials: 'include' 
         });
         
@@ -584,7 +595,11 @@ export function ContextualAIInsights() {
       
       try {
         // Use the GET endpoint with proper language parameter (same as the main query)
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}&refresh=true`, {
+        let url = `/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}&refresh=true`;
+        if (plannedDate) {
+          url += `&plannedDate=${encodeURIComponent(plannedDate)}`;
+        }
+        const response = await fetch(url, {
           method: 'GET',
           credentials: 'include'
         });
@@ -1324,10 +1339,56 @@ export function ContextualAIInsights() {
             </div>
           </div>
           
+          {/* Optional Future Date Planning */}
+          <div className="mt-6">
+            <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
+              <CalendarDays className="w-4 h-4" />
+              {t('aiInsights.futureDatePlanning', 'Future Date Planning')}
+              <span className="text-xs text-gray-400 ml-2">({t('aiInsights.optional', 'Optional')})</span>
+            </Label>
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+              <div className="w-full sm:w-auto">
+                <Input
+                  type="date"
+                  id="planned-date"
+                  value={plannedDate}
+                  onChange={(e) => setPlannedDate(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                  max={new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                  className="w-full sm:w-48 transition-all duration-200 focus:ring-2 focus:ring-purple-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {t('aiInsights.futureDateDesc', 'Select a date for weather forecasts (up to 14 days ahead)')}
+                </p>
+              </div>
+              {plannedDate && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPlannedDate('')}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  {t('aiInsights.clearDate', 'Clear Date')}
+                </Button>
+              )}
+              {plannedDate && (
+                <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                  <CalendarDays className="w-3 h-3 mr-1" />
+                  {t('aiInsights.forecastMode', 'Forecast Mode')}
+                </Badge>
+              )}
+            </div>
+          </div>
+          
           <div className="mt-6 pt-6 border-t border-gray-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Brain className="w-4 h-4 text-blue-600" />
+                {plannedDate && (
+                  <span className="text-purple-600 font-medium">
+                    {t('aiInsights.planningFor', 'Planning for')}: {new Date(plannedDate).toLocaleDateString()}
+                  </span>
+                )}
               </div>
               <div className="flex flex-col sm:flex-row items-center gap-2">
                 <Button 
@@ -1674,9 +1735,6 @@ export function ContextualAIInsights() {
                        elevationInsight?.recommendation || 'Route analysis completed successfully.'
                       }
                     </p>
-                  </div>
-                  <div className="text-sm text-gray-500">
-                    Route analyzed with real elevation data from Google Maps - Distance calculated using Haversine formula
                   </div>
                 </div>
               ) : (
