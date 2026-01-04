@@ -140,25 +140,29 @@ export async function applySecurity(app: Application) {
     console.log("[SECURITY] Using Redis session store");
   }
   
-  const oneHour = 60 * 60 * 1000;
+  const oneWeek = 1000 * 60 * 60 * 24 * 7; // 7 days
 
   if (!process.env.SESSION_SECRET) {
     console.warn("[SECURITY] Missing SESSION_SECRET; set it in env!");
   }
 
+  // Production-safe session config for CloudFront + subdomain auth
+  const isProduction = process.env.NODE_ENV === 'production';
+  
   app.use(
     session({
-      name: "sid",
+      name: "freightmind.sid",
       secret: process.env.SESSION_SECRET || "CHANGE_ME",
       resave: false,
       saveUninitialized: false,
-      rolling: true,
+      proxy: true, // Required for CloudFront/ALB
       store: store, // Redis or PostgreSQL store; MemoryStore if neither available
       cookie: {
-        secure: process.env.NODE_ENV === 'production', // Only secure in production
         httpOnly: true,
-        sameSite: "lax",
-        maxAge: oneHour,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax', // 'none' required for CloudFront + subdomain
+        domain: isProduction ? '.freightmind.co' : undefined, // Share cookie across subdomains in production
+        maxAge: oneWeek,
       },
     })
   );
