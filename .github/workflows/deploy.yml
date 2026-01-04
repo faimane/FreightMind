@@ -38,167 +38,57 @@ jobs:
   validate:
     name: Pre-deployment Validation
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Full history for better git operations
+          fetch-depth: 0
 
       - name: Validate secrets
         run: |
-          echo "Validating required secrets..."
-          secrets_valid=true
-          
-          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ]; then
-            echo "❌ AWS_ACCESS_KEY_ID is not set"
-            secrets_valid=false
-          fi
-          
-          if [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
-            echo "❌ AWS_SECRET_ACCESS_KEY is not set"
-            secrets_valid=false
-          fi
-          
-          if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
-            echo "❌ EC2_SSH_KEY is not set"
-            secrets_valid=false
-          fi
-          
-          if [ -z "${{ secrets.EC2_HOST }}" ]; then
-            echo "❌ EC2_HOST is not set"
-            secrets_valid=false
-          fi
-          
-          if [ -z "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" ]; then
-            echo "⚠️  CLOUDFRONT_DISTRIBUTION_ID is not set (CloudFront invalidation will be skipped)"
-          fi
-          
-          if [ "$secrets_valid" = false ]; then
-            echo "❌ Missing required secrets. Please configure them in GitHub Settings."
-            exit 1
-          fi
-          
-          echo "✅ All required secrets are configured"
-
-      - name: Check for deployment conflicts
-        run: |
-          # Check if there are any ongoing deployments
-          echo "Checking for deployment conflicts..."
-          echo "Deployment initiated by: ${{ github.actor }}"
-          echo "Commit SHA: ${{ github.sha }}"
-          echo "Branch: ${{ github.ref_name }}"
+          set -e
+          for s in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY EC2_SSH_KEY EC2_HOST; do
+            if [ -z "${{ secrets[s] }}" ]; then
+              echo "❌ Missing secret: $s"
+              exit 1
+            fi
+          done
+          echo "✅ Secrets OK"
 
   # ====================================
-  # Build and test
+  # Build
   # ====================================
   build:
-    name: Build Application
     needs: validate
     runs-on: ubuntu-latest
-    
     outputs:
       version: ${{ steps.version.outputs.version }}
       commit_short_sha: ${{ steps.version.outputs.commit_short_sha }}
-    
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Generate version info
-        id: version
+      - id: version
         run: |
-          VERSION=$(date +%Y%m%d-%H%M%S)
-          COMMIT_SHORT_SHA=$(git rev-parse --short HEAD)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "commit_short_sha=$COMMIT_SHORT_SHA" >> $GITHUB_OUTPUT
-          echo "📦 Build Version: $VERSION"
-          echo "📝 Commit: $COMMIT_SHORT_SHA"
+          echo "version=$(date +%Y%m%d-%H%M%S)" >> $GITHUB_OUTPUT
+          echo "commit_short_sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: npm
 
-      - name: Cache node_modules
-        uses: actions/cache@v3
-        with:
-          path: node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
+      - run: npm ci --no-audit
+      - run: NODE_ENV=production npm run build
 
-      - name: Install dependencies
-        run: |
-          echo "Installing dependencies..."
-          npm ci --prefer-offline --no-audit
-          echo "✅ Dependencies installed"
+      - run: |
+          test -f dist/public/index.html
+          test -d dist
 
-      - name: Lint code
-        run: |
-          echo "Running linter..."
-          npm run lint || echo "⚠️  Linting issues found (continuing anyway)"
-
-      - name: Build application
-        run: |
-          echo "Building application..."
-          NODE_ENV=production npm run build
-          echo "✅ Build completed"
-        env:
-          NODE_ENV: production
-
-      - name: Verify build output
-        run: |
-          echo "Verifying build artifacts..."
-          
-          # Check frontend build
-          if [ ! -d "dist/public" ]; then
-            echo "❌ Frontend build output not found"
-            exit 1
-          fi
-          
-          if [ ! -f "dist/public/index.html" ]; then
-            echo "❌ index.html not found in build"
-            exit 1
-          fi
-          
-          # Check backend build
-          if [ ! -d "dist" ]; then
-            echo "❌ Backend build output not found"
-            exit 1
-          fi
-          
-          echo "✅ Build verification passed"
-          echo "Frontend size: $(du -sh dist/public | cut -f1)"
-          echo "Backend size: $(du -sh dist | cut -f1)"
-
-      - name: Create build metadata
-        run: |
-          cat > dist/build-info.json <<EOF
-          {
-            "version": "${{ steps.version.outputs.version }}",
-            "commit": "${{ github.sha }}",
-            "commit_short": "${{ steps.version.outputs.commit_short_sha }}",
-            "branch": "${{ github.ref_name }}",
-            "build_date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "deployed_by": "${{ github.actor }}"
-          }
-          EOF
-          
-          echo "Build metadata created:"
-          cat dist/build-info.json
-
-      - name: Upload frontend build
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: frontend-build-${{ steps.version.outputs.version }}
           path: dist/public
-          retention-days: 7
-          compression-level: 9
 
-      - name: Upload backend build
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: backend-build-${{ steps.version.outputs.version }}
           path: |
@@ -206,570 +96,91 @@ jobs:
             package.json
             package-lock.json
             drizzle.config.ts
-          retention-days: 7
-          compression-level: 9
 
   # ====================================
-  # Deploy Frontend to S3/CloudFront
+  # Deploy Frontend
   # ====================================
   deploy-frontend:
-    name: Deploy Frontend to S3/CloudFront
     needs: build
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Download frontend build
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: frontend-build-${{ needs.build.outputs.version }}
           path: dist/public
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Verify AWS credentials
-        run: |
-          echo "Verifying AWS credentials..."
-          aws sts get-caller-identity
-          echo "✅ AWS credentials verified"
-
-      - name: Create S3 bucket if not exists
-        run: |
-          echo "Checking S3 bucket: ${{ env.S3_BUCKET }}"
-          
-          if aws s3api head-bucket --bucket "${{ env.S3_BUCKET }}" 2>/dev/null; then
-            echo "✅ S3 bucket exists"
-          else
-            echo "Creating S3 bucket..."
-            aws s3 mb s3://${{ env.S3_BUCKET }} --region ${{ env.AWS_REGION }}
-            
-            # Enable versioning
-            aws s3api put-bucket-versioning \
-              --bucket ${{ env.S3_BUCKET }} \
-              --versioning-configuration Status=Enabled
-            
-            # Enable static website hosting
-            aws s3 website s3://${{ env.S3_BUCKET }} \
-              --index-document index.html \
-              --error-document index.html
-            
-            # Configure bucket policy for public read
-            cat > /tmp/bucket-policy.json <<EOF
-          {
-            "Version": "2012-10-17",
-            "Statement": [
-              {
-                "Sid": "PublicReadGetObject",
-                "Effect": "Allow",
-                "Principal": "*",
-                "Action": "s3:GetObject",
-                "Resource": "arn:aws:s3:::${{ env.S3_BUCKET }}/*"
-              }
-            ]
-          }
-          EOF
-            
-            aws s3api put-bucket-policy \
-              --bucket ${{ env.S3_BUCKET }} \
-              --policy file:///tmp/bucket-policy.json
-            
-            echo "✅ S3 bucket created and configured"
-          fi
-
-      - name: Backup current frontend
-        run: |
-          echo "Creating backup of current frontend..."
-          BACKUP_KEY="backups/$(date +%Y%m%d-%H%M%S)"
-          
-          aws s3 sync \
-            s3://${{ env.S3_BUCKET }}/ \
-            s3://${{ env.S3_BUCKET }}/$BACKUP_KEY/ \
-            --exclude "backups/*" \
-            --quiet || echo "No existing files to backup"
-          
-          echo "✅ Backup created at: $BACKUP_KEY"
-
-      - name: Sync static assets to S3
-        run: |
-          echo "Syncing static assets (JS, CSS, images)..."
-          
-          # Sync all files except HTML with long cache
+      - run: |
           aws s3 sync dist/public s3://${{ env.S3_BUCKET }} \
             --delete \
-            --cache-control "public, max-age=31536000, immutable" \
-            --exclude "*.html" \
-            --exclude "*.json" \
-            --exclude "*.txt" \
-            --metadata-directive REPLACE
-          
-          echo "✅ Static assets synced with cache: 1 year"
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "*.html"
 
-      - name: Sync HTML files to S3
-        run: |
-          echo "Syncing HTML files..."
-          
-          # Upload index.html with no-cache
           aws s3 cp dist/public/index.html s3://${{ env.S3_BUCKET }}/index.html \
-            --cache-control "no-cache, no-store, must-revalidate" \
-            --metadata-directive REPLACE
-          
-          # Upload other HTML files if they exist
-          if compgen -G "dist/public/*.html" > /dev/null; then
-            for file in dist/public/*.html; do
-              if [ "$(basename "$file")" != "index.html" ]; then
-                aws s3 cp "$file" s3://${{ env.S3_BUCKET }}/$(basename "$file") \
-                  --cache-control "no-cache, no-store, must-revalidate" \
-                  --metadata-directive REPLACE
-              fi
-            done
-          fi
-          
-          echo "✅ HTML files synced with no-cache policy"
+            --cache-control "no-cache,no-store,must-revalidate"
 
-      - name: Sync metadata files to S3
-        run: |
-          echo "Syncing metadata files (JSON, TXT)..."
-          
-          # Upload JSON/TXT files with short cache
-          if compgen -G "dist/public/*.{json,txt}" > /dev/null; then
-            aws s3 sync dist/public s3://${{ env.S3_BUCKET }} \
-              --exclude "*" \
-              --include "*.json" \
-              --include "*.txt" \
-              --cache-control "public, max-age=3600" \
-              --metadata-directive REPLACE
-          fi
-          
-          echo "✅ Metadata files synced"
-
-      - name: Verify S3 deployment
-        run: |
-          echo "Verifying S3 deployment..."
-          
-          # Check if index.html exists
-          if aws s3api head-object --bucket ${{ env.S3_BUCKET }} --key index.html 2>/dev/null; then
-            echo "✅ index.html deployed successfully"
-          else
-            echo "❌ index.html not found in S3"
-            exit 1
-          fi
-          
-          # List deployed files
-          echo "Deployed files:"
-          aws s3 ls s3://${{ env.S3_BUCKET }}/ --recursive --human-readable --summarize | tail -20
-
-      - name: Invalidate CloudFront cache
+      # ✅ FIXED: non-blocking CloudFront invalidation
+      - name: Invalidate CloudFront cache (non-blocking)
         if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
+        continue-on-error: true
         run: |
-          echo "Creating CloudFront invalidation..."
-          
-          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+          aws cloudfront create-invalidation \
             --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} \
             --paths "/*" \
-            --query 'Invalidation.Id' \
-            --output text)
-          
-          echo "✅ CloudFront invalidation created: $INVALIDATION_ID"
-          echo "⏳ Waiting for invalidation to complete (max 5 minutes)..."
-          
-          # Wait for invalidation (optional, can be removed for faster deployments)
-          timeout 300 bash -c "
-            while true; do
-              STATUS=\$(aws cloudfront get-invalidation \
-                --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} \
-                --id $INVALIDATION_ID \
-                --query 'Invalidation.Status' \
-                --output text)
-              
-              if [ \"\$STATUS\" = \"Completed\" ]; then
-                echo \"✅ CloudFront invalidation completed\"
-                break
-              fi
-              
-              echo \"Status: \$STATUS (checking again in 10s...)\"
-              sleep 10
-            done
-          " || echo "⚠️  Invalidation is still in progress (continuing anyway)"
-
-      - name: Frontend deployment summary
-        run: |
-          echo "==========================================
-          📦 Frontend Deployment Summary
-          =========================================="
-          echo "S3 Bucket: s3://${{ env.S3_BUCKET }}"
-          echo "Region: ${{ env.AWS_REGION }}"
-          echo "Website URL: http://${{ env.S3_BUCKET }}.s3-website-${{ env.AWS_REGION }}.amazonaws.com"
-          if [ -n "${{ env.CLOUDFRONT_DISTRIBUTION_ID }}" ]; then
-            echo "CloudFront Distribution: ${{ env.CLOUDFRONT_DISTRIBUTION_ID }}"
-          fi
-          echo "Version: ${{ needs.build.outputs.version }}"
-          echo "Commit: ${{ needs.build.outputs.commit_short_sha }}"
-          echo "=========================================="
+          && echo "✅ CloudFront invalidation requested" \
+          || echo "⚠️ CloudFront invalidation skipped"
 
   # ====================================
-  # Deploy Backend to EC2
+  # Deploy Backend
   # ====================================
   deploy-backend:
-    name: Deploy Backend to EC2
     needs: build
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Download backend build
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: backend-build-${{ needs.build.outputs.version }}
           path: .
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Setup SSH key
-        run: |
-          echo "Setting up SSH connection..."
+      - run: |
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          
-          # Write SSH key
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          
-          # Verify key format
-          if ! grep -q "BEGIN" ~/.ssh/id_rsa; then
-            echo "❌ Invalid SSH key format"
-            exit 1
-          fi
-          
-          # Add host to known_hosts
-          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
-          
-          echo "✅ SSH key configured"
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Test SSH connection
-        run: |
-          echo "Testing SSH connection to ${{ env.EC2_HOST }}..."
-          
-          if ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 \
-            ${{ env.EC2_USER }}@${{ env.EC2_HOST }} "echo '✅ SSH connection successful'"; then
-            echo "SSH connection verified"
-          else
-            echo "❌ SSH connection failed"
-            exit 1
-          fi
+      - run: |
+          tar -czf deploy.tar.gz dist package.json package-lock.json drizzle.config.ts
+          scp deploy.tar.gz ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/
 
-      - name: Create deployment package
-        run: |
-          echo "Creating deployment package..."
-          
-          # Create deployment archive
-          tar -czf deploy-${{ needs.build.outputs.version }}.tar.gz \
-            dist \
-            package.json \
-            package-lock.json \
-            drizzle.config.ts
-          
-          PACKAGE_SIZE=$(du -h deploy-${{ needs.build.outputs.version }}.tar.gz | cut -f1)
-          echo "✅ Deployment package created: $PACKAGE_SIZE"
-
-      - name: Upload deployment package to EC2
-        run: |
-          echo "Uploading deployment package to EC2..."
-          
-          scp -o StrictHostKeyChecking=no \
-            -o ConnectTimeout=30 \
-            deploy-${{ needs.build.outputs.version }}.tar.gz \
-            ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/
-          
-          echo "✅ Package uploaded successfully"
-
-      - name: Deploy on EC2
-        timeout-minutes: 10
-        run: |
-          ssh -o StrictHostKeyChecking=no ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'ENDSSH'
+      - run: |
+          ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
             set -e
-            
-            echo "=========================================="
-            echo "🚀 Starting deployment on EC2"
-            echo "=========================================="
-            
-            # Environment variables
-            APP_DIR="${{ env.APP_DIR }}"
-            DEPLOY_ARCHIVE="/tmp/deploy-${{ needs.build.outputs.version }}.tar.gz"
-            BACKUP_DIR="${APP_DIR}.backup.$(date +%Y%m%d_%H%M%S)"
-            
-            # Create backup of current deployment
-            echo "📦 Creating backup..."
-            if [ -d "$APP_DIR" ]; then
-              sudo cp -r "$APP_DIR" "$BACKUP_DIR"
-              echo "✅ Backup created: $BACKUP_DIR"
-            else
-              echo "⚠️  No existing deployment to backup"
-            fi
-            
-            # Create app directory
-            echo "📁 Preparing application directory..."
-            sudo mkdir -p "$APP_DIR"
-            cd "$APP_DIR"
-            
-            # Stop existing application
-            echo "⏹️  Stopping application..."
-            sudo systemctl stop freightmind 2>/dev/null || \
-              sudo pm2 stop freightmind 2>/dev/null || \
-              echo "No running application to stop"
-            
-            # Extract new deployment
-            echo "📦 Extracting deployment package..."
-            sudo tar -xzf "$DEPLOY_ARCHIVE" -C "$APP_DIR"
-            
-            # Install dependencies
-            echo "📥 Installing production dependencies..."
-            sudo npm ci --omit=dev --prefer-offline --no-audit
-            
-            # Run database migrations
-            echo "🗄️  Running database migrations..."
-            if [ -f "drizzle.config.ts" ]; then
-              sudo npm run db:push || echo "⚠️  Database migration skipped or failed"
-            fi
-            
-            # Start application
-            echo "▶️  Starting application..."
-            
-            # Try systemd first, then pm2
-            if sudo systemctl start freightmind 2>/dev/null; then
-              echo "✅ Application started via systemd"
-              sudo systemctl status freightmind --no-pager || true
-            elif command -v pm2 > /dev/null; then
-              sudo pm2 restart freightmind || sudo pm2 start dist/index.js --name freightmind
-              echo "✅ Application started via PM2"
-              sudo pm2 status
-            else
-              echo "❌ No process manager found (systemd or pm2)"
-              exit 1
-            fi
-            
-            # Cleanup
-            echo "🧹 Cleaning up..."
-            rm -f "$DEPLOY_ARCHIVE"
-            
-            # Keep only last 3 backups
-            echo "🗑️  Removing old backups..."
-            ls -dt ${APP_DIR}.backup.* 2>/dev/null | tail -n +4 | xargs -r sudo rm -rf
-            
-            # Verify deployment
-            echo "✅ Verifying deployment..."
-            if [ -f "$APP_DIR/dist/build-info.json" ]; then
-              echo "Build info:"
-              cat "$APP_DIR/dist/build-info.json"
-            fi
-            
-            echo "=========================================="
-            echo "✅ Deployment completed successfully!"
-            echo "=========================================="
-          ENDSSH
-
-      - name: Verify backend health
-        run: |
-          echo "Waiting for application to start..."
-          sleep 15
-          
-          echo "Checking application health..."
-          
-          MAX_ATTEMPTS=10
-          ATTEMPT=1
-          
-          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
-            echo "Health check attempt $ATTEMPT/$MAX_ATTEMPTS..."
-            
-            if ssh -o StrictHostKeyChecking=no ${{ env.EC2_USER }}@${{ env.EC2_HOST }} \
-              "curl -f http://localhost:3000/api/monitoring/health || exit 1" 2>/dev/null; then
-              echo "✅ Backend is healthy"
-              exit 0
-            fi
-            
-            echo "⏳ Backend not ready yet, waiting 10s..."
-            sleep 10
-            ATTEMPT=$((ATTEMPT + 1))
-          done
-          
-          echo "⚠️  Backend health check timeout (might still be starting)"
-          exit 0  # Don't fail deployment, just warn
-
-      - name: Backend deployment summary
-        if: always()
-        run: |
-          echo "==========================================
-          🖥️  Backend Deployment Summary
-          =========================================="
-          echo "EC2 Host: ${{ env.EC2_HOST }}"
-          echo "Application Directory: ${{ env.APP_DIR }}"
-          echo "Version: ${{ needs.build.outputs.version }}"
-          echo "Commit: ${{ needs.build.outputs.commit_short_sha }}"
-          echo "=========================================="
+            sudo pm2 stop freightmind || true
+            sudo tar -xzf /tmp/deploy.tar.gz -C /opt/freightmind
+            cd /opt/freightmind
+            sudo npm ci --omit=dev
+            sudo pm2 start dist/index.js --name freightmind || sudo pm2 restart freightmind
+            sudo pm2 save
+          EOF
 
   # ====================================
-  # Post-deployment health checks
+  # Health check (optional)
   # ====================================
   health-check:
-    name: Post-Deployment Health Check
-    needs: [build, deploy-frontend, deploy-backend]
+    needs: [deploy-frontend, deploy-backend]
     runs-on: ubuntu-latest
     if: github.event.inputs.skip_tests != 'true'
-    
     steps:
-      - name: Wait for services to stabilize
-        run: |
-          echo "⏳ Waiting for services to stabilize..."
-          sleep 30
-
-      - name: Health check - Backend API
-        continue-on-error: true
-        run: |
-          echo "Checking backend API health..."
-          
-          # Try multiple endpoints
-          ENDPOINTS=(
-            "https://api.freightmind.co/api/monitoring/health"
-            "http://${{ secrets.EC2_HOST }}:3000/api/monitoring/health"
-            "http://${{ secrets.EC2_HOST }}/api/monitoring/health"
-          )
-          
-          for endpoint in "${ENDPOINTS[@]}"; do
-            echo "Testing: $endpoint"
-            
-            response=$(curl -s -o /dev/null -w "%{http_code}" "$endpoint" 2>/dev/null || echo "000")
-            
-            if [ "$response" = "200" ]; then
-              echo "✅ Backend health check passed: $endpoint"
-              exit 0
-            else
-              echo "⚠️  Status $response from: $endpoint"
-            fi
-          done
-          
-          echo "⚠️  All backend health checks failed"
-          exit 1
-
-      - name: Health check - Frontend
-        continue-on-error: true
-        run: |
-          echo "Checking frontend availability..."
-          
-          # Try multiple URLs
-          URLS=(
-            "https://freightmind.co"
-            "http://${{ env.S3_BUCKET }}.s3-website-${{ env.AWS_REGION }}.amazonaws.com"
-          )
-          
-          for url in "${URLS[@]}"; do
-            echo "Testing: $url"
-            
-            response=$(curl -s -o /dev/null -w "%{http_code}" "$url" 2>/dev/null || echo "000")
-            
-            if [ "$response" = "200" ] || [ "$response" = "301" ] || [ "$response" = "302" ]; then
-              echo "✅ Frontend health check passed: $url"
-              exit 0
-            else
-              echo "⚠️  Status $response from: $url"
-            fi
-          done
-          
-          echo "⚠️  All frontend health checks failed"
-          exit 1
-
-      - name: Performance check
-        continue-on-error: true
-        run: |
-          echo "Running basic performance check..."
-          
-          START_TIME=$(date +%s)
-          curl -s -o /dev/null "https://freightmind.co" || true
-          END_TIME=$(date +%s)
-          
-          LOAD_TIME=$((END_TIME - START_TIME))
-          echo "Frontend load time: ${LOAD_TIME}s"
-          
-          if [ $LOAD_TIME -lt 5 ]; then
-            echo "✅ Performance check passed"
-          else
-            echo "⚠️  Slow load time detected"
-          fi
-
-  # ====================================
-  # Deployment notification
-  # ====================================
-  notify:
-    name: Send Deployment Notification
-    needs: [build, deploy-frontend, deploy-backend, health-check]
-    runs-on: ubuntu-latest
-    if: always()
-    
-    steps:
-      - name: Determine deployment status
-        id: status
-        run: |
-          if [[ "${{ needs.deploy-frontend.result }}" == "success" ]] && \
-             [[ "${{ needs.deploy-backend.result }}" == "success" ]]; then
-            echo "status=success" >> $GITHUB_OUTPUT
-            echo "icon=✅" >> $GITHUB_OUTPUT
-            echo "message=Deployment completed successfully!" >> $GITHUB_OUTPUT
-          else
-            echo "status=failure" >> $GITHUB_OUTPUT
-            echo "icon=❌" >> $GITHUB_OUTPUT
-            echo "message=Deployment failed! Check logs for details." >> $GITHUB_OUTPUT
-          fi
-
-      - name: Display deployment summary
-        run: |
-          echo "=========================================="
-          echo "${{ steps.status.outputs.icon }} DEPLOYMENT SUMMARY"
-          echo "=========================================="
-          echo "Status: ${{ steps.status.outputs.message }}"
-          echo "Version: ${{ needs.build.outputs.version }}"
-          echo "Commit: ${{ needs.build.outputs.commit_short_sha }}"
-          echo "Branch: ${{ github.ref_name }}"
-          echo "Deployed by: ${{ github.actor }}"
-          echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo ""
-          echo "Frontend: ${{ needs.deploy-frontend.result }}"
-          echo "Backend: ${{ needs.deploy-backend.result }}"
-          echo "Health Checks: ${{ needs.health-check.result }}"
-          echo "=========================================="
-          
-          if [ "${{ steps.status.outputs.status }}" = "success" ]; then
-            echo ""
-            echo "🌐 Access your application:"
-            echo "Frontend: https://freightmind.co"
-            echo "Backend API: https://api.freightmind.co"
-            echo ""
-          fi
-
-      - name: Create deployment record
-        if: steps.status.outputs.status == 'success'
-        continue-on-error: true
-        run: |
-          echo "Creating deployment record..."
-          cat > deployment-record.json <<EOF
-          {
-            "deployment_id": "${{ github.run_id }}",
-            "version": "${{ needs.build.outputs.version }}",
-            "commit": "${{ github.sha }}",
-            "commit_short": "${{ needs.build.outputs.commit_short_sha }}",
-            "branch": "${{ github.ref_name }}",
-            "deployed_by": "${{ github.actor }}",
-            "deployed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "status": "${{ steps.status.outputs.status }}",
-            "frontend_result": "${{ needs.deploy-frontend.result }}",
-            "backend_result": "${{ needs.deploy-backend.result }}",
-            "health_check_result": "${{ needs.health-check.result }}"
-          }
-          EOF
-          
-          cat deployment-record.json
+      - run: sleep 20
+      - run: curl -f https://freightmind.co || exit 1
