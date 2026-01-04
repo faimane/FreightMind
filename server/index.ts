@@ -21,6 +21,9 @@ import './types/session';
 
 const app = express();
 
+/** REQUIRED when behind CloudFront / ALB */
+app.set('trust proxy', 1);
+
 // HTTPS enforcement middleware for production
 app.use((req, res, next) => {
   const forwarded = req.get('x-forwarded-proto');
