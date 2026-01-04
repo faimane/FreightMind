@@ -28,8 +28,6 @@ env:
   EC2_HOST: ${{ secrets.EC2_HOST }}
   EC2_USER: 'ec2-user'
   APP_DIR: '/opt/freightmind'
-  DEPLOY_TIMEOUT: '300'
-  MAX_RETRIES: 3
 
 jobs:
   # ====================================
@@ -40,19 +38,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Validate secrets
         run: |
-          set -e
-          for s in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY EC2_SSH_KEY EC2_HOST; do
-            if [ -z "${{ secrets[s] }}" ]; then
-              echo "❌ Missing secret: $s"
-              exit 1
-            fi
-          done
-          echo "✅ Secrets OK"
+          echo "Validating secrets..."
+
+          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ]; then
+            echo "❌ AWS_ACCESS_KEY_ID missing"; exit 1
+          fi
+
+          if [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
+            echo "❌ AWS_SECRET_ACCESS_KEY missing"; exit 1
+          fi
+
+          if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
+            echo "❌ EC2_SSH_KEY missing"; exit 1
+          fi
+
+          if [ -z "${{ secrets.EC2_HOST }}" ]; then
+            echo "❌ EC2_HOST missing"; exit 1
+          fi
+
+          echo "✅ All required secrets are present"
 
   # ====================================
   # Build
@@ -62,14 +69,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      commit_short_sha: ${{ steps.version.outputs.commit_short_sha }}
     steps:
       - uses: actions/checkout@v4
 
       - id: version
-        run: |
-          echo "version=$(date +%Y%m%d-%H%M%S)" >> $GITHUB_OUTPUT
-          echo "commit_short_sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        run: echo "version=$(date +%Y%m%d-%H%M%S)" >> $GITHUB_OUTPUT
 
       - uses: actions/setup-node@v4
         with:
@@ -124,7 +128,7 @@ jobs:
           aws s3 cp dist/public/index.html s3://${{ env.S3_BUCKET }}/index.html \
             --cache-control "no-cache,no-store,must-revalidate"
 
-      # ✅ FIXED: non-blocking CloudFront invalidation
+      # ✅ NON-BLOCKING CloudFront invalidation
       - name: Invalidate CloudFront cache (non-blocking)
         if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
         continue-on-error: true
@@ -175,7 +179,7 @@ jobs:
           EOF
 
   # ====================================
-  # Health check (optional)
+  # Health check
   # ====================================
   health-check:
     needs: [deploy-frontend, deploy-backend]
@@ -183,4 +187,4 @@ jobs:
     if: github.event.inputs.skip_tests != 'true'
     steps:
       - run: sleep 20
-      - run: curl -f https://freightmind.co || exit 1
+      - run: curl -f https://freightmind.co
