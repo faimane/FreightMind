@@ -81,7 +81,10 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit
-      - run: NODE_ENV=production npm run build
+      - name: Build frontend
+        run: npm run build:frontend
+      - name: Build backend (production entry point - no vite)
+        run: npx esbuild server/index.production.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/index.js
 
       - run: |
           test -f dist/public/index.html

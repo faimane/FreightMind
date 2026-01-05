@@ -22,6 +22,9 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
+/** REQUIRED for CloudFront / ALB - must be BEFORE rate limiting */
+app.set('trust proxy', 1);
+
 // Production logging
 const log = (message: string) => {
   const timestamp = new Date().toISOString();
