@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { log } from '../vite';
+import { log } from '../static';
 
 // Determine if we're in a development environment
 const isDevelopment = process.env.NODE_ENV !== 'production';

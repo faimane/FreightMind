@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodSchema, z } from 'zod';
-import { log } from '../vite';
+import { log } from '../static';
 
 /**
  * Middleware to validate request body against a Zod schema

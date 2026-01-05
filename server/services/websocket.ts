@@ -1,6 +1,6 @@
 import WebSocket, { WebSocketServer } from 'ws';
 import { Server } from 'http';
-import { log } from '../vite';
+import { log } from '../static';
 import logger from './logger';
 import { parse } from 'cookie';
 import { storage } from '../storage';

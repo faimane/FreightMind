@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
-import { setupVite, serveStatic, log } from "./vite";
+import { serveStatic, log } from "./static";
 import helmet from "helmet";
 import { applySecurity } from "./security";
 import compression from 'compression';
@@ -119,7 +119,11 @@ app.use((req, res, next) => {
     // importantly only setup vite in development and after
     // setting up all the other routes so the catch-all route
     // doesn't interfere with the other routes
-    if (app.get("env") === "development") {
+    const isProd = process.env.NODE_ENV === 'production';
+    
+    if (!isProd) {
+      // Dynamic import: vite is ONLY loaded in development
+      const { setupVite } = await import('./vite');
       await setupVite(app, server);
     } else {
       serveStatic(app);

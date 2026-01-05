@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { log } from '../vite';
+import { log } from '../static';
 
 /**
  * Initialize Sentry for server-side error monitoring
