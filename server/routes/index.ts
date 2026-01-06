@@ -45,7 +45,7 @@ import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddle
 import { requireAuth } from '../middleware/auth';
 import axios from 'axios';
 import { db } from "../../db";
-import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles } from "../../shared/schema";
+import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles, documents } from "../../shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "../paypal";
 import { eq, desc, sql } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
@@ -7329,100 +7329,51 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Document Management APIs
-  
-  // Store created documents in memory (for demo purposes)
-  const createdDocuments: any[] = [];
+  // Document Management APIs - Database-backed
 
-  // Get all documents
+  // Map template IDs to readable names
+  const documentTypeMap: { [key: string]: string } = {
+    'bol': 'Bill of Lading',
+    'bill_of_lading': 'Bill of Lading',
+    'ci': 'Commercial Invoice',
+    'commercial_invoice': 'Commercial Invoice',
+    'pl': 'Packing List',
+    'packing_list': 'Packing List',
+    'do': 'Delivery Order',
+    'delivery_order': 'Delivery Order',
+    'cmr': 'CMR Document',
+    'awb': 'Air Waybill',
+    'air_waybill': 'Air Waybill'
+  };
+
+  // Get all documents for current user
   app.get("/api/documents", async (req, res) => {
     try {
       if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });
       }
       
-      // Return both demo documents and created documents
-      const demoDocuments = [
-        {
-          id: "doc-001",
-          templateId: "bol",
-          documentNumber: "BOL-2024-001",
-          type: "Bill of Lading",
-          status: "generated",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          shipper: {
-            name: "FreightMind Logistics",
-            address: "123 Shipping Lane",
-            city: "New York",
-            country: "USA",
-            phone: "+1-555-0123",
-            email: "shipping@freightmind.com"
-          },
-          consignee: {
-            name: "Global Import Co.",
-            address: "456 Trade Street",
-            city: "Los Angeles",
-            country: "USA", 
-            phone: "+1-555-0456",
-            email: "imports@globalimport.com"
-          },
-          items: [
-            {
-              description: "Electronic Components",
-              quantity: 100,
-              weight: 250.5,
-              value: 15000,
-              hsCode: "8542.31"
-            }
-          ],
-          totalWeight: 250.5,
-          totalValue: 15000,
-          currency: "USD"
-        },
-        {
-          id: "doc-002", 
-          templateId: "ci",
-          documentNumber: "CI-2024-002",
-          type: "Commercial Invoice",
-          status: "draft",
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000).toISOString(),
-          shipper: {
-            name: "Tech Manufacturing Ltd",
-            address: "789 Factory Road",
-            city: "Chicago",
-            country: "USA",
-            phone: "+1-555-0789",
-            email: "sales@techmanuf.com"
-          },
-          consignee: {
-            name: "European Electronics",
-            address: "321 Commerce Blvd",
-            city: "Hamburg",
-            country: "Germany",
-            phone: "+49-40-123456",
-            email: "purchasing@euroelec.de"
-          },
-          items: [
-            {
-              description: "Smartphone Displays",
-              quantity: 500,
-              weight: 125.0,
-              value: 75000,
-              hsCode: "8528.59"
-            }
-          ],
-          totalWeight: 125.0,
-          totalValue: 75000,
-          currency: "EUR"
-        }
-      ];
+      const userId = req.session.user.id;
       
-      // Combine created documents with demo documents (created first)
-      const allDocuments = [...createdDocuments, ...demoDocuments];
+      // Query documents from database
+      const userDocuments = await db.query.documents.findMany({
+        where: eq(documents.userId, userId),
+        orderBy: desc(documents.createdAt)
+      });
       
-      res.json(allDocuments);
+      // Transform database records to frontend format
+      const formattedDocuments = userDocuments.map((doc: any) => ({
+        id: doc.id.toString(),
+        templateId: doc.templateId,
+        documentNumber: doc.documentNumber,
+        type: documentTypeMap[doc.templateId] || doc.documentType,
+        status: doc.status,
+        createdAt: doc.createdAt.toISOString(),
+        updatedAt: doc.updatedAt.toISOString(),
+        ...(doc.metadata || {})
+      }));
+      
+      res.json(formattedDocuments);
     } catch (error: any) {
       log(`Error fetching documents: ${error.message}`);
       res.status(500).json({ message: "Failed to fetch documents" });
@@ -7437,48 +7388,55 @@ export function registerRoutes(app: Express): Server {
       }
       
       const documentData = req.body;
+      const userId = req.session.user.id;
       
       // Validate required fields
       if (!documentData.templateId || !documentData.shipper?.name || !documentData.consignee?.name) {
         return res.status(400).json({ message: "Missing required fields" });
       }
       
-      // Generate document ID and number
-      const documentId = `doc-${Date.now()}`;
+      // Generate document number
       const documentNumber = `${documentData.templateId.toUpperCase()}-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
       
-      // Map template IDs to readable names
-      const typeMap: { [key: string]: string } = {
-        'bol': 'Bill of Lading',
-        'bill_of_lading': 'Bill of Lading',
-        'ci': 'Commercial Invoice',
-        'commercial_invoice': 'Commercial Invoice',
-        'pl': 'Packing List',
-        'packing_list': 'Packing List',
-        'do': 'Delivery Order',
-        'delivery_order': 'Delivery Order',
-        'cmr': 'CMR Document',
-        'awb': 'Air Waybill',
-        'air_waybill': 'Air Waybill'
+      // Prepare metadata for storage (shipper, consignee, items, etc.)
+      const metadata = {
+        shipper: documentData.shipper,
+        consignee: documentData.consignee,
+        items: documentData.items || [],
+        totalWeight: documentData.totalWeight || 0,
+        totalValue: documentData.totalValue || 0,
+        currency: documentData.currency || 'USD',
+        customCharges: documentData.customCharges,
+        additionalInfo: documentData.additionalInfo
       };
       
-      const newDocument = {
-        id: documentId,
+      // Insert into database
+      const [newDoc] = await db.insert(documents).values({
+        userId,
         documentNumber,
         templateId: documentData.templateId,
-        type: typeMap[documentData.templateId] || documentData.templateId,
-        ...documentData,
+        documentType: documentTypeMap[documentData.templateId] || documentData.templateId,
+        title: documentData.title || documentNumber,
         status: 'draft',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        metadata,
+        isGenerated: false
+      }).returning();
+      
+      // Format response for frontend
+      const responseDocument = {
+        id: newDoc.id.toString(),
+        documentNumber: newDoc.documentNumber,
+        templateId: newDoc.templateId,
+        type: documentTypeMap[newDoc.templateId] || newDoc.documentType,
+        status: newDoc.status,
+        createdAt: newDoc.createdAt.toISOString(),
+        updatedAt: newDoc.updatedAt.toISOString(),
+        ...metadata
       };
       
-      // Store in memory for this session
-      createdDocuments.unshift(newDocument); // Add to beginning so newest shows first
+      log(`Document created: ${newDoc.id} (${documentNumber}) by user ${userId}`);
       
-      log(`Document created: ${documentId} (${documentNumber}) by user ${(req.session.user as any).id}`);
-      
-      res.status(201).json(newDocument);
+      res.status(201).json(responseDocument);
     } catch (error: any) {
       log(`Error creating document: ${error.message}`);
       res.status(500).json({ message: "Failed to create document" });
@@ -7493,17 +7451,34 @@ export function registerRoutes(app: Express): Server {
       }
       
       const { id } = req.params;
+      const userId = req.session.user.id;
       
-      // Find and remove from created documents array
-      const index = createdDocuments.findIndex(doc => doc.id === id);
-      if (index !== -1) {
-        createdDocuments.splice(index, 1);
-        log(`Document deleted: ${id} by user ${(req.session.user as any).id}`);
-        res.json({ message: "Document deleted successfully" });
-      } else {
-        // Cannot delete demo documents
-        res.status(400).json({ message: "Cannot delete demo documents" });
+      // Parse document ID (can be numeric string)
+      const documentId = parseInt(id, 10);
+      
+      if (isNaN(documentId)) {
+        return res.status(400).json({ message: "Invalid document ID" });
       }
+      
+      // Find the document and verify ownership
+      const existingDoc = await db.query.documents.findFirst({
+        where: eq(documents.id, documentId)
+      });
+      
+      if (!existingDoc) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+      
+      // Verify ownership
+      if (existingDoc.userId !== userId) {
+        return res.status(403).json({ message: "You don't have permission to delete this document" });
+      }
+      
+      // Delete from database
+      await db.delete(documents).where(eq(documents.id, documentId));
+      
+      log(`Document deleted: ${id} by user ${userId}`);
+      res.json({ message: "Document deleted successfully" });
     } catch (error: any) {
       log(`Error deleting document: ${error.message}`);
       res.status(500).json({ message: "Failed to delete document" });
