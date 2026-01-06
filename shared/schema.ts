@@ -1065,20 +1065,28 @@ export const gpsTracking = pgTable("gps_tracking", {
 // Documents for shipments (bills of lading, invoices, etc.)
 export const documents = pgTable("documents", {
   id: serial("id").primaryKey(),
-  shipmentId: integer("shipment_id").references(() => shipments.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(), // Document owner
+  shipmentId: integer("shipment_id").references(() => shipments.id), // Optional - can be created without shipment
   driverId: integer("driver_id").references(() => drivers.id),
+  documentNumber: text("document_number").notNull(), // e.g., DOC-2024-001
+  templateId: text("template_id").notNull(), // bol, commercial_invoice, cmr, etc.
   documentType: text("document_type").notNull(), // bill_of_lading, commercial_invoice, cmr, air_waybill, etc.
-  fileName: text("file_name").notNull(),
-  filePath: text("file_path").notNull(),
+  title: text("title"), // Document title/name
+  status: text("status").default("draft").notNull(), // draft, generated, sent, signed
+  fileName: text("file_name"),
+  filePath: text("file_path"),
   fileSize: integer("file_size"),
   mimeType: text("mime_type"),
-  metadata: jsonb("metadata"), // Document-specific data
+  metadata: jsonb("metadata"), // Document-specific data (shipper, consignee, items, etc.)
   isGenerated: boolean("is_generated").default(false), // true if auto-generated
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
+  userIdIdx: index("idx_documents_user_id").on(table.userId),
   shipmentIdIdx: index("idx_documents_shipment_id").on(table.shipmentId),
   driverIdIdx: index("idx_documents_driver_id").on(table.driverId),
   documentTypeIdx: index("idx_documents_document_type").on(table.documentType),
+  documentNumberIdx: index("idx_documents_document_number").on(table.documentNumber),
 }));
 
 // Proof of Delivery with digital signatures and photos
