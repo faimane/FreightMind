@@ -173,12 +173,13 @@ jobs:
       - run: |
           ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
             set -e
-            sudo pm2 stop freightmind || true
+            sudo pm2 delete freightmind || true
             sudo tar -xzf /tmp/deploy.tar.gz -C /opt/freightmind
             cd /opt/freightmind
             sudo npm ci --omit=dev
-            # Start with NODE_ENV=production for correct session cookies with CloudFront
-            sudo NODE_ENV=production pm2 start dist/index.js --name freightmind --update-env || sudo pm2 restart freightmind --update-env
+            # Always use delete + start to ensure NODE_ENV=production is applied
+            # This ensures correct session cookies with CloudFront on every deploy
+            sudo NODE_ENV=production pm2 start dist/index.js --name freightmind
             sudo pm2 save
           EOF
 
