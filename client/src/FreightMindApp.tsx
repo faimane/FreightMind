@@ -322,21 +322,19 @@ export function FreightMindApp() {
           <Route path="/contact" component={ContactPage} />
           <Route path="/features" component={FeaturesPage} />
           <Route path="/pricing" component={PricingPage} />
+          
+          {/* Public booking pages - accessible without authentication */}
           <Route path="/feed" component={PublicBookingFeedPage} />
           <Route path="/feed/:slug" component={PublicBookingDetailPage} />
-          {/* Development access to authenticated routes */}
-          <Route path="/shipments" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/customers" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/fleet" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/warehouses" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/contextual-insights" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/settings" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/billing" component={() => <FreightMindAuthenticatedApp user={null} />} />
-          <Route path="/subscription" component={() => <FreightMindAuthenticatedApp user={null} />} />
+          <Route path="/public/booking/:id" component={PublicBookingDetailPage} />
+          <Route path="/public/bookings" component={PublicBookingFeedPage} />
 
-          {/* Redirect root path to landing page when not authenticated */}
+          {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />
-          <Route component={LoginPage} />
+          <Route component={() => {
+            setLocation('/welcome');
+            return null;
+          }} />
         </Switch>
       </div>
     );
