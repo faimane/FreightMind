@@ -177,7 +177,8 @@ jobs:
             sudo tar -xzf /tmp/deploy.tar.gz -C /opt/freightmind
             cd /opt/freightmind
             sudo npm ci --omit=dev
-            sudo pm2 start dist/index.js --name freightmind || sudo pm2 restart freightmind
+            # Start with NODE_ENV=production for correct session cookies with CloudFront
+            sudo NODE_ENV=production pm2 start dist/index.js --name freightmind --update-env || sudo pm2 restart freightmind --update-env
             sudo pm2 save
           EOF
 
