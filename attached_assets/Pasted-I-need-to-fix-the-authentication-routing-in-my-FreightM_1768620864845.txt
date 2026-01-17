@@ -1,0 +1,52 @@
+I need to fix the authentication routing in my FreightMind React application. Here's what needs to be done:
+
+PROBLEM:
+In /client/src/App.tsx, the FreightMindApp component has development routes that allow unauthenticated access to protected pages. This is a security issue for production.
+
+TASK:
+1. Open the file: /client/src/App.tsx
+
+2. Find the section that starts with "// Redirect unauthenticated users to landing page"
+
+3. Replace the unauthenticated user routing section (the part with all the development routes like /shipments, /customers, /fleet, etc.) with this corrected code:
+```typescript
+// Redirect unauthenticated users to landing page
+if (!user) {
+  return (
+    <div className="overflow-x-hidden">
+      <Switch>
+        <Route path="/welcome" component={LandingPage} />
+        <Route path="/login" component={LoginPage} />
+        <Route path="/forgot-password" component={ForgotPasswordPage} />
+        <Route path="/reset-password" component={ResetPasswordPage} />
+        <Route path="/terms" component={TermsOfUsePage} />
+        <Route path="/privacy" component={PrivacyPolicyPage} />
+        
+        {/* Public booking pages */}
+        <Route path="/public/booking/:id" component={PublicBookingDetailPage} />
+        <Route path="/public/bookings" component={PublicBookingFeedPage} />
+        
+        {/* Redirect all other paths to landing page when not authenticated */}
+        <Route path="/" component={LandingPage} />
+        <Route component={() => {
+          setLocation('/welcome');
+          return null;
+        }} />
+      </Switch>
+    </div>
+  );
+}
+```
+
+4. Save the file
+
+5. Test that the application still compiles without errors
+
+WHAT THIS FIXES:
+- Removes development bypass routes that allowed access without authentication
+- Keeps all legitimate public routes (landing, login, password reset, terms, privacy)
+- Adds public booking tracking pages
+- Redirects all unauthorized access attempts to the landing page
+- Maintains security in production environment
+
+Please make this change and confirm the file has been updated successfully.
