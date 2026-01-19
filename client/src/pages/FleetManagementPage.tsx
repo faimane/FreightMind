@@ -760,11 +760,20 @@ export default function FleetManagementPage() {
           </div>
         )}
 
-        <Tabs defaultValue="vehicles" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="vehicles">{t('fleet.vehicles', 'Vehicles')}</TabsTrigger>
-            <TabsTrigger value="tracking">{t('fleet.tracking', 'Location & Routes')}</TabsTrigger>
-            <TabsTrigger value="maintenance">{t('fleet.maintenance', 'Maintenance')}</TabsTrigger>
+        <Tabs defaultValue="vehicles" className="space-y-4 sm:space-y-6">
+          <TabsList className="grid w-full grid-cols-3 h-auto">
+            <TabsTrigger value="vehicles" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
+              <span className="hidden sm:inline">{t('fleet.vehicles', 'Vehicles')}</span>
+              <Truck className="sm:hidden h-4 w-4" />
+            </TabsTrigger>
+            <TabsTrigger value="tracking" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
+              <span className="hidden sm:inline">{t('fleet.tracking', 'Location & Routes')}</span>
+              <MapPin className="sm:hidden h-4 w-4" />
+            </TabsTrigger>
+            <TabsTrigger value="maintenance" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
+              <span className="hidden sm:inline">{t('fleet.maintenance', 'Maintenance')}</span>
+              <Settings className="sm:hidden h-4 w-4" />
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="vehicles" className="space-y-6">
