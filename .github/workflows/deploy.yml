@@ -27,7 +27,7 @@ env:
   CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
   EC2_HOST: ${{ secrets.EC2_HOST }}
   EC2_USER: 'ec2-user'
-  APP_DIR: '/opt/freightmind'
+  APP_DIR: '/home/ec2-user/FreightMindProduction'
 
 jobs:
   # ====================================
@@ -81,14 +81,18 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit
+      
       - name: Build frontend
         run: npm run build:frontend
+      
       - name: Build backend (production entry point - no vite)
         run: npx esbuild server/index.production.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/index.js
 
-      - run: |
-          test -f dist/public/index.html
-          test -d dist
+      - name: Verify build artifacts
+        run: |
+          test -f dist/public/index.html || (echo "❌ Frontend build failed" && exit 1)
+          test -f dist/index.js || (echo "❌ Backend build failed" && exit 1)
+          echo "✅ Build artifacts verified"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -122,7 +126,8 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - run: |
+      - name: Sync to S3
+        run: |
           aws s3 sync dist/public s3://${{ env.S3_BUCKET }} \
             --delete \
             --cache-control "public,max-age=31536000,immutable" \
@@ -131,7 +136,6 @@ jobs:
           aws s3 cp dist/public/index.html s3://${{ env.S3_BUCKET }}/index.html \
             --cache-control "no-cache,no-store,must-revalidate"
 
-      # ✅ NON-BLOCKING CloudFront invalidation
       - name: Invalidate CloudFront cache (non-blocking)
         if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
         continue-on-error: true
@@ -160,28 +164,76 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - run: |
+      - name: Setup SSH
+        run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
-      - run: |
+      - name: Transfer deployment package
+        run: |
           tar -czf deploy.tar.gz dist package.json package-lock.json drizzle.config.ts
-          scp deploy.tar.gz ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/
+          scp deploy.tar.gz ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/deploy-$(date +%s).tar.gz
 
-      - run: |
-          ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+      - name: Deploy to EC2
+        run: |
+          ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'ENDSSH'
             set -e
-            sudo pm2 delete freightmind || true
-            sudo tar -xzf /tmp/deploy.tar.gz -C /opt/freightmind
-            cd /opt/freightmind
-            sudo npm ci --omit=dev
-            # Always use delete + start to ensure NODE_ENV=production is applied
-            # This ensures correct session cookies with CloudFront on every deploy
-            sudo NODE_ENV=production pm2 start dist/index.js --name freightmind
-            sudo pm2 save
-          EOF
+            echo "🚀 Starting deployment to FreightMindProduction"
+            
+            # Find the deployment package
+            DEPLOY_PKG=$(ls -t /tmp/deploy-*.tar.gz 2>/dev/null | head -1)
+            
+            if [ -z "$DEPLOY_PKG" ]; then
+              echo "❌ Deployment package not found"
+              exit 1
+            fi
+            
+            echo "📦 Using deployment package: $DEPLOY_PKG"
+            
+            # Stop existing PM2 process (run as ec2-user, not sudo)
+            pm2 delete freightmind 2>/dev/null || echo "No existing process to stop"
+            
+            # Backup current deployment
+            if [ -d "$HOME/FreightMindProduction/dist" ]; then
+              cp -r "$HOME/FreightMindProduction/dist" "$HOME/FreightMindProduction/dist.backup.$(date +%s)" 2>/dev/null || true
+            fi
+            
+            # Extract deployment to FreightMindProduction
+            echo "📂 Extracting to FreightMindProduction..."
+            tar -xzf "$DEPLOY_PKG" -C "$HOME/FreightMindProduction"
+            
+            # Navigate to app directory
+            cd "$HOME/FreightMindProduction"
+            
+            # Install dependencies (production only)
+            echo "📥 Installing dependencies..."
+            npm ci --omit=dev --no-audit
+            
+            # Start with PM2 on PORT 5000 (as ec2-user, NOT sudo)
+            echo "🚀 Starting application on port 5000..."
+            NODE_ENV=production PORT=5000 pm2 start dist/index.js --name freightmind
+            
+            # Save PM2 configuration
+            pm2 save
+            
+            # Verify deployment
+            sleep 5
+            echo ""
+            echo "📊 PM2 Status:"
+            pm2 list
+            
+            echo ""
+            echo "🏥 Health Check:"
+            curl -f http://localhost:5000/api/health || echo "⚠️ Health check failed"
+            
+            # Cleanup old deployment packages
+            find /tmp -name "deploy-*.tar.gz" -mtime +7 -delete 2>/dev/null || true
+            
+            echo ""
+            echo "✅ Deployment complete to FreightMindProduction"
+          ENDSSH
 
   # ====================================
   # Health check
@@ -191,5 +243,11 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.inputs.skip_tests != 'true'
     steps:
-      - run: sleep 20
-      - run: curl -f https://freightmind.co
+      - name: Wait for deployment to stabilize
+        run: sleep 20
+      
+      - name: Check application health
+        run: |
+          echo "🏥 Checking application health..."
+          curl -f https://freightmind.co || (echo "❌ Health check failed" && exit 1)
+          echo "✅ Application is healthy"
