@@ -22,8 +22,8 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-/** REQUIRED for CloudFront / ALB - must be BEFORE rate limiting */
-app.set('trust proxy', 1);
+/** REQUIRED for CloudFront / ALB - Express reads X-Forwarded-* headers */
+app.set('trust proxy', true);
 
 // Production logging
 const log = (message: string) => {
@@ -32,10 +32,10 @@ const log = (message: string) => {
 };
 
 // HTTPS enforcement middleware for production
-// Only redirect to HTTPS if X-Forwarded-Proto != 'https'
+// req.protocol automatically uses X-Forwarded-Proto when trust proxy is enabled
 app.use((req, res, next) => {
-  if (req.headers['x-forwarded-proto'] && req.headers['x-forwarded-proto'] !== 'https') {
-    return res.redirect(301, `https://${req.headers.host}${req.url}`);
+  if (req.protocol !== 'https') {
+    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
   }
   next();
 });

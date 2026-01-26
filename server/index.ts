@@ -21,14 +21,14 @@ import './types/session';
 
 const app = express();
 
-/** REQUIRED when behind CloudFront / ALB */
-app.set('trust proxy', 1);
+/** REQUIRED when behind CloudFront / ALB - Express reads X-Forwarded-* headers */
+app.set('trust proxy', true);
 
 // HTTPS enforcement middleware for production
-// Only redirect to HTTPS if X-Forwarded-Proto != 'https'
+// req.protocol automatically uses X-Forwarded-Proto when trust proxy is enabled
 app.use((req, res, next) => {
-  if (req.headers['x-forwarded-proto'] && req.headers['x-forwarded-proto'] !== 'https') {
-    return res.redirect(301, `https://${req.headers.host}${req.url}`);
+  if (req.protocol !== 'https') {
+    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
   }
   next();
 });
