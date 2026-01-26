@@ -32,16 +32,11 @@ const log = (message: string) => {
 };
 
 // HTTPS enforcement middleware for production
+// Only redirect to HTTPS if X-Forwarded-Proto != 'https'
 app.use((req, res, next) => {
-  const forwarded = req.get('x-forwarded-proto');
-  const isHttps = forwarded === 'https' || req.secure;
-  
-  // Enforce HTTPS in production
-  if (!isHttps && req.method === 'GET') {
-    const host = req.get('host');
-    return res.redirect(301, `https://${host}${req.originalUrl}`);
+  if (req.headers['x-forwarded-proto'] && req.headers['x-forwarded-proto'] !== 'https') {
+    return res.redirect(301, `https://${req.headers.host}${req.url}`);
   }
-  
   next();
 });
 

@@ -25,16 +25,11 @@ const app = express();
 app.set('trust proxy', 1);
 
 // HTTPS enforcement middleware for production
+// Only redirect to HTTPS if X-Forwarded-Proto != 'https'
 app.use((req, res, next) => {
-  const forwarded = req.get('x-forwarded-proto');
-  const isHttps = forwarded === 'https' || req.secure;
-  
-  // For Replit environment, enforce HTTPS redirects
-  if (process.env.NODE_ENV === 'production' && !isHttps && req.method === 'GET') {
-    const host = req.get('host');
-    return res.redirect(301, `https://${host}${req.originalUrl}`);
+  if (req.headers['x-forwarded-proto'] && req.headers['x-forwarded-proto'] !== 'https') {
+    return res.redirect(301, `https://${req.headers.host}${req.url}`);
   }
-  
   next();
 });
 
