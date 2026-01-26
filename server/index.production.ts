@@ -35,7 +35,9 @@ const log = (message: string) => {
 // req.protocol automatically uses X-Forwarded-Proto when trust proxy is enabled
 app.use((req, res, next) => {
   if (req.protocol !== 'https') {
-    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    // Force host to your domain instead of whatever Host header came in
+    const host = 'freightmind.co';
+    return res.redirect(301, `https://${host}${req.originalUrl}`);
   }
   next();
 });
