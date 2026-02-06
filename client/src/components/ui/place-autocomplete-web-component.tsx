@@ -5,23 +5,6 @@ import { MapPin, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { loadGoogleMaps } from '@/lib/loadGoogleMaps';
 
-// Declare the new Google Maps Web Components
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      'gmpx-place-autocomplete': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & {
-          placeholder?: string;
-          types?: string;
-          'component-restrictions'?: string;
-          language?: string;
-        },
-        HTMLElement
-      >;
-    }
-  }
-}
-
 interface PlaceAutocompleteWebComponentProps {
   id?: string;
   label?: string;
@@ -45,12 +28,11 @@ export function PlaceAutocompleteWebComponent({
   types = ['geocode'],
   language
 }: PlaceAutocompleteWebComponentProps) {
-  const webComponentRef = useRef<any>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [useWebComponent, setUseWebComponent] = useState(false);
   const [inputValue, setInputValue] = useState(value);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
-  // Sync inputValue with external value changes
   useEffect(() => {
     setInputValue(value);
   }, [value]);
@@ -58,59 +40,38 @@ export function PlaceAutocompleteWebComponent({
   useEffect(() => {
     const initializeComponent = async () => {
       try {
-        console.log('🚀 Loading Google Maps with Extended Components...');
-        await loadGoogleMaps();
-        
-        // Wait for the Extended Component Library to be available
-        let attempts = 0;
-        const maxAttempts = 50; // 5 seconds max wait time
-        
-        const checkWebComponent = () => {
-          attempts++;
-          if (customElements.get('gmpx-place-autocomplete')) {
-            console.log('✅ gmpx-place-autocomplete Web Component is available');
-            setUseWebComponent(true);
-            setupWebComponent();
-          } else if (attempts < maxAttempts) {
-            setTimeout(checkWebComponent, 100);
-          } else {
-            console.warn('⚠️ Web Component not available, falling back to regular input');
-            setUseWebComponent(false);
-          }
-          setIsLoaded(true);
-        };
+        const g = await loadGoogleMaps();
+        setIsLoaded(true);
 
-        checkWebComponent();
+        if (g?.maps?.places?.Autocomplete && inputRef.current) {
+          const ac = new g.maps.places.Autocomplete(inputRef.current, {
+            types: types,
+            fields: ["place_id", "formatted_address", "geometry", "name", "address_components"]
+          });
+          autocompleteRef.current = ac;
+
+          ac.addListener("place_changed", () => {
+            const place = ac.getPlace();
+            if (place?.formatted_address) {
+              setInputValue(place.formatted_address);
+              onChange(place.formatted_address, place);
+            }
+          });
+        }
       } catch (error) {
         console.warn('Error loading Google Maps:', error);
         setIsLoaded(true);
-        setUseWebComponent(false);
       }
     };
 
-    const setupWebComponent = () => {
-      if (!webComponentRef.current) return;
-
-      const handlePlaceChange = (event: CustomEvent) => {
-        console.log('🎯 Place changed:', event.detail);
-        const place = event.detail.place;
-        if (place?.formatted_address) {
-          setInputValue(place.formatted_address);
-          onChange(place.formatted_address, place);
-        }
-      };
-
-      // Listen for the place change event
-      webComponentRef.current.addEventListener('gmpx-placechange', handlePlaceChange);
-      
-      // Cleanup function
-      return () => {
-        webComponentRef.current?.removeEventListener('gmpx-placechange', handlePlaceChange);
-      };
-    };
-
     initializeComponent();
-  }, [onChange]);
+
+    return () => {
+      if (autocompleteRef.current && window.google?.maps?.event) {
+        google.maps.event.clearInstanceListeners(autocompleteRef.current);
+      }
+    };
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -128,28 +89,16 @@ export function PlaceAutocompleteWebComponent({
         </Label>
       )}
       <div className="relative">
-        {useWebComponent && isLoaded ? (
-          <gmpx-place-autocomplete
-            ref={webComponentRef}
-            placeholder={placeholder}
-            types={types.join(',')}
-            language={language || navigator.language}
-            className={cn(
-              "w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white",
-              className
-            )}
-          />
-        ) : (
-          <Input
-            id={id}
-            type="text"
-            placeholder={placeholder}
-            value={inputValue}
-            onChange={handleInputChange}
-            className={className}
-            required={required}
-          />
-        )}
+        <Input
+          ref={inputRef}
+          id={id}
+          type="text"
+          placeholder={placeholder}
+          value={inputValue}
+          onChange={handleInputChange}
+          className={className}
+          required={required}
+        />
         
         {!isLoaded && (
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -157,7 +106,6 @@ export function PlaceAutocompleteWebComponent({
           </div>
         )}
       </div>
-      
     </div>
   );
 }
