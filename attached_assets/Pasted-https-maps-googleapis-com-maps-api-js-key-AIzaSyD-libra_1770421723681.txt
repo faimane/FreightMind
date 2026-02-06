@@ -1,0 +1,49 @@
+https://maps.googleapis.com/maps/api/js?key=AIzaSyD...&libraries=places,marker&loading=async&callback=initGoogleMaps&v=weekly
+VM121:2 Uncaught SyntaxError: Cannot use 'import.meta' outside a moduleUnderstand this error
+shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1 Fetch finished loading: POST "https://r.stripe.com/b".
+(anonymous) @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+e @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+p @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+(anonymous) @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+setTimeout
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+(anonymous) @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+value @ shared-576332bd0d4adc9c4dffb8ed786f8d9c.js:1
+log @ controller-with-preconnect-183481afc750f17092ade624e8d5ac08.js:1
+Se @ controller-with-preconnect-183481afc750f17092ade624e8d5ac08.js:1
+(anonymous) @ controller-with-preconnect-183481afc750f17092ade624e8d5ac08.js:1
+// Check if Google Maps is loaded
+console.log('Google Maps loaded?', !!window.google?.maps?.places);
+// Check the script element
+const script = document.getElementById('gmaps-sdk');
+console.log('Script element exists?', !!script);
+console.log('Script src:', script?.src);
+// Check if callback is defined
+console.log('initGoogleMaps callback exists?', !!window.initGoogleMaps);
+// Check all scripts with googleapis
+const allScripts = Array.from(document.scripts).filter(s => s.src.includes('googleapis'));
+console.log('All Google scripts:', allScripts.map(s => s.src));
+VM125:2 Google Maps loaded? false
+VM125:6 Script element exists? true
+VM125:7 Script src: https://maps.googleapis.com/maps/api/js?key=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI&libraries=places,marker&loading=async&callback=initGoogleMaps&v=weekly
+VM125:10 initGoogleMaps callback exists? true
+VM125:14 All Google scripts: ['https://maps.googleapis.com/maps/api/js?key=AIzaSy…er&loading=async&callback=initGoogleMaps&v=weekly']0: "https://maps.googleapis.com/maps/api/js?key=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI&libraries=places,marker&loading=async&callback=initGoogleMaps&v=weekly"length: 1[[Prototype]]: Array(0)
+undefined
+
+Show less
+00:46
+PERFECT! Now I can see the issue clearly:
+
+✅ Script element exists
+✅ Script src is correct with API key
+✅ initGoogleMaps callback is defined
+❌ Google Maps NOT loaded (window.google.maps.places is false)
