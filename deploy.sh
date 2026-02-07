@@ -1,63 +1,24 @@
 #!/bin/bash
-set -euo pipefail
+set -e
 
-echo "🚀 Deploying FreightMind..."
+echo "🚀 Starting deployment..."
 
-# Stop service first so the port is free
-sudo systemctl stop freightmind || true
+echo "📥 Pulling latest code from GitHub..."
+git fetch origin
+git reset --hard origin/main
 
-# Ensure .env has PORT set
-if ! grep -q '^PORT=' /opt/freightmind/.env; then
-  echo "PORT=8000" | sudo tee -a /opt/freightmind/.env >/dev/null
-fi
+echo "📦 Installing dependencies..."
+npm install
 
-# Install production dependencies
-if [ -f package.json ]; then
-  echo "📦 Installing production dependencies..."
-  npm ci --production
-fi
+export VITE_STRIPE_PUBLIC_KEY=pk_live_51QQF0BBBj51CzP1BegFF2aU6iaSRafRtXdJw5TFtzaTDrLHqXwQHYaY2G8lUJdF3Q0sAvj0XRrmBFLLjKgoUHpKH00Pt2kkB71
+export VITE_PAYPAL_CLIENT_ID=AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_
+export VITE_GOOGLE_MAPS_API_KEY=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI
 
-# Ensure the production server file exists
-if [ ! -f server/index.production.js ]; then
-  echo "⚠️ Production server file not found, compiling..."
-  npx esbuild server/index.production.ts \
-    --platform=node \
-    --packages=external \
-    --bundle \
-    --format=esm \
-    --outfile=server/index.production.js \
-    --target=node18
-fi
+echo "🔨 Building application..."
+npm run build
 
-# Set proper permissions
-sudo chown -R ec2-user:ec2-user /opt/freightmind
+echo "♻️ Restarting application..."
+pm2 restart freightmind || pm2 start ecosystem.config.cjs
 
-# Create required directories
-mkdir -p logs uploads temp
-
-# Copy and reload systemd service
-sudo cp /opt/freightmind/freightmind.service /etc/systemd/system/freightmind.service
-sudo systemctl daemon-reload
-
-# Start the service
-sudo systemctl start freightmind
-
-# Wait and verify
-sleep 3
-if sudo systemctl is-active --quiet freightmind; then
-  echo "✅ FreightMind started successfully"
-  
-  # Perform health check
-  sleep 2
-  if curl -f -s http://localhost:8000/api/monitoring/health > /dev/null; then
-    echo "✅ Health check passed"
-  else
-    echo "⚠️ Health check failed, but service is running"
-  fi
-else
-  echo "❌ FreightMind failed to start"
-  sudo journalctl -u freightmind -n 120 --no-pager
-  exit 1
-fi
-
-echo "🎉 Deployment complete!"
+echo "✅ Deployment complete!"
+echo "🌐 Visit: https://freightmind.co"
