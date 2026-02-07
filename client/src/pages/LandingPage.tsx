@@ -380,9 +380,12 @@ export default function LandingPage() {
           className="max-w-6xl mx-auto mt-8 pt-8 border-t border-gray-800"
         >
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-xs text-slate-500">
-              {t('landing.footer.copyright')}
-            </p>
+            <div className="flex items-center gap-3 text-xs text-slate-500">
+              <span>{t('landing.footer.copyright')}</span>
+              <span className="hidden sm:inline">·</span>
+              <a href="/privacy" className="hover:text-cyan-400 transition-colors underline underline-offset-2">{t('landing.footer.legal.privacy')}</a>
+              <a href="/terms" className="hover:text-cyan-400 transition-colors underline underline-offset-2">{t('landing.footer.legal.terms')}</a>
+            </div>
             <div className="flex gap-6">
               <motion.a 
                 href="https://web.facebook.com/profile.php?id=61577620719269" 
