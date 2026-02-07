@@ -13,58 +13,48 @@ env:
 
 jobs:
   validate:
-    name: Validate
+    name: Pre-deployment Validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Validate secrets
         run: |
+          echo "Validating secrets..."
           if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
-            echo "Missing EC2_SSH_KEY"; exit 1
+            echo "❌ EC2_SSH_KEY missing"; exit 1
           fi
           if [ -z "${{ secrets.EC2_HOST }}" ]; then
-            echo "Missing EC2_HOST"; exit 1
+            echo "❌ EC2_HOST missing"; exit 1
           fi
-          echo "Secrets validated"
+          echo "✅ All required secrets are present"
 
   deploy:
     needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
       - name: Deploy to EC2
         run: |
-          ssh ${{ env.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
-          set -e
-          cd ~/FreightMindProduction
-          echo "Pulling latest code..."
-          git pull origin main
-          if git diff HEAD@{1} --name-only | grep -q "package.json"; then
-            npm install
-          fi
-          export VITE_STRIPE_PUBLIC_KEY=pk_live_51QQF0BBBj51CzP1BegFF2aU6iaSRafRtXdJw5TFtzaTDrLHqXwQHYaY2G8lUJdF3Q0sAvj0XRrmBFLLjKgoUHpKH00Pt2kkB71
-          export VITE_PAYPAL_CLIENT_ID=AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_
-          export VITE_GOOGLE_MAPS_API_KEY=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI
-          npm run build
-          pm2 restart freightmind || pm2 start ecosystem.config.cjs
-          sleep 5
-          pm2 list
-          curl -f http://localhost:8000/health || echo "Health check warning"
-          ENDSSH
+          ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} 'cd ~/FreightMindProduction && ./deploy.sh'
 
   health-check:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Wait
+      - name: Wait for deployment to stabilize
         run: sleep 10
-      - name: Check health
+
+      - name: Check application health
         run: |
-          curl -f -L https://freightmind.co/health
+          echo "🏥 Checking application health..."
+          curl -f -L https://freightmind.co/health || (echo "❌ Health check failed" && exit 1)
+          echo "✅ Application is healthy"
