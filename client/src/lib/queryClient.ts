@@ -13,7 +13,7 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
     });
     
     if (!response.ok) {
-      let errorData = {};
+      let errorData: any = {};
       let errorText = '';
       
       try {
@@ -33,6 +33,14 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
         responseData: errorData,
         rawResponse: errorText
       });
+
+      if (response.status === 403) {
+        const errorCode = errorData.code || errorData.error;
+        if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
+          window.location.href = '/subscription';
+          throw new Error(errorMessage);
+        }
+      }
       
       // For fallback responses (non-critical errors), log but don't throw
       if (errorData.fallback && response.status !== 500) {
@@ -124,7 +132,7 @@ export async function apiRequest(method: string, url: string, data?: any) {
       
       // Handle subscription/trial errors specifically
       if (response.status === 403) {
-        const errorCode = errorData.code;
+        const errorCode = errorData.code || errorData.error;
         if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
           // Redirect to subscription page for subscription issues
           window.location.href = '/subscription';

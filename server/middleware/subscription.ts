@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { hasFeatureAccess } from '../services/stripe-subscription';
+import { db } from '../../db';
+import { users } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
 
 declare global {
   namespace Express {
@@ -15,10 +17,128 @@ declare global {
   }
 }
 
-/**
- * Middleware to check if user has access to AI recommendations
- * DEVELOPMENT MODE: All restrictions removed for testing
- */
+const EXACT_PUBLIC_PATHS = new Set([
+  '/api/login',
+  '/api/register',
+  '/api/logout',
+  '/api/health',
+  '/api/user',
+  '/api/user/trial-status',
+  '/api/user/profile',
+  '/api/user/password',
+  '/api/user/notifications',
+  '/api/user/security',
+  '/api/billing/plans',
+  '/api/billing/subscription',
+  '/api/billing/info',
+  '/api/billing/history',
+  '/api/create-payment-intent',
+  '/api/version',
+  '/setup',
+  '/order',
+  '/ready',
+  '/metrics',
+]);
+
+const PREFIX_PUBLIC_PATHS = [
+  '/api/auth/',
+  '/api/subscription/',
+  '/api/billing/download/',
+  '/api/paypal/',
+  '/api/payment/',
+  '/api/monitoring/',
+  '/api/public/',
+  '/api/dashboard/',
+  '/webhook/',
+];
+
+function isPublicPath(path: string): boolean {
+  if (EXACT_PUBLIC_PATHS.has(path)) return true;
+  return PREFIX_PUBLIC_PATHS.some(prefix => path.startsWith(prefix));
+}
+
+async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: boolean; reason?: string; code?: string }> {
+  try {
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: {
+        id: true,
+        role: true,
+        isTrial: true,
+        trialEndsAt: true,
+        isSubscribed: true,
+        subscriptionStatus: true,
+      }
+    });
+
+    if (!user) {
+      return { allowed: false, reason: 'User not found', code: 'USER_NOT_FOUND' };
+    }
+
+    if (user.role === 'admin') {
+      return { allowed: true };
+    }
+
+    if (user.isSubscribed && user.subscriptionStatus === 'active') {
+      return { allowed: true };
+    }
+
+    if (user.isTrial && user.trialEndsAt) {
+      const now = new Date();
+      const trialEnd = new Date(user.trialEndsAt);
+      if (now <= trialEnd) {
+        return { allowed: true };
+      } else {
+        return { allowed: false, reason: 'Trial expired. Please subscribe to continue.', code: 'TRIAL_EXPIRED' };
+      }
+    }
+
+    return { allowed: false, reason: 'Active subscription required to access this feature.', code: 'SUBSCRIPTION_REQUIRED' };
+  } catch (error) {
+    console.error('Error verifying subscription:', error);
+    return { allowed: false, reason: 'Unable to verify subscription status', code: 'VERIFICATION_ERROR' };
+  }
+}
+
+export async function enforceSubscription(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.path.startsWith('/api/') && !req.path.startsWith('/webhook/')) {
+      return next();
+    }
+
+    if (isPublicPath(req.path)) {
+      return next();
+    }
+
+    if (!req.session?.user) {
+      return res.status(401).json({
+        message: 'Authentication required',
+        error: 'UNAUTHORIZED',
+      });
+    }
+
+    if (req.session.user.role === 'admin') {
+      return next();
+    }
+
+    const result = await verifySubscriptionFromDb(req.session.user.id);
+
+    if (result.allowed) {
+      return next();
+    }
+
+    return res.status(403).json({
+      message: result.reason,
+      error: result.code,
+      code: result.code,
+      subscriptionRequired: true,
+    });
+  } catch (error) {
+    console.error('Subscription enforcement error:', error);
+    return next();
+  }
+}
+
 export async function requireAiAccess(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.session.user) {
@@ -28,8 +148,20 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
       });
     }
 
-    // DEVELOPMENT MODE: Grant all authenticated users full access
-    next();
+    if (req.session.user.role === 'admin') {
+      return next();
+    }
+
+    const result = await verifySubscriptionFromDb(req.session.user.id);
+    if (result.allowed) {
+      return next();
+    }
+
+    return res.status(403).json({
+      error: result.code || 'SUBSCRIPTION_REQUIRED',
+      message: result.reason || 'Active subscription required for AI features',
+      subscriptionRequired: true,
+    });
   } catch (error) {
     console.error('Error checking AI access:', error);
     return res.status(500).json({ 
@@ -39,10 +171,6 @@ export async function requireAiAccess(req: Request, res: Response, next: NextFun
   }
 }
 
-/**
- * Middleware to check if user has access to document generation
- * DEVELOPMENT MODE: All restrictions removed for testing
- */
 export async function requireDocumentAccess(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.session.user) {
@@ -52,8 +180,20 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
       });
     }
 
-    // DEVELOPMENT MODE: Grant all authenticated users full access
-    next();
+    if (req.session.user.role === 'admin') {
+      return next();
+    }
+
+    const result = await verifySubscriptionFromDb(req.session.user.id);
+    if (result.allowed) {
+      return next();
+    }
+
+    return res.status(403).json({
+      error: result.code || 'SUBSCRIPTION_REQUIRED',
+      message: result.reason || 'Active subscription required for document generation',
+      subscriptionRequired: true,
+    });
   } catch (error) {
     console.error('Error checking document access:', error);
     return res.status(500).json({ 
@@ -63,12 +203,6 @@ export async function requireDocumentAccess(req: Request, res: Response, next: N
   }
 }
 
-
-
-/**
- * General middleware to check premium feature access
- * DEVELOPMENT MODE: All restrictions removed for testing
- */
 export async function requirePremiumAccess(featureType: 'ai_recommendations' | 'document_generation' | 'advanced_analytics' | 'api_access') {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -79,8 +213,20 @@ export async function requirePremiumAccess(featureType: 'ai_recommendations' | '
         });
       }
 
-      // DEVELOPMENT MODE: Grant all authenticated users full access
-      next();
+      if (req.session.user.role === 'admin') {
+        return next();
+      }
+
+      const result = await verifySubscriptionFromDb(req.session.user.id);
+      if (result.allowed) {
+        return next();
+      }
+
+      return res.status(403).json({
+        error: result.code || 'SUBSCRIPTION_REQUIRED',
+        message: result.reason || `Active subscription required for ${featureType}`,
+        subscriptionRequired: true,
+      });
     } catch (error) {
       console.error(`Error checking ${featureType} access:`, error);
       return res.status(500).json({ 
@@ -91,14 +237,9 @@ export async function requirePremiumAccess(featureType: 'ai_recommendations' | '
   };
 }
 
-/**
- * Middleware to check subscription status (non-blocking)
- */
 export async function checkSubscriptionStatus(req: Request, res: Response, next: NextFunction) {
   try {
     if (req.user) {
-      // You can add subscription status to the request object here
-      // This is useful for displaying subscription info in the UI
       req.user.subscriptionInfo = await import('../services/stripe-subscription')
         .then(module => module.getUserSubscriptionStatus(req.user!.id))
         .catch(error => {
@@ -109,6 +250,6 @@ export async function checkSubscriptionStatus(req: Request, res: Response, next:
     next();
   } catch (error) {
     console.error('Error in subscription status middleware:', error);
-    next(); // Continue without subscription info
+    next();
   }
 }

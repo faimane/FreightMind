@@ -25,6 +25,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Backend Framework**: Express.js with TypeScript.
 -   **Database**: PostgreSQL with Drizzle ORM, connection pooling, optimized indexes, and health monitoring.
 -   **Authentication**: Session-based authentication with multi-role system (admin, warehouse_staff, driver, user).
+-   **Subscription Enforcement**: Global middleware (`enforceSubscription`) verifies subscription/trial status from database on every protected API request. Admin users are always exempt. Expired trials and non-subscribers receive 403 with redirect to subscription page. Public paths (auth, billing, user profile, subscription management, dashboard, webhooks) are exempt from subscription checks.
 -   **Security**: Comprehensive security middleware (Helmet, CORS, rate limiting), SQL injection prevention, XSS protection, HTTPS enforcement.
 -   **Performance**: Request compression, in-memory caching with LRU eviction, response time tracking, slow query detection.
 -   **Monitoring**: Health check endpoints (/api/monitoring/health, /ready, /metrics), database metrics, cache performance, memory usage tracking.

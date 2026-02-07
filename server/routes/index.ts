@@ -37,7 +37,7 @@ import { shipmentRoutesRouter } from "./shipment-routes";
 import { billingRouter } from "./billing";
 import versionRouter from "./version";
 // import enhancedRoutesRouter from "./enhanced-routes.js"; // Removed - conflicting file
-import { requireAiAccess, requireDocumentAccess } from "../middleware/subscription";
+import { requireAiAccess, requireDocumentAccess, enforceSubscription } from "../middleware/subscription";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather, getWeatherForDate } from "../services/weather";
 import { storage } from "../storage";
@@ -97,6 +97,8 @@ const upload = multer({
 });
 
 export function registerRoutes(app: Express): Server {
+
+  app.use(enforceSubscription);
 
   // Real Metrics Dashboard API endpoint
   app.get("/api/dashboard/real-metrics", async (req, res) => {
