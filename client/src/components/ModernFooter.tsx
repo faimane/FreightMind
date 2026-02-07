@@ -116,8 +116,11 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
         {/* Bottom Bar */}
         <div className="mt-8 pt-8 border-t border-gray-200/20 dark:border-gray-700/20">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <div className="text-sm text-gray-600 dark:text-gray-300">
-              © 2025 FreightMind. All rights reserved.
+            <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-300">
+              <span>© 2026 FreightMind. All rights reserved.</span>
+              <span className="hidden md:inline">·</span>
+              <Link href="/privacy" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Privacy Policy</Link>
+              <Link href="/terms" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Terms of Service</Link>
             </div>
             <div className="flex items-center space-x-6">
               {/* Facebook */}
