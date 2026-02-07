@@ -49,7 +49,7 @@ function createPostgresStore() {
     return new PostgresStore({
       conString: process.env.DATABASE_URL,
       tableName: 'sessions',
-      createTableIfMissing: false, // Table should already exist
+      createTableIfMissing: true, // Auto-create sessions table if missing
     });
   } catch (error) {
     console.warn("[SECURITY] PostgreSQL session store failed:", error);
@@ -146,7 +146,7 @@ export async function applySecurity(app: Application) {
     console.warn("[SECURITY] Missing SESSION_SECRET; set it in env!");
   }
 
-  // Production-safe session config for CloudFront + subdomain auth
+  // Production-safe session config for CloudFront/ALB
   const isProduction = process.env.NODE_ENV === 'production';
   
   app.use(
@@ -155,14 +155,14 @@ export async function applySecurity(app: Application) {
       secret: process.env.SESSION_SECRET || "CHANGE_ME",
       resave: false,
       saveUninitialized: false,
-      proxy: true, // Required for CloudFront/ALB
+      proxy: true, // Required for CloudFront/ALB to trust X-Forwarded-Proto
       store: store, // Redis or PostgreSQL store; MemoryStore if neither available
       cookie: {
         httpOnly: true,
         secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax', // 'none' required for CloudFront + subdomain
-        domain: isProduction ? '.freightmind.co' : undefined, // Share cookie across subdomains in production
+        sameSite: 'lax', // 'lax' is correct for same-domain requests (freightmind.co serves both frontend & API)
         maxAge: oneWeek,
+        path: '/',
       },
     })
   );
