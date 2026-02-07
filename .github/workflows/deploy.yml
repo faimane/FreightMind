@@ -1,3 +1,6 @@
+cd ~/FreightMindProduction
+
+cat > .github/workflows/deploy.yml << 'EOF'
 name: Deploy to AWS
 
 on:
@@ -5,34 +8,15 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Deployment environment'
-        required: true
-        default: 'production'
-        type: choice
-        options:
-          - production
-          - staging
-      skip_tests:
-        description: 'Skip health checks'
-        required: false
-        type: boolean
-        default: false
 
 env:
   NODE_VERSION: '20'
   AWS_REGION: 'us-east-1'
-  S3_BUCKET: 'freightmind-frontend'
-  CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
   EC2_HOST: ${{ secrets.EC2_HOST }}
   EC2_USER: 'ec2-user'
   APP_DIR: '/home/ec2-user/FreightMindProduction'
 
 jobs:
-  # ====================================
-  # Pre-deployment validation
-  # ====================================
   validate:
     name: Pre-deployment Validation
     runs-on: ubuntu-latest
@@ -42,127 +26,19 @@ jobs:
       - name: Validate secrets
         run: |
           echo "Validating secrets..."
-
-          if [ -z "${{ secrets.AWS_ACCESS_KEY_ID }}" ]; then
-            echo "❌ AWS_ACCESS_KEY_ID missing"; exit 1
-          fi
-
-          if [ -z "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
-            echo "❌ AWS_SECRET_ACCESS_KEY missing"; exit 1
-          fi
-
           if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
             echo "❌ EC2_SSH_KEY missing"; exit 1
           fi
-
           if [ -z "${{ secrets.EC2_HOST }}" ]; then
             echo "❌ EC2_HOST missing"; exit 1
           fi
-
           echo "✅ All required secrets are present"
 
-  # ====================================
-  # Build
-  # ====================================
-  build:
+  deploy:
     needs: validate
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-
-      - id: version
-        run: echo "version=$(date +%Y%m%d-%H%M%S)" >> $GITHUB_OUTPUT
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - run: npm ci --no-audit
-      
-      - name: Build frontend
-        run: npm run build:frontend
-      
-      - name: Build backend (production entry point - no vite)
-        run: npx esbuild server/index.production.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/index.js
-
-      - name: Verify build artifacts
-        run: |
-          test -f dist/public/index.html || (echo "❌ Frontend build failed" && exit 1)
-          test -f dist/index.js || (echo "❌ Backend build failed" && exit 1)
-          echo "✅ Build artifacts verified"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: frontend-build-${{ steps.version.outputs.version }}
-          path: dist/public
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: backend-build-${{ steps.version.outputs.version }}
-          path: |
-            dist
-            package.json
-            package-lock.json
-            drizzle.config.ts
-
-  # ====================================
-  # Deploy Frontend
-  # ====================================
-  deploy-frontend:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: frontend-build-${{ needs.build.outputs.version }}
-          path: dist/public
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Sync to S3
-        run: |
-          aws s3 sync dist/public s3://${{ env.S3_BUCKET }} \
-            --delete \
-            --cache-control "public,max-age=31536000,immutable" \
-            --exclude "*.html"
-
-          aws s3 cp dist/public/index.html s3://${{ env.S3_BUCKET }}/index.html \
-            --cache-control "no-cache,no-store,must-revalidate"
-
-      - name: Invalidate CloudFront cache (non-blocking)
-        if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
-        continue-on-error: true
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ env.CLOUDFRONT_DISTRIBUTION_ID }} \
-            --paths "/*" \
-          && echo "✅ CloudFront invalidation requested" \
-          || echo "⚠️ CloudFront invalidation skipped"
-
-  # ====================================
-  # Deploy Backend
-  # ====================================
-  deploy-backend:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: backend-build-${{ needs.build.outputs.version }}
-          path: .
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
 
       - name: Setup SSH
         run: |
@@ -171,83 +47,65 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Transfer deployment package
-        run: |
-          tar -czf deploy.tar.gz dist package.json package-lock.json drizzle.config.ts
-          scp deploy.tar.gz ${{ env.EC2_USER }}@${{ env.EC2_HOST }}:/tmp/deploy-$(date +%s).tar.gz
-
       - name: Deploy to EC2
         run: |
           ssh ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'ENDSSH'
             set -e
-            echo "🚀 Starting deployment to FreightMindProduction"
+            cd $HOME/FreightMindProduction
             
-            # Find the deployment package
-            DEPLOY_PKG=$(ls -t /tmp/deploy-*.tar.gz 2>/dev/null | head -1)
+            echo "🚀 Starting deployment..."
             
-            if [ -z "$DEPLOY_PKG" ]; then
-              echo "❌ Deployment package not found"
-              exit 1
+            # Pull latest code
+            echo "📥 Pulling latest code..."
+            git pull origin main
+            
+            # Install dependencies if needed
+            if git diff HEAD@{1} --name-only | grep -q "package.json"; then
+              echo "📦 Installing dependencies..."
+              npm install
             fi
             
-            echo "📦 Using deployment package: $DEPLOY_PKG"
+            # Export VITE_ variables for frontend build
+            export VITE_STRIPE_PUBLIC_KEY=pk_live_51QQF0BBBj51CzP1BegFF2aU6iaSRafRtXdJw5TFtzaTDrLHqXwQHYaY2G8lUJdF3Q0sAvj0XRrmBFLLjKgoUHpKH00Pt2kkB71
+            export VITE_PAYPAL_CLIENT_ID=AWzWLh-gxUOKgNYBNKano-jJyVkC-9VEriC0Rns7FFXGBXR5y_gJWXIIzCqT9PAckC-D1lvp8_wqhLa_
+            export VITE_GOOGLE_MAPS_API_KEY=AIzaSyDsiIStG8qBtc33-FBTk66N8R-urIFc8GI
             
-            # Stop existing PM2 process (run as ec2-user, not sudo)
-            pm2 delete freightmind 2>/dev/null || echo "No existing process to stop"
+            # Build
+            echo "🔨 Building application..."
+            npm run build
             
-            # Backup current deployment
-            if [ -d "$HOME/FreightMindProduction/dist" ]; then
-              cp -r "$HOME/FreightMindProduction/dist" "$HOME/FreightMindProduction/dist.backup.$(date +%s)" 2>/dev/null || true
-            fi
+            # Restart
+            echo "♻️ Restarting application..."
+            pm2 restart freightmind || pm2 start ecosystem.config.cjs
             
-            # Extract deployment to FreightMindProduction
-            echo "📂 Extracting to FreightMindProduction..."
-            tar -xzf "$DEPLOY_PKG" -C "$HOME/FreightMindProduction"
-            
-            # Navigate to app directory
-            cd "$HOME/FreightMindProduction"
-            
-            # Install dependencies (production only)
-            echo "📥 Installing dependencies..."
-            npm ci --omit=dev --no-audit
-            
-            # Start with PM2 on PORT 5000 (as ec2-user, NOT sudo)
-            echo "🚀 Starting application on port 5000..."
-            NODE_ENV=production PORT=5000 pm2 start dist/index.js --name freightmind
-            
-            # Save PM2 configuration
-            pm2 save
-            
-            # Verify deployment
+            # Wait for app to start
             sleep 5
-            echo ""
+            
+            # Verify
             echo "📊 PM2 Status:"
             pm2 list
             
-            echo ""
             echo "🏥 Health Check:"
-            curl -f http://localhost:5000/api/health || echo "⚠️ Health check failed"
+            curl -f http://localhost:8000/health || echo "⚠️ Health check failed"
             
-            # Cleanup old deployment packages
-            find /tmp -name "deploy-*.tar.gz" -mtime +7 -delete 2>/dev/null || true
-            
-            echo ""
-            echo "✅ Deployment complete to FreightMindProduction"
+            echo "✅ Deployment complete!"
           ENDSSH
 
-  # ====================================
-  # Health check
-  # ====================================
   health-check:
-    needs: [deploy-frontend, deploy-backend]
+    needs: deploy
     runs-on: ubuntu-latest
-    if: github.event.inputs.skip_tests != 'true'
     steps:
       - name: Wait for deployment to stabilize
-        run: sleep 20
-      
+        run: sleep 10
+
       - name: Check application health
         run: |
           echo "🏥 Checking application health..."
-          curl -f https://freightmind.co || (echo "❌ Health check failed" && exit 1)
+          curl -f -L https://freightmind.co/health || (echo "❌ Health check failed" && exit 1)
           echo "✅ Application is healthy"
+EOF
+
+# Commit and push
+git add .github/workflows/deploy.yml
+git commit -m "Fix deployment workflow for new architecture"
+git push origin main
