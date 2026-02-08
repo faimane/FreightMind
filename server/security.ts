@@ -159,8 +159,9 @@ export async function applySecurity(app: Application) {
       store: store, // Redis or PostgreSQL store; MemoryStore if neither available
       cookie: {
         httpOnly: true,
-        secure: isProduction,
+        secure: 'auto',
         sameSite: 'lax', // 'lax' is correct for same-domain requests (freightmind.co serves both frontend & API)
+        domain: '.freightmind.co',
         maxAge: oneWeek,
         path: '/',
       },
