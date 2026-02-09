@@ -150,6 +150,8 @@ export async function applySecurity(app: Application) {
   // Production-safe session config for CloudFront/ALB
   const isProduction = process.env.NODE_ENV === 'production';
   
+  console.log(`[SECURITY] Session config: secure=${isProduction}, sameSite=lax, proxy=true, NODE_ENV=${process.env.NODE_ENV}`);
+  
   app.use(
     session({
       name: "freightmind.sid",
@@ -167,6 +169,12 @@ export async function applySecurity(app: Application) {
       },
     })
   );
+
+  // Diagnostic middleware: logs session/cookie details on auth routes
+  app.use("/api/auth", (req: Request, _res, next) => {
+    console.log(`[SESSION-DEBUG] ${req.method} ${req.path} | protocol=${req.protocol} secure=${req.secure} x-forwarded-proto=${req.get('x-forwarded-proto')} | sessionID=${req.sessionID?.slice(0, 8)}... | hasSession=${!!req.session} | hasUser=${!!(req.session as any)?.user}`);
+    next();
+  });
 
   // keep health simple; avoids confusing rate-limit on probes
   app.get("/health", (_req: Request, res) => res.json({ ok: true }));

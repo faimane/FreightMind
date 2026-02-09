@@ -76,8 +76,9 @@ export function setupAuthRoutes(app: Express) {
           return res.status(500).json({ message: "Session save failed" });
         }
 
-        console.log('User logged in and session saved:', user.username);
-        console.log('Session ID:', req.sessionID);
+        console.log(`[LOGIN] User=${user.username} SessionID=${req.sessionID} protocol=${req.protocol} secure=${req.secure} x-fwd-proto=${req.get('x-forwarded-proto')}`);
+        const setCookieHeader = res.getHeader('set-cookie');
+        console.log(`[LOGIN] Set-Cookie present=${!!setCookieHeader} value=${setCookieHeader ? String(setCookieHeader).slice(0, 80) + '...' : 'NONE'}`);
 
         const { password: _, ...userWithoutPassword } = user;
         res.json(userWithoutPassword);

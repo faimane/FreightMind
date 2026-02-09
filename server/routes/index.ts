@@ -17,7 +17,6 @@ import { registerDriverMobileRoutes } from "./driver-mobile-routes";
 import { registerFleetRoutes } from "./fleet-routes";
 import { registerFleetAssignmentRoutes } from "./fleet-assignment";
 import { registerEmailTestRoutes } from "./email-test-routes";
-import { setupAuthRoutes } from "./auth";
 import { setupSubscriptionRoutes } from "./subscription";
 import { stripe } from "../services/stripe-subscription";
 import { healthRouter } from "./health";
@@ -264,8 +263,9 @@ export function registerRoutes(app: Express): Server {
   // Email Testing Routes
   registerEmailTestRoutes(app);
   
-  // Authentication Routes (Firebase)
-  setupAuthRoutes(app);
+  // NOTE: setupAuthRoutes() is NOT called here — it's called in the entry points
+  // (server/index.ts and server/index.production.ts) BEFORE registerRoutes(),
+  // so auth routes run before enforceSubscription middleware.
   
   // Subscription & Billing Routes
   setupSubscriptionRoutes(app);
