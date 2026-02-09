@@ -32,8 +32,12 @@ app.set('trust proxy', true);
  * CloudFront handles HTTPS, ALB forwards as HTTP to EC2
  * The only exception is localhost for health checks
  */
-// No HTTPS redirect - CloudFront handles it
+// No HTTPS redirect in development - CloudFront handles it in production
 app.use((req, res, next) => {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/webhook/')) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Vary', 'Cookie, Authorization');
+  }
   next();
 });
 

@@ -111,6 +111,10 @@ export async function enforceSubscription(req: Request, res: Response, next: Nex
     }
 
     if (!req.session?.user) {
+      const isProduction = process.env.NODE_ENV === 'production';
+      if (isProduction) {
+        console.warn(`[SUBSCRIPTION] No session user for ${req.method} ${req.path} | sessionID: ${req.sessionID || 'none'} | cookie: ${req.headers.cookie ? 'present' : 'MISSING'} | x-forwarded-for: ${req.get('x-forwarded-for') || 'none'}`);
+      }
       return res.status(401).json({
         message: 'Authentication required',
         error: 'UNAUTHORIZED',

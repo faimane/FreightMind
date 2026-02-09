@@ -32,12 +32,26 @@ const log = (message: string) => {
 };
 
 // HTTPS enforcement middleware for production
-// req.protocol automatically uses X-Forwarded-Proto when trust proxy is enabled
+// Skip health check paths so ALB health checks pass without redirect
 app.use((req, res, next) => {
+  const healthPaths = ['/health', '/api/health', '/api/monitoring/health', '/ready', '/api/ready'];
+  if (healthPaths.includes(req.path)) {
+    return next();
+  }
   if (req.protocol !== 'https' && req.get('x-forwarded-proto') !== 'https') {
-    // Force host to your domain instead of whatever Host header came in
     const host = 'freightmind.co';
     return res.redirect(301, `https://${host}${req.originalUrl}`);
+  }
+  next();
+});
+
+// Prevent CloudFront from caching API responses and ensure cookies are passed through
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/webhook/')) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Vary', 'Cookie, Authorization');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
   }
   next();
 });
