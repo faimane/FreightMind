@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import compression from 'compression';
-import helmet from "helmet";
 import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
 import { applySecurity } from "./security";

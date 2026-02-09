@@ -139,7 +139,10 @@ export async function enforceSubscription(req: Request, res: Response, next: Nex
     });
   } catch (error) {
     console.error('Subscription enforcement error:', error);
-    return next();
+    return res.status(503).json({
+      message: 'Unable to verify subscription status. Please try again.',
+      error: 'VERIFICATION_ERROR',
+    });
   }
 }
 
