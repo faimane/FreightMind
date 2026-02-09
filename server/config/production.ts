@@ -36,16 +36,16 @@ export const productionConfig = {
       },
     },
     
-    // Content Security Policy
     csp: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com", "https://maps.googleapis.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://accounts.google.com", "https://unpkg.com"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com", "https://maps.googleapis.com", "https://*.googleapis.com", "https://*.gstatic.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://accounts.google.com", "https://unpkg.com"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "https://*.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:", "blob:"],
-        connectSrc: ["'self'", "https://api.stripe.com", "https://maps.googleapis.com", "https://places.googleapis.com", "https://*.googleapis.com", "https://api.anthropic.com"],
-        frameSrc: ["'self'", "https://js.stripe.com"],
+        connectSrc: ["'self'", "https://api.stripe.com", "https://q.stripe.com", "https://maps.googleapis.com", "https://*.googleapis.com", "https://*.google.com", "https://api.anthropic.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com"],
+        frameSrc: ["'self'", "https://js.stripe.com", "https://*.stripe.com", "https://www.paypal.com", "https://*.paypal.com"],
+        workerSrc: ["'self'", "blob:"],
       },
     },
     

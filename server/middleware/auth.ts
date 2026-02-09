@@ -64,9 +64,14 @@ export function requireSubscriptionAccess(req: Request, res: Response, next: Nex
   }
   
   const user = req.session.user;
+  
+  if (user.role === 'admin') {
+    req.user = user;
+    return next();
+  }
+  
   const now = new Date();
   
-  // Check if user has active subscription
   if (user.isSubscribed && user.subscriptionStatus === 'active') {
     req.user = user;
     return next();
