@@ -16,21 +16,45 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
 
     const existing = document.getElementById("gmaps-sdk") as HTMLScriptElement | null;
     if (existing) {
-      if ((window as any).google?.maps) {
+      if ((window as any).google?.maps?.places) {
         return resolve((window as any).google);
       }
-      existing.addEventListener("load", () => resolve((window as any).google), { once: true });
-      existing.addEventListener("error", () => {
-        console.warn("[Maps] Google Maps script failed to load, using fallback");
+      if ((window as any).google?.maps) {
+        console.warn("[Maps] Google Maps loaded but Places library missing - retrying");
+        const waitForPlaces = setInterval(() => {
+          if ((window as any).google?.maps?.places) {
+            clearInterval(waitForPlaces);
+            resolve((window as any).google);
+          }
+        }, 100);
+        setTimeout(() => {
+          clearInterval(waitForPlaces);
+          console.warn("[Maps] Places library did not load in time");
+          resolve((window as any).google?.maps ? (window as any).google : null);
+        }, 5000);
+        return;
+      }
+      existing.addEventListener("load", () => {
+        const g = (window as any).google;
+        if (g?.maps?.places) {
+          resolve(g);
+        } else {
+          console.warn("[Maps] Script loaded but google.maps.places not available");
+          resolve(g || null);
+        }
+      }, { once: true });
+      existing.addEventListener("error", (e) => {
+        console.error("[Maps] Google Maps script failed to load:", e);
         resolve(null);
       }, { once: true });
       return;
     }
 
     (window as any).initGoogleMaps = () => {
-      if ((window as any).google?.maps) {
-        console.log("[Maps] Google Maps API loaded successfully");
-        resolve((window as any).google);
+      const g = (window as any).google;
+      if (g?.maps) {
+        console.log("[Maps] Google Maps API loaded successfully, places:", !!g.maps.places);
+        resolve(g);
       } else {
         console.warn("[Maps] Google Maps API failed to initialize");
         resolve(null);
@@ -40,10 +64,11 @@ export function loadGoogleMaps(): Promise<typeof google | null> {
     const s = document.createElement("script");
     s.id = "gmaps-sdk";
     s.async = true;
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places,marker&callback=initGoogleMaps&v=weekly`;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&libraries=places,marker&callback=initGoogleMaps&v=weekly&loading=async`;
 
-    s.onerror = () => {
-      console.warn("[Maps] Failed to load Google Maps script, using fallback");
+    s.onerror = (e) => {
+      console.error("[Maps] Failed to load Google Maps script:", e);
+      mapsPromise = null;
       resolve(null);
     };
 

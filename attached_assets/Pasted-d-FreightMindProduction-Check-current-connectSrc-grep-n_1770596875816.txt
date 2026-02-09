@@ -1,0 +1,74 @@
+d ~/FreightMindProduction
+
+# Check current connectSrc
+grep -n "connectSrc:" server/security.ts
+
+# Add Google Maps and PayPal to connectSrc
+sed -i "/connectSrc:/s/\]/\, \"https:\/\/maps.googleapis.com\", \"https:\/\/*.googleapis.com\", \"https:\/\/*.paypal.com\"\]/" server/security.ts
+
+# Verify
+grep "connectSrc:" server/security.ts
+
+# Rebuild
+npm run build:backend
+
+# Restart
+pm2 restart freightmind
+
+# Test
+sleep 5
+curl https://freightmind.co
+Then test Google Maps in browser - it should work now! 🗺️
+Show me the results! 🚀dist/index.js  856.6kb
+⚡ Done in 57ms
+Use --update-env to update environment variables
+[PM2] Applying action restartProcessId on app [freightmind](ids: [ 0 ])
+[PM2] [freightmind](0) ✓
+┌────┬────────────────────┬──────────┬──────┬───────────┬──────────┬──────────┐
+│ id │ name               │ mode     │ ↺    │ status    │ cpu      │ memory   │
+├────┼────────────────────┼──────────┼──────┼───────────┼──────────┼──────────┤
+│ 0  │ freightmind        │ fork     │ 22   │ online    │ 0%       │ 16.5mb   │
+└────┴────────────────────┴──────────┴──────┴───────────┴──────────┴──────────┘
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
+    <title>FreightMind - Logistics Management Platform</title>
+    <!-- Add preload for faster initial load -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- PWA Support -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FreightMind" />
+    <!-- Allow PayPal + Google + Stripe already used by the app -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://js.stripe.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://accounts.google.com; frame-src 'self' https://js.stripe.com https://*.stripe.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; connect-src 'self' https://api.stripe.com https://q.stripe.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.stripe.com; img-src 'self' data: https: https://*.paypal.com https://*.paypalobjects.com https://*.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;" />
+    <!-- Prevents flash of unstyled content during theme switch -->
+    <script>
+      (function() {
+        try {
+          // Check if theme is set in localStorage
+          const theme = localStorage.getItem('theme') || 'system';
+          // If theme is specifically set to dark OR system preference is dark and theme is set to system
+          if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          // Fail silently - if localStorage is unavailable, default to light theme
+          console.warn('Failed to access localStorage for theme setting');
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CnZxo8gY.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CWS9U3B9.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>[ec2-user@ip-172-31-47-250 FreightMindProduction]$Show more
