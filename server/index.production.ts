@@ -30,19 +30,9 @@ const log = (message: string) => {
   console.log(`[${timestamp}] ${message}`);
 };
 
-// HTTPS enforcement middleware for production
-// Skip health check paths so ALB health checks pass without redirect
-app.use((req, res, next) => {
-  const healthPaths = ['/health', '/api/health', '/api/monitoring/health', '/ready', '/api/ready'];
-  if (healthPaths.includes(req.path)) {
-    return next();
-  }
-  if (req.protocol !== 'https' && req.get('x-forwarded-proto') !== 'https') {
-    const host = 'freightmind.co';
-    return res.redirect(301, `https://${host}${req.originalUrl}`);
-  }
-  next();
-});
+// NOTE: HTTPS enforcement is handled by CloudFront — no server-side redirect needed.
+// CloudFront forwards x-forwarded-proto: http to origin, so a redirect here
+// would create an infinite 301 loop.
 
 // Prevent CloudFront from caching API responses and ensure cookies are passed through
 app.use((req, res, next) => {
