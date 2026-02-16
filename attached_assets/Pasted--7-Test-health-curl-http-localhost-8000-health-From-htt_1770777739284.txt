@@ -1,0 +1,120 @@
+ 7. Test health
+curl http://localhost:8000/health
+From https://github.com/faimane/freightmindbeta
+ * branch              main       -> FETCH_HEAD
+Already up to date.
+
+> rest-express@1.0.0 build:backend
+> esbuild server/index.production.ts --platform=node --packages=external --bundle --format=esm --outdir=dist
+
+
+  dist/index.production.js  866.7kb
+
+⚡ Done in 58ms
+-rw-r--r--. 1 ec2-user ec2-user 867K Feb 11 02:41 dist/index.production.js
+Use --update-env to update environment variables
+[PM2] Applying action restartProcessId on app [freightmind](ids: [ 0 ])
+[PM2] [freightmind](0) ✓
+┌────┬────────────────────┬──────────┬──────┬───────────┬──────────┬──────────┐
+│ id │ name               │ mode     │ ↺    │ status    │ cpu      │ memory   │
+├────┼────────────────────┼──────────┼──────┼───────────┼──────────┼──────────┤
+│ 0  │ freightmind        │ fork     │ 13   │ online    │ 0%       │ 16.5mb   │
+└────┴────────────────────┴──────────┴──────┴───────────┴──────────┴──────────┘
+[TAILING] Tailing last 30 lines for [all] processes (change the value with --lines option)
+/home/ec2-user/.pm2/pm2.log last 30 lines:
+PM2        | 2026-02-10T00:01:46: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-10T00:01:46: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-10T00:01:46: PM2 log: pid=2852452 msg=process killed
+PM2        | 2026-02-10T00:01:46: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-10T00:01:46: PM2 log: App [freightmind:0] online
+PM2        | 2026-02-10T00:16:02: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-10T00:16:02: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-10T00:16:03: PM2 log: pid=2853302 msg=process killed
+PM2        | 2026-02-10T00:16:03: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-10T00:16:03: PM2 log: App [freightmind:0] online
+PM2        | 2026-02-10T00:17:34: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-10T00:17:34: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-10T00:17:34: PM2 log: pid=2854161 msg=process killed
+PM2        | 2026-02-10T00:17:34: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-10T00:17:34: PM2 log: App [freightmind:0] online
+PM2        | 2026-02-11T02:35:01: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-11T02:35:01: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-11T02:35:01: PM2 log: pid=2854535 msg=process killed
+PM2        | 2026-02-11T02:35:01: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-11T02:35:01: PM2 log: App [freightmind:0] online
+PM2        | 2026-02-11T02:40:22: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-11T02:40:22: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-11T02:40:22: PM2 log: pid=2906153 msg=process killed
+PM2        | 2026-02-11T02:40:22: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-11T02:40:22: PM2 log: App [freightmind:0] online
+PM2        | 2026-02-11T02:41:37: PM2 log: Stopping app:freightmind id:0
+PM2        | 2026-02-11T02:41:37: PM2 log: App [freightmind:0] exited with code [0] via signal [SIGINT]
+PM2        | 2026-02-11T02:41:37: PM2 log: pid=2906433 msg=process killed
+PM2        | 2026-02-11T02:41:37: PM2 log: App [freightmind:0] starting in -fork mode-
+PM2        | 2026-02-11T02:41:37: PM2 log: App [freightmind:0] online
+
+/home/ec2-user/.pm2/logs/freightmind-error.log last 30 lines:
+0|freightm | 2026-02-10 22:21:40: [SUBSCRIPTION] No session user for GET /api/admin/role | sessionID: NYiXirFZNEw_gUpujuGzWbU3Vywbby2w | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.199
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/admin/role/id | sessionID: LQe8_iDnrLcrJGQkBRex0YCX3yWZ3Hs0 | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.237
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/admin | sessionID: OWMVBUy-OID_6QrvwHoG0MN2Fm5ahQ-M | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.239
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/v1/sms-sender | sessionID: cXYMOeDBjfhxT7y0L0NJeSqNT3t_m_jw | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.204
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/v1/finchat/contact/manager | sessionID: g_k46KS2PpZkBxyb__yGB-3i3vGsnZAS | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.239
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/v1/finchat/privilege-api/forwarder | sessionID: QVT2MDgIxnRAzkWtwAuNAFjLIyhhKt8m | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.200
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/v1/finchat/privilege-api/forwarder/event | sessionID: t4sa1MzQTf7pqjoVmUK9J0AgJYaQQm0w | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.199
+0|freightm | 2026-02-10 22:21:41: [SUBSCRIPTION] No session user for GET /api/v1/finchat/open-api | sessionID: oLNsW-dxPJ83AT1kfustlmQT-pGv8mzw | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.237
+0|freightm | 2026-02-10 22:21:42: [SUBSCRIPTION] No session user for GET /api/upload | sessionID: FVwAaXRjtAYnNCMvsj2FtUK5qxuZoCRr | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.194
+0|freightm | 2026-02-10 22:21:42: [SUBSCRIPTION] No session user for GET /api/savefile | sessionID: RG2thlbZ6YaC7Mq8YNvWmcpmsktdcSN- | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.207
+0|freightm | 2026-02-10 22:21:42: [SUBSCRIPTION] No session user for GET /api/v1/files | sessionID: of0w-xecGassI3JlQ0AN7WQR9WmCckQW | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.199
+0|freightm | 2026-02-10 22:21:42: [SUBSCRIPTION] No session user for GET /api/files.remote.share | sessionID: t6NohjLA8jKCnei3kBwxK0WLdMOYORyU | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.194
+0|freightm | 2026-02-10 22:21:42: [SUBSCRIPTION] No session user for GET /api/v1/netdisk/download | sessionID: kylwGby9PwBFs7D_4WJFDT_F46TkIZ45 | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.203
+0|freightm | 2026-02-10 22:21:46: [SUBSCRIPTION] No session user for GET /api/.git/config | sessionID: jHXe2nqmZ4cd4iAGp6P1nv1WyaRFsOBG | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.207
+0|freightm | 2026-02-10 22:21:46: [SUBSCRIPTION] No session user for GET /api/v1/finchat/open-api/auth/token | sessionID: HAPC-ZJLXiJBZGDZVRox83Y-H8R9QW_Y | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.231
+0|freightm | 2026-02-10 22:21:46: [SUBSCRIPTION] No session user for GET /api/v1/account/oauth/token | sessionID: 4PWPj1Bcmg3gtdj11TP0ZKgTt7nHTyTs | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.235
+0|freightm | 2026-02-10 22:21:47: [SUBSCRIPTION] No session user for GET /api/v1/account/oauth/ticket | sessionID: ZqZXwqqa8h-_bT1__y2u2MJ-ZtCj97fW | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.197
+0|freightm | 2026-02-10 22:21:47: [SUBSCRIPTION] No session user for GET /api/v1/tokens | sessionID: 0waMQTqGayfp6kPLy6U3-ULfCtJlz_VN | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.195
+0|freightm | 2026-02-10 22:21:48: [SUBSCRIPTION] No session user for GET /api/auth | sessionID: QFvgtFy9qlyAMuA6ZSQko17jNTzIl_74 | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.207
+0|freightm | 2026-02-10 22:21:48: [SUBSCRIPTION] No session user for GET /api/authentication | sessionID: wItcHLOy8-Dox3fTR8oviHS0R_K4U86Q | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.203
+0|freightm | 2026-02-10 22:21:51: [SUBSCRIPTION] No session user for GET /api/resetpassword | sessionID: fVVsqlorMijksRJpabJcDOqBSojhDwvz | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.237
+0|freightm | 2026-02-10 22:24:40: [SUBSCRIPTION] No session user for GET /api/config.json | sessionID: SS7ZfUzUKr-yaI3F0tlm_iSAlEGfLFkD | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.229
+0|freightm | 2026-02-10 22:25:17: [SUBSCRIPTION] No session user for GET /api/secrets.json | sessionID: Ttshz-ZpxYrevgdjIAzrStrmOvUajcd1 | cookie: MISSING | x-forwarded-for: 127.0.0.1, 185.177.72.38, 3.172.123.235
+0|freightm | 2026-02-10 22:35:39: [SUBSCRIPTION] No session user for GET /api/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php | sessionID: 3wrkkT1JRg-SOkhT-jOhm2B6uSnXxjT7 | cookie: MISSING | x-forwarded-for: 87.106.53.254
+0|freightm | 2026-02-10 23:05:21: [SUBSCRIPTION] No session user for GET /api/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php | sessionID: I6VbhgDfgg7ChnXQzoCkxbZ6AvAjmHmD | cookie: MISSING | x-forwarded-for: 103.3.46.145
+0|freightm | 2026-02-11 00:01:40: [SUBSCRIPTION] No session user for GET /api/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php | sessionID: KbDqQZnhAUV3Fy0loRMd0_heIItQH3st | cookie: MISSING | x-forwarded-for: 167.86.109.193
+0|freightm | 2026-02-11 02:35:02: ⚠️  AviationStack API key not found. Harbor insights will use fallback data.
+0|freightm | 2026-02-11 02:35:44: [SUBSCRIPTION] No session user for GET /api/shipments | sessionID: Oz5Zg--WpGRoe1JgrHMN9d4yGIGK7Dfm | cookie: MISSING | x-forwarded-for: 13.223.176.84, 15.158.254.231
+0|freightm | 2026-02-11 02:40:24: ⚠️  AviationStack API key not found. Harbor insights will use fallback data.
+0|freightm | 2026-02-11 02:41:38: ⚠️  AviationStack API key not found. Harbor insights will use fallback data.
+
+/home/ec2-user/.pm2/logs/freightmind-out.log last 30 lines:
+0|freightm | 2026-02-11 02:41:38:     "severity": "ERROR",
+0|freightm | 2026-02-11 02:41:38:     "code": "42P01",
+0|freightm | 2026-02-11 02:41:38:     "file": "namespace.c",
+0|freightm | 2026-02-11 02:41:38:     "line": "637",
+0|freightm | 2026-02-11 02:41:38:     "routine": "RangeVarGetRelidExtended"
+0|freightm | 2026-02-11 02:41:38:   }
+0|freightm | 2026-02-11 02:41:38: }
+0|freightm | 2026-02-11 02:41:38: Database connected successfully
+0|freightm | 2026-02-11 02:41:38: 02:41:38 [info] Database indexes optimized {
+0|freightm | 2026-02-11 02:41:38:   "service": "logitrack-api"
+0|freightm | 2026-02-11 02:41:38: }
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.895Z] Database indexes optimized
+0|freightm | 2026-02-11 02:41:38: [SECURITY] ALLOWED_ORIGINS env: https://freightmind.co,http://localhost:8000,https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev,http://localhost:5000,http://127.0.0.1:5000,http://localhost:3000
+0|freightm | 2026-02-11 02:41:38: [SECURITY] Allowed origins: [
+0|freightm | 2026-02-11 02:41:38:   'https://freightmind.co',
+0|freightm | 2026-02-11 02:41:38:   'http://localhost:8000',
+0|freightm | 2026-02-11 02:41:38:   'https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev',
+0|freightm | 2026-02-11 02:41:38:   'http://localhost:5000',
+0|freightm | 2026-02-11 02:41:38:   'http://127.0.0.1:5000',
+0|freightm | 2026-02-11 02:41:38:   'http://localhost:3000'
+0|freightm | 2026-02-11 02:41:38: ]
+0|freightm | 2026-02-11 02:41:38: [SECURITY] Using PostgreSQL session store
+0|freightm | 2026-02-11 02:41:38: [SECURITY] Session config: secure=true, sameSite=lax, proxy=true, NODE_ENV=production
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.899Z] Security middleware applied
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.899Z] Authentication routes configured
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.907Z] Application routes registered
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.907Z] Static files serving from: /home/ec2-user/FreightMindProduction/dist/public
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.908Z] FreightMind production server successfully started on port 8000
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.908Z] Environment: production
+0|freightm | 2026-02-11 02:41:38: [2026-02-11T02:41:38.908Z] App URL: http://localhost:8000
+
+
