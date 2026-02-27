@@ -38,7 +38,10 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
         const errorCode = errorData.code || errorData.error;
         if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
           window.location.href = '/subscription';
-          throw new Error(errorMessage);
+          const subErr: any = new Error(errorMessage);
+          subErr.code = errorCode;
+          subErr.subscriptionRequired = true;
+          throw subErr;
         }
       }
       
@@ -134,9 +137,11 @@ export async function apiRequest(method: string, url: string, data?: any) {
       if (response.status === 403) {
         const errorCode = errorData.code || errorData.error;
         if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
-          // Redirect to subscription page for subscription issues
           window.location.href = '/subscription';
-          throw new Error(errorMessage);
+          const subErr: any = new Error(errorMessage);
+          subErr.code = errorCode;
+          subErr.subscriptionRequired = true;
+          throw subErr;
         }
       }
       

@@ -45,11 +45,11 @@ export function useAuth() {
       }
     },
     retry: false,
-    staleTime: 30 * 60 * 1000, // 30 minutes cache
+    staleTime: 5 * 60 * 1000, // 5 minutes cache so trial expiry is detected quickly
     refetchOnMount: false,
     refetchOnWindowFocus: false,
-    refetchInterval: false,
-    enabled: true, // Only run once on component mount
+    refetchInterval: 5 * 60 * 1000, // Refresh every 5 minutes to catch trial expiry mid-session
+    enabled: true,
   });
 
   const login = async (credentials: LoginCredentials): Promise<{ success: boolean; error?: string }> => {

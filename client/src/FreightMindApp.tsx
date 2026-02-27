@@ -282,18 +282,24 @@ export function FreightMindApp() {
 
   // Check for trial expiration and redirect if needed
   React.useEffect(() => {
-    if (user && user.isTrial && user.trialEndsAt) {
+    if (!user) return;
+
+    const allowedPaths = ['/payment-required', '/subscription', '/billing', '/logout'];
+    if (allowedPaths.includes(location)) return;
+
+    // Case 1: user was on a trial that has now expired
+    if (user.isTrial && user.trialEndsAt) {
       const trialEndDate = new Date(user.trialEndsAt);
       const now = new Date();
-
-      // If trial expired and user is not subscribed, redirect to payment page
       if (now > trialEndDate && !user.isSubscribed) {
-        // Allow access to payment-related pages only
-        const allowedPaths = ['/payment-required', '/subscription', '/logout'];
-        if (!allowedPaths.includes(location)) {
-          setLocation('/payment-required');
-        }
+        setLocation('/subscription');
+        return;
       }
+    }
+
+    // Case 2: user has no trial and no active subscription
+    if (!user.isTrial && !user.isSubscribed && user.role !== 'admin') {
+      setLocation('/subscription');
     }
   }, [user, location, setLocation]);
 
@@ -328,6 +334,10 @@ export function FreightMindApp() {
           <Route path="/feed/:slug" component={PublicBookingDetailPage} />
           <Route path="/public/booking/:id" component={PublicBookingDetailPage} />
           <Route path="/public/bookings" component={PublicBookingFeedPage} />
+
+          {/* Subscription pages accessible even when session is missing (e.g. CloudFront drops cookie) */}
+          <Route path="/subscription" component={SubscriptionPage} />
+          <Route path="/payment-required" component={PaymentRequiredPage} />
 
           {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />

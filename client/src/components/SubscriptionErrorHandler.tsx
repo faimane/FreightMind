@@ -10,25 +10,24 @@ export function SubscriptionErrorHandler() {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       const error = event.reason;
-      
-      // Check if this is a subscription-related error
-      if (error?.message?.includes('TRIAL_EXPIRED') || 
-          error?.message?.includes('SUBSCRIPTION_REQUIRED') ||
-          error?.message?.includes('PREMIUM_REQUIRED')) {
-        
-        // Show user-friendly notification
+
+      const isSubscriptionError =
+        error?.subscriptionRequired === true ||
+        error?.code === 'TRIAL_EXPIRED' ||
+        error?.code === 'SUBSCRIPTION_REQUIRED' ||
+        error?.code === 'PREMIUM_REQUIRED';
+
+      if (isSubscriptionError) {
         toast({
           title: "Subscription Required",
           description: "Your trial has expired. Please subscribe to continue using FreightMind.",
           variant: "destructive",
         });
-        
-        // Redirect to subscription page
+
         setTimeout(() => {
           setLocation('/subscription');
         }, 2000);
-        
-        // Prevent the error from being logged to console
+
         event.preventDefault();
       }
     };
