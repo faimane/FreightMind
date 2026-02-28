@@ -161,8 +161,48 @@ export async function getShippingRecommendations(
 
     // Get traffic data if not already provided
     if (!data.trafficData) {
-      data.trafficData = simulateTrafficData(data.origin, data.destination);
-      logger.info("Traffic simulation completed", {
+      try {
+        const googleApiKey = process.env.VITE_GOOGLE_MAPS_API_KEY;
+        if (googleApiKey) {
+          const directionsUrl = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(data.origin)}&destination=${encodeURIComponent(data.destination)}&mode=driving&departure_time=now&traffic_model=best_guess&alternatives=true&key=${googleApiKey}`;
+          const directionsRes = await fetch(directionsUrl);
+          const directionsData = await directionsRes.json() as any;
+
+          if (directionsData.status === 'OK' && directionsData.routes?.[0]) {
+            const leg = directionsData.routes[0].legs[0];
+            const durationMinutes = Math.round(leg.duration.value / 60);
+            const durationInTrafficMinutes = leg.duration_in_traffic
+              ? Math.round(leg.duration_in_traffic.value / 60)
+              : durationMinutes;
+            const trafficDelayMinutes = Math.max(0, durationInTrafficMinutes - durationMinutes);
+            const delayPercentage = durationMinutes > 0 ? (trafficDelayMinutes / durationMinutes) * 100 : 0;
+
+            let congestionLevel: 'low' | 'medium' | 'high' = 'low';
+            if (delayPercentage > 25) congestionLevel = 'high';
+            else if (delayPercentage > 10) congestionLevel = 'medium';
+
+            const alternativeRoutes = directionsData.routes
+              .slice(0, 3)
+              .map((r: any) => r.summary || `Route via ${r.legs[0]?.start_address?.split(',')[0] || 'alternative road'}`);
+
+            data.trafficData = { congestionLevel, estimatedDelay: trafficDelayMinutes, alternativeRoutes };
+            logger.info("Real traffic data fetched from Google Maps", {
+              congestion: congestionLevel,
+              delay: trafficDelayMinutes
+            });
+          } else {
+            throw new Error(`Google Directions API returned status: ${directionsData.status}`);
+          }
+        } else {
+          throw new Error('Google Maps API key not configured');
+        }
+      } catch (trafficError) {
+        logger.warn("Could not fetch real traffic data, falling back to simulation", {
+          error: trafficError instanceof Error ? trafficError.message : String(trafficError)
+        });
+        data.trafficData = simulateTrafficData(data.origin, data.destination);
+      }
+      logger.info("Traffic data ready", {
         congestion: data.trafficData.congestionLevel,
         delay: data.trafficData.estimatedDelay
       });
