@@ -1235,6 +1235,9 @@
     "totalDistance": "Toplam Mesafe",
     "carbonFootprint": "Karbon Ayak İzi",
     "costAnalysis": "Maliyet Analizi",
-    "sustainability": "Sürdürülebilirlik Metrikleri"
+    "sustainability": "Sürdürülebilirlik Metrikleri",
+    "futureDatePlanning": "Gelecek Tarih Planlaması",
+    "optional": "İsteğe Bağlı",
+    "futureDateDesc": "Hava durumu tahminleri için bir tarih seçin (5 güne kadar önceden)"
   }
 }

@@ -1235,6 +1235,9 @@
     "totalDistance": "Totale Afstand",
     "carbonFootprint": "CO2-voetafdruk",
     "costAnalysis": "Kostenanalyse",
-    "sustainability": "Duurzaamheidsmetrics"
+    "sustainability": "Duurzaamheidsmetrics",
+    "futureDatePlanning": "Toekomstige Datumplanning",
+    "optional": "Optioneel",
+    "futureDateDesc": "Selecteer een datum voor weersvoorspellingen (tot 5 dagen vooruit)"
   }
 }

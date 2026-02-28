@@ -1287,6 +1287,9 @@
     "totalDistance": "المسافة الإجمالية",
     "carbonFootprint": "البصمة الكربونية",
     "costAnalysis": "تحليل التكلفة",
-    "sustainability": "مقاييس الاستدامة"
+    "sustainability": "مقاييس الاستدامة",
+    "futureDatePlanning": "تخطيط التاريخ المستقبلي",
+    "optional": "اختياري",
+    "futureDateDesc": "حدد تاريخًا للتنبؤات الجوية (حتى 5 أيام مقدمًا)"
   }
 }

@@ -1412,6 +1412,9 @@
     "totalDistance": "Total Distance",
     "carbonFootprint": "Carbon Footprint",
     "costAnalysis": "Cost Analysis",
-    "sustainability": "Sustainability Metrics"
+    "sustainability": "Sustainability Metrics",
+    "futureDatePlanning": "Future Date Planning",
+    "optional": "Optional",
+    "futureDateDesc": "Select a date for weather forecasts (up to 5 days ahead)"
   }
 }

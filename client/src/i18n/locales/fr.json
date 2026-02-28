@@ -1253,7 +1253,10 @@
     "totalDistance": "Distance Totale",
     "carbonFootprint": "Empreinte Carbone",
     "costAnalysis": "Analyse des Coûts",
-    "sustainability": "Métriques de Durabilité"
+    "sustainability": "Métriques de Durabilité",
+    "futureDatePlanning": "Planification de Date Future",
+    "optional": "Optionnel",
+    "futureDateDesc": "Sélectionnez une date pour les prévisions météo (jusqu'à 5 jours à l'avance)"
   },
   "shipment": {
     "createShipment": "Créer Expédition",

@@ -1236,6 +1236,9 @@
     "totalDistance": "总距离",
     "carbonFootprint": "碳足迹",
     "costAnalysis": "成本分析",
-    "sustainability": "可持续性指标"
+    "sustainability": "可持续性指标",
+    "futureDatePlanning": "未来日期规划",
+    "optional": "可选",
+    "futureDateDesc": "选择天气预报日期（最多提前5天）"
   }
 }
