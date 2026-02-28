@@ -1,0 +1,61 @@
+Hi Replit AI,
+
+Here is a full briefing of everything we've worked on together regarding the FreightMind subscription middleware. Please read carefully before making any changes.
+
+---
+
+## CONTEXT
+
+FreightMind is a Node.js/Express + React SaaS application. The backend uses:
+- Express + TypeScript
+- PostgreSQL (Neon) via pg
+- express-session with PostgreSQL session store
+- PM2 on AWS EC2 production
+- CloudFront → ALB → EC2 architecture
+
+---
+
+## WHAT WE'VE ALREADY DONE TOGETHER (on Replit)
+
+### 1. File: server/middleware/subscription-limits.ts
+We have a `checkTrialExpired` function (around line 1-50) that:
+- Reads `req.session?.user`
+- Bypasses check if `user.role === 'admin'`
+- Checks `user.isTrial` and `user.trialEndsAt`
+- Returns 403 JSON with `{ trialExpired: true, redirectTo: '/subscription' }` if expired
+
+### 2. File: server/middleware/subscription.ts (262 lines)
+We have `enforceSubscription` middleware (lines 103-147) that:
+- Skips non-API paths
+- Skips public paths: `/api/auth/`, `/api/billing/`, `/api/dashboard/`, `/api/monitoring/`
+- Returns 403 JSON with `{ subscriptionRequired: true, redirect: '/subscription' }` for blocked users
+
+### 3. Known Issues We Discovered
+- The admin bypass in `checkTrialExpired` was too broad: it allowed ANY user with `role = 'admin'` to bypass. We discussed restricting it to only `admin@freightmind.co`.
+- The middleware was using `requireAuth` instead of `requireSubscriptionAccess` on protected routes.
+- The frontend needs to catch the 403 response and redirect to `/subscription` — in local (Replit dev) this redirect works, but we need to confirm it works correctly in production too.
+- The 403 response includes `redirect: '/subscription'` — the frontend React code must intercept this in the API call interceptor or axios config.
+
+---
+
+## CURRENT PROBLEM (The Only Remaining Issue)
+
+Expired trial users are NOT being redirected to the subscription/payment page in production, even though it works correctly in local Replit dev.
+
+We need you to:
+
+1. **Show me the complete current state of:**
+   - `server/middleware/subscription.ts` (full file)
+   - `server/middleware/subscription-limits.ts` (full file)
+   - The section in `server/index.production.ts` where these middlewares are registered/applied
+
+2. **Show me the frontend interceptor** that handles 403 responses — likely in `client/src/lib/api.ts` or `client/src/hooks/useAuth.ts` or wherever axios/fetch is configured with interceptors
+
+3. **Confirm the admin bypass** — is it restricted to `admin@freightmind.co` only, or is it still allowing any admin role?
+
+4. **Identify why local works but production doesn't** — the most likely causes are:
+   - Middleware registration order in `index.production.ts` vs `index.ts`
+   - Session user object shape difference between dev and prod
+   - The frontend 403 interceptor not firing in production build
+
+Please show me these files and we will fix the exact issue together.

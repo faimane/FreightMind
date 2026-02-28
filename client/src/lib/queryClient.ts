@@ -34,6 +34,13 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
         rawResponse: errorText
       });
 
+      if (response.status === 401) {
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+        throw new Error("Authentication required.");
+      }
+
       if (response.status === 403) {
         const errorCode = errorData.code || errorData.error;
         if (errorCode === 'TRIAL_EXPIRED' || errorCode === 'SUBSCRIPTION_REQUIRED' || errorCode === 'PREMIUM_REQUIRED') {
@@ -130,7 +137,10 @@ export async function apiRequest(method: string, url: string, data?: any) {
       
       // Handle authentication errors specifically
       if (response.status === 401) {
-        throw new Error("Please log in to perform this action. Authentication required.");
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+        throw new Error("Authentication required.");
       }
       
       // Handle subscription/trial errors specifically
