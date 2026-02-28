@@ -46,6 +46,7 @@ const PREFIX_PUBLIC_PATHS = [
   '/api/billing/download/',
   '/api/paypal/',
   '/api/payment/',
+  '/api/payments/',
   '/api/monitoring/',
   '/api/public/',
   '/api/dashboard/',
