@@ -1,0 +1,27 @@
+ Le problème #1 — Pricing incohérent
+Sur ta landing page je vois "$39/month to $199/month" mais dans toutes nos conversations on travaille sur $39 / $49 / $85. C'est lequel le vrai ? Si quelqu'un clique depuis ton ad et voit $199 au lieu de $85, tu perds le lead immédiatement. Aligne tous tes prix partout, aujourd'hui.
+
+🔴 Le problème #2 — Les ROI claims sont dangereux
+Tu affiches sur la FAQ :
+
+"25–40% reduction in shipping costs"
+"60% faster quote processing"
+"90% improvement in delivery accuracy"
+
+Ces chiffres sont excellents si tu peux les prouver avec de vrais clients. Mais FreightMind vient de lancer. Si un prospect te demande "show me the data" et que tu n'as pas de case study réel derrière, ça brise la crédibilité instantanément. Remplace par "designed to reduce shipping costs up to 40%" ou mieux, attends d'avoir 2–3 vrais clients pour mettre des chiffres concrets.
+
+🔴 Le problème #3 — La landing page est une page features, pas une page conversion
+Ce que je vois : FAQ, features cards, descriptions. Ce qui manque :
+Above the fold : est-ce qu'on voit immédiatement une headline forte + CTA "Start Free Trial" sans scroller ? C'est la règle numéro 1. Si le bouton free trial n'est pas visible en 3 secondes sans scroll, tu perds 60% des visiteurs.
+Social proof : zéro logos clients, zéro testimonials, zéro "X companies trust FreightMind". Pour un visiteur froid venant d'une pub Facebook, c'est un frein majeur.
+Le CTA "Ready to Transform" en bas de page — c'est trop tard et trop vague. Qu'est-ce qui se passe quand on clique ? Free trial ? Demo ? Formulaire ?
+
+🟡 Ce qui est bien
+Le design est professionnel et crédible — dark theme, typography claire, structure logique. La section FAQ est une excellente idée pour le SEO et réduire les objections. Les feature cards (Customer Management, Smart Documentation, etc.) sont bien présentées.
+
+⚡ Les 5 fixes prioritaires — dans cet ordre
+Fix 1 — Aligner les prix ($39/$49/$85 partout, supprimer le $199) → 30 minutes
+Fix 2 — Hero section : une seule headline punchy au-dessus de la fold + bouton "Start Free Trial — No Credit Card" visible immédiatement → 2 heures
+Fix 3 — Adoucir les ROI claims sans données prouvées → 1 heure
+Fix 4 — Ajouter une social proof minimale : même "Join 10+ logistics companies in early access" c'est mieux que rien → 30 minutes
+Fix 5 — CTA sticky : un bouton "Free Trial" qui reste visible en scrollant sur mobile → 1 heure
