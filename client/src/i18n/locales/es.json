@@ -1103,6 +1103,8 @@
       "management": "Moderna",
       "description": "Optimización inteligente de rutas y gestión automatizada de logística impulsada por tecnología de IA de vanguardia.",
       "getStarted": "Comenzar",
+      "startFreeTrial": "Iniciar Prueba Gratuita",
+      "noCreditCard": "Sin tarjeta de crédito · Prueba gratuita 7 días · Cancela cuando quieras",
       "learnMore": "Saber Más"
     },
     "features": {
@@ -1140,7 +1142,7 @@
         },
         "roi": {
           "question": "¿Qué tipo de ROI puedo esperar con FreightMind?",
-          "answer": "Las empresas típicamente ven 25-40% reducción en costos de envío, 60% procesamiento más rápido de cotizaciones, 90% mejora en precisión de entrega y 50% reducción en gastos administrativos en los primeros 3 meses."
+          "answer": "FreightMind está diseñado para ayudar a reducir los costos de envío hasta un 40%, acelerar el procesamiento de cotizaciones hasta un 60% y mejorar la precisión de entrega mediante automatización con IA. Los resultados varían según el tamaño y la complejidad de la operación."
         },
         "scalability": {
           "question": "¿Cómo escala FreightMind con el crecimiento de mi negocio?",
@@ -1168,7 +1170,7 @@
         },
         "pricing": {
           "question": "¿Qué tan flexibles son las opciones de precios de FreightMind?",
-          "answer": "Niveles de precios escalables desde Starter (39€/mes) hasta Enterprise (199€/mes) con ciclos de facturación flexibles y pruebas gratuitas."
+          "answer": "Tres niveles de precios claros: Starter ($25/mes), Professional ($35/mes) y Enterprise ($89/mes). La facturación anual ahorra hasta un 20%. Todos los planes incluyen prueba gratuita de 7 días, sin tarifas de configuración y precios transparentes."
         }
       }
     },
@@ -1176,7 +1178,17 @@
       "title": "¿Listo para Transformar tus Operaciones Logísticas?",
       "description": "Únete a miles de empresas que usan la IA de FreightMind para reducir costos, mejorar eficiencia y entregar experiencias excepcionales al cliente.",
       "startTrial": "Iniciar Prueba Gratuita",
-      "scheduleDemo": "Programar Demo"
+      "scheduleDemo": "Programar Demo",
+      "viewPricing": "Ver Precios"
+    },
+    "socialProof": {
+      "earlyAccess": "Únete a 10+ empresas de logística ya en acceso anticipado",
+      "secure": "Seguro",
+      "multiCurrency": "Multi-divisa",
+      "mobileApp": "App Móvil"
+    },
+    "stickyBar": {
+      "cta": "Iniciar Prueba Gratuita — 7 días gratis"
     },
     "footer": {
       "company": {

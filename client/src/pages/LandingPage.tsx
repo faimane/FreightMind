@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
@@ -7,8 +7,26 @@ import { LanguageSelector } from '../components/LanguageSelector';
 export default function LandingPage() {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [showMobileBar, setShowMobileBar] = useState(false);
+  const [mobileBarDismissed, setMobileBarDismissed] = useState(
+    () => sessionStorage.getItem('fm_bar_dismissed') === '1'
+  );
 
-  // Animation variants
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 80);
+      setShowMobileBar(window.scrollY > 200);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const dismissMobileBar = () => {
+    sessionStorage.setItem('fm_bar_dismissed', '1');
+    setMobileBarDismissed(true);
+  };
+
   const fadeUpVariants = {
     hidden: { opacity: 0, y: 60 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
@@ -32,11 +50,37 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white font-sans overflow-x-hidden">
-      {/* Language Selector - Fixed position */}
-      <div className="fixed top-4 right-4 z-50">
+
+      {/* Sticky Nav — appears after 80px scroll */}
+      <motion.div
+        initial={{ y: -60, opacity: 0 }}
+        animate={{ y: isScrolled ? 0 : -60, opacity: isScrolled ? 1 : 0 }}
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="fixed top-0 left-0 right-0 z-50 bg-[#0f172a]/95 backdrop-blur-sm border-b border-gray-800 px-4 sm:px-6 py-3 flex items-center justify-between"
+      >
+        <span className="text-transparent bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text font-extrabold text-lg tracking-wide">
+          FreightMind
+        </span>
+        <div className="flex items-center gap-3">
+          <LanguageSelector />
+          <button
+            onClick={() => setLocation('/login')}
+            className="bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-2 rounded-full font-bold text-white text-sm hover:from-cyan-600 hover:to-blue-700 transition-all"
+          >
+            {t('landing.hero.startFreeTrial')}
+          </button>
+        </div>
+      </motion.div>
+
+      {/* Language Selector - Fixed position (visible when nav not scrolled) */}
+      <motion.div
+        animate={{ opacity: isScrolled ? 0 : 1, pointerEvents: isScrolled ? 'none' : 'auto' }}
+        transition={{ duration: 0.2 }}
+        className="fixed top-4 right-4 z-40"
+      >
         <LanguageSelector />
-      </div>
-      
+      </motion.div>
+
       {/* Hero Section */}
       <section className="bg-gradient-to-b from-[#0f172a] to-[#1e293b] text-white py-12 sm:py-16 lg:py-20 px-4 sm:px-6 text-center">
         <div className="max-w-4xl mx-auto">
@@ -46,13 +90,13 @@ export default function LandingPage() {
             animate="visible"
             className="flex justify-center mb-8"
           >
-            <img 
-              src="/freightmind-landing-logo.png" 
-              alt="FreightMind - Smart Logistics Management" 
+            <img
+              src="/freightmind-landing-logo.png"
+              alt="FreightMind - Smart Logistics Management"
               className="h-32 sm:h-40 w-auto object-contain filter brightness-110"
             />
           </motion.div>
-          <motion.h1 
+          <motion.h1
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
@@ -66,7 +110,7 @@ export default function LandingPage() {
               {t('landing.hero.management')}
             </span>
           </motion.h1>
-          <motion.p 
+          <motion.p
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
@@ -75,22 +119,22 @@ export default function LandingPage() {
           >
             {t('landing.hero.description')}
           </motion.p>
-          <motion.div 
+          <motion.div
             variants={staggerContainer}
             initial="hidden"
             animate="visible"
             className="flex justify-center gap-4 flex-wrap"
           >
-            <motion.button 
+            <motion.button
               variants={fadeUpVariants}
               onClick={() => setLocation('/login')}
-              className="bg-gradient-to-r from-cyan-500 to-blue-600 px-8 py-4 rounded-full font-bold text-white hover:from-cyan-600 hover:to-blue-700 shadow-lg transition-all hover:scale-105 transform"
+              className="bg-gradient-to-r from-cyan-500 to-blue-600 px-8 py-4 rounded-full font-bold text-white hover:from-cyan-600 hover:to-blue-700 shadow-lg transition-all hover:scale-105 transform text-lg"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              {t('landing.hero.getStarted')} →
+              {t('landing.hero.startFreeTrial')} →
             </motion.button>
-            <motion.button 
+            <motion.button
               variants={fadeUpVariants}
               onClick={() => {
                 const featuresSection = document.querySelector('#features-section');
@@ -103,13 +147,42 @@ export default function LandingPage() {
               {t('landing.hero.learnMore')}
             </motion.button>
           </motion.div>
+          <motion.p
+            variants={fadeUpVariants}
+            initial="hidden"
+            animate="visible"
+            transition={{ delay: 0.5 }}
+            className="mt-4 text-sm text-slate-400"
+          >
+            {t('landing.hero.noCreditCard')}
+          </motion.p>
         </div>
       </section>
+
+      {/* Social Proof Trust Bar */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.5 }}
+        transition={{ duration: 0.5 }}
+        className="bg-[#1e293b] border-y border-gray-700/50 py-4 px-4 sm:px-6"
+      >
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-sm text-slate-300">
+          <span className="font-medium">
+            🚀 {t('landing.socialProof.earlyAccess')}
+          </span>
+          <div className="flex items-center gap-5 text-slate-400">
+            <span>🔒 {t('landing.socialProof.secure')}</span>
+            <span>🌍 {t('landing.socialProof.multiCurrency')}</span>
+            <span>📱 {t('landing.socialProof.mobileApp')}</span>
+          </div>
+        </div>
+      </motion.section>
 
       {/* Features Section */}
       <section id="features-section" className="bg-[#111827] text-white py-12 sm:py-16 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto text-center">
-          <motion.h2 
+          <motion.h2
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
@@ -121,7 +194,7 @@ export default function LandingPage() {
               {t('landing.features.ai')}
             </span>
           </motion.h2>
-          <motion.p 
+          <motion.p
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
@@ -131,20 +204,20 @@ export default function LandingPage() {
           >
             {t('landing.features.description')}
           </motion.p>
-          <motion.div 
+          <motion.div
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 max-w-7xl mx-auto"
           >
-            <motion.div 
+            <motion.div
               variants={fadeUpVariants}
               className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <motion.div 
+              <motion.div
                 className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -156,13 +229,13 @@ export default function LandingPage() {
                 {t('landing.features.smartRouting.description')}
               </p>
             </motion.div>
-            <motion.div 
+            <motion.div
               variants={fadeUpVariants}
               className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <motion.div 
+              <motion.div
                 className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -174,13 +247,13 @@ export default function LandingPage() {
                 Comprehensive CRM system to manage customers, track interactions, and maintain detailed contact information for efficient relationship management.
               </p>
             </motion.div>
-            <motion.div 
+            <motion.div
               variants={fadeUpVariants}
               className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <motion.div 
+              <motion.div
                 className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -192,13 +265,13 @@ export default function LandingPage() {
                 {t('landing.features.documentation.description')}
               </p>
             </motion.div>
-            <motion.div 
+            <motion.div
               variants={fadeUpVariants}
               className="bg-[#1f2937] p-6 sm:p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all border border-gray-700 hover:border-cyan-500/50 group"
               whileHover={{ scale: 1.02, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <motion.div 
+              <motion.div
                 className="text-4xl sm:text-5xl mb-4"
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -217,7 +290,7 @@ export default function LandingPage() {
       {/* FAQ Section */}
       <section className="bg-[#0f172a] text-white py-16 px-6">
         <div className="max-w-4xl mx-auto">
-          <motion.h2 
+          <motion.h2
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
@@ -226,7 +299,7 @@ export default function LandingPage() {
           >
             {t('landing.faq.title')}
           </motion.h2>
-          <motion.p 
+          <motion.p
             variants={fadeUpVariants}
             initial="hidden"
             whileInView="visible"
@@ -236,7 +309,7 @@ export default function LandingPage() {
           >
             {t('landing.faq.subtitle')}
           </motion.p>
-          <motion.div 
+          <motion.div
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
@@ -256,7 +329,6 @@ export default function LandingPage() {
                 questionKey: 'landing.faq.questions.scalability.question',
                 answerKey: 'landing.faq.questions.scalability.answer'
               },
-
               {
                 questionKey: 'landing.faq.questions.implementation.question',
                 answerKey: 'landing.faq.questions.implementation.answer'
@@ -286,8 +358,8 @@ export default function LandingPage() {
                 answerKey: 'landing.faq.questions.pricing.answer'
               }
             ].map((faq, i) => (
-              <motion.details 
-                key={i} 
+              <motion.details
+                key={i}
                 variants={fadeUpVariants}
                 className="bg-[#1f2937] p-6 rounded-xl border border-gray-700 hover:border-cyan-500/30 transition-all group"
                 whileHover={{ scale: 1.02 }}
@@ -295,7 +367,7 @@ export default function LandingPage() {
               >
                 <summary className="cursor-pointer text-lg font-medium text-white hover:text-cyan-400 transition-colors flex items-center justify-between">
                   {t(faq.questionKey)}
-                  <motion.span 
+                  <motion.span
                     className="ml-4 text-cyan-500"
                     animate={{ rotate: 0 }}
                     whileHover={{ rotate: 180 }}
@@ -304,7 +376,7 @@ export default function LandingPage() {
                     ▼
                   </motion.span>
                 </summary>
-                <motion.p 
+                <motion.p
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   transition={{ duration: 0.3 }}
@@ -319,7 +391,7 @@ export default function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <motion.section 
+      <motion.section
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, amount: 0.3 }}
@@ -327,28 +399,52 @@ export default function LandingPage() {
         className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white py-20 px-6 text-center"
       >
         <div className="max-w-4xl mx-auto">
-          <motion.h2 
+          <motion.h2
             variants={fadeUpVariants}
             className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-6 tracking-wide"
           >
             {t('landing.cta.title')}
           </motion.h2>
-          <motion.p 
+          <motion.p
             variants={fadeUpVariants}
             className="max-w-2xl mx-auto text-white/90 mb-8 text-lg leading-relaxed"
           >
             {t('landing.cta.description')}
           </motion.p>
-          <motion.div 
+          <motion.div
             variants={staggerContainer}
             className="flex justify-center gap-4 flex-wrap"
           >
+            <motion.button
+              variants={fadeUpVariants}
+              onClick={() => setLocation('/login')}
+              className="bg-white text-blue-700 px-8 py-4 rounded-full font-bold hover:bg-blue-50 shadow-lg transition-all hover:scale-105 transform text-lg"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              {t('landing.cta.startTrial')} →
+            </motion.button>
+            <motion.button
+              variants={fadeUpVariants}
+              onClick={() => setLocation('/pricing')}
+              className="border-2 border-white px-8 py-4 rounded-full text-white hover:bg-white/10 transition-all hover:scale-105 transform font-medium text-lg"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              {t('landing.cta.viewPricing')}
+            </motion.button>
           </motion.div>
+          <motion.p
+            variants={fadeUpVariants}
+            className="mt-5 text-white/70 text-sm"
+          >
+            {t('landing.hero.noCreditCard')}
+          </motion.p>
         </div>
       </motion.section>
 
       {/* Footer Section */}
-      <motion.footer 
+      <motion.footer
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, amount: 0.3 }}
@@ -369,13 +465,11 @@ export default function LandingPage() {
               <p className="text-xs">
                 <span className="text-slate-300">{t('landing.footer.company.email')}:</span> support@freightmind.co
               </p>
-              
             </div>
           </motion.div>
-          
         </div>
-        
-        <motion.div 
+
+        <motion.div
           variants={fadeUpVariants}
           className="max-w-6xl mx-auto mt-8 pt-8 border-t border-gray-800"
         >
@@ -387,8 +481,8 @@ export default function LandingPage() {
               <a href="/terms" className="hover:text-cyan-400 transition-colors underline underline-offset-2">{t('landing.footer.legal.terms')}</a>
             </div>
             <div className="flex gap-6">
-              <motion.a 
-                href="https://web.facebook.com/profile.php?id=61577620719269" 
+              <motion.a
+                href="https://web.facebook.com/profile.php?id=61577620719269"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
@@ -397,8 +491,8 @@ export default function LandingPage() {
               >
                 {t('landing.footer.social.facebook')}
               </motion.a>
-              <motion.a 
-                href="https://linkedin.com/showcase/freightmind" 
+              <motion.a
+                href="https://linkedin.com/showcase/freightmind"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
@@ -407,8 +501,8 @@ export default function LandingPage() {
               >
                 {t('landing.footer.social.linkedin')}
               </motion.a>
-              <motion.a 
-                href="#github" 
+              <motion.a
+                href="#github"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
@@ -419,6 +513,32 @@ export default function LandingPage() {
           </div>
         </motion.div>
       </motion.footer>
+
+      {/* Sticky Mobile Bottom Bar */}
+      {showMobileBar && !mobileBarDismissed && (
+        <motion.div
+          initial={{ y: 80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 80, opacity: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0f172a] border-t border-gray-700 px-4 py-3 flex items-center gap-3"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
+          <button
+            onClick={() => setLocation('/login')}
+            className="flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 py-3 rounded-full font-bold text-white text-sm hover:from-cyan-600 hover:to-blue-700 transition-all"
+          >
+            {t('landing.stickyBar.cta')}
+          </button>
+          <button
+            onClick={dismissMobileBar}
+            className="text-slate-400 hover:text-white transition-colors p-1 text-lg leading-none"
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
+        </motion.div>
+      )}
     </div>
   );
 }

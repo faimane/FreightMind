@@ -1078,6 +1078,8 @@
       "management": "Beheer",
       "description": "Stroomlijn uw vrachtoperaties met intelligente route-optimalisatie en geautomatiseerd logistiek beheer aangedreven door geavanceerde AI-technologie.",
       "getStarted": "Aan de Slag",
+      "startFreeTrial": "Gratis Uitproberen",
+      "noCreditCard": "Geen creditcard nodig · 7 dagen gratis · Altijd opzegbaar",
       "learnMore": "Meer Weten"
     },
     "features": {
@@ -1115,7 +1117,7 @@
         },
         "roi": {
           "question": "Wat voor ROI kan ik verwachten met FreightMind?",
-          "answer": "Bedrijven zien typisch 25-40% verlaging van verzendkosten, 60% snellere offertebehandeling, 90% verbetering in leveringsnauwkeurigheid en 50% verlaging van administratieve kosten binnen de eerste 3 maanden."
+          "answer": "FreightMind is ontworpen om verzendkosten met tot 40% te helpen verlagen, offertebehandeling met tot 60% te versnellen en leveringsnauwkeurigheid te verbeteren via AI-automatisering. Resultaten variëren per bedrijfsgrootte en complexiteit."
         },
         "scalability": {
           "question": "Hoe schaalt FreightMind met mijn bedrijfsgroei?",
@@ -1143,7 +1145,7 @@
         },
         "pricing": {
           "question": "Hoe flexibel zijn FreightMind's prijs- en factureringsopties?",
-          "answer": "Schaalbare prijsniveaus van Starter (€39/maand) tot Enterprise (€199/maand) met flexibele factureringscycli en gratis proefversies."
+          "answer": "Drie duidelijke prijsniveaus: Starter ($25/maand), Professional ($35/maand) en Enterprise ($89/maand). Jaarlijkse facturering bespaart tot 20%. Alle plannen bevatten een gratis proefperiode van 7 dagen, geen installatiekosten en transparante prijzen."
         }
       }
     },
@@ -1151,7 +1153,17 @@
       "title": "Klaar om Uw Logistieke Operaties te Transformeren?",
       "description": "Sluit u aan bij duizenden bedrijven die FreightMind's AI gebruiken om kosten te verlagen, efficiëntie te verbeteren en uitzonderlijke klantervaringen te leveren door hun toeleveringsketen.",
       "startTrial": "Gratis Proefversie Starten",
-      "scheduleDemo": "Demo Plannen"
+      "scheduleDemo": "Demo Plannen",
+      "viewPricing": "Prijzen Bekijken"
+    },
+    "socialProof": {
+      "earlyAccess": "Sluit u aan bij 10+ logistieke bedrijven in vroeg toegang",
+      "secure": "Veilig",
+      "multiCurrency": "Multi-valuta",
+      "mobileApp": "Mobiele App"
+    },
+    "stickyBar": {
+      "cta": "Gratis Uitproberen — 7 dagen gratis"
     },
     "footer": {
       "company": {

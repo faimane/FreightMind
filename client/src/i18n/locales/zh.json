@@ -1079,6 +1079,8 @@
       "management": "管理",
       "description": "通过智能路线优化和由尖端AI技术驱动的自动化物流管理，简化您的货运业务。",
       "getStarted": "开始使用",
+      "startFreeTrial": "开始免费试用",
+      "noCreditCard": "无需信用卡 · 7天免费试用 · 随时取消",
       "learnMore": "了解更多"
     },
     "features": {
@@ -1116,7 +1118,7 @@
         },
         "roi": {
           "question": "使用FreightMind我能期待什么样的ROI？",
-          "answer": "公司通常在前3个月内看到运输成本减少25-40%，报价处理速度提高60%，交付准确性改善90%，行政开销减少50%。"
+          "answer": "FreightMind旨在通过AI自动化帮助降低运输成本最高40%、加快报价处理速度最高60%并提高交付准确性。实际效果因运营规模和复杂度而异——我们很乐意根据您的具体业务进行详细说明。"
         },
         "scalability": {
           "question": "FreightMind如何随着我的业务增长而扩展？",
@@ -1152,7 +1154,17 @@
       "title": "准备好转变您的物流运营了吗？",
       "description": "加入数千家使用FreightMind的AI来降低成本、提高效率并在整个供应链中提供卓越客户体验的公司。",
       "startTrial": "开始免费试用",
-      "scheduleDemo": "安排演示"
+      "scheduleDemo": "安排演示",
+      "viewPricing": "查看价格"
+    },
+    "socialProof": {
+      "earlyAccess": "加入10+家已在早期访问中的物流公司",
+      "secure": "安全",
+      "multiCurrency": "多币种",
+      "mobileApp": "移动应用"
+    },
+    "stickyBar": {
+      "cta": "开始免费试用 — 7天免费"
     },
     "footer": {
       "company": {

@@ -23,7 +23,7 @@ const PricingPage: React.FC = () => {
       icon: <Package className="w-8 h-8 text-blue-600" />,
       description: "Perfect for small businesses getting started with logistics management",
       monthlyPrice: 25,
-      annualPrice: 21,
+      annualPrice: 20,
       features: [
         "Up to 100 shipments/month",
         "Basic tracking",
@@ -45,7 +45,7 @@ const PricingPage: React.FC = () => {
       icon: <Truck className="w-8 h-8 text-purple-600" />,
       description: "Ideal for growing companies with expanded logistics needs",
       monthlyPrice: 35,
-      annualPrice: 29,
+      annualPrice: 28,
       features: [
         "Up to 1,000 shipments/month",
         "Advanced tracking & GPS",
@@ -67,8 +67,8 @@ const PricingPage: React.FC = () => {
       name: "Enterprise",
       icon: <Crown className="w-8 h-8 text-gold-600" />,
       description: "Complete solution for large enterprises with complex operations",
-      monthlyPrice: 75,
-      annualPrice: 63,
+      monthlyPrice: 89,
+      annualPrice: 71,
       features: [
         "Unlimited shipments",
         "Full AI-powered insights",

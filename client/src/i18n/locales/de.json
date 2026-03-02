@@ -1103,6 +1103,8 @@
       "management": "Verwaltung",
       "description": "Optimieren Sie Ihre Frachtoperationen mit intelligenter Routenplanung und automatisierter Logistikverwaltung, angetrieben von modernster KI-Technologie.",
       "getStarted": "Loslegen",
+      "startFreeTrial": "Kostenlos Testen",
+      "noCreditCard": "Keine Kreditkarte erforderlich · 7 Tage kostenlos · Jederzeit kündbar",
       "learnMore": "Mehr erfahren"
     },
     "features": {
@@ -1140,7 +1142,7 @@
         },
         "roi": {
           "question": "Welchen ROI kann ich mit FreightMind erwarten?",
-          "answer": "Unternehmen sehen typischerweise 25-40% Reduzierung der Versandkosten, 60% schnellere Angebotserstellung, 90% Verbesserung der Liefergenauigkeit und 50% Reduzierung des Verwaltungsaufwands in den ersten 3 Monaten."
+          "answer": "FreightMind ist darauf ausgelegt, Versandkosten um bis zu 40% zu senken, die Angebotserstellung um bis zu 60% zu beschleunigen und die Liefergenauigkeit durch KI-gestützte Automatisierung zu verbessern. Die Ergebnisse variieren je nach Betriebsgröße und Komplexität."
         },
         "scalability": {
           "question": "Wie skaliert FreightMind mit meinem Unternehmenswachstum?",
@@ -1168,7 +1170,7 @@
         },
         "pricing": {
           "question": "Wie flexibel sind FreightMinds Preis- und Abrechnungsoptionen?",
-          "answer": "Skalierbare Preisstufen von Starter (39€/Monat) bis Enterprise (199€/Monat) mit flexiblen Abrechnungszyklen und kostenlosen Testversionen."
+          "answer": "Drei klare Preisstufen: Starter (25$/Monat), Professional (35$/Monat) und Enterprise (89$/Monat). Jährliche Abrechnung spart bis zu 20%. Alle Pläne beinhalten eine 7-tägige kostenlose Testversion, keine Einrichtungsgebühren und transparente Preisgestaltung."
         }
       }
     },
@@ -1176,7 +1178,17 @@
       "title": "Bereit, Ihre Logistikoperationen zu transformieren?",
       "description": "Schließen Sie sich Tausenden von Unternehmen an, die FreightMinds KI nutzen, um Kosten zu reduzieren, Effizienz zu verbessern und außergewöhnliche Kundenerfahrungen zu liefern.",
       "startTrial": "Kostenlose Testversion starten",
-      "scheduleDemo": "Demo planen"
+      "scheduleDemo": "Demo planen",
+      "viewPricing": "Preise Anzeigen"
+    },
+    "socialProof": {
+      "earlyAccess": "Schließen Sie sich 10+ Logistikunternehmen im Early Access an",
+      "secure": "Sicher",
+      "multiCurrency": "Multi-Währung",
+      "mobileApp": "Mobile App"
+    },
+    "stickyBar": {
+      "cta": "Kostenlos Testen — 7 Tage gratis"
     },
     "footer": {
       "company": {

@@ -753,6 +753,8 @@
       "management": "Management",
       "description": "Streamline your freight operations with intelligent route optimization, and automated logistics management powered by cutting-edge AI technology.",
       "getStarted": "Get Started",
+      "startFreeTrial": "Start Free Trial",
+      "noCreditCard": "No credit card required · 7-day free trial · Cancel anytime",
       "learnMore": "Learn More"
     },
     "features": {
@@ -790,7 +792,7 @@
         },
         "accuracy": {
           "question": "How accurate are the delay predictions?",
-          "answer": "Our AI-powered delay prediction system achieves 94% accuracy by analyzing weather patterns, traffic data, port congestion, and historical performance. This allows you to proactively manage disruptions and keep customers informed."
+          "answer": "FreightMind uses high-accuracy AI models trained on logistics data — analyzing weather patterns, traffic, port congestion, and historical performance — to proactively flag potential disruptions and keep customers informed in real time."
         },
         "integration": {
           "question": "Can FreightMind integrate with existing logistics systems?",
@@ -798,7 +800,7 @@
         },
         "roi": {
           "question": "What kind of ROI can I expect with FreightMind?",
-          "answer": "Companies typically see 25-40% reduction in shipping costs, 60% faster quote processing, 90% improvement in delivery accuracy, and 50% reduction in administrative overhead within the first 3 months. Our AI-driven optimization pays for itself through cost savings alone."
+          "answer": "FreightMind is designed to help reduce shipping costs by up to 40%, accelerate quote processing by up to 60%, and improve delivery accuracy through AI-powered automation. Results vary by operation size and complexity — we're happy to walk you through what's realistic for your specific business."
         },
         "scalability": {
           "question": "How does FreightMind scale with my business growth?",
@@ -827,15 +829,25 @@
         },
         "pricing": {
           "question": "How flexible are FreightMind's pricing and billing options?",
-          "answer": "Scalable pricing tiers from Starter ($39/month) to Enterprise ($199/month) with flexible billing cycles. All plans include free trials, no setup fees, transparent pricing with no hidden costs, and the ability to upgrade or downgrade anytime based on your shipping volume and business needs."
+          "answer": "Three clear pricing tiers: Starter ($25/month), Professional ($35/month), and Enterprise ($89/month). Annual billing saves up to 20%. All plans include a 7-day free trial, no setup fees, transparent pricing with no hidden costs, and the flexibility to upgrade or downgrade anytime."
         }
       }
     },
     "cta": {
       "title": "Ready to Transform Your Logistics Operations?",
-      "description": "Join thousands of companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences across their supply chain.",
+      "description": "Join logistics companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences across their supply chain.",
       "startTrial": "Start Free Trial",
-      "scheduleDemo": "Schedule Demo"
+      "scheduleDemo": "Schedule Demo",
+      "viewPricing": "View Pricing"
+    },
+    "socialProof": {
+      "earlyAccess": "Join 10+ logistics companies already in early access",
+      "secure": "Secure",
+      "multiCurrency": "Multi-currency",
+      "mobileApp": "Mobile App"
+    },
+    "stickyBar": {
+      "cta": "Start Free Trial — Free for 7 days"
     },
     "footer": {
       "company": {

@@ -894,6 +894,8 @@
       "management": "Moderne",
       "description": "Optimisation intelligente des itinéraires et gestion automatisée de la logistique alimentées par une technologie IA de pointe.",
       "getStarted": "Commencer",
+      "startFreeTrial": "Commencer l'Essai Gratuit",
+      "noCreditCard": "Aucune carte de crédit requise · Essai gratuit 7 jours · Annulez à tout moment",
       "learnMore": "En savoir plus"
     },
     "features": {
@@ -967,7 +969,17 @@
       "title": "Prêt à Transformer Votre Logistique ?",
       "description": "Rejoignez des milliers d'entreprises qui utilisent déjà FreightMind pour optimiser leurs opérations de fret et réduire les coûts.",
       "startTrial": "Commencer l'Essai Gratuit",
-      "scheduleDemo": "Planifier une Démo"
+      "scheduleDemo": "Planifier une Démo",
+      "viewPricing": "Voir les Tarifs"
+    },
+    "socialProof": {
+      "earlyAccess": "Rejoignez 10+ entreprises de logistique déjà en accès anticipé",
+      "secure": "Sécurisé",
+      "multiCurrency": "Multi-devises",
+      "mobileApp": "Application Mobile"
+    },
+    "stickyBar": {
+      "cta": "Commencer l'Essai Gratuit — Gratuit 7 jours"
     },
     "footer": {
       "company": {

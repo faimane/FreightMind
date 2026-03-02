@@ -1078,6 +1078,8 @@
       "management": "Yönetimi",
       "description": "En ileri AI teknolojisi ile desteklenen akıllı rota optimizasyonu ve otomatik lojistik yönetimi ile nakliye operasyonlarınızı kolaylaştırın.",
       "getStarted": "Başlayın",
+      "startFreeTrial": "Ücretsiz Deneyin",
+      "noCreditCard": "Kredi kartı gerekmez · 7 günlük ücretsiz deneme · İstediğiniz zaman iptal edin",
       "learnMore": "Daha Fazla Öğrenin"
     },
     "features": {
@@ -1115,7 +1117,7 @@
         },
         "roi": {
           "question": "FreightMind ile ne tür ROI bekleyebilirim?",
-          "answer": "Şirketler tipik olarak ilk 3 ayda %25-40 nakliye maliyeti azalması, %60 daha hızlı teklif işleme, %90 teslimat doğruluğu iyileşmesi ve %50 idari gider azalması görür."
+          "answer": "FreightMind, nakliye maliyetlerini %40'a kadar azaltmaya, teklif işlemeyi %60'a kadar hızlandırmaya ve AI destekli otomasyon aracılığıyla teslimat doğruluğunu iyileştirmeye yardımcı olmak için tasarlanmıştır. Sonuçlar operasyon büyüklüğüne ve karmaşıklığına göre değişir."
         },
         "scalability": {
           "question": "FreightMind işletme büyümemle nasıl ölçeklenir?",
@@ -1151,7 +1153,17 @@
       "title": "Lojistik Operasyonlarınızı Dönüştürmeye Hazır Mısınız?",
       "description": "Maliyetleri azaltmak, verimliliği artırmak ve tedarik zinciri boyunca olağanüstü müşteri deneyimleri sunmak için FreightMind'in AI'sını kullanan binlerce şirkete katılın.",
       "startTrial": "Ücretsiz Deneme Başlat",
-      "scheduleDemo": "Demo Planla"
+      "scheduleDemo": "Demo Planla",
+      "viewPricing": "Fiyatları Gör"
+    },
+    "socialProof": {
+      "earlyAccess": "Erken erişimde 10+ lojistik şirketine katılın",
+      "secure": "Güvenli",
+      "multiCurrency": "Çok Para Birimi",
+      "mobileApp": "Mobil Uygulama"
+    },
+    "stickyBar": {
+      "cta": "Ücretsiz Deneyin — 7 gün ücretsiz"
     },
     "footer": {
       "company": {
