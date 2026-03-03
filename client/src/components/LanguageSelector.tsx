@@ -97,22 +97,18 @@ export function LanguageSelector() {
         onClick={() => setIsOpen(!isOpen)}
         onKeyDown={(e) => handleKeyDown(e)}
         disabled={isChanging}
-        className="flex items-center gap-2 px-3 py-2 h-auto bg-white border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
+        className="flex items-center gap-1 px-2 py-1 h-auto bg-white border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
         title={t('language.select')}
         aria-label={t('language.current') + ': ' + currentLanguage.nativeName}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
         {isChanging ? (
-          <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
+          <Loader2 className="w-3 h-3 text-gray-500 animate-spin" />
         ) : (
-          <Globe className="w-4 h-4 text-gray-500" />
+          <span className="text-sm">{currentLanguage.flag}</span>
         )}
-        <span className="text-lg">{currentLanguage.flag}</span>
-        <span className="text-sm font-medium text-gray-700 hidden sm:inline">
-          {currentLanguage.nativeName}
-        </span>
-        <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </Button>
 
       {isOpen && (
