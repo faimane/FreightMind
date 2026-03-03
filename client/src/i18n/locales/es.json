@@ -694,7 +694,7 @@
       "warehouseManagement": "Gestión multi-almacén",
       "fleetTools": "Herramientas de gestión de flota",
       "prioritySupport": "Soporte prioritario al cliente",
-      "mobileApp": "Acceso a la app móvil de conductor"
+      "mobileApp": "Acceso web optimizado para móvil"
     },
     "subscription": {
       "status": "Estado de Suscripción",
@@ -1185,7 +1185,7 @@
       "earlyAccess": "Únete a 10+ empresas de logística ya en acceso anticipado",
       "secure": "Seguro",
       "multiCurrency": "Multi-divisa",
-      "mobileApp": "App Móvil"
+      "mobileApp": "Optimizado para Móvil"
     },
     "stickyBar": {
       "cta": "Iniciar Prueba Gratuita — 7 días gratis"

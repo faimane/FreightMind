@@ -1,21 +1,20 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 import { 
   Check, 
   X, 
   Star, 
-  Zap, 
   Shield, 
   Crown,
-  Users,
   Truck,
-  Package,
-  BarChart3
+  Package
 } from 'lucide-react';
 
 const PricingPage: React.FC = () => {
   const { t } = useTranslation();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+  const [, setLocation] = useLocation();
 
   const plans = [
     {
@@ -29,7 +28,7 @@ const PricingPage: React.FC = () => {
         "Basic tracking",
         "Email support",
         "Standard reporting",
-        "Mobile app access",
+        "Mobile-friendly web access",
         "API access"
       ],
       limitations: [
@@ -65,7 +64,7 @@ const PricingPage: React.FC = () => {
     },
     {
       name: "Enterprise",
-      icon: <Crown className="w-8 h-8 text-gold-600" />,
+      icon: <Crown className="w-8 h-8 text-yellow-600" />,
       description: "Complete solution for large enterprises with complex operations",
       monthlyPrice: 89,
       annualPrice: 71,
@@ -85,27 +84,6 @@ const PricingPage: React.FC = () => {
       limitations: [],
       popular: false,
       color: "gold"
-    }
-  ];
-
-  const addOns = [
-    {
-      name: "Advanced AI Analytics",
-      description: "Enhanced predictive analytics and demand forecasting",
-      price: 49,
-      icon: <BarChart3 className="w-6 h-6 text-green-600" />
-    },
-    {
-      name: "Multi-User Dashboard",
-      description: "Additional user seats beyond plan limits",
-      price: 15,
-      icon: <Users className="w-6 h-6 text-blue-600" />
-    },
-    {
-      name: "Priority Support",
-      description: "24/7 phone support with 1-hour response time",
-      price: 29,
-      icon: <Shield className="w-6 h-6 text-red-600" />
     }
   ];
 
@@ -213,12 +191,15 @@ const PricingPage: React.FC = () => {
                   )}
                 </div>
 
-                <button className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors mb-6 ${
-                  plan.popular
-                    ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700'
-                    : 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100'
-                }`}>
-                  Get Started
+                <button
+                  onClick={() => setLocation('/subscription')}
+                  className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors mb-6 ${
+                    plan.popular
+                      ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700'
+                      : 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100'
+                  }`}
+                >
+                  Start 7-Day Free Trial
                 </button>
 
                 <div className="space-y-3">
@@ -254,44 +235,10 @@ const PricingPage: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
 
-      {/* Add-ons Section */}
-      <div className="bg-gray-50 dark:bg-gray-800 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Optional Add-ons
-            </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Enhance your plan with additional features and capabilities.
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {addOns.map((addon, index) => (
-              <div key={index} className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg">
-                <div className="flex items-center mb-4">
-                  {addon.icon}
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white ml-3">
-                    {addon.name}
-                  </h3>
-                </div>
-                <p className="text-gray-600 dark:text-gray-300 mb-4 text-sm">
-                  {addon.description}
-                </p>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                    ${addon.price}/mo
-                  </span>
-                  <button className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
-                    Add
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
+          No credit card required to start your free trial. Cancel anytime.
+        </p>
       </div>
 
       {/* FAQ Section */}
@@ -317,7 +264,7 @@ const PricingPage: React.FC = () => {
               Is there a free trial?
             </h3>
             <p className="text-gray-600 dark:text-gray-300">
-              Yes, we offer a 14-day free trial for all plans. No credit card required to get started.
+              Yes, all plans include a 7-day free trial. No credit card required to get started.
             </p>
           </div>
           
@@ -326,7 +273,16 @@ const PricingPage: React.FC = () => {
               Do you offer custom pricing for large enterprises?
             </h3>
             <p className="text-gray-600 dark:text-gray-300">
-              Yes, we provide custom pricing and features for enterprises with specific requirements. Contact our sales team for more information.
+              Yes, we provide custom pricing and features for enterprises with specific requirements. Contact our sales team at support@freightmind.co for more information.
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+              Does FreightMind work on mobile?
+            </h3>
+            <p className="text-gray-600 dark:text-gray-300">
+              Yes — FreightMind is fully mobile-responsive. You can access all features from any smartphone or tablet through your browser, with no app download required.
             </p>
           </div>
         </div>
@@ -339,11 +295,15 @@ const PricingPage: React.FC = () => {
             Ready to Get Started?
           </h2>
           <p className="text-xl text-blue-100 mb-8">
-            Start your free trial today and see how FreightMind can transform your logistics operations.
+            Start your 7-day free trial today and see how FreightMind can transform your logistics operations.
           </p>
-          <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+          <button
+            onClick={() => setLocation('/subscription')}
+            className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+          >
             Start Free Trial
           </button>
+          <p className="text-blue-200 text-sm mt-4">No credit card required · Cancel anytime</p>
         </div>
       </div>
     </div>

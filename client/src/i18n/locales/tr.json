@@ -669,7 +669,7 @@
       "warehouseManagement": "Çoklu depo yönetimi",
       "fleetTools": "Filo yönetim araçları",
       "prioritySupport": "Öncelikli müşteri desteği",
-      "mobileApp": "Mobil sürücü uygulaması erişimi"
+      "mobileApp": "Mobil uyumlu web erişimi"
     },
     "subscription": {
       "status": "Abonelik Durumu",
@@ -1160,7 +1160,7 @@
       "earlyAccess": "Erken erişimde 10+ lojistik şirketine katılın",
       "secure": "Güvenli",
       "multiCurrency": "Çok Para Birimi",
-      "mobileApp": "Mobil Uygulama"
+      "mobileApp": "Mobil Uyumlu"
     },
     "stickyBar": {
       "cta": "Ücretsiz Deneyin — 7 gün ücretsiz"

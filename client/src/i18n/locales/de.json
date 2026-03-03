@@ -694,7 +694,7 @@
       "warehouseManagement": "Multi-Lager-Management",
       "fleetTools": "Flottenmanagement-Tools",
       "prioritySupport": "Prioritärer Kundensupport",
-      "mobileApp": "Mobile Fahrer-App-Zugang"
+      "mobileApp": "Mobilfreundlicher Webzugang"
     },
     "subscription": {
       "status": "Abonnement-Status",
@@ -1185,7 +1185,7 @@
       "earlyAccess": "Schließen Sie sich 10+ Logistikunternehmen im Early Access an",
       "secure": "Sicher",
       "multiCurrency": "Multi-Währung",
-      "mobileApp": "Mobile App"
+      "mobileApp": "Mobilfreundlich"
     },
     "stickyBar": {
       "cta": "Kostenlos Testen — 7 Tage gratis"

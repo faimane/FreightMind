@@ -824,8 +824,8 @@
           "answer": "Advanced warehouse management includes real-time inventory tracking across multiple locations, automated stock level monitoring, space utilization optimization, barcode scanning, automated reorder alerts, and AI-powered layout recommendations. Optimize storage efficiency and reduce picking times by up to 40%."
         },
         "mobile": {
-          "question": "Does FreightMind provide mobile apps for drivers and field teams?",
-          "answer": "The FreightMind Driver mobile app provides real-time GPS tracking, proof of delivery capture, route optimization, two-way communication with dispatch, electronic signature collection, photo documentation, and offline functionality. Drivers can update delivery status and receive new assignments instantly."
+          "question": "Does FreightMind work on mobile devices?",
+          "answer": "Yes — FreightMind is fully mobile-responsive and works on any smartphone or tablet through your web browser. Drivers and field teams can access real-time shipment tracking, GPS updates, delivery status, route information, and notifications directly from their phone — no app download required."
         },
         "pricing": {
           "question": "How flexible are FreightMind's pricing and billing options?",
@@ -844,7 +844,7 @@
       "earlyAccess": "Join 10+ logistics companies already in early access",
       "secure": "Secure",
       "multiCurrency": "Multi-currency",
-      "mobileApp": "Mobile App"
+      "mobileApp": "Mobile-Friendly"
     },
     "stickyBar": {
       "cta": "Start Free Trial — Free for 7 days"
@@ -963,7 +963,7 @@
       "warehouseManagement": "Multi-warehouse management",
       "fleetTools": "Fleet management tools",
       "prioritySupport": "Priority customer support",
-      "mobileApp": "Mobile driver app access"
+      "mobileApp": "Mobile-friendly web access"
     },
     "subscription": {
       "status": "Subscription Status",
