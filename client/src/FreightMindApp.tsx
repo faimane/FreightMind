@@ -280,6 +280,13 @@ export function FreightMindApp() {
 
   useTheme();
 
+  // Track page views with Meta Pixel on every route change
+  React.useEffect(() => {
+    if (typeof (window as any).fbq === 'function') {
+      (window as any).fbq('track', 'PageView');
+    }
+  }, [location]);
+
   // Check for trial expiration and redirect if needed
   React.useEffect(() => {
     if (!user) return;
