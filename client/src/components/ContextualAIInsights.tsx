@@ -111,6 +111,9 @@ interface ContextualInsight {
   elevationData?: {
     totalElevationGain: number;
     totalElevationLoss: number;
+    totalDistance?: number;
+    maxElevation?: number;
+    minElevation?: number;
     routeProfile: string;
     netElevation: number;
   };
@@ -1671,7 +1674,7 @@ export function ContextualAIInsights() {
               return (elevationInsight || hasDistanceData) ? (
                 // Elevation Analysis Content from contextual insights  
                 <div className="space-y-4">
-                  <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="grid grid-cols-2 gap-3 text-center">
                     <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
                       <div className="text-lg font-semibold text-blue-700">
                         {(() => {
@@ -1682,10 +1685,23 @@ export function ContextualAIInsights() {
                       </div>
                       <div className="text-sm text-blue-600 mt-1">{t('aiInsights.distance')}</div>
                       <div className="text-xs text-blue-500">
-                        {transportMode === 'sea' ? 'Sea route calculated' : 
-                         transportMode === 'air' ? 'Air route calculated' : 
-                         'Haversine calculated'}
+                        {transportMode === 'sea' ? 'Sea route' : 
+                         transportMode === 'air' ? 'Air route' : 
+                         'Driving route'}
                       </div>
+                    </div>
+                    <div className="bg-purple-50 p-3 rounded-lg border border-purple-200">
+                      <div className="text-lg font-semibold text-purple-700">
+                        {transportMode === 'sea' || transportMode === 'air' ? 
+                          'N/A' : 
+                          elevationInsight?.elevationData?.maxElevation != null
+                            ? `${elevationInsight.elevationData.maxElevation} m`
+                            : elevationAnalysis?.maxElevation != null
+                              ? `${elevationAnalysis.maxElevation} m`
+                              : '...'
+                        }
+                      </div>
+                      <div className="text-sm text-purple-600 mt-1">Max Elevation</div>
                     </div>
                     <div className="bg-green-50 p-3 rounded-lg border border-green-200">
                       <div className="text-lg font-semibold text-green-700">

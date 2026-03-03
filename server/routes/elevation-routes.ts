@@ -378,9 +378,17 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     throw new Error(`Unable to get route data from Google Directions API: ${directionsData.status}`);
   }
 
-  // Step 2: Decode polyline to get route points
-  const polyline = directionsData.routes[0].overview_polyline.points;
-  const routePoints = decodePolyline(polyline);
+  // Step 2: Decode step-by-step polylines for accurate terrain sampling
+  // Using step polylines instead of overview_polyline captures real road geometry
+  // (overview_polyline is simplified and misses elevation peaks/valleys)
+  const steps = directionsData.routes[0].legs[0].steps as Array<{ polyline: { points: string } }>;
+  const routePoints: CoordinatePoint[] = [];
+  for (const step of steps) {
+    const stepPoints = decodePolyline(step.polyline.points);
+    // Skip first point of each step (duplicate of last point of previous step)
+    const startIdx = routePoints.length === 0 ? 0 : 1;
+    routePoints.push(...stepPoints.slice(startIdx));
+  }
   const totalDistance = directionsData.routes[0].legs[0].distance.value / 1000; // Convert to km
 
   // Step 3: Sample points with adaptive interval - now uses the enhanced adaptive logic
@@ -479,6 +487,15 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     }
   });
 
+  // Calculate maxElevation from actual elevation results
+  const maxElevation = allElevationResults.length > 0
+    ? Math.round(Math.max(...allElevationResults.map((r: any) => r.elevation)))
+    : 0;
+
+  const minElevation = allElevationResults.length > 0
+    ? Math.round(Math.min(...allElevationResults.map((r: any) => r.elevation)))
+    : 0;
+
   // Step 6: Analyze slopes and calculate cumulative elevation changes
   const analyzedPoints = analyzeSlopeAndElevation(sampledPoints);
 
@@ -502,6 +519,8 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     totalDistance: Math.round(totalDistance * 10) / 10,
     totalElevationGain: Math.round(totalElevationGain),
     totalElevationLoss: Math.round(totalElevationLoss),
+    maxElevation,
+    minElevation,
     fuelEfficiencyMessage: '',
     routeProfile
   };
@@ -509,6 +528,9 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
   analysis.fuelEfficiencyMessage = generateFuelEfficiencyMessage(analysis);
   return analysis;
 }
+
+// Export for direct use in other routes (avoids localhost self-call in production)
+export { analyzeElevationWithCoords };
 
 // Cache statistics endpoint for monitoring
 router.get('/cache/stats', (req, res) => {
