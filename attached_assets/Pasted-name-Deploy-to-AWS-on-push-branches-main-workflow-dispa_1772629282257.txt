@@ -1,0 +1,73 @@
+name: Deploy to AWS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  EC2_HOST: ${{ secrets.EC2_HOST }}
+  EC2_USER: 'ec2-user'
+
+jobs:
+  validate:
+    name: Pre-deployment Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Validate secrets
+        run: |
+          echo "Validating secrets..."
+          if [ -z "${{ secrets.EC2_SSH_KEY }}" ]; then
+            echo "❌ EC2_SSH_KEY missing"; exit 1
+          fi
+          if [ -z "${{ secrets.EC2_HOST }}" ]; then
+            echo "❌ EC2_HOST missing"; exit 1
+          fi
+          echo "✅ All required secrets are present"
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
+      - name: Deploy to EC2
+        run: |
+          ssh ${{ env.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
+          set -e
+          cd ~/FreightMindProduction
+          
+          echo "📥 Pulling latest code..."
+          git pull origin main
+          
+          if git diff HEAD@{1} --name-only | grep -q "package.json"; then
+            echo "📦 Installing dependencies..."
+            npm install
+          fi
+          
+          echo "🔨 Building with production script..."
+          npm run build:prod
+          
+          echo "♻️ Restarting application..."
+          pm2 restart freightmind || pm2 start ecosystem.config.cjs
+          pm2 save
+          
+          sleep 5
+          
+          echo "📊 PM2 Status:"
+          pm2 list
+          
+          echo "🏥 Health Check:"
+          curl -f http://localhost:8000/health || (echo "❌ Health check failed" && exit 1)
+          
+          echo "✅ Deployment complete!"
+          ENDSSH
