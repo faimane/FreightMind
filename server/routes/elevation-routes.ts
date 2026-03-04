@@ -311,9 +311,10 @@ router.get('/analyze', async (req, res) => {
     ]);
 
     if (originGeocode.status !== 'OK' || destGeocode.status !== 'OK') {
-      return res.status(400).json({
-        error: 'Invalid address',
-        message: 'Unable to find coordinates for the provided addresses. Please check the spelling and format.',
+      return res.status(200).json({
+        success: false,
+        unavailable: true,
+        message: 'Address could not be located for elevation analysis.',
         details: {
           origin: originGeocode.status !== 'OK' ? 'Invalid origin address' : 'OK',
           destination: destGeocode.status !== 'OK' ? 'Invalid destination address' : 'OK'
@@ -344,11 +345,11 @@ router.get('/analyze', async (req, res) => {
   } catch (error: any) {
     console.error('Elevation analysis error:', error);
     
-    return res.status(503).json({
+    return res.status(200).json({
       success: false,
-      error: 'Elevation service temporarily unavailable',
-      message: error.message || 'Unable to retrieve real elevation data. Please try again later.',
-      details: 'Real worldwide elevation data from Google Maps is required but currently unavailable.'
+      unavailable: true,
+      message: error.message || 'Elevation data unavailable for this route.',
+      details: 'No driving route available between these locations for elevation analysis.'
     });
   }
 });

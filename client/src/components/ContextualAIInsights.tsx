@@ -473,16 +473,20 @@ export function ContextualAIInsights() {
         });
 
         if (!response.ok) {
-          const errorData = await response.json().catch(() => ({ error: 'Elevation service temporarily unavailable' }));
-          throw new Error(errorData.error || 'Elevation analysis temporarily unavailable');
+          console.warn('Elevation analysis: server error', response.status);
+          return null;
         }
 
-        return response.json();
+        const data = await response.json();
+        if (!data.success || data.unavailable) {
+          console.warn('Elevation analysis unavailable:', data.message || 'No driving route for this location');
+          return null;
+        }
+
+        return data;
       } catch (error) {
-        // Only log actual errors, not cached ones  
         console.warn('Elevation analysis issue:', error instanceof Error ? error.message : 'Unknown error');
-        // Throw error so React Query can handle retries properly
-        throw error;
+        return null;
       }
     },
     refetchInterval: 30 * 60 * 1000, // Refresh every 30 minutes
@@ -544,8 +548,7 @@ export function ContextualAIInsights() {
         throw new Error('Origin and destination are required');
       }
       
-      // Simplified address validation - just check basic length
-      if (routeData.origin.trim().length < 2 || routeData.destination.trim().length < 2) {
+      if (routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) {
         throw new Error('Please provide origin and destination addresses');
       }
       
@@ -577,7 +580,7 @@ export function ContextualAIInsights() {
       }
     },
     enabled: !!(routeData.origin && routeData.destination && 
-      routeData.origin.trim().length >= 2 && routeData.destination.trim().length >= 2),
+      routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3),
     refetchInterval: 20 * 60 * 1000, // Refresh every 20 minutes
     retry: 2, // Retry failed requests twice
     retryDelay: 1000, // Wait 1 second between retries
