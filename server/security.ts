@@ -61,6 +61,13 @@ export async function applySecurity(app: Application) {
   // Required when behind ALB/CloudFront for 'secure' cookies
   app.set("trust proxy", 1);
 
+  app.use((req, _res, next) => {
+    if (!req.headers['x-forwarded-proto']) {
+      req.headers['x-forwarded-proto'] = 'https';
+    }
+    next();
+  });
+
   // ----- CORS allow-list -----
   // Include current Replit domain dynamically
   const currentDomain = process.env.REPLIT_URL || 'https://871e7b19-8652-4527-abdc-4a3bf501d7ba-00-1x4n62gihqkv0.kirk.replit.dev';
@@ -162,7 +169,7 @@ export async function applySecurity(app: Application) {
       store: store, // Redis or PostgreSQL store; MemoryStore if neither available
       cookie: {
         httpOnly: true,
-        secure: isProduction,
+        secure: 'auto',
         sameSite: 'lax',
         maxAge: oneWeek,
         path: '/',
