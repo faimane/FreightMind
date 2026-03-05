@@ -1706,23 +1706,23 @@ export function ContextualAIInsights() {
                       </div>
                       <div className="text-sm text-purple-600 mt-1">Max Elevation</div>
                     </div>
-                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                      <div className="text-lg font-semibold text-green-700">
+                    <div className="bg-red-50 p-3 rounded-lg border border-red-200">
+                      <div className="text-lg font-semibold text-red-700">
                         {transportMode === 'sea' || transportMode === 'air' ? 
                           'N/A' : 
                           `+${elevationInsight?.elevationData?.totalElevationGain || 0} m`
                         }
                       </div>
-                      <div className="text-sm text-green-600 mt-1">{t('aiInsights.elevationGain')}</div>
+                      <div className="text-sm text-red-600 mt-1">{t('aiInsights.elevationGain')}</div>
                     </div>
-                    <div className="bg-red-50 p-3 rounded-lg border border-red-200">
-                      <div className="text-lg font-semibold text-red-700">
+                    <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                      <div className="text-lg font-semibold text-green-700">
                         {transportMode === 'sea' || transportMode === 'air' ? 
                           'N/A' : 
                           `-${elevationInsight?.elevationData?.totalElevationLoss || 0} m`
                         }
                       </div>
-                      <div className="text-sm text-red-600 mt-1">{t('aiInsights.elevationLoss')}</div>
+                      <div className="text-sm text-green-600 mt-1">{t('aiInsights.elevationLoss')}</div>
                     </div>
                   </div>
                   
