@@ -48,40 +48,46 @@ export function setupAuthRoutes(app: Express) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      // Set session with user object format
-      (req.session as any).userId = user.id;
-      // Store role in session (userRole may not be in session type but it works)
+      const { password: _, ...userWithoutPassword } = user;
 
-      // Also set full user info for other parts that need it
-      req.session.user = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        companyName: user.companyName,
-        isTrial: user.isTrial || false,
-        isSubscribed: user.isSubscribed || false,
-        subscriptionStatus: user.subscriptionStatus,
-        trialEndsAt: user.trialEndsAt?.toISOString(),
-        isActive: !user.isDeleted,
-        isVerified: user.emailVerified || false,
-        createdAt: user.createdAt.toISOString()
-      };
-
-      // Save session explicitly
-      req.session.save((err) => {
+      // regenerate() creates a brand-new session ID, guaranteeing Set-Cookie
+      // is always sent regardless of saveUninitialized/resave settings
+      req.session.regenerate((err) => {
         if (err) {
-          console.error('Session save error:', err);
-          return res.status(500).json({ message: "Session save failed" });
+          console.error('Session regenerate error:', err);
+          return res.status(500).json({ message: 'Session error' });
         }
 
-        console.log(`[LOGIN] User=${user.username} SessionID=${req.sessionID} protocol=${req.protocol} secure=${req.secure} x-fwd-proto=${req.get('x-forwarded-proto')}`);
-        const setCookieHeader = res.getHeader('set-cookie');
-        console.log(`[LOGIN] Set-Cookie present=${!!setCookieHeader} value=${setCookieHeader ? String(setCookieHeader).slice(0, 80) + '...' : 'NONE'}`);
+        // Reassign session data after regenerate (old session is destroyed)
+        (req.session as any).userId = user.id;
+        req.session.user = {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+          companyName: user.companyName,
+          isTrial: user.isTrial || false,
+          isSubscribed: user.isSubscribed || false,
+          subscriptionStatus: user.subscriptionStatus,
+          trialEndsAt: user.trialEndsAt?.toISOString(),
+          isActive: !user.isDeleted,
+          isVerified: user.emailVerified || false,
+          createdAt: user.createdAt.toISOString()
+        };
 
-        const { password: _, ...userWithoutPassword } = user;
-        res.json(userWithoutPassword);
+        req.session.save((saveErr) => {
+          if (saveErr) {
+            console.error('Session save error:', saveErr);
+            return res.status(500).json({ message: 'Session save error' });
+          }
+
+          console.log(`[LOGIN] User=${user.username} SessionID=${req.sessionID} protocol=${req.protocol} secure=${req.secure} x-fwd-proto=${req.get('x-forwarded-proto')}`);
+          const setCookieHeader = res.getHeader('set-cookie');
+          console.log(`[LOGIN] Set-Cookie present=${!!setCookieHeader} value=${setCookieHeader ? String(setCookieHeader).slice(0, 80) + '...' : 'NONE'}`);
+
+          res.json(userWithoutPassword);
+        });
       });
     } catch (error) {
       console.error('Login error:', error);
