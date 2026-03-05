@@ -2966,44 +2966,88 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: "Location parameter is required" });
       }
 
-      // Simulate AQI data since we don't have AQICN API configured
-      const mockAQIData = {
-        location: location as string,
-        aqi: Math.floor(Math.random() * 200) + 1,
-        pm25: Math.floor(Math.random() * 50) + 5,
-        pm10: Math.floor(Math.random() * 80) + 10,
-        co: Math.floor(Math.random() * 10) + 1,
-        no2: Math.floor(Math.random() * 40) + 5,
-        o3: Math.floor(Math.random() * 120) + 20,
-        so2: Math.floor(Math.random() * 20) + 1,
-        lastUpdated: new Date().toISOString()
-      };
+      const locationStr = String(location).trim();
+      const openWeatherKey = process.env.OPENWEATHER_API_KEY;
+      const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY;
 
-      // Calculate category and health advice based on AQI
+      if (!openWeatherKey) {
+        return res.status(500).json({ error: "OpenWeather API key not configured" });
+      }
+
+      // Step 1: Geocode location name to lat/lng using Google Geocoding API
+      let lat: number, lon: number;
+      if (googleMapsKey) {
+        const geoRes = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(locationStr)}&key=${googleMapsKey}`
+        );
+        const geoData = await geoRes.json() as any;
+        if (geoData.status !== 'OK' || !geoData.results?.[0]) {
+          return res.status(400).json({ error: `Could not geocode location: ${locationStr}` });
+        }
+        lat = geoData.results[0].geometry.location.lat;
+        lon = geoData.results[0].geometry.location.lng;
+      } else {
+        // Fallback: use OpenWeatherMap direct geocoding
+        const geoRes = await fetch(
+          `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(locationStr)}&limit=1&appid=${openWeatherKey}`
+        );
+        const geoData = await geoRes.json() as any[];
+        if (!geoData?.[0]) {
+          return res.status(400).json({ error: `Could not geocode location: ${locationStr}` });
+        }
+        lat = geoData[0].lat;
+        lon = geoData[0].lon;
+      }
+
+      // Step 2: Fetch real air pollution data from OpenWeatherMap
+      const aqRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${openWeatherKey}`
+      );
+      if (!aqRes.ok) {
+        throw new Error(`OpenWeatherMap Air Pollution API returned ${aqRes.status}`);
+      }
+      const aqData = await aqRes.json() as any;
+      const components = aqData.list?.[0]?.components ?? {};
+      const owmAqi = aqData.list?.[0]?.main?.aqi ?? 1; // 1–5 (European scale)
+
+      // Convert OWM AQI (1–5) to US AQI scale (0–300) used by frontend category logic
+      const owmToUsAqi: Record<number, number> = { 1: 25, 2: 75, 3: 125, 4: 175, 5: 250 };
+      const usAqi = owmToUsAqi[owmAqi] ?? 25;
+
+      // Calculate category and health advice based on US AQI value
       let category = "Good";
       let healthAdvice = "Air quality is satisfactory";
-      
-      if (mockAQIData.aqi > 300) {
+
+      if (usAqi > 300) {
         category = "Hazardous";
         healthAdvice = "Health alert: everyone may experience serious health effects";
-      } else if (mockAQIData.aqi > 200) {
+      } else if (usAqi > 200) {
         category = "Very Unhealthy";
         healthAdvice = "Health warnings of emergency conditions";
-      } else if (mockAQIData.aqi > 150) {
+      } else if (usAqi > 150) {
         category = "Unhealthy";
         healthAdvice = "Everyone may begin to experience health effects";
-      } else if (mockAQIData.aqi > 100) {
+      } else if (usAqi > 100) {
         category = "Unhealthy for Sensitive Groups";
         healthAdvice = "Sensitive groups should limit outdoor exposure";
-      } else if (mockAQIData.aqi > 50) {
+      } else if (usAqi > 50) {
         category = "Moderate";
         healthAdvice = "Air quality is acceptable for most people";
       }
 
       res.json({
-        ...mockAQIData,
+        location: locationStr,
+        aqi: usAqi,
+        owmAqi,
+        pm25: Math.round(components.pm2_5 ?? 0),
+        pm10: Math.round(components.pm10 ?? 0),
+        co: Math.round((components.co ?? 0) / 1000 * 10) / 10, // μg/m³ → mg/m³
+        no2: Math.round(components.no2 ?? 0),
+        o3: Math.round(components.o3 ?? 0),
+        so2: Math.round(components.so2 ?? 0),
         category,
-        healthAdvice
+        healthAdvice,
+        lastUpdated: new Date().toISOString()
       });
     } catch (error: any) {
       log(`Air quality API error: ${error.message}`);
