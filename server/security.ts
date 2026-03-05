@@ -58,15 +58,16 @@ function createPostgresStore() {
 }
 
 export async function applySecurity(app: Application) {
-  // Required when behind ALB/CloudFront for 'secure' cookies
-  app.set("trust proxy", 1);
-
+  // Inject x-forwarded-proto FIRST so trust proxy + session see it correctly
   app.use((req, _res, next) => {
     if (!req.headers['x-forwarded-proto']) {
       req.headers['x-forwarded-proto'] = 'https';
     }
     next();
   });
+
+  // Required when behind ALB/CloudFront for 'secure' cookies
+  app.set("trust proxy", 1);
 
   // ----- CORS allow-list -----
   // Include current Replit domain dynamically
