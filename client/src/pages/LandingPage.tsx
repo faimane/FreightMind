@@ -502,7 +502,9 @@ export default function LandingPage() {
                 {t('landing.footer.social.linkedin')}
               </motion.a>
               <motion.a
-                href="#github"
+                href="https://www.instagram.com/freightmind?utm_source=qr&igsh=Z3F6amtlcGV6d3gy"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-slate-500 hover:text-cyan-400 transition-colors"
                 whileHover={{ scale: 1.1, y: -2 }}
                 transition={{ type: "spring", stiffness: 400 }}
