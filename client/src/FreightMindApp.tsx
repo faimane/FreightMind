@@ -287,6 +287,30 @@ export function FreightMindApp() {
     }
   }, [location]);
 
+  // When user logs in, re-init Pixel with hashed user data for better match rates
+  React.useEffect(() => {
+    if (!user || typeof (window as any).fbq !== 'function') return;
+
+    const sha256 = async (str: string): Promise<string> => {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+
+    (async () => {
+      const nameParts = (user.fullName || '').trim().split(/\s+/);
+      const fn = nameParts[0]?.toLowerCase() || '';
+      const ln = nameParts.slice(1).join(' ').toLowerCase() || '';
+      const em = (user.email || '').trim().toLowerCase();
+
+      const userData: Record<string, string> = {};
+      if (em)  userData.em = await sha256(em);
+      if (fn)  userData.fn = await sha256(fn);
+      if (ln)  userData.ln = await sha256(ln);
+
+      (window as any).fbq('init', '2202376563842579', userData);
+    })();
+  }, [user?.id]);
+
   // Check for trial expiration and redirect if needed
   React.useEffect(() => {
     if (!user) return;
