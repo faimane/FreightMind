@@ -283,7 +283,8 @@ export function FreightMindApp() {
   // Track page views with Meta Pixel on every route change
   React.useEffect(() => {
     if (typeof (window as any).fbq === 'function') {
-      (window as any).fbq('track', 'PageView');
+      const eventId = `pv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      (window as any).fbq('track', 'PageView', {}, { eventID: eventId });
     }
   }, [location]);
 
