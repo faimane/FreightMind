@@ -6,16 +6,22 @@
 import * as postmark from 'postmark';
 import { logger } from '../middleware/logger';
 
-const REQUIRED_ENV = ['POSTMARK_SERVER_TOKEN', 'FREIGHTMIND_FROM_EMAIL'];
+const REQUIRED_ENV = ['FREIGHTMIND_FROM_EMAIL'];
 for (const k of REQUIRED_ENV) {
   if (!process.env[k]) {
     console.warn(`[emailService] Missing env ${k}. Set it in your environment/secrets.`);
   }
 }
 
+// Accept both POSTMARK_SERVER_TOKEN and POSTMARK_API_TOKEN (same key, different name conventions)
+const POSTMARK_TOKEN = process.env.POSTMARK_SERVER_TOKEN || process.env.POSTMARK_API_TOKEN;
+if (!POSTMARK_TOKEN) {
+  console.warn('[emailService] Missing POSTMARK_SERVER_TOKEN or POSTMARK_API_TOKEN. Emails will not be sent.');
+}
+
 // Initialize Postmark client
-const client = process.env.POSTMARK_SERVER_TOKEN 
-  ? new postmark.ServerClient(process.env.POSTMARK_SERVER_TOKEN)
+const client = POSTMARK_TOKEN
+  ? new postmark.ServerClient(POSTMARK_TOKEN)
   : null;
 
 /** Brand defaults */

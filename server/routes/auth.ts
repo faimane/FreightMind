@@ -182,7 +182,7 @@ export function setupAuthRoutes(app: Express) {
           expires: verificationExpires
         });
 
-        const verificationUrl = `${req.protocol}://${req.get('host')}/verify-email?token=${verificationToken}`;
+        const verificationUrl = `${process.env.APP_URL || 'https://freightmind.co'}/verify-email?token=${verificationToken}`;
         await sendEmailVerification({ to: newUser.email, url: verificationUrl });
         console.log('Verification email sent to:', newUser.email);
       } catch (emailError) {
@@ -302,7 +302,7 @@ export function setupAuthRoutes(app: Express) {
         .where(eq(users.id, user.id));
 
       // Send password reset email
-      const resetUrl = `${req.protocol}://${req.get('host')}/reset-password?token=${resetToken}`;
+      const resetUrl = `${process.env.APP_URL || 'https://freightmind.co'}/reset-password?token=${resetToken}`;
 
       try {
         await sendPasswordReset({ to: user.email, url: resetUrl });
