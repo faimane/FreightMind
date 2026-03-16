@@ -1,0 +1,95 @@
+TASK: Update ONLY the features section in the landing page component.
+This includes text content and icons of the 4 feature cards only.
+
+DO NOT:
+- Change any component structure or JSX
+- Modify any CSS classes, Tailwind styles, or icon sizes/colors
+- Touch any API routes or service files
+- Change layout, spacing, or any other section (hero, pricing, FAQ, footer)
+- Add or remove feature cards (keep exactly 4 cards)
+- Modify any file other than the landing page component
+
+========================================
+SECTION SUBTITLE UPDATE
+========================================
+
+Find the subtitle/tagline text that currently ends with:
+"that learns, adapts, and optimizes every aspect of your supply chain."
+
+Add this sentence IMMEDIATELY AFTER it, same style, no new component:
+"The only platform combining AI route optimization with real terrain 
+elevation data — designed for Morocco, MENA, Spain and France."
+
+========================================
+CARD 1
+========================================
+
+Find card with title containing: "Smart Route Planning"
+
+ICON: Replace current icon with <Map /> from lucide-react
+Keep exact same className as existing icon.
+
+TITLE: "AI 3D Route Optimization"
+
+DESCRIPTION: "The only logistics AI that thinks in 3D. Our engine 
+factors real-time traffic, weather AND terrain elevation data — 
+cutting fuel costs by up to 30% on mountainous routes. Built for 
+Atlas, Pyrenees, Sierra Nevada and beyond."
+
+========================================
+CARD 2
+========================================
+
+Find card with title containing: "Customer Management"
+
+ICON: DO NOT CHANGE
+TITLE: DO NOT CHANGE
+DESCRIPTION: DO NOT CHANGE
+
+========================================
+CARD 3
+========================================
+
+Find card with title containing: "Smart Documentation"
+
+ICON: Replace current icon with <FileCheck /> from lucide-react
+Keep exact same className as existing icon.
+
+TITLE: Keep as is — "Smart Documentation"
+
+DESCRIPTION: "Generate shipping labels, customs forms and cross-border 
+compliance documents automatically — adapted to each destination 
+country's regulations. One click, zero errors."
+
+========================================
+CARD 4
+========================================
+
+Find card with title containing: "Booking & Social Sharing"
+
+ICON: Replace current icon with <Share2 /> from lucide-react
+Keep exact same className as existing icon.
+
+TITLE: Keep as is — "Booking & Social Sharing"
+
+DESCRIPTION: "Share your load availability directly to Facebook, 
+LinkedIn and X in one click. Turn your fleet into a live marketplace 
+and fill empty trucks faster."
+
+========================================
+LUCIDE IMPORTS
+========================================
+
+At the top of the landing page component file, make sure 
+lucide-react import includes: Map, FileCheck, Share2
+Add only what is missing. Do not remove existing imports.
+
+========================================
+VERIFICATION REQUIRED AFTER CHANGE
+========================================
+
+- Confirm the exact file name you edited
+- Confirm zero other files were modified
+- Confirm no API or service files were touched
+- Show ONLY the diff of what changed
+- Do not restart the server or run any build command

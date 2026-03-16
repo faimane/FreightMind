@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
+import { Map, FileCheck, Share2 } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 
 export default function LandingPage() {
@@ -202,7 +203,7 @@ export default function LandingPage() {
             transition={{ delay: 0.2 }}
             className="text-slate-400 max-w-2xl mx-auto mb-8 sm:mb-12 text-base sm:text-lg px-4"
           >
-            {t('landing.features.description')}
+            {t('landing.features.description')} The only platform combining AI route optimization with real terrain elevation data — designed for Morocco, MENA, Spain and France.
           </motion.p>
           <motion.div
             variants={staggerContainer}
@@ -222,11 +223,11 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                🧠
+                <Map className="w-10 h-10 sm:w-12 sm:h-12 mx-auto" />
               </motion.div>
-              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.smartRouting.title')}</h3>
+              <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">AI 3D Route Optimization</h3>
               <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
-                {t('landing.features.smartRouting.description')}
+                The only logistics AI that thinks in 3D. Our engine factors real-time traffic, weather AND terrain elevation data — cutting fuel costs by up to 30% on mountainous routes. Built for Atlas, Pyrenees, Sierra Nevada and beyond.
               </p>
             </motion.div>
             <motion.div
@@ -258,11 +259,11 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                📋
+                <FileCheck className="w-10 h-10 sm:w-12 sm:h-12 mx-auto" />
               </motion.div>
               <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">{t('landing.features.documentation.title')}</h3>
               <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
-                {t('landing.features.documentation.description')}
+                Generate shipping labels, customs forms and cross-border compliance documents automatically — adapted to each destination country's regulations. One click, zero errors.
               </p>
             </motion.div>
             <motion.div
@@ -276,11 +277,11 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                📱
+                <Share2 className="w-10 h-10 sm:w-12 sm:h-12 mx-auto" />
               </motion.div>
               <h3 className="font-bold text-xl mb-3 text-white">{t('landing.features.bookingSharing.title')}</h3>
               <p className="text-slate-400 leading-relaxed">
-                {t('landing.features.bookingSharing.description')}
+                Share your load availability directly to Facebook, LinkedIn and X in one click. Turn your fleet into a live marketplace and fill empty trucks faster.
               </p>
             </motion.div>
           </motion.div>
