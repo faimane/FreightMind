@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
-import { Map, FileCheck, Share2 } from 'lucide-react';
+import { Map, FileCheck, Share2, Users } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 
 export default function LandingPage() {
@@ -241,7 +241,7 @@ export default function LandingPage() {
                 whileHover={{ scale: 1.1, rotate: -5 }}
                 transition={{ type: "spring", stiffness: 400 }}
               >
-                👥
+                <Users className="w-10 h-10 sm:w-12 sm:h-12 mx-auto" />
               </motion.div>
               <h3 className="font-bold text-lg sm:text-xl mb-3 text-white">Customer Management</h3>
               <p className="text-slate-400 leading-relaxed text-sm sm:text-base">
