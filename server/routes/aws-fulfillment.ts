@@ -172,11 +172,9 @@ async function verifySnsMessage(msg: Record<string, string>): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// FIX 1 — Registration endpoint: POST (was GET), token from body (was query)
-// FIX 4 — GetEntitlements for plan mapping
-// FIX 5 — session.regenerate() instead of session.save()
+// Shared fulfilment handler (used by both POST /  and  POST /aws)
 // ---------------------------------------------------------------------------
-router.post("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) => {
+async function handleFulfillment(req: Request, res: Response): Promise<void> {
   try {
     // AWS sends the token in the POST body
     const token = (req.body?.["x-amzn-marketplace-token"] || req.body?.regToken) as string | undefined;
@@ -355,7 +353,18 @@ router.post("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =
     }
     return res.status(500).json({ error: "AWS fulfillment failed" });
   }
+}
+
+// ---------------------------------------------------------------------------
+// GET /  — AWS Marketplace validation ping (must return 200 without auth)
+// ---------------------------------------------------------------------------
+router.get("/", (_req: Request, res: Response) => {
+  res.status(200).json({ status: "ok", service: "FreightMind AWS Marketplace" });
 });
+
+// POST / and POST /aws — both accept the registration token
+router.post("/",   awsFulfillmentLimiter, handleFulfillment);
+router.post("/aws", awsFulfillmentLimiter, handleFulfillment);
 
 // ---------------------------------------------------------------------------
 // FIX 2 — SNS webhook with full signature verification

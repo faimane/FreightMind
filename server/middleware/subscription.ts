@@ -38,6 +38,7 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/order',
   '/ready',
   '/metrics',
+  '/api/fulfillment',
 ]);
 
 const PREFIX_PUBLIC_PATHS = [
