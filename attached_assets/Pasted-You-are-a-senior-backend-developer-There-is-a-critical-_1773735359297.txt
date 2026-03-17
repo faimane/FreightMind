@@ -1,0 +1,63 @@
+You are a senior backend developer. There is a critical bug to fix.
+
+PROBLEM:
+POST /api/fulfillment/aws/sns returns 403 Forbidden even when called 
+from localhost. This means a middleware in the Express app is blocking 
+it BEFORE it reaches the route handler.
+
+The route exists and works correctly when called with the right 
+Content-Type (confirmed earlier). Something upstream is blocking it.
+
+INVESTIGATION — check these in order:
+
+1. Look at server/middleware/security.ts or wherever helmet() and 
+   CORS are configured. Check if there is any middleware that:
+   - Blocks requests without a valid Origin header
+   - Blocks requests based on IP
+   - Has a rate limiter that could return 403
+   - Has any CSRF protection that blocks POST requests
+
+2. Look at server/routes/aws-fulfillment.ts — check the 
+   awsFulfillmentLimiter rate limiter on the SNS route. If it uses 
+   express-rate-limit, it may return 429 not 403. But check anyway.
+
+3. Look at server/middleware/subscription.ts — even though 
+   /api/fulfillment/ is in PREFIX_PUBLIC_PATHS, check if the 
+   middleware returns 403 for unauthenticated POST requests specifically.
+
+4. Look at server/index.production.ts — check if there is any 
+   middleware that blocks POST requests without a specific header 
+   like x-api-key or Authorization.
+
+5. Check if there is a CSRF middleware (csurf or similar) that 
+   blocks POST requests without a CSRF token.
+
+THE FIX:
+Once you find what is causing the 403, add /api/fulfillment/aws/sns 
+to the whitelist/bypass list of that middleware.
+
+AWS SNS sends POST requests with:
+- No Origin header
+- No CSRF token  
+- No Authorization header
+- Content-Type: text/plain or application/json
+- A valid SNS signature in the body
+
+The SNS endpoint MUST be completely exempt from:
+- CORS origin checks
+- CSRF protection
+- Authentication/session checks
+- Rate limiting (or have a very high limit)
+
+VERIFICATION:
+After the fix, this command must return 
+{"error":"SNS signature verification failed"} and NOT 403:
+
+curl -s -X POST http://localhost:8000/api/fulfillment/aws/sns \
+  -H "Content-Type: text/plain; charset=UTF-8" \
+  --data-raw '{"Type":"SubscriptionConfirmation","MessageId":"test"}'
+
+DO NOT touch any other routes or middleware behavior.
+Show me exactly which file and which line was causing the 403.
+Show the diff after the fix.
+Run npm run build and confirm zero TypeScript errors.

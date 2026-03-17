@@ -379,7 +379,7 @@ router.post(
       const isValid = await verifySnsMessage(msg);
       if (!isValid) {
         logger.error("SNS webhook: signature verification FAILED", { MessageId: msg.MessageId });
-        return res.status(403).json({ error: "SNS signature verification failed" });
+        return res.status(400).json({ error: "SNS signature verification failed" });
       }
 
       logger.info(`SNS message received: Type=${msg.Type} TopicArn=${msg.TopicArn}`);
