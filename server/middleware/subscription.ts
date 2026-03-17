@@ -51,6 +51,7 @@ const PREFIX_PUBLIC_PATHS = [
   '/api/public/',
   '/api/dashboard/',
   '/webhook/',
+  '/api/fulfillment/',
 ];
 
 function isPublicPath(path: string): boolean {

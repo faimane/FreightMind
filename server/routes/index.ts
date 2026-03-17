@@ -21,6 +21,7 @@ import { setupSubscriptionRoutes } from "./subscription";
 import { stripe } from "../services/stripe-subscription";
 import { healthRouter } from "./health";
 import awsFulfillmentRouter from "./aws-fulfillment";
+import { startMeteringScheduler } from "../services/awsMetering";
 import elevationRouter, { analyzeElevationWithCoords } from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
@@ -7556,6 +7557,9 @@ export function registerRoutes(app: Express): Server {
   });
   
 
+
+  // Start AWS Marketplace hourly metering job
+  startMeteringScheduler();
 
   // Create HTTP server
   const httpServer = createServer(app);

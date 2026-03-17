@@ -1,0 +1,196 @@
+You are a senior AWS Solutions Architect and full-stack developer.
+Apply ALL of the following fixes to this codebase. Do NOT break
+anything currently working in production. Apply changes one by one,
+confirm each file modified, and show a summary diff at the end.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 1 — AWS MARKETPLACE: GET → POST registration endpoint
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/routes/fulfillment.ts (or wherever the AWS route lives)
+
+- Change router.get("/aws", ...) to router.post("/aws", ...)
+- Read the token from req.body["x-amzn-marketplace-token"]
+  instead of req.query["x-amzn-marketplace-token"]
+- Keep all existing logic (ResolveCustomer, user create/update)
+- Keep the GET /aws/health endpoint untouched
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 2 — AWS MARKETPLACE: SNS Webhook with signature verification
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/routes/fulfillment.ts
+
+Add a new POST endpoint: POST /api/fulfillment/aws/sns
+
+It must:
+1. Parse the raw JSON body (use express.raw or express.text for
+   this route specifically to get the raw body for verification)
+2. Verify the SNS message signature:
+   - Fetch the SigningCertURL (must be from amazonaws.com domain only)
+   - Reconstruct the string to sign from the message fields
+   - Verify using Node.js crypto with the certificate
+   - REJECT any message that fails verification with 403
+3. Handle SubscriptionConfirmation: GET the SubscribeURL to confirm
+4. Handle Notification — parse Message JSON and handle these events:
+   - subscribe-success → set user awsFulfillmentStatus = 'active'
+   - subscribe-fail → log, do not grant access
+   - unsubscribe-pending → log, begin offboarding
+   - unsubscribe-success → set user awsFulfillmentStatus = 'cancelled',
+     set subscription status to cancelled, revoke access immediately
+   - entitlement-updated → call GetEntitlements and update plan
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 3 — AWS MARKETPLACE: MeterUsage calls
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/services/awsMetering.ts (create if not exists)
+
+- Import MarketplaceMeteringClient and MeterUsageCommand
+  from @aws-sdk/client-marketplace-metering
+- Create a function meterUsage(customerId, dimension, quantity)
+  that calls MeterUsage with:
+    ProductCode: process.env.AWS_MARKETPLACE_PRODUCT_CODE
+    Timestamp: new Date()
+    UsageDimension: dimension (e.g. "active_vehicles")
+    UsageQuantity: quantity
+    UsageAllocationList if needed
+- Create a scheduledMeteringJob() function that queries all active
+  AWS subscribers from the DB and calls meterUsage for each one
+  once per hour (use setInterval or a cron job)
+- Call scheduledMeteringJob() from server startup
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 4 — AWS MARKETPLACE: Install GetEntitlements + fix plan mapping
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Run: npm install @aws-sdk/client-marketplace-entitlement-service
+- In fulfillment.ts, after ResolveCustomer succeeds:
+  - Call GetEntitlements with the customerId
+  - Map the entitlement Dimension name to internal plan:
+      "starter" or "freightmind_starter" → plan = "starter"
+      "pro" or "freightmind_pro"         → plan = "pro"
+      "business" or "freightmind_business" → plan = "business"
+  - Use this mapped plan when creating/updating the user
+  - Remove or fix the broken switch on awsProductCode
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 5 — AWS MARKETPLACE: session.regenerate() for AWS login
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/routes/fulfillment.ts
+
+- In the AWS fulfillment login flow, replace session.save() with
+  session.regenerate() to issue a fresh session cookie
+- Pattern to use:
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+      req.session.userId = user.id;
+      req.session.save((err2) => {
+        if (err2) return next(err2);
+        res.redirect('/dashboard');
+      });
+    });
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 6 — LANDING PAGE: Add Instagram link in footer
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: client/src/pages/Landing.tsx (or LandingPage.tsx)
+
+- Find the footer or social media icons section
+- Add or update the Instagram link so it points to:
+  https://www.instagram.com/freightmind?utm_source=qr&igsh=Z3F6amtlcGV6d3gy
+- It must open in a new tab: target="_blank" rel="noopener noreferrer"
+- Do NOT change any other links, text, or layout
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 7 — FACEBOOK PIXEL: Add user data to fbq init
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: client/index.html AND/OR the React component where
+fbq('init', '2202376563842579') is called
+
+- Update the fbq init call to pass user data object:
+    fbq('init', '2202376563842579', {
+      em: window.__USER_EMAIL_HASH__ || '',
+      ph: window.__USER_PHONE_HASH__ || '',
+      fn: window.__USER_FIRSTNAME__ || '',
+      ln: window.__USER_LASTNAME__ || ''
+    });
+- These window variables will be injected server-side when the
+  user is logged in (see server fix below)
+- On the server side (server/routes/index.ts or wherever HTML
+  is served), when rendering index.html for authenticated users,
+  inject a <script> tag before </head> with:
+    window.__USER_EMAIL_HASH__ = '<sha256_of_email>';
+    window.__USER_PHONE_HASH__ = '<sha256_of_phone>';
+    window.__USER_FIRSTNAME__ = '<firstname>';
+    window.__USER_LASTNAME__ = '<lastname>';
+- Use Node.js crypto.createHash('sha256') for email and phone
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 8 — FACEBOOK PIXEL: Add event_id to PageView
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: wherever fbq('track', 'PageView') is called
+
+- Add an event_id to deduplicate browser + server events:
+    const eventId = crypto.randomUUID();
+    fbq('track', 'PageView', {}, { eventID: eventId });
+- Store or pass this eventId so the server-side Conversions API
+  payload also sends the same event_id for deduplication
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 9 — CSP HEADERS: Add Facebook domains
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/middleware/security.ts OR server/index.ts
+      (wherever helmet() / contentSecurityPolicy is configured)
+
+DO NOT remove any existing entries. Only ADD:
+
+- form-action:  add https://www.facebook.com
+- frame-src:    add https://www.facebook.com
+- connect-src:  add https://www.facebook.com and https://connect.facebook.net
+- script-src:   add https://connect.facebook.net
+- img-src:      add https://www.facebook.com
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 10 — LANDING PAGE: Fix Customer Management icon
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: client/src/pages/Landing.tsx (or LandingPage.tsx)
+
+- Find the feature card with title "Customer Management"
+- Replace its current icon with <Users /> from lucide-react
+- Keep the exact same className as the other feature card icons
+- Add "Users" to the lucide-react import if not already present
+- Change ONLY this icon. Nothing else.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 11 — EMAIL SERVICE: Debug and fix welcome + reset emails
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+File: server/services/email.ts (or emailService.ts)
+
+Diagnose and fix why emails are not sending in production:
+
+1. Add detailed error logging around every nodemailer/SES/SMTP
+   sendMail call — log the full error object, not just message
+2. Verify environment variables are loaded:
+   - console.log at startup: EMAIL_HOST, EMAIL_PORT, EMAIL_USER,
+     EMAIL_FROM exist (log keys only, never values/passwords)
+3. For the welcome email: ensure it is called AFTER the user is
+   successfully saved to DB, not before
+4. For the forgot password email: ensure the reset link uses
+   the production domain from process.env.APP_URL or
+   process.env.FRONTEND_URL, not localhost or hardcoded domain
+5. If using nodemailer with SMTP: add these options to the
+   transporter config to fix common production TLS issues:
+     tls: { rejectUnauthorized: false },
+     pool: true,
+     maxConnections: 5
+6. Add a test endpoint GET /api/test-email (admin only, guarded
+   by isAdmin middleware) that sends a test email to confirm
+   the mail service is functional in production
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AFTER ALL FIXES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Run: npm run build  — confirm zero TypeScript errors
+2. Show a summary table of every file modified
+3. List any new environment variables required:
+   - AWS_MARKETPLACE_PRODUCT_CODE
+   - APP_URL (if not already set)
+4. Do NOT restart the server or touch PM2 — I will handle
+   deployment to EC2 manually using the standard sequence

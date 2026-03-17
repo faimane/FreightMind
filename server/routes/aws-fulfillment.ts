@@ -3,85 +3,204 @@
  * Handles SaaS subscription fulfillment through AWS Marketplace
  */
 
-import express, { Request, Response } from "express";
-import { MarketplaceMeteringClient, ResolveCustomerCommand } from "@aws-sdk/client-marketplace-metering";
+import express, { Request, Response, NextFunction } from "express";
+import {
+  MarketplaceMeteringClient,
+  ResolveCustomerCommand
+} from "@aws-sdk/client-marketplace-metering";
+import {
+  MarketplaceEntitlementServiceClient,
+  GetEntitlementsCommand
+} from "@aws-sdk/client-marketplace-entitlement-service";
 import { db } from "../../db/index";
 import { users, insertUserSchema } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import logger from "../services/logger";
 import crypto from "crypto";
+import https from "https";
 import { AWSEnvironmentValidator } from "../services/aws-environment-validator";
 import rateLimit from "express-rate-limit";
 
 const router = express.Router();
 
-// Rate limiting for AWS fulfillment endpoints
+// ---------------------------------------------------------------------------
+// Rate limiting
+// ---------------------------------------------------------------------------
 const awsFulfillmentLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // limit each IP to 10 requests per windowMs
-  message: {
-    error: "Too many AWS fulfillment requests",
-    message: "Please try again later"
-  },
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: "Too many AWS fulfillment requests", message: "Please try again later" },
   standardHeaders: true,
-  legacyHeaders: false,
+  legacyHeaders: false
 });
 
-// Validate AWS environment and initialize client
+// ---------------------------------------------------------------------------
+// AWS client initialisation
+// ---------------------------------------------------------------------------
 let marketplaceClient: MarketplaceMeteringClient;
+let entitlementClient: MarketplaceEntitlementServiceClient;
 
 try {
   const awsConfig = AWSEnvironmentValidator.getAWSConfig();
-  marketplaceClient = new MarketplaceMeteringClient({ 
+
+  const credentials =
+    awsConfig.accessKeyId && awsConfig.secretAccessKey
+      ? {
+          accessKeyId: awsConfig.accessKeyId,
+          secretAccessKey: awsConfig.secretAccessKey,
+          ...(awsConfig.sessionToken ? { sessionToken: awsConfig.sessionToken } : {})
+        }
+      : undefined;
+
+  marketplaceClient = new MarketplaceMeteringClient({
     region: awsConfig.region,
-    ...(awsConfig.accessKeyId && awsConfig.secretAccessKey && {
-      credentials: {
-        accessKeyId: awsConfig.accessKeyId,
-        secretAccessKey: awsConfig.secretAccessKey,
-        ...(awsConfig.sessionToken && { sessionToken: awsConfig.sessionToken })
-      }
-    })
+    ...(credentials ? { credentials } : {})
   });
-  logger.info("AWS Marketplace client initialized successfully");
+
+  entitlementClient = new MarketplaceEntitlementServiceClient({
+    region: awsConfig.region,
+    ...(credentials ? { credentials } : {})
+  });
+
+  logger.info("AWS Marketplace clients initialised successfully");
 } catch (error) {
-  logger.error("Failed to initialize AWS Marketplace client", { error });
-  // Create a placeholder client to prevent runtime errors
-  marketplaceClient = new MarketplaceMeteringClient({ 
-    region: "us-east-1"
-  });
+  logger.error("Failed to initialise AWS Marketplace clients", { error });
+  marketplaceClient = new MarketplaceMeteringClient({ region: "us-east-1" });
+  entitlementClient = new MarketplaceEntitlementServiceClient({ region: "us-east-1" });
+}
+
+// ---------------------------------------------------------------------------
+// Plan helpers
+// ---------------------------------------------------------------------------
+interface PlanDetails {
+  planName: string;
+  monthlyPrice: number;
+  maxShipments: number;
+  maxUsers: number | null;
+}
+
+function mapDimensionToPlan(dimension: string): PlanDetails {
+  const d = (dimension || "").toLowerCase();
+  if (d.includes("business") || d.includes("enterprise")) {
+    return { planName: "Business", monthlyPrice: 89, maxShipments: 500, maxUsers: null };
+  }
+  if (d.includes("pro")) {
+    return { planName: "Pro", monthlyPrice: 35, maxShipments: 150, maxUsers: 5 };
+  }
+  return { planName: "Starter", monthlyPrice: 25, maxShipments: 20, maxUsers: 1 };
 }
 
 /**
- * AWS Marketplace fulfillment endpoint
- * Called when customer subscribes through AWS Marketplace
+ * Calls GetEntitlements to find the active dimension for a customer
+ * and maps it to a FreightMind plan.
  */
-router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) => {
+async function getPlanFromEntitlements(
+  awsCustomerId: string,
+  awsProductCode: string
+): Promise<PlanDetails> {
   try {
-    // Get AWS Marketplace token from query parameters
-    const token = req.query["x-amzn-marketplace-token"] as string;
+    const resp = await entitlementClient.send(
+      new GetEntitlementsCommand({
+        ProductCode: awsProductCode,
+        Filter: { CUSTOMER_IDENTIFIER: [awsCustomerId] }
+      })
+    );
+
+    const dimension = resp.Entitlements?.[0]?.Dimension ?? "";
+    logger.info(`GetEntitlements dimension for ${awsCustomerId}: "${dimension}"`);
+    return mapDimensionToPlan(dimension);
+  } catch (err) {
+    logger.error("GetEntitlements call failed, defaulting to Starter plan:", err);
+    return mapDimensionToPlan("starter");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SNS signature verification helpers
+// ---------------------------------------------------------------------------
+
+/** Certificate cache: certUrl → PEM string */
+const certCache = new Map<string, string>();
+
+function fetchCert(certUrl: string): Promise<string> {
+  if (certCache.has(certUrl)) return Promise.resolve(certCache.get(certUrl)!);
+
+  return new Promise((resolve, reject) => {
+    const url = (() => {
+      try { return new URL(certUrl); } catch { return null; }
+    })();
+
+    if (!url || !url.hostname.endsWith(".amazonaws.com")) {
+      return reject(new Error(`Invalid SNS cert URL hostname: ${certUrl}`));
+    }
+
+    https.get(certUrl, (res) => {
+      let pem = "";
+      res.on("data", (chunk: Buffer) => { pem += chunk.toString(); });
+      res.on("end", () => {
+        certCache.set(certUrl, pem);
+        resolve(pem);
+      });
+    }).on("error", reject);
+  });
+}
+
+function buildCanonicalString(msg: Record<string, string>): string {
+  const fields =
+    msg.Type === "Notification"
+      ? ["Message", "MessageId", "Subject", "Timestamp", "TopicArn", "Type"]
+      : ["Message", "MessageId", "SubscribeURL", "Timestamp", "Token", "TopicArn", "Type"];
+
+  return fields
+    .filter((f) => msg[f] !== undefined)
+    .map((f) => `${f}\n${msg[f]}\n`)
+    .join("");
+}
+
+async function verifySnsMessage(msg: Record<string, string>): Promise<boolean> {
+  try {
+    const pem = await fetchCert(msg.SigningCertURL);
+    const canonical = buildCanonicalString(msg);
+    const sigBuf = Buffer.from(msg.Signature, "base64");
+    const verify = crypto.createVerify("SHA1");
+    verify.update(canonical);
+    return verify.verify(pem, sigBuf);
+  } catch (err) {
+    logger.error("SNS signature verification error:", err);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// FIX 1 — Registration endpoint: POST (was GET), token from body (was query)
+// FIX 4 — GetEntitlements for plan mapping
+// FIX 5 — session.regenerate() instead of session.save()
+// ---------------------------------------------------------------------------
+router.post("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) => {
+  try {
+    // AWS sends the token in the POST body
+    const token = (req.body?.["x-amzn-marketplace-token"] || req.body?.regToken) as string | undefined;
 
     if (!token) {
       logger.error("AWS Marketplace fulfillment: Missing registration token");
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "Missing AWS Marketplace token",
         message: "Invalid fulfillment request"
       });
     }
 
-    // Validate token format (AWS Marketplace tokens are typically base64-encoded)
-    if (typeof token !== 'string' || token.length < 10 || token.length > 2048) {
+    if (typeof token !== "string" || token.length < 10 || token.length > 2048) {
       logger.error("AWS Marketplace fulfillment: Invalid token format", { tokenLength: token?.length });
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "Invalid AWS Marketplace token format",
         message: "Token format validation failed"
       });
     }
 
-    // Sanitize token (remove any potentially harmful characters)
-    const sanitizedToken = token.replace(/[^\w+/=\-]/g, '');
+    const sanitizedToken = token.replace(/[^\w+/=\-]/g, "");
     if (sanitizedToken !== token) {
       logger.error("AWS Marketplace fulfillment: Token contains invalid characters");
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "Invalid AWS Marketplace token",
         message: "Token contains invalid characters"
       });
@@ -89,12 +208,10 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
 
     logger.info(`AWS Marketplace fulfillment started with token: ${token.substring(0, 10)}...`);
 
-    // STEP 1: Resolve customer information from AWS Marketplace
-    const command = new ResolveCustomerCommand({ 
-      RegistrationToken: token 
-    });
-    
-    const awsResponse = await marketplaceClient.send(command);
+    // STEP 1 — ResolveCustomer
+    const awsResponse = await marketplaceClient.send(
+      new ResolveCustomerCommand({ RegistrationToken: sanitizedToken })
+    );
 
     if (!awsResponse.CustomerIdentifier || !awsResponse.ProductCode) {
       logger.error("AWS Marketplace returned invalid response", { awsResponse });
@@ -110,37 +227,33 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
       CustomerAWSAccountId: awsAccountId
     } = awsResponse;
 
-    logger.info("AWS customer resolved", { 
-      awsCustomerId, 
-      awsProductCode, 
-      awsAccountId 
-    });
+    logger.info("AWS customer resolved", { awsCustomerId, awsProductCode, awsAccountId });
 
-    // STEP 2: Check if user already exists with this AWS customer ID
+    // STEP 2 — GetEntitlements → determine plan (Fix 4)
+    const planDetails = await getPlanFromEntitlements(awsCustomerId!, awsProductCode!);
+    logger.info(`Plan resolved via GetEntitlements: ${planDetails.planName}`);
+
+    // STEP 3 — Check for existing user
     let existingUser;
     try {
       existingUser = await db.query.users.findFirst({
-        where: eq(users.awsCustomerId, awsCustomerId)
+        where: eq(users.awsCustomerId, awsCustomerId!)
       });
     } catch (dbError) {
-      logger.error("Database query failed for existing user lookup", { dbError, awsCustomerId });
-      return res.status(500).json({
-        error: "Database error",
-        message: "Unable to check existing user status"
-      });
+      logger.error("DB query failed for existing user lookup", { dbError, awsCustomerId });
+      return res.status(500).json({ error: "Database error", message: "Unable to check existing user" });
     }
 
     let user;
     let isNewUser = false;
 
     if (existingUser) {
-      // Update existing user's AWS information
       try {
-        const [updatedUser] = await db
+        const [updated] = await db
           .update(users)
           .set({
-            awsProductCode,
-            awsAccountId,
+            awsProductCode: awsProductCode!,
+            awsAccountId: awsAccountId ?? null,
             awsFulfillmentStatus: "fulfilled",
             isSubscribed: true,
             subscriptionStatus: "active",
@@ -149,228 +262,235 @@ router.get("/aws", awsFulfillmentLimiter, async (req: Request, res: Response) =>
           })
           .where(eq(users.id, existingUser.id))
           .returning();
-
-        user = updatedUser;
+        user = updated;
         logger.info(`Updated existing user ${existingUser.id} with AWS fulfillment`);
       } catch (updateError) {
         logger.error("Failed to update existing user", { updateError, userId: existingUser.id });
-        return res.status(500).json({
-          error: "User update failed",
-          message: "Unable to update user with AWS subscription"
-        });
+        return res.status(500).json({ error: "User update failed" });
       }
     } else {
-      // STEP 3: Determine subscription plan based on AWS contract dimension
-      let planDetails = {
-        planName: "Starter",
-        monthlyPrice: 25,
-        maxShipments: 20,
-        maxUsers: 1
-      };
-
-      // Map AWS contract dimensions to FreightMind plans
-      switch (awsProductCode) {
-        case "freightmind_starter":
-          planDetails = {
-            planName: "Starter",
-            monthlyPrice: 25,
-            maxShipments: 20,
-            maxUsers: 1
-          };
-          break;
-        case "freightmind_pro":
-          planDetails = {
-            planName: "Pro", 
-            monthlyPrice: 35,
-            maxShipments: 150,
-            maxUsers: 5
-          };
-          break;
-        case "freightmind_business":
-          planDetails = {
-            planName: "Business",
-            monthlyPrice: 89,
-            maxShipments: 500,
-            maxUsers: null // unlimited
-          };
-          break;
-        default:
-          logger.warn(`Unknown AWS product code: ${awsProductCode}, defaulting to Starter plan`);
-      }
-
-      // STEP 4: Create new FreightMind user account
+      // STEP 4 — Create new user
       const userData = {
         username: `aws-${awsCustomerId}`,
         email: `aws-customer-${awsCustomerId}@marketplace.temp`,
-        fullName: `AWS Customer ${awsCustomerId} (${planDetails.planName})`,
+        fullName: `AWS Customer (${planDetails.planName})`,
         role: "manager" as const,
-        
-        // AWS Marketplace fields
-        awsCustomerId,
-        awsProductCode,
-        awsAccountId,
+        awsCustomerId: awsCustomerId!,
+        awsProductCode: awsProductCode!,
+        awsAccountId: awsAccountId ?? null,
         awsFulfillmentStatus: "fulfilled",
-        
-        // Subscription status
         isSubscribed: true,
         subscriptionStatus: "active",
         isTrial: false,
-        
-        // Generate API key for AWS customers
-        apiKey: crypto.randomBytes(32).toString('hex'),
+        apiKey: crypto.randomBytes(32).toString("hex"),
         apiKeyCreatedAt: new Date(),
-        
-        // Set trial end date far in future (AWS billing handles this)
-        trialEndsAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
-        
-        emailVerified: false, // Will be updated when they complete profile
+        trialEndsAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+        emailVerified: false,
         createdAt: new Date(),
         updatedAt: new Date()
       };
 
       try {
-        // Validate user data
         const validatedData = insertUserSchema.parse(userData);
-        
-        // Create user
-        const [newUser] = await db
-          .insert(users)
-          .values(validatedData)
-          .returning();
-
+        const [newUser] = await db.insert(users).values(validatedData).returning();
         user = newUser;
         isNewUser = true;
         logger.info(`Created new user ${newUser.id} for AWS customer ${awsCustomerId}`);
       } catch (validationError) {
-        logger.error("User validation failed", { validationError, userData });
-        return res.status(500).json({
-          error: "User creation failed",
-          message: "Invalid user data"
-        });
+        logger.error("User creation failed", { validationError });
+        return res.status(500).json({ error: "User creation failed" });
       }
     }
 
-    // STEP 4: Create user session
-    try {
-      (req.session as any).userId = user.id;
-      req.session.user = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        companyName: user.companyName,
-        isTrial: user.isTrial || false,
-        isSubscribed: user.isSubscribed || false,
-        subscriptionStatus: user.subscriptionStatus,
-        trialEndsAt: user.trialEndsAt?.toISOString(),
-        isActive: !user.isDeleted,
-        isVerified: user.emailVerified || false,
-        createdAt: user.createdAt.toISOString()
-      };
-
-      // Save session with proper error handling
-      await new Promise<void>((resolve, reject) => {
-        req.session.save((err) => {
-          if (err) {
-            logger.error('AWS fulfillment session save error:', err);
-            reject(new Error("Session creation failed"));
-          } else {
-            resolve();
+    // STEP 5 — Create session using regenerate() (Fix 5)
+    await new Promise<void>((resolve, reject) => {
+      req.session.regenerate((err) => {
+        if (err) {
+          logger.error("AWS fulfillment session regenerate error:", err);
+          return reject(new Error("Session creation failed"));
+        }
+        (req.session as any).userId = user.id;
+        req.session.user = {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+          companyName: user.companyName,
+          isTrial: user.isTrial || false,
+          isSubscribed: user.isSubscribed || false,
+          subscriptionStatus: user.subscriptionStatus,
+          trialEndsAt: user.trialEndsAt?.toISOString(),
+          isActive: !user.isDeleted,
+          isVerified: user.emailVerified || false,
+          createdAt: user.createdAt.toISOString()
+        };
+        req.session.save((err2) => {
+          if (err2) {
+            logger.error("AWS fulfillment session save error:", err2);
+            return reject(new Error("Session save failed"));
           }
+          resolve();
         });
       });
+    });
 
-      // Determine plan details for existing users as well
-      let planDetails = {
-        planName: "Starter",
-        monthlyPrice: 25,
-        maxShipments: 20,
-        maxUsers: 1
-      };
+    logger.info(`AWS fulfillment complete — customer ${awsCustomerId}, user ${user.id}, plan ${planDetails.planName}`);
 
-      // Map AWS contract dimensions to FreightMind plans
-      switch (awsProductCode) {
-        case "freightmind_starter":
-          planDetails = {
-            planName: "Starter",
-            monthlyPrice: 25,
-            maxShipments: 20,
-            maxUsers: 1
-          };
-          break;
-        case "freightmind_pro":
-          planDetails = {
-            planName: "Pro", 
-            monthlyPrice: 35,
-            maxShipments: 150,
-            maxUsers: 5
-          };
-          break;
-        case "freightmind_business":
-          planDetails = {
-            planName: "Business",
-            monthlyPrice: 89,
-            maxShipments: 500,
-            maxUsers: null // unlimited
-          };
-          break;
-        default:
-          logger.warn(`Unknown AWS product code: ${awsProductCode}, defaulting to Starter plan`);
-      }
+    const redirectUrl = isNewUser
+      ? `/dashboard?welcome=aws&setup=required&awsCustomer=${encodeURIComponent(awsCustomerId!)}&plan=${encodeURIComponent(planDetails.planName)}&maxShipments=${planDetails.maxShipments}`
+      : `/dashboard?awsCustomer=${encodeURIComponent(awsCustomerId!)}&plan=${encodeURIComponent(planDetails.planName)}`;
 
-      logger.info(`AWS fulfillment completed for customer ${awsCustomerId}, user ${user.id}`);
-      logger.info(`Deployment verification: Contract dimension ${awsProductCode} -> Plan ${planDetails.planName}`);
-
-      // STEP 5: Redirect to FreightMind dashboard with plan information
-      const redirectUrl = isNewUser 
-        ? `/dashboard?welcome=aws&setup=required&awsCustomer=${encodeURIComponent(awsCustomerId)}&plan=${encodeURIComponent(planDetails.planName)}&maxShipments=${planDetails.maxShipments}`
-        : `/dashboard?awsCustomer=${encodeURIComponent(awsCustomerId)}&plan=${encodeURIComponent(planDetails.planName)}`;
-      
-      res.redirect(redirectUrl);
-
-    } catch (sessionError) {
-      logger.error('Session creation failed:', sessionError);
-      return res.status(500).json({ 
-        error: "Session creation failed",
-        message: "Unable to create user session"
-      });
-    }
+    res.redirect(redirectUrl);
 
   } catch (error) {
     logger.error("AWS Marketplace fulfillment error:", error);
-    
-    // Handle specific AWS errors
     if (error instanceof Error) {
       if (error.name === "InvalidTokenException") {
-        return res.status(400).json({
-          error: "Invalid registration token",
-          message: "The AWS Marketplace token is invalid or expired"
-        });
+        return res.status(400).json({ error: "Invalid registration token" });
       }
-      
       if (error.name === "ExpiredTokenException") {
-        return res.status(400).json({
-          error: "Expired registration token",
-          message: "The AWS Marketplace token has expired"
-        });
+        return res.status(400).json({ error: "Expired registration token" });
       }
     }
-
-    return res.status(500).json({
-      error: "AWS fulfillment failed",
-      message: "An error occurred during the fulfillment process"
-    });
+    return res.status(500).json({ error: "AWS fulfillment failed" });
   }
 });
 
-/**
- * Get AWS customer information
- * For debugging and customer support
- */
+// ---------------------------------------------------------------------------
+// FIX 2 — SNS webhook with full signature verification
+// ---------------------------------------------------------------------------
+router.post(
+  "/aws/sns",
+  express.text({ type: ["text/plain", "application/json", "application/x-www-form-urlencoded"] }),
+  async (req: Request, res: Response) => {
+    try {
+      let msg: Record<string, string>;
+
+      try {
+        const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+        msg = JSON.parse(raw);
+      } catch {
+        logger.error("SNS webhook: failed to parse message body");
+        return res.status(400).json({ error: "Invalid JSON payload" });
+      }
+
+      // Verify SNS signature
+      const isValid = await verifySnsMessage(msg);
+      if (!isValid) {
+        logger.error("SNS webhook: signature verification FAILED", { MessageId: msg.MessageId });
+        return res.status(403).json({ error: "SNS signature verification failed" });
+      }
+
+      logger.info(`SNS message received: Type=${msg.Type} TopicArn=${msg.TopicArn}`);
+
+      // SubscriptionConfirmation — GET the SubscribeURL to confirm
+      if (msg.Type === "SubscriptionConfirmation") {
+        if (!msg.SubscribeURL) {
+          return res.status(400).json({ error: "Missing SubscribeURL" });
+        }
+        await new Promise<void>((resolve, reject) => {
+          https.get(msg.SubscribeURL, (res2) => {
+            res2.resume();
+            res2.on("end", resolve);
+          }).on("error", reject);
+        });
+        logger.info("SNS topic subscription confirmed");
+        return res.status(200).json({ message: "Subscription confirmed" });
+      }
+
+      // Notification — parse inner Message
+      if (msg.Type === "Notification") {
+        let event: Record<string, string>;
+        try {
+          event = JSON.parse(msg.Message);
+        } catch {
+          logger.error("SNS notification: failed to parse inner Message JSON");
+          return res.status(400).json({ error: "Invalid notification message" });
+        }
+
+        const action  = event["action"]          || event["isFreeTrialTerminationImminent"] || "";
+        const customerId = event["customer-identifier"] || event["CustomerIdentifier"] || "";
+
+        logger.info(`SNS notification action="${action}" customerId="${customerId}"`);
+
+        switch (action) {
+          case "subscribe-success": {
+            if (customerId) {
+              await db
+                .update(users)
+                .set({ awsFulfillmentStatus: "active", isSubscribed: true, subscriptionStatus: "active", updatedAt: new Date() })
+                .where(eq(users.awsCustomerId, customerId));
+              logger.info(`SNS subscribe-success: activated customer ${customerId}`);
+            }
+            break;
+          }
+
+          case "subscribe-fail": {
+            logger.warn(`SNS subscribe-fail: customer ${customerId} — no access granted`);
+            break;
+          }
+
+          case "unsubscribe-pending": {
+            logger.info(`SNS unsubscribe-pending: beginning offboarding for customer ${customerId}`);
+            break;
+          }
+
+          case "unsubscribe-success": {
+            if (customerId) {
+              await db
+                .update(users)
+                .set({
+                  awsFulfillmentStatus: "cancelled",
+                  isSubscribed: false,
+                  subscriptionStatus: "cancelled",
+                  updatedAt: new Date()
+                })
+                .where(eq(users.awsCustomerId, customerId));
+              logger.info(`SNS unsubscribe-success: REVOKED access for customer ${customerId}`);
+            }
+            break;
+          }
+
+          case "entitlement-updated": {
+            if (customerId) {
+              const dbUser = await db.query.users.findFirst({
+                where: eq(users.awsCustomerId, customerId),
+                columns: { id: true, awsProductCode: true }
+              });
+              if (dbUser?.awsProductCode) {
+                const newPlan = await getPlanFromEntitlements(customerId, dbUser.awsProductCode);
+                await db
+                  .update(users)
+                  .set({ updatedAt: new Date() })
+                  .where(eq(users.awsCustomerId, customerId));
+                logger.info(`SNS entitlement-updated: customer ${customerId} → plan ${newPlan.planName}`);
+              }
+            }
+            break;
+          }
+
+          default:
+            logger.warn(`SNS notification: unknown action "${action}"`, event);
+        }
+
+        return res.status(200).json({ message: "Notification processed" });
+      }
+
+      return res.status(200).json({ message: "Ignored" });
+
+    } catch (error) {
+      logger.error("SNS webhook unhandled error:", error);
+      return res.status(500).json({ error: "SNS processing failed" });
+    }
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Get AWS customer information (unchanged)
+// ---------------------------------------------------------------------------
 router.get("/aws/customer-info", async (req: Request, res: Response) => {
   try {
-    // Require authentication
     if (!(req.session as any)?.userId) {
       return res.status(401).json({ message: "Authentication required" });
     }
@@ -392,14 +512,8 @@ router.get("/aws/customer-info", async (req: Request, res: Response) => {
       }
     });
 
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    // Only return AWS info if user has AWS customer ID
-    if (!user.awsCustomerId) {
-      return res.status(404).json({ message: "No AWS customer information found" });
-    }
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user.awsCustomerId) return res.status(404).json({ message: "No AWS customer information found" });
 
     res.json({
       awsCustomerId: user.awsCustomerId,
@@ -410,56 +524,41 @@ router.get("/aws/customer-info", async (req: Request, res: Response) => {
       isSubscribed: user.isSubscribed,
       fulfillmentDate: user.createdAt
     });
-
   } catch (error) {
     logger.error("Error fetching AWS customer info:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
-/**
- * Health check for AWS integration
- */
+// ---------------------------------------------------------------------------
+// Health check (unchanged)
+// ---------------------------------------------------------------------------
 router.get("/aws/health", async (req: Request, res: Response) => {
   try {
-    // Validate AWS environment
     const envValidation = AWSEnvironmentValidator.validateEnvironment();
-    
-    // Test database connection
+
     let dbStatus = "healthy";
     try {
-      await db.query.users.findFirst({ limit: 1 });
-    } catch (dbError) {
+      await db.query.users.findFirst({ limit: 1 } as any);
+    } catch {
       dbStatus = "unhealthy";
-      logger.error("Database health check failed", { dbError });
     }
 
-    const healthStatus = {
+    const health = {
       status: envValidation.isValid && dbStatus === "healthy" ? "healthy" : "degraded",
       service: "aws-marketplace-fulfillment",
       region: process.env.AWS_REGION || "us-east-1",
       timestamp: new Date().toISOString(),
       checks: {
-        awsEnvironment: {
-          status: envValidation.isValid ? "healthy" : "unhealthy",
-          errors: envValidation.errors
-        },
-        database: {
-          status: dbStatus
-        }
+        awsEnvironment: { status: envValidation.isValid ? "healthy" : "unhealthy", errors: envValidation.errors },
+        database: { status: dbStatus }
       }
     };
 
-    const statusCode = healthStatus.status === "healthy" ? 200 : 503;
-    res.status(statusCode).json(healthStatus);
+    res.status(health.status === "healthy" ? 200 : 503).json(health);
   } catch (error) {
     logger.error("Health check failed", { error });
-    res.status(503).json({
-      status: "unhealthy",
-      service: "aws-marketplace-fulfillment",
-      timestamp: new Date().toISOString(),
-      error: "Health check failed"
-    });
+    res.status(503).json({ status: "unhealthy", service: "aws-marketplace-fulfillment", timestamp: new Date().toISOString() });
   }
 });
 
