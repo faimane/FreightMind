@@ -31,12 +31,6 @@ const UIModernizationSummary: React.FC = () => {
       features: ["Enhanced pricing cards", "Gradient buttons", "Status badges"]
     },
     {
-      name: "Driver Mobile App",
-      status: "complete",
-      description: "Mobile-optimized interface with glass components",
-      features: ["Touch-friendly design", "Real-time updates", "Location tracking"]
-    },
-    {
       name: "Shipment Tracking",
       status: "complete",
       description: "Color-coded origin/destination with BookingCard patterns",

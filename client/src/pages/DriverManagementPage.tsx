@@ -20,7 +20,6 @@ import {
   User, 
   FileText, 
   Camera,
-  Smartphone,
   Activity,
   CheckCircle,
   AlertCircle,
@@ -233,7 +232,7 @@ export default function DriverManagementPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Driver Management</h1>
-          <p className="text-muted-foreground">Manage drivers and track mobile app integration</p>
+          <p className="text-muted-foreground">Manage drivers and track assignments</p>
         </div>
         
         <Dialog open={assignmentDialogOpen} onOpenChange={setAssignmentDialogOpen}>
@@ -322,7 +321,6 @@ export default function DriverManagementPage() {
         <TabsList>
           <TabsTrigger value="drivers">Active Drivers</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
-          <TabsTrigger value="mobile-app">Mobile App Status</TabsTrigger>
         </TabsList>
 
         <TabsContent value="drivers" className="space-y-4">
@@ -435,79 +433,6 @@ export default function DriverManagementPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="mobile-app" className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Smartphone className="h-5 w-5" />
-                  FreightMind Driver App
-                </CardTitle>
-                <CardDescription>Mobile application compatibility status</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <span className="font-medium">Backend Integration</span>
-                  </div>
-                  <Badge className="bg-green-100 text-green-800">Active</Badge>
-                </div>
-                
-                <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <span className="font-medium">API Endpoints</span>
-                  </div>
-                  <Badge className="bg-green-100 text-green-800">Compatible</Badge>
-                </div>
-                
-                <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <span className="font-medium">Database Schema</span>
-                  </div>
-                  <Badge className="bg-green-100 text-green-800">Synced</Badge>
-                </div>
-                
-                <div className="pt-4 border-t">
-                  <h4 className="font-medium mb-2">Available Features:</h4>
-                  <ul className="space-y-1 text-sm text-muted-foreground">
-                    <li>• Real-time GPS tracking</li>
-                    <li>• Shipment management</li>
-                    <li>• Proof of delivery with photos</li>
-                    <li>• Digital signature capture</li>
-                    <li>• Document generation</li>
-                    <li>• Route optimization</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Activity className="h-5 w-5" />
-                  Real-time Tracking
-                </CardTitle>
-                <CardDescription>GPS and location monitoring status</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-center p-6">
-                  <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                  <h3 className="font-medium mb-2">Location Services Ready</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Drivers can now use the mobile app to track their location and update shipment status in real-time.
-                  </p>
-                  <Button variant="outline" size="sm">
-                    <Navigation className="h-4 w-4 mr-2" />
-                    View Live Map
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   );

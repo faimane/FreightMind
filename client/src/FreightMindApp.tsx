@@ -41,7 +41,6 @@ import BookingsPage from './pages/BookingsPage';
 import BookingFeedPage from './pages/BookingFeedPage';
 import ProposalsPage from './pages/ProposalsPage';
 import ShipmentManagementPage from './pages/ShipmentManagementPage';
-import DriverMobileApp from './pages/DriverMobileApp';
 import UIShowcasePage from './pages/UIShowcasePage';
 import UIModernizationSummary from './pages/UIModernizationSummary';
 import ModalConversionSummary from './pages/ModalConversionSummary';
@@ -264,7 +263,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/ui-modernization" component={UIModernizationSummary} />
               <Route path="/modal-conversion" component={ModalConversionSummary} />
 
-              <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
               <Route path="/" component={Dashboard} />
             </Switch>
