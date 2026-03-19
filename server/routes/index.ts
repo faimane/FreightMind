@@ -98,6 +98,9 @@ const upload = multer({
 
 export function registerRoutes(app: Express): Server {
 
+  // AWS Marketplace must be PUBLIC — mount before enforceSubscription
+  app.use("/api/fulfillment", awsFulfillmentRouter);
+
   app.use(enforceSubscription);
 
   // Real Metrics Dashboard API endpoint
@@ -272,9 +275,6 @@ export function registerRoutes(app: Express): Server {
   setupSubscriptionRoutes(app);
   
 
-  // AWS Marketplace Fulfillment Routes
-  app.use("/api/fulfillment", awsFulfillmentRouter);
-  
   // Shipment Booking Routes
   app.use("/api", shipmentBookingRouter);
   
