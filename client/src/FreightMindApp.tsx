@@ -266,8 +266,6 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
-              <Route path="/docs/:section/:page" component={DocsPage} />
-              <Route path="/docs" component={DocsPage} />
               <Route path="/" component={Dashboard} />
             </Switch>
           </div>
@@ -320,7 +318,7 @@ export function FreightMindApp() {
     if (!user) return;
 
     const allowedPaths = ['/payment-required', '/subscription', '/billing', '/logout'];
-    if (allowedPaths.includes(location)) return;
+    if (allowedPaths.includes(location) || location.startsWith('/docs')) return;
 
     // Case 1: user was on a trial that has now expired
     if (user.isTrial && user.trialEndsAt) {
@@ -387,6 +385,11 @@ export function FreightMindApp() {
         </Switch>
       </div>
     );
+  }
+
+  // Docs renders full-screen — outside the authenticated app shell
+  if (location.startsWith('/docs')) {
+    return <DocsPage />;
   }
 
   return (
