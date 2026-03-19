@@ -5,6 +5,11 @@
 @tailwind utilities;
 
 :root {
+  /* Brand variables — overridable for white label */
+  --brand-primary: #0EA5E9;
+  --brand-secondary: #F97316;
+  --brand-name: "FreightMind";
+
   /* FreightMind Professional Design System */
   --fm-primary: #0E2C54;
   --fm-primary-50: #F0F4F8;

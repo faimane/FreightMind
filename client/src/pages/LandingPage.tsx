@@ -391,6 +391,80 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Pricing Preview Section */}
+      <section className="bg-[#0F172A] py-16 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="bg-gradient-to-r from-[#0EA5E9]/20 to-[#F97316]/10 border border-[#0EA5E9]/20 rounded-xl px-6 py-3 text-center mb-10">
+            <p className="text-[#0EA5E9] text-sm font-semibold">
+              All plans — unlimited trucks & shipments. Pay only for the features you need.
+            </p>
+          </div>
+          <h2 className="text-3xl font-bold text-white text-center mb-3">Simple, Feature-Based Pricing</h2>
+          <p className="text-slate-400 text-center mb-10 text-sm">No usage limits. No overages. Just the right features for your fleet.</p>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            {[
+              { name: "Starter", price: 49, color: "slate", features: ["Basic route optimization", "Mobile app", "Standard dashboard"] },
+              { name: "Pro", price: 99, color: "teal", features: ["3D Elevation + weather", "CRM (500 customers)", "Priority support"], popular: true },
+              { name: "Business", price: 199, color: "orange", features: ["AI predictive engine", "Full API + webhooks", "8 languages"] },
+              { name: "Enterprise", price: 499, color: "gold", features: ["White label", "Dedicated manager", "99.9% SLA"], contact: true },
+            ].map((plan) => (
+              <div
+                key={plan.name}
+                className={`bg-slate-900 rounded-xl p-5 border ${
+                  plan.popular ? "border-[#0EA5E9] shadow-[0_0_20px_rgba(14,165,233,0.15)]" :
+                  plan.color === "gold" ? "border-[#F59E0B]/30" :
+                  plan.color === "orange" ? "border-[#F97316]/30" :
+                  "border-slate-700"
+                }`}
+              >
+                {plan.popular && (
+                  <span className="block text-xs font-bold text-[#0EA5E9] mb-2">⭐ Most Popular</span>
+                )}
+                <h3 className="text-white font-bold text-lg">{plan.name}</h3>
+                <div className="flex items-baseline gap-1 my-2">
+                  {plan.contact ? (
+                    <span className="text-slate-300 text-sm font-semibold">from $499/mo</span>
+                  ) : (
+                    <>
+                      <span className={`text-2xl font-bold ${
+                        plan.popular ? "text-[#0EA5E9]" :
+                        plan.color === "orange" ? "text-[#F97316]" :
+                        plan.color === "gold" ? "text-[#F59E0B]" :
+                        "text-white"
+                      }`}>${plan.price}</span>
+                      <span className="text-slate-500 text-xs">/mo</span>
+                    </>
+                  )}
+                </div>
+                <ul className="space-y-1.5 mt-3">
+                  {plan.features.map((f) => (
+                    <li key={f} className="text-xs text-slate-400 flex items-center gap-1.5">
+                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                        plan.popular ? "bg-[#0EA5E9]" :
+                        plan.color === "orange" ? "bg-[#F97316]" :
+                        plan.color === "gold" ? "bg-[#F59E0B]" :
+                        "bg-slate-500"
+                      }`} />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center">
+            <button
+              onClick={() => setLocation('/pricing')}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white px-8 py-3 rounded-full font-semibold hover:from-[#0284c7] hover:to-[#0369a1] transition-all"
+            >
+              View full pricing →
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <motion.section
         initial="hidden"

@@ -96,6 +96,9 @@ export const users = pgTable("users", {
   stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
   stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID
   subscriptionStatus: text("subscription_status").default("trial"), // trial, active, canceled, past_due
+  subscriptionPlan: text("subscription_plan").default("starter"), // starter, pro, business, enterprise
+  planFeatures: jsonb("plan_features"), // cached features snapshot
+  subscriptionSource: text("subscription_source").default("direct"), // direct, stripe, paypal, aws_marketplace
   
   // AWS Marketplace Integration
   awsCustomerId: text("aws_customer_id"), // AWS Marketplace customer identifier
@@ -2302,5 +2305,53 @@ export const bookingLikesRelations = relations(bookingLikes, ({ one }) => ({
     fields: [bookingLikes.userId],
     references: [users.id],
   }),
+}));
+
+// ---------------------------------------------------------------------------
+// Enterprise Leads (Contact Sales form submissions)
+// ---------------------------------------------------------------------------
+export const enterpriseLeads = pgTable("enterprise_leads", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  company: text("company").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  fleetSize: text("fleet_size"),
+  country: text("country"),
+  message: text("message"),
+  status: text("status").default("new"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertEnterpriseLeadSchema = createInsertSchema(enterpriseLeads, {
+  name: (schema) => schema.min(2, "Name is required"),
+  company: (schema) => schema.min(2, "Company is required"),
+  email: (schema) => schema.email("Valid email is required"),
+});
+export type InsertEnterpriseLead = z.infer<typeof insertEnterpriseLeadSchema>;
+export type EnterpriseLead = typeof enterpriseLeads.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// White Label Config (Enterprise plan only)
+// ---------------------------------------------------------------------------
+export const whiteLabelConfig = pgTable("white_label_config", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  companyName: text("company_name"),
+  logoUrl: text("logo_url"),
+  primaryColor: text("primary_color").default("#0EA5E9"),
+  secondaryColor: text("secondary_color").default("#F97316"),
+  customDomain: text("custom_domain"),
+  isActive: boolean("is_active").default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertWhiteLabelConfigSchema = createInsertSchema(whiteLabelConfig);
+export type InsertWhiteLabelConfig = z.infer<typeof insertWhiteLabelConfigSchema>;
+export type WhiteLabelConfig = typeof whiteLabelConfig.$inferSelect;
+
+export const whiteLabelConfigRelations = relations(whiteLabelConfig, ({ one }) => ({
+  user: one(users, { fields: [whiteLabelConfig.userId], references: [users.id] }),
 }));
 

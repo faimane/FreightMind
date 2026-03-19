@@ -21,6 +21,8 @@ import { setupSubscriptionRoutes } from "./subscription";
 import { stripe } from "../services/stripe-subscription";
 import { healthRouter } from "./health";
 import awsFulfillmentRouter from "./aws-fulfillment";
+import contactSalesRouter from "./contact-sales";
+import whiteLabelRouter from "./white-label";
 import { startMeteringScheduler } from "../services/awsMetering";
 import elevationRouter, { analyzeElevationWithCoords } from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
@@ -101,7 +103,13 @@ export function registerRoutes(app: Express): Server {
   // AWS Marketplace must be PUBLIC — mount before enforceSubscription
   app.use("/api/fulfillment", awsFulfillmentRouter);
 
+  // Contact Sales — PUBLIC (no auth required)
+  app.use("/api/contact-sales", contactSalesRouter);
+
   app.use(enforceSubscription);
+
+  // White Label config — Enterprise plan only
+  app.use("/api/white-label", whiteLabelRouter);
 
   // Real Metrics Dashboard API endpoint
   app.get("/api/dashboard/real-metrics", async (req, res) => {

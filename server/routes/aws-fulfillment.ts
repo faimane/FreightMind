@@ -20,6 +20,7 @@ import crypto from "crypto";
 import https from "https";
 import { AWSEnvironmentValidator } from "../services/aws-environment-validator";
 import rateLimit from "express-rate-limit";
+import { getPlanFeatures } from "../services/pricing";
 
 const router = express.Router();
 
@@ -74,6 +75,7 @@ try {
 // ---------------------------------------------------------------------------
 interface PlanDetails {
   planName: string;
+  planId: string;
   monthlyPrice: number;
   maxShipments: number;
   maxUsers: number | null;
@@ -81,13 +83,16 @@ interface PlanDetails {
 
 function mapDimensionToPlan(dimension: string): PlanDetails {
   const d = (dimension || "").toLowerCase();
-  if (d.includes("business") || d.includes("enterprise")) {
-    return { planName: "Business", monthlyPrice: 89, maxShipments: 500, maxUsers: null };
+  if (d.includes("enterprise")) {
+    return { planId: "enterprise", planName: "Enterprise", monthlyPrice: 499, maxShipments: Infinity, maxUsers: null };
+  }
+  if (d.includes("business")) {
+    return { planId: "business", planName: "Business", monthlyPrice: 199, maxShipments: Infinity, maxUsers: null };
   }
   if (d.includes("pro")) {
-    return { planName: "Pro", monthlyPrice: 35, maxShipments: 150, maxUsers: 5 };
+    return { planId: "pro", planName: "Pro", monthlyPrice: 99, maxShipments: Infinity, maxUsers: null };
   }
-  return { planName: "Starter", monthlyPrice: 25, maxShipments: 20, maxUsers: 1 };
+  return { planId: "starter", planName: "Starter", monthlyPrice: 49, maxShipments: Infinity, maxUsers: null };
 }
 
 /**
@@ -255,6 +260,9 @@ async function handleFulfillment(req: Request, res: Response): Promise<void> {
             awsFulfillmentStatus: "fulfilled",
             isSubscribed: true,
             subscriptionStatus: "active",
+            subscriptionPlan: planDetails.planId,
+            planFeatures: getPlanFeatures(planDetails.planId) as any,
+            subscriptionSource: "aws_marketplace",
             isTrial: false,
             updatedAt: new Date()
           })

@@ -1,35 +1,306 @@
 /**
  * FreightMind Pricing Service
- * Implements the new flexible pay-per-use pricing structure
+ * Feature-based plan differentiation — no truck/shipment/depot limits.
  */
 
-export interface PricingConfig {
-  shipment: number; // USD per shipment
-  vehicle: number;  // USD per driver/vehicle
-  warehouse: number; // USD per depot
-  apiBase: number; // Base API access monthly
-  aiEngine: number; // AI per shipment optional
+// ---------------------------------------------------------------------------
+// LEGACY PLANS — DO NOT REMOVE
+// These are grandfathered plans still active for existing subscribers.
+// ---------------------------------------------------------------------------
+export const LEGACY_PLANS: Record<string, { name: string; price: number }> = {
+  starter_legacy: { name: "Starter (Legacy)", price: 25 },
+  pro_legacy:     { name: "Pro (Legacy)",     price: 35 },
+  business_legacy:{ name: "Business (Legacy)",price: 89 },
+};
+
+// ---------------------------------------------------------------------------
+// Feature definitions
+// ---------------------------------------------------------------------------
+export interface PlanFeaturesMap {
+  basic_routing:       boolean;
+  elevation_3d:        boolean;
+  weather_live:        boolean;
+  traffic_live:        boolean;
+  ai_predictive:       boolean;
+  analytics_advanced:  boolean;
+  api_access:          boolean;
+  multilingual:        boolean;
+  crm:                 boolean;
+  crm_limit:           number;  // Infinity = unlimited
+  white_label:         boolean;
+  sla:                 boolean;
+  dedicated_support:   boolean;
+  onboarding:          boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Plan definitions
+// ---------------------------------------------------------------------------
+export interface Plan {
+  name: string;
+  price: number;
+  billing: 'monthly';
+  trucks: number;      // Infinity
+  shipments: number;   // Infinity
+  depots: number;      // Infinity
+  features: PlanFeaturesMap;
+}
+
+export const PLANS: Record<string, Plan> = {
+  starter: {
+    name: "Starter",
+    price: 49,
+    billing: "monthly",
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    features: {
+      basic_routing:      true,
+      elevation_3d:       false,
+      weather_live:       false,
+      traffic_live:       false,
+      ai_predictive:      false,
+      analytics_advanced: false,
+      api_access:         false,
+      multilingual:       false,
+      crm:                false,
+      crm_limit:          0,
+      white_label:        false,
+      sla:                false,
+      dedicated_support:  false,
+      onboarding:         false,
+    },
+  },
+
+  pro: {
+    name: "Pro",
+    price: 99,
+    billing: "monthly",
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    features: {
+      basic_routing:      true,
+      elevation_3d:       true,
+      weather_live:       true,
+      traffic_live:       true,
+      ai_predictive:      false,
+      analytics_advanced: false,
+      api_access:         false,
+      multilingual:       false,
+      crm:                true,
+      crm_limit:          500,
+      white_label:        false,
+      sla:                false,
+      dedicated_support:  false,
+      onboarding:         false,
+    },
+  },
+
+  business: {
+    name: "Business",
+    price: 199,
+    billing: "monthly",
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    features: {
+      basic_routing:      true,
+      elevation_3d:       true,
+      weather_live:       true,
+      traffic_live:       true,
+      ai_predictive:      true,
+      analytics_advanced: true,
+      api_access:         true,
+      multilingual:       true,
+      crm:                true,
+      crm_limit:          Infinity,
+      white_label:        false,
+      sla:                false,
+      dedicated_support:  false,
+      onboarding:         false,
+    },
+  },
+
+  enterprise: {
+    name: "Enterprise",
+    price: 499,
+    billing: "monthly",
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    features: {
+      basic_routing:      true,
+      elevation_3d:       true,
+      weather_live:       true,
+      traffic_live:       true,
+      ai_predictive:      true,
+      analytics_advanced: true,
+      api_access:         true,
+      multilingual:       true,
+      crm:                true,
+      crm_limit:          Infinity,
+      white_label:        true,
+      sla:                true,
+      dedicated_support:  true,
+      onboarding:         true,
+    },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Helper functions
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the features object for a given plan ID.
+ * Falls back to starter features for unknown plans.
+ */
+export function getPlanFeatures(planId: string): PlanFeaturesMap {
+  const key = planId?.toLowerCase() ?? "starter";
+  return (PLANS[key] ?? PLANS.starter).features;
+}
+
+/**
+ * Returns true if the given plan has the specified feature enabled.
+ */
+export function hasFeature(planId: string, feature: keyof PlanFeaturesMap): boolean {
+  const features = getPlanFeatures(planId);
+  return Boolean(features[feature]);
+}
+
+/**
+ * Returns the price for a plan.
+ * Annual billing = monthly × 10 (2 months free).
+ */
+export function getPlanPrice(planId: string, billing: 'monthly' | 'annual'): number {
+  const key = planId?.toLowerCase() ?? "starter";
+  const plan = PLANS[key] ?? PLANS.starter;
+  return billing === 'annual' ? plan.price * 10 : plan.price;
+}
+
+/**
+ * Check if a plan includes AI features.
+ * Only business and enterprise have ai_predictive.
+ */
+export function planIncludesAI(planName: string): boolean {
+  return hasFeature(planName, 'ai_predictive');
+}
+
+/**
+ * Get AI level for a plan (kept for backwards compatibility).
+ */
+export function getAiLevel(planName: string): 'basic' | 'advanced' | 'unlimited' {
+  const key = planName?.toLowerCase() ?? 'starter';
+  switch (key) {
+    case 'business':
+    case 'enterprise': return 'unlimited';
+    case 'pro':        return 'advanced';
+    default:           return 'basic';
+  }
+}
+
+/**
+ * Check if a user has AI access.
+ * DEVELOPMENT MODE: All users have AI access.
+ */
+export function userHasAiAccess(_planName: string, _userRole?: string): boolean {
+  return true;
+}
+
+/**
+ * Check if a plan includes API access.
+ */
+export function planIncludesAPI(planName: string): boolean {
+  return hasFeature(planName, 'api_access');
+}
+
+/**
+ * Check if a plan includes full API access (alias of planIncludesAPI).
+ */
+export function planIncludesFullAPI(planName: string): boolean {
+  return hasFeature(planName, 'api_access');
+}
+
+/**
+ * Check if a plan includes multilingual support.
+ */
+export function planIncludesMultilingual(planName: string): boolean {
+  return hasFeature(planName, 'multilingual');
+}
+
+/**
+ * Get CRM customer limit for a plan.
+ * Returns null if CRM is not available.
+ */
+export function getCrmCustomerLimit(planName: string): number | null {
+  const features = getPlanFeatures(planName);
+  if (!features.crm) return null;
+  return features.crm_limit === Infinity ? null : features.crm_limit;
+}
+
+/**
+ * Get feature limits for a plan (backwards compat).
+ */
 export interface PlanFeatures {
   shipments: number;
   drivers: number;
   depots: number;
   api: boolean;
-  crmCustomers?: number; // CRM customer limit
-  aiLevel?: 'basic' | 'advanced' | 'unlimited'; // AI optimization level
-  multilingual?: boolean; // Multilingual support
+  crmCustomers?: number;
+  aiLevel?: 'basic' | 'advanced' | 'unlimited';
+  multilingual?: boolean;
 }
 
-export interface PricingPlan {
-  name: string;
-  price: number | string;
-  features: PlanFeatures;
-  unlimited?: boolean;
-  dedicatedSupport?: boolean;
-  integrationHelp?: boolean;
-  SLA?: boolean;
+export function getPlanLimits(planName: string): PlanFeatures {
+  const features = getPlanFeatures(planName);
+  return {
+    shipments: Infinity,
+    drivers: Infinity,
+    depots: Infinity,
+    api: features.api_access,
+    crmCustomers: features.crm ? (features.crm_limit === Infinity ? undefined : features.crm_limit) : undefined,
+    aiLevel: getAiLevel(planName),
+    multilingual: features.multilingual,
+  };
 }
+
+/**
+ * Check if usage exceeds plan limits.
+ * Since all plans are now unlimited, this always returns not exceeded.
+ */
+export function checkUsageLimits(
+  _planName: string,
+  _usage: { shipments?: number; vehicles?: number; depots?: number }
+): { exceeded: boolean; overages: Record<string, number> } {
+  return { exceeded: false, overages: {} };
+}
+
+// ---------------------------------------------------------------------------
+// Backwards-compat aliases (used by billing routes)
+// ---------------------------------------------------------------------------
+export const PRICING_PLANS: Record<string, { name: string; price: number; features: PlanFeatures }> = {
+  starter:  { name: PLANS.starter.name,  price: PLANS.starter.price,  features: getPlanLimits('starter') },
+  pro:      { name: PLANS.pro.name,      price: PLANS.pro.price,      features: getPlanLimits('pro') },
+  business: { name: PLANS.business.name, price: PLANS.business.price, features: getPlanLimits('business') },
+  enterprise:{ name: PLANS.enterprise.name, price: PLANS.enterprise.price, features: getPlanLimits('enterprise') },
+};
+
+export interface PricingConfig {
+  shipment: number;
+  vehicle: number;
+  warehouse: number;
+  apiBase: number;
+  aiEngine: number;
+}
+
+export const PRICING_CONFIG: PricingConfig = {
+  shipment: 0,
+  vehicle: 0,
+  warehouse: 0,
+  apiBase: 0,
+  aiEngine: 0,
+};
 
 export interface UsageEstimate {
   shipments?: number;
@@ -45,255 +316,30 @@ export interface BillBreakdown {
   aiCost: number;
   basePlanCost: number;
   total: number;
-  overages: {
-    shipments: number;
-    vehicles: number;
-    depots: number;
-  };
+  overages: { shipments: number; vehicles: number; depots: number };
 }
 
-// FreightMind Pricing Configuration
-export const PRICING_CONFIG: PricingConfig = {
-  shipment: 0.10, // USD per shipment
-  vehicle: 4.99,  // USD per driver/vehicle
-  warehouse: 29.00, // USD per depot
-  apiBase: 49.00, // Base API access monthly
-  aiEngine: 0.07, // AI per shipment optional
-};
-
-// FreightMind Plans - Updated to match subscription system requirements
-export const PRICING_PLANS: Record<string, PricingPlan> = {
-  starter: {
-    name: 'Starter',
-    price: 25,
-    features: {
-      shipments: 5, // 5 shipments per month
-      drivers: 1,
-      depots: 1,
-      api: false, // No API access
-    }
-  },
-  pro: {
-    name: 'Pro',
-    price: 35,
-    features: {
-      shipments: 100, // 100 shipments per month
-      drivers: 5,
-      depots: 3,
-      api: true, // Basic API access
-    }
-  },
-  business: {
-    name: 'Business',
-    price: 89,
-    features: {
-      shipments: 500, // 500 shipments per month
-      drivers: 50, // Unlimited in practice
-      depots: 10, // Unlimited in practice
-      api: true, // Full API access
-    },
-    dedicatedSupport: true,
-    integrationHelp: true,
-    SLA: true,
-  }
-};
-
-// Enterprise overage rates (different from standard add-on rates)
-export const ENTERPRISE_OVERAGE_RATES = {
-  shipments: 0.10,
-  drivers: 5.00,
-  warehouses: 10.00,
-};
-
-/**
- * Calculate estimated bill based on usage
- */
-export function calculateBill(
-  planName: string,
-  usage: UsageEstimate
-): BillBreakdown {
-  const plan = PRICING_PLANS[planName];
-  if (!plan || typeof plan.price !== 'number') {
-    throw new Error('Invalid plan or custom pricing required');
-  }
-
-  const {
-    shipments = 0,
-    vehicles = 0,
-    depots = 0,
-    aiShipments = 0
-  } = usage;
-
-  // Calculate overages beyond plan limits
-  const shipmentOverage = Math.max(0, shipments - plan.features.shipments);
-  const vehicleOverage = Math.max(0, vehicles - plan.features.drivers);
-  const depotOverage = Math.max(0, depots - plan.features.depots);
-
-  // Use Enterprise rates if it's Enterprise plan, otherwise use standard rates
-  let shipmentRate, vehicleRate, depotRate;
-  if (planName === 'enterprise') {
-    shipmentRate = ENTERPRISE_OVERAGE_RATES.shipments;
-    vehicleRate = ENTERPRISE_OVERAGE_RATES.drivers;
-    depotRate = ENTERPRISE_OVERAGE_RATES.warehouses;
-  } else {
-    shipmentRate = PRICING_CONFIG.shipment;
-    vehicleRate = PRICING_CONFIG.vehicle;
-    depotRate = PRICING_CONFIG.warehouse;
-  }
-
-  // Calculate costs
-  const shipmentCost = shipmentOverage * shipmentRate;
-  const vehicleCost = vehicleOverage * vehicleRate;
-  const depotCost = depotOverage * depotRate;
-  const aiCost = aiShipments * PRICING_CONFIG.aiEngine;
-  const basePlanCost = plan.price;
-
-  const total = basePlanCost + shipmentCost + vehicleCost + depotCost + aiCost;
-
+export function calculateBill(planName: string, _usage: UsageEstimate): BillBreakdown {
+  const plan = PLANS[planName?.toLowerCase()] ?? PLANS.starter;
   return {
-    shipmentCost,
-    vehicleCost,
-    depotCost,
-    aiCost,
-    basePlanCost,
-    total: Math.round(total * 100) / 100, // Round to 2 decimal places
-    overages: {
-      shipments: shipmentOverage,
-      vehicles: vehicleOverage,
-      depots: depotOverage,
-    }
+    shipmentCost: 0,
+    vehicleCost: 0,
+    depotCost: 0,
+    aiCost: 0,
+    basePlanCost: plan.price,
+    total: plan.price,
+    overages: { shipments: 0, vehicles: 0, depots: 0 },
   };
 }
 
-/**
- * Calculate Enterprise overage breakdown (specialized function)
- */
-export function calculateEnterpriseOverage(usage: UsageEstimate) {
-  const { shipments = 0, vehicles: drivers = 0, depots: warehouses = 0 } = usage;
-  const limits = PRICING_PLANS.enterprise.features;
-  const rates = ENTERPRISE_OVERAGE_RATES;
+export const ENTERPRISE_OVERAGE_RATES = { shipments: 0, drivers: 0, warehouses: 0 };
 
-  const extraShipments = Math.max(0, shipments - limits.shipments);
-  const extraDrivers = Math.max(0, drivers - limits.drivers);
-  const extraWarehouses = Math.max(0, warehouses - limits.depots);
-
-  const shipmentCost = extraShipments * rates.shipments;
-  const driverCost = extraDrivers * rates.drivers;
-  const warehouseCost = extraWarehouses * rates.warehouses;
-
-  const totalOverage = shipmentCost + driverCost + warehouseCost;
-
+export function calculateEnterpriseOverage(_usage: UsageEstimate) {
   return {
     overageBreakdown: {
-      extraShipments,
-      extraDrivers,
-      extraWarehouses,
-      shipmentCost: Number(shipmentCost.toFixed(2)),
-      driverCost: Number(driverCost.toFixed(2)),
-      warehouseCost: Number(warehouseCost.toFixed(2))
+      extraShipments: 0, extraDrivers: 0, extraWarehouses: 0,
+      shipmentCost: 0,   driverCost: 0,   warehouseCost: 0,
     },
-    totalOverage: Number(totalOverage.toFixed(2))
+    totalOverage: 0,
   };
-}
-
-/**
- * Check if a plan includes AI features based on subscription requirements
- */
-export function planIncludesAI(planName: string): boolean {
-  // All plans include AI but different levels
-  return true; // Basic AI for Starter, Advanced for Pro, Unlimited for Business
-}
-
-/**
- * Get AI level for a plan
- */
-export function getAiLevel(planName: string): 'basic' | 'advanced' | 'unlimited' {
-  switch(planName.toLowerCase()) {
-    case 'starter': return 'basic';
-    case 'pro': return 'advanced';
-    case 'business': return 'unlimited';
-    default: return 'basic';
-  }
-}
-
-/**
- * Check if a user has AI access (includes admin override for development)
- * DEVELOPMENT MODE: All users have AI access
- */
-export function userHasAiAccess(planName: string, userRole?: string): boolean {
-  // DEVELOPMENT MODE: Grant all users full access to test all features
-  return true;
-}
-
-/**
- * Check if a plan includes API access based on subscription requirements
- */
-export function planIncludesAPI(planName: string): boolean {
-  // Only Pro and Business plans include API access
-  return planName.toLowerCase() !== 'starter';
-}
-
-/**
- * Check if a plan includes full API access
- */
-export function planIncludesFullAPI(planName: string): boolean {
-  // Only Business plan includes full API access
-  return planName.toLowerCase() === 'business';
-}
-
-/**
- * Check if a plan includes multilingual support
- */
-export function planIncludesMultilingual(planName: string): boolean {
-  // Only Business plan includes multilingual (8 languages)
-  return planName.toLowerCase() === 'business';
-}
-
-/**
- * Get CRM customer limit for a plan
- */
-export function getCrmCustomerLimit(planName: string): number | null {
-  switch(planName.toLowerCase()) {
-    case 'starter': return null; // No CRM access
-    case 'pro': return 100;
-    case 'business': return 1000;
-    default: return null;
-  }
-}
-
-/**
- * Get feature limits for a plan
- */
-export function getPlanLimits(planName: string): PlanFeatures | null {
-  const plan = PRICING_PLANS[planName];
-  return plan?.features || null;
-}
-
-/**
- * Check if usage exceeds plan limits
- */
-export function checkUsageLimits(
-  planName: string,
-  usage: UsageEstimate
-): { exceeded: boolean; overages: any } {
-  const plan = PRICING_PLANS[planName];
-  if (!plan) {
-    return { exceeded: false, overages: {} };
-  }
-
-  const {
-    shipments = 0,
-    vehicles = 0,
-    depots = 0
-  } = usage;
-
-  const overages = {
-    shipments: Math.max(0, shipments - plan.features.shipments),
-    vehicles: Math.max(0, vehicles - plan.features.drivers),
-    depots: Math.max(0, depots - plan.features.depots),
-  };
-
-  const exceeded = overages.shipments > 0 || overages.vehicles > 0 || overages.depots > 0;
-
-  return { exceeded, overages };
 }

@@ -759,7 +759,193 @@ export default function AccountSettingsPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* White Label Settings — Enterprise only */}
+          {(userProfile?.subscriptionPlan === 'enterprise' || userProfile?.plan === 'enterprise') && (
+            <WhiteLabelCard />
+          )}
         </div>
     </div>
+  );
+}
+
+function WhiteLabelCard() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    companyName: '',
+    logoUrl: '',
+    primaryColor: '#0EA5E9',
+    secondaryColor: '#F97316',
+    customDomain: '',
+  });
+  const [formInitialized, setFormInitialized] = useState(false);
+
+  const { data: config, isLoading } = useQuery({
+    queryKey: ['/api/white-label/config'],
+    queryFn: async () => {
+      const r = await fetch('/api/white-label/config', { credentials: 'include' });
+      if (!r.ok) throw new Error('Failed');
+      return r.json();
+    },
+  });
+
+  React.useEffect(() => {
+    if (config && !formInitialized) {
+      setForm({
+        companyName: config.companyName ?? '',
+        logoUrl: config.logoUrl ?? '',
+        primaryColor: config.primaryColor ?? '#0EA5E9',
+        secondaryColor: config.secondaryColor ?? '#F97316',
+        customDomain: config.customDomain ?? '',
+      });
+      setFormInitialized(true);
+    }
+  }, [config, formInitialized]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const r = await fetch('/api/white-label/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(form),
+      });
+      if (!r.ok) throw new Error('Failed');
+      return r.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/white-label/config'] });
+      toast({ title: 'White Label settings saved!' });
+    },
+    onError: () => toast({ title: 'Failed to save', variant: 'destructive' }),
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <span className="text-amber-500">◆</span>
+          White Label
+          <Badge className="bg-amber-500 text-white text-xs">Enterprise</Badge>
+        </CardTitle>
+        <CardDescription>
+          Customize FreightMind with your own branding.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="animate-pulse space-y-3">
+            {[1,2,3].map(i => <div key={i} className="h-10 bg-gray-200 rounded" />)}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5 block">Company Name</Label>
+                <Input
+                  value={form.companyName}
+                  onChange={e => setForm(f => ({ ...f, companyName: e.target.value }))}
+                  placeholder="Acme Logistics"
+                />
+              </div>
+              <div>
+                <Label className="mb-1.5 block">Logo URL</Label>
+                <Input
+                  value={form.logoUrl}
+                  onChange={e => setForm(f => ({ ...f, logoUrl: e.target.value }))}
+                  placeholder="https://yourcompany.com/logo.png"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5 block">Primary Color</Label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={form.primaryColor}
+                    onChange={e => setForm(f => ({ ...f, primaryColor: e.target.value }))}
+                    className="w-10 h-10 rounded cursor-pointer border border-gray-200"
+                  />
+                  <Input
+                    value={form.primaryColor}
+                    onChange={e => setForm(f => ({ ...f, primaryColor: e.target.value }))}
+                    className="font-mono text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label className="mb-1.5 block">Secondary Color</Label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={form.secondaryColor}
+                    onChange={e => setForm(f => ({ ...f, secondaryColor: e.target.value }))}
+                    className="w-10 h-10 rounded cursor-pointer border border-gray-200"
+                  />
+                  <Input
+                    value={form.secondaryColor}
+                    onChange={e => setForm(f => ({ ...f, secondaryColor: e.target.value }))}
+                    className="font-mono text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5 block">Custom Domain</Label>
+              <Input
+                value={form.customDomain}
+                onChange={e => setForm(f => ({ ...f, customDomain: e.target.value }))}
+                placeholder="logistics.yourcompany.com"
+              />
+              <p className="text-xs text-gray-500 mt-1.5">
+                Custom domain requires DNS configuration. Contact{' '}
+                <a href="mailto:support@freightmind.co" className="text-blue-600 hover:underline">
+                  support@freightmind.co
+                </a>{' '}
+                after saving.
+              </p>
+            </div>
+
+            {/* Preview */}
+            <div className="rounded-xl border border-gray-200 p-4 bg-gray-50">
+              <p className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wider">Preview</p>
+              <div className="flex items-center gap-3">
+                {form.logoUrl ? (
+                  <img src={form.logoUrl} alt="Logo" className="h-8 w-auto object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
+                ) : (
+                  <div
+                    className="w-8 h-8 rounded-lg"
+                    style={{ background: form.primaryColor }}
+                  />
+                )}
+                <div>
+                  <p className="font-bold text-sm" style={{ color: form.primaryColor }}>
+                    {form.companyName || 'Your Company Name'}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {form.customDomain || 'your-domain.com'}
+                  </p>
+                </div>
+                <div className="ml-auto">
+                  <div className="h-2 w-16 rounded-full" style={{ background: form.secondaryColor }} />
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={() => save.mutate()}
+              disabled={save.isPending}
+              className="w-full sm:w-auto"
+            >
+              {save.isPending ? 'Saving...' : 'Save White Label Settings'}
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

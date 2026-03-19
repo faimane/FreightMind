@@ -1,313 +1,346 @@
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useLocation } from 'wouter';
-import { 
-  Check, 
-  X, 
-  Star, 
-  Shield, 
-  Crown,
-  Truck,
-  Package
-} from 'lucide-react';
+import { useState } from "react";
+import { useLocation } from "wouter";
+import {
+  Check, X, Star, Truck, Zap, BarChart3, Globe, Building2,
+  Shield, Headphones, ChevronDown, ChevronUp
+} from "lucide-react";
+import ContactSalesModal from "@/components/ContactSalesModal";
 
-const PricingPage: React.FC = () => {
-  const { t } = useTranslation();
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+const PLANS = [
+  {
+    id: "starter",
+    name: "Starter",
+    badge: "For Independent Drivers",
+    monthlyPrice: 49,
+    accent: "slate",
+    popular: false,
+    gold: false,
+    cta: "Start Free Trial",
+    ctaHref: "/signup?plan=starter",
+    features: [
+      { label: "Unlimited trucks & drivers", included: true },
+      { label: "Unlimited shipments", included: true },
+      { label: "Basic route optimization", included: true },
+      { label: "Mobile app access", included: true },
+      { label: "Standard dashboard", included: true },
+      { label: "3D Elevation analysis", included: false },
+      { label: "Live weather & traffic", included: false },
+      { label: "AI predictive engine", included: false },
+      { label: "Advanced analytics", included: false },
+      { label: "API access", included: false },
+    ],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    badge: "Most Popular",
+    monthlyPrice: 99,
+    accent: "teal",
+    popular: true,
+    gold: false,
+    cta: "Start Free Trial",
+    ctaHref: "/signup?plan=pro",
+    features: [
+      { label: "Everything in Starter", included: true },
+      { label: "3D Elevation terrain analysis", included: true },
+      { label: "Live weather + smart rerouting", included: true },
+      { label: "Real-time traffic avoidance", included: true },
+      { label: "Fuel consumption prediction", included: true },
+      { label: "CRM up to 500 customers", included: true },
+      { label: "Exportable reports", included: true },
+      { label: "Priority email support", included: true },
+      { label: "AI predictive engine", included: false },
+      { label: "API access", included: false },
+    ],
+  },
+  {
+    id: "business",
+    name: "Business",
+    badge: "For Growing Fleets",
+    monthlyPrice: 199,
+    accent: "orange",
+    popular: false,
+    gold: false,
+    cta: "Start Free Trial",
+    ctaHref: "/signup?plan=business",
+    features: [
+      { label: "Everything in Pro", included: true },
+      { label: "AI predictive engine (ETA, alerts, cost forecast)", included: true },
+      { label: "Advanced analytics & benchmarking", included: true },
+      { label: "Full API access + webhooks", included: true },
+      { label: "8 languages supported", included: true },
+      { label: "Unlimited CRM customers", included: true },
+      { label: "Priority support + SLA", included: true },
+      { label: "Integration assistance", included: true },
+    ],
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    badge: "For Large Fleets",
+    monthlyPrice: 499,
+    accent: "gold",
+    popular: false,
+    gold: true,
+    cta: "Contact Sales",
+    ctaHref: null,
+    features: [
+      { label: "Everything in Business", included: true },
+      { label: "White label (your domain + logo)", included: true },
+      { label: "Dedicated account manager", included: true },
+      { label: "99.9% uptime SLA (contract)", included: true },
+      { label: "WhatsApp support < 2h response", included: true },
+      { label: "Custom onboarding (2 sessions)", included: true },
+      { label: "Team training included", included: true },
+      { label: "Data migration assistance", included: true },
+      { label: "AWS Marketplace billing available", included: true },
+    ],
+  },
+];
+
+const COMPARISON_FEATURES = [
+  { label: "Unlimited trucks & drivers",    starter: true,  pro: true,  business: true,  enterprise: true },
+  { label: "Unlimited shipments",           starter: true,  pro: true,  business: true,  enterprise: true },
+  { label: "Basic route optimization",      starter: true,  pro: true,  business: true,  enterprise: true },
+  { label: "3D Elevation analysis",         starter: false, pro: true,  business: true,  enterprise: true },
+  { label: "Live weather & traffic",        starter: false, pro: true,  business: true,  enterprise: true },
+  { label: "CRM",                           starter: false, pro: "500 customers", business: "Unlimited", enterprise: "Unlimited" },
+  { label: "AI predictive engine",          starter: false, pro: false, business: true,  enterprise: true },
+  { label: "Advanced analytics",            starter: false, pro: false, business: true,  enterprise: true },
+  { label: "API access",                    starter: false, pro: false, business: true,  enterprise: true },
+  { label: "Multilingual (8 languages)",    starter: false, pro: false, business: true,  enterprise: true },
+  { label: "White label",                   starter: false, pro: false, business: false, enterprise: true },
+  { label: "99.9% uptime SLA",             starter: false, pro: false, business: false, enterprise: true },
+  { label: "Dedicated account manager",     starter: false, pro: false, business: false, enterprise: true },
+  { label: "WhatsApp support < 2h",         starter: false, pro: false, business: false, enterprise: true },
+  { label: "Custom onboarding sessions",    starter: false, pro: false, business: false, enterprise: true },
+];
+
+function CardAccent({ accent, popular, gold }: { accent: string; popular: boolean; gold: boolean }) {
+  if (popular) return <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0EA5E9] to-[#38bdf8] rounded-t-2xl" />;
+  if (gold) return <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F59E0B] to-[#fbbf24] rounded-t-2xl" />;
+  if (accent === "orange") return <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F97316] to-[#fb923c] rounded-t-2xl" />;
+  return <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-600 to-slate-500 rounded-t-2xl" />;
+}
+
+function FeatureRow({ value }: { value: boolean | string }) {
+  if (value === true) return <Check className="w-5 h-5 text-[#0EA5E9] mx-auto" />;
+  if (value === false) return <X className="w-4 h-4 text-slate-600 mx-auto" />;
+  return <span className="text-xs text-[#0EA5E9] font-medium">{value}</span>;
+}
+
+export default function PricingPage() {
   const [, setLocation] = useLocation();
+  const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+  const [showComparison, setShowComparison] = useState(false);
+  const [showSalesModal, setShowSalesModal] = useState(false);
 
-  const plans = [
-    {
-      name: "Starter",
-      icon: <Package className="w-8 h-8 text-blue-600" />,
-      description: "Perfect for small businesses getting started with logistics management",
-      monthlyPrice: 25,
-      annualPrice: 20,
-      features: [
-        "Up to 100 shipments/month",
-        "Basic tracking",
-        "Email support",
-        "Standard reporting",
-        "Mobile-friendly web access",
-        "API access"
-      ],
-      limitations: [
-        "No AI recommendations",
-        "Limited integrations",
-        "Basic analytics only"
-      ],
-      popular: false,
-      color: "blue"
-    },
-    {
-      name: "Professional",
-      icon: <Truck className="w-8 h-8 text-purple-600" />,
-      description: "Ideal for growing companies with expanded logistics needs",
-      monthlyPrice: 35,
-      annualPrice: 28,
-      features: [
-        "Up to 1,000 shipments/month",
-        "Advanced tracking & GPS",
-        "Priority support",
-        "Advanced reporting",
-        "Fleet management",
-        "Warehouse management",
-        "API & webhooks",
-        "AI route optimization",
-        "Custom integrations"
-      ],
-      limitations: [
-        "Limited advanced AI features"
-      ],
-      popular: true,
-      color: "purple"
-    },
-    {
-      name: "Enterprise",
-      icon: <Crown className="w-8 h-8 text-yellow-600" />,
-      description: "Complete solution for large enterprises with complex operations",
-      monthlyPrice: 89,
-      annualPrice: 71,
-      features: [
-        "Unlimited shipments",
-        "Full AI-powered insights",
-        "24/7 dedicated support",
-        "Custom reporting",
-        "Multi-location support",
-        "Advanced analytics",
-        "White-label options",
-        "Custom integrations",
-        "SLA guarantees",
-        "Priority feature requests",
-        "Training & onboarding"
-      ],
-      limitations: [],
-      popular: false,
-      color: "gold"
+  function getPrice(monthly: number) {
+    return billing === "annual" ? monthly * 10 : monthly;
+  }
+
+  function handleCta(plan: typeof PLANS[0]) {
+    if (plan.ctaHref === null) {
+      setShowSalesModal(true);
+    } else {
+      setLocation(plan.ctaHref);
     }
-  ];
-
-  const getPrice = (plan: any) => {
-    const price = billingCycle === 'monthly' ? plan.monthlyPrice : plan.annualPrice;
-    return price;
-  };
-
-  const getSavings = (plan: any) => {
-    if (billingCycle === 'annual') {
-      const monthlyCost = plan.monthlyPrice * 12;
-      const annualCost = plan.annualPrice * 12;
-      const savings = monthlyCost - annualCost;
-      return Math.round((savings / monthlyCost) * 100);
-    }
-    return 0;
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-900 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="text-center">
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-6">
-              Simple, Transparent
-              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"> Pricing</span>
-            </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed mb-8">
-              Choose the perfect plan for your logistics needs. All plans include our core features 
-              with no hidden fees or setup costs.
-            </p>
-            
-            {/* Billing Toggle */}
-            <div className="flex items-center justify-center space-x-4 mb-8">
-              <span className={`text-sm font-medium ${billingCycle === 'monthly' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                Monthly
-              </span>
-              <button
-                onClick={() => setBillingCycle(billingCycle === 'monthly' ? 'annual' : 'monthly')}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  billingCycle === 'annual' ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    billingCycle === 'annual' ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-              <span className={`text-sm font-medium ${billingCycle === 'annual' ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                Annual <span className="text-green-600 font-semibold">(Save 20%)</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Pricing Cards */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          {plans.map((plan, index) => (
-            <div
-              key={index}
-              className={`relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border-2 ${
-                plan.popular 
-                  ? 'border-purple-600 ring-4 ring-purple-600/20' 
-                  : 'border-gray-200 dark:border-gray-700'
-              }`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-2 rounded-full text-sm font-semibold flex items-center">
-                    <Star className="w-4 h-4 mr-1" />
-                    Most Popular
-                  </div>
-                </div>
-              )}
-
-              <div className="p-8">
-                <div className="flex items-center mb-4">
-                  {plan.icon}
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white ml-3">
-                    {plan.name}
-                  </h3>
-                </div>
-
-                <p className="text-gray-600 dark:text-gray-300 mb-6">
-                  {plan.description}
-                </p>
-
-                <div className="mb-6">
-                  <div className="flex items-baseline">
-                    <span className="text-4xl font-bold text-gray-900 dark:text-white">
-                      ${getPrice(plan)}
-                    </span>
-                    <span className="text-gray-500 dark:text-gray-400 ml-2">
-                      /month
-                    </span>
-                  </div>
-                  {billingCycle === 'annual' && getSavings(plan) > 0 && (
-                    <p className="text-green-600 text-sm font-medium mt-1">
-                      Save {getSavings(plan)}% with annual billing
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => setLocation('/subscription')}
-                  className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors mb-6 ${
-                    plan.popular
-                      ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700'
-                      : 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100'
-                  }`}
-                >
-                  Start 7-Day Free Trial
-                </button>
-
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-gray-900 dark:text-white text-sm uppercase tracking-wider">
-                    Includes:
-                  </h4>
-                  {plan.features.map((feature, idx) => (
-                    <div key={idx} className="flex items-start">
-                      <Check className="w-5 h-5 text-green-500 mr-3 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-600 dark:text-gray-300 text-sm">
-                        {feature}
-                      </span>
-                    </div>
-                  ))}
-                  
-                  {plan.limitations.length > 0 && (
-                    <>
-                      <h4 className="font-semibold text-gray-900 dark:text-white text-sm uppercase tracking-wider mt-6">
-                        Not included:
-                      </h4>
-                      {plan.limitations.map((limitation, idx) => (
-                        <div key={idx} className="flex items-start">
-                          <X className="w-5 h-5 text-gray-400 mr-3 flex-shrink-0 mt-0.5" />
-                          <span className="text-gray-400 text-sm">
-                            {limitation}
-                          </span>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
-          No credit card required to start your free trial. Cancel anytime.
+    <div className="min-h-screen bg-[#0F172A] text-white">
+      {/* Top Banner */}
+      <div className="bg-gradient-to-r from-[#0EA5E9] to-[#0369a1] py-3 text-center">
+        <p className="text-sm font-medium text-white">
+          All plans include unlimited trucks, drivers & shipments — 30-day free trial, no credit card required
         </p>
       </div>
 
-      {/* FAQ Section */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            Frequently Asked Questions
-          </h2>
-        </div>
-        
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Can I change plans anytime?
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Yes, you can upgrade or downgrade your plan at any time. Changes take effect at your next billing cycle.
-            </p>
-          </div>
-          
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Is there a free trial?
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Yes, all plans include a 7-day free trial. No credit card required to get started.
-            </p>
-          </div>
-          
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Do you offer custom pricing for large enterprises?
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Yes, we provide custom pricing and features for enterprises with specific requirements. Contact our sales team at support@freightmind.co for more information.
-            </p>
-          </div>
+      {/* Header */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 text-center">
+        <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+          Simple, Transparent{" "}
+          <span className="bg-gradient-to-r from-[#0EA5E9] to-[#38bdf8] bg-clip-text text-transparent">
+            Pricing
+          </span>
+        </h1>
+        <p className="text-slate-400 text-lg max-w-2xl mx-auto mb-10">
+          Differentiated by features, not usage limits. Scale your fleet without worrying about overages.
+        </p>
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              Does FreightMind work on mobile?
-            </h3>
-            <p className="text-gray-600 dark:text-gray-300">
-              Yes — FreightMind is fully mobile-responsive. You can access all features from any smartphone or tablet through your browser, with no app download required.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* CTA Section */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 py-16">
-        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-            Ready to Get Started?
-          </h2>
-          <p className="text-xl text-blue-100 mb-8">
-            Start your 7-day free trial today and see how FreightMind can transform your logistics operations.
-          </p>
+        {/* Billing Toggle */}
+        <div className="inline-flex items-center gap-4 bg-slate-800 border border-slate-700 rounded-full px-6 py-3">
           <button
-            onClick={() => setLocation('/subscription')}
-            className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+            onClick={() => setBilling("monthly")}
+            className={`text-sm font-semibold transition-colors ${billing === "monthly" ? "text-white" : "text-slate-400 hover:text-slate-300"}`}
           >
-            Start Free Trial
+            Monthly
           </button>
-          <p className="text-blue-200 text-sm mt-4">No credit card required · Cancel anytime</p>
+          <button
+            onClick={() => setBilling(billing === "monthly" ? "annual" : "monthly")}
+            className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors ${
+              billing === "annual" ? "bg-[#0EA5E9]" : "bg-slate-600"
+            }`}
+          >
+            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${billing === "annual" ? "translate-x-7" : "translate-x-1"}`} />
+          </button>
+          <button
+            onClick={() => setBilling("annual")}
+            className={`text-sm font-semibold transition-colors ${billing === "annual" ? "text-white" : "text-slate-400 hover:text-slate-300"}`}
+          >
+            Annual{" "}
+            <span className="text-[#0EA5E9] ml-1">Save 2 months</span>
+          </button>
+        </div>
+
+        {billing === "annual" && (
+          <p className="text-slate-400 text-sm mt-3">
+            Annual pricing = monthly × 10 — get 2 months free
+          </p>
+        )}
+      </div>
+
+      {/* Plan Cards */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.id}
+              className={`relative bg-slate-900 rounded-2xl p-6 flex flex-col border transition-all ${
+                plan.popular
+                  ? "border-[#0EA5E9] shadow-[0_0_30px_rgba(14,165,233,0.2)]"
+                  : plan.gold
+                  ? "border-[#F59E0B]/40 shadow-[0_0_20px_rgba(245,158,11,0.1)]"
+                  : "border-slate-700 hover:border-slate-600"
+              }`}
+            >
+              <CardAccent accent={plan.accent} popular={plan.popular} gold={plan.gold} />
+
+              {/* Badge */}
+              <div className="mb-4 pt-1">
+                {plan.popular ? (
+                  <span className="inline-flex items-center gap-1.5 bg-[#0EA5E9] text-white text-xs font-bold px-3 py-1 rounded-full">
+                    <Star className="w-3 h-3" />
+                    Most Popular
+                  </span>
+                ) : (
+                  <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full ${
+                    plan.gold ? "bg-[#F59E0B]/20 text-[#F59E0B]" :
+                    plan.accent === "orange" ? "bg-[#F97316]/20 text-[#F97316]" :
+                    "bg-slate-700 text-slate-300"
+                  }`}>
+                    {plan.badge}
+                  </span>
+                )}
+              </div>
+
+              {/* Name & Price */}
+              <h3 className="text-2xl font-bold text-white mb-1">{plan.name}</h3>
+              <div className="flex items-baseline gap-1 mb-6">
+                <span className="text-4xl font-bold text-white">${getPrice(plan.monthlyPrice).toLocaleString()}</span>
+                <span className="text-slate-400 text-sm">/{billing === "annual" ? "year" : "month"}</span>
+              </div>
+
+              {/* Features */}
+              <ul className="space-y-2.5 flex-1 mb-6">
+                {plan.features.map((f) => (
+                  <li key={f.label} className="flex items-start gap-2.5">
+                    {f.included ? (
+                      <Check className="w-4 h-4 text-[#0EA5E9] mt-0.5 flex-shrink-0" />
+                    ) : (
+                      <X className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
+                    )}
+                    <span className={`text-sm ${f.included ? "text-slate-300" : "text-slate-500"}`}>
+                      {f.label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* CTA */}
+              <button
+                onClick={() => handleCta(plan)}
+                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all ${
+                  plan.popular
+                    ? "bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white hover:from-[#0284c7] hover:to-[#0369a1] shadow-lg"
+                    : plan.gold
+                    ? "bg-gradient-to-r from-[#F59E0B] to-[#d97706] text-white hover:from-[#d97706] hover:to-[#b45309] shadow-lg"
+                    : plan.accent === "orange"
+                    ? "bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white hover:from-[#ea580c] hover:to-[#c2410c]"
+                    : "bg-slate-700 text-white hover:bg-slate-600"
+                }`}
+              >
+                {plan.cta}
+              </button>
+            </div>
+          ))}
         </div>
       </div>
+
+      {/* Feature Comparison */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <button
+          onClick={() => setShowComparison(!showComparison)}
+          className="flex items-center gap-2 mx-auto text-[#0EA5E9] font-semibold text-sm hover:text-[#38bdf8] transition-colors"
+        >
+          {showComparison ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {showComparison ? "Hide" : "View full"} feature comparison
+        </button>
+
+        {showComparison && (
+          <div className="mt-8 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-700">
+                  <th className="text-left py-3 pr-4 text-slate-400 font-medium w-1/2">Feature</th>
+                  {["Starter", "Pro", "Business", "Enterprise"].map((p) => (
+                    <th key={p} className="text-center py-3 px-2 text-white font-semibold">{p}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_FEATURES.map((row, i) => (
+                  <tr key={row.label} className={`border-b border-slate-800 ${i % 2 === 0 ? "" : "bg-slate-900/40"}`}>
+                    <td className="py-3 pr-4 text-slate-300">{row.label}</td>
+                    <td className="py-3 px-2 text-center"><FeatureRow value={row.starter} /></td>
+                    <td className="py-3 px-2 text-center"><FeatureRow value={row.pro} /></td>
+                    <td className="py-3 px-2 text-center"><FeatureRow value={row.business} /></td>
+                    <td className="py-3 px-2 text-center"><FeatureRow value={row.enterprise} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* FAQ */}
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+        <h2 className="text-2xl font-bold text-white text-center mb-8">Frequently Asked Questions</h2>
+        <div className="space-y-4">
+          {[
+            {
+              q: "Can I change plans anytime?",
+              a: "Yes, upgrade or downgrade at any time. Changes take effect immediately.",
+            },
+            {
+              q: "What happens after the free trial?",
+              a: "You'll be asked to choose a plan. No charge during trial — no credit card required to start.",
+            },
+            {
+              q: "Is there a setup fee?",
+              a: "No setup fee on any plan. You only pay the monthly or annual subscription.",
+            },
+          ].map((faq) => (
+            <div key={faq.q} className="bg-slate-900 border border-slate-700 rounded-xl p-6">
+              <h3 className="font-semibold text-white mb-2">{faq.q}</h3>
+              <p className="text-slate-400 text-sm">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <ContactSalesModal isOpen={showSalesModal} onClose={() => setShowSalesModal(false)} />
     </div>
   );
-};
-
-export default PricingPage;
+}
