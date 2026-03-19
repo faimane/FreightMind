@@ -1049,6 +1049,105 @@ function PageFooter({ prevPage, nextPage }: { prevPage?: DocPage; nextPage?: Doc
   );
 }
 
+// ─── Site Footer ─────────────────────────────────────────────────────────────
+function DocsFooter({ sidebarWidth, tocWidth }: { sidebarWidth: number; tocWidth: number }) {
+  const year = new Date().getFullYear();
+  const col: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: '0.55rem' };
+  const lnk = (href: string, label: string, external = false) => (
+    <a
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+      style={{ color: C.muted, fontFamily: F.body, fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.15s' }}
+      onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = C.teal}
+      onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = C.muted}
+    >{label}</a>
+  );
+
+  return (
+    <footer style={{
+      marginLeft: sidebarWidth, marginRight: tocWidth,
+      borderTop: `1px solid ${C.border}`,
+      background: C.navyLight,
+      padding: '3rem 3rem 2rem',
+      transition: 'margin-left 0.25s ease',
+    }}>
+      {/* Top row */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem', marginBottom: '2.5rem' }}>
+
+        {/* Brand column */}
+        <div style={{ flex: '1 1 220px', ...col }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+            <span style={{ fontFamily: F.heading, fontWeight: 800, fontSize: '1.2rem', color: C.teal }}>Freight</span>
+            <span style={{ fontFamily: F.heading, fontWeight: 800, fontSize: '1.2rem', color: C.text }}>Mind</span>
+          </div>
+          <p style={{ color: C.muted, fontFamily: F.body, fontSize: '0.85rem', lineHeight: 1.6, margin: 0, maxWidth: 240 }}>
+            Smart Routes. Real Terrain. Total Control.
+          </p>
+          <p style={{ color: C.muted, fontFamily: F.body, fontSize: '0.82rem', margin: 0 }}>
+            AI-powered logistics platform for road freight operators worldwide.
+          </p>
+          <a href="https://freightmind.co" style={{
+            display: 'inline-block', marginTop: '0.25rem',
+            background: C.teal, color: C.navy,
+            fontFamily: F.heading, fontWeight: 700, fontSize: '0.8rem',
+            padding: '0.45rem 1rem', borderRadius: '6px', textDecoration: 'none',
+          }}>Start Free Trial →</a>
+        </div>
+
+        {/* Docs column */}
+        <div style={{ flex: '1 1 160px', ...col }}>
+          <div style={{ fontFamily: F.heading, fontWeight: 700, fontSize: '0.78rem', color: C.text, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.25rem' }}>Documentation</div>
+          {lnk('/docs/getting-started/what-is-freightmind', 'What is FreightMind')}
+          {lnk('/docs/getting-started/quick-start', 'Quick Start')}
+          {lnk('/docs/route-planning/elevation-analysis-engine', 'Elevation Analysis')}
+          {lnk('/docs/billing/plans-pricing', 'Plans & Pricing')}
+          {lnk('/docs/technical-reference/architecture-overview', 'Architecture')}
+        </div>
+
+        {/* Product column */}
+        <div style={{ flex: '1 1 160px', ...col }}>
+          <div style={{ fontFamily: F.heading, fontWeight: 700, fontSize: '0.78rem', color: C.text, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.25rem' }}>Product</div>
+          {lnk('https://freightmind.co', 'Dashboard', true)}
+          {lnk('https://freightmind.co/pricing', 'Pricing', true)}
+          {lnk('https://freightmind.co/features', 'Features', true)}
+          {lnk('https://freightmind.co/login', 'Sign In', true)}
+        </div>
+
+        {/* Support column */}
+        <div style={{ flex: '1 1 160px', ...col }}>
+          <div style={{ fontFamily: F.heading, fontWeight: 700, fontSize: '0.78rem', color: C.text, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.25rem' }}>Support</div>
+          {lnk('mailto:support@freightmind.co', 'support@freightmind.co')}
+          {lnk('https://status.freightmind.co', 'Status Page', true)}
+          {lnk('https://help.freightmind.co/roadmap', 'Roadmap', true)}
+          {lnk('/docs/support/common-issues', 'Common Issues')}
+          {lnk('/docs/support/contact-support', 'Contact & Support Tiers')}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: C.border, marginBottom: '1.25rem' }} />
+
+      {/* Bottom row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <span style={{ color: C.muted, fontFamily: F.body, fontSize: '0.8rem' }}>
+          © {year} FreightMind. All rights reserved.
+        </span>
+        <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+          {lnk('https://freightmind.co/privacy', 'Privacy Policy', true)}
+          {lnk('https://freightmind.co/terms', 'Terms of Use', true)}
+          <span style={{
+            background: 'rgba(0,201,177,0.1)', border: `1px solid ${C.border}`,
+            color: C.teal, fontFamily: F.heading, fontWeight: 700,
+            fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: '20px',
+            letterSpacing: '0.04em',
+          }}>DOCS v1.0</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 // ─── Main DocsPage ────────────────────────────────────────────────────────────
 export default function DocsPage() {
   useFonts();
@@ -1210,6 +1309,9 @@ export default function DocsPage() {
           )}
         </div>
       </main>
+
+      {/* ── Site footer ── */}
+      <DocsFooter sidebarWidth={sidebarWidth} tocWidth={tocWidth} />
     </div>
   );
 }
