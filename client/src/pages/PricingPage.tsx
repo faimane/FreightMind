@@ -152,7 +152,7 @@ export default function PricingPage() {
       {/* Top Banner */}
       <div className="bg-gradient-to-r from-[#0EA5E9] to-[#0369a1] py-3 text-center">
         <p className="text-sm font-medium text-white">
-          All plans include unlimited trucks, drivers & shipments — 30-day free trial, no credit card required
+          All plans include unlimited trucks, drivers & shipments — 7-day free trial, no credit card required
         </p>
       </div>
 

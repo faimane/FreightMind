@@ -109,7 +109,7 @@ export default function PaymentRequiredPage() {
                 </h2>
                 <p className="text-red-700 dark:text-red-200 mb-4">
                   {trialStatus?.trialExpired 
-                    ? `Your 3-day free trial ended on ${trialStatus.trialEndsAt ? new Date(trialStatus.trialEndsAt).toLocaleDateString() : 'recently'}. Please select a subscription plan to continue using FreightMind.`
+                    ? `Your 7-day free trial ended on ${trialStatus.trialEndsAt ? new Date(trialStatus.trialEndsAt).toLocaleDateString() : 'recently'}. Please select a subscription plan to continue using FreightMind.`
                     : 'You need an active subscription to access FreightMind. Choose the plan that best fits your needs.'}
                 </p>
                 <div className="flex items-center gap-4 text-sm text-red-600 dark:text-red-300">

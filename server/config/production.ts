@@ -161,7 +161,7 @@ export const productionConfig = {
   business: {
     // Subscription settings
     subscription: {
-      trialDays: 14,
+      trialDays: 7,
       gracePeriodDays: 3,
       warningDaysBeforeExpiry: 7,
       maxFailedPayments: 3,
