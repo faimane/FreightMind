@@ -480,6 +480,7 @@ export default function LandingPage() {
               <span className="hidden sm:inline">·</span>
               <a href="/privacy" className="hover:text-cyan-400 transition-colors underline underline-offset-2">{t('landing.footer.legal.privacy')}</a>
               <a href="/terms" className="hover:text-cyan-400 transition-colors underline underline-offset-2">{t('landing.footer.legal.terms')}</a>
+              <a href="/docs" className="hover:text-cyan-400 transition-colors underline underline-offset-2">Documentation</a>
             </div>
             <div className="flex gap-6">
               <motion.a

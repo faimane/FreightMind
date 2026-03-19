@@ -121,6 +121,7 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
               <span className="hidden md:inline">·</span>
               <Link href="/privacy" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Privacy Policy</Link>
               <Link href="/terms" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Terms of Service</Link>
+              <Link href="/docs" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Documentation</Link>
             </div>
             <div className="flex items-center space-x-6">
               {/* Facebook */}
