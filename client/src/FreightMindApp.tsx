@@ -58,6 +58,7 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import DocsPage from './pages/DocsPage';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/hooks/useTheme';
@@ -265,6 +266,8 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
 
               <Route path="/driver-app" component={DriverMobileApp} />
               <Route path="/landing" component={LandingPage} />
+              <Route path="/docs/:section/:page" component={DocsPage} />
+              <Route path="/docs" component={DocsPage} />
               <Route path="/" component={Dashboard} />
             </Switch>
           </div>
@@ -370,6 +373,10 @@ export function FreightMindApp() {
           {/* Subscription pages accessible even when session is missing (e.g. CloudFront drops cookie) */}
           <Route path="/subscription" component={SubscriptionPage} />
           <Route path="/payment-required" component={PaymentRequiredPage} />
+
+          {/* Docs — public, no auth required */}
+          <Route path="/docs/:section/:page" component={DocsPage} />
+          <Route path="/docs" component={DocsPage} />
 
           {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />

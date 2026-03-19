@@ -1,0 +1,361 @@
+Build a complete React documentation site to be deployed at https://freightmind.co/docs
+This is the official documentation for FreightMind — an AI-powered logistics SaaS 
+platform for transporters, freight forwarders, and logistics operators worldwide.
+
+Tech stack: React + Vite, React Router v6 (use <BrowserRouter> with basename="/docs"),
+TailwindCSS for layout utilities, inline styles for brand-specific design.
+Output must work as a /docs sub-route inside the existing React/Vite app.
+
+======================
+BRAND & DESIGN SYSTEM
+======================
+Colors (use CSS variables):
+  --navy:       #0B1629   (background)
+  --navy-light: #112240   (sidebar, cards)
+  --navy-mid:   #1a3358   (table headers)
+  --teal:       #00C9B1   (primary accent, links, active states)
+  --orange:     #FF6B35   (secondary accent, H3 headings, alerts)
+  --text:       #E8F0FE   (body text)
+  --muted:      #7A9CC0   (secondary text, placeholders)
+  --border:     rgba(0,201,177,0.15)
+
+Typography (import from Google Fonts):
+  - Syne 700/800       → headings, section labels, badges
+  - DM Sans 400/500    → body text, navigation
+  - JetBrains Mono 400 → code blocks
+
+======================
+REAL PRODUCT DESCRIPTION
+======================
+FreightMind is an AI-powered logistics management platform built for SME 
+transporters, freight forwarders, and logistics operators globally — 
+serving any market where road freight operates across complex terrain.
+
+Core value proposition:
+"FreightMind turns complex terrain into competitive advantage. By combining 
+3D elevation intelligence with real-time traffic and weather data, it delivers 
+route plans that save fuel, protect vehicles, and keep drivers safe — 
+all from a single dashboard."
+
+Key differentiator:
+The Elevation Analysis Engine uses the Google Maps Elevation API to sample 
+terrain gradients along every route. A mountainous 200 km route and a flat 
+200 km route are not the same cost — FreightMind knows the difference.
+
+Tagline: "Smart Routes. Real Terrain. Total Control."
+
+Target users (global, no specific country):
+  - SME transporter       → daily route planning, driver dispatch
+  - Freight forwarder     → multi-stop optimization, client reporting
+  - Logistics manager     → fleet KPIs, cost analysis
+  - Owner-operator        → single-truck intelligent routing
+
+======================
+DOCUMENTATION CONTENT
+USE ONLY WHAT IS LISTED. DO NOT invent features.
+======================
+
+── SECTION 1 — Getting Started  🚀 ──────────────────────────
+
+Page: What is FreightMind
+  - AI-powered logistics platform for road freight operators worldwide
+  - Core modules: Route Planning, Elevation Analysis, Fleet Management,
+    Subscription & Billing, Analytics
+  - Core differentiator: Elevation Analysis Engine (Google Maps Elevation API)
+    factors terrain gradients into fuel consumption, safety, and ETA accuracy
+  - Works anywhere Google Maps covers — no region restrictions
+  - Plans: Starter $25/mo · Professional $35/mo · Enterprise $89/mo
+    All plans include a 7-day free trial, no credit card required
+  - Infrastructure: React/Vite frontend on CloudFront CDN,
+    Node.js/TypeScript backend on EC2 via PM2, Neon PostgreSQL database
+
+Page: Quick Start (5 min)
+  Step 1 — Register at freightmind.co with email + password
+  Step 2 — Start your 7-day free trial (no credit card required)
+  Step 3 — Choose a plan and pay via PayPal when trial ends
+  Step 4 — Set your depot location: Settings → Fleet → Depot
+  Step 5 — Click "New Route", enter origin + destination + optional stops
+  Step 6 — Click "Analyze Route" → view elevation profile + map + ETA
+  Step 7 — Save route or dispatch to driver
+  Note: No app installation required. Runs entirely in browser.
+  Note: FreightMind works with any address worldwide 
+        that Google Maps can resolve.
+
+Page: System Requirements
+  Web app: Chrome 90+, Firefox 88+, Safari 14+ — no installation required
+  Internet: Stable connection required for map tiles and elevation data
+  Auth: JWT stored in httpOnly cookie (not localStorage — XSS-safe)
+  Email notifications: Postmark (primary), Resend.com (fallback)
+  No mobile app required — web dashboard is fully responsive
+  Language: English interface (additional languages planned)
+
+── SECTION 2 — Route Planning  🗺️ ───────────────────────────
+
+Page: Creating a Route
+  - New Route form: origin address, destination, optional intermediate stops
+  - Accepts any address or coordinates worldwide
+  - Stops are reorderable
+  - On submit: Google Maps Directions API returns polyline + distance + duration
+  - Simultaneously: coordinates sent to Google Maps Elevation API for terrain profile
+  - Results: interactive Google Map embed + elevation chart + route summary card
+  - Routes saved to Neon PostgreSQL
+
+Page: Elevation Analysis Engine
+  - FreightMind's core differentiator — works on any terrain worldwide
+  - Google Maps Elevation API samples points along the route polyline
+  - Returns elevation in meters per sampled coordinate
+  - Frontend renders elevation profile chart: x-axis = distance (km),
+    y-axis = elevation (m)
+  - High-grade segments are visually flagged (caution / high-risk)
+  - Why it matters: a truck on a 6% grade consumes 40–60% more fuel 
+    than flat terrain — this applies to any mountain or hill road globally
+  - Fuel impact score visible on route summary card
+
+Page: Route Results & Saving
+  - Route card shows: total distance (km), duration (min),
+    elevation gain (m), elevation loss (m), efficiency indicator
+  - Map embed shows polyline with waypoints
+  - Save route → stored in database with timestamp
+  - Dispatch route → assigned to driver with one click
+
+── SECTION 3 — Subscriptions & Billing  💳 ──────────────────
+
+Page: Plans & Pricing
+  All plans include a 7-day free trial. No credit card required to start.
+  Cancel anytime. Pricing in USD.
+
+  Starter — $25/month
+  "Perfect for small businesses getting started with logistics management"
+  INCLUDES:
+    · Up to 100 shipments/month
+    · Basic tracking
+    · Email support
+    · Standard reporting
+    · Mobile-friendly web access
+    · API access
+  NOT INCLUDED:
+    · No AI recommendations
+    · Limited integrations
+    · Basic analytics only
+
+  Professional — $35/month  ← recommended / featured plan
+  "Ideal for growing companies with expanded logistics needs"
+  INCLUDES:
+    · Up to 1,000 shipments/month
+    · Advanced tracking & GPS
+    · Priority support
+    · Advanced reporting
+    · Fleet management
+    · Warehouse management
+    · API & webhooks
+    · AI route optimization
+    · Custom integrations
+  NOT INCLUDED:
+    · Limited advanced AI features
+
+  Enterprise — $89/month
+  "Complete solution for large enterprises with complex operations"
+  INCLUDES:
+    · Unlimited shipments
+    · Full AI-powered insights
+    · 24/7 dedicated support
+    · Custom reporting
+    · Multi-location support
+    · Advanced analytics
+    · White-label options
+    · Custom integrations
+    · SLA guarantees
+    · Priority feature requests
+    · Training & onboarding
+
+  CTA button on all plans: "Start 7-Day Free Trial"
+  Subtext: "No credit card required to start your free trial. Cancel anytime."
+
+Page: Payments
+  - Payments processed via PayPal (accepted worldwide)
+  - On successful payment: backend activates subscription in Neon DB
+  - Subscription expiry date stored and checked server-side on every request
+  - Payment confirmation email sent via Postmark
+  - Trial period: 7 days, no payment required to start
+  - All prices in USD
+
+Page: Managing Your Subscription
+  - View current plan + expiry date: Settings → Billing
+  - Upgrade anytime (takes effect immediately)
+  - Downgrade takes effect at next billing cycle
+  - After cancellation: access continues until period end
+  - Data retained 90 days post-cancellation
+
+── SECTION 4 — Account & Security  🔐 ───────────────────────
+
+Page: Authentication
+  - Register with email + password
+  - Login → JWT issued, stored in httpOnly cookie (not localStorage)
+  - Session works across CloudFront → ALB → EC2 stack
+    (cookie requires SameSite=None; Secure for cross-origin setup)
+  - Password reset: link sent via Postmark email
+  - No OAuth / social login currently
+
+Page: Email Notifications
+  - Primary provider: Postmark (global transactional email delivery)
+  - Fallback provider: Resend.com (if Postmark delivery fails)
+  - Triggered events:
+    · Welcome email on registration
+    · Password reset link
+    · Subscription confirmation after payment
+    · Payment receipt
+    · Subscription expiry warning
+    · Trial ending reminder
+
+── SECTION 5 — Technical Reference  ⚙️ ──────────────────────
+
+Page: Architecture Overview
+  Frontend:      React + Vite → CloudFront CDN (global edge distribution)
+  Backend:       Node.js + TypeScript → EC2 (Amazon Linux 2023), PM2, port 8000
+  Database:      Neon PostgreSQL (serverless, pooled connection)
+  Load Balancer: AWS ALB in front of EC2
+  Deployment:    Replit (dev) → GitHub → EC2 pull + rebuild
+  Env variables: Loaded by PM2 ecosystem config at startup
+  CDN:           CloudFront serves frontend assets globally from edge locations
+
+Page: Google Maps Integration
+  - Google Maps JavaScript API: renders route map in frontend
+  - Google Maps Directions API: calculates route polyline + distance + duration
+  - Google Maps Elevation API: samples elevation along polyline (core feature)
+  - Coverage: all regions supported by Google Maps globally
+  - API key is server-side restricted by HTTP referrer and API type
+  - Key is NOT exposed in client-side code — all calls routed through backend
+
+Page: Content Security Policy & Tracking
+  - CSP headers configured on Node.js responses
+  - Facebook Pixel ID: 2202376563842579
+  - For Pixel to fire correctly, CSP must include:
+      connect-src: facebook.com, facebook.net
+      script-src:  connect.facebook.net
+  - If Pixel events stop firing, check CSP headers first
+
+── SECTION 6 — Support  🛠️ ───────────────────────────────────
+
+Page: Common Issues & Fixes
+
+  Issue 1: Route analysis spins but never returns results
+    → Check you have not exceeded your plan's monthly shipment limit
+    → Try disabling "Avoid tolls" constraint
+    → Clear browser cache and retry
+
+  Issue 2: Subscription not activating after PayPal payment
+    → Wait up to 5 minutes and hard-refresh
+    → Check Settings → Billing for payment status
+    → Email support@freightmind.co with your PayPal transaction reference
+
+  Issue 3: Elevation profile shows a completely flat line
+    → Verify route passes through terrain with actual elevation change
+    → Report via Help → Report a Bug and include the Route ID
+
+  Issue 4: Login session lost after browser refresh
+    → Ensure browser allows third-party cookies
+      (required for httpOnly cookie through CloudFront)
+    → Try Chrome with extensions disabled
+
+  Issue 5: Map tiles not loading (grey background, no roads)
+    → Disable ad blockers and reload
+    → On corporate network: firewall may be blocking map tile servers
+    → Try incognito mode to isolate the issue
+
+Page: Contact & Support Tiers
+  Starter:      Help Center self-service — 48–72h email response
+  Professional: Email support — under 24h (business days)
+  Enterprise:   Email + phone — under 4h + 24/7 dedicated support
+
+  Support email:  support@freightmind.co
+  Status page:    status.freightmind.co
+  Roadmap:        help.freightmind.co/roadmap
+
+======================
+UI / LAYOUT REQUIREMENTS
+======================
+
+TOP NAVBAR (fixed, 60px height):
+  Left:   FreightMind logo — teal "Freight" + white "Mind" +
+          small "DOCS" pill badge in muted color
+  Center: Search input — real-time filter across all page titles + body content,
+          shows dropdown with page title + breadcrumb (Section › Page)
+  Right:  "← Back to App" link → https://freightmind.co
+
+LEFT SIDEBAR (268px, collapsible via hamburger in navbar):
+  - Sections with expand/collapse toggle (chevron icon)
+  - Active section auto-expanded on load
+  - Active page: teal left border (2px) + teal text
+  - Inactive pages: muted color, hover = subtle background tint
+  - Collapsed sidebar: content area expands to fill full width
+
+MAIN CONTENT AREA:
+  - max-width 820px, centered, padding 48px top/sides
+  - Page header:
+      · Badge pill (teal bg, navy text, Syne uppercase)
+      · Breadcrumb (Section › Page, muted, 0.8rem)
+      · H1 title (Syne 800, 2.2rem, white)
+      · Decorative gradient line (teal → orange, 48px wide, 3px tall)
+  - H2: Syne 700, 1.25rem, teal, bottom border in --border color
+  - H3: Syne 600, 1.05rem, orange
+  - Tables: navy-mid header bg, teal header text, alternating row tint,
+    border-collapse, horizontal scroll on overflow
+  - Code blocks: #07101f bg, teal left border 3px, 
+    JetBrains Mono, teal-tinted text, border-radius 8px
+  - Blockquotes: orange left border 3px, light orange tint background
+  - Bullet lists: teal › chevron instead of bullet dot
+  - Numbered lists: teal circle badges with navy number inside
+  - Smooth scroll to top on every page change
+
+RIGHT TOC PANEL (220px, hidden on mobile):
+  - "ON THIS PAGE" label (Syne, uppercase, muted, 0.72rem)
+  - Auto-extracted H2 headings from current page
+  - Each item: muted color, teal left border 2px, hover = teal text
+  - Below TOC: support card (navy-light bg, rounded, "💬 Need help?" heading,
+    short text, teal CTA button → support@freightmind.co)
+
+BOTTOM OF EACH PAGE:
+  - Prev / Next navigation cards (navy-light bg, hover = teal border transition)
+  - "Was this page helpful?" with 👍 👎 buttons
+  - "Edit this page" → mailto:support@freightmind.co
+  - "Last updated: March 2025" in muted color
+
+SEARCH:
+  - Searches all page titles + body content client-side (no API call)
+  - Max 6 results in dropdown
+  - Each result: page title (text, 0.88rem) + breadcrumb (muted, 0.77rem)
+  - Click result → navigate to page + close dropdown
+  - Escape key closes dropdown
+
+RESPONSIVE (below 768px):
+  - Sidebar hidden by default, shown as overlay when hamburger toggled
+  - Right TOC panel hidden
+  - Main content full width, padding reduced to 24px
+  - Search bar narrows or collapses to icon
+
+======================
+ROUTING INTEGRATION NOTE
+======================
+// Deploy target: https://freightmind.co/docs
+// In existing App.jsx add:
+//   <Route path="/docs/*" element={<DocsLayout />} />
+// Use React Router <Routes> inside DocsLayout with relative paths
+// Vite base config stays as "/" — React Router handles /docs internally
+// All internal doc links must use React Router <Link>, not <a href>
+// Default route (/docs) should load "What is FreightMind" page
+
+======================
+STRICT CONSTRAINTS — DO NOT VIOLATE
+======================
+  ✗ Do not mention Morocco, MENA, Spain, France, or any specific country
+  ✗ Do not invent features not listed in this prompt
+  ✗ Do not use lorem ipsum anywhere
+  ✗ Do not add fictional API endpoints or webhook documentation
+  ✗ Do not add a mobile driver app section (does not exist)
+  ✗ Do not use Inter, Roboto, Arial, or Space Grotesk fonts
+  ✗ Do not use purple gradients or generic SaaS color palettes
+  ✗ Do not mention a "Business" plan — exactly 3 plans exist:
+    Starter $25 · Professional $35 · Enterprise $89
+  ✗ Do not show prices without the 7-day free trial CTA
+  ✗ Do not hardcode any API keys or secrets in frontend code
+  ✗ Do not add any content section not explicitly listed above
