@@ -1,0 +1,453 @@
+You are a senior full-stack developer on FreightMind
+(Node.js/TypeScript + React/Vite + Neon PostgreSQL).
+
+There are ZERO existing customers.
+Delete ALL old plan configuration completely.
+Fresh implementation only. No backward compatibility needed.
+No legacy code. No grandfathering.
+
+Implement ALL tasks in ONE session.
+No questions. Fix all TypeScript errors.
+Run npm run build at the end.
+
+═══════════════════════════════════════════════════
+TASK 1 — PRICING LOGIC (server/services/pricing.ts)
+═══════════════════════════════════════════════════
+
+DELETE all existing plan config entirely.
+Replace with this clean structure:
+
+export const PLANS = {
+  starter: {
+    name: "Starter",
+    price_monthly: 49,
+    price_annual: 490,
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    users: Infinity,
+    features: {
+      basic_routing: true,
+      elevation_3d: false,
+      weather_live: false,
+      traffic_live: false,
+      ai_predictive: false,
+      analytics_advanced: false,
+      api_access: false,
+      multilingual: false,
+      crm: false,
+      white_label: false,
+      sla: false,
+      dedicated_support: false,
+      onboarding: false,
+      export_documents: true,
+    }
+  },
+  pro: {
+    name: "Pro",
+    price_monthly: 99,
+    price_annual: 990,
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    users: Infinity,
+    features: {
+      basic_routing: true,
+      elevation_3d: true,
+      weather_live: true,
+      traffic_live: true,
+      ai_predictive: false,
+      analytics_advanced: false,
+      api_access: false,
+      multilingual: false,
+      crm: true,
+      crm_limit: 500,
+      white_label: false,
+      sla: false,
+      dedicated_support: false,
+      onboarding: false,
+      export_documents: true,
+    }
+  },
+  business: {
+    name: "Business",
+    price_monthly: 199,
+    price_annual: 1990,
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    users: Infinity,
+    features: {
+      basic_routing: true,
+      elevation_3d: true,
+      weather_live: true,
+      traffic_live: true,
+      ai_predictive: true,
+      analytics_advanced: true,
+      api_access: true,
+      multilingual: true,
+      crm: true,
+      crm_limit: Infinity,
+      white_label: false,
+      sla: false,
+      dedicated_support: false,
+      onboarding: false,
+      export_documents: true,
+    }
+  },
+  enterprise: {
+    name: "Enterprise",
+    price_monthly: 499,
+    price_annual: 4990,
+    trucks: Infinity,
+    shipments: Infinity,
+    depots: Infinity,
+    users: Infinity,
+    features: {
+      basic_routing: true,
+      elevation_3d: true,
+      weather_live: true,
+      traffic_live: true,
+      ai_predictive: true,
+      analytics_advanced: true,
+      api_access: true,
+      multilingual: true,
+      crm: true,
+      crm_limit: Infinity,
+      white_label: true,
+      sla: true,
+      dedicated_support: true,
+      onboarding: true,
+      export_documents: true,
+    }
+  }
+}
+
+export const getPlanFeatures = (planId: string) =>
+  PLANS[planId]?.features ?? PLANS.starter.features
+
+export const hasFeature = (planId: string, feature: string) =>
+  getPlanFeatures(planId)[feature] === true
+
+export const getPlanPrice = (
+  planId: string, 
+  billing: 'monthly' | 'annual'
+) => billing === 'annual'
+  ? PLANS[planId]?.price_annual
+  : PLANS[planId]?.price_monthly
+
+═══════════════════════════════════════════════════
+TASK 2 — DELETE OLD SHIPMENT/TRUCK LIMITS
+═══════════════════════════════════════════════════
+
+Search entire codebase for any reference to:
+- shipments_limit
+- trucks_limit  
+- depots_limit
+- max_shipments
+- max_trucks
+- overage
+- "5 shipments"
+- "100 shipments"
+- "500 shipments"
+- "1 truck"
+- "5 trucks"
+- "50 trucks"
+
+DELETE all of these limit checks and overage 
+calculations entirely.
+Replace any limit enforcement with feature-based 
+checks using hasFeature() instead.
+
+═══════════════════════════════════════════════════
+TASK 3 — STRIPE + PAYPAL UPDATE
+(server/services/stripe.ts + payment routes)
+═══════════════════════════════════════════════════
+
+Delete all old price IDs and plan amounts.
+
+New Stripe price mapping in .env:
+  STRIPE_PRICE_STARTER_MONTHLY=   (create new)
+  STRIPE_PRICE_STARTER_ANNUAL=    (create new)
+  STRIPE_PRICE_PRO_MONTHLY=       (create new)
+  STRIPE_PRICE_PRO_ANNUAL=        (create new)
+  STRIPE_PRICE_BUSINESS_MONTHLY=  (create new)
+  STRIPE_PRICE_BUSINESS_ANNUAL=   (create new)
+  STRIPE_PRICE_ENTERPRISE_MONTHLY=(create new)
+  STRIPE_PRICE_ENTERPRISE_ANNUAL= (create new)
+
+Create a Stripe setup script 
+(server/scripts/createStripePrices.ts):
+  - Creates all 8 prices via Stripe API
+  - Logs the price IDs to console
+  - Run once manually: npx ts-node server/scripts/createStripePrices.ts
+
+PayPal: update plan amounts to match:
+  starter: $49, pro: $99, 
+  business: $199, enterprise: $499
+
+After payment success (both Stripe + PayPal):
+  UPDATE users SET
+    subscription_plan = $plan,
+    subscription_status = 'active',
+    plan_features = $features_json,
+    subscription_billing = $billing,  
+    -- 'monthly' or 'annual'
+    updated_at = NOW()
+  WHERE id = $userId
+
+═══════════════════════════════════════════════════
+TASK 4 — REBUILD PRICING PAGE
+(client/src/pages/Pricing.tsx)
+═══════════════════════════════════════════════════
+
+DELETE existing pricing page content entirely.
+Rebuild from scratch.
+
+DESIGN: match existing FreightMind dark navy 
+(#0F172A) background, teal (#0EA5E9), 
+orange (#F97316) accents.
+
+TOP SECTION:
+Green/teal banner:
+"✓ All plans include unlimited trucks, drivers 
+  & shipments — 30-day free trial, 
+  no credit card required"
+
+MONTHLY / ANNUAL TOGGLE:
+- Two buttons: Monthly | Annual
+- Annual shows: save 2 months free
+- Prices update dynamically on toggle
+- Default: Monthly
+
+4 CARDS in responsive grid 
+(4 col desktop / 2 tablet / 1 mobile):
+
+━━━ STARTER — $49/month ($490/year) ━━━
+Subtitle: "Perfect for independent drivers 
+           and small fleets"
+Color: slate/gray border
+
+Features:
+✓ Unlimited trucks & drivers
+✓ Unlimited shipments
+✓ Basic AI route optimization
+✓ Export documents
+✓ Mobile app access
+✓ Email support
+✗ 3D Elevation analysis
+✗ Live weather & traffic
+✗ AI predictive engine
+✗ Advanced analytics
+✗ API access
+✗ Multilingual (8 languages)
+
+CTA: "Start Free Trial" → /signup?plan=starter
+
+━━━ PRO — $99/month ($990/year) ━━━
+Badge: "Most Popular" (teal pill badge)
+Subtitle: "Ideal for growing logistics companies"
+Border: teal glow
+
+Features:
+✓ Everything in Starter
+✓ 3D Elevation terrain analysis
+✓ Live weather + smart rerouting
+✓ Real-time traffic avoidance
+✓ Fuel consumption prediction
+✓ CRM up to 500 customers
+✓ Priority email support
+✗ AI predictive engine
+✗ Advanced analytics
+✗ API access
+✗ Multilingual
+
+CTA: "Start Free Trial" → /signup?plan=pro
+
+━━━ BUSINESS — $199/month ($1,990/year) ━━━
+Subtitle: "For medium carriers 
+           and freight forwarders"
+Border: orange accent
+
+Features:
+✓ Everything in Pro
+✓ AI predictive engine
+✓ Advanced analytics & benchmarking
+✓ Full API access + webhooks
+✓ 8 languages supported
+✓ Unlimited CRM customers
+✓ Priority support + SLA
+✓ Integration assistance
+
+CTA: "Start Free Trial" → /signup?plan=business
+
+━━━ ENTERPRISE — from $499/month ━━━
+Subtitle: "For large fleets and 
+           logistics operators"
+Border: gold (#F59E0B)
+Badge: "Custom Pricing Available"
+
+Features:
+✓ Everything in Business
+✓ White label (your domain + logo)
+✓ 99.9% uptime SLA (contract)
+✓ Dedicated account manager
+✓ WhatsApp support < 2h response
+✓ Custom onboarding (2 sessions)
+✓ Team training included
+✓ AWS Marketplace billing
+✓ Annual contract discounts
+
+CTA: "Contact Sales" 
+  → opens ContactSalesModal
+
+BELOW ALL CARDS:
+Comparison table (collapsible, 
+"See full feature comparison"):
+  Rows: all features
+  Columns: Starter / Pro / Business / Enterprise
+  ✓ or ✗ per cell
+
+FAQ (3 items, accordion style):
+  Q: Can I upgrade or downgrade anytime?
+  A: Yes, changes apply immediately.
+  
+  Q: What happens after the 30-day trial?
+  A: Choose a plan to continue. 
+     No charge during trial period.
+  
+  Q: Is there a long-term contract?
+  A: Monthly plans are cancel-anytime.
+     Annual plans are billed once per year.
+
+═══════════════════════════════════════════════════
+TASK 5 — CONTACT SALES MODAL
+(client/src/components/ContactSalesModal.tsx)
+═══════════════════════════════════════════════════
+
+Modal triggered by Enterprise "Contact Sales" button.
+Style: matches FreightMind dark navy design.
+
+FIELDS:
+  Full name* 
+  Company name*
+  Email*
+  Phone (optional)
+  Fleet size* (select):
+    "1–10 trucks"
+    "11–50 trucks"
+    "51–150 trucks"
+    "150+ trucks"
+  Country* (select):
+    Morocco, Spain, Italy, France,
+    Australia, USA, UAE, Other
+  Message (textarea, optional)
+
+ON SUBMIT → POST /api/contact-sales (no auth):
+  Validate required fields
+  Show loading spinner
+  Success: "✓ We'll contact you within 24 hours"
+  Error: "Something went wrong, please try again"
+
+BACKEND (server/routes/contact.ts):
+  CREATE TABLE IF NOT EXISTS enterprise_leads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL,
+    company VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    phone VARCHAR(30),
+    fleet_size VARCHAR(30),
+    country VARCHAR(50),
+    message TEXT,
+    status VARCHAR(20) DEFAULT 'new',
+    created_at TIMESTAMP DEFAULT NOW()
+  );
+
+  INSERT lead → enterprise_leads
+  
+  Send email to sales@freightmind.co:
+    Subject: "🚛 New Enterprise Lead — 
+              [Company] | [Fleet Size] | [Country]"
+    Body: all submitted fields
+    Use Postmark first, fallback Resend
+
+  Return: { success: true }
+
+═══════════════════════════════════════════════════
+TASK 6 — DASHBOARD PLAN WIDGET
+(client/src/components/PlanUsageWidget.tsx)
+═══════════════════════════════════════════════════
+
+DELETE all shipment/truck/depot usage bars.
+DELETE all overage warnings.
+DELETE all limit indicators.
+
+REPLACE WITH:
+
+Plan badge (colored by plan):
+  Starter = gray
+  Pro = teal
+  Business = orange  
+  Enterprise = gold
+
+Feature access list:
+  3D Elevation      [✓ Active / 🔒 Upgrade]
+  Live Weather      [✓ Active / 🔒 Upgrade]
+  AI Predictive     [✓ Active / 🔒 Upgrade]
+  API Access        [✓ Active / 🔒 Upgrade]
+  White Label       [✓ Active / 🔒 Upgrade]
+  Dedicated Support [✓ Active / 🔒 Upgrade]
+
+If plan !== 'enterprise':
+  Show "Upgrade Plan" button → /pricing
+  
+If plan === 'enterprise':
+  Show gold "Enterprise Active" badge
+  Show "Support: support@freightmind.co"
+
+═══════════════════════════════════════════════════
+TASK 7 — AWS MARKETPLACE MAPPING UPDATE
+(server/routes/fulfillment.ts)
+═══════════════════════════════════════════════════
+
+Update dimension → plan mapping:
+  "starter"    → plan: 'starter',    price: 49
+  "pro"        → plan: 'pro',        price: 99
+  "business"   → plan: 'business',   price: 199
+  "enterprise" → plan: 'enterprise', price: 499
+
+After ResolveCustomer success:
+  Set plan, plan_features, 
+  subscription_source = 'aws_marketplace',
+  subscription_status = 'active'
+
+═══════════════════════════════════════════════════
+TASK 8 — LANDING PAGE PRICING PREVIEW
+(client/src/pages/Landing.tsx or Home.tsx)
+═══════════════════════════════════════════════════
+
+Update pricing section to show 4 plans:
+  Each card: plan name + price + 
+             3 key differentiating features
+  Banner: "All plans — unlimited trucks 
+           & shipments"
+  Button: "View full pricing" → /pricing
+
+═══════════════════════════════════════════════════
+FINAL CHECKLIST:
+═══════════════════════════════════════════════════
+
+□ All old shipment/truck limits DELETED
+□ pricing.ts — clean, feature-based only
+□ Stripe script created for new price IDs
+□ PayPal amounts updated
+□ /pricing — 4 cards, toggle, dark navy design
+□ ContactSalesModal — form + DB + email
+□ Dashboard — feature access only, no usage bars
+□ AWS Marketplace — updated mapping
+□ Landing page — 4 plan preview updated
+□ CSS variables for brand colors
+□ Zero TypeScript errors
+□ npm run build → SUCCESS
+
+List all modified files at the end.

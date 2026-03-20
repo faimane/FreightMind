@@ -593,16 +593,6 @@ export default function SubscriptionPage() {
               </CardHeader>
               
               <CardContent className="space-y-4">
-                {/* Key limits */}
-                <div className="space-y-2 pb-4 border-b">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Shipments/month</span>
-                    <span className="font-semibold">
-                      {plan.maxShipmentsPerMonth || 'Unlimited'}
-                    </span>
-                  </div>
-                </div>
-                
                 {/* Features list */}
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {plan.features?.map((feature, idx) => (

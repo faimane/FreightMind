@@ -767,9 +767,9 @@ Browser → CloudFront → ALB → EC2 (PM2) → API
           <div>
             <H3>Route analysis spins but never returns results</H3>
             <UL items={[
-              'Check that you have not exceeded your plan\'s monthly shipment limit (Settings → Billing)',
               'Try disabling the "Avoid tolls" constraint and re-submit',
               'Clear your browser cache and retry',
+              'Check your internet connection and try again',
             ]} />
             <H3>Subscription not activating after PayPal payment</H3>
             <UL items={[

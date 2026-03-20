@@ -1,17 +1,8 @@
 /**
  * FreightMind Pricing Service
  * Feature-based plan differentiation — no truck/shipment/depot limits.
+ * Zero existing customers — clean implementation only.
  */
-
-// ---------------------------------------------------------------------------
-// LEGACY PLANS — DO NOT REMOVE
-// These are grandfathered plans still active for existing subscribers.
-// ---------------------------------------------------------------------------
-export const LEGACY_PLANS: Record<string, { name: string; price: number }> = {
-  starter_legacy: { name: "Starter (Legacy)", price: 25 },
-  pro_legacy:     { name: "Pro (Legacy)",     price: 35 },
-  business_legacy:{ name: "Business (Legacy)",price: 89 },
-};
 
 // ---------------------------------------------------------------------------
 // Feature definitions
@@ -26,34 +17,37 @@ export interface PlanFeaturesMap {
   api_access:          boolean;
   multilingual:        boolean;
   crm:                 boolean;
-  crm_limit:           number;  // Infinity = unlimited
+  crm_limit:           number;  // Infinity = unlimited, 0 = no CRM
   white_label:         boolean;
   sla:                 boolean;
   dedicated_support:   boolean;
   onboarding:          boolean;
+  export_documents:    boolean;
 }
 
 // ---------------------------------------------------------------------------
 // Plan definitions
 // ---------------------------------------------------------------------------
 export interface Plan {
-  name: string;
-  price: number;
-  billing: 'monthly';
-  trucks: number;      // Infinity
-  shipments: number;   // Infinity
-  depots: number;      // Infinity
-  features: PlanFeaturesMap;
+  name:           string;
+  price_monthly:  number;
+  price_annual:   number;
+  trucks:         number;    // Infinity — all plans unlimited
+  shipments:      number;    // Infinity — all plans unlimited
+  depots:         number;    // Infinity — all plans unlimited
+  users:          number;    // Infinity — all plans unlimited
+  features:       PlanFeaturesMap;
 }
 
 export const PLANS: Record<string, Plan> = {
   starter: {
-    name: "Starter",
-    price: 49,
-    billing: "monthly",
-    trucks: Infinity,
-    shipments: Infinity,
-    depots: Infinity,
+    name:          "Starter",
+    price_monthly: 49,
+    price_annual:  490,
+    trucks:        Infinity,
+    shipments:     Infinity,
+    depots:        Infinity,
+    users:         Infinity,
     features: {
       basic_routing:      true,
       elevation_3d:       false,
@@ -69,16 +63,18 @@ export const PLANS: Record<string, Plan> = {
       sla:                false,
       dedicated_support:  false,
       onboarding:         false,
+      export_documents:   true,
     },
   },
 
   pro: {
-    name: "Pro",
-    price: 99,
-    billing: "monthly",
-    trucks: Infinity,
-    shipments: Infinity,
-    depots: Infinity,
+    name:          "Pro",
+    price_monthly: 99,
+    price_annual:  990,
+    trucks:        Infinity,
+    shipments:     Infinity,
+    depots:        Infinity,
+    users:         Infinity,
     features: {
       basic_routing:      true,
       elevation_3d:       true,
@@ -94,16 +90,18 @@ export const PLANS: Record<string, Plan> = {
       sla:                false,
       dedicated_support:  false,
       onboarding:         false,
+      export_documents:   true,
     },
   },
 
   business: {
-    name: "Business",
-    price: 199,
-    billing: "monthly",
-    trucks: Infinity,
-    shipments: Infinity,
-    depots: Infinity,
+    name:          "Business",
+    price_monthly: 199,
+    price_annual:  1990,
+    trucks:        Infinity,
+    shipments:     Infinity,
+    depots:        Infinity,
+    users:         Infinity,
     features: {
       basic_routing:      true,
       elevation_3d:       true,
@@ -119,16 +117,18 @@ export const PLANS: Record<string, Plan> = {
       sla:                false,
       dedicated_support:  false,
       onboarding:         false,
+      export_documents:   true,
     },
   },
 
   enterprise: {
-    name: "Enterprise",
-    price: 499,
-    billing: "monthly",
-    trucks: Infinity,
-    shipments: Infinity,
-    depots: Infinity,
+    name:          "Enterprise",
+    price_monthly: 499,
+    price_annual:  4990,
+    trucks:        Infinity,
+    shipments:     Infinity,
+    depots:        Infinity,
+    users:         Infinity,
     features: {
       basic_routing:      true,
       elevation_3d:       true,
@@ -144,12 +144,13 @@ export const PLANS: Record<string, Plan> = {
       sla:                true,
       dedicated_support:  true,
       onboarding:         true,
+      export_documents:   true,
     },
   },
 };
 
 // ---------------------------------------------------------------------------
-// Helper functions
+// Core helpers
 // ---------------------------------------------------------------------------
 
 /**
@@ -157,7 +158,7 @@ export const PLANS: Record<string, Plan> = {
  * Falls back to starter features for unknown plans.
  */
 export function getPlanFeatures(planId: string): PlanFeaturesMap {
-  const key = planId?.toLowerCase() ?? "starter";
+  const key = planId?.toLowerCase() ?? 'starter';
   return (PLANS[key] ?? PLANS.starter).features;
 }
 
@@ -170,26 +171,39 @@ export function hasFeature(planId: string, feature: keyof PlanFeaturesMap): bool
 }
 
 /**
- * Returns the price for a plan.
- * Annual billing = monthly × 10 (2 months free).
+ * Returns the price for a plan by billing cycle.
  */
 export function getPlanPrice(planId: string, billing: 'monthly' | 'annual'): number {
-  const key = planId?.toLowerCase() ?? "starter";
+  const key = planId?.toLowerCase() ?? 'starter';
   const plan = PLANS[key] ?? PLANS.starter;
-  return billing === 'annual' ? plan.price * 10 : plan.price;
+  return billing === 'annual' ? plan.price_annual : plan.price_monthly;
 }
 
-/**
- * Check if a plan includes AI features.
- * Only business and enterprise have ai_predictive.
- */
+// ---------------------------------------------------------------------------
+// Backwards-compat shims (used by existing routes — safe to keep)
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use hasFeature(planId, 'ai_predictive') instead */
 export function planIncludesAI(planName: string): boolean {
   return hasFeature(planName, 'ai_predictive');
 }
 
-/**
- * Get AI level for a plan (kept for backwards compatibility).
- */
+/** @deprecated Use hasFeature(planId, 'api_access') instead */
+export function planIncludesAPI(planName: string): boolean {
+  return hasFeature(planName, 'api_access');
+}
+
+/** @deprecated Use hasFeature(planId, 'api_access') instead */
+export function planIncludesFullAPI(planName: string): boolean {
+  return hasFeature(planName, 'api_access');
+}
+
+/** @deprecated Use hasFeature(planId, 'multilingual') instead */
+export function planIncludesMultilingual(planName: string): boolean {
+  return hasFeature(planName, 'multilingual');
+}
+
+/** Returns AI tier label for display purposes. */
 export function getAiLevel(planName: string): 'basic' | 'advanced' | 'unlimited' {
   const key = planName?.toLowerCase() ?? 'starter';
   switch (key) {
@@ -200,39 +214,12 @@ export function getAiLevel(planName: string): 'basic' | 'advanced' | 'unlimited'
   }
 }
 
-/**
- * Check if a user has AI access.
- * DEVELOPMENT MODE: All users have AI access.
- */
+/** All users have AI access (development mode). */
 export function userHasAiAccess(_planName: string, _userRole?: string): boolean {
   return true;
 }
 
-/**
- * Check if a plan includes API access.
- */
-export function planIncludesAPI(planName: string): boolean {
-  return hasFeature(planName, 'api_access');
-}
-
-/**
- * Check if a plan includes full API access (alias of planIncludesAPI).
- */
-export function planIncludesFullAPI(planName: string): boolean {
-  return hasFeature(planName, 'api_access');
-}
-
-/**
- * Check if a plan includes multilingual support.
- */
-export function planIncludesMultilingual(planName: string): boolean {
-  return hasFeature(planName, 'multilingual');
-}
-
-/**
- * Get CRM customer limit for a plan.
- * Returns null if CRM is not available.
- */
+/** Returns CRM limit or null if CRM not available. */
 export function getCrmCustomerLimit(planName: string): number | null {
   const features = getPlanFeatures(planName);
   if (!features.crm) return null;
@@ -240,106 +227,23 @@ export function getCrmCustomerLimit(planName: string): number | null {
 }
 
 /**
- * Get feature limits for a plan (backwards compat).
- */
-export interface PlanFeatures {
-  shipments: number;
-  drivers: number;
-  depots: number;
-  api: boolean;
-  crmCustomers?: number;
-  aiLevel?: 'basic' | 'advanced' | 'unlimited';
-  multilingual?: boolean;
-}
-
-export function getPlanLimits(planName: string): PlanFeatures {
-  const features = getPlanFeatures(planName);
-  return {
-    shipments: Infinity,
-    drivers: Infinity,
-    depots: Infinity,
-    api: features.api_access,
-    crmCustomers: features.crm ? (features.crm_limit === Infinity ? undefined : features.crm_limit) : undefined,
-    aiLevel: getAiLevel(planName),
-    multilingual: features.multilingual,
-  };
-}
-
-/**
- * Check if usage exceeds plan limits.
- * Since all plans are now unlimited, this always returns not exceeded.
+ * Usage limits — all plans are unlimited, so this always returns not exceeded.
+ * @deprecated No usage limits exist. Kept for backwards compatibility.
  */
 export function checkUsageLimits(
   _planName: string,
-  _usage: { shipments?: number; vehicles?: number; depots?: number }
+  _usage: { shipments?: number; vehicles?: number; depots?: number },
 ): { exceeded: boolean; overages: Record<string, number> } {
   return { exceeded: false, overages: {} };
 }
 
-// ---------------------------------------------------------------------------
-// Backwards-compat aliases (used by billing routes)
-// ---------------------------------------------------------------------------
-export const PRICING_PLANS: Record<string, { name: string; price: number; features: PlanFeatures }> = {
-  starter:  { name: PLANS.starter.name,  price: PLANS.starter.price,  features: getPlanLimits('starter') },
-  pro:      { name: PLANS.pro.name,      price: PLANS.pro.price,      features: getPlanLimits('pro') },
-  business: { name: PLANS.business.name, price: PLANS.business.price, features: getPlanLimits('business') },
-  enterprise:{ name: PLANS.enterprise.name, price: PLANS.enterprise.price, features: getPlanLimits('enterprise') },
+/**
+ * Flat plan config used by some billing display routes.
+ * price reflects monthly price.
+ */
+export const PRICING_PLANS: Record<string, { name: string; price: number }> = {
+  starter:   { name: PLANS.starter.name,    price: PLANS.starter.price_monthly },
+  pro:       { name: PLANS.pro.name,        price: PLANS.pro.price_monthly },
+  business:  { name: PLANS.business.name,   price: PLANS.business.price_monthly },
+  enterprise:{ name: PLANS.enterprise.name, price: PLANS.enterprise.price_monthly },
 };
-
-export interface PricingConfig {
-  shipment: number;
-  vehicle: number;
-  warehouse: number;
-  apiBase: number;
-  aiEngine: number;
-}
-
-export const PRICING_CONFIG: PricingConfig = {
-  shipment: 0,
-  vehicle: 0,
-  warehouse: 0,
-  apiBase: 0,
-  aiEngine: 0,
-};
-
-export interface UsageEstimate {
-  shipments?: number;
-  vehicles?: number;
-  depots?: number;
-  aiShipments?: number;
-}
-
-export interface BillBreakdown {
-  shipmentCost: number;
-  vehicleCost: number;
-  depotCost: number;
-  aiCost: number;
-  basePlanCost: number;
-  total: number;
-  overages: { shipments: number; vehicles: number; depots: number };
-}
-
-export function calculateBill(planName: string, _usage: UsageEstimate): BillBreakdown {
-  const plan = PLANS[planName?.toLowerCase()] ?? PLANS.starter;
-  return {
-    shipmentCost: 0,
-    vehicleCost: 0,
-    depotCost: 0,
-    aiCost: 0,
-    basePlanCost: plan.price,
-    total: plan.price,
-    overages: { shipments: 0, vehicles: 0, depots: 0 },
-  };
-}
-
-export const ENTERPRISE_OVERAGE_RATES = { shipments: 0, drivers: 0, warehouses: 0 };
-
-export function calculateEnterpriseOverage(_usage: UsageEstimate) {
-  return {
-    overageBreakdown: {
-      extraShipments: 0, extraDrivers: 0, extraWarehouses: 0,
-      shipmentCost: 0,   driverCost: 0,   warehouseCost: 0,
-    },
-    totalOverage: 0,
-  };
-}
