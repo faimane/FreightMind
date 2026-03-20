@@ -23,19 +23,27 @@ export default function PaymentRequiredPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [clientSecret, setClientSecret] = useState<string | null>(null);
 
-  // Fetch subscription plans
-  const { data: plans = [] } = useQuery<Array<{
-    id: number;
-    name: string;
-    description: string;
-    monthlyPrice: string;
-    yearlyPrice: string;
-    features: string;
-    maxShipmentsPerMonth: number;
-    includesAiRecommendations: boolean;
-  }>>({
-    queryKey: ['/api/subscription/plans']
-  });
+  const plans = [
+    {
+      id: "starter", name: "Starter",
+      description: "Perfect for independent drivers and small fleets",
+      price_monthly: 49, price_annual: 490,
+      features: ["Unlimited trucks & drivers", "Unlimited shipments", "Basic AI route optimization", "Export documents", "Email support"],
+    },
+    {
+      id: "pro", name: "Pro",
+      description: "Ideal for growing logistics companies",
+      price_monthly: 99, price_annual: 990,
+      popular: true,
+      features: ["Everything in Starter", "3D Elevation terrain analysis", "Live weather + smart rerouting", "Real-time traffic avoidance", "Fuel consumption prediction", "CRM up to 500 customers", "Priority email support"],
+    },
+    {
+      id: "business", name: "Business",
+      description: "For medium carriers and freight forwarders",
+      price_monthly: 199, price_annual: 1990,
+      features: ["Everything in Pro", "AI predictive engine", "Advanced analytics & benchmarking", "Full API access + webhooks", "8 languages supported", "Unlimited CRM customers", "Priority support + SLA"],
+    },
+  ];
 
   // Fetch user trial status
   const { data: trialStatus } = useQuery<{
@@ -48,10 +56,7 @@ export default function PaymentRequiredPage() {
   });
 
   const getPrice = (plan: any) => {
-    if (billingCycle === 'yearly') {
-      return plan.yearlyPrice;
-    }
-    return plan.monthlyPrice;
+    return billingCycle === 'yearly' ? plan.price_annual : plan.price_monthly;
   };
 
   const handleSelectPlan = async (planName: string, method: 'stripe' | 'paypal') => {
@@ -142,7 +147,7 @@ export default function PaymentRequiredPage() {
               onClick={() => setBillingCycle('yearly')}
               className="rounded-md"
             >
-              Yearly <Badge className="ml-2 bg-green-500">Save 20%</Badge>
+              Annual <Badge className="ml-2 bg-green-500 text-white">Save 2 months</Badge>
             </Button>
           </div>
         </div>
@@ -213,8 +218,8 @@ export default function PaymentRequiredPage() {
             <CardHeader>
               <CardTitle>Complete Your Payment</CardTitle>
               <CardDescription>
-                Subscribing to {selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1)} Plan - 
-                ${plans.find((p: any) => p.name.toLowerCase() === selectedPlan)?.[billingCycle === 'yearly' ? 'yearlyPrice' : 'monthlyPrice']}/{billingCycle === 'yearly' ? 'year' : 'month'}
+                Subscribing to {selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1)} Plan —
+                ${getPrice(plans.find((p: any) => p.name.toLowerCase() === selectedPlan) ?? {})}/{billingCycle === 'yearly' ? 'year' : 'month'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -244,7 +249,7 @@ export default function PaymentRequiredPage() {
             <CardContent>
               <div className="flex justify-center py-8">
                 <PayPalButton
-                  amount={String(plans.find((p: any) => p.name.toLowerCase() === selectedPlan)?.[billingCycle === 'yearly' ? 'yearlyPrice' : 'monthlyPrice'])}
+                  amount={String(getPrice(plans.find((p: any) => p.name.toLowerCase() === selectedPlan) ?? {}))}
                   currency="USD"
                   intent="CAPTURE"
                 />

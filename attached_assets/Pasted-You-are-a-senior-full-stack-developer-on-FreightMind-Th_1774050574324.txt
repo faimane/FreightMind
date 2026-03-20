@@ -1,0 +1,250 @@
+You are a senior full-stack developer on FreightMind.
+
+The backend pricing.ts was updated correctly but the 
+frontend Pricing page still shows OLD hardcoded data:
+- "Up to 20 shipments per month" (Starter)
+- "Up to 150 shipments per month" (Pro)  
+- "Up to 500 shipments per month" (Business)
+- "1 user account" (Starter)
+- "Up to 5 users" (Pro)
+- Only 3 cards visible (no Enterprise card)
+
+PROBLEM: The frontend Pricing.tsx component has its own
+hardcoded plan data that was never updated.
+
+FIX THESE FILES:
+
+═══════════════════════════════════════════════════
+TASK 1 — FIND AND FIX ALL HARDCODED PRICING DATA
+═══════════════════════════════════════════════════
+
+Search the ENTIRE client/ directory for these strings
+and DELETE or REPLACE them:
+
+Search for and DELETE any line containing:
+- "20 shipments"
+- "150 shipments"  
+- "500 shipments"
+- "shipments per month"
+- "Shipments/month"
+- "1 user account"
+- "Up to 5 users"
+- "5 users"
+- "CRM for 100 customers"
+- "CRM for 1,000 customers"
+
+These should NOT exist anywhere in the frontend.
+
+═══════════════════════════════════════════════════
+TASK 2 — REWRITE Pricing.tsx PLAN DATA
+═══════════════════════════════════════════════════
+
+Find client/src/pages/Pricing.tsx (or wherever
+the pricing cards are defined).
+
+Replace the hardcoded plans array with this exact data:
+
+const plans = [
+  {
+    id: "starter",
+    name: "Starter",
+    price_monthly: 49,
+    price_annual: 490,
+    subtitle: "Perfect for independent drivers and small fleets",
+    color: "slate",
+    badge: null,
+    features_included: [
+      "Unlimited trucks & drivers",
+      "Unlimited shipments",
+      "Basic AI route optimization",
+      "Export documents",
+      "Mobile app access",
+      "Email support"
+    ],
+    features_excluded: [
+      "3D Elevation terrain analysis",
+      "Live weather & traffic",
+      "AI predictive engine",
+      "Advanced analytics",
+      "API access",
+      "Multilingual (8 languages)"
+    ],
+    cta: "Start Free Trial",
+    cta_link: "/signup?plan=starter",
+    cta_type: "link"
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    price_monthly: 99,
+    price_annual: 990,
+    subtitle: "Ideal for growing logistics companies",
+    color: "teal",
+    badge: "Most Popular",
+    features_included: [
+      "Everything in Starter",
+      "3D Elevation terrain analysis",
+      "Live weather + smart rerouting",
+      "Real-time traffic avoidance",
+      "Fuel consumption prediction",
+      "CRM up to 500 customers",
+      "Priority email support"
+    ],
+    features_excluded: [
+      "AI predictive engine",
+      "Advanced analytics",
+      "API access",
+      "Multilingual (8 languages)"
+    ],
+    cta: "Start Free Trial",
+    cta_link: "/signup?plan=pro",
+    cta_type: "link"
+  },
+  {
+    id: "business",
+    name: "Business",
+    price_monthly: 199,
+    price_annual: 1990,
+    subtitle: "For medium carriers and freight forwarders",
+    color: "orange",
+    badge: null,
+    features_included: [
+      "Everything in Pro",
+      "AI predictive engine",
+      "Advanced analytics & benchmarking",
+      "Full API access + webhooks",
+      "8 languages supported",
+      "Unlimited CRM customers",
+      "Priority support + SLA",
+      "Integration assistance"
+    ],
+    features_excluded: [],
+    cta: "Start Free Trial",
+    cta_link: "/signup?plan=business",
+    cta_type: "link"
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    price_monthly: 499,
+    price_annual: 4990,
+    subtitle: "For large fleets and logistics operators",
+    color: "gold",
+    badge: "Custom Pricing Available",
+    features_included: [
+      "Everything in Business",
+      "White label (your domain + logo)",
+      "99.9% uptime SLA (contract)",
+      "Dedicated account manager",
+      "WhatsApp support < 2h response",
+      "Custom onboarding (2 sessions)",
+      "Team training included",
+      "AWS Marketplace billing available"
+    ],
+    features_excluded: [],
+    cta: "Contact Sales",
+    cta_link: null,
+    cta_type: "modal"
+  }
+]
+
+═══════════════════════════════════════════════════
+TASK 3 — FIX THE CARD RENDERING
+═══════════════════════════════════════════════════
+
+The cards must render from the plans array above.
+NO hardcoded JSX per plan — use plans.map().
+
+Each card shows:
+1. Plan name (bold, large)
+2. Subtitle (gray text)
+3. Price: "$XX/month" or "$XX/year" based on toggle
+4. Badge if present (colored pill)
+5. features_included list with ✓ teal checkmarks
+6. features_excluded list with ✗ gray crossed items
+7. CTA button:
+   - If cta_type === "link": button → navigate to cta_link
+   - If cta_type === "modal": button → open ContactSalesModal
+8. Both "Pay with Card" (Stripe) and "PayPal" buttons
+   ONLY on Starter, Pro, Business cards
+   Enterprise card shows ONLY "Contact Sales" button
+
+COLOR SCHEME per plan:
+  starter:    border: #64748B (slate)
+  pro:        border: #0EA5E9 (teal) + glow effect
+  business:   border: #F97316 (orange)
+  enterprise: border: #F59E0B (gold)
+
+═══════════════════════════════════════════════════
+TASK 4 — ADD MONTHLY/ANNUAL TOGGLE
+═══════════════════════════════════════════════════
+
+Add toggle at top of pricing page:
+  [Monthly] [Annual — Save 2 months]
+
+State: const [billing, setBilling] = useState('monthly')
+
+When Annual selected:
+  - Show annual price (price_annual)
+  - Show green badge: "2 months free"
+  - Price displays as "$XXX/year"
+
+When Monthly:
+  - Show monthly price (price_monthly)
+  - Price displays as "$XX/month"
+
+═══════════════════════════════════════════════════
+TASK 5 — ADD TOP BANNER
+═══════════════════════════════════════════════════
+
+Above all cards, add teal banner:
+"✓ All plans include unlimited trucks, drivers 
+  & shipments — 30-day free trial, 
+  no credit card required"
+
+Style: teal background, white text, 
+       rounded, full width
+
+═══════════════════════════════════════════════════
+TASK 6 — FIX SubscriptionPage.tsx
+═══════════════════════════════════════════════════
+
+Find client/src/pages/SubscriptionPage.tsx
+or any component showing subscription details.
+
+Remove any reference to:
+- shipments limit
+- trucks limit
+- "Shipments/month: X"
+- overage charges
+
+Replace with feature list from PLANS config.
+
+═══════════════════════════════════════════════════
+TASK 7 — GLOBAL SEARCH AND DESTROY
+═══════════════════════════════════════════════════
+
+Run a global search across ALL files in client/src/
+for these exact strings and remove/replace them:
+
+"shipments per month"  → DELETE the line
+"Shipments/month"      → DELETE the line
+"trucks limit"         → DELETE the line
+"overage"              → DELETE the line
+"per extra"            → DELETE the line
+"1 user account"       → REPLACE with "Unlimited users"
+"Up to 5 users"        → REPLACE with "Unlimited users"
+"Unlimited users"      → keep as is ✓
+
+═══════════════════════════════════════════════════
+FINAL:
+═══════════════════════════════════════════════════
+
+□ Pricing page shows 4 cards (Starter/Pro/Business/Enterprise)
+□ NO mention of shipment limits anywhere in frontend
+□ NO mention of user limits anywhere in frontend  
+□ Monthly/Annual toggle works
+□ Enterprise card shows "Contact Sales" only
+□ Top banner visible
+□ npm run build → SUCCESS
+□ List all modified files

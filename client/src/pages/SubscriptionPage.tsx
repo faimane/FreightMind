@@ -122,10 +122,9 @@ function CheckoutForm({ onSuccess, selectedPlan, billingCycle, onProcessingChang
         className="w-full" 
         disabled={!stripe || !paymentElementReady || isProcessing}
       >
-        {isProcessing ? 'Processing...' : !paymentElementReady ? 'Loading...' : selectedPlan ? 
-          `Subscribe to ${selectedPlan.name} - $${billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
-            selectedPlan.yearlyPrice : selectedPlan.monthlyPrice}/${billingCycle === 'yearly' ? 'year' : 'month'}` :
-          'Subscribe Now'
+        {isProcessing ? 'Processing...' : !paymentElementReady ? 'Loading...' : selectedPlan
+          ? `Subscribe to ${selectedPlan.name} — $${billingCycle === 'yearly' ? selectedPlan.price_annual : selectedPlan.price_monthly}/${billingCycle === 'yearly' ? 'year' : 'month'}`
+          : 'Subscribe Now'
         }
       </Button>
     </form>
@@ -133,17 +132,92 @@ function CheckoutForm({ onSuccess, selectedPlan, billingCycle, onProcessingChang
 }
 
 interface SubscriptionPlan {
-  id: number;
+  id: string;
   name: string;
-  description: string;
-  monthlyPrice: number;
-  yearlyPrice?: number;
+  subtitle: string;
+  price_monthly: number;
+  price_annual: number;
   features: string[];
-  maxShipmentsPerMonth?: number;
-  maxDrivers?: number;
-  isActive: boolean;
+  isEnterprise?: boolean;
   popular?: boolean;
+  accent?: string;
 }
+
+const PLANS: SubscriptionPlan[] = [
+  {
+    id: "starter",
+    name: "Starter",
+    subtitle: "Perfect for independent drivers and small fleets",
+    price_monthly: 49,
+    price_annual: 490,
+    popular: false,
+    accent: "slate",
+    features: [
+      "Unlimited trucks & drivers",
+      "Unlimited shipments",
+      "Basic AI route optimization",
+      "Export documents",
+      "Email support",
+    ],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    subtitle: "Ideal for growing logistics companies",
+    price_monthly: 99,
+    price_annual: 990,
+    popular: true,
+    accent: "teal",
+    features: [
+      "Everything in Starter",
+      "3D Elevation terrain analysis",
+      "Live weather + smart rerouting",
+      "Real-time traffic avoidance",
+      "Fuel consumption prediction",
+      "CRM up to 500 customers",
+      "Priority email support",
+    ],
+  },
+  {
+    id: "business",
+    name: "Business",
+    subtitle: "For medium carriers and freight forwarders",
+    price_monthly: 199,
+    price_annual: 1990,
+    popular: false,
+    accent: "orange",
+    features: [
+      "Everything in Pro",
+      "AI predictive engine",
+      "Advanced analytics & benchmarking",
+      "Full API access + webhooks",
+      "8 languages supported",
+      "Unlimited CRM customers",
+      "Priority support + SLA",
+      "Integration assistance",
+    ],
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    subtitle: "For large fleets and logistics operators",
+    price_monthly: 499,
+    price_annual: 4990,
+    popular: false,
+    accent: "gold",
+    isEnterprise: true,
+    features: [
+      "Everything in Business",
+      "White label (your domain + logo)",
+      "99.9% uptime SLA (contract)",
+      "Dedicated account manager",
+      "WhatsApp support < 2h response",
+      "Custom onboarding (2 sessions)",
+      "Team training included",
+      "AWS Marketplace billing available",
+    ],
+  },
+];
 
 export default function SubscriptionPage() {
   const [showPayment, setShowPayment] = useState(false);
@@ -179,28 +253,7 @@ export default function SubscriptionPage() {
     retry: false,
   });
 
-  // Fetch subscription plans - MUST be at top level to maintain hooks order
-  const { data: plans } = useQuery<SubscriptionPlan[]>({
-    queryKey: ['/api/subscription/plans'],
-    select: (data: any[]) => {
-      return data.map((plan: any) => ({
-        ...plan,
-        features: (() => {
-          try {
-            if (typeof plan.features === 'string') {
-              // Handle double-escaped JSON
-              return JSON.parse(plan.features.replace(/""/g, '"'));
-            }
-            return plan.features;
-          } catch (error) {
-            console.error('Error parsing plan features:', error);
-            return [];
-          }
-        })(),
-        popular: plan.name === 'Pro' // Mark Pro as popular
-      }));
-    }
-  });
+  const plans = PLANS;
 
   const createSubscription = useMutation({
     mutationFn: async () => {
@@ -365,8 +418,9 @@ export default function SubscriptionPage() {
       try {
         container.innerHTML = "";
         
-        const amount = billingCycle === 'yearly' && selectedPlan.yearlyPrice ? 
-          selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
+        const amount = billingCycle === 'yearly'
+          ? selectedPlan.price_annual
+          : selectedPlan.price_monthly;
 
         const planInfo = { ...selectedPlan };
         const cycle = billingCycle;
@@ -491,7 +545,7 @@ export default function SubscriptionPage() {
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${billingCycle === 'yearly' ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
             <span className={billingCycle === 'yearly' ? 'font-semibold' : 'text-gray-500'}>
-              Yearly <Badge className="ml-2">Save 20%</Badge>
+              Annual <Badge className="ml-2 bg-green-500 text-white">Save 2 months</Badge>
             </span>
           </div>
         </div>
@@ -547,164 +601,168 @@ export default function SubscriptionPage() {
         )}
 
         {/* Subscription Plans Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          {plans?.map((plan) => (
-            <Card 
-              key={plan.id}
-              className={`relative ${plan.popular ? 'border-2 border-blue-500 shadow-xl' : 'border'}`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                  <Badge className="bg-blue-500 text-white">Most Popular</Badge>
-                </div>
-              )}
-              
-              <CardHeader className="text-center pb-4">
-                <div className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3 ${
-                  plan.name === 'Starter' ? 'bg-green-100 dark:bg-green-900/30' :
-                  plan.name === 'Pro' ? 'bg-blue-100 dark:bg-blue-900/30' :
-                  'bg-purple-100 dark:bg-purple-900/30'
-                }`}>
-                  {plan.name === 'Starter' ? <Package className="h-7 w-7 text-green-600" /> :
-                   plan.name === 'Pro' ? <Truck className="h-7 w-7 text-blue-600" /> :
-                   <Globe className="h-7 w-7 text-purple-600" />}
-                </div>
-                <CardTitle className="text-xl">{plan.name}</CardTitle>
-                <CardDescription className="text-sm mt-2">
-                  {plan.description}
-                </CardDescription>
-                <div className="mt-4">
-                  <div className="text-3xl font-bold">
-                    {plan.monthlyPrice === 0 ? 'Free' : 
-                     `$${billingCycle === 'yearly' && plan.yearlyPrice ? 
-                       plan.yearlyPrice : plan.monthlyPrice}`}
-                    {plan.monthlyPrice > 0 && (
-                      <span className="text-base font-normal text-gray-600">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+          {plans?.map((plan) => {
+            const borderColor =
+              plan.accent === 'teal' ? 'border-[#0EA5E9]' :
+              plan.accent === 'orange' ? 'border-[#F97316]' :
+              plan.accent === 'gold' ? 'border-[#F59E0B]' :
+              'border-slate-300 dark:border-slate-600';
+            const iconBg =
+              plan.accent === 'teal' ? 'bg-blue-100 dark:bg-blue-900/30' :
+              plan.accent === 'orange' ? 'bg-orange-100 dark:bg-orange-900/30' :
+              plan.accent === 'gold' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+              'bg-slate-100 dark:bg-slate-800';
+            const IconComp =
+              plan.name === 'Starter' ? Package :
+              plan.name === 'Pro' ? Truck :
+              plan.name === 'Business' ? BarChart :
+              Globe;
+            const iconColor =
+              plan.accent === 'teal' ? 'text-blue-600' :
+              plan.accent === 'orange' ? 'text-orange-600' :
+              plan.accent === 'gold' ? 'text-yellow-600' :
+              'text-slate-500';
+
+            return (
+              <Card
+                key={plan.id}
+                className={`relative flex flex-col border-2 ${plan.popular ? `${borderColor} shadow-xl` : borderColor}`}
+              >
+                {plan.popular && (
+                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                    <Badge className="bg-[#0EA5E9] text-white">Most Popular</Badge>
+                  </div>
+                )}
+                {plan.isEnterprise && (
+                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                    <Badge className="bg-[#F59E0B] text-white">Custom Pricing Available</Badge>
+                  </div>
+                )}
+
+                <CardHeader className="text-center pb-4">
+                  <div className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3 ${iconBg}`}>
+                    <IconComp className={`h-7 w-7 ${iconColor}`} />
+                  </div>
+                  <CardTitle className="text-xl">{plan.name}</CardTitle>
+                  <CardDescription className="text-sm mt-1">{plan.subtitle}</CardDescription>
+                  <div className="mt-4">
+                    <div className="text-3xl font-bold">
+                      ${(billingCycle === 'yearly' ? plan.price_annual : plan.price_monthly).toLocaleString()}
+                      <span className="text-base font-normal text-gray-600 dark:text-gray-400">
                         /{billingCycle === 'yearly' ? 'year' : 'month'}
                       </span>
+                    </div>
+                    {billingCycle === 'yearly' && (
+                      <p className="text-xs text-green-600 mt-1">
+                        2 months free vs monthly
+                      </p>
                     )}
                   </div>
-                  {billingCycle === 'yearly' && plan.yearlyPrice && plan.monthlyPrice > 0 && (
-                    <p className="text-sm text-gray-500 mt-1">
-                      Save ${(plan.monthlyPrice * 12) - plan.yearlyPrice} per year (20% off)
-                    </p>
-                  )}
-                </div>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                {/* Features list */}
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {plan.features?.map((feature, idx) => (
-                    <div key={idx} className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                      <span className="text-sm">{feature}</span>
-                    </div>
-                  ))}
-                </div>
-                
-                {/* CTA Buttons - Payment Method Selection */}
-                {plan.monthlyPrice === 0 ? (
-                  <Button 
-                    className="w-full"
-                    variant={plan.popular ? 'default' : 'outline'}
-                    onClick={() => {
-                      toast({
-                        title: "Welcome to Starter Plan!",
-                        description: "You're already on the free Starter plan. Start using FreightMind now!"
-                      });
-                    }}
-                  >
-                    Start Free
-                  </Button>
-                ) : (
-                  <>
-                    <div className="space-y-2 sm:space-y-3">
-                      <Button 
-                        className="w-full h-10 sm:h-11 text-sm sm:text-base"
-                        variant={plan.popular ? 'default' : 'outline'}
-                        onClick={() => {
-                          setSelectedPlan(plan);
-                          handleSubscribe('stripe');
-                        }}
-                        disabled={isSubscribed && plan.name !== 'Business'}
-                      >
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        {isSubscribed && plan.name === 'Pro' ? 'Current Plan' :
-                         isSubscribed && plan.name === 'Business' ? 'Upgrade with Card' :
-                         `Pay with Card`}
-                      </Button>
-                      <Button 
-                        className="w-full h-10 sm:h-11 text-sm sm:text-base"
-                        variant="outline"
-                        onClick={() => {
-                          setSelectedPlan(plan);
-                          handleSubscribe('paypal');
-                        }}
-                        disabled={isSubscribed && plan.name !== 'Business'}
-                      >
-                        <div className="flex items-center justify-center">
+                </CardHeader>
+
+                <CardContent className="flex flex-col flex-1 space-y-4">
+                  {/* Features list */}
+                  <div className="space-y-2 flex-1">
+                    {plan.features?.map((feature, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <Check className="h-4 w-4 text-[#0EA5E9] mt-0.5 flex-shrink-0" />
+                        <span className="text-sm">{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* CTA Buttons */}
+                  {plan.isEnterprise ? (
+                    <Button
+                      className="w-full bg-gradient-to-r from-[#F59E0B] to-[#d97706] hover:from-[#d97706] hover:to-[#b45309] text-white"
+                      onClick={() => window.location.href = '/contact'}
+                    >
+                      Contact Sales
+                    </Button>
+                  ) : (
+                    <>
+                      <div className="space-y-2">
+                        <Button
+                          className="w-full h-10 text-sm"
+                          variant={plan.popular ? 'default' : 'outline'}
+                          onClick={() => {
+                            setSelectedPlan(plan);
+                            handleSubscribe('stripe');
+                          }}
+                          disabled={isSubscribed}
+                        >
+                          <CreditCard className="h-4 w-4 mr-2" />
+                          {isSubscribed ? 'Current Plan' : 'Pay with Card'}
+                        </Button>
+                        <Button
+                          className="w-full h-10 text-sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedPlan(plan);
+                            handleSubscribe('paypal');
+                          }}
+                          disabled={isSubscribed}
+                        >
                           <span className="font-bold text-blue-600">Pay</span>
                           <span className="font-bold text-blue-400">Pal</span>
-                        </div>
-                      </Button>
-                    </div>
-                    
-                    {/* Payment Forms - Display inline when this plan is selected */}
-                    {selectedPlan?.id === plan.id && showPayment && clientSecret && stripePromise && (
-                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
-                        <h4 className="font-semibold mb-3">Complete Your Payment</h4>
-                        <Elements 
-                          stripe={stripePromise} 
-                          options={{ clientSecret }}
-                          key={clientSecret}
-                        >
-                          <CheckoutForm 
-                            onSuccess={handlePaymentSuccess} 
-                            selectedPlan={selectedPlan}
-                            billingCycle={billingCycle}
-                            onProcessingChange={setIsPaymentProcessing}
-                          />
-                        </Elements>
+                        </Button>
                       </div>
-                    )}
-                    
-                    {selectedPlan?.id === plan.id && showPayPal && (
-                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
-                        <h4 className="font-semibold mb-3">Complete Your Payment</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                          Pay with PayPal or your credit/debit card
-                        </p>
-                        <ErrorBoundary fallback={
-                          <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded">
-                            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                              PayPal is temporarily unavailable. Please use the card payment option above.
-                            </p>
-                          </div>
-                        }>
-                          {!PAYPAL_CLIENT_ID ? (
-                            <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 rounded">
-                              <p className="text-sm text-red-800 dark:text-red-200">
-                                PayPal configuration missing. Please contact support.
+
+                      {selectedPlan?.id === plan.id && showPayment && clientSecret && stripePromise && (
+                        <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
+                          <h4 className="font-semibold mb-3">Complete Your Payment</h4>
+                          <Elements
+                            stripe={stripePromise}
+                            options={{ clientSecret }}
+                            key={clientSecret}
+                          >
+                            <CheckoutForm
+                              onSuccess={handlePaymentSuccess}
+                              selectedPlan={selectedPlan}
+                              billingCycle={billingCycle}
+                              onProcessingChange={setIsPaymentProcessing}
+                            />
+                          </Elements>
+                        </div>
+                      )}
+
+                      {selectedPlan?.id === plan.id && showPayPal && (
+                        <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
+                          <h4 className="font-semibold mb-3">Complete Your Payment</h4>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            Pay with PayPal or your credit/debit card
+                          </p>
+                          <ErrorBoundary fallback={
+                            <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 rounded">
+                              <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                                PayPal is temporarily unavailable. Please use the card payment option above.
                               </p>
                             </div>
-                          ) : !sdkReady ? (
-                            <div className="p-4 text-center">
-                              <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
-                              <p className="text-sm text-gray-600 dark:text-gray-400">Loading PayPal...</p>
-                            </div>
-                          ) : (
-                            <div id="paypal-container" ref={containerRef} />
-                          )}
-                        </ErrorBoundary>
-                      </div>
-                    )}
-
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+                          }>
+                            {!PAYPAL_CLIENT_ID ? (
+                              <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 rounded">
+                                <p className="text-sm text-red-800 dark:text-red-200">
+                                  PayPal configuration missing. Please contact support.
+                                </p>
+                              </div>
+                            ) : !sdkReady ? (
+                              <div className="p-4 text-center">
+                                <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
+                                <p className="text-sm text-gray-600 dark:text-gray-400">Loading PayPal...</p>
+                              </div>
+                            ) : (
+                              <div id="paypal-container" ref={containerRef} />
+                            )}
+                          </ErrorBoundary>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         {/* Features comparison */}
@@ -714,40 +772,48 @@ export default function SubscriptionPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto -mx-3 sm:-mx-4 lg:-mx-6">
-              <table className="w-full min-w-[500px] text-xs sm:text-sm">
+              <table className="w-full min-w-[600px] text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-2 px-3 sm:px-4">Feature</th>
                     <th className="text-center py-2 px-2 sm:px-3">Starter</th>
                     <th className="text-center py-2 px-2 sm:px-3">Pro</th>
                     <th className="text-center py-2 px-2 sm:px-3">Business</th>
+                    <th className="text-center py-2 px-2 sm:px-3">Enterprise</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b">
-                    <td className="py-3">Shipments per month</td>
-                    <td className="text-center">20</td>
-                    <td className="text-center">150</td>
-                    <td className="text-center">500</td>
-                  </tr>
-                  <tr className="border-b">
-                    <td className="py-3">AI Route Optimization</td>
-                    <td className="text-center">Basic</td>
-                    <td className="text-center">Advanced</td>
-                    <td className="text-center">Unlimited</td>
-                  </tr>
-                  <tr className="border-b">
-                    <td className="py-3">CRM Customers</td>
-                    <td className="text-center"><X className="h-4 w-4 text-gray-400 mx-auto" /></td>
-                    <td className="text-center">100</td>
-                    <td className="text-center">1,000</td>
-                  </tr>
-                  <tr className="border-b">
-                    <td className="py-3">Support</td>
-                    <td className="text-center">Email</td>
-                    <td className="text-center">Priority Email</td>
-                    <td className="text-center">Phone & Email</td>
-                  </tr>
+                  {[
+                    { label: "Unlimited trucks & drivers", s: true, p: true, b: true, e: true },
+                    { label: "Unlimited shipments", s: true, p: true, b: true, e: true },
+                    { label: "AI route optimization", s: "Basic", p: "Advanced", b: "Full", e: "Full" },
+                    { label: "3D Elevation analysis", s: false, p: true, b: true, e: true },
+                    { label: "Live weather & traffic", s: false, p: true, b: true, e: true },
+                    { label: "CRM", s: false, p: "500 customers", b: "Unlimited", e: "Unlimited" },
+                    { label: "AI predictive engine", s: false, p: false, b: true, e: true },
+                    { label: "Advanced analytics", s: false, p: false, b: true, e: true },
+                    { label: "API access + webhooks", s: false, p: false, b: true, e: true },
+                    { label: "Multilingual (8 languages)", s: false, p: false, b: true, e: true },
+                    { label: "White label", s: false, p: false, b: false, e: true },
+                    { label: "99.9% uptime SLA", s: false, p: false, b: false, e: true },
+                    { label: "Dedicated account manager", s: false, p: false, b: false, e: true },
+                    { label: "Support", s: "Email", p: "Priority Email", b: "Priority + SLA", e: "WhatsApp < 2h" },
+                  ].map((row, i) => {
+                    const cell = (val: boolean | string) => {
+                      if (val === true) return <Check className="h-4 w-4 text-[#0EA5E9] mx-auto" />;
+                      if (val === false) return <X className="h-4 w-4 text-gray-300 dark:text-gray-600 mx-auto" />;
+                      return <span className="text-[#0EA5E9] font-medium">{val}</span>;
+                    };
+                    return (
+                      <tr key={row.label} className={`border-b ${i % 2 === 0 ? '' : 'bg-gray-50 dark:bg-gray-900/30'}`}>
+                        <td className="py-2.5 px-3 sm:px-4 text-gray-700 dark:text-gray-300">{row.label}</td>
+                        <td className="py-2.5 px-2 sm:px-3 text-center">{cell(row.s)}</td>
+                        <td className="py-2.5 px-2 sm:px-3 text-center">{cell(row.p)}</td>
+                        <td className="py-2.5 px-2 sm:px-3 text-center">{cell(row.b)}</td>
+                        <td className="py-2.5 px-2 sm:px-3 text-center">{cell(row.e)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

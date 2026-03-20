@@ -21,7 +21,7 @@ const PLANS = [
       { label: "Unlimited trucks & drivers", included: true },
       { label: "Unlimited shipments", included: true },
       { label: "Basic route optimization", included: true },
-      { label: "Mobile app access", included: true },
+      { label: "Export documents", included: true },
       { label: "Standard dashboard", included: true },
       { label: "3D Elevation analysis", included: false },
       { label: "Live weather & traffic", included: false },
