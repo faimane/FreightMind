@@ -55,7 +55,7 @@
   },
   "trial": {
     "expired": "Trial Expired",
-    "expiredDescription": "Your 7-day free trial of FreightMind has ended. Subscribe now to continue managing your logistics operations.",
+    "expiredDescription": "Your 30-day free trial of FreightMind has ended. Subscribe now to continue managing your logistics operations.",
     "coreTitle": "FreightMind Core - $29/month",
     "subscribeNow": "Subscribe Now",
     "features": {
@@ -754,7 +754,7 @@
       "description": "Streamline your freight operations with intelligent route optimization, and automated logistics management powered by cutting-edge AI technology.",
       "getStarted": "Get Started",
       "startFreeTrial": "Start Free Trial",
-      "noCreditCard": "No credit card required · 7-day free trial · Cancel anytime",
+      "noCreditCard": "No credit card required · 30-day free trial · Cancel anytime",
       "learnMore": "Learn More"
     },
     "features": {
@@ -829,7 +829,7 @@
         },
         "pricing": {
           "question": "How flexible are FreightMind's pricing and billing options?",
-          "answer": "Three clear pricing tiers: Starter ($25/month), Professional ($35/month), and Enterprise ($89/month). Annual billing saves up to 20%. All plans include a 7-day free trial, no setup fees, transparent pricing with no hidden costs, and the flexibility to upgrade or downgrade anytime."
+          "answer": "Three clear pricing tiers: Starter ($25/month), Professional ($35/month), and Enterprise ($89/month). Annual billing saves up to 20%. All plans include a 30-day free trial, no setup fees, transparent pricing with no hidden costs, and the flexibility to upgrade or downgrade anytime."
         }
       }
     },
@@ -847,7 +847,7 @@
       "mobileApp": "Mobile-Friendly"
     },
     "stickyBar": {
-      "cta": "Start Free Trial — Free for 7 days"
+      "cta": "Start Free Trial — Free for 30 days"
     },
     "footer": {
       "company": {

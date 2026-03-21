@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "Testversion abgelaufen",
-    "expiredDescription": "Ihre 7-tägige kostenlose Testversion von FreightMind ist abgelaufen. Abonnieren Sie jetzt, um Ihre Logistikabläufe weiter zu verwalten.",
+    "expiredDescription": "Ihre 30-tägige kostenlose Testversion von FreightMind ist abgelaufen. Abonnieren Sie jetzt, um Ihre Logistikabläufe weiter zu verwalten.",
     "coreTitle": "FreightMind Core - 29$/Monat",
     "subscribeNow": "Jetzt abonnieren",
     "features": {
@@ -718,7 +718,7 @@
       "paymentSuccessDesc": "Willkommen bei FreightMind Core! Ihr Abonnement ist jetzt aktiv.",
       "paymentFailed": "Zahlung fehlgeschlagen",
       "paymentFailedDesc": "Zahlung konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.",
-      "startTrialBtn": "7-tägige kostenlose Testversion starten",
+      "startTrialBtn": "30-tägige kostenlose Testversion starten",
       "upgradeBtn": "Auf Core upgraden ({{price}}€/Monat)",
       "closeModal": "Schließen"
     },
@@ -1104,7 +1104,7 @@
       "description": "Optimieren Sie Ihre Frachtoperationen mit intelligenter Routenplanung und automatisierter Logistikverwaltung, angetrieben von modernster KI-Technologie.",
       "getStarted": "Loslegen",
       "startFreeTrial": "Kostenlos Testen",
-      "noCreditCard": "Keine Kreditkarte erforderlich · 7 Tage kostenlos · Jederzeit kündbar",
+      "noCreditCard": "Keine Kreditkarte erforderlich · 30 Tage kostenlos · Jederzeit kündbar",
       "learnMore": "Mehr erfahren"
     },
     "features": {
@@ -1170,7 +1170,7 @@
         },
         "pricing": {
           "question": "Wie flexibel sind FreightMinds Preis- und Abrechnungsoptionen?",
-          "answer": "Drei klare Preisstufen: Starter (25$/Monat), Professional (35$/Monat) und Enterprise (89$/Monat). Jährliche Abrechnung spart bis zu 20%. Alle Pläne beinhalten eine 7-tägige kostenlose Testversion, keine Einrichtungsgebühren und transparente Preisgestaltung."
+          "answer": "Drei klare Preisstufen: Starter (25$/Monat), Professional (35$/Monat) und Enterprise (89$/Monat). Jährliche Abrechnung spart bis zu 20%. Alle Pläne beinhalten eine 30-tägige kostenlose Testversion, keine Einrichtungsgebühren und transparente Preisgestaltung."
         }
       }
     },
@@ -1188,7 +1188,7 @@
       "mobileApp": "Mobilfreundlich"
     },
     "stickyBar": {
-      "cta": "Kostenlos Testen — 7 Tage gratis"
+      "cta": "Kostenlos Testen — 30 Tage gratis"
     },
     "footer": {
       "company": {

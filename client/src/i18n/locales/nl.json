@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "Proefperiode verlopen",
-    "expiredDescription": "Uw 7-daagse gratis proefperiode van FreightMind is afgelopen. Abonneer u nu om uw logistieke activiteiten te blijven beheren.",
+    "expiredDescription": "Uw 30-daagse gratis proefperiode van FreightMind is afgelopen. Abonneer u nu om uw logistieke activiteiten te blijven beheren.",
     "coreTitle": "FreightMind Core - €29/maand",
     "subscribeNow": "Nu abonneren",
     "features": {
@@ -1079,7 +1079,7 @@
       "description": "Stroomlijn uw vrachtoperaties met intelligente route-optimalisatie en geautomatiseerd logistiek beheer aangedreven door geavanceerde AI-technologie.",
       "getStarted": "Aan de Slag",
       "startFreeTrial": "Gratis Uitproberen",
-      "noCreditCard": "Geen creditcard nodig · 7 dagen gratis · Altijd opzegbaar",
+      "noCreditCard": "Geen creditcard nodig · 30 dagen gratis · Altijd opzegbaar",
       "learnMore": "Meer Weten"
     },
     "features": {
@@ -1145,7 +1145,7 @@
         },
         "pricing": {
           "question": "Hoe flexibel zijn FreightMind's prijs- en factureringsopties?",
-          "answer": "Drie duidelijke prijsniveaus: Starter ($25/maand), Professional ($35/maand) en Enterprise ($89/maand). Jaarlijkse facturering bespaart tot 20%. Alle plannen bevatten een gratis proefperiode van 7 dagen, geen installatiekosten en transparante prijzen."
+          "answer": "Drie duidelijke prijsniveaus: Starter ($25/maand), Professional ($35/maand) en Enterprise ($89/maand). Jaarlijkse facturering bespaart tot 20%. Alle plannen bevatten een gratis proefperiode van 30 dagen, geen installatiekosten en transparante prijzen."
         }
       }
     },
@@ -1163,7 +1163,7 @@
       "mobileApp": "Mobielvriendelijk"
     },
     "stickyBar": {
-      "cta": "Gratis Uitproberen — 7 dagen gratis"
+      "cta": "Gratis Uitproberen — 30 dagen gratis"
     },
     "footer": {
       "company": {

@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "Prueba expirada",
-    "expiredDescription": "Su prueba gratuita de 7 días de FreightMind ha terminado. Suscríbase ahora para continuar gestionando sus operaciones logísticas.",
+    "expiredDescription": "Su prueba gratuita de 30 días de FreightMind ha terminado. Suscríbase ahora para continuar gestionando sus operaciones logísticas.",
     "coreTitle": "FreightMind Core - $29/mes",
     "subscribeNow": "Suscribirse ahora",
     "features": {
@@ -718,7 +718,7 @@
       "paymentSuccessDesc": "¡Bienvenido a FreightMind Core! Tu suscripción está ahora activa.",
       "paymentFailed": "Pago Fallido",
       "paymentFailedDesc": "No se pudo procesar el pago. Inténtalo de nuevo.",
-      "startTrialBtn": "Iniciar Prueba Gratuita de 7 Días",
+      "startTrialBtn": "Iniciar Prueba Gratuita de 30 Días",
       "upgradeBtn": "Actualizar a Core ({{price}}€/mes)",
       "closeModal": "Cerrar"
     },
@@ -1104,7 +1104,7 @@
       "description": "Optimización inteligente de rutas y gestión automatizada de logística impulsada por tecnología de IA de vanguardia.",
       "getStarted": "Comenzar",
       "startFreeTrial": "Iniciar Prueba Gratuita",
-      "noCreditCard": "Sin tarjeta de crédito · Prueba gratuita 7 días · Cancela cuando quieras",
+      "noCreditCard": "Sin tarjeta de crédito · Prueba gratuita 30 días · Cancela cuando quieras",
       "learnMore": "Saber Más"
     },
     "features": {
@@ -1170,7 +1170,7 @@
         },
         "pricing": {
           "question": "¿Qué tan flexibles son las opciones de precios de FreightMind?",
-          "answer": "Tres niveles de precios claros: Starter ($25/mes), Professional ($35/mes) y Enterprise ($89/mes). La facturación anual ahorra hasta un 20%. Todos los planes incluyen prueba gratuita de 7 días, sin tarifas de configuración y precios transparentes."
+          "answer": "Tres niveles de precios claros: Starter ($25/mes), Professional ($35/mes) y Enterprise ($89/mes). La facturación anual ahorra hasta un 20%. Todos los planes incluyen prueba gratuita de 30 días, sin tarifas de configuración y precios transparentes."
         }
       }
     },
@@ -1188,7 +1188,7 @@
       "mobileApp": "Optimizado para Móvil"
     },
     "stickyBar": {
-      "cta": "Iniciar Prueba Gratuita — 7 días gratis"
+      "cta": "Iniciar Prueba Gratuita — 30 días gratis"
     },
     "footer": {
       "company": {

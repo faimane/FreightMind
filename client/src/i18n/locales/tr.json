@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "Deneme Süresi Doldu",
-    "expiredDescription": "FreightMind'in 7 günlük ücretsiz deneme süreniz sona erdi. Lojistik operasyonlarınızı yönetmeye devam etmek için şimdi abone olun.",
+    "expiredDescription": "FreightMind'in 30 Günlük ücretsiz deneme süreniz sona erdi. Lojistik operasyonlarınızı yönetmeye devam etmek için şimdi abone olun.",
     "coreTitle": "FreightMind Core - Ayda 29$",
     "subscribeNow": "Şimdi Abone Ol",
     "features": {
@@ -693,7 +693,7 @@
       "paymentSuccessDesc": "FreightMind Core'a hoş geldiniz! Aboneliğiniz artık aktif.",
       "paymentFailed": "Ödeme Başarısız",
       "paymentFailedDesc": "Ödeme işlenemiyor. Lütfen tekrar deneyin.",
-      "startTrialBtn": "7 Günlük Ücretsiz Denemeyi Başlat",
+      "startTrialBtn": "30 Günlük Ücretsiz Denemeyi Başlat",
       "upgradeBtn": "Core'a Yükselt ({{price}}₺/ay)",
       "closeModal": "Kapat"
     },
@@ -1079,7 +1079,7 @@
       "description": "En ileri AI teknolojisi ile desteklenen akıllı rota optimizasyonu ve otomatik lojistik yönetimi ile nakliye operasyonlarınızı kolaylaştırın.",
       "getStarted": "Başlayın",
       "startFreeTrial": "Ücretsiz Deneyin",
-      "noCreditCard": "Kredi kartı gerekmez · 7 günlük ücretsiz deneme · İstediğiniz zaman iptal edin",
+      "noCreditCard": "Kredi kartı gerekmez · 30 Günlük ücretsiz deneme · İstediğiniz zaman iptal edin",
       "learnMore": "Daha Fazla Öğrenin"
     },
     "features": {
@@ -1163,7 +1163,7 @@
       "mobileApp": "Mobil Uyumlu"
     },
     "stickyBar": {
-      "cta": "Ücretsiz Deneyin — 7 gün ücretsiz"
+      "cta": "Ücretsiz Deneyin — 30 gün ücretsiz"
     },
     "footer": {
       "company": {

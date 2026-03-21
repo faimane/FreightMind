@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "Essai expiré",
-    "expiredDescription": "Votre essai gratuit de 7 jours de FreightMind est terminé. Abonnez-vous maintenant pour continuer à gérer vos opérations logistiques.",
+    "expiredDescription": "Votre essai gratuit de 30 jours de FreightMind est terminé. Abonnez-vous maintenant pour continuer à gérer vos opérations logistiques.",
     "coreTitle": "FreightMind Core - 29$/mois",
     "subscribeNow": "S'abonner maintenant",
     "features": {
@@ -728,7 +728,7 @@
       "paymentSuccessDesc": "Bienvenue sur FreightMind Core ! Votre abonnement est maintenant actif.",
       "paymentFailed": "Échec du Paiement",
       "paymentFailedDesc": "Impossible de traiter le paiement. Veuillez réessayer.",
-      "startTrialBtn": "Commencer l'Essai Gratuit de 7 Jours",
+      "startTrialBtn": "Commencer l'Essai Gratuit de 30 Jours",
       "upgradeBtn": "Passer à Core ({{price}}€/mois)",
       "closeModal": "Fermer"
     },
@@ -895,7 +895,7 @@
       "description": "Optimisation intelligente des itinéraires et gestion automatisée de la logistique alimentées par une technologie IA de pointe.",
       "getStarted": "Commencer",
       "startFreeTrial": "Commencer l'Essai Gratuit",
-      "noCreditCard": "Aucune carte de crédit requise · Essai gratuit 7 jours · Annulez à tout moment",
+      "noCreditCard": "Aucune carte de crédit requise · Essai gratuit 30 jours · Annulez à tout moment",
       "learnMore": "En savoir plus"
     },
     "features": {
@@ -961,7 +961,7 @@
         },
         "pricing": {
           "question": "Comment fonctionne la tarification de FreightMind ?",
-          "answer": "Nous proposons une tarification transparente basée sur le volume d'expéditions avec un essai gratuit de 7 jours. Pas de frais cachés, pas de contrats à long terme - payez seulement pour ce que vous utilisez."
+          "answer": "Nous proposons une tarification transparente basée sur le volume d'expéditions avec un essai gratuit de 30 jours. Pas de frais cachés, pas de contrats à long terme - payez seulement pour ce que vous utilisez."
         }
       }
     },
@@ -979,7 +979,7 @@
       "mobileApp": "Optimisé Mobile"
     },
     "stickyBar": {
-      "cta": "Commencer l'Essai Gratuit — Gratuit 7 jours"
+      "cta": "Commencer l'Essai Gratuit — Gratuit 30 jours"
     },
     "footer": {
       "company": {

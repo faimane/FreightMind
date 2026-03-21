@@ -46,7 +46,7 @@
   },
   "trial": {
     "expired": "试用期已过",
-    "expiredDescription": "您的FreightMind 7天免费试用期已结束。立即订阅以继续管理您的物流运营。",
+    "expiredDescription": "您的FreightMind 30天免费试用期已结束。立即订阅以继续管理您的物流运营。",
     "coreTitle": "FreightMind Core - $29/月",
     "subscribeNow": "立即订阅",
     "features": {
@@ -694,7 +694,7 @@
       "paymentSuccessDesc": "欢迎使用FreightMind核心版！您的订阅现已激活。",
       "paymentFailed": "支付失败",
       "paymentFailedDesc": "无法处理付款。请重试。",
-      "startTrialBtn": "开始7天免费试用",
+      "startTrialBtn": "开始30天免费试用",
       "upgradeBtn": "升级到核心版（¥{{price}}/月）",
       "closeModal": "关闭"
     },
@@ -1080,7 +1080,7 @@
       "description": "通过智能路线优化和由尖端AI技术驱动的自动化物流管理，简化您的货运业务。",
       "getStarted": "开始使用",
       "startFreeTrial": "开始免费试用",
-      "noCreditCard": "无需信用卡 · 7天免费试用 · 随时取消",
+      "noCreditCard": "无需信用卡 · 30天免费试用 · 随时取消",
       "learnMore": "了解更多"
     },
     "features": {
@@ -1164,7 +1164,7 @@
       "mobileApp": "移动端友好"
     },
     "stickyBar": {
-      "cta": "开始免费试用 — 7天免费"
+      "cta": "开始免费试用 — 30天免费"
     },
     "footer": {
       "company": {
