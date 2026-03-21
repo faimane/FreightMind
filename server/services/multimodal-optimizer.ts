@@ -56,10 +56,10 @@ const FALLBACK_TRANSPORT_DATA: FallbackTransportData = {
     maritime: 240
   },
   carbonFootprints: {
-    road: 0.15, // kg CO2 per kg cargo per 100km
-    rail: 0.05,
-    air: 0.8,
-    maritime: 0.02
+    road: 0.062,      // kg CO2 per tonne per km (truck)
+    rail: 0.025,      // kg CO2 per tonne per km (freight rail)
+    air: 0.602,       // kg CO2 per tonne per km (air freight)
+    maritime: 0.008   // kg CO2 per tonne per km (sea freight)
   }
 };
 
@@ -223,13 +223,16 @@ class MultiModalOptimizer {
       
       if (routeInfo) {
         const transitTime = (distance / routeInfo.avgSpeed) + (baseData.baseTimes[mode] || 24);
-        const baseCost = baseData.baseCosts[mode] || 500;
-        const distanceCost = distance * routeInfo.costPerKm;
-        const weightCost = request.weight * 0.5;
+        const weightTonnes = request.weight / 1000;
         const urgencyMultiplier = request.urgency === 'high' ? 1.5 : request.urgency === 'medium' ? 1.2 : 1.0;
-        
-        const estimatedCost = Math.round((baseCost + distanceCost + weightCost) * urgencyMultiplier);
-        const carbonFootprint = Math.round(distance * (baseData.carbonFootprints[mode] || 0.1) * request.weight / 100);
+        // Rate in $/tonne/km — real-world freight rates
+        const ratesPerTonneKm: Record<string, number> = {
+          road: 0.05, rail: 0.03, air: 4.5, maritime: 0.012
+        };
+        const rate = ratesPerTonneKm[mode] ?? 0.05;
+        const estimatedCost = Math.round(distance * rate * weightTonnes * urgencyMultiplier);
+        // Carbon footprint: kg CO2/tonne/km × distance × weight-in-tonnes
+        const carbonFootprint = Math.round(distance * (baseData.carbonFootprints[mode] ?? 0.062) * weightTonnes);
         
         // Get a provider for this mode
         const providers = Object.keys(baseData.providers[mode] || {});
@@ -708,11 +711,10 @@ class MultiModalOptimizer {
   }
 
   private calculateEcoRating(carbonFootprint: number): string {
-    if (carbonFootprint < 20) return 'Excellent';
-    if (carbonFootprint < 50) return 'Good';
-    if (carbonFootprint < 100) return 'Average';
-    if (carbonFootprint < 200) return 'Poor';
-    return 'Very Poor';
+    if (carbonFootprint < 500)  return 'Excellent';
+    if (carbonFootprint < 1500) return 'Good';
+    if (carbonFootprint < 5000) return 'Fair';
+    return 'Poor';
   }
 
   private generateStructuredInsights(
@@ -728,7 +730,7 @@ class MultiModalOptimizer {
       insights.push('High reliability option selected for secure delivery');
     }
     
-    if (recommended.carbonFootprint < 50) {
+    if (recommended.carbonFootprint < 500) {
       insights.push('Environmentally friendly option with low carbon footprint');
     }
     
@@ -889,12 +891,12 @@ Do NOT include markdown formatting or code blocks. Return only the JSON object.`
   }
 
   private calculateBaseCost(shipment: ShipmentOptimizationRequest): number {
-    // Basic cost calculation algorithm
-    const baseCost = shipment.weight * 0.5;
-    const volumeCost = (shipment.dimensions.length * shipment.dimensions.width * shipment.dimensions.height) / 1000 * 0.1;
+    const weightTonnes = shipment.weight / 1000;
     const urgencyMultiplier = shipment.urgency === 'high' ? 1.5 : shipment.urgency === 'medium' ? 1.2 : 1.0;
-    
-    return Math.round((baseCost + volumeCost) * urgencyMultiplier);
+    // Default to ground freight rate (0.05 $/tonne/km) with 800 km estimated distance
+    const ratePerTonneKm = 0.05;
+    const estimatedDistanceKm = 800;
+    return Math.round(estimatedDistanceKm * ratePerTonneKm * weightTonnes * urgencyMultiplier);
   }
 
   private calculateBaseTime(shipment: ShipmentOptimizationRequest): number {
@@ -906,8 +908,12 @@ Do NOT include markdown formatting or code blocks. Return only the JSON object.`
   }
 
   private calculateCarbonFootprint(shipment: ShipmentOptimizationRequest): number {
-    // Basic carbon footprint calculation (kg CO2)
-    return Math.round(shipment.weight * 0.1 + (shipment.dimensions.length * shipment.dimensions.width * shipment.dimensions.height) / 10000);
+    // kg CO2 = distance (km) × emission factor (kg CO2/tonne/km) × weight (tonnes)
+    // Default: ground freight, 800 km estimated distance
+    const weightTonnes = shipment.weight / 1000;
+    const emissionFactorPerTonneKm = 0.062; // truck/ground
+    const estimatedDistanceKm = 800;
+    return Math.round(estimatedDistanceKm * emissionFactorPerTonneKm * weightTonnes);
   }
 }
 

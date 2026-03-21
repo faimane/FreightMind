@@ -134,7 +134,7 @@ class MultiModalOptimizer {
         environmentalImpact: {
           totalCO2: carbonFootprint,
           offsetCost: Math.round(carbonFootprint * 0.02),
-          ecoRating: carbonFootprint < 30 ? 'Excellent' : carbonFootprint < 50 ? 'Good' : 'Fair'
+          ecoRating: carbonFootprint < 500 ? 'Excellent' : carbonFootprint < 1500 ? 'Good' : carbonFootprint < 5000 ? 'Fair' : 'Poor'
         },
         riskAssessment: {
           weather: 3,
@@ -159,23 +159,35 @@ class MultiModalOptimizer {
   }
 
   private calculateBaseCost(shipment: ShipmentOptimizationRequest): number {
-    const baseRate = 2.5; // Base rate per kg
-    const distanceMultiplier = 1.2; // Rough distance factor
+    const weightTonnes = shipment.weight / 1000;
     const urgencyMultiplier = shipment.urgency === 'high' ? 1.5 : shipment.urgency === 'medium' ? 1.2 : 1.0;
-    
-    return Math.round(shipment.weight * baseRate * distanceMultiplier * urgencyMultiplier);
+    // Infer transport mode from priority; default to ground
+    const priority = shipment.preferences?.priority;
+    const ratePerTonneKm =
+      priority === 'fastest'      ? 4.5   :  // air freight
+      priority === 'cheapest'     ? 0.012 :  // sea freight
+                                    0.05;    // ground (balanced / eco-friendly)
+    // Use 800 km as a representative estimated distance when none is provided
+    const estimatedDistanceKm = 800;
+    return Math.round(estimatedDistanceKm * ratePerTonneKm * weightTonnes * urgencyMultiplier);
   }
 
   private calculateBaseTime(shipment: ShipmentOptimizationRequest): number {
     const baseTime = 24; // Base 24 hours
     const urgencyFactor = shipment.urgency === 'high' ? 0.5 : shipment.urgency === 'medium' ? 0.75 : 1.0;
-    
     return Math.round(baseTime * urgencyFactor);
   }
 
   private calculateCarbonFootprint(shipment: ShipmentOptimizationRequest): number {
-    const baseEmission = 0.5; // kg CO2 per kg of cargo
-    return Math.round(shipment.weight * baseEmission);
+    const weightTonnes = shipment.weight / 1000;
+    const priority = shipment.preferences?.priority;
+    // kg CO2 per tonne per km (real-world emission factors)
+    const emissionFactorPerTonneKm =
+      priority === 'fastest'  ? 0.602 :  // air freight
+      priority === 'cheapest' ? 0.008 :  // sea freight
+                                0.062;   // ground (truck)
+    const estimatedDistanceKm = 800;
+    return Math.round(estimatedDistanceKm * emissionFactorPerTonneKm * weightTonnes);
   }
 }
 
