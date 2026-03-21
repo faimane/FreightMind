@@ -557,34 +557,39 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         // Enhanced Elevation Analysis Data
         if (hasElevation) {
           const elevation = data.elevationData || data.routeData.elevationData;
+          const hasFuel = !!elevation.fuelEfficiencyMessage;
+          const boxHeight = hasFuel ? 140 : 100;
+
+          checkPageSpace(boxHeight + 20);
           
-          checkPageSpace(120);
-          
-          // Elevation Analysis Header
+          // Background box — sized to fit all content
           doc.fillColor('#f0fdf4')
-             .rect(marginX, currentY, pageWidth, 100)
+             .rect(marginX, currentY, pageWidth, boxHeight)
              .fill()
              .strokeColor('#bbf7d0')
-             .rect(marginX, currentY, pageWidth, 100)
+             .rect(marginX, currentY, pageWidth, boxHeight)
              .stroke();
 
+          // Section header
           doc.fillColor('#059669')
              .fontSize(12)
              .font('Helvetica-Bold')
              .text('Elevation Analysis', marginX + 15, currentY + 10);
 
-          // Elevation metrics in a grid - clean professional symbols
+          // Elevation metrics — 2-column grid, 2 rows
           const elevationMetrics = [
-            { label: 'Total Gain', value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m`, icon: '+' },
-            { label: 'Total Loss', value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m`, icon: '-' },
-            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m`, icon: '^' },
-            { label: 'Route Profile', value: elevation.routeProfile || elevation.profile || 'balanced', icon: '~' }
+            { label: 'Total Gain',    value: `${elevation.totalElevationGain || elevation.totalGain || elevation.elevationGain || 0}m` },
+            { label: 'Total Loss',    value: `${elevation.totalElevationLoss || elevation.elevationLoss || 0}m` },
+            { label: 'Max Elevation', value: `${elevation.maxElevation || elevation.maxAltitude || elevation.maxHeight || 0}m` },
+            { label: 'Route Profile', value: sanitizeText(elevation.routeProfile || elevation.profile || 'balanced') }
           ];
 
-          let metricY = currentY + 30;
+          const row1Y = currentY + 32;
+          const row2Y = currentY + 57;
+
           elevationMetrics.forEach((metric, index) => {
-            const metricX = marginX + 15 + (index % 2) * 250;
-            if (index === 2) metricY += 25;
+            const metricX = marginX + 15 + (index % 2) * 260;
+            const metricY = index < 2 ? row1Y : row2Y;
 
             doc.fillColor(colors.dark)
                .fontSize(10)
@@ -594,28 +599,27 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
             doc.fillColor('#059669')
                .fontSize(10)
                .font('Helvetica')
-               .text(metric.value, metricX + 90, metricY);
-            
-            if (index === 1) metricY += 25;
+               .text(metric.value, metricX + 95, metricY);
           });
 
-          // Fuel Efficiency Impact
-          if (elevation.fuelEfficiencyMessage) {
+          // Fuel Efficiency Impact — rendered BELOW the second metric row
+          if (hasFuel) {
+            const fuelY = row2Y + 22;
             doc.fillColor(colors.dark)
                .fontSize(9)
                .font('Helvetica-Bold')
-               .text('Fuel Impact:', marginX + 15, currentY + 75);
+               .text('Fuel Impact:', marginX + 15, fuelY);
             
             doc.fillColor(colors.dark)
                .fontSize(9)
                .font('Helvetica')
-               .text(sanitizeText(elevation.fuelEfficiencyMessage), marginX + 85, currentY + 75, { 
-                 width: pageWidth - 120,
+               .text(sanitizeText(elevation.fuelEfficiencyMessage), marginX + 90, fuelY, { 
+                 width: pageWidth - 110,
                  lineGap: 1
                });
           }
 
-          currentY += 110;
+          currentY += boxHeight + 15;
         }
       };
 
