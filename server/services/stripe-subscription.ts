@@ -70,26 +70,18 @@ export async function createSubscriptionWithTrial(
 
     // Create Stripe subscription with 30-day trial for all plans
     const trialDays = 30;
+    const planName = normalizePlanName(plan.name);
+    const priceId = getStripePrice(planName, 'monthly');
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
-      items: [
-        {
-          price_data: {
-            currency: 'usd',
-            product: plan.name,
-            unit_amount: Math.round(plan.monthlyPrice * 100), // Convert to cents
-            recurring: {
-              interval: 'month',
-            },
-          },
-        },
-      ],
+      items: [{ price: priceId }],
       trial_period_days: trialDays,
       payment_behavior: 'default_incomplete',
       expand: ['latest_invoice.payment_intent'],
       metadata: {
         userId: userId.toString(),
         planId: plan.id.toString(),
+        plan: planName,
       },
     });
 

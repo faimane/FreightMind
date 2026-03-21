@@ -278,8 +278,10 @@ export default function SubscriptionPage() {
         const data = response;
       
         if (paymentMethod === 'stripe') {
-          // Check if we have a valid client secret
-          if (data && data.clientSecret && stripePromise) {
+          // Redirect to Stripe hosted checkout
+          if (data && data.checkoutUrl) {
+            window.location.href = data.checkoutUrl;
+          } else if (data && data.clientSecret && stripePromise) {
             setClientSecret(data.clientSecret);
             setShowPayment(true);
           } else if (!stripePromise) {
@@ -289,7 +291,7 @@ export default function SubscriptionPage() {
               variant: "destructive",
             });
           } else {
-            console.error('Payment Setup Error: No client secret received', data);
+            console.error('Payment Setup Error: No checkout URL or client secret received', data);
             toast({
               title: "Payment Setup Error", 
               description: "Unable to initialize payment. Please try again or contact support.",

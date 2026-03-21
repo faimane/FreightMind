@@ -5494,86 +5494,34 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
-      // Get plan details from request
+      // Get plan and resolve Stripe price ID
       const { planId = 'pro', billingPeriod = 'monthly' } = req.body;
       const planName = normalizePlanName(String(planId));
       const period = billingPeriod === 'yearly' ? 'yearly' : 'monthly';
       const stripePriceId = getStripePrice(planName, period);
 
-      // Create subscription with 7-day trial
-      const subscription = await stripe.subscriptions.create({
+      const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+
+      // Create Stripe hosted checkout session with 30-day trial
+      const session = await stripe.checkout.sessions.create({
         customer: customerId,
-        items: [{ price: stripePriceId }],
-        payment_behavior: 'default_incomplete',
-        payment_settings: {
-          save_default_payment_method: 'on_subscription',
-        },
-        expand: ['latest_invoice.payment_intent'],
-        trial_period_days: 30,
-        metadata: {
-          userId: userId.toString(),
-          plan: planName,
-          period,
-        }
-      });
-
-      // Store subscription ID but DON'T mark as subscribed until payment is confirmed
-      await db.update(users)
-        .set({ 
-          stripeSubscriptionId: subscription.id,
-          subscriptionStatus: 'pending_payment'
-          // Keep isSubscribed: false and isTrial: true until payment succeeds
-        })
-        .where(eq(users.id, userId));
-
-      // Extract client secret for payment
-      const invoice = subscription.latest_invoice as any;
-      let paymentIntent = invoice?.payment_intent;
-      let clientSecret = paymentIntent?.client_secret;
-      
-      // If no payment intent exists, create one manually
-      if (!paymentIntent && invoice) {
-        console.log('No payment intent found, creating one manually...');
-        paymentIntent = await stripe.paymentIntents.create({
-          amount: invoice.amount_due,
-          currency: invoice.currency,
-          customer: customerId,
+        mode: 'subscription',
+        payment_method_types: ['card'],
+        line_items: [{ price: stripePriceId, quantity: 1 }],
+        subscription_data: {
+          trial_period_days: 30,
           metadata: {
             userId: userId.toString(),
-            subscriptionId: subscription.id,
-            invoiceId: invoice.id
+            plan: planName,
+            period,
           },
-          automatic_payment_methods: {
-            enabled: true,
-          },
-        });
-        clientSecret = paymentIntent.client_secret;
-        
-        console.log('Created manual payment intent:', paymentIntent.id);
-      }
-      
-      console.log('Subscription created:', {
-        subscriptionId: subscription.id,
-        invoiceId: invoice?.id,
-        invoiceAmount: invoice?.amount_due,
-        paymentIntentId: paymentIntent?.id,
-        clientSecretAvailable: !!clientSecret,
-        paymentIntentStatus: paymentIntent?.status
+        },
+        success_url: `${baseUrl}/dashboard?subscribed=true&plan=${planName}`,
+        cancel_url: `${baseUrl}/pricing`,
+        metadata: { userId: userId.toString() },
       });
 
-      if (!clientSecret) {
-        console.error('Unable to generate client secret for payment');
-        return res.status(500).json({ 
-          error: 'Payment setup failed - unable to create payment intent',
-          subscriptionId: subscription.id 
-        });
-      }
-
-      res.json({
-        subscriptionId: subscription.id,
-        clientSecret: clientSecret,
-        paymentIntentId: paymentIntent.id
-      });
+      res.json({ checkoutUrl: session.url });
 
     } catch (error: any) {
       console.error('Subscription creation error:', error);
