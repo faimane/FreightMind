@@ -46,6 +46,9 @@ interface Shipment {
   customerName: string;
   createdAt: string;
   estimatedDelivery: string;
+  weight?: string | number;
+  dimensions?: string;
+  description?: string;
 }
 
 const getStatusIcon = (status: string) => {
@@ -108,7 +111,10 @@ export default function ShipmentManagementPage() {
     origin: '',
     destination: '',
     customerName: '',
-    status: 'pending' as 'pending' | 'in_transit' | 'delivered' | 'delayed'
+    status: 'pending' as 'pending' | 'in_transit' | 'delivered' | 'delayed',
+    weight: '',
+    dimensions: '',
+    description: ''
   });
 
   // Create shipment mutation
@@ -147,7 +153,7 @@ export default function ShipmentManagementPage() {
 
   // Update shipment mutation
   const updateShipmentMutation = useMutation({
-    mutationFn: async (data: { id: number; origin: string; destination: string; customerName: string; status: string }) => {
+    mutationFn: async (data: { id: number; origin: string; destination: string; customerName: string; status: string; weight?: string; dimensions?: string; description?: string }) => {
       const result = await apiRequest('PATCH', `/api/shipments/${data.id}`, data);
       return result;
     },
@@ -196,7 +202,10 @@ export default function ShipmentManagementPage() {
       origin: shipment.origin,
       destination: shipment.destination,
       customerName: shipment.customerName,
-      status: shipment.status
+      status: shipment.status,
+      weight: shipment.weight !== undefined && shipment.weight !== null ? String(shipment.weight) : '',
+      dimensions: shipment.dimensions || '',
+      description: shipment.description || ''
     });
   };
 
@@ -1287,6 +1296,38 @@ export default function ShipmentManagementPage() {
                   <SelectItem value="delayed">{t('shipments.delayed', 'Delayed')}</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-weight">{t('shipments.weight', 'Weight (kg)')}</Label>
+                <Input
+                  id="edit-weight"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={editFormData.weight}
+                  onChange={(e) => setEditFormData(prev => ({ ...prev, weight: e.target.value }))}
+                  placeholder="e.g. 500"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-dimensions">{t('shipments.dimensions', 'Dimensions (L×W×H cm)')}</Label>
+                <Input
+                  id="edit-dimensions"
+                  value={editFormData.dimensions}
+                  onChange={(e) => setEditFormData(prev => ({ ...prev, dimensions: e.target.value }))}
+                  placeholder="e.g. 120×80×100"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">{t('shipments.description', 'Description')}</Label>
+              <Input
+                id="edit-description"
+                value={editFormData.description}
+                onChange={(e) => setEditFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Cargo description or notes"
+              />
             </div>
           </div>
           <DialogFooter>

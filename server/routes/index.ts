@@ -4633,12 +4633,13 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/ai/contextual-insights", async (req, res) => {
     try {
       console.log('DEBUG: Using SECOND endpoint (line 4334) with elevation integration, transportMode:', req.query.transportMode);
-      const { origin, destination, routeType = 'highway', language = 'en', refresh, plannedDate } = req.query;
+      const { origin, destination, routeType = 'highway', language = 'en', refresh, plannedDate, weight } = req.query;
       
       const plannedDateStr = plannedDate ? String(plannedDate) : null;
       const dateContext = plannedDateStr ? ` for planned date ${plannedDateStr}` : '';
+      const cargoWeightKg = weight ? parseFloat(String(weight)) : null;
       
-      log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${dateContext}${refresh ? ', Refresh: true' : ''})`);
+      log(`Fetching contextual insights for ${origin} -> ${destination} (Route: ${routeType}, Language: ${language}${dateContext}${cargoWeightKg ? `, Weight: ${cargoWeightKg}kg` : ''}${refresh ? ', Refresh: true' : ''})`);
       
       if (!origin || !destination) {
         return res.status(400).json({ error: "Origin and destination parameters are required" });
@@ -5009,14 +5010,22 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Route optimization insights with detailed segments
+      const weightContext = cargoWeightKg && cargoWeightKg > 0
+        ? ` Cargo weight: ${cargoWeightKg.toLocaleString()} kg.`
+        : '';
+      const weightRecommendation = cargoWeightKg && cargoWeightKg > 0
+        ? cargoWeightKg > 5000
+          ? `Heavy cargo (${cargoWeightKg.toLocaleString()} kg): prefer highway routes, check bridge weight limits, and allow extra time for loading/unloading.`
+          : `Cargo weight (${cargoWeightKg.toLocaleString()} kg): current route is suitable. Monitor fuel consumption and plan rest stops accordingly.`
+        : 'Current route appears optimal based on weather and traffic conditions';
       insights.push({
         id: `route-optimization-${Date.now()}`,
         type: 'route_optimization',
         title: 'Smart routing recommendation',
-        description: `Analysis complete for ${origin} → ${destination} route`,
+        description: `Analysis complete for ${origin} → ${destination} route.${weightContext}`,
         severity: 'info',
-        recommendation: 'Current route appears optimal based on weather and traffic conditions',
-        impact: 'Route efficiency maintained',
+        recommendation: weightRecommendation,
+        impact: cargoWeightKg && cargoWeightKg > 0 ? `Estimated cargo: ${cargoWeightKg.toLocaleString()} kg — route efficiency maintained` : 'Route efficiency maintained',
         eta_modifier: 0,
         confidence: 0.85,
         lastUpdated: new Date().toISOString(),

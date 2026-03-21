@@ -345,6 +345,7 @@ export function ContextualAIInsights() {
   const [transportMode, setTransportMode] = useState<'auto' | 'air' | 'sea' | 'ground'>('auto');
   const [plannedDate, setPlannedDate] = useState<string>(''); // Optional future date for planning
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
+  const [cargoWeight, setCargoWeight] = useState<string>(''); // Optional cargo weight in kg
 
   // Check subscription status
   const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
@@ -541,7 +542,7 @@ export function ContextualAIInsights() {
   });
 
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
-    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language, plannedDate],
+    queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language, plannedDate, cargoWeight],
     queryFn: async () => {
       // Validate that we have proper addresses before making the API call
       if (!routeData.origin || !routeData.destination) {
@@ -556,6 +557,9 @@ export function ContextualAIInsights() {
         let url = `/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}`;
         if (plannedDate) {
           url += `&plannedDate=${encodeURIComponent(plannedDate)}`;
+        }
+        if (cargoWeight && parseFloat(cargoWeight) > 0) {
+          url += `&weight=${encodeURIComponent(cargoWeight)}`;
         }
         const response = await fetch(url, { 
           credentials: 'include' 
@@ -604,6 +608,9 @@ export function ContextualAIInsights() {
         let url = `/api/ai/contextual-insights?origin=${encodeURIComponent(routeData.origin)}&destination=${encodeURIComponent(routeData.destination)}&routeType=${routeType}&transportMode=${transportMode}&language=${i18n.language}&refresh=true`;
         if (plannedDate) {
           url += `&plannedDate=${encodeURIComponent(plannedDate)}`;
+        }
+        if (cargoWeight && parseFloat(cargoWeight) > 0) {
+          url += `&weight=${encodeURIComponent(cargoWeight)}`;
         }
         const response = await fetch(url, {
           method: 'GET',
@@ -1345,6 +1352,38 @@ export function ContextualAIInsights() {
             </div>
           </div>
           
+          {/* Cargo Weight */}
+          <div className="mt-6">
+            <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              {t('aiInsights.cargoWeight', 'Cargo Weight (kg)')}
+              <span className="text-xs text-gray-400 ml-2">({t('aiInsights.optional', 'Optional')})</span>
+            </Label>
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+              <div className="w-full sm:w-auto">
+                <Input
+                  type="number"
+                  id="cargo-weight"
+                  value={cargoWeight}
+                  onChange={(e) => setCargoWeight(e.target.value)}
+                  min="0"
+                  step="0.1"
+                  placeholder="e.g. 500"
+                  className="w-full sm:w-48 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {t('aiInsights.cargoWeightDesc', 'Used for cost and carbon footprint calculations')}
+                </p>
+              </div>
+              {cargoWeight && parseFloat(cargoWeight) > 0 && (
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                  <Truck className="w-3 h-3 mr-1" />
+                  {parseFloat(cargoWeight).toLocaleString()} kg
+                </Badge>
+              )}
+            </div>
+          </div>
+
           {/* Optional Future Date Planning */}
           <div className="mt-6">
             <Label className="text-sm font-medium text-gray-700 mb-3 block flex items-center gap-2">
