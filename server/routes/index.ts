@@ -5502,14 +5502,22 @@ export function registerRoutes(app: Express): Server {
 
       const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
 
-      // Create Stripe hosted checkout session with 30-day trial
+      // Only give trial to users who have never had one
+      const hadTrial =
+        user.subscriptionStatus === 'expired' ||
+        user.subscriptionStatus === 'active' ||
+        user.isSubscribed === true ||
+        user.trialEndsAt !== null;
+      const trialDays = hadTrial ? 0 : 30;
+
+      // Create Stripe hosted checkout session
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
         mode: 'subscription',
         payment_method_types: ['card'],
         line_items: [{ price: stripePriceId, quantity: 1 }],
         subscription_data: {
-          trial_period_days: 30,
+          ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
           metadata: {
             userId: userId.toString(),
             plan: planName,

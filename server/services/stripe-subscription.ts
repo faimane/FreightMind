@@ -68,14 +68,24 @@ export async function createSubscriptionWithTrial(
       throw new Error('Subscription plan not found');
     }
 
-    // Create Stripe subscription with 30-day trial for all plans
-    const trialDays = 30;
+    // Only give trial to users who have never had one
+    const userRecord = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: { subscriptionStatus: true, isSubscribed: true, trialEndsAt: true },
+    });
+    const hadTrial =
+      !!userRecord &&
+      (userRecord.subscriptionStatus === 'expired' ||
+       userRecord.subscriptionStatus === 'active' ||
+       userRecord.isSubscribed === true ||
+       userRecord.trialEndsAt !== null);
+    const trialDays = hadTrial ? 0 : 30;
     const planName = normalizePlanName(plan.name);
     const priceId = getStripePrice(planName, 'monthly');
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
       items: [{ price: priceId }],
-      trial_period_days: trialDays,
+      ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
       payment_behavior: 'default_incomplete',
       expand: ['latest_invoice.payment_intent'],
       metadata: {
@@ -86,15 +96,15 @@ export async function createSubscriptionWithTrial(
     });
 
     // Update user with subscription details
-    const trialEndDate = new Date();
-    trialEndDate.setDate(trialEndDate.getDate() + trialDays);
+    const trialEndDate = trialDays > 0 ? new Date() : null;
+    if (trialEndDate) trialEndDate.setDate(trialEndDate.getDate() + trialDays);
 
     await db.update(users)
       .set({
         stripeSubscriptionId: subscription.id,
-        isTrial: true,
-        trialEndsAt: trialEndDate,
-        subscriptionStatus: 'trial',
+        isTrial: trialDays > 0,
+        ...(trialEndDate ? { trialEndsAt: trialEndDate } : {}),
+        subscriptionStatus: trialDays > 0 ? 'trial' : 'pending_activation',
       })
       .where(eq(users.id, userId));
 
@@ -227,13 +237,21 @@ export async function createCheckoutSession(
     const planName = normalizePlanName(plan.name);
     const priceId = getStripePrice(planName, period);
 
+    // Only give trial to users who have never had one
+    const hadTrial =
+      user.subscriptionStatus === 'expired' ||
+      user.subscriptionStatus === 'active' ||
+      user.isSubscribed === true ||
+      user.trialEndsAt !== null;
+    const sessionTrialDays = hadTrial ? 0 : 30;
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: {
-        trial_period_days: 30,
+        ...(sessionTrialDays > 0 ? { trial_period_days: sessionTrialDays } : {}),
         metadata: {
           userId: userId.toString(),
           planId: plan.id.toString(),
