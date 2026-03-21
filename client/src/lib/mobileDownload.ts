@@ -1,5 +1,9 @@
+interface WindowWithMSStream extends Window {
+  MSStream?: unknown;
+}
+
 function isIOS(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as WindowWithMSStream).MSStream;
 }
 
 function isAndroid(): boolean {
@@ -19,8 +23,8 @@ export async function downloadFile(
       try {
         await navigator.share({ files: [file], title: filename });
         return;
-      } catch (shareErr: any) {
-        if (shareErr?.name === 'AbortError') {
+      } catch (shareErr: unknown) {
+        if (shareErr instanceof DOMException && shareErr.name === 'AbortError') {
           return;
         }
       }
