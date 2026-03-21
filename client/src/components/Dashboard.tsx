@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, Component } from 'react';
 import PlanUsageWidget from './PlanUsageWidget';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,38 @@ import {
   Ship,
   Plane
 } from 'lucide-react';
+
+class DashboardErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  state = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center h-64 p-8">
+          <div className="text-4xl mb-4">⚠️</div>
+          <h2 className="text-xl text-red-400 mb-2">Dashboard failed to load</h2>
+          <p className="text-gray-400 text-sm mb-4">
+            {(this.state.error as Error | null)?.message || 'Unknown error'}
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+          >
+            Reload Dashboard
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface RealMetrics {
   totalShipments: number;
@@ -120,7 +152,17 @@ export function Dashboard() {
   }
 
   return (
+    <DashboardErrorBoundary>
     <div className="p-4 md:p-6 space-y-6 max-w-full">
+      {/* Welcome banner for empty state */}
+      {!metricsLoading && !realMetrics?.totalShipments && (
+        <div className="mb-2 p-4 rounded-lg border border-teal-800 bg-teal-900/20">
+          <p className="text-teal-400 text-sm text-center">
+            🚛 Welcome to FreightMind — Add your first truck to see live statistics
+          </p>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -451,5 +493,6 @@ export function Dashboard() {
         </CardContent>
       </Card>
     </div>
+    </DashboardErrorBoundary>
   );
 }

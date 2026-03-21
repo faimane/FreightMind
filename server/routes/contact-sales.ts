@@ -55,10 +55,12 @@ Submitted: ${new Date().toISOString()}
 
     try {
       await sendEmail(
-        "sales@freightmind.co",
+        "support@freightmind.co",
         subject,
         body,
-        `<pre style="font-family:monospace;white-space:pre-wrap">${body}</pre>`
+        `<pre style="font-family:monospace;white-space:pre-wrap">${body}</pre>`,
+        undefined,
+        "support@ushtc.co"
       );
     } catch (emailErr) {
       logger.warn("Contact sales email notification failed (non-fatal)", { emailErr });

@@ -100,6 +100,7 @@ function wrapHTML({ title, bodyHTML }: { title: string; bodyHTML: string }): str
  */
 interface SendHTMLParams {
   to: string;
+  cc?: string;
   subject: string;
   html: string;
   text?: string;
@@ -108,7 +109,7 @@ interface SendHTMLParams {
   fromName?: string;
 }
 
-async function sendHTML({ to, subject, html, text, messageStream, fromEmail, fromName }: SendHTMLParams): Promise<any> {
+async function sendHTML({ to, cc, subject, html, text, messageStream, fromEmail, fromName }: SendHTMLParams): Promise<any> {
   if (!client) {
     logger.warn('Postmark not configured, falling back to test mode', { to, subject });
     console.log(`[TEST MODE] Email would be sent to: ${to}`);
@@ -121,6 +122,7 @@ async function sendHTML({ to, subject, html, text, messageStream, fromEmail, fro
     client.sendEmail({
       From,
       To: to,
+      ...(cc ? { Cc: cc } : {}),
       Subject: subject,
       HtmlBody: html,
       TextBody: text || subject,
@@ -139,7 +141,8 @@ export async function sendEmail(
   subject: string, 
   text: string, 
   html: string,
-  from?: string
+  from?: string,
+  cc?: string
 ): Promise<boolean> {
   try {
     // Log for debugging
@@ -155,7 +158,8 @@ export async function sendEmail(
     }
 
     await sendHTML({ 
-      to, 
+      to,
+      cc,
       subject, 
       html, 
       text,

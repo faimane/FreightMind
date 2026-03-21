@@ -75,6 +75,19 @@ try {
       log(`Server started on port ${port} (${isDev ? 'development' : 'production'})`);
     });
 
+    app.use((err: any, req: express.Request, res: express.Response, next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      console.error(`[${new Date().toISOString()}] ERROR ${status} ${req.method} ${req.path}`);
+      console.error(err.stack || err.message);
+      if (!res.headersSent) {
+        res.status(status).json({
+          error: err.message || 'Internal server error',
+          path: req.path,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    });
+
     const gracefulShutdown = (signal: string) => {
       console.log(`[${new Date().toISOString()}] Received ${signal}, shutting down...`);
       server.close(() => {

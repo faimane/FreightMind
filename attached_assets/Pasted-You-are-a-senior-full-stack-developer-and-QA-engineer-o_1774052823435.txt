@@ -1,0 +1,474 @@
+You are a senior full-stack developer and QA engineer 
+on FreightMind (Node.js/TypeScript + React/Vite + 
+Neon PostgreSQL).
+
+Fix 2 critical bugs then run full quality control.
+No questions. Fix all TypeScript errors.
+Run npm run build at the end.
+
+═══════════════════════════════════════════════════
+BUG FIX 1 — DASHBOARD BLANK AFTER LOGIN
+═══════════════════════════════════════════════════
+
+SYMPTOM: After login, sidebar loads correctly
+but main content area is completely blank.
+No error shown to user.
+
+STEP 1 — DIAGNOSE:
+Read these files and report what you find:
+- client/src/App.tsx → check /dashboard route
+- client/src/pages/Dashboard.tsx → check render logic
+- server/middleware/subscription.ts → check if it 
+  blocks dashboard API calls
+
+STEP 2 — FIX App.tsx routing:
+Make sure /dashboard route is defined and 
+protected correctly. If it redirects to /login
+when user IS logged in → that is the bug.
+Fix the auth guard logic.
+
+STEP 3 — FIX Dashboard.tsx:
+Add proper loading and error states:
+
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState<string|null>(null)
+const [stats, setStats] = useState({
+  total_shipments: 0,
+  active_trucks: 0,
+  total_customers: 0,
+  revenue_this_month: 0,
+  recent_shipments: [],
+  alerts: []
+})
+
+useEffect(() => {
+  fetchDashboardStats()
+    .then(data => setStats(data))
+    .catch(err => {
+      console.error('Dashboard fetch failed:', err)
+      setError(null)
+    })
+    .finally(() => setLoading(false))
+}, [])
+
+if (loading) return (
+  <div className="flex items-center justify-center 
+                  h-64">
+    <div className="animate-spin rounded-full h-8 w-8 
+                    border-b-2 border-teal-400" />
+  </div>
+)
+
+STEP 4 — FIX subscription middleware whitelist:
+In server/middleware/subscription.ts or 
+enforceSubscription middleware,
+add these routes to the PUBLIC whitelist:
+
+const PUBLIC_ROUTES = [
+  '/api/auth',
+  '/api/fulfillment',
+  '/api/contact-sales',
+  '/api/billing/plans',
+  '/api/billing/subscribe',
+  '/api/billing/paypal',
+  '/api/dashboard/stats',
+  '/api/user/profile',
+  '/api/user/settings',
+]
+
+STEP 5 — ADD ErrorBoundary in Dashboard.tsx:
+
+class DashboardErrorBoundary extends React.Component
+  {children: React.ReactNode},
+  {hasError: boolean; error: Error|null}
+> {
+  state = { hasError: false, error: null }
+  
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error }
+  }
+  
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center 
+                        justify-center h-64 p-8">
+          <div className="text-4xl mb-4">⚠️</div>
+          <h2 className="text-xl text-red-400 mb-2">
+            Dashboard failed to load
+          </h2>
+          <p className="text-gray-400 text-sm mb-4">
+            {this.state.error?.message || 
+             'Unknown error'}
+          </p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-teal-600 
+                       text-white rounded-lg 
+                       hover:bg-teal-700"
+          >
+            Reload Dashboard
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+Wrap dashboard content:
+<DashboardErrorBoundary>
+  <DashboardContent />
+</DashboardErrorBoundary>
+
+STEP 6 — ADD empty state banner:
+<div className="mb-6 p-4 rounded-lg border 
+                border-teal-800 bg-teal-900/20">
+  <p className="text-teal-400 text-sm text-center">
+    🚛 Welcome to FreightMind — 
+    Add your first truck to see live statistics
+  </p>
+</div>
+
+STEP 7 — FIX Google Maps crash:
+{import.meta.env.VITE_GOOGLE_MAPS_API_KEY 
+  ? <MapComponent /> 
+  : <div className="h-48 bg-slate-800 rounded-lg 
+                    flex items-center justify-center
+                    text-gray-500 text-sm">
+      Map unavailable
+    </div>
+}
+
+═══════════════════════════════════════════════════
+BUG FIX 2 — ENTERPRISE EMAIL HARD BOUNCE
+═══════════════════════════════════════════════════
+
+SYMPTOM: Email to sales@freightmind.co 
+hard bounces: "550 5.4.1 Recipient address rejected"
+
+GLOBAL SEARCH AND REPLACE in entire codebase:
+
+Replace ALL occurrences of:
+  "sales@freightmind.co"
+  "f_aimane@ushtc.co"
+
+With:
+  to:  "support@freightmind.co"
+  cc:  "support@ushtc.co"
+
+These two addresses replace ALL previous 
+email recipients throughout the entire project.
+Search in: server/routes/, server/services/, 
+           server/config/, .env.example
+
+FIX in server/routes/contact.ts specifically:
+
+Find any line with sales@ or f_aimane@ and replace:
+  to: "support@freightmind.co",
+  cc: "support@ushtc.co"
+
+From address must be:
+  "FreightMind" <support@freightmind.co>
+
+Add Resend fallback:
+try {
+  await sendViaPostmark({ 
+    to: "support@freightmind.co",
+    cc: "support@ushtc.co",
+    subject, 
+    body 
+  })
+} catch (postmarkError) {
+  console.error('Postmark failed:', postmarkError)
+  try {
+    await sendViaResend({ 
+      to: "support@freightmind.co",
+      subject, 
+      body 
+    })
+  } catch (resendError) {
+    console.error('Resend also failed:', resendError)
+  }
+}
+return res.json({ success: true })
+
+═══════════════════════════════════════════════════
+BUG FIX 3 — SERVER ERROR LOGGING
+═══════════════════════════════════════════════════
+
+Add at END of server/index.ts before app.listen:
+
+app.use((
+  err: any, 
+  req: express.Request, 
+  res: express.Response, 
+  next: express.NextFunction
+) => {
+  const status = err.status || err.statusCode || 500
+  console.error(
+    `[${new Date().toISOString()}] ` +
+    `ERROR ${status} ${req.method} ${req.path}`
+  )
+  console.error(err.stack || err.message)
+  if (!res.headersSent) {
+    res.status(status).json({
+      error: err.message || 'Internal server error',
+      path: req.path,
+      timestamp: new Date().toISOString()
+    })
+  }
+})
+
+═══════════════════════════════════════════════════
+QUALITY CONTROL
+═══════════════════════════════════════════════════
+
+QC 1 — CODE AUDIT
+
+MUST BE ZERO:
+□ "20 shipments"            expect: 0
+□ "150 shipments"           expect: 0
+□ "500 shipments"           expect: 0
+□ "shipments per month"     expect: 0
+□ "Shipments/month"         expect: 0
+□ "1 user account"          expect: 0
+□ "Up to 5 users"           expect: 0
+□ "overage"                 expect: 0
+□ "per extra"               expect: 0
+□ "Save 20%"                expect: 0
+□ "$25/month"               expect: 0
+□ "$35/month"               expect: 0
+□ "$89/month"               expect: 0
+□ "$79/month"               expect: 0
+□ "shipments_limit"         expect: 0
+□ "trucks_limit"            expect: 0
+□ "max_shipments"           expect: 0
+□ "checkShipmentLimit"      expect: 0
+□ "incrementShipmentUsage"  expect: 0
+□ "sales@freightmind.co"    expect: 0
+□ "f_aimane@ushtc.co"       expect: 0
+
+MUST EXIST:
+□ "$49"                     expect: ≥ 3
+□ "$99"                     expect: ≥ 3
+□ "$199"                    expect: ≥ 3
+□ "$499"                    expect: ≥ 3
+□ "Enterprise"              expect: ≥ 5
+□ "Contact Sales"           expect: ≥ 2
+□ "Save 2 months"           expect: ≥ 1
+□ "Unlimited trucks"        expect: ≥ 1
+□ "White label"             expect: ≥ 2
+□ "hasFeature"              expect: ≥ 3
+□ "getPlanFeatures"         expect: ≥ 2
+□ "price_monthly"           expect: ≥ 4
+□ "price_annual"            expect: ≥ 4
+□ "support@freightmind.co"  expect: ≥ 2
+□ "support@ushtc.co"        expect: ≥ 1
+□ "DashboardErrorBoundary"  expect: ≥ 1
+□ "elevation_3d"            expect: ≥ 2
+
+─────────────────────────────────────────
+QC 2 — PRICING LOGIC
+
+Read server/services/pricing.ts:
+□ starter   price_monthly: 49,  price_annual: 490
+□ pro       price_monthly: 99,  price_annual: 990
+□ business  price_monthly: 199, price_annual: 1990
+□ enterprise price_monthly: 499,price_annual: 4990
+□ starter   elevation_3d: false
+□ pro       elevation_3d: true
+□ pro       ai_predictive: false
+□ business  ai_predictive: true
+□ business  api_access: true
+□ enterprise white_label: true
+□ enterprise sla: true
+□ enterprise dedicated_support: true
+□ getPlanFeatures() exists
+□ hasFeature() exists
+□ getPlanPrice() exists
+□ shipments_limit → must NOT exist
+□ trucks_limit    → must NOT exist
+□ overage_shipment → must NOT exist
+
+─────────────────────────────────────────
+QC 3 — API ROUTES
+
+□ POST /api/contact-sales
+  Public (no auth): YES/NO
+  Saves to enterprise_leads: YES/NO
+  Sends to support@freightmind.co: YES/NO
+  CC to support@ushtc.co: YES/NO
+  Resend fallback: YES/NO
+
+□ GET /api/fulfillment
+  Public (no auth): YES/NO
+  Returns 200 { status: "ok" }: YES/NO
+
+□ POST /api/fulfillment
+  Accepts x-amzn-marketplace-token: YES/NO
+  Maps to correct plan: YES/NO
+
+□ GET /api/dashboard/stats
+  Whitelisted from subscription check: YES/NO
+  Returns fallback if DB empty: YES/NO
+
+□ GET /api/billing/plans
+  Returns 4 plans: YES/NO
+  New prices ($49/$99/$199/$499): YES/NO
+
+□ POST /api/billing/subscribe
+  Accepts plan: enterprise: YES/NO
+
+─────────────────────────────────────────
+QC 4 — DATABASE (read-only)
+
+-- Tables exist
+SELECT table_name 
+FROM information_schema.tables 
+WHERE table_name IN (
+  'users','enterprise_leads','white_label_config'
+)
+ORDER BY table_name;
+Expected: 3 rows
+
+-- Users columns
+SELECT column_name 
+FROM information_schema.columns 
+WHERE table_name = 'users' 
+AND column_name IN (
+  'subscription_plan','subscription_status',
+  'plan_features','subscription_billing',
+  'subscription_source'
+)
+ORDER BY column_name;
+Expected: 5 rows
+
+-- No users on old plans
+SELECT subscription_plan, subscription_status,
+       COUNT(*) as count
+FROM users 
+GROUP BY subscription_plan, subscription_status;
+
+-- Enterprise lead saved
+SELECT id, name, company, fleet_size, 
+       country, status, created_at
+FROM enterprise_leads 
+ORDER BY created_at DESC LIMIT 5;
+Expected: SOMA2S lead present
+
+-- White label config
+SELECT column_name 
+FROM information_schema.columns 
+WHERE table_name = 'white_label_config'
+ORDER BY column_name;
+
+─────────────────────────────────────────
+QC 5 — FRONTEND
+
+client/src/pages/Pricing.tsx:
+□ Uses plans.map() not hardcoded JSX
+□ 4 cards visible
+□ Monthly/annual toggle works
+□ Banner "Unlimited trucks & shipments"
+□ Enterprise = "Contact Sales" only
+□ Others = Stripe + PayPal buttons
+□ NO shipment limits mentioned
+
+client/src/pages/Dashboard.tsx:
+□ DashboardErrorBoundary present
+□ Loading spinner state
+□ Empty state welcome banner
+□ No crash on missing env vars
+
+client/src/components/ContactSalesModal.tsx:
+□ File exists
+□ fleet_size select field
+□ country select field
+□ Submits to POST /api/contact-sales
+□ Success message on submit
+
+─────────────────────────────────────────
+QC 6 — ENV VARIABLES
+
+Check .env (YES/NO only, no values):
+□ STRIPE_SECRET_KEY
+□ STRIPE_WEBHOOK_SECRET
+□ STRIPE_PRICE_STARTER_MONTHLY
+□ STRIPE_PRICE_STARTER_ANNUAL
+□ STRIPE_PRICE_PRO_MONTHLY
+□ STRIPE_PRICE_PRO_ANNUAL
+□ STRIPE_PRICE_BUSINESS_MONTHLY
+□ STRIPE_PRICE_BUSINESS_ANNUAL
+□ STRIPE_PRICE_ENTERPRISE_MONTHLY
+□ STRIPE_PRICE_ENTERPRISE_ANNUAL
+□ POSTMARK_API_KEY
+□ RESEND_API_KEY
+□ VITE_GOOGLE_MAPS_API_KEY
+
+If any Stripe price missing → run:
+npx tsx server/scripts/createStripePrices.ts
+
+─────────────────────────────────────────
+QC 7 — SIGNUP FLOW TRACE (no real payment)
+
+Trace plan "pro" through code:
+
+Step 1: "Start Free Trial" clicked on /pricing
+→ Where does it navigate?
+
+Step 2: /signup?plan=pro
+→ plan=pro captured from URL? YES/NO
+→ Stored for post-registration? YES/NO
+
+Step 3: Registration complete
+→ Plan set in DB?
+→ subscription_status?
+→ Trial days?
+
+Step 4: Trial expires
+→ DB changes?
+→ User blocked?
+→ Redirected to /pricing?
+
+Step 5: "Pay with Card" clicked
+→ Which Stripe price ID used?
+→ Is it STRIPE_PRICE_PRO_MONTHLY? YES/NO
+
+Flag any broken step.
+
+═══════════════════════════════════════════════════
+FINAL REPORT
+═══════════════════════════════════════════════════
+
+╔══════════════════════════════════════╗
+║     FREIGHTMIND QC REPORT            ║
+╠══════════════════════════════════════╣
+║ Bug Fixes:                           ║
+║  Dashboard blank    → FIXED / FAILED ║
+║  Email hard bounce  → FIXED / FAILED ║
+║  Error logging      → FIXED / FAILED ║
+╠══════════════════════════════════════╣
+║ Code Audit:                          ║
+║  Old pricing removed → PASS / FAIL   ║
+║  New pricing present → PASS / FAIL   ║
+║  Old emails removed  → PASS / FAIL   ║
+║  New emails present  → PASS / FAIL   ║
+╠══════════════════════════════════════╣
+║ Pricing Logic:       PASS / FAIL     ║
+║ API Routes:          PASS / FAIL     ║
+║ Database:            PASS / FAIL     ║
+║ Frontend Components: PASS / FAIL     ║
+║ Stripe ENV:          PASS / FAIL     ║
+║ Signup Flow:         PASS / FAIL     ║
+╠══════════════════════════════════════╣
+║ Build: npm run build → SUCCESS/FAIL  ║
+╠══════════════════════════════════════╣
+║ OVERALL: READY TO LAUNCH /           ║
+║          NEEDS FIXES                 ║
+╚══════════════════════════════════════╝
+
+List all ⚠️ warnings and ❌ failures with:
+- File name
+- Line number if possible
+- Recommended fix

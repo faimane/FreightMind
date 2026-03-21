@@ -29,6 +29,7 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/api/user/notifications',
   '/api/user/security',
   '/api/billing/plans',
+  '/api/billing/subscribe',
   '/api/billing/subscription',
   '/api/billing/info',
   '/api/billing/history',
@@ -39,6 +40,7 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/ready',
   '/metrics',
   '/api/fulfillment',
+  '/api/contact-sales',
 ]);
 
 const PREFIX_PUBLIC_PATHS = [
