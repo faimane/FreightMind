@@ -6,9 +6,6 @@ function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as WindowWithMSStream).MSStream;
 }
 
-function isAndroid(): boolean {
-  return /Android/i.test(navigator.userAgent);
-}
 
 export async function downloadFile(
   blob: Blob,
