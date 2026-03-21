@@ -1395,7 +1395,10 @@ export function registerRoutes(app: Express): Server {
       if (destination !== undefined) updateData.destination = destination;
       if (customerName !== undefined) updateData.customerName = customerName;
       if (status !== undefined) updateData.status = status;
-      if (weight !== undefined) updateData.weight = weight !== '' ? parseFloat(weight) : null;
+      if (weight !== undefined) {
+        const parsedW = weight !== '' ? parseFloat(weight) : NaN;
+        updateData.weight = !isNaN(parsedW) && parsedW >= 0 ? parsedW : null;
+      }
       if (dimensions !== undefined) updateData.dimensions = dimensions;
       if (description !== undefined) updateData.description = description;
 
