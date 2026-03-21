@@ -56,11 +56,15 @@ jobs:
             npm install
           fi
           
-          echo "🔨 Building with production script..."
-          npm run build:prod
+          echo "🔨 Loading environment variables..."
+          set -a && source .env && set +a
+          echo "🔨 Building frontend with VITE variables..."
+          npm run build:frontend
+          echo "🔨 Building backend..."
+          npm run build:backend
           
           echo "♻️ Restarting application..."
-          pm2 restart freightmind || pm2 start ecosystem.config.cjs
+          pm2 restart freightmind --update-env || pm2 start ecosystem.config.cjs
           pm2 save
           
           sleep 5
