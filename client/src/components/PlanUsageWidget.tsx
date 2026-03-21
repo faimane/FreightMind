@@ -126,7 +126,7 @@ export default function PlanUsageWidget() {
 
       {/* Upgrade CTA */}
       {!isEnterprise && (
-        <Link href="/pricing">
+        <Link href="/subscription">
           <Button
             variant="outline"
             size="sm"

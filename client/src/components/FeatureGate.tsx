@@ -35,7 +35,7 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
         <p className="text-gray-400 text-xs mb-4 text-center">
           Available on <span className="text-teal-300 font-medium">{PLAN_DISPLAY[requiredPlan]}</span> and above
         </p>
-        <Link href="/pricing">
+        <Link href="/subscription">
           <button className="px-4 py-1.5 bg-teal-600 text-white text-xs rounded-lg hover:bg-teal-700 transition-colors">
             Upgrade Plan
           </button>
