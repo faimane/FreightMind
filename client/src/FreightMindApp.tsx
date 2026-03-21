@@ -18,8 +18,10 @@ import {
   Star,
   Menu,
   X,
-  LogOut
+  LogOut,
+  Lock
 } from "lucide-react";
+import { hasFeature as planHasFeature } from './lib/pricing';
 import { FleetManagement } from './components/FleetManagement';
 import { Dashboard } from './components/Dashboard';
 import { ContextualAIInsights } from './components/ContextualAIInsights';
@@ -69,21 +71,23 @@ function ResponsiveSidebar() {
   const [location, setLocation] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+
+  const userPlan: string = (user as any)?.subscriptionPlan || 'starter';
 
   // Close mobile menu when route changes
   React.useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location]);
 
-  const menu = [
+  const menu: Array<{ label: string; icon: React.ReactNode; path: string; color?: string; feature?: string }> = [
     { label: t('navigation.dashboard'), icon: <LayoutDashboard size={20} />, path: "/" },
-    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600" },
+    { label: t('navigation.recommendations'), icon: <Brain size={20} />, path: "/contextual-insights", color: "text-purple-600", feature: "ai_predictive" },
     { label: t('navigation.shipments'), icon: <Package size={20} />, path: "/shipments" },
     { label: t('navigation.bookings'), icon: <CalendarDays size={20} />, path: "/bookings" },
     { label: t('navigation.bookingFeed'), icon: <Activity size={20} />, path: "/booking-feed" },
     { label: t('navigation.proposals'), icon: <FileCheck size={20} />, path: "/proposals" },
-    { label: t('navigation.customers'), icon: <Users size={20} />, path: "/customers" },
+    { label: t('navigation.customers'), icon: <Users size={20} />, path: "/customers", feature: "crm" },
     { label: t('navigation.fleet'), icon: <Truck size={20} />, path: "/fleet" },
     { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
     { label: t('navigation.documents'), icon: <FileText size={20} />, path: "/documents" },
@@ -131,24 +135,34 @@ function ResponsiveSidebar() {
       `}>
         <nav className="space-y-2">
           {/* Main Menu */}
-          {menu.map((item) => (
-            <div
-              key={item.label}
-              onClick={() => handleNavClick(item.path)}
-              className={`flex items-center gap-3 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
-                location === item.path
-                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
-                  : 'text-gray-700 dark:text-gray-200'
-              }`}
-            >
-              <div className={`group-hover:scale-110 transition-transform ${
-                location === item.path ? 'text-white' : 'text-blue-600'
-              }`}>
-                {item.icon}
+          {menu.map((item) => {
+            const isLocked = item.feature
+              ? !['admin'].includes((user as any)?.role ?? '') && !planHasFeature(userPlan, item.feature as any)
+              : false;
+
+            return (
+              <div
+                key={item.label}
+                onClick={() => isLocked ? handleNavClick('/pricing') : handleNavClick(item.path)}
+                title={isLocked ? `Upgrade your plan to access ${item.label}` : undefined}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer group ${
+                  isLocked
+                    ? 'text-gray-400 dark:text-gray-600 opacity-60 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                    : location === item.path
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+                }`}
+              >
+                <div className={`group-hover:scale-110 transition-transform ${
+                  isLocked ? 'text-gray-400 dark:text-gray-600' : location === item.path ? 'text-white' : 'text-blue-600'
+                }`}>
+                  {item.icon}
+                </div>
+                <span className="font-medium text-sm flex-1">{item.label}</span>
+                {isLocked && <Lock size={12} className="text-gray-400 dark:text-gray-600 flex-shrink-0" />}
               </div>
-              <span className="font-medium text-sm">{item.label}</span>
-            </div>
-          ))}
+            );
+          })}
 
 
           {/* Account Section */}

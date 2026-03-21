@@ -6,6 +6,7 @@ import { z } from "zod";
 import { validateBody, validateParams, validateQuery } from "../middleware/validator";
 import logger from "../services/logger";
 import { sendWelcomeEmail } from "../services/email-service";
+import { requireFeature } from "../middleware/featureGuard";
 
 // Define validation schemas
 const customerQuerySchema = z.object({
@@ -107,7 +108,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: Middleware
    * @desc Get list of customers (filtered users)
    * @access Protected
    */
-  app.get("/api/customers", isAuthenticated, validateQuery(customerQuerySchema), async (req: Request, res: Response) => {
+  app.get("/api/customers", isAuthenticated, requireFeature('crm'), validateQuery(customerQuerySchema), async (req: Request, res: Response) => {
     try {
       // Safely parse and extract the query parameters
       const validatedParams = customerQuerySchema.safeParse(req.query);
@@ -291,7 +292,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: Middleware
    * @desc Get a single customer by ID
    * @access Protected
    */
-  app.get("/api/customers/:id", isAuthenticated, async (req: Request, res: Response) => {
+  app.get("/api/customers/:id", isAuthenticated, requireFeature('crm'), async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const parsedId = parseInt(id);
@@ -348,7 +349,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: Middleware
    * @desc Create a new customer
    * @access Protected
    */
-  app.post("/api/customers", isAuthenticated, validateBody(customerCreateSchema), async (req: Request, res: Response) => {
+  app.post("/api/customers", isAuthenticated, requireFeature('crm'), validateBody(customerCreateSchema), async (req: Request, res: Response) => {
     try {
       const customerData = req.body;
       
@@ -511,7 +512,7 @@ export function registerCustomerRoutes(app: Express, isAuthenticated: Middleware
    * @desc Bulk import customers from Excel
    * @access Protected
    */
-  app.post("/api/customers/bulk-import", isAuthenticated, async (req: Request, res: Response) => {
+  app.post("/api/customers/bulk-import", isAuthenticated, requireFeature('crm'), async (req: Request, res: Response) => {
     try {
       const { customers: customersData } = req.body;
       

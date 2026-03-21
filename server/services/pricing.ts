@@ -238,6 +238,20 @@ export function checkUsageLimits(
 }
 
 /**
+ * Returns the minimum plan name that includes a given feature.
+ * Iterates in order: starter → pro → business → enterprise.
+ */
+export function getRequiredPlan(feature: string): string {
+  const planOrder = ['starter', 'pro', 'business', 'enterprise'] as const;
+  for (const plan of planOrder) {
+    if (hasFeature(plan, feature as keyof PlanFeaturesMap)) {
+      return plan;
+    }
+  }
+  return 'enterprise';
+}
+
+/**
  * Flat plan config used by some billing display routes.
  * price reflects monthly price.
  */

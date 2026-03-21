@@ -3,6 +3,7 @@ import { storage } from '../storage';
 import { db } from '../../db';
 import { shipments, customers, vehicles, activities } from '../../shared/schema';
 import { eq, desc, and, gte } from 'drizzle-orm';
+import { requireFeature } from '../middleware/featureGuard';
 
 const router = Router();
 
@@ -74,8 +75,8 @@ router.get('/recent-activities', async (req, res) => {
   }
 });
 
-// Enhanced Analytics API for Business Intelligence Dashboard
-router.get('/advanced', async (req, res) => {
+// Enhanced Analytics API for Business Intelligence Dashboard — Business+ only
+router.get('/advanced', requireFeature('analytics_advanced'), async (req, res) => {
   try {
     const range = (req.query.range as string) || "7d";
     const userId = req.session?.userId;

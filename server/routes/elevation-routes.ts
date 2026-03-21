@@ -1,5 +1,6 @@
 import express from 'express';
 import axios from 'axios';
+import { requireFeature } from '../middleware/featureGuard';
 
 const router = express.Router();
 
@@ -271,7 +272,7 @@ function generateFuelEfficiencyMessage(analysis: ElevationAnalysis): string {
 
 // Route for elevation analysis
 // GET route for frontend compatibility
-router.get('/analyze', async (req, res) => {
+router.get('/analyze', requireFeature('elevation_3d'), async (req, res) => {
   const { origin, destination } = req.query;
   
   if (!origin || !destination) {
@@ -553,7 +554,7 @@ router.delete('/cache', (req, res) => {
 });
 
 // Route analysis endpoint
-router.post('/analyze', async (req, res) => {
+router.post('/analyze', requireFeature('elevation_3d'), async (req, res) => {
   console.log('Elevation analysis route hit:', req.body);
   try {
     const { startLat, startLng, endLat, endLng } = req.body;

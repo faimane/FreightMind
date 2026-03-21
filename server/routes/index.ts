@@ -40,6 +40,7 @@ import { billingRouter } from "./billing";
 import versionRouter from "./version";
 // import enhancedRoutesRouter from "./enhanced-routes.js"; // Removed - conflicting file
 import { requireAiAccess, requireDocumentAccess, enforceSubscription } from "../middleware/subscription";
+import { requireFeature } from "../middleware/featureGuard";
 import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather, getWeatherForDate } from "../services/weather";
 import { storage } from "../storage";
@@ -481,6 +482,7 @@ export function registerRoutes(app: Express): Server {
           isTrial: true,
           isSubscribed: true,
           subscriptionStatus: true,
+          subscriptionPlan: true,
           trialEndsAt: true,
           isDeleted: true,
           emailVerified: true,
@@ -505,6 +507,7 @@ export function registerRoutes(app: Express): Server {
         isTrial: freshUser.isTrial || false,
         isSubscribed: freshUser.isSubscribed || false,
         subscriptionStatus: freshUser.subscriptionStatus,
+        subscriptionPlan: freshUser.subscriptionPlan || 'starter',
         trialEndsAt: freshUser.trialEndsAt?.toISOString(),
         isActive: !freshUser.isDeleted,
         isVerified: freshUser.emailVerified || false,
@@ -2919,7 +2922,7 @@ export function registerRoutes(app: Express): Server {
   // Contextual Data Endpoints
   
   // Weather Data API - supports optional date parameter for weather forecasts
-  app.get("/api/context/weather", async (req, res) => {
+  app.get("/api/context/weather", requireFeature('weather_live'), async (req, res) => {
     try {
       const { location, date } = req.query;
       
@@ -6002,8 +6005,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // AI Recommendations endpoint with weather integration - DEVELOPMENT MODE: No restrictions
-  app.post("/api/ai/recommendations", async (req, res) => {
+  // AI Recommendations endpoint — requires ai_predictive feature (Business+)
+  app.post("/api/ai/recommendations", requireFeature('ai_predictive'), async (req, res) => {
     try {
       const { origin, destination, weight, dimensions, shipmentType, language } = req.body;
       
@@ -7055,7 +7058,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Enhanced AI Recommendation PDF generation endpoint with full HTML parity
-  app.post("/api/ai-recommendations/generate-pdf", async (req, res) => {
+  app.post("/api/ai-recommendations/generate-pdf", requireFeature('ai_predictive'), async (req, res) => {
     try {
       if (!req.session.user) {
         return res.status(401).json({ message: "Not authenticated" });

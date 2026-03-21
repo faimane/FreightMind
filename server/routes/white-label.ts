@@ -4,20 +4,11 @@ import { whiteLabelConfig, insertWhiteLabelConfigSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import logger from "../services/logger";
+import { requireFeature } from "../middleware/featureGuard";
 
 const router = express.Router();
 
-function requireEnterprise(req: Request, res: Response, next: Function) {
-  const user = (req as any).user;
-  if (!user) return res.status(401).json({ error: "Unauthorized" });
-  const plan = user.subscriptionPlan ?? user.plan ?? "";
-  if (plan.toLowerCase() !== "enterprise") {
-    return res.status(403).json({ error: "White label is available on the Enterprise plan only." });
-  }
-  next();
-}
-
-router.get("/config", requireEnterprise, async (req: Request, res: Response) => {
+router.get("/config", requireFeature('white_label'), async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const [config] = await db
@@ -49,7 +40,7 @@ const updateSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-router.post("/config", requireEnterprise, async (req: Request, res: Response) => {
+router.post("/config", requireFeature('white_label'), async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const data = updateSchema.parse(req.body);

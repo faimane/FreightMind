@@ -12,6 +12,7 @@ interface User {
   isSubscribed?: boolean;
   subscriptionStatus?: string;
   subscriptionPlanId?: number;
+  subscriptionPlan?: string;
 }
 
 interface AuthResponse {

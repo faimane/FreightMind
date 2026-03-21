@@ -1,0 +1,396 @@
+You are a senior full-stack developer on FreightMind.
+Audit and fix subscription plan enforcement.
+
+QUESTION TO ANSWER FIRST:
+Are plan feature restrictions actually enforced 
+server-side, or only shown in the UI pricing cards?
+
+═══════════════════════════════════════════════════
+STEP 1 — AUDIT CURRENT ENFORCEMENT
+═══════════════════════════════════════════════════
+
+Search the entire codebase and report findings:
+
+A) Find all places where hasFeature() is called:
+   → List each file + line + which feature checked
+
+B) Find all places where subscription_plan is 
+   checked server-side:
+   → List each file + line + what it blocks
+
+C) Find all API routes that check plan/features
+   before executing:
+   → List route + check type + what happens if fails
+
+D) Find any middleware that enforces features:
+   → Does it exist? Where? What does it block?
+
+E) Check these specific features — are they 
+   enforced server-side or UI only?
+
+   elevation_3d:
+   → Is the elevation API route protected? YES/NO
+   → File + line if yes
+
+   weather_live:
+   → Is the weather API route protected? YES/NO
+   → File + line if yes
+
+   ai_predictive:
+   → Is the AI recommendations route protected? YES/NO
+   → File + line if yes
+
+   api_access:
+   → Is the /api/* external access protected? YES/NO
+   → File + line if yes
+
+   white_label:
+   → Is white label config route protected? YES/NO
+   → File + line if yes
+
+REPORT FORMAT for Step 1:
+"Feature X: UI ONLY / SERVER ENFORCED"
+For each of the 5 features above.
+
+═══════════════════════════════════════════════════
+STEP 2 — ADD REAL SERVER-SIDE ENFORCEMENT
+═══════════════════════════════════════════════════
+
+Create server/middleware/featureGuard.ts:
+
+import { Request, Response, NextFunction } from 'express'
+import { hasFeature } from '../services/pricing'
+
+export const requireFeature = (feature: string) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = req.user as any
+    if (!user) {
+      return res.status(401).json({ 
+        error: 'Authentication required' 
+      })
+    }
+    
+    const plan = user.subscription_plan || 'starter'
+    
+    if (!hasFeature(plan, feature)) {
+      return res.status(403).json({
+        error: 'Feature not available on your plan',
+        feature: feature,
+        current_plan: plan,
+        upgrade_url: '/pricing',
+        message: `Upgrade to access ${feature
+          .replace(/_/g, ' ')}`
+      })
+    }
+    next()
+  }
+}
+
+═══════════════════════════════════════════════════
+STEP 3 — PROTECT ROUTES BY FEATURE
+═══════════════════════════════════════════════════
+
+Find the route files for each feature and add 
+requireFeature() middleware.
+
+Search for routes related to:
+
+1. ELEVATION 3D
+   Search: "elevation", "terrain", "gradient"
+   Find the route → add middleware:
+   router.get('/elevation', 
+     requireFeature('elevation_3d'), 
+     elevationHandler)
+
+2. WEATHER LIVE  
+   Search: "weather", "forecast", "storm"
+   Find the route → add middleware:
+   router.get('/weather',
+     requireFeature('weather_live'),
+     weatherHandler)
+
+3. AI PREDICTIVE
+   Search: "ai", "recommendations", 
+           "predict", "forecast"
+   Find the route → add middleware:
+   router.get('/ai-recommendations',
+     requireFeature('ai_predictive'),
+     aiHandler)
+   
+   Also protect:
+   router.get('/recommendations',
+     requireFeature('ai_predictive'),
+     recommendationsHandler)
+
+4. API ACCESS (external API keys)
+   Search: "api-key", "apiKey", 
+           "external", "developer"
+   Find route → add middleware:
+   router.post('/api-keys',
+     requireFeature('api_access'),
+     apiKeyHandler)
+
+5. WHITE LABEL
+   Search: "white-label", "whitelabel",
+           "custom-domain", "branding"
+   Find route → add middleware:
+   router.post('/white-label',
+     requireFeature('white_label'),
+     whiteLabelHandler)
+
+6. CRM (Pro+ only)
+   Search: "customers", "crm", "contacts"
+   Find the customers/CRM routes → add:
+   router.get('/customers',
+     requireFeature('crm'),
+     customersHandler)
+   router.post('/customers',
+     requireFeature('crm'),
+     createCustomerHandler)
+
+7. ADVANCED ANALYTICS (Business+ only)
+   Search: "analytics", "reports", 
+           "benchmark", "insights"
+   Find route → add middleware:
+   router.get('/analytics',
+     requireFeature('analytics_advanced'),
+     analyticsHandler)
+
+═══════════════════════════════════════════════════
+STEP 4 — ADD FRONTEND FEATURE GATE
+═══════════════════════════════════════════════════
+
+Create client/src/components/FeatureGate.tsx:
+
+import { useAuth } from '../hooks/useAuth'
+import { hasFeature } from '../../../server/services/pricing'
+
+interface FeatureGateProps {
+  feature: string
+  children: React.ReactNode
+  fallback?: React.ReactNode
+}
+
+export const FeatureGate = ({ 
+  feature, 
+  children, 
+  fallback 
+}: FeatureGateProps) => {
+  const { user } = useAuth()
+  const plan = user?.subscription_plan || 'starter'
+  
+  if (!hasFeature(plan, feature)) {
+    return fallback ? <>{fallback}</> : (
+      <div className="relative">
+        <div className="opacity-30 pointer-events-none 
+                        select-none blur-sm">
+          {children}
+        </div>
+        <div className="absolute inset-0 flex flex-col
+                        items-center justify-center 
+                        bg-slate-900/80 rounded-lg">
+          <div className="text-2xl mb-2">🔒</div>
+          <p className="text-white text-sm font-medium 
+                        mb-1">
+            {feature.replace(/_/g, ' ')
+                    .replace(/\b\w/g, l => l.toUpperCase())}
+          </p>
+          <p className="text-gray-400 text-xs mb-3">
+            Not available on your current plan
+          </p>
+          <a href="/pricing"
+             className="px-3 py-1.5 bg-teal-600 
+                        text-white text-xs rounded-lg
+                        hover:bg-teal-700">
+            Upgrade Plan
+          </a>
+        </div>
+      </div>
+    )
+  }
+  
+  return <>{children}</>
+}
+
+Use it in the app like this:
+<FeatureGate feature="elevation_3d">
+  <ElevationAnalysisComponent />
+</FeatureGate>
+
+<FeatureGate feature="ai_predictive">
+  <AIRecommendationsPage />
+</FeatureGate>
+
+<FeatureGate feature="crm">
+  <CustomersPage />
+</FeatureGate>
+
+Find all feature-specific pages/components 
+in client/src/ and wrap them with FeatureGate.
+
+═══════════════════════════════════════════════════
+STEP 5 — SIDEBAR NAVIGATION LOCKING
+═══════════════════════════════════════════════════
+
+Find the sidebar navigation component.
+For menu items that require specific features,
+show a 🔒 lock icon and grey them out for 
+users without access:
+
+const navItems = [
+  { 
+    label: 'Dashboard', 
+    icon: 'dashboard',
+    path: '/dashboard',
+    feature: null  // always accessible
+  },
+  { 
+    label: 'AI Recommendations', 
+    icon: 'ai',
+    path: '/ai-recommendations',
+    feature: 'ai_predictive'  // Pro+ only... 
+                               // wait — check pricing
+                               // AI Recommendations 
+                               // is available on Pro?
+                               // No — ai_predictive 
+                               // is Business+
+                               // Update accordingly
+  },
+  { 
+    label: 'Shipments', 
+    icon: 'shipments',
+    path: '/shipments',
+    feature: null  // always accessible
+  },
+  { 
+    label: 'Customers', 
+    icon: 'customers',
+    path: '/customers',
+    feature: 'crm'  // Pro+ only
+  },
+  {
+    label: 'Fleet Management',
+    icon: 'fleet',
+    path: '/fleet',
+    feature: null  // always accessible
+  },
+  {
+    label: 'Warehouses',
+    icon: 'warehouses', 
+    path: '/warehouses',
+    feature: null  // always accessible
+  },
+  {
+    label: 'Documents',
+    icon: 'documents',
+    path: '/documents',
+    feature: null  // always accessible (export_documents)
+  },
+  {
+    label: 'Analytics',
+    icon: 'analytics',
+    path: '/analytics',
+    feature: 'analytics_advanced'  // Business+ only
+  }
+]
+
+For locked items in sidebar:
+- Show item with 🔒 icon
+- Grey color (#64748B)
+- On click: show tooltip "Upgrade to [Plan] to access"
+- Do NOT navigate to the page
+- Link to /pricing instead
+
+═══════════════════════════════════════════════════
+STEP 6 — API RESPONSE WHEN FEATURE LOCKED
+═══════════════════════════════════════════════════
+
+When a locked feature API is called, return:
+
+HTTP 403 with body:
+{
+  "error": "Feature not available on your plan",
+  "feature": "elevation_3d",
+  "current_plan": "starter",
+  "required_plan": "pro",
+  "upgrade_url": "/pricing",
+  "message": "Upgrade to Pro to access 
+               3D Elevation terrain analysis"
+}
+
+The "required_plan" field should be calculated:
+- elevation_3d → "pro"
+- ai_predictive → "business"  
+- white_label → "enterprise"
+- api_access → "business"
+- crm → "pro"
+- analytics_advanced → "business"
+
+Add helper in pricing.ts:
+export const getRequiredPlan = (feature: string): 
+  string => {
+  const planOrder = [
+    'starter', 'pro', 'business', 'enterprise'
+  ]
+  for (const plan of planOrder) {
+    if (PLANS[plan]?.features[feature] === true) {
+      return plan
+    }
+  }
+  return 'enterprise'
+}
+
+═══════════════════════════════════════════════════
+STEP 7 — ALSO FIX RATE LIMITING + QC
+═══════════════════════════════════════════════════
+
+Confirm these rate limit fixes are in place
+in server/security.ts:
+
+□ Global limit: 500 req / 15 min
+□ Auth limit: 50 req / 15 min  
+□ trust proxy = 1 (for CloudFront/ALB)
+□ Health check endpoints excluded
+□ Custom error message with retryAfter field
+
+If not in place → apply them now.
+
+═══════════════════════════════════════════════════
+FINAL REPORT
+═══════════════════════════════════════════════════
+
+╔════════════════════════════════════════════╗
+║   FREIGHTMIND ENFORCEMENT AUDIT REPORT     ║
+╠════════════════════════════════════════════╣
+║ BEFORE (what was UI-only):                 ║
+║  elevation_3d     → UI ONLY / ENFORCED     ║
+║  weather_live     → UI ONLY / ENFORCED     ║
+║  ai_predictive    → UI ONLY / ENFORCED     ║
+║  api_access       → UI ONLY / ENFORCED     ║
+║  white_label      → UI ONLY / ENFORCED     ║
+║  crm              → UI ONLY / ENFORCED     ║
+║  analytics        → UI ONLY / ENFORCED     ║
+╠════════════════════════════════════════════╣
+║ AFTER (what is now server-enforced):       ║
+║  elevation_3d     → ENFORCED ✅            ║
+║  weather_live     → ENFORCED ✅            ║
+║  ai_predictive    → ENFORCED ✅            ║
+║  api_access       → ENFORCED ✅            ║
+║  white_label      → ENFORCED ✅            ║
+║  crm              → ENFORCED ✅            ║
+║  analytics        → ENFORCED ✅            ║
+╠════════════════════════════════════════════╣
+║ Frontend FeatureGate: ADDED ✅             ║
+║ Sidebar locking:      ADDED ✅             ║
+║ 403 responses:        ADDED ✅             ║
+║ Rate limit fix:       CONFIRMED ✅         ║
+╠════════════════════════════════════════════╣
+║ Build: npm run build → SUCCESS / FAIL      ║
+╠════════════════════════════════════════════╣
+║ OVERALL: REAL ENFORCEMENT ACTIVE /         ║
+║          STILL UI ONLY                     ║
+╚════════════════════════════════════════════╝
+
+List all routes protected + middleware added.
+List any features that could NOT be enforced
+and explain why.
