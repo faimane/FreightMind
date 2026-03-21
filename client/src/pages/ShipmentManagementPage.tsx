@@ -1057,7 +1057,7 @@ export default function ShipmentManagementPage() {
                     {filteredShipments.length} {t('shipments.shipmentsOnMap', 'shipments')}
                   </span>
                 </div>
-                <div className="h-[400px] rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                <div className="h-[400px] rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 isolate">
                   <RouteOptimizationMap
                     driverLocation={driverLocation}
                     shipments={filteredShipments}

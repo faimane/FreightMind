@@ -918,3 +918,14 @@ body {
     animation: rotate 10s linear infinite;
   }
 }
+
+/* Ensure Radix UI dialogs always render above Leaflet maps.
+   Leaflet panes use z-index 200-700 internally; dialogs must beat that.
+   The `isolate` Tailwind class on the map wrapper div creates a stacking context
+   so Leaflet elements are contained — this is the belt-and-suspenders fallback. */
+[data-radix-dialog-overlay],
+[data-radix-dialog-content],
+[data-radix-alert-dialog-overlay],
+[data-radix-alert-dialog-content] {
+  z-index: 9999 !important;
+}
