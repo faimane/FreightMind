@@ -4,8 +4,8 @@
  * Env vars:
  *   - ALLOWED_ORIGINS: comma-separated origins (e.g. "https://freightmind.co,https://dXXXXXXXX.cloudfront.net")
  *   - SESSION_SECRET: long random string for sessions
- *   - RATE_LIMIT_GLOBAL: optional number (default 300 req/5m/IP)
- *   - RATE_LIMIT_AUTH: optional number (default 20 req/5m/IP)
+ *   - RATE_LIMIT_GLOBAL: optional number (default 500 req/15m/IP)
+ *   - RATE_LIMIT_AUTH: optional number (default 50 req/15m/IP)
  *   - REDIS_URL: optional redis connection URL; if absent, MemoryStore is used
  */
 import type { Application, Request } from "express";
@@ -120,22 +120,45 @@ export async function applySecurity(app: Application) {
     })
   );
 
+  // Trust CloudFront/ALB/nginx proxy so req.ip is the real client IP
+  app.set('trust proxy', 1);
+
+  // Real-IP key generator — reads the first untrusted hop from X-Forwarded-For
+  const clientIp = (req: Request): string =>
+    (typeof req.headers['x-forwarded-for'] === 'string'
+      ? req.headers['x-forwarded-for'].split(',')[0].trim()
+      : null) || req.ip || 'unknown';
+
   // ----- Global rate limit -----
   app.use(
     rateLimit({
-      windowMs: 5 * 60 * 1000, // 5 minutes
-      max: Number(process.env.RATE_LIMIT_GLOBAL || 300),
+      windowMs: 15 * 60 * 1000, // 15 minutes
+      max: Number(process.env.RATE_LIMIT_GLOBAL || 500),
       standardHeaders: true,
       legacyHeaders: false,
+      keyGenerator: clientIp,
+      skip: (req) =>
+        req.path === '/health' ||
+        req.path === '/ready' ||
+        req.path.startsWith('/api/monitoring'),
+      message: {
+        error: 'Too many requests. Please wait a moment and try again.',
+        retryAfter: 900,
+      },
     })
   );
 
-  // ----- Auth route rate limit (tight) -----
+  // ----- Auth route rate limit -----
   const authLimiter = rateLimit({
-    windowMs: 5 * 60 * 1000,
-    max: Number(process.env.RATE_LIMIT_AUTH || 20),
+    windowMs: 15 * 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_AUTH || 50),
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: clientIp,
+    message: {
+      error: 'Too many login attempts. Please wait 15 minutes before trying again.',
+      retryAfter: 900,
+    },
   });
   app.use(["/api/login", "/api/auth", "/auth/login"], authLimiter);
 
