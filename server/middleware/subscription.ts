@@ -94,6 +94,13 @@ async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: bool
       if (now <= trialEnd) {
         return { allowed: true };
       } else {
+        // Auto-update status to expired in the database
+        if (user.subscriptionStatus !== 'expired') {
+          db.update(users)
+            .set({ subscriptionStatus: 'expired' })
+            .where(eq(users.id, userId))
+            .catch(err => console.error('[subscription] Failed to auto-expire user:', err));
+        }
         return { allowed: false, reason: 'Trial expired. Please subscribe to continue.', code: 'TRIAL_EXPIRED' };
       }
     }
@@ -136,11 +143,13 @@ export async function enforceSubscription(req: Request, res: Response, next: Nex
       return next();
     }
 
-    return res.status(403).json({
+    const statusCode = result.code === 'TRIAL_EXPIRED' ? 402 : 403;
+    return res.status(statusCode).json({
       message: result.reason,
       error: result.code,
       code: result.code,
       subscriptionRequired: true,
+      redirect: result.code === 'TRIAL_EXPIRED' ? '/pricing' : undefined,
     });
   } catch (error) {
     console.error('Subscription enforcement error:', error);

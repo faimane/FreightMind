@@ -1,0 +1,221 @@
+Fix FreightMind trial flow — NO credit card required 
+for 30-day trial.
+
+CURRENT (wrong):
+User clicks "Start Trial" → Stripe Checkout 
+(card required) → 30 days free → then charged
+
+CORRECT (to implement):
+User clicks "Start Free Trial" → Signup form only
+(no card) → 30 days full access → Day 30: redirect
+to /pricing to add card and pay
+
+═══════════════════════════════════════════════════
+TASK 1 — REMOVE STRIPE FROM TRIAL SIGNUP
+═══════════════════════════════════════════════════
+
+In server/routes/index.ts and 
+server/services/stripe-subscription.ts:
+
+When a user registers/signs up:
+- Do NOT create Stripe checkout session
+- Do NOT collect payment method
+- Just set in DB:
+    subscription_plan = 'starter' (or chosen plan)
+    subscription_status = 'trial'
+    trial_ends_at = NOW() + INTERVAL '30 days'
+    subscribed_at = NULL (not paid yet)
+
+Remove any Stripe call from the registration flow.
+
+═══════════════════════════════════════════════════
+TASK 2 — TRIAL EXPIRY ENFORCEMENT
+═══════════════════════════════════════════════════
+
+In server/middleware/subscription.ts:
+
+When user makes any authenticated request:
+  IF subscription_status = 'trial' 
+  AND trial_ends_at < NOW()
+  THEN:
+    UPDATE users SET subscription_status = 'expired'
+    Return 402 { 
+      error: 'Trial expired',
+      redirect: '/pricing'
+    }
+
+  IF subscription_status = 'expired'
+  THEN:
+    Block all app routes except:
+    - /api/auth/*
+    - /api/billing/*
+    - /api/payments/*
+    - /api/contact-sales
+    Return 402 { 
+      error: 'Subscription required',
+      redirect: '/pricing' 
+    }
+
+═══════════════════════════════════════════════════
+TASK 3 — TRIAL EXPIRY EMAILS
+═══════════════════════════════════════════════════
+
+In server/services/email.ts or create 
+server/jobs/trial-reminders.ts:
+
+Run a daily job (setInterval every 24h):
+
+  -- Day 25: send "5 days left" email
+  SELECT id, email, name, trial_ends_at 
+  FROM users 
+  WHERE subscription_status = 'trial'
+  AND trial_ends_at BETWEEN 
+    NOW() + INTERVAL '4 days' 
+    AND NOW() + INTERVAL '5 days'
+  AND reminder_sent_5d IS NULL;
+
+  -- Day 28: send "2 days left" email  
+  SELECT id, email, name, trial_ends_at
+  FROM users
+  WHERE subscription_status = 'trial'
+  AND trial_ends_at BETWEEN
+    NOW() + INTERVAL '1 day'
+    AND NOW() + INTERVAL '2 days'
+  AND reminder_sent_2d IS NULL;
+
+  -- Day 30: send "expired" email
+  SELECT id, email, name
+  FROM users
+  WHERE subscription_status = 'trial'
+  AND trial_ends_at < NOW();
+
+Add columns to users table:
+  ALTER TABLE users 
+    ADD COLUMN IF NOT EXISTS reminder_sent_5d 
+      TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS reminder_sent_2d 
+      TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS reminder_sent_expired 
+      TIMESTAMP;
+
+Email content:
+
+5-day reminder:
+  Subject: "Your FreightMind trial ends in 5 days"
+  Body: "Hi [name], your 30-day trial expires on 
+  [date]. Keep full access — choose your plan today.
+  [Choose Plan Button → freightmind.co/pricing]"
+
+2-day reminder:
+  Subject: "⚠️ 2 days left on your FreightMind trial"
+  Body: "Hi [name], your trial expires on [date].
+  Don't lose access to your routes and fleet data.
+  [Upgrade Now → freightmind.co/pricing]"
+
+Expired:
+  Subject: "Your FreightMind trial has ended"
+  Body: "Hi [name], your trial has ended.
+  Subscribe now to continue using FreightMind.
+  [Choose Plan → freightmind.co/pricing]
+  Questions? Reply to this email."
+
+Send via Postmark, fallback Resend.
+From: "FreightMind" <support@freightmind.co>
+
+═══════════════════════════════════════════════════
+TASK 4 — PAYMENT FLOW AFTER TRIAL
+═══════════════════════════════════════════════════
+
+When trial expires, user goes to /pricing:
+- Shows 4 plan cards normally
+- "Start Free Trial" buttons → change to 
+  "Subscribe Now" (no more trial badge)
+  for users with subscription_status = 'expired'
+
+When user clicks "Subscribe Now":
+  → Stripe Checkout (card required this time)
+  → trial_period_days: 0 (no more trial)
+  → Charge immediately on signup
+
+In server/routes/index.ts 
+POST /api/payments/create-subscription:
+
+  Check user's subscription_status:
+  IF 'trial' or 'active':
+    trial_period_days: 0
+    (they already used trial or are active)
+  
+  Always use getStripePrice(plan, period) 
+  for the price ID — no changes there.
+
+═══════════════════════════════════════════════════
+TASK 5 — UPDATE PRICING PAGE UI
+═══════════════════════════════════════════════════
+
+In client/src/pages/Pricing.tsx:
+
+Show different CTA based on user status:
+
+IF not logged in:
+  Button: "Start 30-Day Free Trial"
+  Subtext: "No credit card required"
+
+IF logged in + status = 'trial':
+  Button: "Current Plan" (disabled, gray)
+  OR "Upgrade" if showing higher plan
+
+IF logged in + status = 'expired':
+  Button: "Subscribe Now — $XX/month"
+  Subtext: "Trial ended — add card to continue"
+  No trial period shown
+
+IF logged in + status = 'active':
+  Button: "Current Plan" or "Manage"
+
+Update the top banner:
+FROM: "30-day free trial, no credit card required"
+TO:   "30-day free trial — no credit card required
+       Cancel anytime"
+
+═══════════════════════════════════════════════════
+TASK 6 — DASHBOARD TRIAL BANNER
+═══════════════════════════════════════════════════
+
+In client/src/pages/Dashboard.tsx:
+
+Show trial countdown banner at top when 
+subscription_status = 'trial':
+
+IF days_remaining > 5:
+  Blue banner: 
+  "🎉 Trial active — X days remaining | 
+   Choose your plan →"
+
+IF days_remaining <= 5:
+  Orange banner:
+  "⚠️ Trial ending soon — X days left | 
+   Upgrade now →"
+
+IF days_remaining <= 1:
+  Red banner:
+  "🚨 Trial expires tomorrow! | 
+   Add payment method →"
+
+Calculate days_remaining:
+  Math.ceil((trial_ends_at - Date.now()) 
+    / (1000 * 60 * 60 * 24))
+
+═══════════════════════════════════════════════════
+FINAL CHECKLIST:
+═══════════════════════════════════════════════════
+
+□ Signup → NO Stripe, just set trial in DB
+□ Trial = 30 days full access, no card
+□ Day 25 reminder email sent
+□ Day 28 reminder email sent  
+□ Day 30 → status = expired, redirect /pricing
+□ /pricing shows "Subscribe Now" for expired users
+□ Stripe Checkout only triggered after trial ends
+□ No trial_period_days on post-trial checkout
+□ Dashboard shows trial countdown banner
+□ npm run build → SUCCESS

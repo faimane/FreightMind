@@ -232,7 +232,7 @@ const SECTIONS: DocSection[] = [
               <><strong>Analytics</strong> — Fleet KPIs, cost analysis, and reporting dashboards</>,
             ]} />
             <H2>Plans & Pricing</H2>
-            <P>All plans include a 7-day free trial. No credit card required to start.</P>
+            <P>All plans include a 30-day free trial. No credit card required to start.</P>
             <Table
               headers={['Plan', 'Price', 'Best for']}
               rows={[
@@ -256,7 +256,7 @@ const SECTIONS: DocSection[] = [
         id: 'quick-start', sectionId: 'getting-started',
         title: 'Quick Start (5 min)',
         headings: ['Before You Begin', 'Setup Steps', 'First Route'],
-        searchText: 'register freightmind email password 7 day free trial no credit card paypal depot location new route origin destination analyze elevation dispatch driver browser no installation',
+        searchText: 'register freightmind email password 30 day free trial no credit card paypal depot location new route origin destination analyze elevation dispatch driver browser no installation',
         content: () => (
           <div>
             <P>Get from zero to your first analyzed route in under 5 minutes. No app installation required — FreightMind runs entirely in the browser.</P>
@@ -270,7 +270,7 @@ const SECTIONS: DocSection[] = [
             <H2>Setup Steps</H2>
             <OL items={[
               <><strong>Register</strong> at <a href="https://freightmind.co" target="_blank" rel="noopener noreferrer" style={{ color: C.teal }}>freightmind.co</a> with your email + password</>,
-              <><strong>Start your 7-day free trial</strong> — no credit card required</>,
+              <><strong>Start your 30-day free trial</strong> — no credit card required</>,
               <><strong>Choose a plan</strong> and pay via PayPal when your trial ends</>,
               <><strong>Set your depot location:</strong> Settings → Fleet → Depot</>,
               <><strong>Click "New Route"</strong>, enter origin + destination + optional stops</>,
@@ -462,10 +462,10 @@ const SECTIONS: DocSection[] = [
         id: 'plans-pricing', sectionId: 'billing',
         title: 'Plans & Pricing',
         headings: ['Starter', 'Professional', 'Enterprise', 'Free Trial'],
-        searchText: 'starter 25 month professional 35 month enterprise 89 month shipments tracking gps fleet warehouse ai route optimization 7 day free trial no credit card paypal usd cancel anytime',
+        searchText: 'starter 25 month professional 35 month enterprise 89 month shipments tracking gps fleet warehouse ai route optimization 30 day free trial no credit card paypal usd cancel anytime',
         content: () => (
           <div>
-            <P>FreightMind offers three plans. All include a 7-day free trial with no credit card required. Pricing is in USD. Cancel anytime.</P>
+            <P>FreightMind offers three plans. All include a 30-day free trial with no credit card required. Pricing is in USD. Cancel anytime.</P>
             <Note>"No credit card required to start your free trial. Cancel anytime."</Note>
             <PlanCard
               name="Starter"
@@ -522,7 +522,7 @@ const SECTIONS: DocSection[] = [
               excludes={[]}
             />
             <H2>Free Trial</H2>
-            <P>All plans start with a 7-day free trial. No credit card is required to begin. At the end of the trial, choose a plan and pay via PayPal to continue. If you do not subscribe, your account is paused.</P>
+            <P>All plans start with a 30-day free trial. No credit card is required to begin. At the end of the trial, choose a plan and pay via PayPal to continue. If you do not subscribe, your account is paused.</P>
           </div>
         ),
       },
@@ -530,7 +530,7 @@ const SECTIONS: DocSection[] = [
         id: 'payments', sectionId: 'billing',
         title: 'Payments',
         headings: ['Payment Method', 'Subscription Activation', 'Receipts & Confirmation'],
-        searchText: 'paypal payment worldwide subscription activation neon db expiry date server side postmark receipt trial 7 days usd',
+        searchText: 'paypal payment worldwide subscription activation neon db expiry date server side postmark receipt trial 30 days usd',
         content: () => (
           <div>
             <H2>Payment Method</H2>
@@ -547,7 +547,7 @@ const SECTIONS: DocSection[] = [
             <UL items={[
               'A payment confirmation email is sent via Postmark immediately after successful payment',
               'Receipts include the plan name, amount paid, and subscription period',
-              'Trial period: 7 days, no payment required to start',
+              'Trial period: 30 days, no payment required to start',
             ]} />
           </div>
         ),

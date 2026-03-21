@@ -588,9 +588,9 @@ export function registerRoutes(app: Express): Server {
 
       const hashedPassword = await bcryptjs.hash(password, 10);
       
-      // Set trial end date (7 days from now)
+      // Set trial end date (30 days from now)
       const trialEndDate = new Date();
-      trialEndDate.setDate(trialEndDate.getDate() + 7);
+      trialEndDate.setDate(trialEndDate.getDate() + 30);
 
       const userData = {
         username,

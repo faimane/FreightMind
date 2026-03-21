@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   Check, X, Star, Truck, Zap, BarChart3, Globe, Building2,
   Shield, Headphones, ChevronDown, ChevronUp
@@ -135,6 +136,24 @@ export default function PricingPage() {
   const [showComparison, setShowComparison] = useState(false);
   const [showSalesModal, setShowSalesModal] = useState(false);
 
+  const { data: user } = useQuery<{ id: number; subscriptionStatus?: string; subscriptionPlan?: string; isSubscribed?: boolean; isTrial?: boolean } | null>({
+    queryKey: ['/api/user'],
+    retry: false,
+  });
+
+  const isLoggedIn = !!user?.id;
+  const trialExpired = isLoggedIn && (user?.subscriptionStatus === 'expired' || (!user?.isTrial && !user?.isSubscribed));
+  const currentPlan = user?.subscriptionPlan?.toLowerCase();
+
+  function getPlanCta(plan: typeof PLANS[0]): string {
+    if (plan.ctaHref === null) return 'Contact Sales';
+    if (!isLoggedIn) return 'Start 30-Day Free Trial';
+    if (trialExpired) return 'Subscribe Now';
+    if (currentPlan === plan.id && user?.isSubscribed) return 'Current Plan';
+    if (user?.isSubscribed) return 'Switch Plan';
+    return 'Upgrade Now';
+  }
+
   function getPrice(monthly: number) {
     return billing === "annual" ? monthly * 10 : monthly;
   }
@@ -142,9 +161,13 @@ export default function PricingPage() {
   function handleCta(plan: typeof PLANS[0]) {
     if (plan.ctaHref === null) {
       setShowSalesModal(true);
-    } else {
-      setLocation(plan.ctaHref);
+      return;
     }
+    if (!isLoggedIn) {
+      setLocation(plan.ctaHref);
+      return;
+    }
+    setLocation(`/billing?plan=${plan.id}&period=${billing}`);
   }
 
   return (
@@ -152,7 +175,7 @@ export default function PricingPage() {
       {/* Top Banner */}
       <div className="bg-gradient-to-r from-[#0EA5E9] to-[#0369a1] py-3 text-center">
         <p className="text-sm font-medium text-white">
-          All plans include unlimited trucks, drivers & shipments — 7-day free trial, no credit card required
+          All plans include unlimited trucks, drivers & shipments — 30-day free trial, no credit card required
         </p>
       </div>
 
@@ -260,7 +283,8 @@ export default function PricingPage() {
               {/* CTA */}
               <button
                 onClick={() => handleCta(plan)}
-                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all ${
+                disabled={currentPlan === plan.id && user?.isSubscribed}
+                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
                   plan.popular
                     ? "bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white hover:from-[#0284c7] hover:to-[#0369a1] shadow-lg"
                     : plan.gold
@@ -270,7 +294,7 @@ export default function PricingPage() {
                     : "bg-slate-700 text-white hover:bg-slate-600"
                 }`}
               >
-                {plan.cta}
+                {getPlanCta(plan)}
               </button>
             </div>
           ))}

@@ -337,14 +337,14 @@ export function FreightMindApp() {
       const trialEndDate = new Date(user.trialEndsAt);
       const now = new Date();
       if (now > trialEndDate && !user.isSubscribed) {
-        setLocation('/subscription');
+        setLocation('/pricing');
         return;
       }
     }
 
     // Case 2: user has no trial and no active subscription
     if (!user.isTrial && !user.isSubscribed && user.role !== 'admin') {
-      setLocation('/subscription');
+      setLocation('/pricing');
     }
   }, [user, location, setLocation]);
 

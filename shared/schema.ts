@@ -92,6 +92,9 @@ export const users = pgTable("users", {
   // Subscription & Trial Management
   isTrial: boolean("is_trial").default(true).notNull(), // Is user on free trial
   trialEndsAt: timestamp("trial_ends_at"), // When the trial expires
+  reminderSent5d: timestamp("reminder_sent_5d"), // When 5-day reminder was sent
+  reminderSent2d: timestamp("reminder_sent_2d"), // When 2-day reminder was sent
+  reminderSentExpired: timestamp("reminder_sent_expired"), // When expiry email was sent
   isSubscribed: boolean("is_subscribed").default(false).notNull(), // Active subscription status
   stripeCustomerId: text("stripe_customer_id"), // Stripe customer ID
   stripeSubscriptionId: text("stripe_subscription_id"), // Stripe subscription ID

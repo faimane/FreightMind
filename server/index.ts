@@ -13,6 +13,7 @@ import { validateServerEnvironment } from './env-validator';
 import { setupVite, serveStatic, log } from "./vite";
 
 import './types/session';
+import { startTrialReminderJob } from './jobs/trial-reminders';
 
 const app = express();
 
@@ -57,6 +58,9 @@ try {
 
     registerRoutes(app);
     log('App routes ready');
+
+    startTrialReminderJob();
+    log('Trial reminder job started');
 
     const server = createServer(app);
 

@@ -44,7 +44,7 @@ export async function createStripeCustomer(userData: SubscriptionData): Promise<
 }
 
 /**
- * Create a subscription with 7-day free trial
+ * Create a subscription with 30-day free trial
  */
 export async function createSubscriptionWithTrial(
   customerId: string,

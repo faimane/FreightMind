@@ -121,7 +121,7 @@ export function PremiumFeatureLock({ feature, title, description, children }: Pr
             </Button>
             
             <div className="text-xs text-gray-500">
-              7-day free trial • Cancel anytime • No setup fees
+              30-day free trial • Cancel anytime • No setup fees
             </div>
           </div>
         </div>
