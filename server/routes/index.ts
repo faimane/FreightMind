@@ -55,6 +55,7 @@ import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
 import PDFDocument from 'pdfkit';
 import { GLOBAL_AIRPORTS, GLOBAL_HARBOURS, findNearestAirport, findNearestHarbour, getCountryContinent } from '../data/global-transport-hubs.js';
+import { getStripePrice, normalizePlanName } from '../config/stripe-prices';
 
 // Simple logger function to avoid import issues
 const log = (message: string) => {
@@ -5493,48 +5494,26 @@ export function registerRoutes(app: Express): Server {
           .where(eq(users.id, userId));
       }
 
-      // Get plan details from request or default
-      const { planId = 2, billingPeriod = 'monthly' } = req.body; // Default to Pro plan
-      
-      // Define plan pricing
-      const plans = [
-        { id: 1, name: 'Starter', monthlyPrice: 25, yearlyPrice: 240 },
-        { id: 2, name: 'Pro', monthlyPrice: 35, yearlyPrice: 336 },
-        { id: 3, name: 'Business', monthlyPrice: 75, yearlyPrice: 720 }
-      ];
-      
-      const selectedPlan = plans.find(p => p.id === planId) || plans[1]; // Default to Pro
-      const amount = billingPeriod === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice;
-      
-      // Create a product first, then price
-      const product = await stripe.products.create({
-        name: `FreightMind ${selectedPlan.name}`,
-        description: `${selectedPlan.name} plan - Complete logistics management platform`
-      });
+      // Get plan details from request
+      const { planId = 'pro', billingPeriod = 'monthly' } = req.body;
+      const planName = normalizePlanName(String(planId));
+      const period = billingPeriod === 'yearly' ? 'yearly' : 'monthly';
+      const stripePriceId = getStripePrice(planName, period);
 
-      const price = await stripe.prices.create({
-        currency: 'usd',
-        unit_amount: Math.round(amount * 100), // Convert to cents
-        recurring: {
-          interval: billingPeriod === 'yearly' ? 'year' : 'month',
-        },
-        product: product.id,
-      });
-
-      // Create subscription with immediate payment required
+      // Create subscription with 7-day trial
       const subscription = await stripe.subscriptions.create({
         customer: customerId,
-        items: [{
-          price: price.id,
-        }],
+        items: [{ price: stripePriceId }],
         payment_behavior: 'default_incomplete',
         payment_settings: {
           save_default_payment_method: 'on_subscription',
         },
         expand: ['latest_invoice.payment_intent'],
-        trial_period_days: 0, // No trial
+        trial_period_days: 7,
         metadata: {
-          userId: userId.toString()
+          userId: userId.toString(),
+          plan: planName,
+          period,
         }
       });
 

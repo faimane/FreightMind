@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { db } from '@db';
 import { subscriptionPlans, userSubscriptions } from '@shared/schema.ts';
 import { eq, and } from 'drizzle-orm';
+import { getStripePrice, normalizePlanName } from '../config/stripe-prices';
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -51,31 +52,8 @@ export class BillingService {
     // Get or create Stripe customer
     const stripeCustomerId = await this.getOrCreateStripeCustomer(userId, email, name);
 
-    // Create Stripe price if not exists
-    let stripePriceId = plan.stripePriceId;
-    if (!stripePriceId) {
-      const product = await stripe.products.create({
-        name: `FreightMind ${planName.charAt(0).toUpperCase() + planName.slice(1)} Plan`,
-        description: plan.description || undefined,
-      });
-
-      const price = await stripe.prices.create({
-        unit_amount: Math.round(plan.monthlyPrice * 100), // Convert to cents
-        currency: 'usd',
-        recurring: { interval: 'month' },
-        product: product.id,
-      });
-
-      stripePriceId = price.id;
-
-      // Update plan with Stripe IDs
-      await db.update(subscriptionPlans)
-        .set({ 
-          stripeProductId: product.id,
-          stripePriceId: price.id 
-        })
-        .where(eq(subscriptionPlans.id, plan.id));
-    }
+    const normalizedPlan = normalizePlanName(plan.name || planName);
+    const stripePriceId = getStripePrice(normalizedPlan, 'monthly');
 
     // Create Stripe subscription
     const subscription = await stripe.subscriptions.create({

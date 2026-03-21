@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { db } from '@db';
 import { users, subscriptionPlans } from '@shared/schema';
 import { eq } from 'drizzle-orm';
+import { getStripePrice, normalizePlanName, type BillingPeriod } from '../config/stripe-prices';
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY environment variable is required');
@@ -192,7 +193,8 @@ export async function createCheckoutSession(
   userId: number,
   successUrl: string,
   cancelUrl: string,
-  planId?: number
+  planId?: number,
+  period: BillingPeriod = 'monthly'
 ): Promise<string> {
   try {
     const user = await db.query.users.findFirst({
@@ -230,31 +232,21 @@ export async function createCheckoutSession(
       throw new Error(`Plan not found (ID: ${planId || 'Starter'})`);
     }
 
+    const planName = normalizePlanName(plan.name);
+    const priceId = getStripePrice(planName, period);
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: 'subscription',
       payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: plan.name,
-              description: plan.description,
-            },
-            unit_amount: Math.round(plan.monthlyPrice * 100),
-            recurring: {
-              interval: 'month',
-            },
-          },
-          quantity: 1,
-        },
-      ],
+      line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: {
-        trial_period_days: 7, // 7-day trial for all new subscriptions
+        trial_period_days: 7,
         metadata: {
           userId: userId.toString(),
           planId: plan.id.toString(),
+          plan: planName,
+          period,
         },
       },
       success_url: successUrl,

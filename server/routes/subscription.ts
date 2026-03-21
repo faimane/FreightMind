@@ -57,7 +57,7 @@ export function setupSubscriptionRoutes(app: Express): void {
         return res.status(401).json({ message: "Not authenticated" });
       }
 
-      const { successUrl, cancelUrl, planId } = req.body;
+      const { successUrl, cancelUrl, planId, period } = req.body;
       
       if (!successUrl || !cancelUrl) {
         return res.status(400).json({ 
@@ -65,11 +65,14 @@ export function setupSubscriptionRoutes(app: Express): void {
         });
       }
 
+      const billingPeriod = period === 'yearly' ? 'yearly' : 'monthly';
+
       const checkoutUrl = await createCheckoutSession(
         req.session.user.id, 
         successUrl, 
         cancelUrl,
-        planId ? parseInt(planId) : undefined
+        planId ? parseInt(planId) : undefined,
+        billingPeriod
       );
 
       res.json({ checkoutUrl });
