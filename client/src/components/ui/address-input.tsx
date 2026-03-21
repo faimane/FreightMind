@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MapPin, Loader2 } from 'lucide-react';
+import { loadGoogleMaps } from '../../lib/loadGoogleMaps';
 import { cn } from '@/lib/utils';
 
 interface AddressSuggestion {
@@ -56,6 +57,11 @@ export function AddressInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
+
+  // Pre-load Google Maps + Places library on mount
+  useEffect(() => {
+    loadGoogleMaps().catch(() => {});
+  }, []);
 
   useEffect(() => {
     setInputValue(value);
