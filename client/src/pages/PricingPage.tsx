@@ -189,7 +189,7 @@ export default function PricingPage() {
             className={`text-sm font-semibold transition-colors ${billing === "annual" ? "text-white" : "text-slate-400 hover:text-slate-300"}`}
           >
             Annual{" "}
-            <span className="text-[#0EA5E9] ml-1">Save 20%</span>
+            <span className="text-[#0EA5E9] ml-1">Save 2 months free</span>
           </button>
         </div>
 

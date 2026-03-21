@@ -68,8 +68,8 @@ export async function createSubscriptionWithTrial(
       throw new Error('Subscription plan not found');
     }
 
-    // Create Stripe subscription with 7-day trial for all plans
-    const trialDays = 7;
+    // Create Stripe subscription with 30-day trial for all plans
+    const trialDays = 30;
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
       items: [
@@ -241,7 +241,7 @@ export async function createCheckoutSession(
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: {
-        trial_period_days: 7,
+        trial_period_days: 30,
         metadata: {
           userId: userId.toString(),
           planId: plan.id.toString(),

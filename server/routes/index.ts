@@ -5509,7 +5509,7 @@ export function registerRoutes(app: Express): Server {
           save_default_payment_method: 'on_subscription',
         },
         expand: ['latest_invoice.payment_intent'],
-        trial_period_days: 7,
+        trial_period_days: 30,
         metadata: {
           userId: userId.toString(),
           plan: planName,

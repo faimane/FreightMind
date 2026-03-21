@@ -109,8 +109,8 @@ export function setupSubscriptionRoutes(app: Express): void {
         fullName: user.fullName || user.username,
       });
 
-      // Set trial end date (7 days from now)
-      const trialDays = 7; // 7-day free trial for all plans
+      // Set trial end date (30 days from now)
+      const trialDays = 30; // 30-day free trial for all plans
       const trialEndDate = new Date();
       trialEndDate.setDate(trialEndDate.getDate() + trialDays);
 

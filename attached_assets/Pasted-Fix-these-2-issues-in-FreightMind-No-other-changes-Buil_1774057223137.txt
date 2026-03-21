@@ -1,0 +1,89 @@
+Fix these 2 issues in FreightMind. 
+No other changes. Build at the end.
+
+═══════════════════════════════════════
+FIX 1 — TRIAL PERIOD: 7 days → 30 days
+═══════════════════════════════════════
+
+In server/routes/index.ts and anywhere 
+trial_period_days is set:
+
+Find:
+  trial_period_days: 7
+
+Replace with:
+  trial_period_days: 30
+
+Search entire codebase for "trial_period_days"
+and "trialDays" — set ALL occurrences to 30.
+
+Also check server/config/stripe-prices.ts,
+server/services/stripe-subscription.ts,
+server/routes/subscription.ts.
+
+After fix confirm:
+□ trial_period_days: 30 everywhere
+□ No occurrence of trial_period_days: 7
+
+═══════════════════════════════════════
+FIX 2 — ANNUAL BADGE: "Save 20%" → 
+                       "Save 2 months free"
+═══════════════════════════════════════
+
+In client/src/pages/PricingPage.tsx:
+
+Find ALL occurrences of:
+  "Save 20%"
+
+Replace with:
+  "Save 2 months free"
+
+Also check:
+  client/src/pages/SubscriptionPage.tsx
+  client/src/pages/PaymentRequiredPage.tsx
+  client/src/components/PlanCard.tsx (if exists)
+
+Search entire client/ directory for "Save 20%"
+and replace ALL occurrences.
+
+After fix confirm:
+□ "Save 20%" → count: 0 anywhere in codebase
+□ "Save 2 months free" → count: ≥ 1
+
+═══════════════════════════════════════
+FIX 3 — VERIFY STRIPE PRICES SCRIPT
+═══════════════════════════════════════
+
+Read server/scripts/createStripePrices.ts
+and confirm it creates prices with these 
+exact amounts (in cents for Stripe):
+
+  starter   monthly: 4900   annual: 49000
+  pro       monthly: 9900   annual: 99000
+  business  monthly: 19900  annual: 199000
+  enterprise monthly: 49900 annual: 499000
+
+If any amount is wrong → fix it.
+
+Also confirm the script:
+□ Uses STRIPE_SECRET_KEY from env
+□ Creates products with clear names:
+  "FreightMind Starter"
+  "FreightMind Pro"
+  "FreightMind Business"
+  "FreightMind Enterprise"
+□ Logs each price ID after creation
+□ Shows copy-paste .env format at end:
+  STRIPE_PRICE_STARTER_MONTHLY=price_xxx
+  STRIPE_PRICE_STARTER_ANNUAL=price_xxx
+  etc.
+
+═══════════════════════════════════════
+FINAL CHECK:
+═══════════════════════════════════════
+
+□ trial_period_days: 30 — confirmed
+□ "Save 20%" — count: 0
+□ "Save 2 months free" — count: ≥ 1
+□ Stripe amounts correct (cents)
+□ npm run build → SUCCESS
