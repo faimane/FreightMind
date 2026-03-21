@@ -590,6 +590,35 @@ export function ContextualAIInsights() {
     retryDelay: 1000, // Wait 1 second between retries
   });
 
+  // Cargo weight optimization analysis — calls the actual optimizer for cost/carbon estimates
+  const { data: weightOptimization, isLoading: weightOptLoading } = useQuery({
+    queryKey: ['/api/optimization/optimize', routeData.origin, routeData.destination, cargoWeight, transportMode],
+    queryFn: async () => {
+      const weightVal = parseFloat(cargoWeight);
+      if (!routeData.origin || !routeData.destination || !cargoWeight || weightVal <= 0) return null;
+      const response = await fetch('/api/optimization/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          origin: routeData.origin,
+          destination: routeData.destination,
+          weight: weightVal,
+          shipmentType: 'standard',
+          urgency: 'medium',
+          preferences: { priority: 'balanced', allowMultiModal: true },
+          cargo: { hazardous: false, fragile: false, temperature_controlled: false },
+          dimensions: { length: 100, width: 100, height: 100 }
+        })
+      });
+      if (!response.ok) return null;
+      return response.json();
+    },
+    enabled: !!(routeData.origin && routeData.destination && cargoWeight && parseFloat(cargoWeight) > 0 &&
+               routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3),
+    staleTime: 5 * 60 * 1000
+  });
+
   // Refresh insights from the backend API
   const refreshInsights = useMutation({
     mutationFn: async () => {
@@ -1382,6 +1411,36 @@ export function ContextualAIInsights() {
                 </Badge>
               )}
             </div>
+            {weightOptimization?.optimization && (
+              <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-green-700">
+                    ${weightOptimization.optimization.costAnalysis?.total?.toLocaleString() ?? 
+                      weightOptimization.optimization.recommendedRoute?.[0]?.estimatedCost?.toLocaleString() ?? '—'}
+                  </div>
+                  <div className="text-xs text-green-600">{t('aiInsights.estimatedCost', 'Est. Cost (USD)')}</div>
+                </div>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-blue-700">
+                    {weightOptimization.optimization.environmentalImpact?.totalCO2 ?? 
+                     weightOptimization.optimization.recommendedRoute?.[0]?.carbonFootprint ?? '—'} kg CO₂
+                  </div>
+                  <div className="text-xs text-blue-600">{t('aiInsights.carbonFootprint', 'Carbon Footprint')}</div>
+                </div>
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-purple-700">
+                    {weightOptimization.optimization.environmentalImpact?.ecoRating ?? '—'}
+                  </div>
+                  <div className="text-xs text-purple-600">{t('aiInsights.ecoRating', 'Eco Rating')}</div>
+                </div>
+              </div>
+            )}
+            {weightOptLoading && cargoWeight && parseFloat(cargoWeight) > 0 && routeData.origin && routeData.destination && (
+              <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500" />
+                {t('aiInsights.calculatingCost', 'Calculating cost and carbon estimate...')}
+              </div>
+            )}
           </div>
 
           {/* Optional Future Date Planning */}

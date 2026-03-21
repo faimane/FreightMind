@@ -1378,7 +1378,7 @@ export function registerRoutes(app: Express): Server {
   app.patch("/api/shipments/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const { origin, destination, customerName, status } = req.body;
+      const { origin, destination, customerName, status, weight, dimensions, description } = req.body;
       
       const { db } = await import("../../db");
       const { shipments } = await import("../../shared/schema");
@@ -1395,6 +1395,9 @@ export function registerRoutes(app: Express): Server {
       if (destination !== undefined) updateData.destination = destination;
       if (customerName !== undefined) updateData.customerName = customerName;
       if (status !== undefined) updateData.status = status;
+      if (weight !== undefined) updateData.weight = weight !== '' ? parseFloat(weight) : null;
+      if (dimensions !== undefined) updateData.dimensions = dimensions;
+      if (description !== undefined) updateData.description = description;
 
       // Update shipment (only if owned by user)
       const [updatedShipment] = await db
