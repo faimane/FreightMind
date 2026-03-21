@@ -74,6 +74,21 @@ function t(key: string, fallback: string): string {
   return fallback; // Enhanced fallback system can be added later
 }
 
+// Strip emoji and non-latin-extended characters that pdfkit cannot render
+function sanitizeText(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/[\u{1F000}-\u{1FFFF}]/gu, '')   // Emoji block
+    .replace(/[\u{2600}-\u{26FF}]/gu, '')       // Misc symbols
+    .replace(/[\u{2700}-\u{27BF}]/gu, '')       // Dingbats
+    .replace(/→/g, '->')
+    .replace(/⚠️/g, '[WARNING]')
+    .replace(/✓/g, '[OK]')
+    .replace(/[^\x00-\x7F\u00C0-\u024F]/g, '') // Keep latin extended, drop rest
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     try {
@@ -110,42 +125,56 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         }
       };
 
-      // Enhanced Header Section (matching HTML)
+      // Enhanced Header Section
       const addHeader = () => {
         // Background header bar
         doc.fillColor(colors.primary)
            .rect(0, 0, 595, 120)
            .fill();
 
-        // FreightMind logo area (blue circle with icon)
-        doc.fillColor('#ffffff')
-           .circle(297, 60, 25)
+        // Brand logo: "Freight" in sky-blue + "Mind" in white, bold
+        const logoX = marginX;
+        const logoY = 22;
+        doc.fillColor('#0EA5E9')
+           .fontSize(26)
+           .font('Helvetica-Bold')
+           .text('Freight', logoX, logoY, { continued: true })
+           .fillColor('#ffffff')
+           .text('Mind');
+
+        // Accent gradient bar under logo (simulated with two rects)
+        doc.fillColor('#0EA5E9')
+           .rect(logoX, logoY + 32, 60, 3)
            .fill();
-        
-        doc.fillColor(colors.primary)
-           .fontSize(16)
-           .font('Helvetica-Bold')
-           .text('FM', 287, 52);
+        doc.fillColor('#F97316')
+           .rect(logoX + 60, logoY + 32, 60, 3)
+           .fill();
 
-        // Main title - Fixed overlapping text
-        doc.fillColor('#ffffff')
-           .fontSize(22)
-           .font('Helvetica-Bold')
-           .text('FreightMind | AI Insights', marginX, 30, {
-             align: 'center',
-             width: pageWidth
-           });
-        
-        // Second line of title
-        doc.fontSize(20)
-           .text('Recommendations Report', marginX, 55, {
-             align: 'center',
-             width: pageWidth
-           });
-
-        // Subtitle - Adjusted position
-        doc.fontSize(12)
+        // Website URL in header
+        doc.fillColor('#bfdbfe')
+           .fontSize(9)
            .font('Helvetica')
+           .text('freightmind.co', logoX, logoY + 40);
+
+        // Report title (right-aligned area)
+        doc.fillColor('#ffffff')
+           .fontSize(20)
+           .font('Helvetica-Bold')
+           .text('AI Insights Report', marginX, 30, {
+             align: 'right',
+             width: pageWidth
+           });
+        
+        doc.fontSize(13)
+           .font('Helvetica')
+           .text('Recommendations & Route Analysis', marginX, 56, {
+             align: 'right',
+             width: pageWidth
+           });
+
+        // Subtitle
+        doc.fontSize(10)
+           .fillColor('#bfdbfe')
            .text('Optimizing route efficiency using elevation, weather & traffic analysis', marginX, 85, {
              align: 'center',
              width: pageWidth
@@ -182,7 +211,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
         // Format distance to show both km and miles
         const formatDistance = (distance: string) => {
           if (!distance || distance === 'N/A' || distance === 'undefined' || distance === 'null') {
-            return 'Distance calculating...';
+            return 'N/A';
           }
           
           // Extract numeric value from distance string (e.g., "633km" -> 633)
@@ -326,7 +355,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
            .stroke();
 
         const segments = data.routeData.segments.slice(0, 3);
-        const routeText = segments.map(s => s.nearestLocation || s.location).join(' → ');
+        const routeText = segments.map(s => sanitizeText(s.nearestLocation || s.location || '')).join(' -> ');
         
         doc.fillColor(colors.dark)
            .fontSize(12)
@@ -580,7 +609,7 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
             doc.fillColor(colors.dark)
                .fontSize(9)
                .font('Helvetica')
-               .text(elevation.fuelEfficiencyMessage.replace(/[⛽⚡⚖️🚛]/g, '').trim(), marginX + 85, currentY + 75, { 
+               .text(sanitizeText(elevation.fuelEfficiencyMessage), marginX + 85, currentY + 75, { 
                  width: pageWidth - 120,
                  lineGap: 1
                });
@@ -682,16 +711,16 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
             doc.fillColor(colors.dark)
                .fontSize(12)
                .font('Helvetica-Bold')
-               .text(rec.title, marginX + 15, currentY + 10, { width: pageWidth - 120 });
+               .text(sanitizeText(rec.title), marginX + 15, currentY + 10, { width: pageWidth - 120 });
 
-            // Confidence badge - round to whole numbers for professional appearance
+            // Confidence badge — convert 0-1 decimal to percentage if needed
             if (rec.confidence && rec.confidence > 0) {
-              const roundedConfidence = Math.round(rec.confidence);
-              if (roundedConfidence > 0) {
+              const pct = rec.confidence <= 1 ? Math.round(rec.confidence * 100) : Math.round(rec.confidence);
+              if (pct >= 5) {
                 doc.fillColor(group.color)
                    .fontSize(9)
                    .font('Helvetica-Bold')
-                   .text(`${roundedConfidence}%`, marginX + pageWidth - 80, currentY + 12);
+                   .text(`${pct}%`, marginX + pageWidth - 80, currentY + 12);
               }
             }
 
@@ -699,13 +728,13 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
             doc.fillColor(colors.secondary)
                .fontSize(10)
                .font('Helvetica')
-               .text(rec.description, marginX + 15, currentY + 30, { width: pageWidth - 30 });
+               .text(sanitizeText(rec.description), marginX + 15, currentY + 30, { width: pageWidth - 30 });
 
             // Recommendation
             if (rec.recommendation) {
               doc.fillColor(group.color)
                  .fontSize(10)
-                 .text(`→ ${rec.recommendation}`, marginX + 15, currentY + 55, { width: pageWidth - 30 });
+                 .text(`>> ${sanitizeText(rec.recommendation)}`, marginX + 15, currentY + 55, { width: pageWidth - 30 });
             }
 
             currentY += 90;
@@ -732,15 +761,15 @@ export function generateEnhancedAIRecommendationPDF(data: EnhancedPDFData): Prom
           doc.fontSize(9)
              .fillColor(colors.secondary)
              .text(
-               `Generated by FreightMind AI | Page ${i + 1} of ${pageCount} | Report ID: FM-AI-${data.generatedAt.toISOString().replace(/[:.]/g, '').slice(0, -1)}`,
+               `Generated by FreightMind AI | freightmind.co | Page ${i + 1} of ${pageCount} | Report ID: FM-AI-${data.generatedAt.toISOString().replace(/[:.]/g, '').slice(0, -1)}`,
                marginX,
                760,
                { width: pageWidth, align: 'center' }
              );
 
-          // Copyright
+          // Copyright — dynamic year
           doc.fontSize(8)
-             .text('© 2025 FreightMind Logistics', marginX, 775, { width: pageWidth, align: 'center' });
+             .text(`\u00A9 ${new Date().getFullYear()} FreightMind Logistics`, marginX, 775, { width: pageWidth, align: 'center' });
         }
       }
 

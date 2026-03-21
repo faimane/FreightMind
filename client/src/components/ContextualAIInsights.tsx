@@ -1405,7 +1405,7 @@ export function ContextualAIInsights() {
                 </p>
               </div>
               {cargoWeight && parseFloat(cargoWeight) > 0 && (
-                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                <Badge className="bg-blue-50 text-blue-700 border border-blue-200">
                   <Truck className="w-3 h-3 mr-1" />
                   {parseFloat(cargoWeight).toLocaleString()} kg
                 </Badge>
