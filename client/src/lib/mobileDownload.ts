@@ -18,16 +18,21 @@ export async function downloadFile(
   const url = window.URL.createObjectURL(blob);
 
   try {
-    if (isIOS() && navigator.share) {
+    if (isIOS()) {
       const file = new File([blob], filename, { type: blob.type });
-      try {
-        await navigator.share({ files: [file], title: filename });
-        return;
-      } catch (shareErr: unknown) {
-        if (shareErr instanceof DOMException && shareErr.name === 'AbortError') {
+      const canWebShare = typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] });
+
+      if (canWebShare) {
+        try {
+          await navigator.share({ files: [file], title: filename });
           return;
+        } catch (shareErr: unknown) {
+          if (shareErr instanceof DOMException && shareErr.name === 'AbortError') {
+            return;
+          }
         }
       }
+
       const tab = window.open(url, '_blank');
       if (!tab) {
         onFallback?.();
