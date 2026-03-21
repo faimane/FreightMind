@@ -606,7 +606,13 @@ export function ContextualAIInsights() {
           weight: weightVal,
           shipmentType: 'standard',
           urgency: 'medium',
-          preferences: { priority: 'balanced', allowMultiModal: true },
+          preferences: {
+            priority: transportMode === 'air'    ? 'fastest'      :
+                      transportMode === 'sea'    ? 'cheapest'     :
+                      transportMode === 'ground' ? 'eco-friendly' :
+                                                   'balanced',
+            allowMultiModal: true
+          },
           cargo: { hazardous: false, fragile: false, temperature_controlled: false },
           dimensions: { length: 100, width: 100, height: 100 }
         })
