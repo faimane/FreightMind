@@ -293,13 +293,21 @@ export default function FleetManagementPage() {
       },
       (error) => {
         setIsLocating(false);
+        let description: string;
+        if (error.code === error.PERMISSION_DENIED) {
+          description = t('fleet.locationPermissionDenied', 'Location access was denied. Please allow location in your browser or device settings and try again.');
+        } else if (error.code === error.TIMEOUT) {
+          description = t('fleet.locationTimeout', 'GPS signal is weak or unavailable. Please move to an open area and try again.');
+        } else {
+          description = t('fleet.locationUnavailable', 'Your location is currently unavailable. Please check your GPS settings and try again.');
+        }
         toast({
           title: t('fleet.locationError', 'Location Error'),
-          description: error.message || t('fleet.locationErrorDesc', 'Failed to get your location'),
+          description,
           variant: 'destructive'
         });
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { downloadFile } from '@/lib/mobileDownload';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -781,54 +782,16 @@ export function ContextualAIInsights() {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // Handle PDF download with mobile device detection
       const blob = await response.blob();
       const filename = `FreightMind_AI_Report_${routeData.origin.replace(/[^a-zA-Z0-9]/g, '_')}_to_${routeData.destination.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
-      
-      // Detect mobile devices
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      
-      const url = window.URL.createObjectURL(blob);
-      
-      if (isMobile) {
-        // For mobile devices, open in new tab/window instead of direct download
-        const newWindow = window.open(url, '_blank');
-        if (newWindow) {
-          // Add a small delay for the PDF to load
-          setTimeout(() => {
-            newWindow.location = url;
-          }, 100);
-        } else {
-          // Fallback: try direct link click
-          window.location.href = url;
-        }
-      } else {
-        // Desktop: use traditional download approach
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.style.display = 'none';
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-      
-      setTimeout(() => window.URL.revokeObjectURL(url), 2000);
-      return { success: true, isMobile };
+      await downloadFile(blob, filename);
+      return { success: true };
     },
-    onSuccess: (result) => {
-      if (result?.isMobile) {
-        toast({
-          title: "PDF Report Opened",
-          description: "Your AI insights report opened in a new tab. Use your browser's download option or share button to save it.",
-        });
-      } else {
-        toast({
-          title: "PDF Report Downloaded",
-          description: "Your comprehensive AI insights report with weather, traffic, and elevation data has been downloaded successfully",
-        });
-      }
+    onSuccess: () => {
+      toast({
+        title: "PDF Report Downloaded",
+        description: "Your comprehensive AI insights report with weather, traffic, and elevation data has been downloaded successfully",
+      });
     },
     onError: (error) => {
       console.error('Failed to generate PDF report:', error);

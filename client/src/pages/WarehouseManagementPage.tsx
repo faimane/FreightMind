@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { downloadFile } from '@/lib/mobileDownload';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -587,14 +588,9 @@ export default function WarehouseManagementPage() {
     });
     
     // Download the file
-    workbook.xlsx.writeBuffer().then((buffer) => {
+    workbook.xlsx.writeBuffer().then(async (buffer) => {
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'warehouse-inventory-template.xlsx';
-      link.click();
-      window.URL.revokeObjectURL(url);
+      await downloadFile(blob, 'warehouse-inventory-template.xlsx');
     });
     
     toast({

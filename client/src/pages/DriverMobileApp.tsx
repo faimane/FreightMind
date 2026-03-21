@@ -3,6 +3,8 @@ import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Navigation, Truck, Phone, CheckCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { getGeoErrorMessage, GEO_OPTIONS } from '@/lib/mobileDownload';
 
 export default function DriverMobileApp() {
   const [currentLocation, setCurrentLocation] = useState<{
@@ -15,19 +17,18 @@ export default function DriverMobileApp() {
   const [isTracking, setIsTracking] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [watchId, setWatchId] = useState<number | null>(null);
+  const { toast } = useToast();
 
   // Get user's current location
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by this browser.');
+      toast({
+        title: 'Location Not Supported',
+        description: 'Geolocation is not supported by this browser.',
+        variant: 'destructive',
+      });
       return;
     }
-
-    const options = {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 60000
-    };
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -43,9 +44,13 @@ export default function DriverMobileApp() {
       },
       (error) => {
         console.error('Error getting location:', error);
-        alert('Error getting your location. Please check your GPS settings.');
+        toast({
+          title: 'Location Error',
+          description: getGeoErrorMessage(error),
+          variant: 'destructive',
+        });
       },
-      options
+      GEO_OPTIONS
     );
   };
 
@@ -84,15 +89,13 @@ export default function DriverMobileApp() {
   // Start continuous tracking
   const startTracking = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by this browser.');
+      toast({
+        title: 'Location Not Supported',
+        description: 'Geolocation is not supported by this browser.',
+        variant: 'destructive',
+      });
       return;
     }
-
-    const options = {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 30000
-    };
 
     const id = navigator.geolocation.watchPosition(
       (position) => {
@@ -108,8 +111,13 @@ export default function DriverMobileApp() {
       },
       (error) => {
         console.error('Error tracking location:', error);
+        toast({
+          title: 'Tracking Error',
+          description: getGeoErrorMessage(error),
+          variant: 'destructive',
+        });
       },
-      options
+      { ...GEO_OPTIONS, maximumAge: 30000 }
     );
 
     setWatchId(id);

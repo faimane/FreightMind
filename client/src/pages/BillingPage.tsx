@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { downloadFile } from '@/lib/mobileDownload';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
@@ -123,16 +124,7 @@ export default function BillingPage() {
       }
       
       const blob = await response.blob();
-      
-      // Create download link
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `FreightMind-Invoice-${billId}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      await downloadFile(blob, `FreightMind-Invoice-${billId}.pdf`);
 
       toast({
         title: t('billing.billingHistory.downloadStarted'),

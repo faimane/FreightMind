@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { downloadFile } from '@/lib/mobileDownload';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -284,104 +285,12 @@ export default function DocumentManagementPage() {
         if (pdfResponse.ok) {
           const blob = await pdfResponse.blob();
           if (blob && blob.size > 0) {
-            // Enhanced mobile-friendly PDF download
-            const url = window.URL.createObjectURL(blob);
             const fileName = `FreightMind_${documentData.templateId || 'document'}_${Date.now()}.pdf`;
-            
-            // Check if we're on a mobile device
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-            
-            if (isMobile) {
-              // For mobile devices, use enhanced mobile handling
-              try {
-                const newWindow = window.open(url, '_blank');
-                
-                if (newWindow && !newWindow.closed) {
-                  setTimeout(() => {
-                    try {
-                      newWindow.document.title = fileName;
-                    } catch (e) {
-                      // Ignore cross-origin errors
-                    }
-                  }, 100);
-                  
-                  toast({
-                    title: 'PDF Opened',
-                    description: 'PDF opened in new tab. Use browser menu to download or share.',
-                  });
-                } else {
-                  // Create clickable link for mobile users when popup is blocked
-                  const downloadLink = document.createElement('a');
-                  downloadLink.href = url;
-                  downloadLink.download = fileName;
-                  downloadLink.target = '_blank';
-                  downloadLink.style.position = 'fixed';
-                  downloadLink.style.top = '50%';
-                  downloadLink.style.left = '50%';
-                  downloadLink.style.transform = 'translate(-50%, -50%)';
-                  downloadLink.style.zIndex = '9999';
-                  downloadLink.style.padding = '15px 25px';
-                  downloadLink.style.backgroundColor = '#10b981';
-                  downloadLink.style.color = 'white';
-                  downloadLink.style.borderRadius = '8px';
-                  downloadLink.style.textDecoration = 'none';
-                  downloadLink.style.fontSize = '16px';
-                  downloadLink.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
-                  downloadLink.textContent = `📄 Tap to Open: ${fileName.substring(0, 25)}...`;
-                  
-                  downloadLink.addEventListener('click', () => {
-                    setTimeout(() => {
-                      if (document.body.contains(downloadLink)) {
-                        document.body.removeChild(downloadLink);
-                      }
-                    }, 1000);
-                  });
-                  
-                  document.body.appendChild(downloadLink);
-                  
-                  setTimeout(() => {
-                    if (document.body.contains(downloadLink)) {
-                      document.body.removeChild(downloadLink);
-                    }
-                  }, 10000);
-                  
-                  toast({
-                    title: 'PDF Ready for Mobile',
-                    description: 'Tap the green button to open your PDF document.',
-                  });
-                }
-              } catch (mobileError) {
-                console.error('Mobile PDF error:', mobileError);
-                window.location.href = url;
-                toast({
-                  title: 'PDF Loading',
-                  description: 'PDF is loading in your browser.',
-                });
-              }
-            } else {
-              // Desktop: Use traditional download
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = fileName;
-              a.style.display = 'none';
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              
-              toast({
-                title: 'PDF Downloaded',
-                description: 'Document PDF has been downloaded to your device.',
-              });
-            }
-            
-            // Clean up
-            setTimeout(() => {
-              try {
-                window.URL.revokeObjectURL(url);
-              } catch (cleanupError) {
-                console.warn('Cleanup error:', cleanupError);
-              }
-            }, 5000);
+            await downloadFile(blob, fileName);
+            toast({
+              title: 'PDF Downloaded',
+              description: 'Document PDF has been downloaded to your device.',
+            });
           }
         }
       } catch (pdfError) {
@@ -463,8 +372,7 @@ export default function DocumentManagementPage() {
       }
       return response.blob();
     },
-    onSuccess: (blob, variables) => {
-      // Check if we got a valid PDF blob
+    onSuccess: async (blob, variables) => {
       if (!blob || blob.size === 0) {
         toast({
           title: 'Error',
@@ -474,113 +382,13 @@ export default function DocumentManagementPage() {
         return;
       }
 
-      // Enhanced mobile-friendly PDF download
       try {
-        const url = window.URL.createObjectURL(blob);
         const fileName = `FreightMind_${variables.documentType}_${Date.now()}.pdf`;
-        
-        // Check if we're on a mobile device
-        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-        
-        if (isMobile) {
-          // For mobile devices, use multiple fallback approaches
-          try {
-            // First attempt: Try to open in new tab (may be blocked by popup blocker)
-            const newWindow = window.open(url, '_blank');
-            
-            if (newWindow && !newWindow.closed) {
-              // New window opened successfully
-              setTimeout(() => {
-                try {
-                  newWindow.document.title = fileName;
-                } catch (e) {
-                  // Ignore cross-origin errors
-                }
-              }, 100);
-              
-              toast({
-                title: 'PDF Opened',
-                description: 'PDF opened in new tab. Use browser menu to download or share.',
-              });
-            } else {
-              // Popup was blocked or failed, use alternative approaches
-              
-              // Create a temporary link that user can click
-              const downloadLink = document.createElement('a');
-              downloadLink.href = url;
-              downloadLink.download = fileName;
-              downloadLink.target = '_blank';
-              downloadLink.style.position = 'fixed';
-              downloadLink.style.top = '50%';
-              downloadLink.style.left = '50%';
-              downloadLink.style.transform = 'translate(-50%, -50%)';
-              downloadLink.style.zIndex = '9999';
-              downloadLink.style.padding = '15px 25px';
-              downloadLink.style.backgroundColor = '#3b82f6';
-              downloadLink.style.color = 'white';
-              downloadLink.style.borderRadius = '8px';
-              downloadLink.style.textDecoration = 'none';
-              downloadLink.style.fontSize = '16px';
-              downloadLink.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
-              downloadLink.textContent = `📱 Tap to Open PDF: ${fileName.substring(0, 30)}...`;
-              
-              // Add click handler to remove the link after clicking
-              downloadLink.addEventListener('click', () => {
-                setTimeout(() => {
-                  if (document.body.contains(downloadLink)) {
-                    document.body.removeChild(downloadLink);
-                  }
-                }, 1000);
-              });
-              
-              document.body.appendChild(downloadLink);
-              
-              // Auto-remove the link after 10 seconds if not clicked
-              setTimeout(() => {
-                if (document.body.contains(downloadLink)) {
-                  document.body.removeChild(downloadLink);
-                }
-              }, 10000);
-              
-              toast({
-                title: 'PDF Ready for Mobile',
-                description: 'Tap the blue button that appeared to open your PDF.',
-              });
-            }
-          } catch (mobileError) {
-            console.error('Mobile PDF handling error:', mobileError);
-            // Final fallback: direct navigation
-            window.location.href = url;
-            toast({
-              title: 'PDF Loading',
-              description: 'PDF is loading in your browser.',
-            });
-          }
-        } else {
-          // Desktop: Use traditional download approach
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = fileName;
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          
-          toast({
-            title: 'PDF Downloaded',
-            description: 'PDF document has been downloaded to your device.',
-          });
-        }
-        
-        // Clean up after delay
-        setTimeout(() => {
-          try {
-            window.URL.revokeObjectURL(url);
-          } catch (cleanupError) {
-            console.warn('Cleanup error:', cleanupError);
-          }
-        }, 5000); // Longer delay for mobile
-        
+        await downloadFile(blob, fileName);
+        toast({
+          title: 'PDF Downloaded',
+          description: 'PDF document has been downloaded to your device.',
+        });
       } catch (downloadError) {
         console.error('Download error:', downloadError);
         toast({
@@ -590,11 +398,6 @@ export default function DocumentManagementPage() {
         });
         return;
       }
-      
-      toast({
-        title: 'Document Downloaded',
-        description: 'PDF document has been generated and downloaded automatically.'
-      });
       setShowGenerateDocument(false);
     },
     onError: (error) => {
