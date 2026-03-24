@@ -1,0 +1,61 @@
+Fix PricingPage.tsx — page is completely blank (white screen)
+
+## PROBLEM
+The pricing page at /pricing renders completely blank.
+This is a React crash — likely a missing import, undefined variable, 
+or component error after the recent rewrite.
+
+## TASK 1 — Debug and fix the blank page
+
+Check client/src/pages/PricingPage.tsx for:
+
+1. Missing imports (useEffect, useState, useNavigate, etc.)
+2. Any undefined variables or components being used
+3. Any syntax errors or unclosed JSX tags
+4. Any component imported but not existing
+5. Add error boundary or try/catch if needed
+
+## TASK 2 — Verify the component is correctly exported
+
+Make sure the file has:
+  export default function PricingPage() { ... }
+  or
+  export default PricingPage
+
+## TASK 3 — Verify routing
+
+In client/src/App.tsx (or router file):
+Make sure /pricing route points to PricingPage component:
+  import PricingPage from './pages/PricingPage'
+  <Route path="/pricing" element={<PricingPage />} />
+
+## TASK 4 — Minimal safe version if still broken
+
+If the component is too broken, rewrite PricingPage.tsx 
+with a clean minimal version that:
+
+- Scrolls to top on load (useEffect → window.scrollTo(0,0))
+- Shows 4 plan cards: Starter ($49), Pro ($99), Business ($199), Enterprise ($499)
+- Toggle monthly/annual billing
+- Each card has 2 buttons: "Pay with PayPal" and "Pay with Card"
+- PayPal button → POST /api/payments/create-paypal-subscription 
+  → redirect to data.approvalUrl
+- Stripe button → POST /api/payments/create-stripe-session 
+  → redirect to data.url
+- Loading state on buttons while redirecting
+- No modals or popups
+- Non logged-in users see "Start Free Trial" button → /register
+
+## TASK 5 — Test locally
+Run dev server and confirm:
+- /pricing loads without blank screen
+- All 4 plan cards visible
+- Buttons visible and functional
+
+VERIFY:
+□ No blank white screen on /pricing
+□ 4 plan cards displayed
+□ PayPal and Stripe buttons on each card
+□ npm run build → SUCCESS
+□ Report root cause of the blank screen
+□ Report all files changed

@@ -404,6 +404,11 @@ export function FreightMindApp() {
     return <DocsPage />;
   }
 
+  // Pricing renders full-screen — no sidebar/navbar for clean checkout experience
+  if (location === '/pricing') {
+    return <PricingPage />;
+  }
+
   return (
     <FreightMindAuthenticatedApp user={user} />
   );
