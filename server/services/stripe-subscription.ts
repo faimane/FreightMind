@@ -350,7 +350,7 @@ export async function getUserSubscriptionStatus(userId: number): Promise<{
       hasAiAccess,
       hasDocumentAccess,
       nextBillingDate,
-      monthlyPrice: 25.00, // Starter plan pricing
+      monthlyPrice: 49.00, // Starter plan pricing
       planName: 'Starter Plan',
     };
   } catch (error) {

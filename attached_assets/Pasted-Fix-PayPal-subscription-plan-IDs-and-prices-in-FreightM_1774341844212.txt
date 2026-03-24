@@ -1,0 +1,90 @@
+Fix PayPal subscription plan IDs and prices in FreightMind.
+
+PAYPAL PLAN IDs TO ADD IN .env:
+PAYPAL_PLAN_STARTER_MONTHLY=P-34591831HU6644451NHBEWXA
+PAYPAL_PLAN_PRO_MONTHLY=P-78151532C6284520PNHBEYLY
+PAYPAL_PLAN_BUSINESS_MONTHLY=P-8CP87639D8087552DNHBEZFA
+PAYPAL_PLAN_ENTERPRISE_MONTHLY=P-37F0934272471451XNHBEZXQ
+PAYPAL_PLAN_STARTER_ANNUAL=P-81852723WW891705VNHBE2OA
+PAYPAL_PLAN_PRO_ANNUAL=P-3UR47402DR7636922NHBE3DQ
+PAYPAL_PLAN_BUSINESS_ANNUAL=P-9VR062756W524810HNHBE3UY
+PAYPAL_PLAN_ENTERPRISE_ANNUAL=P-37F9566541634752ANHBE4QQ
+
+TASK 1 — Create server/config/paypal-plans.ts:
+
+type PlanName = 'starter'|'pro'|'business'|'enterprise'
+type BillingPeriod = 'monthly'|'annual'
+
+const PAYPAL_PLAN_IDS: Record<PlanName, Record<BillingPeriod, string>> = {
+  starter: {
+    monthly: process.env.PAYPAL_PLAN_STARTER_MONTHLY || '',
+    annual:  process.env.PAYPAL_PLAN_STARTER_ANNUAL  || '',
+  },
+  pro: {
+    monthly: process.env.PAYPAL_PLAN_PRO_MONTHLY || '',
+    annual:  process.env.PAYPAL_PLAN_PRO_ANNUAL  || '',
+  },
+  business: {
+    monthly: process.env.PAYPAL_PLAN_BUSINESS_MONTHLY || '',
+    annual:  process.env.PAYPAL_PLAN_BUSINESS_ANNUAL  || '',
+  },
+  enterprise: {
+    monthly: process.env.PAYPAL_PLAN_ENTERPRISE_MONTHLY || '',
+    annual:  process.env.PAYPAL_PLAN_ENTERPRISE_ANNUAL  || '',
+  }
+}
+
+export function getPayPalPlanId(plan: string, period: string): string {
+  const p = plan.toLowerCase() as PlanName
+  const b = period.toLowerCase() as BillingPeriod
+  const id = PAYPAL_PLAN_IDS[p]?.[b]
+  if (!id) throw new Error(`Missing PayPal plan ID for ${plan} ${period}`)
+  return id
+}
+
+TASK 2 — Update hardcoded prices everywhere in server/:
+  Old $25 → $49
+  Old $35 → $99
+  Old $65 → $199
+  Old $85/$89 → $499
+  Delete any $79 plan references
+
+TASK 3 — Update PayPal subscription creation route:
+In server/routes/paypal.ts (or equivalent):
+Replace any hardcoded plan_id with:
+  import { getPayPalPlanId } from '../config/paypal-plans'
+  const planId = getPayPalPlanId(plan, period)
+  
+  const subscription = await paypalClient.post(
+    '/v1/billing/subscriptions',
+    {
+      plan_id: planId,
+      application_context: {
+        return_url: `${process.env.BASE_URL}/dashboard?subscribed=true`,
+        cancel_url: `${process.env.BASE_URL}/pricing`,
+        brand_name: 'FreightMind',
+        user_action: 'SUBSCRIBE_NOW'
+      }
+    }
+  )
+
+TASK 4 — Add hadTrial logic:
+  const user = await getUser(req.user.id)
+  const hadTrial = user.subscriptionStatus === 'expired' ||
+                   user.subscriptionStatus === 'active' ||
+                   user.trialEndsAt !== null
+
+  const startTime = hadTrial
+    ? new Date().toISOString()
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+
+  // Add start_time to subscription payload
+
+TASK 5 — Update .env.example with all 8 plan ID keys
+
+VERIFY:
+□ No hardcoded PayPal amounts remaining
+□ getPayPalPlanId() used everywhere
+□ hadTrial logic applied
+□ npm run build → SUCCESS
+□ Report all files changed

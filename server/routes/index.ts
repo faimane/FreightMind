@@ -2720,18 +2720,79 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Store pending PayPal subscription
+      const { plan = 'starter', billingPeriod = 'monthly' } = req.body;
+
+      // Resolve PayPal plan ID from env config
+      const { getPayPalPlanId } = await import('../config/paypal-plans');
+      const planId = getPayPalPlanId(plan, billingPeriod);
+
+      // Determine start time based on trial history
+      const hadTrial =
+        user.subscriptionStatus === 'expired' ||
+        user.subscriptionStatus === 'active' ||
+        user.trialEndsAt !== null;
+      const startTime = hadTrial
+        ? new Date().toISOString()
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      // Get PayPal access token
+      const auth = Buffer.from(
+        `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
+      ).toString('base64');
+      const tokenRes = await fetch('https://api-m.paypal.com/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Authorization': `Basic ${auth}`,
+        },
+        body: 'grant_type=client_credentials',
+      });
+      if (!tokenRes.ok) {
+        throw new Error(`PayPal auth failed: ${tokenRes.statusText}`);
+      }
+      const { access_token } = await tokenRes.json();
+
+      // Create subscription in PayPal
+      const baseUrl = process.env.BASE_URL || process.env.APP_URL || 'https://freightmind.co';
+      const subRes = await fetch('https://api-m.paypal.com/v1/billing/subscriptions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${access_token}`,
+        },
+        body: JSON.stringify({
+          plan_id: planId,
+          start_time: startTime,
+          custom_id: `user_${userId}_${plan}_${billingPeriod}`,
+          application_context: {
+            return_url: `${baseUrl}/dashboard?subscribed=true`,
+            cancel_url: `${baseUrl}/subscription`,
+            brand_name: 'FreightMind',
+            user_action: 'SUBSCRIBE_NOW',
+            shipping_preference: 'NO_SHIPPING',
+          },
+        }),
+      });
+
+      if (!subRes.ok) {
+        const errText = await subRes.text();
+        console.error('PayPal subscription creation failed:', errText);
+        throw new Error(`PayPal error: ${subRes.statusText}`);
+      }
+
+      const subscription = await subRes.json();
+      const approvalUrl = subscription.links?.find((l: { rel: string; href: string }) => l.rel === 'approve')?.href;
+
+      // Mark subscription as pending
       await db.update(users)
-        .set({ 
-          subscriptionStatus: 'pending_payment'
-          // Keep isSubscribed: false and isTrial: true until payment succeeds
-        })
+        .set({ subscriptionStatus: 'pending_payment' })
         .where(eq(users.id, userId));
 
       res.json({
-        message: 'PayPal subscription initiated',
-        amount: '29.00',
-        currency: 'USD'
+        subscriptionId: subscription.id,
+        approvalUrl,
+        plan,
+        billingPeriod,
       });
 
     } catch (error: any) {
