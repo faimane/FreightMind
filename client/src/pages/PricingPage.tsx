@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Check, X, Star, Truck, Zap, BarChart3, Globe, Building2,
-  Shield, Headphones, ChevronDown, ChevronUp
+  Check, X, Star, ChevronDown, ChevronUp, Loader2
 } from "lucide-react";
 import ContactSalesModal from "@/components/ContactSalesModal";
 
@@ -16,8 +15,6 @@ const PLANS = [
     accent: "slate",
     popular: false,
     gold: false,
-    cta: "Start Free Trial",
-    ctaHref: "/signup?plan=starter",
     features: [
       { label: "Unlimited trucks & drivers", included: true },
       { label: "Unlimited shipments", included: true },
@@ -39,8 +36,6 @@ const PLANS = [
     accent: "teal",
     popular: true,
     gold: false,
-    cta: "Start Free Trial",
-    ctaHref: "/signup?plan=pro",
     features: [
       { label: "Everything in Starter", included: true },
       { label: "3D Elevation terrain analysis", included: true },
@@ -62,8 +57,6 @@ const PLANS = [
     accent: "orange",
     popular: false,
     gold: false,
-    cta: "Start Free Trial",
-    ctaHref: "/signup?plan=business",
     features: [
       { label: "Everything in Pro", included: true },
       { label: "AI predictive engine (ETA, alerts, cost forecast)", included: true },
@@ -83,8 +76,7 @@ const PLANS = [
     accent: "gold",
     popular: false,
     gold: true,
-    cta: "Contact Sales",
-    ctaHref: null,
+    isEnterprise: true,
     features: [
       { label: "Everything in Business", included: true },
       { label: "White label (your domain + logo)", included: true },
@@ -135,40 +127,80 @@ export default function PricingPage() {
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [showComparison, setShowComparison] = useState(false);
   const [showSalesModal, setShowSalesModal] = useState(false);
+  const [loadingPayPal, setLoadingPayPal] = useState<string | null>(null);
+  const [loadingStripe, setLoadingStripe] = useState<string | null>(null);
 
-  const { data: user } = useQuery<{ id: number; subscriptionStatus?: string; subscriptionPlan?: string; isSubscribed?: boolean; isTrial?: boolean } | null>({
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const { data: user } = useQuery<{
+    id: number;
+    subscriptionStatus?: string;
+    subscriptionPlan?: string;
+    isSubscribed?: boolean;
+    isTrial?: boolean;
+  } | null>({
     queryKey: ['/api/user'],
     retry: false,
   });
 
   const isLoggedIn = !!user?.id;
-  const trialExpired = isLoggedIn && (user?.subscriptionStatus === 'expired' || (!user?.isTrial && !user?.isSubscribed));
+  const isCurrentlySubscribed = isLoggedIn && user?.isSubscribed;
   const currentPlan = user?.subscriptionPlan?.toLowerCase();
-
-  function getPlanCta(plan: typeof PLANS[0]): string {
-    if (plan.ctaHref === null) return 'Contact Sales';
-    if (!isLoggedIn) return 'Start 30-Day Free Trial';
-    if (trialExpired) return 'Subscribe Now';
-    if (currentPlan === plan.id && user?.isSubscribed) return 'Current Plan';
-    if (user?.isSubscribed) return 'Switch Plan';
-    return 'Upgrade Now';
-  }
 
   function getPrice(monthly: number) {
     return billing === "annual" ? monthly * 10 : monthly;
   }
 
-  function handleCta(plan: typeof PLANS[0]) {
-    if (plan.ctaHref === null) {
-      setShowSalesModal(true);
-      return;
+  const handlePayPalSubscribe = async (planId: string) => {
+    if (!isLoggedIn) { setLocation(`/signup?plan=${planId}`); return; }
+    const key = `${planId}-${billing}`;
+    try {
+      setLoadingPayPal(key);
+      const response = await fetch('/api/payments/create-paypal-subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ plan: planId, billingPeriod: billing }),
+      });
+      const data = await response.json();
+      if (data.approvalUrl) {
+        window.location.href = data.approvalUrl;
+      } else {
+        console.error('No approval URL from PayPal', data);
+      }
+    } catch (error) {
+      console.error('PayPal error:', error);
+    } finally {
+      setLoadingPayPal(null);
     }
-    if (!isLoggedIn) {
-      setLocation(plan.ctaHref);
-      return;
+  };
+
+  const handleStripeSubscribe = async (planId: string) => {
+    if (!isLoggedIn) { setLocation(`/signup?plan=${planId}`); return; }
+    const key = `${planId}-${billing}`;
+    try {
+      setLoadingStripe(key);
+      const response = await fetch('/api/payments/create-subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ planId, billingPeriod: billing }),
+      });
+      const data = await response.json();
+      const url = data.checkoutUrl || data.url;
+      if (url) {
+        window.location.href = url;
+      } else {
+        console.error('No checkout URL from Stripe', data);
+      }
+    } catch (error) {
+      console.error('Stripe error:', error);
+    } finally {
+      setLoadingStripe(null);
     }
-    setLocation(`/billing?plan=${plan.id}&period=${billing}`);
-  }
+  };
 
   return (
     <div className="min-h-screen bg-[#0F172A] text-white">
@@ -226,78 +258,130 @@ export default function PricingPage() {
       {/* Plan Cards */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          {PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              className={`relative bg-slate-900 rounded-2xl p-6 flex flex-col border transition-all ${
-                plan.popular
-                  ? "border-[#0EA5E9] shadow-[0_0_30px_rgba(14,165,233,0.2)]"
-                  : plan.gold
-                  ? "border-[#F59E0B]/40 shadow-[0_0_20px_rgba(245,158,11,0.1)]"
-                  : "border-slate-700 hover:border-slate-600"
-              }`}
-            >
-              <CardAccent accent={plan.accent} popular={plan.popular} gold={plan.gold} />
+          {PLANS.map((plan) => {
+            const isCurrentPlan = isCurrentlySubscribed && currentPlan === plan.id;
+            const paypalKey = `${plan.id}-${billing}`;
+            const paypalLoading = loadingPayPal === paypalKey;
+            const stripeLoading = loadingStripe === paypalKey;
+            const anyLoading = paypalLoading || stripeLoading;
 
-              {/* Badge */}
-              <div className="mb-4 pt-1">
-                {plan.popular ? (
-                  <span className="inline-flex items-center gap-1.5 bg-[#0EA5E9] text-white text-xs font-bold px-3 py-1 rounded-full">
-                    <Star className="w-3 h-3" />
-                    Most Popular
-                  </span>
-                ) : (
-                  <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full ${
-                    plan.gold ? "bg-[#F59E0B]/20 text-[#F59E0B]" :
-                    plan.accent === "orange" ? "bg-[#F97316]/20 text-[#F97316]" :
-                    "bg-slate-700 text-slate-300"
-                  }`}>
-                    {plan.badge}
-                  </span>
-                )}
-              </div>
-
-              {/* Name & Price */}
-              <h3 className="text-2xl font-bold text-white mb-1">{plan.name}</h3>
-              <div className="flex items-baseline gap-1 mb-6">
-                <span className="text-4xl font-bold text-white">${getPrice(plan.monthlyPrice).toLocaleString()}</span>
-                <span className="text-slate-400 text-sm">/{billing === "annual" ? "year" : "month"}</span>
-              </div>
-
-              {/* Features */}
-              <ul className="space-y-2.5 flex-1 mb-6">
-                {plan.features.map((f) => (
-                  <li key={f.label} className="flex items-start gap-2.5">
-                    {f.included ? (
-                      <Check className="w-4 h-4 text-[#0EA5E9] mt-0.5 flex-shrink-0" />
-                    ) : (
-                      <X className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
-                    )}
-                    <span className={`text-sm ${f.included ? "text-slate-300" : "text-slate-500"}`}>
-                      {f.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* CTA */}
-              <button
-                onClick={() => handleCta(plan)}
-                disabled={currentPlan === plan.id && user?.isSubscribed}
-                className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
+            return (
+              <div
+                key={plan.id}
+                className={`relative bg-slate-900 rounded-2xl p-6 flex flex-col border transition-all ${
                   plan.popular
-                    ? "bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white hover:from-[#0284c7] hover:to-[#0369a1] shadow-lg"
+                    ? "border-[#0EA5E9] shadow-[0_0_30px_rgba(14,165,233,0.2)]"
                     : plan.gold
-                    ? "bg-gradient-to-r from-[#F59E0B] to-[#d97706] text-white hover:from-[#d97706] hover:to-[#b45309] shadow-lg"
-                    : plan.accent === "orange"
-                    ? "bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white hover:from-[#ea580c] hover:to-[#c2410c]"
-                    : "bg-slate-700 text-white hover:bg-slate-600"
+                    ? "border-[#F59E0B]/40 shadow-[0_0_20px_rgba(245,158,11,0.1)]"
+                    : "border-slate-700 hover:border-slate-600"
                 }`}
               >
-                {getPlanCta(plan)}
-              </button>
-            </div>
-          ))}
+                <CardAccent accent={plan.accent} popular={plan.popular} gold={plan.gold} />
+
+                {/* Badge */}
+                <div className="mb-4 pt-1">
+                  {plan.popular ? (
+                    <span className="inline-flex items-center gap-1.5 bg-[#0EA5E9] text-white text-xs font-bold px-3 py-1 rounded-full">
+                      <Star className="w-3 h-3" />
+                      Most Popular
+                    </span>
+                  ) : (
+                    <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full ${
+                      plan.gold ? "bg-[#F59E0B]/20 text-[#F59E0B]" :
+                      plan.accent === "orange" ? "bg-[#F97316]/20 text-[#F97316]" :
+                      "bg-slate-700 text-slate-300"
+                    }`}>
+                      {plan.badge}
+                    </span>
+                  )}
+                </div>
+
+                {/* Name & Price */}
+                <h3 className="text-2xl font-bold text-white mb-1">{plan.name}</h3>
+                <div className="flex items-baseline gap-1 mb-6">
+                  <span className="text-4xl font-bold text-white">${getPrice(plan.monthlyPrice).toLocaleString()}</span>
+                  <span className="text-slate-400 text-sm">/{billing === "annual" ? "year" : "month"}</span>
+                </div>
+
+                {/* Features */}
+                <ul className="space-y-2.5 flex-1 mb-6">
+                  {plan.features.map((f) => (
+                    <li key={f.label} className="flex items-start gap-2.5">
+                      {f.included ? (
+                        <Check className="w-4 h-4 text-[#0EA5E9] mt-0.5 flex-shrink-0" />
+                      ) : (
+                        <X className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
+                      )}
+                      <span className={`text-sm ${f.included ? "text-slate-300" : "text-slate-500"}`}>
+                        {f.label}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA Buttons */}
+                {plan.isEnterprise ? (
+                  <button
+                    onClick={() => setShowSalesModal(true)}
+                    className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all bg-gradient-to-r from-[#F59E0B] to-[#d97706] text-white hover:from-[#d97706] hover:to-[#b45309] shadow-lg"
+                  >
+                    Contact Sales
+                  </button>
+                ) : isCurrentPlan ? (
+                  <button
+                    disabled
+                    className="w-full py-3 px-4 rounded-xl font-semibold text-sm bg-slate-700 text-slate-400 cursor-not-allowed opacity-60"
+                  >
+                    Current Plan
+                  </button>
+                ) : !isLoggedIn ? (
+                  <button
+                    onClick={() => setLocation(`/signup?plan=${plan.id}`)}
+                    className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all ${
+                      plan.popular
+                        ? "bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white hover:from-[#0284c7] hover:to-[#0369a1] shadow-lg"
+                        : plan.accent === "orange"
+                        ? "bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white hover:from-[#ea580c] hover:to-[#c2410c]"
+                        : "bg-slate-700 text-white hover:bg-slate-600"
+                    }`}
+                  >
+                    Start 30-Day Free Trial
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <button
+                      onClick={() => handleStripeSubscribe(plan.id)}
+                      disabled={anyLoading}
+                      className={`w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
+                        plan.popular
+                          ? "bg-gradient-to-r from-[#0EA5E9] to-[#0284c7] text-white hover:from-[#0284c7] hover:to-[#0369a1] shadow-lg"
+                          : plan.accent === "orange"
+                          ? "bg-gradient-to-r from-[#F97316] to-[#ea580c] text-white hover:from-[#ea580c] hover:to-[#c2410c]"
+                          : "bg-slate-700 text-white hover:bg-slate-600"
+                      }`}
+                    >
+                      {stripeLoading ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Redirecting...</>
+                      ) : (
+                        "Pay with Card"
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handlePayPalSubscribe(plan.id)}
+                      disabled={anyLoading}
+                      className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-[#FFC439] text-[#003087] hover:bg-[#f0b429]"
+                    >
+                      {paypalLoading ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Redirecting...</>
+                      ) : (
+                        "Pay with PayPal"
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

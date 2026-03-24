@@ -1,0 +1,91 @@
+Fix pricing page UI and payment flow in FreightMind:
+
+## FIX 1 — Page scrolls to TOP on load
+
+In client/src/pages/pricing.tsx (or wherever pricing page is):
+
+Add at the top of the component:
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
+## FIX 2 — No popup/modal for BOTH PayPal and Stripe
+
+Remove any modal, drawer, or popup that appears when clicking a plan button.
+
+### PayPal flow (no popup):
+const handlePayPalSubscribe = async (plan: string, billingPeriod: string) => {
+  try {
+    setLoading(true)
+    const response = await fetch('/api/payments/create-paypal-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ plan, billingPeriod })
+    })
+    const data = await response.json()
+    if (data.approvalUrl) {
+      window.location.href = data.approvalUrl
+    }
+  } catch (error) {
+    console.error('PayPal error:', error)
+  } finally {
+    setLoading(false)
+  }
+}
+
+### Stripe flow (no popup):
+const handleStripeSubscribe = async (plan: string, billingPeriod: string) => {
+  try {
+    setLoading(true)
+    const response = await fetch('/api/payments/create-stripe-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ plan, billingPeriod })
+    })
+    const data = await response.json()
+    if (data.url) {
+      window.location.href = data.url
+    }
+  } catch (error) {
+    console.error('Stripe error:', error)
+  } finally {
+    setLoading(false)
+  }
+}
+
+### Button logic — show both options:
+Each plan card should have 2 buttons:
+
+<button onClick={() => handlePayPalSubscribe(plan, billingPeriod)}>
+  Pay with PayPal
+</button>
+
+<button onClick={() => handleStripeSubscribe(plan, billingPeriod)}>
+  Pay with Card (Stripe)
+</button>
+
+## FIX 3 — Pricing page is the DEFAULT payment entry point
+
+- Remove any subscription/payment logic from /subscription page
+- /pricing is where users choose and pay
+- After successful payment → redirect to /dashboard?subscribed=true
+- After cancel → redirect back to /pricing
+
+## FIX 4 — Loading state on buttons
+
+While payment is processing show:
+- Button disabled
+- Text: "Redirecting..." or spinner
+- Prevent double-click
+
+VERIFY:
+□ Page loads at top (scrollTo 0,0)
+□ No modal/popup for PayPal or Stripe
+□ Both PayPal and Stripe buttons visible on each plan
+□ Click → loading state → redirect to payment provider
+□ Return to /dashboard after success
+□ Return to /pricing after cancel
+□ npm run build → SUCCESS
+□ Report all files changed
