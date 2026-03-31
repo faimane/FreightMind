@@ -55,6 +55,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
 import FeaturesPage from './pages/FeaturesPage';
 import PricingPage from './pages/PricingPage';
+import DriverApp from './pages/DriverApp';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -407,6 +408,11 @@ export function FreightMindApp() {
   // Pricing renders full-screen — no sidebar/navbar for clean checkout experience
   if (location === '/pricing') {
     return <PricingPage />;
+  }
+
+  // Driver app renders full-screen — standalone PWA interface for drivers
+  if (location === '/driver') {
+    return <DriverApp />;
   }
 
   return (

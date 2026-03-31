@@ -1,0 +1,111 @@
+You are working on FreightMind (freightmind.co), a React + Vite + TypeScript 
+frontend deployed on AWS CloudFront, Node.js/TypeScript backend on EC2 port 8000, 
+Neon PostgreSQL database.
+
+CRITICAL RULES — READ BEFORE TOUCHING ANYTHING:
+- DO NOT remove, rename, or restructure any existing feature, route, component, 
+  or database table
+- DO NOT modify any working authentication, subscription, or payment logic
+- DO NOT change any existing API endpoints
+- DO NOT modify .env or any environment configuration
+- ONLY fix bugs and ADD new files/components
+- After every change run: npm run build — fix all TypeScript errors before proceeding
+- Work file by file, confirm each file compiles before moving to next
+
+═══════════════════════════════════════════════════════
+TASK 1 — FIX: Shipment Page Popup/Document Overlay Bug
+═══════════════════════════════════════════════════════
+
+PROBLEM: On the Shipments page, document popups/modals are overlapping 
+and overlaying each other incorrectly on mobile screens.
+
+FIX RULES:
+- Find the modal/popup component used for documents in the Shipments page
+- Ensure only ONE modal can be open at a time
+- Add proper z-index layering: modal overlay = z-50, modal content = z-60
+- Add backdrop click to close: clicking outside modal closes it
+- Add escape key to close modal
+- Ensure modal has max-height: 90vh with overflow-y: auto on mobile
+- Ensure modal width is max-w-full on mobile, max-w-2xl on desktop
+- DO NOT change any document generation logic or data
+
+IMPLEMENTATION:
+- Add state management: const [activeModal, setActiveModal] = useState<string|null>(null)
+- Replace any multiple open modal states with single activeModal state
+- Wrap modal content in: <div className="fixed inset-0 z-50 flex items-center 
+  justify-center p-4 bg-black/50" onClick={() => setActiveModal(null)}>
+- Stop propagation on modal content: onClick={(e) => e.stopPropagation()}
+
+═══════════════════════════════════════════════════════
+TASK 2 — FIX: Fleet Management Mobile Tab Visibility
+═══════════════════════════════════════════════════════
+
+PROBLEM: On the Fleet Management page in mobile view, some tabs/onglets 
+are not visible or are cut off on smaller screens.
+
+FIX RULES:
+- Find the tab navigation component in Fleet Management page
+- Replace any flex tab container that causes overflow with:
+  <div className="flex overflow-x-auto scrollbar-hide gap-2 pb-2 -mx-4 px-4">
+- Each tab should have: className="whitespace-nowrap flex-shrink-0 px-4 py-2 
+  rounded-full text-sm font-medium"
+- Add scroll snap if needed: scroll-snap-type: x mandatory on container
+- DO NOT change tab content, data, or functionality
+- DO NOT change desktop layout
+
+═══════════════════════════════════════════════════════
+TASK 3 — BUILD: PWA Driver App at /driver route
+═══════════════════════════════════════════════════════
+
+BUILD a new dedicated driver interface. This is a NEW route added to the 
+existing React Router. DO NOT touch any existing routes.
+
+NEW FILES TO CREATE:
+1. client/public/manifest.json — PWA installability
+2. client/public/sw.js — Offline caching + push notifications  
+3. client/src/pages/DriverApp.tsx — Complete driver interface
+
+EXISTING FILES TO MODIFY (surgical only):
+4. client/index.html — Add 6 PWA meta tags in <head>
+5. client/src/main.tsx — Add 3 lines service worker registration
+6. client/src/App.tsx — Add 1 route: /driver
+7. server/routes/shipments.ts — Add 1 new endpoint for delivery proof
+8. DB shipments table — Add 2 nullable columns if missing:
+   delivery_proof_url VARCHAR, delivery_confirmed_at TIMESTAMP
+
+DRIVER APP SCREENS:
+Screen 1 — Home Dashboard: today's assignment card, shipment ID, 
+pickup/destination, status, install PWA banner
+
+Screen 2 — Route & Navigation: share GPS location button, optimized 
+route display (Start → Pickup → Destination), ETA per stop, 
+fuel estimate, link to Google Maps
+
+Screen 3 — Delivery Confirmation: photo upload (proof of delivery), 
+recipient signature capture, confirm delivery button, 
+POST to /api/shipments/:id/delivery-proof
+
+Screen 4 — Documents: view BOL and delivery note for current shipment, 
+download as PDF, no editing
+
+MOBILE POLISH (apply to all existing pages too):
+- All dropdowns: max-h-60 overflow-y-auto to prevent off-screen overflow
+- All buttons: minimum height 44px on mobile
+- Bottom safe area: padding-bottom: env(safe-area-inset-bottom) on main wrapper
+- iPhone notch compatibility
+
+═══════════════════════════════════════════════════════
+FINAL CHECKS — DO BEFORE FINISHING
+═══════════════════════════════════════════════════════
+
+1. Run: npm run build — ZERO TypeScript errors allowed
+2. Verify /driver route renders without errors
+3. Verify manifest.json accessible at /manifest.json
+4. Verify sw.js accessible at /sw.js
+5. Verify existing routes (/dashboard, /shipments, /fleet-management etc.) 
+   still work exactly as before
+6. Verify no existing component was modified except specific bug fixes
+7. Report every file created or modified
+
+DO NOT modify: auth logic, payment logic, Stripe, PayPal, subscription 
+middleware, existing API routes, .env files, AWS/CloudFront config files.

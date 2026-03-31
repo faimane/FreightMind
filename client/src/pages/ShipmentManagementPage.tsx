@@ -105,6 +105,9 @@ export default function ShipmentManagementPage() {
   // Track which shipments have been picked up (changes route from 3-point to 2-point)
   const [pickedShipments, setPickedShipments] = useState<Set<number>>(new Set());
 
+  // Document modal — single controlled instance to prevent overlapping
+  const [activeDocumentShipmentId, setActiveDocumentShipmentId] = useState<number | null>(null);
+
   // Edit shipment dialog state
   const [editingShipment, setEditingShipment] = useState<Shipment | null>(null);
   const [editFormData, setEditFormData] = useState({
@@ -1177,48 +1180,14 @@ export default function ShipmentManagementPage() {
                         </Badge>
                       )}
                       
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm">
-                            <FileText className="w-4 h-4 mr-2" />
-                            Documents
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Shipment Documents</DialogTitle>
-                            <DialogDescription>
-                              Download documents for shipment {shipment.trackingNumber}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-3">
-                            <Button
-                              variant="outline"
-                              className="w-full justify-start"
-                              onClick={() => handleDownloadDocument(shipment.id, 'Bill of Lading')}
-                            >
-                              <Download className="w-4 h-4 mr-2" />
-                              Bill of Lading
-                            </Button>
-                            <Button
-                              variant="outline"
-                              className="w-full justify-start"
-                              onClick={() => handleDownloadDocument(shipment.id, 'Commercial Invoice')}
-                            >
-                              <Download className="w-4 h-4 mr-2" />
-                              Commercial Invoice
-                            </Button>
-                            <Button
-                              variant="outline"
-                              className="w-full justify-start"
-                              onClick={() => handleDownloadDocument(shipment.id, 'Packing List')}
-                            >
-                              <Download className="w-4 h-4 mr-2" />
-                              Packing List
-                            </Button>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setActiveDocumentShipmentId(shipment.id)}
+                      >
+                        <FileText className="w-4 h-4 mr-2" />
+                        Documents
+                      </Button>
                       
                       {shipment.status !== 'delivered' && (
                         <Button 
@@ -1250,6 +1219,49 @@ export default function ShipmentManagementPage() {
           )}
         </div>
       </div>
+
+      {/* Documents Dialog — single controlled instance, prevents overlapping modals */}
+      {(() => {
+        const docShipment = filteredShipments?.find(s => s.id === activeDocumentShipmentId);
+        return (
+          <Dialog open={activeDocumentShipmentId !== null} onOpenChange={(open) => { if (!open) setActiveDocumentShipmentId(null); }}>
+            <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <DialogHeader>
+                <DialogTitle>Shipment Documents</DialogTitle>
+                <DialogDescription>
+                  {docShipment ? `Download documents for shipment ${docShipment.trackingNumber}` : 'Download shipment documents'}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3 py-2">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start min-h-[44px]"
+                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Bill of Lading'); }}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Bill of Lading
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start min-h-[44px]"
+                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Commercial Invoice'); }}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Commercial Invoice
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start min-h-[44px]"
+                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Packing List'); }}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Packing List
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
 
       {/* Edit Shipment Dialog */}
       <Dialog open={!!editingShipment} onOpenChange={(open) => !open && setEditingShipment(null)}>

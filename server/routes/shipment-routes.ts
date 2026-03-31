@@ -4,6 +4,7 @@ import { db } from "@db";
 import { shipments, routeSegments } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import * as postmarkEmail from "../services/postmark-email";
+import { z } from "zod";
 
 export const shipmentRoutesRouter = Router();
 
@@ -171,5 +172,53 @@ shipmentRoutesRouter.post("/shipments/create-with-notification", async (req: Req
   } catch (error) {
     console.error("Error creating shipment:", error);
     res.status(500).json({ error: "Failed to create shipment" });
+  }
+});
+
+// POST /api/shipments/:id/delivery-proof — driver submits proof of delivery
+const deliveryProofSchema = z.object({
+  deliveryProofUrl: z.string().min(1, "Proof of delivery is required"),
+});
+
+shipmentRoutesRouter.post("/shipments/:id/delivery-proof", async (req: Request, res: Response) => {
+  try {
+    const shipmentId = parseInt(req.params.id);
+    if (isNaN(shipmentId)) {
+      return res.status(400).json({ error: "Invalid shipment ID" });
+    }
+
+    const parsed = deliveryProofSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid data" });
+    }
+
+    const shipment = await db.query.shipments.findFirst({
+      where: eq(shipments.id, shipmentId),
+    });
+
+    if (!shipment) {
+      return res.status(404).json({ error: "Shipment not found" });
+    }
+
+    // Store proof URL in notes (append) until delivery_proof_url column is available
+    const existingNotes = shipment.notes || "";
+    const proofNote = `[Delivery Proof ${new Date().toISOString()}]: ${parsed.data.deliveryProofUrl.substring(0, 100)}...`;
+    const updatedNotes = existingNotes ? `${existingNotes}\n${proofNote}` : proofNote;
+
+    const [updated] = await db
+      .update(shipments)
+      .set({
+        status: "delivered",
+        actualDelivery: new Date().toISOString().split("T")[0],
+        notes: updatedNotes,
+        updatedAt: new Date(),
+      })
+      .where(eq(shipments.id, shipmentId))
+      .returning();
+
+    res.json({ success: true, shipment: updated });
+  } catch (error) {
+    console.error("Error saving delivery proof:", error);
+    res.status(500).json({ error: "Failed to save delivery proof" });
   }
 });

@@ -769,18 +769,18 @@ export default function FleetManagementPage() {
         )}
 
         <Tabs defaultValue="vehicles" className="space-y-4 sm:space-y-6">
-          <TabsList className="grid w-full grid-cols-3 h-auto">
-            <TabsTrigger value="vehicles" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
-              <span className="hidden sm:inline">{t('fleet.vehicles', 'Vehicles')}</span>
-              <Truck className="sm:hidden h-4 w-4" />
+          <TabsList className="flex overflow-x-auto scrollbar-hide gap-1 h-auto w-full p-1 justify-start">
+            <TabsTrigger value="vehicles" className="whitespace-nowrap flex-shrink-0 text-xs sm:text-sm py-2 px-3 sm:px-4">
+              <Truck className="h-3.5 w-3.5 mr-1.5" />
+              {t('fleet.vehicles', 'Vehicles')}
             </TabsTrigger>
-            <TabsTrigger value="tracking" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
-              <span className="hidden sm:inline">{t('fleet.tracking', 'Location & Routes')}</span>
-              <MapPin className="sm:hidden h-4 w-4" />
+            <TabsTrigger value="tracking" className="whitespace-nowrap flex-shrink-0 text-xs sm:text-sm py-2 px-3 sm:px-4">
+              <MapPin className="h-3.5 w-3.5 mr-1.5" />
+              {t('fleet.tracking', 'Location & Routes')}
             </TabsTrigger>
-            <TabsTrigger value="maintenance" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-3">
-              <span className="hidden sm:inline">{t('fleet.maintenance', 'Maintenance')}</span>
-              <Settings className="sm:hidden h-4 w-4" />
+            <TabsTrigger value="maintenance" className="whitespace-nowrap flex-shrink-0 text-xs sm:text-sm py-2 px-3 sm:px-4">
+              <Settings className="h-3.5 w-3.5 mr-1.5" />
+              {t('fleet.maintenance', 'Maintenance')}
             </TabsTrigger>
           </TabsList>
 
