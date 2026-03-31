@@ -1,0 +1,121 @@
+The app shows a white screen in Replit preview after recent changes.
+Fix everything in this exact order. Do not skip steps.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — SHOW ME ALL BUILD ERRORS FIRST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Run: npm run build 2>&1
+Show me the FULL output before touching any file.
+Do not fix anything yet. Just show the errors.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2 — FIX WHITE SCREEN (React crash at root level)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+File: client/src/main.tsx
+- Wrap service worker registration in try/catch so it never 
+  crashes React mount:
+    if ('serviceWorker' in navigator) {
+      try {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .catch(err => console.warn('SW failed:', err));
+        });
+      } catch (e) {
+        console.warn('SW not supported:', e);
+      }
+    }
+- Keep all existing code. Only wrap the SW registration.
+
+File: client/src/App.tsx
+- Change DriverApp import to lazy to isolate any crash:
+    import React, { Suspense, lazy } from 'react';
+    const DriverApp = lazy(() => import('./pages/DriverApp'));
+- Wrap the /driver route in Suspense:
+    <Suspense fallback={<div style={{color:'white',padding:'2rem'}}>
+      Loading Driver App...
+    </div>}>
+      <Route path="/driver" element={<DriverApp />} />
+    </Suspense>
+- Do NOT change any other route or component.
+
+File: client/src/pages/DriverApp.tsx
+- Fix ALL TypeScript errors found in Step 1
+- If any import references a file that does not exist, 
+  remove that import and replace with a local fallback
+- If lucide-react icons used don't exist, replace with 
+  existing icons already used elsewhere in the project
+- The component must export default a valid React component
+
+File: client/public/sw.js
+- Verify it contains only valid plain JavaScript (no TypeScript)
+- Minimum valid content if file is broken:
+    const CACHE_NAME = 'freightmind-driver-v1';
+    self.addEventListener('install', () => self.skipWaiting());
+    self.addEventListener('activate', () => self.clients.claim());
+    self.addEventListener('fetch', (event) => {
+      event.respondWith(fetch(event.request).catch(
+        () => caches.match(event.request)
+      ));
+    });
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3 — FIX BOL/POD DOCUMENT GENERATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PROBLEM: BOL (Bill of Lading) and POD (Proof of Delivery) 
+documents are not generating.
+
+DIAGNOSE FIRST:
+- Find the document generation function (search for 'BOL' or 
+  'generateDocument' or 'jsPDF' or 'pdfmake' in the codebase)
+- Check if the PDF library is imported correctly
+- Check if the function is being called on button click
+- Check browser console for errors when clicking generate
+
+COMMON FIXES:
+
+Fix A — If using jsPDF:
+  Verify import: import jsPDF from 'jspdf';
+  Verify package exists: check package.json for jspdf
+  If missing: the install command is: npm install jspdf
+
+Fix B — If using pdfmake:
+  Verify import: import pdfMake from 'pdfmake/build/pdfmake';
+  Verify fonts are loaded alongside pdfmake
+
+Fix C — If document generation calls an API endpoint:
+  - Find the endpoint (e.g. POST /api/documents/bol)
+  - Check server/routes/ for the handler
+  - Add error logging: console.error('BOL generation error:', err)
+  - Verify the endpoint returns a valid response
+
+Fix D — Modal state conflict (most likely cause):
+  The recent modal fix (single activeModal state) may have broken
+  the generate button click handler if it was inside a modal.
+  - Find the BOL/POD generate button
+  - Verify its onClick still calls the generation function
+  - Verify it is not accidentally calling setActiveModal(null) 
+    instead of the generate function
+  - Separate modal close logic from document generation logic
+
+DO NOT change document content, templates, or data structure.
+DO NOT change any working shipment data fetching.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4 — VERIFY EVERYTHING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Run: npm run build → ZERO TypeScript errors
+2. Replit preview must load the app (no white screen)
+3. /dashboard must render correctly
+4. /shipments must render correctly  
+5. BOL and POD buttons must trigger document generation
+6. /driver route must render the Driver App
+7. No existing feature removed or broken
+
+Report: every file modified + what changed in each file.
+
+DO NOT touch: auth, payments, Stripe, PayPal, 
+subscription middleware, .env, database schema,
+existing API routes not related to documents.

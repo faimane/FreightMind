@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { downloadFile } from '@/lib/mobileDownload';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -512,11 +513,36 @@ export default function ShipmentManagementPage() {
     });
   };
 
-  const handleDownloadDocument = (shipmentId: number, documentType: string) => {
-    toast({
-      title: "Document Download",
-      description: `Downloading ${documentType} for shipment #${shipmentId}`,
-    });
+  const handleDownloadDocument = async (shipmentId: number, documentType: string) => {
+    const typeMap: Record<string, string> = {
+      'Bill of Lading': 'bill_of_lading',
+      'Commercial Invoice': 'commercial_invoice',
+      'Packing List': 'packing_list',
+      'Proof of Delivery': 'proof_of_delivery',
+      'Delivery Order': 'delivery_order',
+      'Air Waybill': 'air_waybill',
+      'CMR Document': 'road_transport_cmr',
+    };
+    const apiDocumentType = typeMap[documentType] || 'bill_of_lading';
+    toast({ title: 'Generating Document', description: `Preparing ${documentType}...` });
+    try {
+      const response = await fetch('/api/documents/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ shipmentId, documentType: apiDocumentType }),
+      });
+      if (!response.ok) throw new Error('Generation failed');
+      const blob = await response.blob();
+      if (blob && blob.size > 0) {
+        await downloadFile(blob, `FreightMind_${apiDocumentType}_${Date.now()}.pdf`);
+        toast({ title: 'Downloaded', description: `${documentType} has been downloaded.` });
+      } else {
+        throw new Error('Empty response');
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Failed to generate document. Please try again.', variant: 'destructive' });
+    }
   };
 
   if (isLoading) {

@@ -36,7 +36,7 @@ import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
 interface DocumentTemplate {
   id: string;
   name: string;
-  type: 'bill_of_lading' | 'commercial_invoice' | 'packing_list' | 'delivery_order' | 'cmr' | 'air_waybill';
+  type: 'bill_of_lading' | 'commercial_invoice' | 'packing_list' | 'delivery_order' | 'road_transport_cmr' | 'air_waybill';
   description: string;
   fields: string[];
   isActive: boolean;
@@ -44,6 +44,7 @@ interface DocumentTemplate {
 
 interface Document {
   id: string;
+  shipmentId?: number;
   templateId: string;
   documentNumber: string;
   type: string;
@@ -120,7 +121,7 @@ const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
   {
     id: 'cmr',
     name: 'CMR Document',
-    type: 'cmr',
+    type: 'road_transport_cmr',
     description: 'International road transport document',
     fields: ['shipper', 'consignee', 'carrier', 'items', 'route'],
     isActive: true
@@ -134,6 +135,31 @@ const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
     isActive: true
   }
 ];
+
+const DOCUMENT_TYPE_MAP: Record<string, string> = {
+  'bol': 'bill_of_lading',
+  'bill_of_lading': 'bill_of_lading',
+  'ci': 'commercial_invoice',
+  'commercial_invoice': 'commercial_invoice',
+  'pl': 'packing_list',
+  'packing_list': 'packing_list',
+  'do': 'delivery_order',
+  'delivery_order': 'delivery_order',
+  'cmr': 'road_transport_cmr',
+  'road_transport_cmr': 'road_transport_cmr',
+  'awb': 'air_waybill',
+  'air_waybill': 'air_waybill',
+  'pod': 'proof_of_delivery',
+  'proof_of_delivery': 'proof_of_delivery',
+  'freight_invoice': 'freight_invoice',
+  'sea_waybill': 'sea_waybill',
+};
+
+function normalizeDocumentType(raw: string): string {
+  const template = DOCUMENT_TEMPLATES.find(t => t.id === raw);
+  if (template) return template.type;
+  return DOCUMENT_TYPE_MAP[raw] || raw;
+}
 
 export default function DocumentManagementPage() {
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
@@ -264,8 +290,8 @@ export default function DocumentManagementPage() {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ 
-            shipmentId: selectedShipment || createdDocument.id || '1',
-            documentType: documentData.templateId || 'bol',
+            shipmentId: parseInt(selectedShipment && selectedShipment !== 'manual' ? selectedShipment : '1', 10) || 1,
+            documentType: normalizeDocumentType(documentData.templateId || 'bol'),
             documentData: {
               trackingNumber: createdDocument.documentNumber || `TRK-${Date.now()}`,
               shipper: documentData.shipper,
@@ -338,18 +364,24 @@ export default function DocumentManagementPage() {
 
   // Generate document mutation with shipment data
   const generateDocumentMutation = useMutation({
-    mutationFn: async ({ shipmentId, documentType }: { shipmentId?: string, documentType: string }) => {
+    mutationFn: async ({ shipmentId, documentType }: { shipmentId?: string | number, documentType: string }) => {
       // Get selected shipment data for origin/destination
       const selectedShipmentData = selectedShipment && selectedShipment !== 'manual' ? 
         shipments.find((s: any) => s.id === parseInt(selectedShipment)) : null;
-      
+
+      const resolvedShipmentId = parseInt(
+        String(selectedShipment && selectedShipment !== 'manual' ? selectedShipment : shipmentId || '1'),
+        10
+      ) || 1;
+      const resolvedDocumentType = normalizeDocumentType(documentType);
+
       const response = await fetch('/api/documents/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ 
-          shipmentId: selectedShipment || shipmentId || '1',
-          documentType,
+          shipmentId: resolvedShipmentId,
+          documentType: resolvedDocumentType,
           documentData: {
             trackingNumber: `TRK-${Date.now()}`,
             shipper: documentForm.shipper,
@@ -1303,7 +1335,7 @@ export default function DocumentManagementPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => generateDocumentMutation.mutate({ 
-                                shipmentId: document.id, 
+                                shipmentId: document.shipmentId ?? undefined, 
                                 documentType: document.type 
                               })}
                               disabled={generateDocumentMutation.isPending}
