@@ -98,6 +98,8 @@ export async function applySecurity(app: Application) {
     })
   );
 
+  const isDev = process.env.NODE_ENV !== 'production';
+
   // ----- Security headers -----
   app.use(
     helmet({
@@ -112,10 +114,15 @@ export async function applySecurity(app: Application) {
           frameSrc: ["'self'", "https://js.stripe.com", "https://*.stripe.com", "https://www.paypal.com", "https://*.paypal.com", "https://www.facebook.com"],
           formAction: ["'self'", "https://www.facebook.com"],
           workerSrc: ["'self'", "blob:"],
+          // Allow Replit workspace to embed the app preview (dev) + production domains
+          frameAncestors: isDev
+            ? ["'self'", "https://*.replit.dev", "https://*.replit.com", "https://*.kirk.replit.dev"]
+            : ["'self'", "https://freightmind.co", "https://*.cloudfront.net"],
         },
       },
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
-      frameguard: { action: "sameorigin" },
+      // Disable X-Frame-Options — CSP frame-ancestors is the modern standard and takes precedence
+      frameguard: false,
       xssFilter: false,
     })
   );
