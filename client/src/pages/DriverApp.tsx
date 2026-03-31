@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
@@ -35,15 +35,25 @@ export default function DriverApp() {
   const [pwaInstallEvent, setPwaInstallEvent] = useState<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Listen for PWA install prompt
-  if (typeof window !== 'undefined') {
-    window.addEventListener('beforeinstallprompt', (e) => {
+  // Listen for PWA install prompt and online/offline status changes
+  useEffect(() => {
+    const handleInstallPrompt = (e: Event) => {
       e.preventDefault();
       setPwaInstallEvent(e);
-    });
-    window.addEventListener('online', () => setIsOnline(true));
-    window.addEventListener('offline', () => setIsOnline(false));
-  }
+    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const { data: shipments, isLoading, refetch } = useQuery<Shipment[]>({
     queryKey: ['/api/shipments'],

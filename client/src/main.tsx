@@ -44,14 +44,24 @@ if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
     // Register in production only, scoped to /driver to avoid interfering with the main app
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/driver' }).catch(() => {});
+      try {
+        navigator.serviceWorker.register('/sw.js', { scope: '/driver' }).catch((e) => {
+          console.warn('SW registration failed:', e);
+        });
+      } catch (e) {
+        console.warn('SW registration error:', e);
+      }
     });
   } else {
     // In development: unregister any previously installed service workers
     // so they don't interfere with Vite's HMR module loading
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      registrations.forEach((reg) => reg.unregister());
-    }).catch(() => {});
+    try {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((reg) => reg.unregister());
+      }).catch(() => {});
+    } catch (e) {
+      // ignore
+    }
   }
 }
 

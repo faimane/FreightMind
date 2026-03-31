@@ -55,7 +55,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
 import FeaturesPage from './pages/FeaturesPage';
 import PricingPage from './pages/PricingPage';
-import DriverApp from './pages/DriverApp';
+const DriverApp = React.lazy(() => import('./pages/DriverApp'));
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -411,8 +411,13 @@ export function FreightMindApp() {
   }
 
   // Driver app renders full-screen — standalone PWA interface for drivers
+  // Lazy-loaded so any error in DriverApp.tsx doesn't crash the main app
   if (location === '/driver') {
-    return <DriverApp />;
+    return (
+      <React.Suspense fallback={<div className="flex items-center justify-center h-screen bg-gray-900 text-white">Loading Driver App...</div>}>
+        <DriverApp />
+      </React.Suspense>
+    );
   }
 
   return (
