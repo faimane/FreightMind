@@ -39,11 +39,20 @@ window.addEventListener('unhandledrejection', (event) => {
   event.preventDefault();
 });
 
-// Register service worker for PWA support
+// Service worker management
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
+  if (import.meta.env.PROD) {
+    // Register in production only, scoped to /driver to avoid interfering with the main app
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/driver' }).catch(() => {});
+    });
+  } else {
+    // In development: unregister any previously installed service workers
+    // so they don't interfere with Vite's HMR module loading
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      registrations.forEach((reg) => reg.unregister());
+    }).catch(() => {});
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
