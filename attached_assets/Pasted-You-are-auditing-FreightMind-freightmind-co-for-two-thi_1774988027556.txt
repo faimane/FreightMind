@@ -1,0 +1,141 @@
+You are auditing FreightMind (freightmind.co) for two things:
+1. PWA Driver App completeness and correctness
+2. AWS Marketplace listing requirements compliance
+
+Do NOT modify any code yet. AUDIT ONLY and report findings.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AUDIT 1 — PWA DRIVER APP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CHECK 1.1 — manifest.json
+- cat client/public/manifest.json
+- Verify these fields exist and are not empty:
+  name, short_name, start_url, display, 
+  background_color, theme_color, icons
+- icons must have at least 2 sizes: 192x192 and 512x512
+- display must be "standalone"
+- start_url must be "/driver"
+
+CHECK 1.2 — Service Worker
+- cat client/public/sw.js
+- Verify: install event, activate event, fetch event exist
+- Verify: at least one cache strategy is implemented
+- Verify: no syntax errors visible
+
+CHECK 1.3 — PWA Meta Tags
+- grep -A 5 "manifest" client/index.html
+- grep "apple-touch" client/index.html
+- grep "theme-color" client/index.html
+- Verify these tags exist in <head>:
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="...">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style">
+  <link rel="apple-touch-icon" href="...">
+
+CHECK 1.4 — Driver Route
+- grep -r "/driver" client/src/App.tsx
+- Verify /driver route exists in React Router
+- cat client/src/pages/DriverApp.tsx | head -100
+- Verify the component renders: Home screen, Route screen,
+  Delivery confirmation screen, Documents screen
+
+CHECK 1.5 — Driver API Endpoints
+- grep -r "driver" server/routes/ --include="*.ts" -l
+- grep -r "delivery-proof" server/routes/ --include="*.ts"
+- Verify these endpoints exist:
+  GET  /api/shipments/assigned (driver's current shipment)
+  POST /api/shipments/:id/delivery-proof (confirm delivery)
+  POST /api/driver/location (GPS broadcast)
+
+CHECK 1.6 — Database
+- grep -r "delivery_proof_url" server/ --include="*.ts"
+- grep -r "delivery_confirmed_at" server/ --include="*.ts"
+- Verify columns exist in shipments table schema
+
+REPORT FORMAT for Audit 1:
+For each check: ✅ PASS or ❌ FAIL + what is missing
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AUDIT 2 — AWS MARKETPLACE REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FreightMind AWS Marketplace product code: azbrmr0j3rfj3qhsfjvgnor3d
+This is a SaaS product listed on AWS Marketplace.
+
+CHECK 2.1 — AWS Marketplace Metering API
+- grep -r "marketplaceMetering\|aws-sdk\|MarketplaceMetering" server/ --include="*.ts" -l
+- grep -r "ResolveCustomer\|MeterUsage\|BatchMeterUsage" server/ --include="*.ts"
+- Verify: ResolveCustomer endpoint exists to validate AWS buyers
+- Verify: MeterUsage or BatchMeterUsage is called for billing
+
+CHECK 2.2 — AWS Marketplace Registration Flow
+- grep -r "marketplace\|x-amzn-marketplace-token" server/ --include="*.ts" -l
+- Verify: POST /marketplace/register endpoint exists
+  (AWS redirects buyers here after subscription)
+- Verify: the endpoint calls ResolveCustomer with the token
+- Verify: successful registration creates a user account
+  and links it to AWS Marketplace customerId
+
+CHECK 2.3 — Subscription Management
+- grep -r "entitlement\|GetEntitlements" server/ --include="*.ts"
+- Verify: app checks AWS entitlement before granting access
+- Verify: SNS webhook endpoint exists for subscription changes
+  (AWS sends notifications when buyer cancels/upgrades)
+
+CHECK 2.4 — HTTPS and Security
+- grep -r "helmet\|https\|ssl" server/ --include="*.ts" -l
+- Verify: app runs on HTTPS in production
+- Verify: security headers are set (helmet or equivalent)
+- Verify: no hardcoded AWS credentials in source code:
+  grep -r "AKIA\|aws_secret" . --include="*.ts" --include="*.js"
+  (should return nothing)
+
+CHECK 2.5 — Pricing Plans Alignment
+- grep -r "49\|99\|199\|499" server/ --include="*.ts" | grep -i "price\|plan\|tier"
+- Verify the 4 pricing tiers exist in code:
+  Starter $49, Pro $99, Business $199, Enterprise $499
+- Verify these match what is configured in AWS Marketplace
+
+CHECK 2.6 — Required Legal Pages
+- grep -r "privacy\|terms\|refund" client/src/ --include="*.tsx" -l
+- Verify these routes/pages exist:
+  /privacy-policy
+  /terms-of-service
+  /refund-policy (or cancellation policy)
+- AWS Marketplace requires all 3 to approve a SaaS listing
+
+CHECK 2.7 — Free Trial Logic
+- grep -r "trial\|30.*day\|trialEnd\|trial_end" server/ --include="*.ts"
+- Verify: 30-day free trial is implemented in subscription logic
+- Verify: trial expiry triggers plan enforcement
+- Verify: no credit card required for trial start
+
+CHECK 2.8 — Error Handling and Logging
+- grep -r "console.error\|logger\|winston\|pino" server/ --include="*.ts" -l
+- Verify: API errors return proper HTTP status codes
+  (400 for bad request, 401 for auth, 403 for plan limits, 500 for server)
+- Verify: no unhandled promise rejections in main routes
+
+REPORT FORMAT for Audit 2:
+For each check: ✅ PASS or ❌ FAIL + what is missing
+At the end: OVERALL SCORE x/8 checks passed
+List top 3 blockers for AWS Marketplace approval if any fail
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After both audits, produce:
+
+PWA DRIVER: x/6 checks passed
+List what needs to be fixed before going live
+
+AWS MARKETPLACE: x/8 checks passed  
+List blockers that would prevent approval
+List items that are optional vs mandatory
+
+DO NOT modify any file.
+DO NOT run the server.
+AUDIT and REPORT only.

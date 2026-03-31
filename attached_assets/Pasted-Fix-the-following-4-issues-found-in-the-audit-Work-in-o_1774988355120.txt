@@ -1,0 +1,119 @@
+Fix the following 4 issues found in the audit. 
+Work in order. Do not touch anything else.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 1 — DATABASE: Add missing columns to shipments table
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the shipments table schema definition (search for 
+CREATE TABLE shipments or the Drizzle/Prisma schema file).
+
+Add these 2 nullable columns if they don't exist:
+  delivery_proof_url    VARCHAR(500)  NULL
+  delivery_confirmed_at TIMESTAMP     NULL
+
+Then find the workaround comment in the code that says
+"Store proof URL in notes (append) until delivery_proof_url 
+column is available" — replace that workaround with the 
+proper column update:
+  UPDATE shipments SET 
+    delivery_proof_url = $url,
+    delivery_confirmed_at = NOW()
+  WHERE id = $shipmentId
+
+Also update the POST /api/shipments/:id/delivery-proof 
+handler to write to these columns instead of notes field.
+
+DO NOT drop or modify any existing column.
+DO NOT change any other table.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 2 — API: Add GET /api/shipments/assigned endpoint
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In server/routes/shipment-routes.ts (or equivalent file),
+add this new endpoint BEFORE any /:id routes to avoid 
+route conflicts:
+
+  GET /api/shipments/assigned
+
+Logic:
+- Get the authenticated user from req.user (existing auth middleware)
+- Query shipments WHERE assigned_driver_id = req.user.id
+  AND status NOT IN ('delivered', 'cancelled')
+- Return the active shipment(s) as JSON array
+- If no shipment assigned, return empty array [] with 200
+- If auth fails, return 401
+
+Example response:
+  [{ id, shipmentNumber, status, origin, destination, 
+     cargo, weight, assignedAt, estimatedDelivery }]
+
+DO NOT modify the existing /api/shipments/driver/:driverId 
+endpoint. Just ADD the new one.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 3 — PWA: Align location endpoint in DriverApp.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/pages/DriverApp.tsx:
+Find the GPS/location broadcast fetch call.
+Change the endpoint from /api/driver/location to 
+/api/driver/update-location to match the actual 
+server route.
+
+One line change only. Do not touch anything else 
+in DriverApp.tsx.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 4 — AWS MARKETPLACE: Add Refund/Cancellation Policy page
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This is MANDATORY for AWS Marketplace listing approval.
+
+CREATE new file: client/src/pages/RefundPolicyPage.tsx
+
+Content must include these sections:
+1. Cancellation Policy
+   - Users can cancel anytime from their dashboard
+   - Cancellation takes effect at end of current billing period
+   - No partial refunds for unused days
+
+2. Refund Policy
+   - 30-day free trial — no charge if cancelled before trial ends
+   - No refunds after first charge except in cases of:
+     * Billing error (duplicate charge)
+     * Service unavailability > 72 consecutive hours
+   - Refund requests: support@freightmind.co within 7 days of charge
+
+3. AWS Marketplace Subscribers
+   - Billing managed by AWS Marketplace
+   - Refund requests submitted through AWS Marketplace portal
+   - FreightMind subscription cancellation via AWS Console
+
+Style: match the existing PrivacyPolicyPage and TermsOfUsePage 
+style exactly (same layout, same className pattern, same navbar).
+
+ADD the route in client/src/App.tsx:
+  <Route path="/refund-policy" element={<RefundPolicyPage />} />
+This route must be PUBLIC (no auth required).
+
+ADD a link to /refund-policy in the footer or legal links 
+section where /privacy and /terms already appear.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → ZERO TypeScript errors
+2. GET /api/shipments/assigned returns 200 or 401
+3. POST /api/shipments/:id/delivery-proof writes to 
+   delivery_proof_url column (not notes)
+4. /refund-policy route renders without auth
+5. /driver route still works
+6. All existing routes unchanged
+
+Report every file created or modified.
+DO NOT touch: auth, Stripe, PayPal, existing API routes,
+AWS metering, SNS webhooks, .env, database tables 
+other than adding the 2 columns to shipments.

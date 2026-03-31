@@ -467,6 +467,9 @@ export const shipments = pgTable("shipments", {
   // price: real("price"), // Final agreed price - commented out as it doesn't exist in the DB
   // Schedule info for routes
   scheduledDate: timestamp("scheduled_date"),  // When the route is scheduled to begin
+  // Delivery proof fields
+  deliveryProofUrl: text("delivery_proof_url"),
+  deliveryConfirmedAt: timestamp("delivery_confirmed_at"),
   // Tracking fields
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the shipment was soft-deleted

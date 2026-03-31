@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { computeAndStoreRouteSegments, getRouteSegments } from "../services/routeService";
 import { db } from "@db";
-import { shipments, routeSegments } from "@shared/schema";
+import { shipments, routeSegments, driverAssignments } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import * as postmarkEmail from "../services/postmark-email";
 import { z } from "zod";
@@ -175,6 +175,30 @@ shipmentRoutesRouter.post("/shipments/create-with-notification", async (req: Req
   }
 });
 
+// GET /api/shipments/assigned — returns active shipments assigned to the authenticated driver
+shipmentRoutesRouter.get("/shipments/assigned", async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  try {
+    const assignments = await db.query.driverAssignments.findMany({
+      where: eq(driverAssignments.driverId, user.id),
+      with: { shipment: true },
+    });
+
+    const activeShipments = assignments
+      .map((a) => a.shipment)
+      .filter((s) => s && !["delivered", "cancelled"].includes(s.status));
+
+    return res.json(activeShipments);
+  } catch (error) {
+    console.error("Error fetching assigned shipments:", error);
+    return res.status(500).json({ error: "Failed to fetch assigned shipments" });
+  }
+});
+
 // POST /api/shipments/:id/delivery-proof — driver submits proof of delivery
 const deliveryProofSchema = z.object({
   deliveryProofUrl: z.string().min(1, "Proof of delivery is required"),
@@ -200,17 +224,13 @@ shipmentRoutesRouter.post("/shipments/:id/delivery-proof", async (req: Request, 
       return res.status(404).json({ error: "Shipment not found" });
     }
 
-    // Store proof URL in notes (append) until delivery_proof_url column is available
-    const existingNotes = shipment.notes || "";
-    const proofNote = `[Delivery Proof ${new Date().toISOString()}]: ${parsed.data.deliveryProofUrl.substring(0, 100)}...`;
-    const updatedNotes = existingNotes ? `${existingNotes}\n${proofNote}` : proofNote;
-
     const [updated] = await db
       .update(shipments)
       .set({
         status: "delivered",
         actualDelivery: new Date().toISOString().split("T")[0],
-        notes: updatedNotes,
+        deliveryProofUrl: parsed.data.deliveryProofUrl,
+        deliveryConfirmedAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(shipments.id, shipmentId))

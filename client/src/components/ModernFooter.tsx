@@ -100,6 +100,11 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/refund-policy" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
+                  Refund Policy
+                </Link>
+              </li>
+              <li>
                 <a href="#" className="text-sm text-gray-600 dark:text-gray-300 hover:text-neon-primary dark:hover:text-neon-primary transition-colors">
                   Cookie Policy
                 </a>
@@ -121,6 +126,7 @@ export function ModernFooter({ className = '' }: ModernFooterProps) {
               <span className="hidden md:inline">·</span>
               <Link href="/privacy" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Privacy Policy</Link>
               <Link href="/terms" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Terms of Service</Link>
+              <Link href="/refund-policy" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Refund Policy</Link>
               <Link href="/docs" className="hover:text-neon-primary dark:hover:text-neon-primary transition-colors underline underline-offset-2">Documentation</Link>
             </div>
             <div className="flex items-center space-x-6">

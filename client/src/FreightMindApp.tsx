@@ -52,6 +52,7 @@ import PublicBookingDetailPage from './pages/PublicBookingDetailPage';
 import ModernFooter from './components/ModernFooter';
 import TermsOfUsePage from './pages/TermsOfUsePage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import RefundPolicyPage from './pages/RefundPolicyPage';
 import ContactPage from './pages/ContactPage';
 import FeaturesPage from './pages/FeaturesPage';
 import PricingPage from './pages/PricingPage';
@@ -371,6 +372,7 @@ export function FreightMindApp() {
           <Route path="/reset-password" component={ResetPasswordPage} />
           <Route path="/terms" component={TermsOfUsePage} />
           <Route path="/privacy" component={PrivacyPolicyPage} />
+          <Route path="/refund-policy" component={RefundPolicyPage} />
           <Route path="/contact" component={ContactPage} />
           <Route path="/features" component={FeaturesPage} />
           <Route path="/pricing" component={PricingPage} />
