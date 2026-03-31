@@ -110,7 +110,7 @@ export async function applySecurity(app: Application) {
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "https://*.gstatic.com"],
           imgSrc: ["'self'", "data:", "https:", "blob:"],
-          connectSrc: ["'self'", "https://api.stripe.com", "https://q.stripe.com", "https://maps.googleapis.com", "https://*.googleapis.com", "https://*.google.com", "https://maps.gstatic.com", "https://*.gstatic.com", "https://api.anthropic.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://connect.facebook.net", "https://www.facebook.com", "https://capig.madgicx.ai"],
+          connectSrc: ["'self'", "https://api.stripe.com", "https://q.stripe.com", "https://maps.googleapis.com", "https://*.googleapis.com", "https://*.google.com", "https://maps.gstatic.com", "https://*.gstatic.com", "https://api.anthropic.com", "https://www.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://connect.facebook.net", "https://www.facebook.com", "https://capig.madgicx.ai", ...(isDev ? ["https://*.replit.dev", "https://*.replit.com", "wss://*.replit.dev", "ws://localhost:*", "wss://localhost:*"] : [])],
           frameSrc: ["'self'", "https://js.stripe.com", "https://*.stripe.com", "https://www.paypal.com", "https://*.paypal.com", "https://www.facebook.com"],
           formAction: ["'self'", "https://www.facebook.com"],
           workerSrc: ["'self'", "blob:"],
