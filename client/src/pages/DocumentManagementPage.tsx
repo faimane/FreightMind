@@ -981,7 +981,7 @@ export default function DocumentManagementPage() {
                       </CardHeader>
                       <CardContent>
                         {documentForm.items.map((item, index) => (
-                          <div key={index} className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4 p-4 border rounded">
+                          <div key={index} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4 p-4 border rounded overflow-x-auto">
                             <div className="col-span-2">
                               <Label>Description</Label>
                               <Input
@@ -1054,7 +1054,7 @@ export default function DocumentManagementPage() {
                           Charges & Pricing (Manual Entry)
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="freightCharges">Freight Charges</Label>
                           <Input
@@ -1097,7 +1097,7 @@ export default function DocumentManagementPage() {
                             placeholder="Enter amount"
                           />
                         </div>
-                        <div className="col-span-3">
+                        <div className="col-span-1 sm:col-span-2">
                           <Label htmlFor="chargesDescription">Charges Description</Label>
                           <Textarea
                             id="chargesDescription"

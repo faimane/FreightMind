@@ -456,7 +456,7 @@ export default function BookingsPage() {
                 <AddressAutocomplete
                   id="origin"
                   label="Origin"
-                  placeholder="e.g., New York, NY"
+                  placeholder="e.g., Hamburg, Germany"
                   value={formData.origin}
                   onChange={(value) => setFormData(prev => ({ ...prev, origin: value }))}
                   required
@@ -464,7 +464,7 @@ export default function BookingsPage() {
                 <AddressAutocomplete
                   id="destination"
                   label="Destination"
-                  placeholder="e.g., Los Angeles, CA"
+                  placeholder="e.g., Dubai, UAE"
                   value={formData.destination}
                   onChange={(value) => setFormData(prev => ({ ...prev, destination: value }))}
                   required

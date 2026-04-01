@@ -151,12 +151,12 @@ function ResponsiveSidebar() {
                   isLocked
                     ? 'text-gray-400 dark:text-gray-600 opacity-60 hover:bg-gray-50 dark:hover:bg-gray-800/50'
                     : location === item.path
-                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                      ? 'bg-[#0B1629] text-white shadow-lg'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
                 <div className={`group-hover:scale-110 transition-transform ${
-                  isLocked ? 'text-gray-400 dark:text-gray-600' : location === item.path ? 'text-white' : 'text-blue-600'
+                  isLocked ? 'text-gray-400 dark:text-gray-600' : location === item.path ? 'text-[#00C9B1]' : 'text-[#00C9B1]'
                 }`}>
                   {item.icon}
                 </div>
@@ -175,7 +175,7 @@ function ResponsiveSidebar() {
               onClick={() => handleNavClick(item.path)}
               className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
                 location === item.path
-                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg'
+                  ? 'bg-[#0B1629] text-white shadow-lg'
                   : 'text-gray-700 dark:text-gray-200'
               }`}
             >

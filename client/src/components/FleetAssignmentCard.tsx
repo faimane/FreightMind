@@ -78,7 +78,7 @@ const FleetAssignmentCard: React.FC = () => {
 
   // Filter vehicles to show available and active ones for assignment
   const vehicles = allVehicles.filter((vehicle: Vehicle) => 
-    vehicle.status === 'available' || vehicle.status === 'active'
+    vehicle.status === 'available'
   );
 
   // Fetch unassigned shipments

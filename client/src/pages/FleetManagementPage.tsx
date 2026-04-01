@@ -388,7 +388,8 @@ export default function FleetManagementPage() {
       registrationDate: '',
       insuranceExpiry: '',
       lastMaintenanceDate: '',
-      nextMaintenanceDate: ''
+      nextMaintenanceDate: '',
+      fuelType: ''
     });
     setSelectedBrand('');
     setAvailableModels([]);
@@ -723,9 +724,9 @@ export default function FleetManagementPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.totalVehicles', 'Total Vehicles')}</p>
-                    <p className="text-2xl tracking-wide font-light text-gray-900 dark:text-white">{(fleetAnalytics as any)?.totalVehicles || 0}</p>
+                    <p className="text-2xl tracking-wide font-light text-[#0B1629] dark:text-white">{(fleetAnalytics as any)?.totalVehicles || 0}</p>
                   </div>
-                  <Truck className="h-8 w-8 text-blue-600" />
+                  <Truck className="h-8 w-8 text-[#00C9B1]" />
                 </div>
               </CardContent>
             </Card>
@@ -735,9 +736,9 @@ export default function FleetManagementPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.activeVehicles', 'Active Vehicles')}</p>
-                    <p className="text-2xl tracking-wide font-light text-green-600">{(fleetAnalytics as any)?.activeVehicles || 0}</p>
+                    <p className="text-2xl tracking-wide font-light text-[#00C9B1]">{(fleetAnalytics as any)?.activeVehicles || 0}</p>
                   </div>
-                  <CheckCircle className="h-8 w-8 text-green-600" />
+                  <CheckCircle className="h-8 w-8 text-[#00C9B1]" />
                 </div>
               </CardContent>
             </Card>
@@ -747,9 +748,9 @@ export default function FleetManagementPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm tracking-wide font-light uppercase text-gray-500 dark:text-gray-300">{t('fleet.metrics.fleetUtilization', 'Fleet Utilization')}</p>
-                    <p className="text-2xl tracking-wide font-light text-blue-600">{(fleetAnalytics as any)?.utilizationRate || 85}%</p>
+                    <p className="text-2xl tracking-wide font-light text-[#0B1629] dark:text-[#00C9B1]">{(fleetAnalytics as any)?.utilizationRate || 85}%</p>
                   </div>
-                  <BarChart3 className="h-8 w-8 text-blue-600" />
+                  <BarChart3 className="h-8 w-8 text-[#0B1629] dark:text-[#00C9B1]" />
                 </div>
               </CardContent>
             </Card>
@@ -912,7 +913,7 @@ export default function FleetManagementPage() {
                   <Button 
                     onClick={handleShareLocation}
                     disabled={isLocating}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
+                    className="w-full bg-[#00C9B1] hover:bg-[#00b09b] text-white"
                   >
                     {isLocating ? (
                       <>
@@ -955,7 +956,7 @@ export default function FleetManagementPage() {
                   <Button 
                     onClick={handleOptimizeRoute}
                     disabled={isOptimizing || !driverLocation || !destinationAddress}
-                    className="w-full bg-green-600 hover:bg-green-700"
+                    className="w-full bg-[#0B1629] hover:bg-[#0d1c35] text-white"
                   >
                     {isOptimizing ? (
                       <>
@@ -987,24 +988,24 @@ export default function FleetManagementPage() {
                   {optimizedRoute ? (
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-center">
-                          <Navigation className="h-6 w-6 mx-auto text-blue-600 mb-2" />
-                          <p className="text-2xl font-bold text-blue-700 dark:text-blue-400">{optimizedRoute.totalDistance} km</p>
+                        <div className="p-4 bg-[#0B1629]/5 dark:bg-[#0B1629]/40 rounded-lg text-center border border-[#00C9B1]/20">
+                          <Navigation className="h-6 w-6 mx-auto text-[#00C9B1] mb-2" />
+                          <p className="text-2xl font-bold text-[#0B1629] dark:text-[#00C9B1]">{optimizedRoute.totalDistance} km</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.totalDistance', 'Total Distance')}</p>
                         </div>
-                        <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg text-center">
-                          <Clock className="h-6 w-6 mx-auto text-purple-600 mb-2" />
-                          <p className="text-2xl font-bold text-purple-700 dark:text-purple-400">{optimizedRoute.totalDuration} min</p>
+                        <div className="p-4 bg-[#0B1629]/5 dark:bg-[#0B1629]/40 rounded-lg text-center border border-[#00C9B1]/20">
+                          <Clock className="h-6 w-6 mx-auto text-[#0B1629] dark:text-[#00C9B1] mb-2" />
+                          <p className="text-2xl font-bold text-[#0B1629] dark:text-[#00C9B1]">{optimizedRoute.totalDuration} min</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.estimatedTime', 'Estimated Time')}</p>
                         </div>
-                        <div className="p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-center">
-                          <Fuel className="h-6 w-6 mx-auto text-orange-600 mb-2" />
-                          <p className="text-2xl font-bold text-orange-700 dark:text-orange-400">{optimizedRoute.fuelEstimate} L</p>
+                        <div className="p-4 bg-[#FF6B35]/5 dark:bg-[#FF6B35]/10 rounded-lg text-center border border-[#FF6B35]/20">
+                          <Fuel className="h-6 w-6 mx-auto text-[#FF6B35] mb-2" />
+                          <p className="text-2xl font-bold text-[#FF6B35]">{optimizedRoute.fuelEstimate} L</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.fuelEstimate', 'Fuel Estimate')}</p>
                         </div>
-                        <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
-                          <Leaf className="h-6 w-6 mx-auto text-green-600 mb-2" />
-                          <p className="text-2xl font-bold text-green-700 dark:text-green-400">{optimizedRoute.carbonSaved} L</p>
+                        <div className="p-4 bg-[#00C9B1]/5 dark:bg-[#00C9B1]/10 rounded-lg text-center border border-[#00C9B1]/20">
+                          <Leaf className="h-6 w-6 mx-auto text-[#00C9B1] mb-2" />
+                          <p className="text-2xl font-bold text-[#00C9B1]">{optimizedRoute.carbonSaved} L</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">{t('fleet.fuelSaved', 'Fuel Saved')}</p>
                         </div>
                       </div>

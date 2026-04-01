@@ -6,7 +6,7 @@
 
 :root {
   /* Brand variables — overridable for white label */
-  --brand-primary: #0EA5E9;
+  --brand-primary: #00C9B1;
   --brand-secondary: #F97316;
   --brand-name: "FreightMind";
 
@@ -607,12 +607,12 @@ body {
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
     
-    /* Primary - Blue */
-    --primary: 217 91% 60%;
+    /* Primary - Teal #00C9B1 */
+    --primary: 174 100% 39%;
     --primary-foreground: 0 0% 100%;
     
-    /* Secondary - Teal */
-    --secondary: 175 84% 32%;
+    /* Secondary - Navy #0B1629 */
+    --secondary: 218 57% 10%;
     --secondary-foreground: 0 0% 100%;
     
     /* Accent - Orange */
@@ -666,12 +666,12 @@ body {
     --popover: 222 47% 11%;
     --popover-foreground: 213 31% 91%;
  
-    /* Primary - Blue */
-    --primary: 217 91% 60%;
+    /* Primary - Teal #00C9B1 */
+    --primary: 174 100% 39%;
     --primary-foreground: 0 0% 100%;
  
-    /* Secondary - Teal */
-    --secondary: 175 84% 32%;
+    /* Secondary - Navy #0B1629 */
+    --secondary: 218 57% 10%;
     --secondary-foreground: 0 0% 100%;
  
     --muted: 223 47% 20%;

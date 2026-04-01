@@ -123,7 +123,7 @@ const P = ({ children }: { children: React.ReactNode }) => (
   </p>
 );
 
-type Row = [string, string];
+type Row = string[];
 const Table = ({ headers, rows }: { headers: string[]; rows: Row[] }) => (
   <div style={{ overflowX: 'auto', margin: '1rem 0' }}>
     <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: F.body, fontSize: '0.88rem' }}>

@@ -710,7 +710,7 @@ export function ContextualAIInsights() {
 
       // Prepare comprehensive route data with all environmental information
       const insights = contextualInsights.insights || [];
-      const routeInsight = insights.find(insight => insight.route?.totalDistance);
+      const routeInsight = insights.find((insight: any) => insight.route?.totalDistance);
       const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : 'N/A';
       
       const enhancedRouteData = {
@@ -820,7 +820,7 @@ export function ContextualAIInsights() {
 
       // Generate downloadable HTML report file with actual data
       const insights = contextualInsights.insights || [];
-      const routeInsight = insights.find(insight => insight.route?.totalDistance);
+      const routeInsight = insights.find((insight: any) => insight.route?.totalDistance);
       const distance = routeInsight?.route?.totalDistance ? `${routeInsight.route.totalDistance}km` : '2,962 km';
       const segments = routeInsight?.route?.segments || [];
       
@@ -913,7 +913,7 @@ export function ContextualAIInsights() {
             </h3>
             <div class="bg-gray-50 rounded-lg p-4">
                 <p class="text-gray-800">
-                    <span class="font-semibold">Primary Route:</span> ${segments.slice(0, 3).map(s => s.nearestLocation).join(' → ')}
+                    <span class="font-semibold">Primary Route:</span> ${segments.slice(0, 3).map((s: any) => s.nearestLocation).join(' → ')}
                     <span class="text-gray-600">(${segments.length} segments)</span>
                 </p>
                 <p class="text-sm text-gray-600 mt-2">Route optimized for ${routeType} efficiency</p>
@@ -932,19 +932,19 @@ export function ContextualAIInsights() {
                     <div class="text-sm text-gray-600">Total Recommendations</div>
                 </div>
                 <div class="text-center p-4 bg-red-50 rounded-lg">
-                    <div class="text-2xl font-bold text-red-600">${insights.filter(i => i.severity === 'critical').length}</div>
+                    <div class="text-2xl font-bold text-red-600">${insights.filter((i: any) => i.severity === 'critical').length}</div>
                     <div class="text-sm text-gray-600 flex items-center justify-center">
                         🔴 Critical Alerts
                     </div>
                 </div>
                 <div class="text-center p-4 bg-yellow-50 rounded-lg">
-                    <div class="text-2xl font-bold text-yellow-600">${insights.filter(i => i.severity === 'warning').length}</div>
+                    <div class="text-2xl font-bold text-yellow-600">${insights.filter((i: any) => i.severity === 'warning').length}</div>
                     <div class="text-sm text-gray-600 flex items-center justify-center">
                         🟠 Warnings
                     </div>
                 </div>
                 <div class="text-center p-4 bg-green-50 rounded-lg">
-                    <div class="text-2xl font-bold text-green-600">${insights.filter(i => i.severity === 'info' || i.severity === 'optimization').length}</div>
+                    <div class="text-2xl font-bold text-green-600">${insights.filter((i: any) => i.severity === 'info' || i.severity === 'optimization').length}</div>
                     <div class="text-sm text-gray-600 flex items-center justify-center">
                         ✅ Optimizations
                     </div>
@@ -960,7 +960,7 @@ export function ContextualAIInsights() {
             </h3>
             
             <div class="space-y-4">
-                ${insights.map(insight => `
+                ${insights.map((insight: any) => `
                 <div class="bg-gray-100 p-4 rounded-lg shadow-sm border-l-4 ${
                   insight.severity === 'critical' ? 'border-red-500' :
                   insight.severity === 'warning' ? 'border-yellow-500' :
@@ -1445,7 +1445,7 @@ export function ContextualAIInsights() {
                 </Button>
               )}
               {plannedDate && (
-                <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                <Badge variant="default" className="bg-purple-50 text-purple-700 border-purple-200">
                   <CalendarDays className="w-3 h-3 mr-1" />
                   {t('aiInsights.forecastMode', 'Forecast Mode')}
                 </Badge>
@@ -1550,7 +1550,7 @@ export function ContextualAIInsights() {
                       {portAnalysis?.data?.originAirport ? 
                         `${portAnalysis.data.originAirport.name} (${portAnalysis.data.originAirport.iata})` :
                         (() => {
-                          const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                          const airportInsight = contextualInsights?.insights?.find((i: any) => i.route?.airportData || i.airportData);
                           const departureAirport = airportInsight?.route?.airportData?.departureAirport || airportInsight?.airportData?.departureAirport;
                           
                           if (departureAirport) return departureAirport;
@@ -1579,7 +1579,7 @@ export function ContextualAIInsights() {
                       {portAnalysis?.data?.destinationAirport ? 
                         `${portAnalysis.data.destinationAirport.name} (${portAnalysis.data.destinationAirport.iata})` :
                         (() => {
-                          const airportInsight = contextualInsights?.insights?.find(i => i.route?.airportData || i.airportData);
+                          const airportInsight = contextualInsights?.insights?.find((i: any) => i.route?.airportData || i.airportData);
                           const arrivalAirport = airportInsight?.route?.airportData?.arrivalAirport || airportInsight?.airportData?.arrivalAirport;
                           
                           if (arrivalAirport) return arrivalAirport;
@@ -1668,7 +1668,7 @@ export function ContextualAIInsights() {
                       {portAnalysis?.data?.destinationPort ? 
                         `${portAnalysis.data.destinationPort.name} (${portAnalysis.data.destinationPort.code})` :
                         (() => {
-                          const portInsight = contextualInsights?.insights?.find(i => i.route?.portData || i.portData);
+                          const portInsight = contextualInsights?.insights?.find((i: any) => i.route?.portData || i.portData);
                           const arrivalPort = portInsight?.route?.portData?.arrivalPort || portInsight?.portData?.arrivalPort;
                           
                           if (arrivalPort) return arrivalPort;
@@ -1755,16 +1755,12 @@ export function ContextualAIInsights() {
                       </div>
                       <div className="text-sm text-blue-600 mt-1">{t('aiInsights.distance')}</div>
                       <div className="text-xs text-blue-500">
-                        {transportMode === 'sea' ? 'Sea route' : 
-                         transportMode === 'air' ? 'Air route' : 
-                         'Driving route'}
+                        {'Driving route'}
                       </div>
                     </div>
                     <div className="bg-purple-50 p-3 rounded-lg border border-purple-200">
                       <div className="text-lg font-semibold text-purple-700">
-                        {transportMode === 'sea' || transportMode === 'air' ? 
-                          'N/A' : 
-                          elevationInsight?.elevationData?.maxElevation != null
+                        {elevationInsight?.elevationData?.maxElevation != null
                             ? `${elevationInsight.elevationData.maxElevation} m`
                             : elevationAnalysis?.maxElevation != null
                               ? `${elevationAnalysis.maxElevation} m`
@@ -1775,19 +1771,13 @@ export function ContextualAIInsights() {
                     </div>
                     <div className="bg-red-50 p-3 rounded-lg border border-red-200">
                       <div className="text-lg font-semibold text-red-700">
-                        {transportMode === 'sea' || transportMode === 'air' ? 
-                          'N/A' : 
-                          `+${elevationInsight?.elevationData?.totalElevationGain || 0} m`
-                        }
+                        {`+${elevationInsight?.elevationData?.totalElevationGain || 0} m`}
                       </div>
                       <div className="text-sm text-red-600 mt-1">{t('aiInsights.elevationGain')}</div>
                     </div>
                     <div className="bg-green-50 p-3 rounded-lg border border-green-200">
                       <div className="text-lg font-semibold text-green-700">
-                        {transportMode === 'sea' || transportMode === 'air' ? 
-                          'N/A' : 
-                          `-${elevationInsight?.elevationData?.totalElevationLoss || 0} m`
-                        }
+                        {`-${elevationInsight?.elevationData?.totalElevationLoss || 0} m`}
                       </div>
                       <div className="text-sm text-green-600 mt-1">{t('aiInsights.elevationLoss')}</div>
                     </div>
@@ -1809,17 +1799,10 @@ export function ContextualAIInsights() {
                   </div>
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg font-semibold">
                     <p className="text-base font-medium text-gray-700 mb-2">
-                      {transportMode === 'sea' ? t('aiInsights.seaTransportNote', 'Sea Transport Analysis') : 
-                       transportMode === 'air' ? t('aiInsights.airTransportNote', 'Air Transport Analysis') : 
-                       t('aiInsights.fuelEfficiencyInsight', 'Fuel Efficiency Insight')}:
+                      {t('aiInsights.fuelEfficiencyInsight', 'Fuel Efficiency Insight')}:
                     </p>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      {transportMode === 'sea' ? 
-                        'Sea transport provides cost-effective shipping for large cargo volumes with minimal elevation impact.' :
-                       transportMode === 'air' ? 
-                        'Air transport offers fastest delivery times with flight altitude managed by air traffic control.' :
-                       elevationInsight?.recommendation || 'Route analysis completed successfully.'
-                      }
+                      {elevationInsight?.recommendation || 'Route analysis completed successfully.'}
                     </p>
                   </div>
                 </div>

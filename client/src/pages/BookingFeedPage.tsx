@@ -512,9 +512,9 @@ export default function BookingFeedPage() {
                   </div>
 
                   {/* Special Requirements */}
-                  {booking.specialRequirements && (
+                  {booking.specialRequirements && booking.specialRequirements !== 'null' && (
                     <div className="mb-4">
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-gray-700 dark:text-gray-300">
                         <strong>Special Requirements:</strong> {booking.specialRequirements}
                       </p>
                     </div>

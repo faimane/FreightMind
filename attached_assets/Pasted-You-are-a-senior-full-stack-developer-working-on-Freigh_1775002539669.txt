@@ -1,0 +1,136 @@
+You are a senior full-stack developer working on FreightMind (freightmind.co), 
+a React/Vite + Node.js/TypeScript freight management SaaS. 
+FreightMind brand colors: navy #0B1629, teal #00C9B1, orange #FF6B35. 
+Fonts: Syne, DM Sans, JetBrains Mono.
+
+Do ALL of the following tasks:
+
+═══════════════════════════════════════
+TASK 1 — SAMPLE DATA (highest priority)
+═══════════════════════════════════════
+
+Inject realistic demo data so every page looks live. 
+Target market: Europe, Middle East, West Africa freight companies.
+
+1A. CUSTOMERS — Add 10 sample customers to the customers page (frontend mock 
+or DB seed, wherever customers are fetched from):
+- MedTrans GmbH | Frankfurt, Germany | contact: Klaus Weber | 
+  klaus.weber@medtrans.de | +49 69 1234567 | 47 shipments | Active
+- Gulf Freight Solutions | Dubai, UAE | contact: Ahmed Al-Rashidi | 
+  ahmed@gulffreight.ae | +971 4 234 5678 | 83 shipments | Active
+- Dakar Express Cargo | Dakar, Senegal | contact: Moussa Diallo | 
+  m.diallo@dakarexpress.sn | +221 33 821 4567 | 29 shipments | Active
+- Rotterdam Logistics BV | Rotterdam, Netherlands | contact: Jan van der Berg | 
+  j.vanderberg@rtlogistics.nl | +31 10 412 3456 | 112 shipments | Active
+- Casablanca Maritime Co | Casablanca, Morocco | contact: Youssef Bennani | 
+  y.bennani@casaship.ma | +212 522 481234 | 38 shipments | Active
+- Istanbul Freight Hub | Istanbul, Turkey | contact: Mehmet Yilmaz | 
+  m.yilmaz@istfreight.tr | +90 212 345 6789 | 65 shipments | Active
+- Lagos Haul Masters | Lagos, Nigeria | contact: Chidi Okafor | 
+  c.okafor@lhm.ng | +234 1 234 5678 | 41 shipments | Active
+- Lyon Transport Express | Lyon, France | contact: Marie Dupont | 
+  m.dupont@lyontransport.fr | +33 4 7234 5678 | 57 shipments | Active
+- Amman Cargo Link | Amman, Jordan | contact: Khalid Mansour | 
+  k.mansour@ammancargolink.jo | +962 6 234 5678 | 33 shipments | Active
+- Abidjan Freight Connect | Abidjan, Côte d'Ivoire | contact: Konan Aka | 
+  k.aka@abidjanfreight.ci | +225 27 21 345678 | 22 shipments | Active
+
+1B. SHIPMENTS — Add 12 sample shipments (insert via API seed route or 
+frontend fallback data for user_id=32):
+Mix of statuses: 4 in_transit, 3 delivered, 2 pending, 2 delayed, 1 customs_hold
+Routes: Hamburg→Dubai, Lyon→Dakar, Rotterdam→Lagos, Frankfurt→Amman, 
+Istanbul→Abidjan, Casablanca→London, Dubai→Frankfurt, Accra→Paris,
+Marseille→Tunis, Amsterdam→Lagos, Berlin→Cairo, Brussels→Istanbul
+Customer names: use the 10 customers above
+Values between $1,200 and $18,500
+Weights between 800kg and 12,000kg
+
+1C. FLEET — Add 8 sample vehicles to fleet:
+- FM-TRK-001 | Volvo FH16 | Frankfurt | Active | Driver: Klaus Hoffmann
+- FM-TRK-002 | Mercedes Actros | Lyon | Active | Driver: Pierre Martin  
+- FM-TRK-003 | MAN TGX | Rotterdam | In Maintenance | Driver: unassigned
+- FM-TRK-004 | DAF XF | Istanbul | Active | Driver: Emre Demir
+- FM-TRK-005 | Scania R450 | Dubai | Active | Driver: Omar Hassan
+- FM-TRK-006 | Iveco Stralis | Lagos | Active | Driver: Emeka Obi
+- FM-TRK-007 | Renault T | Casablanca | Active | Driver: Rachid Alaoui
+- FM-TRK-008 | Volvo FH | Dakar | In Transit | Driver: Ibrahima Sow
+
+Fleet KPIs: Avg fuel efficiency 28.4 L/100km, Safety score 87/100, 
+Monthly maintenance cost $4,250
+
+1D. DASHBOARD — Make these metrics show realistic numbers:
+- Total Shipments: 247
+- Active Shipments: 34
+- Total Revenue: $284,750
+- On-Time Delivery: 91.3%
+- Total Customers: 10
+- Fleet Size: 8
+- Completed Shipments: 198
+- Transport Mix: Ground 68%, Air 18%, Sea 14%
+
+1E. BOOKING FEED — Replace "Aimane Fadil", "Dev Test User", and any 
+test/personal names with realistic freight company names from the 
+customers list above.
+
+1F. WAREHOUSE — Fix the $NaN bug (likely undefined price * quantity). 
+Add 6 realistic inventory items with proper values so Total Value 
+shows a real number (around $127,400).
+
+═══════════════════════════════════════
+TASK 2 — THEME / COLOR FIXES
+═══════════════════════════════════════
+
+FreightMind brand: navy #0B1629, teal #00C9B1, orange #FF6B35.
+
+2A. Audit all pages for any off-brand colors (wrong blues, generic grays 
+used as primary colors, inconsistent button colors). Standardize:
+- Primary buttons: teal #00C9B1 background, white text
+- Danger/alert accents: orange #FF6B35
+- Sidebar active state: navy #0B1629 background
+- All headings and key metrics: consistent with brand palette
+
+2B. Dark mode: verify all cards, modals, and dropdowns properly switch 
+colors. Fix any elements that stay white/light in dark mode.
+
+2C. Fleet Management overview cards (Total Vehicles, Active Vehicles, 
+Total Drivers, Utilization Rate) — the colored backgrounds (blue, green, 
+purple, orange) do not match FreightMind brand. Replace with brand-consistent 
+styling using #0B1629 base with teal/orange accents.
+
+═══════════════════════════════════════
+TASK 3 — MOBILE / DOCUMENT FIXES  
+═══════════════════════════════════════
+
+3A. Documents page mobile view: the document template cards overflow 
+horizontally on mobile. Make them stack in single column on screens < 768px.
+
+3B. Document generation modal (the one with Description/Quantity/Weight/
+Value/HS Code form): on mobile the table columns overflow. Make it 
+scrollable horizontally or stack the fields vertically on mobile.
+
+3C. Charges & Pricing section in document modal: ensure input fields 
+don't overflow viewport on small screens.
+
+3D. General mobile audit: check sidebar on mobile (should be hamburger 
+menu or collapsible), verify all page headers are readable on 375px width.
+
+═══════════════════════════════════════
+TASK 4 — CLEANUP
+═══════════════════════════════════════
+
+4A. Remove all occurrences of "FADIL AIMANE", "Aimane Fadil", 
+"fadil_aimane", "FADIL", "Fadil" as customer/user display names 
+in any hardcoded strings, mock data arrays, or seed data. 
+Replace with realistic freight customer names from Task 1A.
+
+4B. Fix "Special Requirements: null" displaying as literal "null" 
+in Booking Feed cards — show "None" or hide the field if empty.
+
+4C. Bookings page: replace "New York, NY → Los Angeles, CA" 
+placeholder routes with international routes matching FreightMind's 
+target market (Europe/Middle East/Africa).
+
+Do not touch: auth logic, subscription enforcement, payment/Stripe 
+logic, session handling, or any server security middleware.
+
+After completing all tasks, confirm which files were modified.

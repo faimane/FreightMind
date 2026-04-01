@@ -1248,7 +1248,7 @@ export default function ShipmentManagementPage() {
 
       {/* Documents Dialog — single controlled instance, prevents overlapping modals */}
       {(() => {
-        const docShipment = filteredShipments?.find(s => s.id === activeDocumentShipmentId);
+        const docShipment = filteredShipments?.find((s: any) => s.id === activeDocumentShipmentId);
         return (
           <Dialog open={activeDocumentShipmentId !== null} onOpenChange={(open) => { if (!open) setActiveDocumentShipmentId(null); }}>
             <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>

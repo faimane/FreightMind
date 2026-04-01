@@ -3,13 +3,17 @@ import { cn } from "@/lib/utils";
 
 interface BadgeProps {
   children: React.ReactNode;
-  variant?: "default" | "offered" | "pending" | "success" | "delivered" | "in_transit" | "cancelled" | "delayed" | "warning" | "active" | "completed" | "failed";
+  variant?: "default" | "secondary" | "outline" | "destructive" | "offered" | "pending" | "success" | "delivered" | "in_transit" | "cancelled" | "delayed" | "warning" | "active" | "completed" | "failed";
   className?: string;
+  style?: React.CSSProperties;
 }
 
-export function Badge({ children, variant = "default", className }: BadgeProps) {
+export function Badge({ children, variant = "default", className, style }: BadgeProps) {
   const variantClasses = {
     default: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700",
+    secondary: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+    outline: "bg-transparent text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600",
+    destructive: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 border-red-200 dark:border-red-700",
     offered: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border-blue-200 dark:border-blue-700",
     pending: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700",
     success: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-green-200 dark:border-green-700",
@@ -25,6 +29,7 @@ export function Badge({ children, variant = "default", className }: BadgeProps) 
 
   return (
     <span
+      style={style}
       className={cn(
         "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border transition-all duration-200 backdrop-blur-sm uppercase tracking-wide",
         variantClasses[variant],

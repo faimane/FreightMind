@@ -57,13 +57,13 @@ export function AITestSuite() {
   const [isRunning, setIsRunning] = useState(false);
 
   // Get test suite status
-  const { data: testStatus } = useQuery({
+  const { data: testStatus } = useQuery<any>({
     queryKey: ['/api/tests/ai-recommendations/status'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Get test documentation
-  const { data: testDocs } = useQuery({
+  const { data: testDocs } = useQuery<any>({
     queryKey: ['/api/tests/ai-recommendations/documentation'],
     staleTime: 60 * 60 * 1000, // 1 hour
   });
@@ -133,7 +133,7 @@ export function AITestSuite() {
           <CardTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5" />
             AI Recommendation System Test Suite
-            <Badge variant="secondary" className="ml-2">
+            <Badge variant="default" className="ml-2">
               Comprehensive Validation
             </Badge>
           </CardTitle>
@@ -164,7 +164,7 @@ export function AITestSuite() {
                 </div>
                 <div>
                   <span className="font-medium">Status:</span> 
-                  <Badge variant="secondary" className="ml-1">Ready</Badge>
+                  <Badge variant="default" className="ml-1">Ready</Badge>
                 </div>
               </div>
             </div>
@@ -272,7 +272,7 @@ export function AITestSuite() {
                             {getCategoryIcon(category)}
                             <span className="font-medium capitalize">{category}</span>
                             {testDocs?.data?.categories?.[category] && (
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge variant="default" className="text-xs">
                                 {testDocs?.data?.categories?.[category]?.testCases} tests
                               </Badge>
                             )}

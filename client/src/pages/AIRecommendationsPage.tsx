@@ -24,7 +24,7 @@ interface RouteTest {
   transportMode: string;
   distance?: number;
   segments?: number;
-  status: 'pass' | 'warning' | 'error';
+  status: 'pass' | 'warning' | 'error' | 'checking';
   errors?: string[];
   warnings?: string[];
 }
@@ -91,11 +91,11 @@ export default function AIRecommendationsPage() {
     initializeChecks();
 
     const testRoutes: RouteTest[] = [
-      { origin: 'New York, NY, USA', destination: 'Los Angeles, CA, USA', transportMode: 'ground', status: 'checking' },
-      { origin: 'London, UK', destination: 'Edinburgh, UK', transportMode: 'ground', status: 'checking' },
-      { origin: 'Moscow, Russia', destination: 'Paris, France', transportMode: 'ground', status: 'checking' },
-      { origin: 'New York, NY, USA', destination: 'Casablanca, Morocco', transportMode: 'air', status: 'checking' },
-      { origin: 'London, UK', destination: 'New York, NY, USA', transportMode: 'sea', status: 'checking' }
+      { origin: 'Hamburg, Germany', destination: 'Dubai, UAE', transportMode: 'sea', status: 'checking' },
+      { origin: 'Rotterdam, Netherlands', destination: 'Lagos, Nigeria', transportMode: 'sea', status: 'checking' },
+      { origin: 'Frankfurt, Germany', destination: 'Amman, Jordan', transportMode: 'ground', status: 'checking' },
+      { origin: 'Lyon, France', destination: 'Dakar, Senegal', transportMode: 'ground', status: 'checking' },
+      { origin: 'Istanbul, Turkey', destination: 'Casablanca, Morocco', transportMode: 'air', status: 'checking' }
     ];
     setRouteTests(testRoutes);
 
@@ -187,7 +187,7 @@ export default function AIRecommendationsPage() {
 
   const testElevationSystem = async () => {
     try {
-      const response = await fetch('/api/elevation/analyze?origin=New York, NY, USA&destination=Los Angeles, CA, USA');
+      const response = await fetch('/api/elevation/analyze?origin=Hamburg, Germany&destination=Dubai, UAE');
       const data = await response.json();
       
       const hasElevationData = data.route && data.route.length > 0;
