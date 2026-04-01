@@ -131,6 +131,17 @@ app.use((req, res, next) => {
     // Serve static files in production
     const clientPath = process.env.STATIC_DIR || path.join(__dirname, '../dist/public');
     app.use(express.static(clientPath));
+
+    // Serve PWA files with explicit Content-Type headers (must be before catch-all)
+    app.get('/sw.js', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.sendFile(path.join(clientPath, 'sw.js'));
+    });
+    app.get('/manifest.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.sendFile(path.join(clientPath, 'manifest.json'));
+    });
     
     // Serve index.html for all non-API routes (SPA support)
     app.get('*', (req, res) => {

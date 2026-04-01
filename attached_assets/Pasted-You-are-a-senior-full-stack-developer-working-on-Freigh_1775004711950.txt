@@ -1,0 +1,162 @@
+You are a senior full-stack developer working on FreightMind (freightmind.co), a React/Vite + Node.js/TypeScript SaaS. 
+
+Do ALL of the following tasks:
+
+═══════════════════════════════════════
+TASK 1 — FIX PWA ERRORS (Critical)
+═══════════════════════════════════════
+
+1A. Fix manifest.json — the file is returning HTML (404) instead of valid JSON.
+- Check if client/public/manifest.json exists
+- If missing, create it with this content:
+{
+  "name": "FreightMind",
+  "short_name": "FreightMind",
+  "description": "AI-powered fleet and dispatch management platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1629",
+  "theme_color": "#00C9B1",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "en"
+}
+- Make sure vite.config.ts serves manifest.json correctly (not intercepted by React router)
+- Verify the manifest is accessible at https://freightmind.co/manifest.json
+
+1B. Fix sw.js MIME type error — service worker is being served as text/html instead of text/javascript.
+- Check client/public/sw.js exists
+- If missing or wrong, create a proper service worker at client/public/sw.js:
+
+const CACHE_NAME = 'freightmind-v1';
+const STATIC_ASSETS = ['/', '/manifest.json'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
+});
+
+- Make sure Express server serves /sw.js with Content-Type: application/javascript
+- Add this route BEFORE any catch-all routes in server/index.production.ts:
+  app.get('/sw.js', (req, res) => {
+    res.setHeader('Content-Type', 'application/javascript');
+    res.sendFile(path.join(distPublicPath, 'sw.js'));
+  });
+  app.get('/manifest.json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.sendFile(path.join(distPublicPath, 'manifest.json'));
+  });
+
+1C. Create PWA icons if missing:
+- Check if client/public/icons/icon-192.png and icon-512.png exist
+- If missing, create a simple placeholder or copy from any existing logo asset
+- FreightMind brand colors: navy #0B1629, teal #00C9B1
+
+1D. Verify client/index.html has correct manifest and theme-color meta tags:
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#00C9B1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="FreightMind" />
+
+═══════════════════════════════════════
+TASK 2 — AWS MARKETPLACE COMPLIANCE
+═══════════════════════════════════════
+
+FreightMind product code: azbrmr0j3rfj3qhsfjvgnor3d
+AWS region: us-east-1
+
+2A. Fix CustomerAWSAccountId — CRITICAL deadline passed March 31 2026:
+- Search entire codebase for any usage of CustomerIdentifier in GetEntitlement calls
+- Replace with CustomerAWSAccountId in all GetEntitlement API calls
+- File to check: any file containing "GetEntitlements" or "getEntitlements"
+- Update the entitlement check to use CustomerAWSAccountId field
+
+2B. Verify metering scheduler exists and runs hourly:
+- Search for MeteringSchedule or BatchMeterUsage in codebase
+- If the hourly metering job exists, verify it correctly calls BatchMeterUsage
+- Make sure it handles ThrottlingException with retry logic
+- Log all metering calls for debugging
+
+2C. Verify token exchange on registration URL:
+- Find the AWS Marketplace registration/fulfillment route (likely /aws/marketplace or similar)
+- Confirm it: 
+  1. Accepts POST with x-amzn-marketplace-token
+  2. Calls ResolveCustomer to exchange token
+  3. Persists CustomerAWSAccountId (not CustomerIdentifier) in database
+  4. Shows user onboarding flow after successful resolution
+
+2D. Verify SNS subscription handling:
+- Find the SNS webhook handler for AWS Marketplace events
+- Confirm it handles: subscribe-success, subscribe-fail, unsubscribe-success, entitlement-updated
+- After subscribe-success: call GetEntitlements using CustomerAWSAccountId before activating user
+- After unsubscribe-success: deactivate user access within 1 hour
+
+2E. Concurrent Agreements preparation (required by June 1, 2026):
+- Add support for multiple active agreements per AWS account
+- The CustomerAWSAccountId can have multiple LicenseArn values simultaneously
+- Update entitlement check to handle array of agreements, not just one
+
+═══════════════════════════════════════
+TASK 3 — WAREHOUSE $NaN FIX
+═══════════════════════════════════════
+
+3A. Find the warehouse total value calculation — it shows $NaN in production.
+- Search for the calculation in WarehousePage or warehouse-related components
+- The bug is likely: undefined price * quantity or missing parseFloat/parseInt
+- Fix: ensure price and quantity are always numbers before multiplication
+- Add fallback: (parseFloat(item.price) || 0) * (parseInt(item.quantity) || 0)
+
+3B. Add 6 realistic warehouse items as seed/default data:
+- Automotive Parts | SKU: WH-AUTO-001 | 450 units | $285/unit | Location: Zone A
+- Pharmaceutical Supplies | SKU: WH-PHARM-002 | 120 units | $890/unit | Location: Zone B (temperature controlled)
+- Electronic Components | SKU: WH-ELEC-003 | 800 units | $145/unit | Location: Zone C
+- Industrial Machinery Parts | SKU: WH-IND-004 | 35 units | $2,400/unit | Location: Zone A
+- Textile Goods | SKU: WH-TEXT-005 | 1200 units | $28/unit | Location: Zone D
+- Food Grade Packaging | SKU: WH-PACK-006 | 3000 units | $8/unit | Location: Zone E
+
+Total value should display approximately $127,400
+
+═══════════════════════════════════════
+TASK 4 — BOOKING FEED CLEANUP
+═══════════════════════════════════════
+
+4A. Fix "Special Requirements: null" displaying as literal text "null":
+- Find BookingFeed component or booking card component
+- Replace: {booking.specialRequirements} 
+- With: {booking.specialRequirements && booking.specialRequirements !== 'null' ? booking.specialRequirements : 'None'}
+
+4B. Replace all hardcoded "New York → Los Angeles" routes in Bookings page 
+with international routes:
+- Hamburg, Germany → Dubai, UAE
+- Lyon, France → Dakar, Senegal  
+- Rotterdam, Netherlands → Lagos, Nigeria
+- Frankfurt, Germany → Amman, Jordan
+- Istanbul, Turkey → Abidjan, Côte d'Ivoire
+
+Do NOT touch: auth logic, subscription enforcement, Stripe/PayPal payment logic, 
+session handling, or security middleware.
+
+After all tasks complete, list every file modified.

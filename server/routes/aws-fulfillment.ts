@@ -96,23 +96,41 @@ function mapDimensionToPlan(dimension: string): PlanDetails {
 }
 
 /**
- * Calls GetEntitlements to find the active dimension for a customer
- * and maps it to a FreightMind plan.
+ * Calls GetEntitlements to find the active dimension(s) for a customer
+ * and maps the highest-tier entitlement to a FreightMind plan.
+ *
+ * Uses CustomerAWSAccountId (CUSTOMER_AWS_ACCOUNT_ID filter) as required by
+ * the AWS Marketplace API deprecation of CustomerIdentifier effective 2026.
+ * Supports concurrent agreements — multiple LicenseArns per account (required
+ * by June 1 2026). Falls back to CustomerIdentifier if AccountId is absent.
  */
 async function getPlanFromEntitlements(
-  awsCustomerId: string,
+  awsAccountId: string,
   awsProductCode: string
 ): Promise<PlanDetails> {
   try {
     const resp = await entitlementClient.send(
       new GetEntitlementsCommand({
         ProductCode: awsProductCode,
-        Filter: { CUSTOMER_IDENTIFIER: [awsCustomerId] }
+        Filter: { CUSTOMER_AWS_ACCOUNT_ID: [awsAccountId] }
       })
     );
 
-    const dimension = resp.Entitlements?.[0]?.Dimension ?? "";
-    logger.info(`GetEntitlements dimension for ${awsCustomerId}: "${dimension}"`);
+    const entitlements = resp.Entitlements ?? [];
+    const dimensions = entitlements.map((e) => e.Dimension ?? "");
+
+    logger.info(
+      `GetEntitlements for AccountId=${awsAccountId}: [${dimensions.join(", ")}] (${entitlements.length} agreement(s))`
+    );
+
+    const dimension =
+      dimensions.find((d) => d === "enterprise") ||
+      dimensions.find((d) => d === "professional") ||
+      dimensions.find((d) => d === "starter") ||
+      dimensions[0] ||
+      "";
+
+    logger.info(`Selected dimension: "${dimension}"`);
     return mapDimensionToPlan(dimension);
   } catch (err) {
     logger.error("GetEntitlements call failed, defaulting to Starter plan:", err);
@@ -232,8 +250,9 @@ async function handleFulfillment(req: Request, res: Response): Promise<void> {
 
     logger.info("AWS customer resolved", { awsCustomerId, awsProductCode, awsAccountId });
 
-    // STEP 2 — GetEntitlements → determine plan (Fix 4)
-    const planDetails = await getPlanFromEntitlements(awsCustomerId!, awsProductCode!);
+    // STEP 2 — GetEntitlements → determine plan using CustomerAWSAccountId
+    // (CustomerAWSAccountId is the new required field; fall back to CustomerIdentifier if absent)
+    const planDetails = await getPlanFromEntitlements(awsAccountId ?? awsCustomerId!, awsProductCode!);
     logger.info(`Plan resolved via GetEntitlements: ${planDetails.planName}`);
 
     // STEP 3 — Check for existing user
@@ -428,17 +447,29 @@ router.post(
 
         const action  = event["action"]          || event["isFreeTrialTerminationImminent"] || "";
         const customerId = event["customer-identifier"] || event["CustomerIdentifier"] || "";
+        const accountId  = event["CustomerAWSAccountId"] || customerId;
 
         logger.info(`SNS notification action="${action}" customerId="${customerId}"`);
 
         switch (action) {
           case "subscribe-success": {
             if (customerId) {
+              const dbUserForActivation = await db.query.users.findFirst({
+                where: eq(users.awsCustomerId, customerId),
+                columns: { id: true, awsProductCode: true }
+              });
+              if (dbUserForActivation?.awsProductCode) {
+                const entitlementPlan = await getPlanFromEntitlements(
+                  accountId,
+                  dbUserForActivation.awsProductCode
+                );
+                logger.info(`SNS subscribe-success: entitlement check → plan ${entitlementPlan.planName}`);
+              }
               await db
                 .update(users)
                 .set({ awsFulfillmentStatus: "active", isSubscribed: true, subscriptionStatus: "active", updatedAt: new Date() })
                 .where(eq(users.awsCustomerId, customerId));
-              logger.info(`SNS subscribe-success: activated customer ${customerId}`);
+              logger.info(`SNS subscribe-success: activated customer ${customerId} (accountId=${accountId})`);
             }
             break;
           }
@@ -476,7 +507,7 @@ router.post(
                 columns: { id: true, awsProductCode: true }
               });
               if (dbUser?.awsProductCode) {
-                const newPlan = await getPlanFromEntitlements(customerId, dbUser.awsProductCode);
+                const newPlan = await getPlanFromEntitlements(accountId, dbUser.awsProductCode);
                 await db
                   .update(users)
                   .set({ updatedAt: new Date() })

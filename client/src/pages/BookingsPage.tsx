@@ -820,7 +820,7 @@ export default function BookingsPage() {
                   </div>
                 )}
 
-                {booking.specialRequirements && (
+                {booking.specialRequirements && booking.specialRequirements !== 'null' && (
                   <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md">
                     <p className="text-sm text-amber-800 dark:text-amber-200">
                       <strong className="flex items-center gap-1 mb-1">

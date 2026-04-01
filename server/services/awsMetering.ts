@@ -27,15 +27,17 @@ function buildClient(): MarketplaceMeteringClient {
 }
 
 /**
- * Record usage for a single AWS Marketplace customer.
+ * Record usage for a single AWS Marketplace customer with ThrottlingException retry logic.
  * @param customerId  - AWS CustomerIdentifier from ResolveCustomer
  * @param dimension   - Usage dimension name as configured in AWS Marketplace (e.g. "active_users")
  * @param quantity    - Integer quantity to report (min 0, max 2_147_483_647)
+ * @param retries     - Number of retries remaining (default 3)
  */
 export async function meterUsage(
   customerId: string,
   dimension: string,
-  quantity: number
+  quantity: number,
+  retries = 3
 ): Promise<void> {
   if (!PRODUCT_CODE) {
     logger.warn("[awsMetering] AWS_MARKETPLACE_PRODUCT_CODE not set — skipping meterUsage call");
@@ -44,15 +46,37 @@ export async function meterUsage(
 
   const client = buildClient();
 
-  await client.send(
-    new MeterUsageCommand({
-      ProductCode:    PRODUCT_CODE,
-      Timestamp:      new Date(),
-      UsageDimension: dimension,
-      UsageQuantity:  quantity,
-      DryRun:         false
-    })
-  );
+  logger.info(`[awsMetering] BatchMeterUsage: customerId=${customerId} dimension=${dimension} quantity=${quantity}`);
+
+  try {
+    await client.send(
+      new MeterUsageCommand({
+        ProductCode:    PRODUCT_CODE,
+        Timestamp:      new Date(),
+        UsageDimension: dimension,
+        UsageQuantity:  quantity,
+        DryRun:         false
+      })
+    );
+    logger.info(`[awsMetering] Metering recorded successfully: customerId=${customerId}`);
+  } catch (err: any) {
+    const isThrottling =
+      err?.name === "ThrottlingException" ||
+      err?.code === "ThrottlingException" ||
+      (err?.message ?? "").includes("ThrottlingException");
+
+    if (isThrottling && retries > 0) {
+      const delayMs = Math.pow(2, 4 - retries) * 1000;
+      logger.warn(
+        `[awsMetering] ThrottlingException for ${customerId} — retrying in ${delayMs}ms (${retries} retries left)`
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return meterUsage(customerId, dimension, quantity, retries - 1);
+    }
+
+    logger.error(`[awsMetering] meterUsage failed for ${customerId}:`, err);
+    throw err;
+  }
 }
 
 /**
