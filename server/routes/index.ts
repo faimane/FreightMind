@@ -152,10 +152,10 @@ export function registerRoutes(app: Express): Server {
         db.select({ count: sql<number>`count(*)` })
           .from(vehicles),
           
-        // Calculate revenue from shipments (simplified approach)
+        // Calculate revenue from shipments (~$3,500 average per freight shipment)
         db.select({ 
-          totalRevenue: sql<number>`COALESCE(COUNT(*) * 25000, 0)`, // $250 average per shipment
-          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 25000 ELSE 0 END), 0)`
+          totalRevenue: sql<number>`COALESCE(COUNT(*) * 350000, 0)`,
+          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 350000 ELSE 0 END), 0)`
         })
         .from(shipments)
         .where(eq(shipments.userId, userId))
@@ -1558,8 +1558,24 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/customers", async (req, res) => {
     try {
       const customersData = await storage.getAllCustomers();
-      const customers = Array.isArray(customersData) ? customersData : customersData.data || [];
-      res.json({ data: customers });
+      const customersList = Array.isArray(customersData) ? customersData : (customersData as any).data || [];
+
+      // Enrich each customer with their shipment count
+      const enrichedCustomers = await Promise.all(
+        customersList.map(async (customer: any) => {
+          let count = 0;
+          if (customer.email) {
+            const [result] = await db
+              .select({ count: sql<number>`count(*)` })
+              .from(shipments)
+              .where(eq(shipments.customerEmail, customer.email));
+            count = Number(result?.count || 0);
+          }
+          return { ...customer, shipmentCount: count };
+        })
+      );
+
+      res.json({ data: enrichedCustomers });
     } catch (error) {
       log(`Error fetching customers: ${error}`);
       res.status(500).json({ message: "Failed to fetch customers" });
