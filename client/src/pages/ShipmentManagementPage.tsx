@@ -50,6 +50,9 @@ interface Shipment {
   weight?: string | number;
   dimensions?: string;
   description?: string;
+  driverLat?: string | number | null;
+  driverLng?: string | number | null;
+  driverLastSeen?: string | null;
 }
 
 const getStatusIcon = (status: string) => {
@@ -503,7 +506,7 @@ export default function ShipmentManagementPage() {
     }
   };
 
-  // Fetch shipments from the API
+  // Fetch shipments from the API — poll every 30s to pick up live driver GPS updates
   const { data: shipmentsData, isLoading, error } = useQuery({
     queryKey: ['/api/shipments'],
     queryFn: async () => {
@@ -511,6 +514,7 @@ export default function ShipmentManagementPage() {
       const data = await apiRequest('GET', '/api/shipments');
       return data;
     },
+    refetchInterval: 30000,
   });
 
   // API returns { shipments: [...] }
@@ -1166,6 +1170,23 @@ export default function ShipmentManagementPage() {
                         <Badge className={`ml-3 ${getStatusColor(shipment.status)}`}>
                           {shipment.status.replace('_', ' ')}
                         </Badge>
+
+                        {shipment.driverLat && shipment.driverLng && (
+                          <span
+                            className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold"
+                            style={{ background: '#00C9B1', color: '#0B1629' }}
+                            title={shipment.driverLastSeen
+                              ? `Last seen: ${Math.round((Date.now() - new Date(shipment.driverLastSeen).getTime()) / 60000)} min ago`
+                              : 'Driver location active'}
+                          >
+                            🟢 Driver Active
+                            {shipment.driverLastSeen && (
+                              <span className="font-normal opacity-80">
+                                · {Math.round((Date.now() - new Date(shipment.driverLastSeen).getTime()) / 60000)}m ago
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </div>
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-4">

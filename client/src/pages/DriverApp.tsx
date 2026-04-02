@@ -46,6 +46,8 @@ export default function DriverApp() {
   const [tokenError, setTokenError] = useState<'expired' | 'none' | null>(null);
   const [tokenLoading, setTokenLoading] = useState(false);
 
+  const [trackingActive, setTrackingActive] = useState(false);
+
   useEffect(() => {
     const urlToken = new URLSearchParams(window.location.search).get('token');
     const storedToken = sessionStorage.getItem('driverToken');
@@ -76,6 +78,36 @@ export default function DriverApp() {
       .catch(() => setTokenError('expired'))
       .finally(() => setTokenLoading(false));
   }, []);
+
+  // GPS tracking — send location every 30s while driver is active
+  useEffect(() => {
+    const token = sessionStorage.getItem('driverToken') ||
+      new URLSearchParams(window.location.search).get('token');
+    if (!token || !tokenShipment) return;
+    if (!navigator.geolocation) return;
+
+    const sendLocation = () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetch('/api/driver/update-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+            }),
+          }).then(() => setTrackingActive(true)).catch(() => {});
+        },
+        (err) => console.warn('GPS error:', err.message),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+
+    sendLocation(); // send immediately on load
+    const interval = setInterval(sendLocation, 30000);
+    return () => clearInterval(interval);
+  }, [tokenShipment]);
 
   // Listen for PWA install prompt and online/offline status changes
   useEffect(() => {
@@ -298,6 +330,22 @@ export default function DriverApp() {
             <Navigation className="w-4 h-4" />
             Navigate to Delivery
           </button>
+
+          {/* GPS tracking status */}
+          <div className="flex items-center justify-center gap-2 pt-1">
+            {trackingActive ? (
+              <>
+                <span className="w-2 h-2 rounded-full bg-[#00C9B1] animate-pulse inline-block" />
+                <span style={{ color: '#00C9B1', fontSize: '0.75rem' }}>
+                  Sharing location with dispatcher
+                </span>
+              </>
+            ) : navigator.geolocation ? (
+              <span className="text-gray-400 text-xs">Acquiring GPS signal…</span>
+            ) : (
+              <span className="text-amber-500 text-xs">GPS not available on this device</span>
+            )}
+          </div>
         </main>
       </div>
     );

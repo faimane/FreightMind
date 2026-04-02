@@ -473,6 +473,10 @@ export const shipments = pgTable("shipments", {
   // Driver token — for secure, passwordless driver link sharing
   driverToken: text("driver_token"),
   driverTokenExpiresAt: timestamp("driver_token_expires_at"),
+  // Real-time driver GPS tracking
+  driverLat: decimal("driver_lat", { precision: 10, scale: 8 }),
+  driverLng: decimal("driver_lng", { precision: 11, scale: 8 }),
+  driverLastSeen: timestamp("driver_last_seen"),
   // Tracking fields
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the shipment was soft-deleted

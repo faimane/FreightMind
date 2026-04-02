@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { computeAndStoreRouteSegments, getRouteSegments } from "../services/routeService";
 import { db } from "@db";
 import { shipments, routeSegments, driverAssignments } from "@shared/schema";
-import { eq, and, gt, isNotNull } from "drizzle-orm";
+import { eq, and, gt, isNotNull, sql } from "drizzle-orm";
 import crypto from "crypto";
 import * as postmarkEmail from "../services/postmark-email";
 import { z } from "zod";
@@ -295,6 +295,52 @@ shipmentRoutesRouter.post("/shipments/:id/driver-link", async (req: Request, res
   } catch (error) {
     console.error("Error generating driver link:", error);
     return res.status(500).json({ error: "Failed to generate driver link" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/driver/update-location — public, token-based GPS update (no auth)
+// ---------------------------------------------------------------------------
+shipmentRoutesRouter.post("/driver/update-location", async (req: Request, res: Response) => {
+  try {
+    const { token, lat, lng } = req.body;
+
+    if (!token || lat === undefined || lng === undefined) {
+      return res.status(400).json({ error: "Missing fields: token, lat, lng required" });
+    }
+
+    const parsedLat = parseFloat(lat);
+    const parsedLng = parseFloat(lng);
+    if (isNaN(parsedLat) || isNaN(parsedLng)) {
+      return res.status(400).json({ error: "lat and lng must be valid numbers" });
+    }
+
+    const now = new Date();
+    const result = await db
+      .update(shipments)
+      .set({
+        driverLat: String(parsedLat),
+        driverLng: String(parsedLng),
+        driverLastSeen: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(shipments.driverToken, token),
+          isNotNull(shipments.driverTokenExpiresAt),
+          gt(shipments.driverTokenExpiresAt, now)
+        )
+      )
+      .returning({ id: shipments.id });
+
+    if (result.length === 0) {
+      return res.status(401).json({ error: "Token expired or invalid" });
+    }
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Error updating driver location:", error);
+    return res.status(500).json({ error: "Failed to update driver location" });
   }
 });
 

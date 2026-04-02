@@ -1,0 +1,139 @@
+Add real-time driver GPS tracking to FreightMind.
+Driver shares location → dispatcher sees pin moving on map.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 1 — DATABASE: Add GPS columns to shipments
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ALTER TABLE shipments
+  ADD COLUMN IF NOT EXISTS driver_lat DECIMAL(10,8),
+  ADD COLUMN IF NOT EXISTS driver_lng DECIMAL(11,8),
+  ADD COLUMN IF NOT EXISTS driver_last_seen TIMESTAMP;
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 2 — BACKEND: Fix location endpoint
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In server/routes/ find POST /api/driver/update-location.
+Make sure it:
+- Accepts { token, lat, lng } in request body
+- Finds shipment by driver_token (PUBLIC — no auth)
+- Updates driver_lat, driver_lng, driver_last_seen = NOW()
+- Returns { success: true }
+
+If endpoint missing, create it:
+  router.post('/driver/update-location', async (req, res) => {
+    const { token, lat, lng } = req.body;
+    if (!token || !lat || !lng) {
+      return res.status(400).json({ error: 'Missing fields' });
+    }
+    await db.execute(sql`
+      UPDATE shipments 
+      SET driver_lat = ${lat}, 
+          driver_lng = ${lng},
+          driver_last_seen = NOW()
+      WHERE driver_token = ${token}
+      AND driver_token_expires_at > NOW()
+    `);
+    return res.json({ success: true });
+  });
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 3 — DRIVER APP: Auto-send GPS every 30 seconds
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/pages/DriverApp.tsx:
+
+When driver is on Route screen, start GPS tracking:
+
+  const startTracking = (token: string) => {
+    if (!navigator.geolocation) return;
+    
+    // Send location immediately
+    const sendLocation = () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetch('/api/driver/update-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude
+            })
+          });
+        },
+        (err) => console.warn('GPS error:', err.message),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+    
+    sendLocation(); // immediate
+    // Then every 30 seconds
+    const interval = setInterval(sendLocation, 30000);
+    return interval;
+  };
+
+  // Start on mount, clear on unmount
+  useEffect(() => {
+    if (!activeToken) return;
+    const interval = startTracking(activeToken);
+    return () => { if (interval) clearInterval(interval); };
+  }, [activeToken]);
+
+Show tracking status on Route screen:
+  <div style={{color: '#00C9B1', fontSize: '0.75rem'}}>
+    📍 Sharing location with dispatcher
+  </div>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 4 — DISPATCHER MAP: Show driver pin on shipment
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the shipment detail view (where the map is shown):
+
+Add a driver location pin if driver_lat and driver_lng exist:
+
+  // Poll for driver location every 30 seconds
+  useEffect(() => {
+    const poll = setInterval(() => {
+      refetch(); // re-fetch shipment data
+    }, 30000);
+    return () => clearInterval(poll);
+  }, []);
+
+  // On the map, add driver marker:
+  if (shipment.driver_lat && shipment.driver_lng) {
+    // Add marker at driver_lat, driver_lng
+    // Label: "🚛 Driver" with teal color #00C9B1
+    // Show: "Last seen: X minutes ago" 
+    //   using shipment.driver_last_seen
+  }
+
+Also show driver status badge on shipment card:
+  {shipment.driver_lat && (
+    <span style={{
+      background: '#00C9B1',
+      color: '#0B1629',
+      padding: '2px 8px',
+      borderRadius: '9999px',
+      fontSize: '0.75rem',
+      fontWeight: 'bold'
+    }}>
+      🟢 Driver Active
+    </span>
+  )}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → zero errors
+2. POST /api/driver/update-location accepts token+lat+lng
+3. Driver app sends GPS every 30s when on route screen
+4. Shipment map shows 🚛 driver pin when location exists
+5. Pin updates every 30s on dispatcher side
+6. No existing map or shipment feature broken
+
+Report every file modified.
+DO NOT touch auth, payments, or other routes.
