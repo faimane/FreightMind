@@ -2,7 +2,8 @@ import { Router, Request, Response } from "express";
 import { computeAndStoreRouteSegments, getRouteSegments } from "../services/routeService";
 import { db } from "@db";
 import { shipments, routeSegments, driverAssignments } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, gt, isNotNull } from "drizzle-orm";
+import crypto from "crypto";
 import * as postmarkEmail from "../services/postmark-email";
 import { z } from "zod";
 
@@ -240,5 +241,103 @@ shipmentRoutesRouter.post("/shipments/:id/delivery-proof", async (req: Request, 
   } catch (error) {
     console.error("Error saving delivery proof:", error);
     res.status(500).json({ error: "Failed to save delivery proof" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/shipments/:id/driver-link — generate a secure driver sharing link
+// ---------------------------------------------------------------------------
+shipmentRoutesRouter.post("/shipments/:id/driver-link", async (req: Request, res: Response) => {
+  try {
+    const userId = (req.session as any)?.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const shipmentId = parseInt(req.params.id);
+    if (isNaN(shipmentId)) {
+      return res.status(400).json({ error: "Invalid shipment ID" });
+    }
+
+    const shipment = await db.query.shipments.findFirst({
+      where: and(eq(shipments.id, shipmentId), eq(shipments.userId, userId))
+    });
+
+    if (!shipment) {
+      return res.status(404).json({ error: "Shipment not found" });
+    }
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    await db
+      .update(shipments)
+      .set({ driverToken: token, driverTokenExpiresAt: expiresAt, updatedAt: new Date() })
+      .where(eq(shipments.id, shipmentId));
+
+    const baseUrl = process.env.APP_URL || "https://freightmind.co";
+    const driverUrl = `${baseUrl}/driver?token=${token}`;
+
+    const waMessage = [
+      "🚛 FreightMind — Shipment Assignment",
+      "You have a new delivery assigned.",
+      `📦 Shipment: ${shipment.trackingNumber}`,
+      `📍 Pickup: ${shipment.origin}`,
+      `📍 Delivery: ${shipment.destination}`,
+      "Open your driver app here:",
+      driverUrl,
+      "Valid for 7 days."
+    ].join("\n");
+
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+
+    return res.json({ driverUrl, expiresAt, whatsappUrl });
+  } catch (error) {
+    console.error("Error generating driver link:", error);
+    return res.status(500).json({ error: "Failed to generate driver link" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/driver/shipment — public token-based shipment lookup (no auth)
+// ---------------------------------------------------------------------------
+shipmentRoutesRouter.get("/driver/shipment", async (req: Request, res: Response) => {
+  try {
+    const token = (req.query.token as string) || "";
+    if (!token) {
+      return res.status(400).json({ error: "Token is required" });
+    }
+
+    const now = new Date();
+    const shipment = await db.query.shipments.findFirst({
+      where: and(
+        eq(shipments.driverToken, token),
+        isNotNull(shipments.driverTokenExpiresAt),
+        gt(shipments.driverTokenExpiresAt, now)
+      )
+    });
+
+    if (!shipment) {
+      return res.status(401).json({ error: "Link expired or invalid" });
+    }
+
+    return res.json({
+      id: shipment.id,
+      shipmentNumber: shipment.trackingNumber,
+      trackingNumber: shipment.trackingNumber,
+      status: shipment.status,
+      origin: shipment.origin,
+      destination: shipment.destination,
+      cargo: shipment.description || shipment.shipmentType,
+      weight: shipment.weight,
+      estimatedDelivery: shipment.estimatedDelivery,
+      driverName: shipment.driverName,
+      customerName: shipment.customerName,
+      deliveryInstructions: shipment.deliveryInstructions,
+      specialInstructions: shipment.specialInstructions,
+    });
+  } catch (error) {
+    console.error("Error fetching shipment by driver token:", error);
+    return res.status(500).json({ error: "Failed to fetch shipment" });
   }
 });

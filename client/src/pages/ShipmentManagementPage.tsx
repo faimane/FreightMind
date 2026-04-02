@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box } from 'lucide-react';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box, Link2, Copy, MessageCircle, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
@@ -109,6 +109,11 @@ export default function ShipmentManagementPage() {
   // Document modal — single controlled instance to prevent overlapping
   const [activeDocumentShipmentId, setActiveDocumentShipmentId] = useState<number | null>(null);
 
+  // Driver link modal state
+  const [driverLinkData, setDriverLinkData] = useState<{ driverUrl: string; expiresAt: string; whatsappUrl: string } | null>(null);
+  const [showDriverLinkModal, setShowDriverLinkModal] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
   // Edit shipment dialog state
   const [editingShipment, setEditingShipment] = useState<Shipment | null>(null);
   const [editFormData, setEditFormData] = useState({
@@ -198,6 +203,28 @@ export default function ShipmentManagementPage() {
       });
     }
   });
+
+  // Generate driver link mutation
+  const generateDriverLinkMutation = useMutation({
+    mutationFn: async (shipmentId: number) => {
+      return await apiRequest('POST', `/api/shipments/${shipmentId}/driver-link`);
+    },
+    onSuccess: (data: any) => {
+      setDriverLinkData(data);
+      setShowDriverLinkModal(true);
+      setLinkCopied(false);
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to generate driver link. Please try again.', variant: 'destructive' });
+    }
+  });
+
+  const handleCopyDriverLink = async () => {
+    if (!driverLinkData) return;
+    await navigator.clipboard.writeText(driverLinkData.driverUrl);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
 
   // Handle opening edit dialog
   const handleEditShipment = (shipment: Shipment) => {
@@ -1237,6 +1264,17 @@ export default function ShipmentManagementPage() {
                         <Edit className="w-4 h-4 mr-2" />
                         Edit
                       </Button>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => generateDriverLinkMutation.mutate(shipment.id)}
+                        disabled={generateDriverLinkMutation.isPending}
+                        className="border-[#00C9B1] text-[#00C9B1] hover:bg-[#00C9B1] hover:text-white"
+                      >
+                        <Link2 className="w-4 h-4 mr-2" />
+                        {generateDriverLinkMutation.isPending ? 'Generating…' : 'Send to Driver'}
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -1392,6 +1430,67 @@ export default function ShipmentManagementPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Driver Link Modal */}
+      {showDriverLinkModal && driverLinkData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: '#00C9B1' }}>
+                  <Truck className="w-5 h-5 text-white" />
+                </div>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Driver Link Generated</h2>
+              </div>
+              <button onClick={() => setShowDriverLinkModal(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Link display */}
+            <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-medium uppercase tracking-wide">Driver URL</p>
+              <p className="text-sm text-gray-800 dark:text-gray-200 break-all font-mono">{driverLinkData.driverUrl}</p>
+            </div>
+
+            {/* Copy Link button */}
+            <Button
+              className="w-full"
+              style={{ backgroundColor: '#0B1629', color: '#fff' }}
+              onClick={handleCopyDriverLink}
+            >
+              {linkCopied ? (
+                <>
+                  <CheckCircle className="w-4 h-4 mr-2 text-[#00C9B1]" />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Link
+                </>
+              )}
+            </Button>
+
+            {/* WhatsApp button */}
+            <Button
+              className="w-full"
+              style={{ backgroundColor: '#25D366', color: '#fff' }}
+              onClick={() => window.open(driverLinkData.whatsappUrl, '_blank')}
+            >
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Send via WhatsApp
+            </Button>
+
+            {/* Expiry notice */}
+            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>Expires {new Date(driverLinkData.expiresAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })} (7 days)</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

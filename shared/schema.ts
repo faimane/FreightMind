@@ -470,6 +470,9 @@ export const shipments = pgTable("shipments", {
   // Delivery proof fields
   deliveryProofUrl: text("delivery_proof_url"),
   deliveryConfirmedAt: timestamp("delivery_confirmed_at"),
+  // Driver token — for secure, passwordless driver link sharing
+  driverToken: text("driver_token"),
+  driverTokenExpiresAt: timestamp("driver_token_expires_at"),
   // Tracking fields
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the shipment was soft-deleted

@@ -1,0 +1,147 @@
+Add a "Send Driver Link" feature to FreightMind.
+This allows dispatchers to generate and send a secure 
+link to a driver via WhatsApp or SMS — no driver account needed.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 1 — BACKEND: Driver Token Generation
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add to server/routes/shipment-routes.ts:
+
+POST /api/shipments/:id/driver-link
+
+Logic:
+- Verify shipment exists and belongs to authenticated user
+- Generate a secure token: 
+    crypto.randomBytes(32).toString('hex')
+- Store in DB: 
+    UPDATE shipments SET 
+      driver_token = $token,
+      driver_token_expires_at = NOW() + INTERVAL '7 days'
+    WHERE id = $id
+- Return:
+    { 
+      driverUrl: "https://freightmind.co/driver?token=" + token,
+      expiresAt: datetime,
+      whatsappUrl: "https://wa.me/?text=" + encodeURIComponent(message)
+    }
+
+WhatsApp message template:
+"🚛 FreightMind — Shipment Assignment
+You have a new delivery assigned.
+📦 Shipment: [shipmentNumber]
+📍 Pickup: [origin]
+📍 Delivery: [destination]
+Open your driver app here:
+https://freightmind.co/driver?token=[token]
+Valid for 7 days."
+
+ADD 2 columns to shipments table if not present:
+  driver_token            VARCHAR(64)  NULL
+  driver_token_expires_at TIMESTAMP    NULL
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 2 — BACKEND: Validate Driver Token
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add to server/routes/shipment-routes.ts:
+
+GET /api/driver/shipment?token=xxx
+
+Logic:
+- Find shipment WHERE driver_token = $token
+  AND driver_token_expires_at > NOW()
+- If not found or expired: return 401 
+    { error: "Link expired or invalid" }
+- If found: return shipment data
+    { id, shipmentNumber, status, origin, destination,
+      cargo, weight, estimatedDelivery, driverName }
+- This endpoint is PUBLIC — no auth middleware
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 3 — FRONTEND: Send Link Button in Shipments page
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the Shipments page or shipment detail view,
+add a "Send to Driver" button next to each shipment.
+
+Button behavior:
+1. Call POST /api/shipments/:id/driver-link
+2. Show a modal with:
+
+   ┌─────────────────────────────────────┐
+   │  🚛 Driver Link Generated           │
+   │                                     │
+   │  [Copy Link] button                 │
+   │  https://freightmind.co/driver?     │
+   │  token=abc123...                    │
+   │                                     │
+   │  [📱 Send via WhatsApp] button      │
+   │  → opens wa.me link in new tab      │
+   │                                     │
+   │  ⏰ Expires in 7 days               │
+   └─────────────────────────────────────┘
+
+"Copy Link" button:
+  navigator.clipboard.writeText(driverUrl)
+  Show "✅ Copied!" confirmation for 2 seconds
+
+"Send via WhatsApp" button:
+  window.open(whatsappUrl, '_blank')
+
+Modal style: match existing modals in the app.
+Use brand colors: navy #0B1629, teal #00C9B1.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TASK 4 — FRONTEND: DriverApp reads token from URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/pages/DriverApp.tsx:
+
+On mount, read token from URL:
+  const token = new URLSearchParams(window.location.search)
+    .get('token');
+
+If token exists:
+  Call GET /api/driver/shipment?token=xxx
+  Load shipment data into the driver app
+  Store token in sessionStorage for page refreshes:
+    sessionStorage.setItem('driverToken', token)
+
+If no token and no sessionStorage token:
+  Show a friendly error screen:
+  ┌─────────────────────────────────┐
+  │  🚛 FreightMind Driver          │
+  │                                 │
+  │  No active assignment found.    │
+  │  Ask your dispatcher to send    │
+  │  you a driver link.             │
+  └─────────────────────────────────┘
+
+If token expired (401 from API):
+  Show:
+  ┌─────────────────────────────────┐
+  │  ⚠️ Link Expired                │
+  │                                 │
+  │  This driver link has expired.  │
+  │  Ask your dispatcher for a      │
+  │  new link.                      │
+  └─────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → ZERO TypeScript errors
+2. POST /api/shipments/:id/driver-link returns driverUrl
+3. GET /api/driver/shipment?token=xxx returns shipment data
+4. "Send to Driver" button visible on shipments page
+5. Copy link button works
+6. WhatsApp button opens wa.me link
+7. /driver?token=xxx loads the correct shipment
+8. /driver without token shows "No assignment" screen
+9. All existing shipment features unchanged
+
+Report every file created or modified.
+DO NOT touch: auth, payments, Stripe, PayPal,
+existing shipment logic, .env, other pages.

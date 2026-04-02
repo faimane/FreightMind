@@ -26,6 +26,12 @@ interface Shipment {
   weight?: number;
 }
 
+interface TokenShipment extends Shipment {
+  shipmentNumber: string;
+  cargo?: string;
+  specialInstructions?: string;
+}
+
 export default function DriverApp() {
   const { toast } = useToast();
   const [screen, setScreen] = useState<Screen>('home');
@@ -34,6 +40,42 @@ export default function DriverApp() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [pwaInstallEvent, setPwaInstallEvent] = useState<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Token-based driver access
+  const [tokenShipment, setTokenShipment] = useState<TokenShipment | null>(null);
+  const [tokenError, setTokenError] = useState<'expired' | 'none' | null>(null);
+  const [tokenLoading, setTokenLoading] = useState(false);
+
+  useEffect(() => {
+    const urlToken = new URLSearchParams(window.location.search).get('token');
+    const storedToken = sessionStorage.getItem('driverToken');
+    const token = urlToken || storedToken;
+
+    if (!token) {
+      setTokenError('none');
+      return;
+    }
+
+    if (urlToken) {
+      sessionStorage.setItem('driverToken', urlToken);
+    }
+
+    setTokenLoading(true);
+    fetch(`/api/driver/shipment?token=${encodeURIComponent(token)}`)
+      .then(async (res) => {
+        if (res.status === 401) {
+          sessionStorage.removeItem('driverToken');
+          setTokenError('expired');
+        } else if (!res.ok) {
+          setTokenError('expired');
+        } else {
+          const data: TokenShipment = await res.json();
+          setTokenShipment(data);
+        }
+      })
+      .catch(() => setTokenError('expired'))
+      .finally(() => setTokenLoading(false));
+  }, []);
 
   // Listen for PWA install prompt and online/offline status changes
   useEffect(() => {
@@ -125,6 +167,136 @@ export default function DriverApp() {
       default: return 'bg-gray-100 text-gray-700';
     }
   };
+
+  // ── Token loading screen ────────────────────────────────────────────────
+  if (tokenLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center max-w-md mx-auto px-6">
+        <div className="w-14 h-14 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#00C9B1' }}>
+          <Truck className="h-7 w-7 text-white animate-pulse" />
+        </div>
+        <p className="text-gray-600 text-sm">Loading your assignment…</p>
+      </div>
+    );
+  }
+
+  // ── No token screen ──────────────────────────────────────────────────────
+  if (tokenError === 'none') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center max-w-md mx-auto px-6 text-center" style={{ backgroundColor: '#0B1629' }}>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: '#00C9B1' }}>
+          <Truck className="h-8 w-8 text-white" />
+        </div>
+        <h1 className="text-xl font-bold text-white mb-2">FreightMind Driver</h1>
+        <p className="text-gray-300 text-sm leading-relaxed">
+          No active assignment found.<br />
+          Ask your dispatcher to send you a driver link.
+        </p>
+      </div>
+    );
+  }
+
+  // ── Expired token screen ─────────────────────────────────────────────────
+  if (tokenError === 'expired') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center max-w-md mx-auto px-6 text-center" style={{ backgroundColor: '#0B1629' }}>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6 bg-amber-500">
+          <AlertCircle className="h-8 w-8 text-white" />
+        </div>
+        <h1 className="text-xl font-bold text-white mb-2">Link Expired</h1>
+        <p className="text-gray-300 text-sm leading-relaxed">
+          This driver link has expired.<br />
+          Ask your dispatcher for a new link.
+        </p>
+      </div>
+    );
+  }
+
+  // ── Token shipment screen ────────────────────────────────────────────────
+  if (tokenShipment) {
+    return (
+      <div className="min-h-screen flex flex-col max-w-md mx-auto" style={{ backgroundColor: '#0B1629' }}>
+        <header className="px-6 pt-8 pb-4">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: '#00C9B1' }}>
+              <Truck className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-white font-bold text-lg">FreightMind Driver</span>
+          </div>
+          <p className="text-gray-400 text-sm">Your delivery assignment</p>
+        </header>
+
+        <main className="flex-1 bg-gray-50 rounded-t-3xl px-5 py-6 space-y-4">
+          <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Shipment</span>
+              <Badge className="bg-blue-100 text-blue-800 text-xs">{tokenShipment.status.replace('_', ' ')}</Badge>
+            </div>
+            <p className="text-lg font-bold text-gray-900">{tokenShipment.shipmentNumber || tokenShipment.trackingNumber}</p>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
+            <div className="flex items-start gap-3">
+              <MapPin className="w-4 h-4 text-[#00C9B1] mt-1 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-500 mb-0.5">Pickup</p>
+                <p className="text-sm font-semibold text-gray-900">{tokenShipment.origin}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <MapPin className="w-4 h-4 text-red-500 mt-1 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-500 mb-0.5">Delivery</p>
+                <p className="text-sm font-semibold text-gray-900">{tokenShipment.destination}</p>
+              </div>
+            </div>
+          </div>
+
+          {(tokenShipment.cargo || tokenShipment.weight || tokenShipment.estimatedDelivery) && (
+            <div className="bg-white rounded-xl shadow-sm p-4 space-y-2">
+              {tokenShipment.cargo && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Cargo</span>
+                  <span className="font-medium text-gray-900">{tokenShipment.cargo}</span>
+                </div>
+              )}
+              {tokenShipment.weight && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Weight</span>
+                  <span className="font-medium text-gray-900">{tokenShipment.weight} kg</span>
+                </div>
+              )}
+              {tokenShipment.estimatedDelivery && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Est. Delivery</span>
+                  <span className="font-medium text-gray-900">{new Date(tokenShipment.estimatedDelivery).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {(tokenShipment.deliveryInstructions || tokenShipment.specialInstructions) && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1">Instructions</p>
+              <p className="text-sm text-amber-900">{tokenShipment.deliveryInstructions || tokenShipment.specialInstructions}</p>
+            </div>
+          )}
+
+          <button
+            className="w-full py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2"
+            style={{ backgroundColor: '#00C9B1' }}
+            onClick={() => {
+              const dest = encodeURIComponent(tokenShipment.destination);
+              window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank');
+            }}
+          >
+            <Navigation className="w-4 h-4" />
+            Navigate to Delivery
+          </button>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div
