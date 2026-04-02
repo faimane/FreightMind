@@ -11,6 +11,9 @@ interface Shipment {
   customerName: string;
   createdAt: string;
   estimatedDelivery: string;
+  driverLat?: string | number | null;
+  driverLng?: string | number | null;
+  driverLastSeen?: string | null;
 }
 
 interface SingleShipmentMapProps {
@@ -272,9 +275,59 @@ export function RouteOptimizationMap({
       markersRef.current.push(marker);
     });
 
+    // ── Driver GPS pins — one per shipment that has live location ──────────
+    shipments.forEach((shipment) => {
+      if (!shipment.driverLat || !shipment.driverLng || !mapRef.current) return;
+      const lat = parseFloat(String(shipment.driverLat));
+      const lng = parseFloat(String(shipment.driverLng));
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const lastSeenLabel = shipment.driverLastSeen
+        ? `${Math.round((Date.now() - new Date(shipment.driverLastSeen).getTime()) / 60000)}m ago`
+        : 'Active';
+
+      const truckIcon = L.divIcon({
+        className: 'driver-truck-marker',
+        html: `<div style="
+          width: 36px;
+          height: 36px;
+          background: #00C9B1;
+          border: 3px solid #0B1629;
+          border-radius: 50%;
+          box-shadow: 0 0 0 3px rgba(0,201,177,0.35), 0 3px 10px rgba(0,0,0,0.3);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 18px;
+          animation: pulse 2s infinite;
+        ">🚛</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+      });
+
+      const truckMarker = L.marker([lat, lng], { icon: truckIcon })
+        .addTo(mapRef.current)
+        .bindPopup(`
+          <div style="min-width:160px;padding:4px">
+            <div style="font-weight:bold;color:#0B1629;margin-bottom:4px">🚛 ${shipment.trackingNumber}</div>
+            <div style="font-size:12px;color:#6b7280">Driver is en route</div>
+            <div style="font-size:11px;color:#00C9B1;margin-top:4px;font-weight:600">Last seen: ${lastSeenLabel}</div>
+          </div>
+        `);
+      markersRef.current.push(truckMarker);
+    });
+
     const bounds: [number, number][] = [];
     if (driverLocation) bounds.push([driverLocation.lat, driverLocation.lng]);
     shipmentCoords.forEach(coords => bounds.push([coords.lat, coords.lng]));
+    // Also include driver GPS pins in bounds
+    shipments.forEach(s => {
+      if (s.driverLat && s.driverLng) {
+        const lat = parseFloat(String(s.driverLat));
+        const lng = parseFloat(String(s.driverLng));
+        if (!isNaN(lat) && !isNaN(lng)) bounds.push([lat, lng]);
+      }
+    });
     
     if (bounds.length > 1 && mapRef.current) {
       mapRef.current.fitBounds(bounds, { padding: [40, 40] });

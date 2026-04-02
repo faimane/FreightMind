@@ -1,0 +1,94 @@
+PROBLEM: Driver GPS location is being sent to the server 
+(POST /api/driver/update-location works) but the dispatcher 
+does not see the driver pin on the shipment map.
+
+DIAGNOSE:
+1. Check ShipmentManagementPage.tsx — does the shipment 
+   object returned by /api/shipments include 
+   driver_lat and driver_lng fields?
+
+2. Check the shipment GET query in server/routes/:
+   grep -r "SELECT\|findMany\|shipments" 
+   server/routes/shipment-routes.ts | head -20
+   
+   Verify driver_lat, driver_lng, driver_last_seen 
+   are included in the SELECT. If using Drizzle ORM,
+   verify these columns are in the schema and selected.
+
+3. Check the map component in ShipmentManagementPage.tsx:
+   Is there a Google Maps or Leaflet map rendered?
+   Is there code to add a marker at driver_lat/driver_lng?
+
+FIX A — If columns missing from SELECT:
+Add driver_lat, driver_lng, driver_last_seen to the 
+shipments query response.
+
+FIX B — If map marker code missing:
+In the shipment detail map view, add driver marker:
+
+  if (shipment.driverLat && shipment.driverLng) {
+    const driverMarker = new google.maps.Marker({
+      position: { 
+        lat: parseFloat(shipment.driverLat), 
+        lng: parseFloat(shipment.driverLng) 
+      },
+      map: mapInstance,
+      title: 'Driver Location',
+      icon: {
+        url: 'https://maps.google.com/mapfiles/ms/icons/truck.png',
+        scaledSize: new google.maps.Size(40, 40)
+      },
+      label: {
+        text: '🚛',
+        fontSize: '20px'
+      }
+    });
+  }
+
+FIX C — If using a different map library (Leaflet, Mapbox):
+Find the existing map markers code and add driver marker
+using the same pattern as existing origin/destination markers.
+Use teal color #00C9B1 for the driver marker.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ALSO FIX — PWA Icons missing (icon-192.png, icon-512.png)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+client/public/icons/ folder is missing or empty.
+Generate icons using sharp (already in node_modules likely):
+
+Create file scripts/generate-icons.js:
+
+const sharp = require('sharp');
+const fs = require('fs');
+fs.mkdirSync('client/public/icons', { recursive: true });
+
+const svg = (size) => Buffer.from(`
+<svg width="${size}" height="${size}" 
+     xmlns="http://www.w3.org/2000/svg">
+  <rect width="${size}" height="${size}" 
+        fill="#0B1629" rx="${size * 0.15}"/>
+  <text x="50%" y="55%" 
+        font-family="Arial" 
+        font-weight="bold"
+        font-size="${size * 0.38}" 
+        fill="#00C9B1" 
+        text-anchor="middle" 
+        dominant-baseline="middle">FM</text>
+</svg>`);
+
+async function generate() {
+  await sharp(svg(192))
+    .png()
+    .toFile('client/public/icons/icon-192.png');
+  await sharp(svg(512))
+    .png()
+    .toFile('client/public/icons/icon-512.png');
+  console.log('✅ Icons generated');
+}
+generate();
+
+Run: node scripts/generate-icons.js
+Verify: ls -la client/public/icons/
+
+npm run build → zero errors
