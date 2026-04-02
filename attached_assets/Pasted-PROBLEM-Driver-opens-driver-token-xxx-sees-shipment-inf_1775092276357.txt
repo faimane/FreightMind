@@ -1,0 +1,82 @@
+PROBLEM: Driver opens /driver?token=xxx, sees shipment info 
+for a few seconds, then gets redirected to login page.
+
+Root cause: A global 401 interceptor is catching the 
+unauthenticated driver session and redirecting to login.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 1 — Global 401 interceptor must skip /driver
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Search for the global API error handler:
+grep -r "401\|unauthorized\|setLocation\|navigate.*login\|
+  redirect.*login" client/src/ --include="*.tsx" 
+  --include="*.ts" -l
+
+Find code like this:
+  if (response.status === 401) {
+    navigate('/login') or setLocation('/login')
+  }
+
+Fix — add driver route exception:
+  if (response.status === 401) {
+    const isDriverRoute = window.location.pathname
+      .startsWith('/driver');
+    if (!isDriverRoute) {
+      navigate('/login') or setLocation('/login');
+    }
+    // On /driver: do nothing, let DriverApp handle it
+  }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 2 — DriverApp must use token-based API calls only
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/pages/DriverApp.tsx:
+
+ALL API calls inside DriverApp must use the driver token,
+NOT the session cookie. Replace any fetch calls like:
+  fetch('/api/shipments/assigned')  // uses session → 401
+
+With token-based calls:
+  fetch(`/api/driver/shipment?token=${activeToken}`)
+
+This endpoint is PUBLIC and does not require auth.
+
+Check every fetch/axios call in DriverApp.tsx and ensure
+none of them call authenticated endpoints without token.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 3 — /api/user call on mount triggers 401
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The app likely calls GET /api/user on every page load
+to check auth status. On /driver this returns 401
+which triggers the global redirect.
+
+Find the useAuth or auth check hook:
+grep -r "api/user\|checkAuth\|getUser\|useAuth" 
+  client/src/ --include="*.tsx" -l
+
+Add exception so /api/user 401 does NOT redirect 
+when on /driver route:
+
+  const { data } = await fetch('/api/user');
+  if (!data && !window.location.pathname
+    .startsWith('/driver')) {
+    setLocation('/login');
+  }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VERIFY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → zero errors
+2. Open /driver?token=xxx in incognito (no session)
+3. Shipment info loads and STAYS — no redirect after 
+   2-3 seconds
+4. Refreshing the page keeps driver on /driver
+5. /dashboard still redirects to login if not auth
+
+Report every file modified.
+DO NOT touch auth logic for any other route.

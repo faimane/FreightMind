@@ -35,7 +35,8 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
       });
 
       if (response.status === 401) {
-        if (window.location.pathname !== '/login') {
+        const path = window.location.pathname;
+        if (path !== '/login' && !path.startsWith('/driver')) {
           window.location.href = '/login';
         }
         throw new Error("Authentication required.");
@@ -137,7 +138,8 @@ export async function apiRequest(method: string, url: string, data?: any) {
       
       // Handle authentication errors specifically
       if (response.status === 401) {
-        if (window.location.pathname !== '/login') {
+        const path = window.location.pathname;
+        if (path !== '/login' && !path.startsWith('/driver')) {
           window.location.href = '/login';
         }
         throw new Error("Authentication required.");

@@ -97,8 +97,13 @@ export default function DriverApp() {
     };
   }, []);
 
+  // On the /driver route, drivers use token-based access — never call the
+  // authenticated /api/shipments endpoint (it would 401 and redirect to login).
+  const isDriverTokenMode = window.location.pathname.startsWith('/driver');
+
   const { data: shipments, isLoading, refetch } = useQuery<Shipment[]>({
     queryKey: ['/api/shipments'],
+    enabled: !isDriverTokenMode,
   });
 
   const activeShipments = shipments?.filter(
