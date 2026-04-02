@@ -1,0 +1,211 @@
+Redesign ALL FreightMind PDF documents to match a 
+professional invoice layout similar to AWS invoices.
+Reference style: logo top-left, client info top-left, 
+document summary top-right, colored section headers, 
+clean tables, professional footer.
+
+CRITICAL SAFETY RULES — READ FIRST:
+- DO NOT change any API endpoint or route
+- DO NOT change any button or trigger logic
+- DO NOT modify auth, payments, or database
+- ONLY modify the PDF template/rendering functions
+- Wrap ALL changes in try/catch
+- npm run build must pass with ZERO errors
+- If any field is null/undefined, show "" not crash
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — FIND PDF GENERATION FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+grep -r "jsPDF\|pdfmake\|PDFDocument\|generatePDF\|
+  createPDF\|buildPDF" server/ client/src/ 
+  --include="*.ts" --include="*.tsx" -l
+
+Show me every file found before touching anything.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2 — DOCUMENT LAYOUT (AWS INVOICE STYLE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Apply this exact layout to BOL, Packing List, 
+Commercial Invoice, and POD:
+
+PAGE MARGINS: 40px all sides
+PAGE SIZE: A4 (595 x 842 pts)
+FONT: Helvetica (built-in, no external fonts needed)
+
+── HEADER (top of page) ──────────────────────────────
+
+LEFT COLUMN (40% width):
+  [Company Logo if exists, max 80x40px]
+  OR [Company initials in navy box if no logo]
+  
+  Company Name (bold, 14pt, navy #0B1629)
+  Address (10pt, gray #64748b)
+  Phone (10pt, gray)
+  Email (10pt, gray)
+
+RIGHT COLUMN (60% width):
+  Document Title (bold, 22pt, navy #0B1629)
+  e.g. "BILL OF LADING"
+  
+  ┌─────────────────────┬──────────────────┐
+  │ Document Number:    │ BOL-2026-XXXX    │
+  │ Date:               │ April 2, 2026    │
+  │ Status:             │ PENDING          │
+  └─────────────────────┴──────────────────┘
+  (Status badge: orange for pending, 
+   green for delivered, blue for in_transit)
+
+Horizontal rule below header: 2pt, navy #0B1629
+
+── BILL TO / SHIP TO (below header) ─────────────────
+
+Two columns side by side:
+
+LEFT: "SHIPPER"
+  navy label (8pt, uppercase, bold)
+  Company name (11pt bold)
+  Address (10pt)
+  Phone (10pt)
+  Email (10pt)
+
+RIGHT: "CONSIGNEE"  
+  navy label (8pt, uppercase, bold)
+  Company name (11pt bold)
+  Address (10pt)
+  Phone (10pt)
+  Email (10pt)
+
+── SHIPMENT SUMMARY (colored section like AWS) ───────
+
+Section header bar:
+  Background: #0B1629 (navy)
+  Text: "Shipment Information" (white, 11pt bold)
+  Padding: 8px
+
+Info grid (2 columns x 3 rows):
+  │ Origin          │ Destination      │
+  │ Service Type    │ Tracking Number  │
+  │ Created Date    │ Est. Delivery    │
+
+Each cell: label in gray 8pt uppercase, 
+           value in navy 10pt bold
+
+── CARGO TABLE ───────────────────────────────────────
+
+Section header bar:
+  Background: #00C9B1 (teal)  
+  Text: "Cargo Details" (white, 11pt bold)
+
+Table columns:
+  # | Description | Qty | Unit | Weight(kg) | Value(USD)
+
+Header row: background #f8fafc, navy text, 9pt bold
+Data rows: alternating #ffffff / #f8fafc, 9pt
+Total row: background #0B1629, white text, bold
+
+If cargo is empty:
+  Show one row: "No cargo items recorded" centered gray
+
+── MARITIME SECTION (only if service = maritime) ─────
+
+Section header: navy background "Maritime Details"
+
+2-column grid:
+  Port of Loading    | Port of Discharge
+  Vessel/Voyage      | Container Number  
+  Incoterms          | BOL Type
+
+── SIGNATURE SECTION ────────────────────────────────
+
+Two columns:
+  LEFT:  "Authorized Signature: _______________"
+  RIGHT: "Date: _______________"
+
+── FOOTER ────────────────────────────────────────────
+
+Thin line above footer
+Background: #f8fafc
+
+LEFT: User company name | User phone | User email
+RIGHT: "Powered by FreightMind · freightmind.co"
+       (gray, 8pt, italic)
+
+NO "FreightMind Logistics" as company name
+NO "1-800-FREIGHT"  
+NO "support@freightmind.com"
+User's OWN company info in footer only
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3 — USER COMPANY DATA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the PDF generation function, fetch the 
+authenticated user's profile:
+
+  const userProfile = await db.query.users.findFirst({
+    where: eq(users.id, req.user.id),
+    columns: {
+      companyName: true,
+      email: true,
+      phone: true,
+      address: true,
+      logoUrl: true
+    }
+  });
+
+  const company = {
+    name: userProfile?.companyName || 'Your Company',
+    email: userProfile?.email || '',
+    phone: userProfile?.phone || '',
+    address: userProfile?.address || '',
+    logo: userProfile?.logoUrl || null
+  };
+
+Use company.name, company.email, company.phone, 
+company.address in header LEFT and footer LEFT.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4 — PACKING LIST SPECIFIC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Same header/footer as above.
+
+Replace cargo table columns with:
+  # | Description | Marks/Nos | Packages | 
+    Gross Weight | Net Weight | Dimensions
+
+Add summary box after table:
+  ┌────────────────────────────────────┐
+  │ Total Packages:  ___               │
+  │ Total Gross Weight: ___ kg         │
+  │ Total Net Weight:   ___ kg         │
+  │ Total Volume:       ___ m³         │
+  └────────────────────────────────────┘
+
+Add customs box:
+  ┌────────────────────────────────────┐
+  │ Country of Origin:    ___          │
+  │ HS Code(s):           ___          │
+  │ Special Instructions: ___          │
+  └────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 5 — VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → ZERO TypeScript errors
+2. Generate BOL → user company in header NOT FreightMind
+3. Footer shows user email/phone
+4. "Powered by FreightMind" small gray text only
+5. Cargo table has totals row in navy
+6. Maritime section visible for maritime shipments
+7. Empty fields show blank lines not "undefined" or "null"
+8. All document types still generate without crash
+9. Download still works on desktop and mobile
+
+Report:
+- Every file modified
+- Which PDF library is being used
+- Show text preview of new BOL header and footer
