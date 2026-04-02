@@ -1086,9 +1086,9 @@ export function registerRoutes(app: Express): Server {
       });
 
       res.json({ activities });
-    } catch (error) {
-      log(`Error fetching recent activities: ${error}`);
-      res.status(500).json({ message: "Failed to fetch recent activities" });
+    } catch (error: any) {
+      console.warn('recent-activities query error:', error?.message);
+      res.json({ activities: [] });
     }
   });
 
