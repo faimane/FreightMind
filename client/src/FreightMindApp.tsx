@@ -391,6 +391,13 @@ export function FreightMindApp() {
           <Route path="/docs/:section/:page" component={DocsPage} />
           <Route path="/docs" component={DocsPage} />
 
+          {/* Driver app — public, token-based auth, no login required */}
+          <Route path="/driver" component={() => (
+            <React.Suspense fallback={<div className="flex items-center justify-center h-screen" style={{ background: '#0B1629', color: '#fff' }}>Loading Driver App...</div>}>
+              <DriverApp />
+            </React.Suspense>
+          )} />
+
           {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />
           <Route component={() => {
@@ -414,7 +421,7 @@ export function FreightMindApp() {
 
   // Driver app renders full-screen — standalone PWA interface for drivers
   // Lazy-loaded so any error in DriverApp.tsx doesn't crash the main app
-  if (location === '/driver') {
+  if (location.startsWith('/driver')) {
     return (
       <React.Suspense fallback={<div className="flex items-center justify-center h-screen bg-gray-900 text-white">Loading Driver App...</div>}>
         <DriverApp />

@@ -1,0 +1,109 @@
+PROBLEM: Opening https://freightmind.co/driver?token=xxx 
+on mobile shows the landing page instead of the driver app.
+
+Two possible causes — fix both:
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 1 — React Router: /driver must catch token from URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/App.tsx or FreightMindApp.tsx:
+Find the routing logic.
+
+The app likely has a catch-all or auth redirect that 
+intercepts /driver before it reaches DriverApp.
+
+Find code like this:
+  if (!isAuthenticated) {
+    return <Navigate to="/welcome" /> or <Navigate to="/" />
+  }
+
+This redirect must NOT apply to /driver route.
+
+Fix — add exception for /driver:
+  const publicRoutes = [
+    '/driver', '/welcome', '/login', 
+    '/register', '/privacy', '/terms', '/refund-policy'
+  ];
+  const isPublicRoute = publicRoutes.some(route => 
+    window.location.pathname.startsWith(route)
+  );
+  
+  if (!isAuthenticated && !isPublicRoute) {
+    return <Navigate to="/welcome" />;
+  }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 2 — DriverApp.tsx: Read token correctly from URL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In client/src/pages/DriverApp.tsx:
+
+Make sure token is read from URL BEFORE any API call:
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token');
+  
+  // Also check sessionStorage for page refreshes
+  const savedToken = sessionStorage.getItem('driverToken');
+  const activeToken = token || savedToken;
+  
+  // Save to sessionStorage if token found in URL
+  if (token) {
+    sessionStorage.setItem('driverToken', token);
+  }
+
+If no token found, show this screen (do NOT redirect):
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: '#0B1629',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'white',
+      padding: '2rem',
+      textAlign: 'center'
+    }}>
+      <div style={{fontSize: '3rem'}}>🚛</div>
+      <h1 style={{color: '#00C9B1', marginTop: '1rem'}}>
+        FreightMind Driver
+      </h1>
+      <p style={{color: '#94a3b8', marginTop: '1rem'}}>
+        No active assignment found.
+      </p>
+      <p style={{color: '#64748b', fontSize: '0.875rem'}}>
+        Ask your dispatcher to send you a driver link.
+      </p>
+    </div>
+  );
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 3 — Server: /driver route must serve React app
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In server/index.ts or server/routes/index.ts:
+Find where static files and SPA fallback are configured.
+
+Verify the catch-all serves index.html for /driver:
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 
+      '../dist/public/index.html'));
+  });
+
+If there is any redirect middleware that sends /driver 
+to / or /welcome, REMOVE it.
+
+Search: grep -r "driver" server/ --include="*.ts" | 
+        grep -i "redirect\|302\|301"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VERIFY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → zero errors
+2. Open /driver in browser → shows Driver App NOT landing page
+3. Open /driver?token=test123 → shows Driver App with token
+4. Open /dashboard → still requires auth (unchanged)
+
+Report every file modified.
