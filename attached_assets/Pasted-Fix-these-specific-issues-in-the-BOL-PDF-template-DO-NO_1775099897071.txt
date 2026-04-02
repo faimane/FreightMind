@@ -1,0 +1,63 @@
+Fix these specific issues in the BOL PDF template.
+DO NOT restructure — only patch the problems below.
+
+FIX 1 — Header company name and email:
+The header shows "FreightMind Admin" and 
+"admin@freightmind.com" — this is the username,
+not the company info.
+
+In the PDF header, use:
+  LEFT side company name:
+    userProfile.companyName 
+    OR shipment.shipper.company
+    OR "Your Company Name" as fallback
+    NEVER use req.user.username or "FreightMind Admin"
+
+  LEFT side email:
+    userProfile.email from profile settings
+    NOT the admin login email
+
+FIX 2 — Weight formatting bug (150150 instead of 150.15):
+Find where weight is formatted in the cargo table.
+The decimal separator is being lost.
+
+Fix: ensure weight is parsed as float:
+  const weight = parseFloat(item.weight) || 0;
+  const formatted = weight.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+FIX 3 — Status badge styling:
+Current: plain text "delayed" lowercase
+Fix: uppercase + colored badge:
+  delivered  → green  background #dcfce7, text #166534
+  pending    → orange background #fed7aa, text #9a3412
+  in_transit → blue   background #dbeafe, text #1e40af
+  delayed    → red    background #fee2e2, text #991b1b
+  cancelled  → gray   background #f1f5f9, text #475569
+
+FIX 4 — Est. Delivery showing "—":
+If estimatedDelivery is null, show "To Be Confirmed"
+not just a dash.
+
+FIX 5 — Footer on separate pages:
+The footer is appearing on pages 2 and 3 separately.
+Fix: ensure all content fits on ONE page.
+Add page break handling:
+- If content is short, footer must be on SAME page
+- Use absolute positioning for footer at bottom of page
+- Set footer Y position to: pageHeight - 40
+
+FIX 6 — Value $0.00 in cargo:
+If item.value is 0 or null, show "—" instead of "$0.00"
+to avoid looking like data is missing.
+
+FIX 7 — TOTALS row spacing:
+Current: "150150.00 \n kg" split on two lines
+Fix: show weight and unit on same line: "150,150.00 kg"
+And value: "$0.00" or "—" if zero
+
+npm run build → ZERO errors
+DO NOT change document structure or other features.
+Report every line changed.

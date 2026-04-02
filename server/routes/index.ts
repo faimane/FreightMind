@@ -7246,8 +7246,9 @@ export function registerRoutes(app: Express): Server {
         if (val == null || val === 'undefined' || val === 'null') return '';
         return String(val);
       };
+      // FIX 1: use companyName from DB or shipper — never username/fullName
       let userCompany = {
-        name: safe(req.session.user.companyName) || safe(req.session.user.fullName) || safe(req.session.user.username) || 'Your Company',
+        name: safe(req.session.user.companyName) || safe(documentData?.shipper?.name) || 'Your Company Name',
         email: safe(req.session.user.email),
         phone: '',
         address: ''
@@ -7258,7 +7259,7 @@ export function registerRoutes(app: Express): Server {
           columns: { companyName: true, email: true, phoneNumber: true }
         });
         if (userRecord) {
-          userCompany.name = safe(userRecord.companyName) || userCompany.name;
+          userCompany.name = safe(userRecord.companyName) || safe(documentData?.shipper?.name) || 'Your Company Name';
           userCompany.email = safe(userRecord.email) || userCompany.email;
           userCompany.phone = safe(userRecord.phoneNumber);
         }
@@ -7322,23 +7323,40 @@ export function registerRoutes(app: Express): Server {
       // RIGHT: Document title
       doc.fontSize(20).fillColor(NAVY).font('Helvetica-Bold').text(documentTitle, COL2_X, curY, { width: PAGE_W - COL2_X + 40, align: 'left' });
 
-      // Info grid
+      // Info grid (FIX 3: status rendered as colored badge)
       const gridY = curY + 28;
-      const gridRows: [string, string][] = [
+      const infoMeta: [string, string][] = [
         ['Document Number:', docNumber],
         ['Date:', docDate],
-        ['Status:', docStatus],
       ];
       doc.font('Helvetica').fontSize(9);
-      gridRows.forEach(([label, value], i) => {
+      infoMeta.forEach(([label, value], i) => {
         const gy = gridY + i * 16;
         doc.fillColor(GRAY).text(label, COL2_X, gy, { width: 105, lineBreak: false });
         doc.fillColor(NAVY).font('Helvetica-Bold').text(value, COL2_X + 110, gy, { width: PAGE_W - COL2_X - 70, lineBreak: false });
         doc.font('Helvetica');
       });
+      // Status badge
+      const statusBadgeY = gridY + infoMeta.length * 16;
+      doc.fillColor(GRAY).fontSize(9).font('Helvetica').text('Status:', COL2_X, statusBadgeY, { width: 105, lineBreak: false });
+      const statusNorm = docStatus.toLowerCase().replace(/\s+/g, '_');
+      const statusColors: Record<string, { bg: string; fg: string }> = {
+        delivered:  { bg: '#dcfce7', fg: '#166534' },
+        pending:    { bg: '#fed7aa', fg: '#9a3412' },
+        in_transit: { bg: '#dbeafe', fg: '#1e40af' },
+        delayed:    { bg: '#fee2e2', fg: '#991b1b' },
+        cancelled:  { bg: '#f1f5f9', fg: '#475569' },
+      };
+      const sc = statusColors[statusNorm] || statusColors['pending'];
+      const badgeLabel = docStatus.toUpperCase();
+      const badgeX = COL2_X + 110;
+      const badgeW = badgeLabel.length * 6.5 + 12;
+      doc.rect(badgeX, statusBadgeY - 1, badgeW, 14).fill(sc.bg);
+      doc.fontSize(8).fillColor(sc.fg).font('Helvetica-Bold').text(badgeLabel, badgeX + 4, statusBadgeY + 2, { width: badgeW - 8, lineBreak: false });
+      doc.font('Helvetica');
 
       // Rule below header
-      const ruleY = Math.max(leftY, gridY + gridRows.length * 16) + 10;
+      const ruleY = Math.max(leftY, statusBadgeY + 16) + 10;
       doc.rect(40, ruleY, PAGE_W, 2).fill(NAVY);
       curY = ruleY + 12;
 
@@ -7381,7 +7399,7 @@ export function registerRoutes(app: Express): Server {
       const infoRows: [string, string, string, string][] = [
         ['ORIGIN', safe(shipment.origin || documentData?.origin || ''), 'DESTINATION', safe(shipment.destination || documentData?.destination || '')],
         ['SERVICE TYPE', safe(shipment.shipmentType || documentData?.serviceType || ''), 'TRACKING NUMBER', docNumber],
-        ['CREATED DATE', new Date(shipment.createdAt || Date.now()).toLocaleDateString(), 'EST. DELIVERY', safe(documentData?.additionalInfo?.estimatedDelivery || '')],
+        ['CREATED DATE', new Date(shipment.createdAt || Date.now()).toLocaleDateString(), 'EST. DELIVERY', safe(documentData?.additionalInfo?.estimatedDelivery) || 'To Be Confirmed'],
       ];
       infoRows.forEach(([l1, v1, l2, v2]) => {
         doc.fontSize(8).fillColor(GRAY).font('Helvetica-Bold');
@@ -7431,11 +7449,14 @@ export function registerRoutes(app: Express): Server {
             doc.text((safe(item.description) || '—').substring(0, 22), plCols.desc + 2, curY + 5, { width: 134 });
             doc.text(safe(item.hsCode || item.packageType) || '—', plCols.marks + 2, curY + 5, { width: 70 });
             doc.text(`${safe(item.quantity || 0)} ${safe(item.unit || 'pcs')}`, plCols.pkg + 2, curY + 5, { width: 44 });
-            doc.text(`${safe(item.weight || 0)} kg`, plCols.gross + 2, curY + 5, { width: 45 });
-            doc.text(`${(Number(item.weight) * 0.9).toFixed(1)} kg`, plCols.net + 2, curY + 5, { width: 45 });
+            // FIX 2 (packing list): parse weight as float with decimal formatting
+            const plItemWt = parseFloat(String(item.weight)) || 0;
+            const plItemWtFmt = plItemWt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            doc.text(`${plItemWtFmt} kg`, plCols.gross + 2, curY + 5, { width: 45, lineBreak: false });
+            doc.text(`${(plItemWt * 0.9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`, plCols.net + 2, curY + 5, { width: 45, lineBreak: false });
             doc.text(safe(item.dimensions) || '—', plCols.dim + 2, curY + 5, { width: 95 });
             totalQty += Number(item.quantity) || 0;
-            totalWeight += Number(item.weight) || 0;
+            totalWeight += plItemWt;
             curY += 18;
           });
           // Totals row
@@ -7495,24 +7516,32 @@ export function registerRoutes(app: Express): Server {
             const rowBg = idx % 2 === 0 ? '#ffffff' : LIGHT;
             doc.rect(40, curY, PAGE_W, 18).fill(rowBg);
             doc.fontSize(8).fillColor('#374151').font('Helvetica');
+            // FIX 2: parse weight as float with proper decimal formatting
+            const itemWt = parseFloat(String(item.weight)) || 0;
+            const itemWtFmt = itemWt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            // FIX 6: show '—' when value is 0 or null
+            const itemVal = Number(item.value) || 0;
+            const itemValFmt = itemVal > 0 ? `$${itemVal.toFixed(2)}` : '—';
             doc.text(String(idx + 1), cols.no + 2, curY + 5);
             doc.text((safe(item.description) || '—').substring(0, 42), cols.desc + 2, curY + 5, { width: cols.qty - cols.desc - 4 });
             doc.text(safe(item.quantity ?? 0), cols.qty + 2, curY + 5, { width: cols.unit - cols.qty - 4 });
             doc.text(safe(item.unit || 'pcs'), cols.unit + 2, curY + 5, { width: cols.wt - cols.unit - 4 });
-            doc.text(safe(item.weight ?? 0), cols.wt + 2, curY + 5, { width: cols.val - cols.wt - 4 });
-            doc.text(Number(item.value ?? 0).toFixed(2), cols.val + 2, curY + 5, { width: cols.END - cols.val - 4 });
+            doc.text(`${itemWtFmt} kg`, cols.wt + 2, curY + 5, { width: cols.val - cols.wt - 4, lineBreak: false });
+            doc.text(itemValFmt, cols.val + 2, curY + 5, { width: cols.END - cols.val - 4 });
             totalQty += Number(item.quantity) || 0;
-            totalWeight += Number(item.weight) || 0;
-            totalValue += Number(item.value) || 0;
+            totalWeight += itemWt;
+            totalValue += itemVal;
             curY += 18;
           });
-          // Totals row
+          // Totals row — FIX 7: weight with thousands separator, single line; FIX 6: '—' if no value
           doc.rect(40, curY, PAGE_W, 20).fill(NAVY);
           doc.fontSize(9).fillColor('#ffffff').font('Helvetica-Bold');
+          const totalWtFmt = totalWeight.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const totalValFmt = totalValue > 0 ? `$${totalValue.toFixed(2)}` : '—';
           doc.text('TOTALS', cols.desc + 2, curY + 6, { width: cols.qty - cols.desc - 4 });
           doc.text(String(totalQty), cols.qty + 2, curY + 6, { width: cols.unit - cols.qty - 4 });
-          doc.text(`${totalWeight.toFixed(2)} kg`, cols.wt + 2, curY + 6, { width: cols.val - cols.wt - 4 });
-          doc.text(`$${totalValue.toFixed(2)}`, cols.val + 2, curY + 6, { width: cols.END - cols.val - 4 });
+          doc.text(`${totalWtFmt} kg`, cols.wt + 2, curY + 6, { width: cols.val - cols.wt - 4, lineBreak: false });
+          doc.text(totalValFmt, cols.val + 2, curY + 6, { width: cols.END - cols.val - 4 });
           curY += 20;
         }
       }
@@ -7578,13 +7607,14 @@ export function registerRoutes(app: Express): Server {
       doc.text('Authorized Signature: _________________________________', 40, curY, { width: PAGE_W / 2 - 10 });
       doc.text('Date: _________________________________', COL_MID, curY, { width: PAGE_W / 2 - 10 });
 
-      // ── FOOTER ────────────────────────────────────────────────────────────
+      // ── FOOTER — FIX 5: absolute positioning at bottom of page (pageHeight - 40) ──
       const PAGE_H = doc.page.height;
-      doc.rect(0, PAGE_H - 42, 595, 42).fill(LIGHT);
-      doc.moveTo(0, PAGE_H - 42).lineTo(595, PAGE_H - 42).lineWidth(0.5).strokeColor('#e2e8f0').stroke();
+      const footerY = PAGE_H - 40;
+      doc.rect(0, footerY, 595, 40).fill(LIGHT);
+      doc.moveTo(0, footerY).lineTo(595, footerY).lineWidth(0.5).strokeColor('#e2e8f0').stroke();
       const footerLeft = [userCompany.name, userCompany.phone, userCompany.email].filter(Boolean).join('  |  ');
-      doc.fontSize(8).fillColor(GRAY).font('Helvetica').text(footerLeft, 40, PAGE_H - 27, { width: PAGE_W * 0.6, lineBreak: false });
-      doc.fontSize(8).fillColor(GRAY).font('Helvetica-Oblique').text('Powered by FreightMind · freightmind.co', 40, PAGE_H - 27, { width: PAGE_W, align: 'right', lineBreak: false });
+      doc.fontSize(8).fillColor(GRAY).font('Helvetica').text(footerLeft, 40, footerY + 14, { width: PAGE_W * 0.6, lineBreak: false });
+      doc.fontSize(8).fillColor(GRAY).font('Helvetica-Oblique').text('Powered by FreightMind · freightmind.co', 40, footerY + 14, { width: PAGE_W, align: 'right', lineBreak: false });
 
       // Finalize the PDF
       doc.end();
