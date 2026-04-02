@@ -1,26 +1,54 @@
 import type { Express } from "express";
 import { db } from "@db";
-import { eq, and, desc, gte, lte } from "drizzle-orm";
+import { eq, and, desc, gte, lte, gt } from "drizzle-orm";
 import { 
   users, 
-  driverLocationUpdates
+  driverLocationUpdates,
+  shipments
 } from "../../shared/schema";
 
 export function registerDriverMobileRoutes(app: Express) {
-  // Update driver location from mobile app
+  // Update driver location — supports BOTH auth modes:
+  //   1. Driver-link token in body  → token-based (public, no session)
+  //   2. Session token in header    → session-based (mobile app)
   app.post("/api/driver/update-location", async (req, res) => {
     try {
+      const { token, lat, lng, latitude, longitude, accuracy, speed, heading, batteryLevel } = req.body;
+
+      // ── Mode 1: driver-link token (used by DriverApp PWA) ──────────────
+      if (token) {
+        const latVal = lat ?? latitude;
+        const lngVal = lng ?? longitude;
+
+        if (!latVal || !lngVal) {
+          return res.status(400).json({ success: false, message: "lat and lng are required" });
+        }
+
+        const shipment = await db.query.shipments.findFirst({
+          where: and(
+            eq(shipments.driverToken, token),
+            gt(shipments.driverTokenExpiresAt, new Date())
+          )
+        });
+
+        if (!shipment) {
+          return res.status(401).json({ success: false, message: "Invalid or expired token" });
+        }
+
+        await db.update(shipments)
+          .set({
+            driverLat: String(latVal),
+            driverLng: String(lngVal),
+            driverLastSeen: new Date(),
+          })
+          .where(eq(shipments.id, shipment.id));
+
+        return res.json({ success: true, message: "Location updated" });
+      }
+
+      // ── Mode 2: session-token header (mobile driver app) ───────────────
       const sessionToken = req.headers.sessiontoken || req.headers.authorization || req.headers['session-token'];
-      const { 
-        latitude, 
-        longitude, 
-        accuracy, 
-        speed, 
-        heading, 
-        altitude, 
-        batteryLevel 
-      } = req.body;
-      
+
       if (!sessionToken) {
         return res.status(401).json({ 
           success: false, 
@@ -28,11 +56,21 @@ export function registerDriverMobileRoutes(app: Express) {
         });
       }
 
+      const latVal2 = latitude ?? lat;
+      const lngVal2 = longitude ?? lng;
+
+      if (!latVal2 || !lngVal2) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Latitude and longitude required" 
+        });
+      }
+
       // Handle demo session token for testing
-      let userId = null;
+      let userId: number | null = null;
       
       if (sessionToken === 'demo-session-token') {
-        userId = 1; // Use admin user as demo driver
+        userId = 1;
       } else {
         return res.status(401).json({ 
           success: false, 
@@ -40,20 +78,11 @@ export function registerDriverMobileRoutes(app: Express) {
         });
       }
 
-      // Validate location data
-      if (!latitude || !longitude) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Latitude and longitude required" 
-        });
-      }
-
-      // Insert location record
       const [locationRecord] = await db.insert(driverLocationUpdates).values({
         userId,
-        vehicleId: null, // Optional for demo
-        latitude: parseFloat(latitude),
-        longitude: parseFloat(longitude),
+        vehicleId: null,
+        latitude: parseFloat(String(latVal2)),
+        longitude: parseFloat(String(lngVal2)),
         accuracy: accuracy ? parseFloat(accuracy) : null,
         speed: speed ? parseFloat(speed) : null,
         heading: heading ? parseFloat(heading) : null,
