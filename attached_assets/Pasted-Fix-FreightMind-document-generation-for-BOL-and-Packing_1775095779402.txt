@@ -1,0 +1,164 @@
+Fix FreightMind document generation for BOL and Packing List.
+Two categories of fixes: data validation and document completeness.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 1 — FRONTEND VALIDATION: Force required cargo fields
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the shipment creation form (CreateShipmentForm or equivalent).
+Add validation so these fields are REQUIRED before saving:
+
+Cargo section (per item):
+- description: string, min 3 chars (cannot be "N/A" or empty)
+- quantity: number, min 1
+- weight: number, min 0.1 (cannot be 0)
+- value: number, min 0 (0 allowed but show warning)
+- unit: string (pcs, kg, boxes, pallets, containers)
+
+If service_type === 'maritime', also require:
+- port_of_loading: string
+- port_of_discharge: string
+- incoterms: select (FOB, CIF, EXW, DAP, DDP, FCA, CPT)
+- container_number: string (optional but recommended)
+- vessel_name: string (optional)
+
+Show inline validation errors in red before allowing save.
+DO NOT change any existing working validation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 2 — BOL TEMPLATE: Add missing fields
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the BOL document generation template.
+Add these sections to the PDF output:
+
+SECTION: Cargo Details (replace current sparse table)
+  For each cargo item:
+  | # | Description | Qty | Unit | Weight(kg) | 
+    Value(USD) | HS Code |
+  | Total row with sum of weight and value |
+
+SECTION: Maritime Details 
+(show only if service_type = maritime)
+  Port of Loading:     _______________
+  Port of Discharge:   _______________
+  Vessel/Voyage:       _______________
+  Container No:        _______________
+  Seal No:             _______________
+  Incoterms:           _______________
+  BOL Type:            Original / Seaway Bill
+
+SECTION: Terms & Conditions (add at bottom, small font)
+  "This Bill of Lading is subject to the terms and 
+   conditions of FreightMind Logistics. The shipper 
+   certifies that the particulars on the face hereof 
+   are correct."
+
+Fix consignee phone field:
+  "Not specified" → replace with empty line "___________"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 3 — PACKING LIST TEMPLATE: Add items table
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The packing list is currently empty — it shows no items.
+Find the packing list generation template.
+
+ADD a complete items table:
+  | # | Description | Marks/Nos | Packages | 
+    Gross Weight | Net Weight | Dimensions |
+  Pull data from shipment.cargo items array
+  Add totals row: total packages, total gross weight
+
+ADD summary section:
+  Total Packages:      ___
+  Total Gross Weight:  ___ kg
+  Total Net Weight:    ___ kg
+  Total Volume:        ___ m³
+
+ADD customs section:
+  Country of Origin:    _______________
+  HS Code(s):           _______________
+  Special Instructions: _______________
+
+If cargo array is empty, show:
+  "No items recorded. Please update shipment 
+   cargo details."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 4 — MOBILE: Documents cannot be downloaded
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find all download button handlers for BOL, POD, CMR, CI.
+
+FIX for all platforms:
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (isIOS) {
+    window.open(blobUrl, '_blank');
+  } else {
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+Verify all download buttons are <button> not <div>.
+Verify Content-Disposition: attachment header on 
+server-side PDF responses.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 5 — MOBILE: Overlaying text in document preview
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find document preview/modal components.
+Wrap document content in scrollable container:
+
+  <div style={{
+    width: '100%',
+    overflowX: 'auto',
+    WebkitOverflowScrolling: 'touch'
+  }}>
+    <div style={{
+      minWidth: '600px',
+      fontSize: '12px',
+      position: 'relative'
+    }}>
+      {/* existing document JSX unchanged */}
+    </div>
+  </div>
+
+Modal wrapper fix:
+  className="fixed inset-0 z-50 flex items-start 
+  justify-center overflow-auto bg-black/50 p-2"
+
+Inner modal:
+  className="bg-white w-full max-w-4xl my-4 
+  rounded-lg overflow-hidden"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX 6 — CONTACT INFO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find and replace in ALL document templates:
+  support@freightmind.com → support@freightmind.co
+  1-800-FREIGHT → remove or replace with real number
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FINAL VERIFICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. npm run build → ZERO errors
+2. BOL shows cargo table with weights and values
+3. BOL maritime section appears for maritime shipments
+4. Packing list shows items table (not blank)
+5. Packing list shows "No items" if cargo empty
+6. support@freightmind.co in all document footers
+7. Download works on iOS and Android
+8. No overlapping text on mobile preview
+9. Cargo weight 0 shows validation error
+
+Report every file modified.
+DO NOT touch: auth, payments, driver app,
+AWS metering, database schema beyond maritime fields.

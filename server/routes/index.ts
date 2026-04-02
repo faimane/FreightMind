@@ -1956,7 +1956,7 @@ export function registerRoutes(app: Express): Server {
       // Company info - exact address only
       doc.fontSize(10).text('US High-Tech Conception LLC', 50, 120);
       doc.text('30 N Gould St, Sheridan, WY 82801, USA', 50, 135);
-      doc.text('support@freightmind.com', 50, 150);
+      doc.text('support@freightmind.co', 50, 150);
       
       // Invoice details
       doc.fontSize(12).text(`Invoice #: ${invoiceData.number}`, 350, 120);
@@ -1985,7 +1985,7 @@ export function registerRoutes(app: Express): Server {
       
       // Footer
       doc.fontSize(10).text('Thank you for using FreightMind!', 50, 500);
-      doc.text('For support, contact us at support@freightmind.com', 50, 515);
+      doc.text('For support, contact us at support@freightmind.co', 50, 515);
       
       // Finalize PDF
       doc.end();
@@ -7435,7 +7435,7 @@ export function registerRoutes(app: Express): Server {
       const pageHeight = doc.page.height;
       doc.fontSize(11).fillColor('#6b7280');
       doc.text('FreightMind Logistics - Professional Shipping Solutions', 60, pageHeight - 80);
-      doc.text('Contact: support@freightmind.com | Phone: 1-800-FREIGHT', 60, pageHeight - 60);
+      doc.text('Contact: support@freightmind.co', 60, pageHeight - 60);
 
       // Finalize the PDF
       doc.end();

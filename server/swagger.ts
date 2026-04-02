@@ -11,7 +11,7 @@ const options = {
       description: 'API documentation for the FreightMind logistics management platform',
       contact: {
         name: 'Support',
-        email: 'support@freightmind.com',
+        email: 'support@freightmind.co',
       },
     },
     servers: [

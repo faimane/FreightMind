@@ -52,7 +52,7 @@ export async function generatePDF(documentData: DocumentData): Promise<Buffer> {
 
       // Document Header - Use user's company information
       const companyName = documentData.userProfile?.companyName || 'FreightMind Logistics';
-      const userEmail = documentData.userProfile?.email || 'support@freightmind.com';
+      const userEmail = documentData.userProfile?.email || 'support@freightmind.co';
       const userPhone = documentData.userProfile?.phoneNumber || '+1-555-0123';
       
       doc.fontSize(20).text(companyName, 50, 50);

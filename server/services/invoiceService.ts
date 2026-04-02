@@ -49,7 +49,7 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     doc.fontSize(10).fillColor("#000000");
     doc.text("US High-Tech Conception LLC");
     doc.text("30 N Gould St, Sheridan, WY 82801, USA");
-    doc.text("support@freightmind.com");
+    doc.text("support@freightmind.co");
     doc.moveDown();
 
     // Invoice title
@@ -119,7 +119,7 @@ export async function generateInvoiceAndEmail(opts: InvoiceOptions) {
     // Footer
     doc.fontSize(10).fillColor("#000000");
     doc.text("Thank you for using FreightMind!", 50, 700);
-    doc.text("For support, contact us at support@freightmind.com", 50, 715);
+    doc.text("For support, contact us at support@freightmind.co", 50, 715);
 
     doc.end();
     const pdfBuffer = await pdfPromise;

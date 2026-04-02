@@ -204,9 +204,9 @@ export const productionConfig = {
   // Email configuration
   email: {
     provider: 'postmark',
-    fromEmail: process.env.FREIGHTMIND_FROM_EMAIL || 'noreply@freightmind.com',
+    fromEmail: process.env.FREIGHTMIND_FROM_EMAIL || 'noreply@freightmind.co',
     fromName: 'FreightMind',
-    replyTo: process.env.SUPPORT_EMAIL || 'support@freightmind.com',
+    replyTo: process.env.SUPPORT_EMAIL || 'support@freightmind.co',
     
     // Email rate limiting
     rateLimit: {

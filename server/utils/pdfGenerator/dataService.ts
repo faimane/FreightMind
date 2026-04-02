@@ -56,8 +56,8 @@ export class DocumentDataService {
         name: 'FreightMind Logistics',
         address: '123 Logistics Boulevard, Freight City, FC 12345',
         phone: '+1 (555) 123-4567',
-        email: 'operations@freightmind.com',
-        website: 'https://freightmind.com',
+        email: 'support@freightmind.co',
+        website: 'https://freightmind.co',
         registrationNumber: 'FL-REG-2024',
         taxId: 'TAX-123456789'
       },
@@ -108,7 +108,7 @@ export class DocumentDataService {
         name: 'FreightMind Logistics',
         address: '123 Logistics Boulevard, Freight City, FC 12345',
         phone: '+1 (555) 123-4567',
-        email: 'operations@freightmind.com',
+        email: 'support@freightmind.co',
         licenseNumber: 'FL-CARRIER-2024'
       },
 

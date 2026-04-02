@@ -200,8 +200,8 @@ export class PDFGenerator {
        .text(translations.dimensions || 'Dimensions', dimensionsX, tableTop)
        .text(translations.hsCode || 'HS Code', hsCodeX, tableTop);
 
-    if (data.documentType === 'commercial_invoice') {
-      doc.text(translations.value, valueX, tableTop);
+    if (data.documentType === 'commercial_invoice' || data.documentType === 'bill_of_lading') {
+      doc.text(translations.value || 'Value (USD)', valueX, tableTop);
     }
 
     // Header line
@@ -232,7 +232,7 @@ export class PDFGenerator {
         doc.fontSize(8).text(`(${item.packageType})`, descriptionX, currentY + 12, { width: 140 });
       }
 
-      if (data.documentType === 'commercial_invoice' && item.value) {
+      if ((data.documentType === 'commercial_invoice' || data.documentType === 'bill_of_lading') && item.value) {
         doc.fontSize(9).text(formatCurrency(item.value, data.shipment.currency || 'USD'), valueX, currentY);
       }
 
@@ -244,8 +244,8 @@ export class PDFGenerator {
        .lineTo(550, currentY)
        .stroke();
 
-    // Totals section for commercial invoice
-    if (data.documentType === 'commercial_invoice') {
+    // Totals section for commercial invoice and BOL
+    if (data.documentType === 'commercial_invoice' || data.documentType === 'bill_of_lading') {
       const totalWeight = data.cargo.reduce((sum, item) => sum + item.weight, 0);
       const totalValue = data.cargo.reduce((sum, item) => sum + (item.value || 0), 0);
       const totalQuantity = data.cargo.reduce((sum, item) => sum + item.quantity, 0);
@@ -282,7 +282,36 @@ export class PDFGenerator {
     doc.moveDown();
     this.createCargoTable(doc, data, translations);
 
-    // Terms and conditions
+    // Maritime details — shown only for sea/ocean transport
+    if (data.shipment.transportMode === 'sea') {
+      doc.moveDown(0.5);
+      const mTitle = doc.y;
+      doc.fontSize(12).text('Maritime Details', 50, mTitle, { underline: true });
+      const mY = mTitle + 20;
+      const vessel = data.shipment.vesselName
+        ? data.shipment.vesselName + (data.shipment.voyageNumber ? ' / ' + data.shipment.voyageNumber : '')
+        : '_______________';
+      doc.fontSize(10)
+         .text(`Port of Loading:     ${data.shipment.origin}`, 50, mY)
+         .text(`Port of Discharge:   ${data.shipment.destination}`, 50, mY + 15)
+         .text(`Vessel / Voyage:     ${vessel}`, 50, mY + 30)
+         .text(`Container No:        ${data.shipment.containerNumber || '_______________'}`, 300, mY)
+         .text(`Seal No:             ${data.shipment.sealNumber || '_______________'}`, 300, mY + 15)
+         .text(`Incoterms:           ${data.terms?.freightTerms || '_______________'}`, 300, mY + 30)
+         .text(`BOL Type:            Original / Seaway Bill`, 300, mY + 45);
+      doc.y = mY + 65;
+    }
+
+    // Standard BOL terms and conditions text
+    doc.moveDown(0.5);
+    doc.fontSize(8).text(
+      'This Bill of Lading is subject to the terms and conditions of FreightMind Logistics. ' +
+      'The shipper certifies that the particulars on the face hereof are correct.',
+      50, doc.y, { width: 500 }
+    );
+    doc.moveDown(0.5);
+
+    // Full terms section
     this.createTermsSection(doc, data, translations);
 
     // Signature section
@@ -314,27 +343,98 @@ export class PDFGenerator {
   }
 
   /**
-   * Packing List document
+   * Packing List document — full items table with totals and customs section
    */
   private createPackingList(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
     this.createHeader(doc, data, translations, translations.packingList);
     this.createParties(doc, data, translations);
 
-    // Summary
-    const totalPackages = data.cargo.length;
-    const totalWeight = data.cargo.reduce((sum, item) => sum + item.weight, 0);
+    // Empty cargo guard
+    if (!data.cargo || data.cargo.length === 0) {
+      doc.fontSize(11).text(
+        'No items recorded. Please update shipment cargo details.',
+        50, doc.y + 15, { width: 500, align: 'center' }
+      );
+      doc.y += 50;
+      this.createSignatureSection(doc, translations);
+      return;
+    }
 
-    doc.fontSize(12).text(translations.summary || 'Summary', 50, doc.y, { underline: true });
+    // ── Items Table ─────────────────────────────────────────────────────────
+    doc.fontSize(12).text('Package Details', 50, doc.y, { underline: true });
+    doc.moveDown(0.4);
+
+    const tableTop = doc.y;
+    const c = { no: 50, desc: 72, marks: 210, pkg: 285, gross: 330, net: 385, dim: 435 };
+
+    doc.fontSize(8)
+       .text('#',           c.no,    tableTop)
+       .text('Description', c.desc,  tableTop, { width: 133 })
+       .text('Marks/Nos',   c.marks, tableTop, { width: 70 })
+       .text('Packages',    c.pkg,   tableTop, { width: 40 })
+       .text('Gross Wt',    c.gross, tableTop, { width: 50 })
+       .text('Net Wt',      c.net,   tableTop, { width: 45 })
+       .text('Dimensions',  c.dim,   tableTop, { width: 110 });
+
+    doc.moveTo(50, tableTop + 13).lineTo(550, tableTop + 13).stroke();
+
+    let currentY = tableTop + 20;
+    let totalPackages = 0;
+    let totalGrossWeight = 0;
+
+    data.cargo.forEach((item, index) => {
+      const desc   = item.description.length > 22 ? item.description.substring(0, 22) + '…' : item.description;
+      const marks  = item.packageType || item.hsCode || '—';
+      const pkgs   = `${item.quantity} ${item.unit}`;
+      const grossWt = `${item.weight} kg`;
+      const netWt   = `${(item.weight * 0.9).toFixed(1)} kg`;
+      const dims    = item.dimensions || '—';
+
+      doc.fontSize(8)
+         .text(String(index + 1), c.no,    currentY)
+         .text(desc,              c.desc,  currentY, { width: 133 })
+         .text(marks,             c.marks, currentY, { width: 70 })
+         .text(pkgs,              c.pkg,   currentY, { width: 40 })
+         .text(grossWt,           c.gross, currentY, { width: 50 })
+         .text(netWt,             c.net,   currentY, { width: 45 })
+         .text(dims,              c.dim,   currentY, { width: 110 });
+
+      totalPackages    += item.quantity;
+      totalGrossWeight += item.weight;
+      currentY += 18;
+    });
+
+    // Totals row
+    doc.moveTo(50, currentY).lineTo(550, currentY).stroke();
+    currentY += 5;
+    doc.fontSize(9)
+       .text('TOTALS',                               c.desc,  currentY)
+       .text(String(totalPackages),                  c.pkg,   currentY)
+       .text(`${totalGrossWeight.toFixed(2)} kg`,    c.gross, currentY)
+       .text(`${(totalGrossWeight * 0.9).toFixed(2)} kg`, c.net, currentY);
+    currentY += 20;
+    doc.y = currentY;
+
+    // ── Summary Section ──────────────────────────────────────────────────────
+    doc.moveDown(0.8);
+    doc.fontSize(12).text('Summary', 50, doc.y, { underline: true });
+    const sumY = doc.y + 16;
     doc.fontSize(10)
-       .text(`${translations.totalPackages || 'Total Packages'}: ${totalPackages}`, 50, doc.y + 20)
-       .text(`${translations.totalWeight || 'Total Weight'}: ${totalWeight} kg`, 50, doc.y + 35);
+       .text(`Total Packages:      ${totalPackages}`,                              50, sumY)
+       .text(`Total Gross Weight:  ${totalGrossWeight.toFixed(2)} kg`,             50, sumY + 15)
+       .text(`Total Net Weight:    ${(totalGrossWeight * 0.9).toFixed(2)} kg`,     50, sumY + 30)
+       .text(`Total Volume:        ${data.shipment.dimensions || 'N/A'}`,          50, sumY + 45);
+    doc.y = sumY + 65;
 
-    doc.y += 60;
-
-    // Package details
-    doc.fontSize(12).text(translations.packageDetails || 'Package Details', 50, doc.y, { underline: true });
-    doc.moveDown();
-    this.createCargoTable(doc, data, translations);
+    // ── Customs Section ──────────────────────────────────────────────────────
+    const allHsCodes = data.cargo.map(i => i.hsCode).filter(Boolean).join(', ') || '_______________';
+    doc.fontSize(12).text('Customs Information', 50, doc.y, { underline: true });
+    const cusY = doc.y + 16;
+    doc.fontSize(10)
+       .text('Country of Origin:    _______________', 50, cusY)
+       .text(`HS Code(s):           ${allHsCodes}`,   50, cusY + 15)
+       .text('Special Instructions: _______________', 50, cusY + 30);
+    doc.y = cusY + 50;
 
     this.createSignatureSection(doc, translations);
   }

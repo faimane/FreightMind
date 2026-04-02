@@ -169,6 +169,7 @@ export default function DocumentManagementPage() {
   const [selectedShipment, setSelectedShipment] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [documentForm, setDocumentForm] = useState({
     templateId: '',
     shipper: {
@@ -192,6 +193,7 @@ export default function DocumentManagementPage() {
       quantity: 1,
       weight: 0,
       value: 0,
+      unit: 'pcs',
       hsCode: ''
     }],
     currency: 'USD',
@@ -476,7 +478,7 @@ export default function DocumentManagementPage() {
       templateId: '',
       shipper: { name: '', address: '', city: '', country: '', phone: '', email: '' },
       consignee: { name: '', address: '', city: '', country: '', phone: '', email: '' },
-      items: [{ description: '', quantity: 1, weight: 0, value: 0, hsCode: '' }],
+      items: [{ description: '', quantity: 1, weight: 0, value: 0, unit: 'pcs', hsCode: '' }],
       currency: 'USD',
       customCharges: { freightCharges: 0, insurance: 0, otherCharges: 0, description: '' },
       additionalInfo: {
@@ -491,7 +493,7 @@ export default function DocumentManagementPage() {
   const addItem = () => {
     setDocumentForm(prev => ({
       ...prev,
-      items: [...prev.items, { description: '', quantity: 1, weight: 0, value: 0, hsCode: '' }]
+      items: [...prev.items, { description: '', quantity: 1, weight: 0, value: 0, unit: 'pcs', hsCode: '' }]
     }));
   };
 
@@ -519,8 +521,28 @@ export default function DocumentManagementPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const errors: Record<string, string> = {};
+    documentForm.items.forEach((item, index) => {
+      const desc = item.description.trim();
+      if (!desc || desc.length < 3 || desc.toLowerCase() === 'n/a') {
+        errors[`item_${index}_description`] = 'Description must be at least 3 characters and cannot be "N/A"';
+      }
+      if (!item.quantity || item.quantity < 1) {
+        errors[`item_${index}_quantity`] = 'Quantity must be at least 1';
+      }
+      if (item.weight < 0.1) {
+        errors[`item_${index}_weight`] = 'Weight must be at least 0.1 kg';
+      }
+    });
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
+
     const { totalWeight, totalValue } = calculateTotals();
-    
     const documentData = {
       ...documentForm,
       templateId: selectedTemplate,
@@ -981,62 +1003,102 @@ export default function DocumentManagementPage() {
                       </CardHeader>
                       <CardContent>
                         {documentForm.items.map((item, index) => (
-                          <div key={index} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4 p-4 border rounded overflow-x-auto">
-                            <div className="col-span-2">
-                              <Label>Description</Label>
-                              <Input
-                                value={item.description}
-                                onChange={(e) => updateItem(index, 'description', e.target.value)}
-                                placeholder="Item description"
-                              />
-                            </div>
-                            <div>
-                              <Label>Quantity</Label>
-                              <Input
-                                type="number"
-                                value={item.quantity}
-                                onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value))}
-                              />
-                            </div>
-                            <div>
-                              <Label>Weight (kg)</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                value={item.weight}
-                                onChange={(e) => updateItem(index, 'weight', parseFloat(e.target.value))}
-                              />
-                            </div>
-                            <div>
-                              <Label>Value</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                value={item.value}
-                                onChange={(e) => updateItem(index, 'value', parseFloat(e.target.value))}
-                                placeholder="Enter manually"
-                              />
-                            </div>
-                            <div>
-                              <Label>HS Code</Label>
-                              <Input
-                                value={item.hsCode}
-                                onChange={(e) => updateItem(index, 'hsCode', e.target.value)}
-                                placeholder="Optional"
-                              />
-                            </div>
-                            {documentForm.items.length > 1 && (
-                              <div className="flex items-end">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => removeItem(index)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
+                          <div key={index} className="mb-4 p-4 border rounded overflow-x-auto">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                              <div className="col-span-2">
+                                <Label>Description <span className="text-red-500">*</span></Label>
+                                <Input
+                                  value={item.description}
+                                  onChange={(e) => updateItem(index, 'description', e.target.value)}
+                                  placeholder="Item description (min 3 chars)"
+                                  className={formErrors[`item_${index}_description`] ? 'border-red-500' : ''}
+                                />
+                                {formErrors[`item_${index}_description`] && (
+                                  <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_description`]}</p>
+                                )}
                               </div>
-                            )}
+                              <div>
+                                <Label>Qty <span className="text-red-500">*</span></Label>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  value={item.quantity}
+                                  onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 1)}
+                                  className={formErrors[`item_${index}_quantity`] ? 'border-red-500' : ''}
+                                />
+                                {formErrors[`item_${index}_quantity`] && (
+                                  <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_quantity`]}</p>
+                                )}
+                              </div>
+                              <div>
+                                <Label>Unit <span className="text-red-500">*</span></Label>
+                                <Select
+                                  value={item.unit || 'pcs'}
+                                  onValueChange={(val) => updateItem(index, 'unit', val)}
+                                >
+                                  <SelectTrigger className="h-10">
+                                    <SelectValue placeholder="Unit" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="pcs">pcs</SelectItem>
+                                    <SelectItem value="kg">kg</SelectItem>
+                                    <SelectItem value="boxes">boxes</SelectItem>
+                                    <SelectItem value="pallets">pallets</SelectItem>
+                                    <SelectItem value="containers">containers</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div>
+                                <Label>Weight (kg) <span className="text-red-500">*</span></Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min={0.1}
+                                  value={item.weight}
+                                  onChange={(e) => updateItem(index, 'weight', parseFloat(e.target.value) || 0)}
+                                  className={formErrors[`item_${index}_weight`] ? 'border-red-500' : ''}
+                                />
+                                {formErrors[`item_${index}_weight`] && (
+                                  <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_weight`]}</p>
+                                )}
+                              </div>
+                              <div>
+                                <Label>Value (USD)</Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min={0}
+                                  value={item.value}
+                                  onChange={(e) => updateItem(index, 'value', parseFloat(e.target.value) || 0)}
+                                  placeholder="0"
+                                />
+                                {item.value === 0 && (
+                                  <p className="text-yellow-600 text-xs mt-1">Value is 0 — confirm if correct</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                              <div>
+                                <Label>HS Code</Label>
+                                <Input
+                                  value={item.hsCode}
+                                  onChange={(e) => updateItem(index, 'hsCode', e.target.value)}
+                                  placeholder="Optional"
+                                />
+                              </div>
+                              {documentForm.items.length > 1 && (
+                                <div className="flex items-end">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => removeItem(index)}
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-1" /> Remove
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         ))}
                         <Button type="button" variant="outline" onClick={addItem}>
