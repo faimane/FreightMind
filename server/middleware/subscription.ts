@@ -43,6 +43,8 @@ const EXACT_PUBLIC_PATHS = new Set([
   '/api/contact-sales',
   '/api/driver/shipment',
   '/api/driver/update-location',
+  '/api/driver/confirm-pickup',
+  '/api/driver/confirm-delivery',
 ]);
 
 const PREFIX_PUBLIC_PATHS = [

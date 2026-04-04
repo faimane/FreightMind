@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, type RefObject } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,20 @@ export default function DriverApp() {
   const [tokenLoading, setTokenLoading] = useState(false);
 
   const [trackingActive, setTrackingActive] = useState(false);
+
+  // Pickup confirmation state
+  const [pickupPhoto, setPickupPhoto] = useState<string | null>(null);
+  const [pickupNotes, setPickupNotes] = useState('');
+  const [pickupSubmitting, setPickupSubmitting] = useState(false);
+  const pickupInputRef = useRef<HTMLInputElement>(null);
+
+  // Delivery confirmation state
+  const [showDeliveryForm, setShowDeliveryForm] = useState(false);
+  const [deliveryPhoto, setDeliveryPhoto] = useState<string | null>(null);
+  const [deliveryRecipientName, setDeliveryRecipientName] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [deliverySubmitting, setDeliverySubmitting] = useState(false);
+  const deliveryInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const urlToken = new URLSearchParams(window.location.search).get('token');
@@ -249,103 +263,347 @@ export default function DriverApp() {
     );
   }
 
-  // ── Token shipment screen ────────────────────────────────────────────────
+  // ── Token shipment screen — multi-step workflow ──────────────────────────
   if (tokenShipment) {
+    const drvToken = sessionStorage.getItem('driverToken') || new URLSearchParams(window.location.search).get('token') || '';
+    const status = tokenShipment.status;
+
+    // Derive active step index: 0=Pickup, 1=En Route, 2=Delivery, 3=Done
+    const activeStep =
+      status === 'delivered' ? 3 :
+      (status === 'in_transit' && showDeliveryForm) ? 2 :
+      status === 'in_transit' ? 1 : 0;
+
+    const steps = ['Pickup', 'En Route', 'Delivery', 'Done'];
+
+    const capturePhoto = (ref: RefObject<HTMLInputElement>, setter: (v: string | null) => void) =>
+      (e: { target: HTMLInputElement }) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onloadend = () => setter(reader.result as string);
+        reader.readAsDataURL(file);
+      };
+
+    const handleConfirmPickup = async () => {
+      if (!pickupPhoto) {
+        toast({ title: 'Photo required', description: 'Please take a pickup photo first.', variant: 'destructive' });
+        return;
+      }
+      setPickupSubmitting(true);
+      try {
+        const res = await fetch('/api/driver/confirm-pickup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: drvToken, pickupProofUrl: pickupPhoto, notes: pickupNotes }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed');
+        setTokenShipment(prev => prev ? { ...prev, status: 'in_transit' } : prev);
+        setPickupPhoto(null);
+        setPickupNotes('');
+        toast({ title: 'Pickup confirmed!', description: 'Status updated to In Transit.' });
+      } catch (err: any) {
+        toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      } finally {
+        setPickupSubmitting(false);
+      }
+    };
+
+    const handleConfirmDelivery = async () => {
+      if (!deliveryPhoto) {
+        toast({ title: 'Photo required', description: 'Please take a delivery photo first.', variant: 'destructive' });
+        return;
+      }
+      if (!deliveryRecipientName.trim()) {
+        toast({ title: 'Recipient required', description: 'Please enter the recipient\'s name.', variant: 'destructive' });
+        return;
+      }
+      setDeliverySubmitting(true);
+      try {
+        const res = await fetch('/api/driver/confirm-delivery', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: drvToken,
+            deliveryProofUrl: deliveryPhoto,
+            recipientName: deliveryRecipientName.trim(),
+            notes: deliveryNotes,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed');
+        setTokenShipment(prev => prev ? { ...prev, status: 'delivered' } : prev);
+        setShowDeliveryForm(false);
+        setDeliveryPhoto(null);
+        setDeliveryRecipientName('');
+        setDeliveryNotes('');
+        toast({ title: 'Delivery confirmed!', description: 'Package marked as delivered.' });
+      } catch (err: any) {
+        toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      } finally {
+        setDeliverySubmitting(false);
+      }
+    };
+
     return (
       <div className="min-h-screen flex flex-col max-w-md mx-auto" style={{ backgroundColor: '#0B1629' }}>
+        {/* Header */}
         <header className="px-6 pt-8 pb-4">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-1">
             <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: '#00C9B1' }}>
               <Truck className="h-5 w-5 text-white" />
             </div>
             <span className="text-white font-bold text-lg">FreightMind Driver</span>
           </div>
-          <p className="text-gray-400 text-sm">Your delivery assignment</p>
+          <p className="text-gray-400 text-xs">{tokenShipment.shipmentNumber || tokenShipment.trackingNumber}</p>
         </header>
 
-        <main className="flex-1 bg-gray-50 rounded-t-3xl px-5 py-6 space-y-4">
-          <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Shipment</span>
-              <Badge className="bg-blue-100 text-blue-800 text-xs">{tokenShipment.status.replace('_', ' ')}</Badge>
-            </div>
-            <p className="text-lg font-bold text-gray-900">{tokenShipment.shipmentNumber || tokenShipment.trackingNumber}</p>
+        {/* Step progress bar */}
+        <div className="px-6 pb-4">
+          <div className="flex items-center gap-0">
+            {steps.map((label, i) => {
+              const done = i < activeStep;
+              const active = i === activeStep;
+              return (
+                <div key={label} className="flex items-center" style={{ flex: i < steps.length - 1 ? 1 : 'none' }}>
+                  <div className="flex flex-col items-center">
+                    <div
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+                      style={{
+                        backgroundColor: done ? '#00C9B1' : active ? '#ffffff' : 'rgba(255,255,255,0.15)',
+                        color: done || active ? '#0B1629' : 'rgba(255,255,255,0.4)',
+                      }}
+                    >
+                      {done ? <CheckCircle className="w-4 h-4" style={{ color: '#0B1629' }} /> : i + 1}
+                    </div>
+                    <span className="text-xs mt-1 whitespace-nowrap" style={{ color: active ? '#00C9B1' : done ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)', fontSize: '10px' }}>{label}</span>
+                  </div>
+                  {i < steps.length - 1 && (
+                    <div className="flex-1 h-0.5 mx-1 mb-4" style={{ backgroundColor: i < activeStep ? '#00C9B1' : 'rgba(255,255,255,0.15)' }} />
+                  )}
+                </div>
+              );
+            })}
           </div>
+        </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-4 space-y-3">
+        <main className="flex-1 bg-gray-50 rounded-t-3xl px-5 py-6 space-y-4 overflow-y-auto">
+          {/* Shipment summary — always visible */}
+          <div className="bg-white rounded-xl shadow-sm p-4 space-y-2">
             <div className="flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-[#00C9B1] mt-1 shrink-0" />
+              <MapPin className="w-4 h-4 text-[#00C9B1] mt-0.5 shrink-0" />
               <div>
-                <p className="text-xs text-gray-500 mb-0.5">Pickup</p>
+                <p className="text-xs text-gray-400">Pickup</p>
                 <p className="text-sm font-semibold text-gray-900">{tokenShipment.origin}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-red-500 mt-1 shrink-0" />
+              <MapPin className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
               <div>
-                <p className="text-xs text-gray-500 mb-0.5">Delivery</p>
+                <p className="text-xs text-gray-400">Delivery</p>
                 <p className="text-sm font-semibold text-gray-900">{tokenShipment.destination}</p>
               </div>
             </div>
           </div>
 
-          {(tokenShipment.cargo || tokenShipment.weight || tokenShipment.estimatedDelivery) && (
-            <div className="bg-white rounded-xl shadow-sm p-4 space-y-2">
-              {tokenShipment.cargo && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Cargo</span>
-                  <span className="font-medium text-gray-900">{tokenShipment.cargo}</span>
+          {/* ── STEP 0: Confirm Pickup ── */}
+          {activeStep === 0 && (
+            <div className="bg-white rounded-xl shadow-sm p-4 space-y-4">
+              <div className="flex items-center gap-2 mb-1">
+                <Package className="w-4 h-4 text-[#00C9B1]" />
+                <p className="text-sm font-bold text-gray-900">Confirm Pickup</p>
+              </div>
+              <p className="text-xs text-gray-500">Take a photo of the cargo before loading.</p>
+
+              {/* Photo capture */}
+              <input ref={pickupInputRef} type="file" accept="image/*" capture="environment" className="hidden"
+                onChange={capturePhoto(pickupInputRef, setPickupPhoto)} />
+              {pickupPhoto ? (
+                <div className="relative">
+                  <img src={pickupPhoto} alt="Pickup proof" className="w-full h-40 object-cover rounded-lg" />
+                  <button onClick={() => setPickupPhoto(null)}
+                    className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                    Retake
+                  </button>
                 </div>
+              ) : (
+                <button onClick={() => pickupInputRef.current?.click()}
+                  className="w-full h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-[#00C9B1] hover:text-[#00C9B1] transition-colors">
+                  <Camera className="w-7 h-7" />
+                  <span className="text-sm font-medium">Tap to capture photo</span>
+                  <span className="text-xs">Required</span>
+                </button>
               )}
-              {tokenShipment.weight && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Weight</span>
-                  <span className="font-medium text-gray-900">{tokenShipment.weight} kg</span>
-                </div>
-              )}
-              {tokenShipment.estimatedDelivery && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Est. Delivery</span>
-                  <span className="font-medium text-gray-900">{new Date(tokenShipment.estimatedDelivery).toLocaleDateString()}</span>
-                </div>
-              )}
+
+              {/* Optional notes */}
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">Notes (optional)</label>
+                <textarea
+                  value={pickupNotes}
+                  onChange={e => setPickupNotes(e.target.value)}
+                  placeholder="Any pickup notes…"
+                  rows={2}
+                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-[#00C9B1]"
+                />
+              </div>
+
+              <button
+                onClick={handleConfirmPickup}
+                disabled={!pickupPhoto || pickupSubmitting}
+                className="w-full py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                style={{ backgroundColor: '#00C9B1' }}
+              >
+                {pickupSubmitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {pickupSubmitting ? 'Submitting…' : 'Confirm Pickup'}
+              </button>
             </div>
           )}
 
-          {(tokenShipment.deliveryInstructions || tokenShipment.specialInstructions) && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1">Instructions</p>
-              <p className="text-sm text-amber-900">{tokenShipment.deliveryInstructions || tokenShipment.specialInstructions}</p>
+          {/* ── STEP 1: En Route ── */}
+          {activeStep === 1 && (
+            <>
+              {(tokenShipment.deliveryInstructions || tokenShipment.specialInstructions) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1">Instructions</p>
+                  <p className="text-sm text-amber-900">{tokenShipment.deliveryInstructions || tokenShipment.specialInstructions}</p>
+                </div>
+              )}
+
+              <button
+                className="w-full py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2"
+                style={{ backgroundColor: '#00C9B1' }}
+                onClick={() => {
+                  const dest = encodeURIComponent(tokenShipment.destination);
+                  window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank');
+                }}
+              >
+                <Navigation className="w-4 h-4" />
+                Navigate to Delivery
+              </button>
+
+              {/* GPS tracking status */}
+              <div className="flex items-center justify-center gap-2">
+                {trackingActive ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-[#00C9B1] animate-pulse inline-block" />
+                    <span className="text-[#00C9B1] text-xs">Sharing location with dispatcher</span>
+                  </>
+                ) : navigator.geolocation ? (
+                  <span className="text-gray-400 text-xs">Acquiring GPS signal…</span>
+                ) : (
+                  <span className="text-amber-500 text-xs">GPS not available on this device</span>
+                )}
+              </div>
+
+              <button
+                onClick={() => setShowDeliveryForm(true)}
+                className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border-2"
+                style={{ borderColor: '#00C9B1', color: '#00C9B1', backgroundColor: 'white' }}
+              >
+                <Package className="w-4 h-4" />
+                Confirm Delivery
+              </button>
+            </>
+          )}
+
+          {/* ── STEP 2: Delivery confirmation form ── */}
+          {activeStep === 2 && (
+            <div className="bg-white rounded-xl shadow-sm p-4 space-y-4">
+              <div className="flex items-center gap-2 mb-1">
+                <CheckCircle className="w-4 h-4 text-[#00C9B1]" />
+                <p className="text-sm font-bold text-gray-900">Confirm Delivery</p>
+              </div>
+              <p className="text-xs text-gray-500">Take a photo of the delivered package and get the recipient's name.</p>
+
+              {/* Photo capture */}
+              <input ref={deliveryInputRef} type="file" accept="image/*" capture="environment" className="hidden"
+                onChange={capturePhoto(deliveryInputRef, setDeliveryPhoto)} />
+              {deliveryPhoto ? (
+                <div className="relative">
+                  <img src={deliveryPhoto} alt="Delivery proof" className="w-full h-40 object-cover rounded-lg" />
+                  <button onClick={() => setDeliveryPhoto(null)}
+                    className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                    Retake
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => deliveryInputRef.current?.click()}
+                  className="w-full h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-[#00C9B1] hover:text-[#00C9B1] transition-colors">
+                  <Camera className="w-7 h-7" />
+                  <span className="text-sm font-medium">Tap to capture photo</span>
+                  <span className="text-xs">Required</span>
+                </button>
+              )}
+
+              {/* Recipient name — required */}
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">Recipient Name <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  value={deliveryRecipientName}
+                  onChange={e => setDeliveryRecipientName(e.target.value)}
+                  placeholder="Full name of person who received the package"
+                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#00C9B1]"
+                />
+              </div>
+
+              {/* Optional notes */}
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">Notes (optional)</label>
+                <textarea
+                  value={deliveryNotes}
+                  onChange={e => setDeliveryNotes(e.target.value)}
+                  placeholder="Any delivery notes…"
+                  rows={2}
+                  className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-[#00C9B1]"
+                />
+              </div>
+
+              <button
+                onClick={handleConfirmDelivery}
+                disabled={!deliveryPhoto || !deliveryRecipientName.trim() || deliverySubmitting}
+                className="w-full py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                style={{ backgroundColor: '#00C9B1' }}
+              >
+                {deliverySubmitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {deliverySubmitting ? 'Submitting…' : 'Confirm Delivery'}
+              </button>
+
+              <button onClick={() => setShowDeliveryForm(false)}
+                className="w-full text-sm text-gray-400 py-1 hover:text-gray-600">
+                ← Back to En Route
+              </button>
             </div>
           )}
 
-          <button
-            className="w-full py-3 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2"
-            style={{ backgroundColor: '#00C9B1' }}
-            onClick={() => {
-              const dest = encodeURIComponent(tokenShipment.destination);
-              window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, '_blank');
-            }}
-          >
-            <Navigation className="w-4 h-4" />
-            Navigate to Delivery
-          </button>
-
-          {/* GPS tracking status */}
-          <div className="flex items-center justify-center gap-2 pt-1">
-            {trackingActive ? (
-              <>
-                <span className="w-2 h-2 rounded-full bg-[#00C9B1] animate-pulse inline-block" />
-                <span style={{ color: '#00C9B1', fontSize: '0.75rem' }}>
-                  Sharing location with dispatcher
-                </span>
-              </>
-            ) : navigator.geolocation ? (
-              <span className="text-gray-400 text-xs">Acquiring GPS signal…</span>
-            ) : (
-              <span className="text-amber-500 text-xs">GPS not available on this device</span>
-            )}
-          </div>
+          {/* ── STEP 3: Done ── */}
+          {activeStep === 3 && (
+            <div className="bg-white rounded-xl shadow-sm p-6 flex flex-col items-center text-center space-y-4">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ backgroundColor: '#dcfce7' }}>
+                <CheckCircle className="w-9 h-9 text-green-600" />
+              </div>
+              <div>
+                <p className="text-lg font-bold text-gray-900">Delivery Complete!</p>
+                <p className="text-sm text-gray-500 mt-1">This shipment has been successfully delivered.</p>
+              </div>
+              <div className="w-full bg-gray-50 rounded-lg p-3 text-left space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-gray-500">Shipment</span>
+                  <span className="font-medium text-gray-900">{tokenShipment.shipmentNumber || tokenShipment.trackingNumber}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-gray-500">Delivered to</span>
+                  <span className="font-medium text-gray-900">{tokenShipment.destination}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-gray-500">Completed</span>
+                  <span className="font-medium text-gray-900">{new Date().toLocaleDateString()}</span>
+                </div>
+              </div>
+              <p className="text-xs text-gray-400">You can close this page. Your dispatcher has been notified.</p>
+            </div>
+          )}
         </main>
       </div>
     );
