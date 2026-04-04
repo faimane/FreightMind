@@ -131,9 +131,10 @@ export function registerDriverMobileRoutes(app: Express) {
         .set({
           pickupProofUrl,
           pickupConfirmedAt: new Date(),
+          pickupNotes: notes || null,
           status: 'in_transit',
           updatedAt: new Date(),
-        } as any)
+        })
         .where(eq(shipments.id, shipment.id));
 
       return res.json({ success: true, message: "Pickup confirmed", status: 'in_transit' });
@@ -177,7 +178,7 @@ export function registerDriverMobileRoutes(app: Express) {
           deliveryNotes: notes || null,
           status: 'delivered',
           updatedAt: new Date(),
-        } as any)
+        })
         .where(eq(shipments.id, shipment.id));
 
       return res.json({ success: true, message: "Delivery confirmed", status: 'delivered' });

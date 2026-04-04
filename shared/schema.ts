@@ -470,6 +470,7 @@ export const shipments = pgTable("shipments", {
   // Delivery proof fields
   pickupProofUrl: text("pickup_proof_url"),
   pickupConfirmedAt: timestamp("pickup_confirmed_at"),
+  pickupNotes: text("pickup_notes"),
   deliveryProofUrl: text("delivery_proof_url"),
   deliveryConfirmedAt: timestamp("delivery_confirmed_at"),
   deliveryRecipientName: text("delivery_recipient_name"),

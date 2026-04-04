@@ -53,6 +53,13 @@ interface Shipment {
   driverLat?: string | number | null;
   driverLng?: string | number | null;
   driverLastSeen?: string | null;
+  pickupProofUrl?: string | null;
+  pickupConfirmedAt?: string | null;
+  pickupNotes?: string | null;
+  deliveryProofUrl?: string | null;
+  deliveryConfirmedAt?: string | null;
+  deliveryRecipientName?: string | null;
+  deliveryNotes?: string | null;
 }
 
 const getStatusIcon = (status: string) => {
@@ -1215,7 +1222,44 @@ export default function ShipmentManagementPage() {
                         </div>
                       </div>
                     </div>
-                    
+
+                    {/* Pickup / Delivery proof strip — visible to dispatcher/admin */}
+                    {(shipment.pickupProofUrl || shipment.deliveryProofUrl) && (
+                      <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-4">
+                        {shipment.pickupProofUrl && (
+                          <div className="flex flex-col gap-1">
+                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Pickup Proof</p>
+                            <a href={shipment.pickupProofUrl} target="_blank" rel="noopener noreferrer">
+                              <img src={shipment.pickupProofUrl} alt="Pickup proof" className="h-20 w-28 object-cover rounded border border-gray-200 dark:border-gray-600 hover:opacity-80 transition-opacity" />
+                            </a>
+                            {shipment.pickupConfirmedAt && (
+                              <p className="text-xs text-gray-400">{new Date(shipment.pickupConfirmedAt).toLocaleString()}</p>
+                            )}
+                            {shipment.pickupNotes && (
+                              <p className="text-xs text-gray-600 dark:text-gray-300 italic max-w-[180px]">{shipment.pickupNotes}</p>
+                            )}
+                          </div>
+                        )}
+                        {shipment.deliveryProofUrl && (
+                          <div className="flex flex-col gap-1">
+                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Delivery Proof</p>
+                            <a href={shipment.deliveryProofUrl} target="_blank" rel="noopener noreferrer">
+                              <img src={shipment.deliveryProofUrl} alt="Delivery proof" className="h-20 w-28 object-cover rounded border border-gray-200 dark:border-gray-600 hover:opacity-80 transition-opacity" />
+                            </a>
+                            {shipment.deliveryConfirmedAt && (
+                              <p className="text-xs text-gray-400">{new Date(shipment.deliveryConfirmedAt).toLocaleString()}</p>
+                            )}
+                            {shipment.deliveryRecipientName && (
+                              <p className="text-xs text-gray-600 dark:text-gray-300 font-medium">Signed by: {shipment.deliveryRecipientName}</p>
+                            )}
+                            {shipment.deliveryNotes && (
+                              <p className="text-xs text-gray-600 dark:text-gray-300 italic max-w-[180px]">{shipment.deliveryNotes}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex items-center gap-2 mt-4 lg:mt-0 flex-wrap">
                       <Button
                         variant="default"
