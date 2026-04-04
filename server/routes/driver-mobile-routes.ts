@@ -104,6 +104,11 @@ export function registerDriverMobileRoutes(app: Express) {
     }
   });
 
+  // Validate proof URL — only allow data:image/* URIs (captured from camera/file input)
+  function isValidProofUrl(url: string): boolean {
+    return typeof url === 'string' && url.startsWith('data:image/');
+  }
+
   // Confirm pickup — token-based, no login required
   app.post("/api/driver/confirm-pickup", async (req, res) => {
     try {
@@ -114,6 +119,9 @@ export function registerDriverMobileRoutes(app: Express) {
       }
       if (!pickupProofUrl) {
         return res.status(400).json({ success: false, message: "pickupProofUrl is required" });
+      }
+      if (!isValidProofUrl(pickupProofUrl)) {
+        return res.status(400).json({ success: false, message: "Invalid proof image format" });
       }
 
       const shipment = await db.query.shipments.findFirst({
@@ -127,11 +135,18 @@ export function registerDriverMobileRoutes(app: Express) {
         return res.status(401).json({ success: false, message: "Invalid or expired token" });
       }
 
+      // Enforce state: pickup only allowed from pending (not already in_transit or delivered)
+      if (shipment.status !== 'pending') {
+        return res.status(409).json({ success: false, message: "Pickup already confirmed for this shipment" });
+      }
+
+      const sanitizedNotes = typeof notes === 'string' ? notes.slice(0, 500) : null;
+
       await db.update(shipments)
         .set({
           pickupProofUrl,
           pickupConfirmedAt: new Date(),
-          pickupNotes: notes || null,
+          pickupNotes: sanitizedNotes,
           status: 'in_transit',
           updatedAt: new Date(),
         })
@@ -155,6 +170,9 @@ export function registerDriverMobileRoutes(app: Express) {
       if (!deliveryProofUrl) {
         return res.status(400).json({ success: false, message: "deliveryProofUrl is required" });
       }
+      if (!isValidProofUrl(deliveryProofUrl)) {
+        return res.status(400).json({ success: false, message: "Invalid proof image format" });
+      }
       if (!recipientName || !recipientName.trim()) {
         return res.status(400).json({ success: false, message: "recipientName is required" });
       }
@@ -170,12 +188,22 @@ export function registerDriverMobileRoutes(app: Express) {
         return res.status(401).json({ success: false, message: "Invalid or expired token" });
       }
 
+      // Enforce state: delivery only allowed from in_transit (pickup must have been confirmed first)
+      if (shipment.status !== 'in_transit') {
+        if (shipment.status === 'delivered') {
+          return res.status(409).json({ success: false, message: "Shipment already delivered" });
+        }
+        return res.status(409).json({ success: false, message: "Pickup must be confirmed before delivery" });
+      }
+
+      const sanitizedNotes = typeof notes === 'string' ? notes.slice(0, 500) : null;
+
       await db.update(shipments)
         .set({
           deliveryProofUrl,
           deliveryConfirmedAt: new Date(),
-          deliveryRecipientName: recipientName.trim(),
-          deliveryNotes: notes || null,
+          deliveryRecipientName: recipientName.trim().slice(0, 200),
+          deliveryNotes: sanitizedNotes,
           status: 'delivered',
           updatedAt: new Date(),
         })

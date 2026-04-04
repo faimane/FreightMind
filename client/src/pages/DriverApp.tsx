@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, type RefObject } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
@@ -276,7 +276,7 @@ export default function DriverApp() {
 
     const steps = ['Pickup', 'En Route', 'Delivery', 'Done'];
 
-    const capturePhoto = (ref: RefObject<HTMLInputElement>, setter: (v: string | null) => void) =>
+    const capturePhoto = (setter: (v: string | null) => void) =>
       (e: { target: HTMLInputElement }) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -303,8 +303,9 @@ export default function DriverApp() {
         setPickupPhoto(null);
         setPickupNotes('');
         toast({ title: 'Pickup confirmed!', description: 'Status updated to In Transit.' });
-      } catch (err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'An error occurred';
+        toast({ title: 'Error', description: msg, variant: 'destructive' });
       } finally {
         setPickupSubmitting(false);
       }
@@ -339,8 +340,9 @@ export default function DriverApp() {
         setDeliveryRecipientName('');
         setDeliveryNotes('');
         toast({ title: 'Delivery confirmed!', description: 'Package marked as delivered.' });
-      } catch (err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'An error occurred';
+        toast({ title: 'Error', description: msg, variant: 'destructive' });
       } finally {
         setDeliverySubmitting(false);
       }
@@ -418,7 +420,7 @@ export default function DriverApp() {
 
               {/* Photo capture */}
               <input ref={pickupInputRef} type="file" accept="image/*" capture="environment" className="hidden"
-                onChange={capturePhoto(pickupInputRef, setPickupPhoto)} />
+                onChange={capturePhoto(setPickupPhoto)} />
               {pickupPhoto ? (
                 <div className="relative">
                   <img src={pickupPhoto} alt="Pickup proof" className="w-full h-40 object-cover rounded-lg" />
@@ -518,7 +520,7 @@ export default function DriverApp() {
 
               {/* Photo capture */}
               <input ref={deliveryInputRef} type="file" accept="image/*" capture="environment" className="hidden"
-                onChange={capturePhoto(deliveryInputRef, setDeliveryPhoto)} />
+                onChange={capturePhoto(setDeliveryPhoto)} />
               {deliveryPhoto ? (
                 <div className="relative">
                   <img src={deliveryPhoto} alt="Delivery proof" className="w-full h-40 object-cover rounded-lg" />
