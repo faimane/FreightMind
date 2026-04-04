@@ -275,7 +275,11 @@ shipmentRoutesRouter.post("/shipments/:id/driver-link", async (req: Request, res
       .set({ driverToken: token, driverTokenExpiresAt: expiresAt, updatedAt: new Date() })
       .where(eq(shipments.id, shipmentId));
 
-    const baseUrl = process.env.APP_URL || "https://freightmind.co";
+    // Build base URL from the incoming request so the link always points to
+    // the same server that owns the token (works in dev, staging, and production).
+    const proto = (req.get('x-forwarded-proto') ?? req.protocol ?? 'https').split(',')[0].trim();
+    const host = (req.get('x-forwarded-host') ?? req.get('host') ?? '').split(',')[0].trim();
+    const baseUrl = host ? `${proto}://${host}` : (process.env.APP_URL ?? 'https://freightmind.co');
     const driverUrl = `${baseUrl}/driver?token=${token}`;
 
     const waMessage = [

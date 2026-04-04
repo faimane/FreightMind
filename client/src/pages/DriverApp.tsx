@@ -43,7 +43,7 @@ export default function DriverApp() {
 
   // Token-based driver access
   const [tokenShipment, setTokenShipment] = useState<TokenShipment | null>(null);
-  const [tokenError, setTokenError] = useState<'expired' | 'none' | null>(null);
+  const [tokenError, setTokenError] = useState<'expired' | 'network' | 'none' | null>(null);
   const [tokenLoading, setTokenLoading] = useState(false);
 
   const [trackingActive, setTrackingActive] = useState(false);
@@ -76,9 +76,9 @@ export default function DriverApp() {
       sessionStorage.setItem('driverToken', urlToken);
     }
 
-    setTokenLoading(true);
-    fetch(`/api/driver/shipment?token=${encodeURIComponent(token)}`)
-      .then(async (res) => {
+    const loadShipment = async (attempt = 1): Promise<void> => {
+      try {
+        const res = await fetch(`/api/driver/shipment?token=${encodeURIComponent(token)}`);
         if (res.status === 401) {
           sessionStorage.removeItem('driverToken');
           setTokenError('expired');
@@ -88,9 +88,18 @@ export default function DriverApp() {
           const data: TokenShipment = await res.json();
           setTokenShipment(data);
         }
-      })
-      .catch(() => setTokenError('expired'))
-      .finally(() => setTokenLoading(false));
+      } catch {
+        // Network error — retry once after 3s (handles server cold-start)
+        if (attempt < 2) {
+          await new Promise(r => setTimeout(r, 3000));
+          return loadShipment(attempt + 1);
+        }
+        setTokenError('network');
+      }
+    };
+
+    setTokenLoading(true);
+    loadShipment().finally(() => setTokenLoading(false));
   }, []);
 
   // GPS tracking — send location every 30s while driver is active
@@ -247,7 +256,28 @@ export default function DriverApp() {
     );
   }
 
-  // ── Expired token screen ─────────────────────────────────────────────────
+  // ── Error screens ─────────────────────────────────────────────────────────
+  if (tokenError === 'network') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center max-w-md mx-auto px-6 text-center" style={{ backgroundColor: '#0B1629' }}>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6 bg-red-500">
+          <AlertCircle className="h-8 w-8 text-white" />
+        </div>
+        <h1 className="text-xl font-bold text-white mb-2">Connection Error</h1>
+        <p className="text-gray-300 text-sm leading-relaxed mb-6">
+          Could not reach the server. Please check your internet connection and try again.
+        </p>
+        <button
+          onClick={() => { setTokenError(null); setTokenLoading(false); window.location.reload(); }}
+          className="px-6 py-3 rounded-lg font-semibold text-white"
+          style={{ backgroundColor: '#00C9B1' }}
+        >
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
   if (tokenError === 'expired') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center max-w-md mx-auto px-6 text-center" style={{ backgroundColor: '#0B1629' }}>
@@ -256,8 +286,8 @@ export default function DriverApp() {
         </div>
         <h1 className="text-xl font-bold text-white mb-2">Link Expired</h1>
         <p className="text-gray-300 text-sm leading-relaxed">
-          This driver link has expired.<br />
-          Ask your dispatcher for a new link.
+          This driver link has expired or is invalid.<br />
+          Ask your dispatcher to generate a new link.
         </p>
       </div>
     );
