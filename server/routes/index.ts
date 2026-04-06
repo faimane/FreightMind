@@ -23,6 +23,7 @@ import { healthRouter } from "./health";
 import awsFulfillmentRouter from "./aws-fulfillment";
 import contactSalesRouter from "./contact-sales";
 import whiteLabelRouter from "./white-label";
+import affiliateRouter from "./affiliate-routes";
 import { startMeteringScheduler } from "../services/awsMetering";
 import elevationRouter, { analyzeElevationWithCoords } from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
@@ -107,6 +108,7 @@ export function registerRoutes(app: Express): Server {
 
   // Contact Sales — PUBLIC (no auth required)
   app.use("/api/contact-sales", contactSalesRouter);
+  app.use("/api/affiliate", affiliateRouter);
 
   app.use(enforceSubscription);
 
@@ -5623,6 +5625,9 @@ export function registerRoutes(app: Express): Server {
         user.trialEndsAt !== null;
       const trialDays = hadTrial ? 0 : 30;
 
+      // Read affiliate code from cookie if present
+      const affiliateCode = req.cookies?.fm_ref as string | undefined;
+
       // Create Stripe hosted checkout session
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
@@ -5635,11 +5640,15 @@ export function registerRoutes(app: Express): Server {
             userId: userId.toString(),
             plan: planName,
             period,
+            ...(affiliateCode ? { affiliate_code: affiliateCode } : {}),
           },
         },
         success_url: `${baseUrl}/dashboard?subscribed=true&plan=${planName}`,
         cancel_url: `${baseUrl}/pricing`,
-        metadata: { userId: userId.toString() },
+        metadata: {
+          userId: userId.toString(),
+          ...(affiliateCode ? { affiliate_code: affiliateCode } : {}),
+        },
       });
 
       res.json({ checkoutUrl: session.url });

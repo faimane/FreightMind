@@ -535,7 +535,113 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// Get AWS customer information (unchanged)
+// GET /marketplace/entitlement
+// Checks AWS Marketplace Entitlement Service to verify the authenticated
+// customer has an active subscription.  Works for both AWS Marketplace users
+// and direct (Stripe/PayPal) subscribers — always returns a consistent shape.
+// ---------------------------------------------------------------------------
+router.get("/marketplace/entitlement", async (req: Request, res: Response) => {
+  try {
+    const userId = (req.session as any)?.userId || req.session?.user?.id;
+    if (!userId) {
+      return res.status(401).json({ entitled: false, reason: "Authentication required" });
+    }
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: {
+        id: true,
+        awsCustomerId: true,
+        awsProductCode: true,
+        awsAccountId: true,
+        awsFulfillmentStatus: true,
+        subscriptionStatus: true,
+        subscriptionPlan: true,
+        subscriptionSource: true,
+        isSubscribed: true,
+      },
+    });
+
+    if (!user) return res.status(404).json({ entitled: false, reason: "User not found" });
+
+    // Non-Marketplace users: trust local subscription record
+    if (user.subscriptionSource !== "aws_marketplace" || !user.awsCustomerId) {
+      const entitled = user.isSubscribed || user.subscriptionStatus === "active";
+      return res.json({
+        entitled,
+        source: user.subscriptionSource ?? "direct",
+        plan: user.subscriptionPlan,
+        reason: entitled ? "Active subscription" : "No active subscription",
+      });
+    }
+
+    // AWS Marketplace users: verify live entitlement via GetEntitlements
+    const accountId = user.awsAccountId ?? user.awsCustomerId!;
+    const productCode = user.awsProductCode ?? process.env.AWS_MARKETPLACE_PRODUCT_CODE ?? "";
+
+    if (!productCode) {
+      logger.warn("[entitlement] AWS_MARKETPLACE_PRODUCT_CODE not configured — falling back to local record");
+      return res.json({
+        entitled: user.isSubscribed,
+        source: "aws_marketplace",
+        plan: user.subscriptionPlan,
+        reason: "Marketplace (config missing — local fallback)",
+      });
+    }
+
+    try {
+      const resp = await entitlementClient.send(
+        new GetEntitlementsCommand({
+          ProductCode: productCode,
+          Filter: { CUSTOMER_AWS_ACCOUNT_ID: [accountId] },
+        })
+      );
+
+      const entitlements = resp.Entitlements ?? [];
+      const activeEntitlement = entitlements.find(
+        (e) => e.ExpirationDate === undefined || (e.ExpirationDate && new Date(e.ExpirationDate) > new Date())
+      );
+
+      if (activeEntitlement) {
+        return res.json({
+          entitled: true,
+          source: "aws_marketplace",
+          plan: user.subscriptionPlan,
+          dimension: activeEntitlement.Dimension,
+          expirationDate: activeEntitlement.ExpirationDate ?? null,
+          reason: "Active AWS Marketplace entitlement",
+        });
+      } else {
+        // Revoke access if entitlement has lapsed
+        await db
+          .update(users)
+          .set({ isSubscribed: false, subscriptionStatus: "cancelled", updatedAt: new Date() })
+          .where(eq(users.id, user.id));
+
+        logger.warn(`[entitlement] No active entitlement for AWS user ${user.id} — access revoked`);
+        return res.json({
+          entitled: false,
+          source: "aws_marketplace",
+          reason: "No active AWS Marketplace entitlement",
+        });
+      }
+    } catch (apiErr) {
+      logger.error("[entitlement] GetEntitlements API error — falling back to local record:", apiErr);
+      return res.json({
+        entitled: user.isSubscribed,
+        source: "aws_marketplace",
+        plan: user.subscriptionPlan,
+        reason: "Marketplace (API error — local fallback)",
+      });
+    }
+  } catch (error) {
+    logger.error("[entitlement] Unhandled error:", error);
+    return res.status(500).json({ entitled: false, reason: "Internal server error" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// GET /aws/customer-info (unchanged)
 // ---------------------------------------------------------------------------
 router.get("/aws/customer-info", async (req: Request, res: Response) => {
   try {

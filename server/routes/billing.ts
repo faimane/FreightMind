@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import crypto from "crypto";
 import fetch from "node-fetch";
 import Stripe from "stripe";
+import { recordAffiliateConversion, recordAffiliateCommission } from "./affiliate-routes";
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
@@ -125,6 +126,39 @@ billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
 
     // Handle the event
     switch (event.type) {
+
+      // ── Affiliate: new subscription created ─────────────────────────────
+      case 'customer.subscription.created': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const customerId = typeof subscription.customer === 'string'
+          ? subscription.customer
+          : (subscription.customer as Stripe.Customer)?.id;
+
+        if (!customerId) break;
+
+        const affiliateCode = subscription.metadata?.affiliate_code;
+        if (affiliateCode) {
+          const [subUser] = await db.select({ id: users.id })
+            .from(users)
+            .where(eq(users.stripeCustomerId, customerId));
+
+          const mrrCents = subscription.items.data[0]?.price?.unit_amount ?? 0;
+          const plan = subscription.metadata?.plan ?? 'starter';
+
+          await recordAffiliateConversion({
+            stripeCustomerId: customerId,
+            stripeSubscriptionId: subscription.id,
+            userId: subUser?.id,
+            plan,
+            mrrCents,
+            affiliateCode,
+          }).catch((e) =>
+            console.error('[Stripe Webhook] Affiliate conversion error:', e)
+          );
+        }
+        break;
+      }
+
       case 'customer.subscription.updated':
       case 'invoice.payment_succeeded': {
         const subscription = event.data.object as Stripe.Subscription;
@@ -180,6 +214,26 @@ billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
         if (event.type === 'invoice.payment_succeeded' && subscription.status === 'active' && userEmail) {
           const invoice = event.data.object as Stripe.Invoice;
           
+          // ── Affiliate: record monthly commission ────────────────────────
+          if (invoice.amount_paid && invoice.amount_paid > 0) {
+            const rawInvoice = invoice as any;
+            const invoiceSub: string =
+              typeof rawInvoice.subscription === 'string'
+                ? rawInvoice.subscription
+                : (rawInvoice.subscription?.id ?? '');
+            const invSubObj = rawInvoice.lines?.data?.[0];
+            const invPlan: string = invSubObj?.price?.nickname ?? subscription.metadata?.plan ?? 'starter';
+
+            await recordAffiliateCommission({
+              stripeCustomerId: customerId,
+              stripeSubscriptionId: invoiceSub,
+              amountPaidCents: invoice.amount_paid,
+              plan: invPlan,
+            }).catch((e) =>
+              console.error('[Stripe Webhook] Affiliate commission error:', e)
+            );
+          }
+
           try {
             await sendPaymentConfirmation(userEmail, {
               transactionId: invoice.id || `stripe-${Date.now()}`,

@@ -2373,3 +2373,78 @@ export const whiteLabelConfigRelations = relations(whiteLabelConfig, ({ one }) =
   user: one(users, { fields: [whiteLabelConfig.userId], references: [users.id] }),
 }));
 
+// ─── Affiliate System ────────────────────────────────────────────────────────
+
+export const affiliates = pgTable("affiliates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  code: text("code").notNull().unique(),
+  status: text("status").notNull().default("pending"), // pending, active, suspended
+  linkedinUrl: text("linkedin_url"),
+  message: text("message"),
+  paypalEmail: text("paypal_email"),
+  totalEarned: text("total_earned").default("0.00"),
+  totalPaid: text("total_paid").default("0.00"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertAffiliateSchema = createInsertSchema(affiliates, {
+  name: (s) => s.min(2, "Name must be at least 2 characters"),
+  email: (s) => s.email("Must be a valid email"),
+  code: (s) => s.min(3, "Code must be at least 3 characters").regex(/^[a-z0-9-]+$/, "Code must be lowercase alphanumeric with dashes"),
+});
+export type InsertAffiliate = z.infer<typeof insertAffiliateSchema>;
+export type Affiliate = typeof affiliates.$inferSelect;
+
+export const affiliateReferrals = pgTable("affiliate_referrals", {
+  id: serial("id").primaryKey(),
+  affiliateId: integer("affiliate_id").references(() => affiliates.id).notNull(),
+  userId: integer("user_id").references(() => users.id),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  plan: text("plan").default("starter"),
+  mrr: text("mrr").default("0.00"),
+  commissionRate: text("commission_rate").default("0.20"),
+  commissionAmount: text("commission_amount").default("0.00"),
+  status: text("status").notNull().default("pending"), // pending, active, cancelled, churned
+  convertedAt: timestamp("converted_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertAffiliateReferralSchema = createInsertSchema(affiliateReferrals);
+export type InsertAffiliateReferral = z.infer<typeof insertAffiliateReferralSchema>;
+export type AffiliateReferral = typeof affiliateReferrals.$inferSelect;
+
+export const affiliatePayouts = pgTable("affiliate_payouts", {
+  id: serial("id").primaryKey(),
+  affiliateId: integer("affiliate_id").references(() => affiliates.id).notNull(),
+  amount: text("amount").notNull(),
+  period: text("period").notNull(), // YYYY-MM
+  status: text("status").notNull().default("pending"), // pending, paid
+  method: text("method").default("paypal"),
+  reference: text("reference"),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertAffiliatePayoutSchema = createInsertSchema(affiliatePayouts);
+export type InsertAffiliatePayout = z.infer<typeof insertAffiliatePayoutSchema>;
+export type AffiliatePayout = typeof affiliatePayouts.$inferSelect;
+
+export const affiliatesRelations = relations(affiliates, ({ many }) => ({
+  referrals: many(affiliateReferrals),
+  payouts: many(affiliatePayouts),
+}));
+
+export const affiliateReferralsRelations = relations(affiliateReferrals, ({ one }) => ({
+  affiliate: one(affiliates, { fields: [affiliateReferrals.affiliateId], references: [affiliates.id] }),
+  user: one(users, { fields: [affiliateReferrals.userId], references: [users.id] }),
+}));
+
+export const affiliatePayoutsRelations = relations(affiliatePayouts, ({ one }) => ({
+  affiliate: one(affiliates, { fields: [affiliatePayouts.affiliateId], references: [affiliates.id] }),
+}));
+

@@ -62,10 +62,24 @@ import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DocsPage from './pages/DocsPage';
+import AffiliateDashboard from './pages/AffiliateDashboard';
+import AffiliateApply from './pages/AffiliateApply';
+import AdminAffiliates from './pages/AdminAffiliates';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/hooks/useAuth';
+
+// Referral tracking: when user lands with ?ref=CODE, call the track endpoint
+// so the server can set the fm_ref httpOnly cookie before checkout.
+function useReferralTracking() {
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref') || params.get('affiliate');
+    if (!ref) return;
+    fetch(`/api/affiliate/track?ref=${encodeURIComponent(ref)}`, { credentials: 'include' }).catch(() => {});
+  }, []);
+}
 
 // QueryClient is now imported from @/lib/queryClient with proper default query function
 
@@ -279,6 +293,8 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/ui-modernization" component={UIModernizationSummary} />
               <Route path="/modal-conversion" component={ModalConversionSummary} />
 
+              <Route path="/admin/affiliates" component={AdminAffiliates} />
+
               <Route path="/landing" component={LandingPage} />
               <Route path="/" component={Dashboard} />
             </Switch>
@@ -294,6 +310,7 @@ export function FreightMindApp() {
   const [location, setLocation] = useLocation();
 
   useTheme();
+  useReferralTracking();
 
   // Track page views with Meta Pixel on every route change
   React.useEffect(() => {
@@ -398,6 +415,11 @@ export function FreightMindApp() {
             </React.Suspense>
           )} />
 
+          {/* Affiliate pages — public, standalone auth */}
+          <Route path="/affiliate/apply" component={AffiliateApply} />
+          <Route path="/affiliate/dashboard" component={AffiliateDashboard} />
+          <Route path="/affiliate" component={AffiliateDashboard} />
+
           {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />
           <Route component={() => {
@@ -427,6 +449,12 @@ export function FreightMindApp() {
         <DriverApp />
       </React.Suspense>
     );
+  }
+
+  // Affiliate pages render full-screen (no sidebar/navbar)
+  if (location.startsWith('/affiliate')) {
+    if (location.startsWith('/affiliate/apply')) return <AffiliateApply />;
+    return <AffiliateDashboard />;
   }
 
   return (

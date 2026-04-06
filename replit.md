@@ -47,6 +47,8 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Payment Integration**: Stripe and PayPal for secure transactions and subscription management.
 -   **AI Integration**: Anthropic Claude for intelligent route optimization, weather-aware planning, and multilingual support for AI recommendations.
 -   **Route Intelligence**: Highway-optimized routes, realistic travel times, and authentic geographical waypoints derived from Google Maps API.
+-   **Affiliate System**: Complete in-house affiliate tracking with referral cookies (fm_ref, httpOnly, 30-day), Stripe webhook integration for conversions (customer.subscription.created) and monthly commissions (invoice.payment_succeeded, 20% rate), affiliate dashboard (/affiliate/dashboard), affiliate apply page (/affiliate/apply), and admin management UI (/admin/affiliates).
+-   **AWS Marketplace**: ResolveCustomer, GetEntitlements, MeterUsage (hourly scheduler), SNS webhook with signature verification, unified entitlement check endpoint (/api/fulfillment/marketplace/entitlement) that works for both AWS Marketplace and direct subscribers.
 
 ## Production Readiness Status
 

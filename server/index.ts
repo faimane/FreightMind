@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import compression from 'compression';
+import cookiePkg from 'cookie';
 import { createServer } from "http";
 import { registerRoutes } from "./routes/index";
 import { setupAuthRoutes } from "./routes/auth";
@@ -31,6 +32,14 @@ app.use(compression());
 app.use(performanceMonitor.trackRequest());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
+
+// Lightweight cookie parsing — populates req.cookies for all routes
+// (uses the `cookie` package that is already a transitive dependency)
+app.use((req: express.Request, _res: express.Response, next: express.NextFunction) => {
+  const header = req.headers.cookie ?? '';
+  (req as any).cookies = cookiePkg.parse(header);
+  next();
+});
 
 app.use('/api/monitoring', monitoringRoutes);
 
