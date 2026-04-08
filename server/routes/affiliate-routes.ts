@@ -4,6 +4,7 @@
  */
 
 import express, { Request, Response } from "express";
+import rateLimit from "express-rate-limit";
 import { db } from "../../db/index";
 import {
   affiliates,
@@ -18,6 +19,16 @@ import logger from "../services/logger";
 import crypto from "crypto";
 
 const router = express.Router();
+
+// ─── Rate limiter: max 5 login attempts per IP per 15 minutes ────────────────
+const affiliateAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many login attempts. Please try again in 15 minutes." },
+  keyGenerator: (req) => req.ip || "unknown",
+});
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -72,7 +83,7 @@ router.get("/track", async (req: Request, res: Response) => {
     res.cookie("fm_ref", sanitized, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "strict",
       maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
     });
 
@@ -166,7 +177,7 @@ router.post("/apply", async (req: Request, res: Response) => {
 });
 
 // ─── Affiliate Auth — login with email + code ────────────────────────────────
-router.post("/auth", async (req: Request, res: Response) => {
+router.post("/auth", affiliateAuthLimiter, async (req: Request, res: Response) => {
   try {
     const { email, code } = req.body as { email?: string; code?: string };
     if (!email || !code) {

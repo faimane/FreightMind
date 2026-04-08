@@ -1,0 +1,171 @@
+# FreightMind — Final Refinement Audit Prompt
+## Act as Senior Fullstack DevOps Engineer
+
+You are auditing and fixing a production SaaS platform called **FreightMind** (freightmind.co) — a logistics management platform built with React/Vite frontend, Node.js/TypeScript backend, Neon PostgreSQL, Stripe + PayPal billing, deployed on AWS EC2 + CloudFront.
+
+Work through the following priorities **in order**. Do not skip any item. Show all modified files with complete code.
+
+---
+
+## PRIORITY 1 — AFFILIATE SYSTEM SECURITY (CRITICAL)
+
+**Problem identified:** The affiliate dashboard at `/affiliate/dashboard` and affiliate links (`freightmind.co?ref=CODE`) are accessible via public web with no authentication guard.
+
+Fix the following:
+
+1. **Protect `/affiliate/dashboard`** — require affiliates to authenticate with email + unique code before accessing their dashboard. If not authenticated, redirect to `/affiliate/login`.
+
+2. **Create `/affiliate/login` page** — simple form (email + affiliate code). On submit, validate against `affiliates` table in DB. On success, set a secure httpOnly session cookie `fm_affiliate_session`. Match FreightMind navy/teal theme.
+
+3. **Protect all `/affiliate/*` routes** on the backend with middleware that checks `fm_affiliate_session` is valid.
+
+4. **Protect `/admin/affiliates`** — must require admin role (existing `requireAdmin` middleware or equivalent). Verify this route is NOT accessible to regular users or unauthenticated visitors.
+
+5. **Verify affiliate referral cookie `fm_ref`** — confirm it is httpOnly, Secure, SameSite=Strict, 30-day expiry. If not, fix it.
+
+6. **Rate limit `/affiliate/login`** — max 5 attempts per IP per 15 minutes to prevent brute force.
+
+Show: all new/modified files, middleware code, and a test checklist to verify security.
+
+---
+
+## PRIORITY 2 — AWS MARKETPLACE INTEGRATION AUDIT
+
+**Context:** FreightMind is listed on AWS Marketplace (product code: `azbrmr0j3rfj3qhsfjvgnov3d`).
+
+Audit and fix:
+
+1. **Verify `/marketplace/register` endpoint** — must correctly receive POST with `x-amzn-marketplace-token`, call `resolveCustomer()` from AWS Marketplace Metering Service, and store `marketplace_customer_id` in users table.
+
+2. **Verify entitlement check** — `/marketplace/entitlement` route must call AWS Marketplace Entitlement Service to confirm active subscription before granting access.
+
+3. **Verify `requireFeature` middleware** works for BOTH Stripe subscribers AND Marketplace subscribers — same feature gates, different billing source. Fix any gaps.
+
+4. **Add `marketplace_customer_id` column** to users table if missing:
+```sql
+ALTER TABLE users ADD COLUMN IF NOT EXISTS marketplace_customer_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_source TEXT DEFAULT 'stripe';
+```
+
+5. **Environment variables needed** — confirm these exist in `.env`:
+```
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_REGION=us-east-1
+AWS_MARKETPLACE_PRODUCT_CODE=azbrmr0j3rfj3qhsfjvgnov3d
+```
+
+Show: all route files, middleware, and how to test the Marketplace flow end-to-end.
+
+---
+
+## PRIORITY 3 — DOCUMENT SYSTEM AUDIT
+
+**Context:** FreightMind generates BOL (Bill of Lading), POD (Proof of Delivery), and other freight documents.
+
+Audit and fix:
+
+1. **Test document generation** for all document types — BOL, POD, customs forms. Confirm they generate without errors and download correctly.
+
+2. **Mobile responsiveness** — the Documents page (`/documents`) must be fully usable on mobile (375px viewport). Fix any overflow, unreadable tables, or broken buttons.
+
+3. **Document list** — on mobile, replace wide tables with card-based layout (one document per card with: type, date, shipment reference, download button).
+
+4. **PDF generation** — verify PDFs are generated server-side and served correctly. If using client-side generation, move to server-side for reliability.
+
+5. **Link documents to shipments** — every document must be linkable to its parent shipment. Add a "View Documents" button on each shipment detail page that filters documents by `shipment_id`.
+
+Show: modified components and API routes.
+
+---
+
+## PRIORITY 4 — FLEET MANAGEMENT MOBILE RESPONSIVENESS
+
+**Context:** Fleet Management section manages vehicles, drivers, and GPS tracking.
+
+Fix the following:
+
+1. **Full mobile responsiveness** (375px–768px) for all Fleet Management pages:
+   - `/fleet` — vehicle list
+   - `/fleet/:id` — vehicle detail
+   - Driver assignment screens
+
+2. **Replace desktop tables with mobile cards** — each vehicle card must show: vehicle name/plate, status badge (active/inactive), assigned driver, current route if active.
+
+3. **Link Fleet to Shipments** — on each vehicle card/detail, add a "Active Shipments" section showing shipments currently assigned to this vehicle (`assigned_vehicle_id`). Clicking a shipment opens the shipment detail.
+
+4. **GPS tracking display on mobile** — the live GPS map must render correctly on mobile. Use a responsive container (100% width, min-height: 300px). The driver sharing link must work on mobile browsers.
+
+5. **Driver App PWA** — verify the driver app (`/driver/:token`) is fully functional on mobile:
+   - Pickup confirmation with photo upload
+   - Delivery confirmation with photo upload
+   - GPS broadcast (30-second intervals)
+   - Works offline / on slow connections
+
+Show: all modified React components with responsive Tailwind classes.
+
+---
+
+## PRIORITY 5 — GENERAL QA CHECKLIST
+
+After completing priorities 1–4, run through this checklist and fix any failures:
+
+**Authentication**
+- [ ] Login / logout works correctly
+- [ ] Trial expiry redirects to `/subscription`
+- [ ] Expired Stripe subscription blocks access to paid features
+
+**Billing**
+- [ ] Stripe subscription creation works (test mode)
+- [ ] PayPal subscription creation works (test mode)
+- [ ] Plan upgrade/downgrade works
+- [ ] Feature gates block correctly per plan (Starter/Pro/Business/Enterprise)
+
+**Shipments**
+- [ ] Create shipment — all 60 fields save correctly
+- [ ] Shipment list loads without 500 errors
+- [ ] Status updates (pending → in_transit → delivered) work
+- [ ] Soft delete (`is_deleted = true`) works
+
+**Documents**
+- [ ] BOL generates and downloads
+- [ ] POD generates and downloads
+- [ ] Documents linked to correct shipment
+
+**Fleet**
+- [ ] Vehicle CRUD works
+- [ ] Driver assignment to vehicle works
+- [ ] GPS tracking link generates correctly
+- [ ] Driver token expiry works
+
+**Affiliate**
+- [ ] `/affiliate/login` — auth works
+- [ ] `/affiliate/dashboard` — blocked without auth
+- [ ] `/admin/affiliates` — blocked for non-admins
+- [ ] Referral cookie set on `?ref=CODE` visit
+- [ ] Commission calculated on Stripe webhook
+
+**AWS Marketplace**
+- [ ] `/marketplace/register` accepts POST with token
+- [ ] Marketplace subscribers can access platform
+- [ ] Marketplace subscribers respect feature gates
+
+---
+
+## TECHNICAL CONSTRAINTS
+
+- Do NOT break existing Stripe or PayPal flows
+- Do NOT change the database schema beyond what is specified
+- Keep all UI changes consistent with FreightMind brand: navy `#0B1629`, teal `#00C9B1`, orange `#FF6B35`, fonts: Syne (headings), DM Sans (body)
+- All new routes must be added to the existing Express router structure
+- Use existing session middleware — do not introduce new auth libraries
+- Test with the existing admin account before deploying
+
+---
+
+## DEPLOYMENT
+
+After all fixes, run on EC2:
+```bash
+cd ~/FreightMindProduction && git pull origin main && cp .env client/.env && npm run build && sudo cp -r dist/public/* /opt/freightmind/dist/public/ && pm2 restart freightmind
+```

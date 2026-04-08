@@ -34,8 +34,11 @@ import {
   Leaf,
   Route,
   Crosshair,
-  ArrowRight
+  ArrowRight,
+  Package,
+  ExternalLink
 } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
@@ -95,6 +98,7 @@ interface OptimizedRoute {
 
 export default function FleetManagementPage() {
   const { t } = useTranslation();
+  const [, navigate] = useLocation();
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -888,6 +892,15 @@ export default function FleetManagementPage() {
                           {t('fleet.manage', 'Manage')}
                         </Button>
                       </div>
+
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigate('/shipments'); }}
+                        className="w-full flex items-center justify-center gap-1.5 text-xs text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-200 border border-teal-200 dark:border-teal-800 rounded-md py-1.5 mt-1 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
+                      >
+                        <Package className="h-3 w-3" />
+                        {t('fleet.viewShipments', 'View Active Shipments')}
+                        <ExternalLink className="h-3 w-3" />
+                      </button>
                     </CardContent>
                   </Card>
                 ))
