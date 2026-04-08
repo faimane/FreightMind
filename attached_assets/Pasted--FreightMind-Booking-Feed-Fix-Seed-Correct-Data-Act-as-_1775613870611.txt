@@ -1,0 +1,649 @@
+# FreightMind — Booking Feed Fix + Seed Correct Data
+## Act as Senior Fullstack DevOps Engineer
+
+---
+
+## CONTEXT — WHAT WE KNOW
+
+The production Neon DB vehicles table has these EXACT columns (verified):
+```
+id, license_plate, make, model, year, type, status, capacity,
+current_location, last_maintenance_date, next_maintenance_date,
+mileage, insurance_expiry, created_at, updated_at, vin,
+registration_date, driver_name, tracking_enabled
+```
+
+NO `name`, NO `user_id`, NO `fuel_type`, NO `plate_number` columns exist.
+
+Previous seed scripts failed because they used wrong column names.
+All seed operations must use the EXACT column names above.
+
+---
+
+## PRIORITY 1 — SEED BOOKING FEED DATA (Correct Schema)
+
+### 1A — Check bookings table schema first
+
+```typescript
+// Add temporary debug route:
+app.get('/api/debug/bookings-schema', async (req, res) => {
+  const result = await db.execute(sql`
+    SELECT column_name, data_type 
+    FROM information_schema.columns 
+    WHERE table_name = 'bookings' 
+    ORDER BY ordinal_position
+  `);
+  res.json(result.rows);
+});
+```
+
+Call `/api/debug/bookings-schema` and show the output before inserting anything.
+
+### 1B — Delete test/fake bookings
+
+```sql
+-- Remove bookings from test accounts
+DELETE FROM bookings 
+WHERE user_id IN (
+  SELECT id FROM users 
+  WHERE email LIKE '%test%' 
+  OR name LIKE '%Test%'
+  OR name LIKE '%Dev%'
+);
+
+-- Remove bookings older than 60 days (stale demo data)
+DELETE FROM bookings 
+WHERE created_at < NOW() - INTERVAL '60 days';
+```
+
+### 1C — Seed realistic freight bookings
+
+After confirming exact column names from step 1A, insert using ONLY columns that exist:
+
+```typescript
+// scripts/seed-bookings.ts
+import { db } from '../server/db';
+import { sql } from 'drizzle-orm';
+
+const adminUser = await db.execute(sql`
+  SELECT id FROM users WHERE role = 'admin' LIMIT 1
+`);
+const adminId = adminUser.rows[0]?.id;
+
+const bookings = [
+  {
+    origin: 'Hamburg, Germany',
+    destination: 'Rotterdam, Netherlands',
+    serviceType: 'FTL',
+    weight: 18500,
+    declaredValue: 42000,
+    status: 'open',
+    notes: 'Hazmat Class 3 — ADR certified driver required',
+    pickupDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), // 2 days from now
+  },
+  {
+    origin: 'Munich, Germany',
+    destination: 'Milan, Italy',
+    serviceType: 'LTL',
+    weight: 3200,
+    declaredValue: 12500,
+    status: 'open',
+    notes: 'Temperature controlled 2–8°C. Pharma grade.',
+    pickupDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+  },
+  {
+    origin: 'Frankfurt, Germany',
+    destination: 'Warsaw, Poland',
+    serviceType: 'FTL',
+    weight: 22000,
+    declaredValue: 78000,
+    status: 'open',
+    notes: 'Oversize load — escort vehicle required',
+    pickupDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000), // URGENT
+  },
+  {
+    origin: 'Brussels, Belgium',
+    destination: 'Madrid, Spain',
+    serviceType: 'standard',
+    weight: 5400,
+    declaredValue: 23000,
+    status: 'open',
+    notes: 'Urgent — pickup before 14:00. Fragile ceramics.',
+    pickupDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
+  },
+  {
+    origin: 'Amsterdam, Netherlands',
+    destination: 'Paris, France',
+    serviceType: 'express',
+    weight: 1200,
+    declaredValue: 8500,
+    status: 'open',
+    notes: 'GMP documentation required. Cold chain verified.',
+    pickupDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000), // URGENT
+  },
+  {
+    origin: 'Lyon, France',
+    destination: 'Barcelona, Spain',
+    serviceType: 'LTL',
+    weight: 4800,
+    declaredValue: 19000,
+    status: 'open',
+    notes: 'Stone slabs — special handling equipment needed',
+    pickupDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+  },
+  {
+    origin: 'Vienna, Austria',
+    destination: 'Budapest, Hungary',
+    serviceType: 'FTL',
+    weight: 14000,
+    declaredValue: 35000,
+    status: 'open',
+    notes: 'Cross-border customs pre-cleared. CMR ready.',
+    pickupDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+  },
+];
+
+// Insert using only columns that match the actual bookings schema
+// Adapt field names based on output from step 1A
+for (const booking of bookings) {
+  await db.execute(sql`
+    INSERT INTO bookings (
+      user_id, origin, destination, service_type,
+      weight, declared_value, status, notes, pickup_date,
+      views_count, likes_count, created_at
+    ) VALUES (
+      ${adminId},
+      ${booking.origin},
+      ${booking.destination},
+      ${booking.serviceType},
+      ${booking.weight},
+      ${booking.declaredValue},
+      ${booking.status},
+      ${booking.notes},
+      ${booking.pickupDate},
+      ${Math.floor(Math.random() * 40) + 10},
+      ${Math.floor(Math.random() * 8) + 1},
+      NOW() - (${Math.floor(Math.random() * 5)} || ' hours')::interval
+    )
+    ON CONFLICT DO NOTHING
+  `);
+  console.log(`✅ Inserted booking: ${booking.origin} → ${booking.destination}`);
+}
+```
+
+**IMPORTANT:** Before running, compare the field names above with the actual schema from step 1A and adjust column names if needed (e.g., `service_type` might be `shipment_type`, `declared_value` might be `budget`, etc.)
+
+---
+
+## PRIORITY 2 — BOOKING FEED CARD REDESIGN
+
+Replace the current booking card with a professional freight marketplace card:
+
+```tsx
+// client/src/components/BookingCard.tsx
+
+import { Heart, MessageCircle, Eye, Send, MoreHorizontal, 
+         Facebook, Linkedin, Twitter, Globe, Copy, Check } from 'lucide-react';
+import { useState } from 'react';
+
+const SERVICE_ICONS = {
+  'FTL': '🚛',
+  'LTL': '📦',
+  'express': '⚡',
+  'air': '✈️',
+  'sea': '🚢',
+  'standard': '🚚',
+  'maritime': '⚓',
+  'airfreight': '✈️',
+};
+
+const isUrgent = (pickupDate: string | null) => {
+  if (!pickupDate) return false;
+  return new Date(pickupDate).getTime() - Date.now() < 2 * 24 * 60 * 60 * 1000;
+};
+
+const formatPickup = (date: string | null) => {
+  if (!date) return 'Flexible';
+  const d = new Date(date);
+  const diff = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+};
+
+export const BookingCard = ({ booking, onSubmitProposal, onPublish }) => {
+  const [shareOpen, setShareOpen] = useState(false);
+  const urgent = isUrgent(booking.pickup_date);
+  const icon = SERVICE_ICONS[booking.service_type?.toUpperCase()] || '🚚';
+
+  return (
+    <div className="bg-[#0f1e38] border border-white/10 rounded-2xl p-5 hover:border-teal-500/20 transition-all">
+      
+      {/* Header */}
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center text-xl flex-shrink-0">
+            {icon}
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-semibold text-teal-400 uppercase tracking-widest">
+                {booking.service_type?.toUpperCase()}
+              </span>
+              {urgent && (
+                <span className="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-medium">
+                  ⚡ URGENT
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {booking.created_at 
+                ? `Posted ${Math.floor((Date.now() - new Date(booking.created_at).getTime()) / 3600000)}h ago`
+                : 'Just now'
+              }
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+            booking.status === 'open' 
+              ? 'bg-green-500/20 text-green-400' 
+              : 'bg-gray-500/20 text-gray-400'
+          }`}>
+            {booking.status?.toUpperCase()}
+          </span>
+          {/* 3-dot menu — replaces old red X button */}
+          <div className="relative">
+            <button className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center">
+              <MoreHorizontal className="w-4 h-4 text-gray-400" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Route */}
+      <div className="flex items-center gap-2 mb-4 p-3 bg-white/5 rounded-xl">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-gray-500 mb-0.5">FROM</p>
+          <p className="text-sm font-semibold text-white truncate">{booking.origin}</p>
+        </div>
+        <div className="flex-shrink-0 text-teal-400 text-lg">→</div>
+        <div className="flex-1 min-w-0 text-right">
+          <p className="text-xs text-gray-500 mb-0.5">TO</p>
+          <p className="text-sm font-semibold text-white truncate">{booking.destination}</p>
+        </div>
+      </div>
+
+      {/* Stats chips */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {booking.weight && (
+          <span className="text-xs bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-gray-300">
+            ⚖️ {booking.weight?.toLocaleString()} kg
+          </span>
+        )}
+        {booking.declared_value && (
+          <span className="text-xs bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-gray-300">
+            💰 €{booking.declared_value?.toLocaleString()}
+          </span>
+        )}
+        {booking.pickup_date && (
+          <span className={`text-xs px-3 py-1.5 rounded-full font-medium ${
+            urgent 
+              ? 'bg-orange-500/20 border border-orange-500/30 text-orange-300' 
+              : 'bg-white/5 border border-white/10 text-gray-300'
+          }`}>
+            📅 {formatPickup(booking.pickup_date)}
+          </span>
+        )}
+      </div>
+
+      {/* Notes */}
+      {booking.notes && (
+        <p className="text-xs text-gray-400 italic mb-4 p-2.5 bg-white/5 rounded-lg border-l-2 border-teal-500/40">
+          {booking.notes}
+        </p>
+      )}
+
+      {/* Footer */}
+      <div className="flex items-center justify-between gap-2">
+        {/* Engagement stats */}
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <span className="flex items-center gap-1">
+            <Eye className="w-3.5 h-3.5" />
+            {booking.views_count || 0}
+          </span>
+          <span className="flex items-center gap-1">
+            <Heart className="w-3.5 h-3.5" />
+            {booking.likes_count || 0}
+          </span>
+          <span className="flex items-center gap-1">
+            <MessageCircle className="w-3.5 h-3.5" />
+            {booking.proposals_count || 0}
+          </span>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          {/* Publish with social share */}
+          <button
+            onClick={() => onPublish(booking)}
+            className="flex items-center gap-1.5 px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-xs text-gray-300 hover:bg-white/10 transition-colors"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Publish</span>
+          </button>
+          {/* Submit Quote */}
+          <button
+            onClick={() => onSubmitProposal(booking)}
+            className="flex items-center gap-1.5 px-4 py-2 bg-teal-500 hover:bg-teal-400 text-[#0B1629] text-xs font-bold rounded-xl transition-colors"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Send Quote
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+## PRIORITY 3 — PUBLISH → SOCIAL SHARE MODAL
+
+When user clicks "Publish", open a modal with platform selection:
+
+```tsx
+// client/src/components/SocialShareModal.tsx
+
+export const SocialShareModal = ({ booking, isOpen, onClose, onPublish }) => {
+  const [selected, setSelected] = useState([]);
+  const [copied, setCopied] = useState(false);
+
+  if (!isOpen || !booking) return null;
+
+  const shareText = [
+    `🚛 Freight Load Available`,
+    `📍 ${booking.origin} → ${booking.destination}`,
+    `⚖️ ${booking.weight?.toLocaleString()} kg · ${booking.service_type?.toUpperCase()}`,
+    booking.pickup_date ? `📅 Pickup: ${new Date(booking.pickup_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}` : '',
+    booking.declared_value ? `💰 Value: €${booking.declared_value?.toLocaleString()}` : '',
+    booking.notes ? `📋 ${booking.notes}` : '',
+    ``,
+    `🔗 Quote at: https://freightmind.co/bookings/${booking.id}`,
+    `#FreightMind #Logistics #Freight #FTL #LTL #Transport`,
+  ].filter(Boolean).join('\n');
+
+  const shareUrl = encodeURIComponent(`https://freightmind.co/bookings/${booking.id}`);
+  const shareTextEncoded = encodeURIComponent(shareText);
+
+  const platforms = [
+    {
+      id: 'facebook',
+      name: 'Facebook',
+      bg: 'bg-[#1877F2]',
+      url: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+    },
+    {
+      id: 'instagram', 
+      name: 'Instagram',
+      bg: 'bg-gradient-to-br from-[#F58529] via-[#E1306C] to-[#833AB4]',
+      url: null, // copy to clipboard then open Instagram
+      copyOnly: true,
+    },
+    {
+      id: 'twitter',
+      name: 'X (Twitter)',
+      bg: 'bg-black',
+      url: `https://twitter.com/intent/tweet?text=${shareTextEncoded}`,
+    },
+    {
+      id: 'linkedin',
+      name: 'LinkedIn',
+      bg: 'bg-[#0A66C2]',
+      url: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`,
+    },
+  ];
+
+  const toggle = (id) => setSelected(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
+
+  const handlePublish = async () => {
+    // 1. Mark as published
+    await fetch(`/api/bookings/${booking.id}/publish`, { method: 'POST', credentials: 'include' });
+    onPublish(booking.id);
+
+    // 2. Open selected share windows
+    for (const id of selected) {
+      const platform = platforms.find(p => p.id === id);
+      if (!platform) continue;
+      if (platform.copyOnly) {
+        await navigator.clipboard.writeText(shareText);
+        window.open('https://www.instagram.com/', '_blank');
+      } else if (platform.url) {
+        window.open(platform.url, '_blank', 'width=600,height=500');
+      }
+    }
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
+      <div className="relative w-full sm:max-w-md bg-[#0B1629] border border-teal-500/20 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-lg font-bold text-white">Share Load</h3>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-gray-400">
+            ✕
+          </button>
+        </div>
+
+        {/* Preview */}
+        <div className="mb-5 p-3 bg-white/5 rounded-xl border border-white/10 max-h-32 overflow-y-auto">
+          <p className="text-xs text-gray-400 mb-1 font-medium uppercase tracking-wide">Post Preview</p>
+          <p className="text-xs text-gray-300 whitespace-pre-line leading-relaxed">{shareText}</p>
+        </div>
+
+        {/* Copy link */}
+        <div className="flex items-center gap-2 mb-5 p-3 bg-white/5 rounded-xl border border-white/10">
+          <span className="text-xs text-gray-400 truncate flex-1">
+            freightmind.co/bookings/{booking.id}
+          </span>
+          <button
+            onClick={() => { navigator.clipboard.writeText(`https://freightmind.co/bookings/${booking.id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            className="text-xs text-teal-400 flex-shrink-0 flex items-center gap-1"
+          >
+            {copied ? '✓ Copied' : 'Copy'}
+          </button>
+        </div>
+
+        {/* Platform selection */}
+        <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">Share on</p>
+        <div className="grid grid-cols-2 gap-3 mb-5">
+          {platforms.map(p => (
+            <button
+              key={p.id}
+              onClick={() => toggle(p.id)}
+              className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${
+                selected.includes(p.id) 
+                  ? 'border-teal-500 bg-teal-500/10' 
+                  : 'border-white/10 hover:border-white/20'
+              }`}
+            >
+              <div className={`w-8 h-8 rounded-lg ${p.bg} flex items-center justify-center flex-shrink-0`}>
+                <span className="text-white text-xs font-bold">{p.name[0]}</span>
+              </div>
+              <span className="text-sm text-white font-medium">{p.name}</span>
+              {selected.includes(p.id) && <span className="ml-auto text-teal-400 text-sm">✓</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl border border-white/10 text-gray-400 text-sm">
+            Cancel
+          </button>
+          <button
+            onClick={handlePublish}
+            className="flex-1 py-3 rounded-xl bg-teal-500 text-[#0B1629] text-sm font-bold hover:bg-teal-400"
+          >
+            {selected.length > 0 ? `Publish + Share (${selected.length})` : 'Publish Only'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+## PRIORITY 4 — BOOKING FEED PAGE INTEGRATION
+
+In `BookingFeedPage.tsx`, integrate the new card and modal:
+
+```tsx
+import { BookingCard } from '@/components/BookingCard';
+import { SocialShareModal } from '@/components/SocialShareModal';
+
+const BookingFeedPage = () => {
+  const [shareModal, setShareModal] = useState({ open: false, booking: null });
+
+  // Stats bar above feed
+  const urgentCount = bookings.filter(b => isUrgent(b.pickup_date)).length;
+  const todayCount = bookings.filter(b => {
+    const h = (Date.now() - new Date(b.created_at).getTime()) / 3600000;
+    return h < 24;
+  }).length;
+
+  return (
+    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Booking Feed</h1>
+          <p className="text-sm text-gray-400">Live freight loads from shippers</p>
+        </div>
+        <span className="text-xs bg-teal-500/10 text-teal-400 border border-teal-500/20 px-3 py-1.5 rounded-full font-medium">
+          {bookings.length} LOADS
+        </span>
+      </div>
+
+      {/* Stats bar */}
+      <div className="flex gap-3 mb-6 overflow-x-auto pb-1">
+        {[
+          { label: 'Active Loads', value: bookings.length, color: 'text-white' },
+          { label: 'Urgent', value: urgentCount, color: 'text-orange-400' },
+          { label: 'Posted Today', value: todayCount, color: 'text-teal-400' },
+        ].map(stat => (
+          <div key={stat.label} className="flex-shrink-0 px-4 py-2 bg-white/5 rounded-xl text-center">
+            <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
+            <p className="text-xs text-gray-500">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-5">
+        <input
+          className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-teal-500/50"
+          placeholder="Search by route, cargo, or shipper..."
+        />
+        <span className="absolute left-3 top-3.5 text-gray-500 text-sm">🔍</span>
+      </div>
+
+      {/* Cards */}
+      <div className="space-y-4">
+        {bookings.map(booking => (
+          <BookingCard
+            key={booking.id}
+            booking={booking}
+            onSubmitProposal={(b) => console.log('Submit proposal for', b.id)}
+            onPublish={(b) => setShareModal({ open: true, booking: b })}
+          />
+        ))}
+      </div>
+
+      {/* Share Modal */}
+      <SocialShareModal
+        booking={shareModal.booking}
+        isOpen={shareModal.open}
+        onClose={() => setShareModal({ open: false, booking: null })}
+        onPublish={(id) => {
+          // Update booking status to published in local state
+          console.log('Published booking:', id);
+          setShareModal({ open: false, booking: null });
+        }}
+      />
+    </div>
+  );
+};
+```
+
+---
+
+## PRIORITY 5 — BACKEND PUBLISH ENDPOINT
+
+Add the publish route if it doesn't exist:
+
+```typescript
+// server/routes/bookings.ts
+router.post('/api/bookings/:id/publish', requireAuth, async (req, res) => {
+  try {
+    await db.execute(sql`
+      UPDATE bookings 
+      SET status = 'published', updated_at = NOW()
+      WHERE id = ${parseInt(req.params.id)}
+      AND user_id = ${req.user.id}
+    `);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to publish' });
+  }
+});
+
+// Auto-increment views
+router.post('/api/bookings/:id/view', async (req, res) => {
+  await db.execute(sql`
+    UPDATE bookings 
+    SET views_count = COALESCE(views_count, 0) + 1
+    WHERE id = ${parseInt(req.params.id)}
+  `);
+  res.json({ ok: true });
+});
+```
+
+---
+
+## DEPLOY AFTER ALL FIXES
+
+```bash
+cd ~/FreightMindProduction && \
+git pull origin main && \
+cp .env client/.env && \
+npm run build && \
+sudo cp -r dist/public/* /opt/freightmind/dist/public/ && \
+pm2 restart freightmind && \
+sleep 3 && \
+curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+```
+
+## VERIFICATION CHECKLIST
+
+- [ ] `/api/debug/bookings-schema` shows correct column names
+- [ ] Booking feed shows 7 realistic EU freight loads
+- [ ] All bookings have recent dates (within last 24h)
+- [ ] No test user names visible ("Dev Test", "Aimane Fadil")
+- [ ] Urgent badge appears on bookings with pickup within 2 days
+- [ ] Stats bar shows correct counts
+- [ ] "Publish" button opens SocialShareModal
+- [ ] Modal shows Facebook, Instagram, X, LinkedIn options
+- [ ] Selecting platforms and clicking "Publish + Share" opens share windows
+- [ ] Instagram option copies text to clipboard + opens Instagram
+- [ ] Copy link button works
+- [ ] "Send Quote" button works
+- [ ] Views counter increments on card load
+- [ ] 3-dot menu replaces old red X button
+- [ ] Dark theme consistent throughout feed
