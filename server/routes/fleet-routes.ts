@@ -3,17 +3,43 @@ import { storage } from "../storage";
 import { pool } from "../../db/index";
 
 export function registerFleetRoutes(app: Express): void {
-  // Get all vehicles with optional filtering
+  // Get all vehicles — direct SQL, no user_id filter, exact production column names
   app.get("/api/fleet/vehicles", async (req, res) => {
     try {
       const { status, trackingEnabled } = req.query;
-      
-      const vehicles = await storage.getVehicles({
-        status: status as string,
-        trackingEnabled: trackingEnabled === 'true' ? true : trackingEnabled === 'false' ? false : undefined
-      });
 
-      res.json(vehicles);
+      let query = `
+        SELECT 
+          id, license_plate AS "licensePlate", make, model, year, type, status,
+          capacity, current_location AS "currentLocation",
+          last_maintenance_date AS "lastMaintenanceDate",
+          next_maintenance_date AS "nextMaintenanceDate",
+          mileage, insurance_expiry AS "insuranceExpiry",
+          vin, registration_date AS "registrationDate",
+          driver_name AS "driverName", tracking_enabled AS "trackingEnabled",
+          created_at AS "createdAt", updated_at AS "updatedAt"
+        FROM vehicles
+      `;
+      const params: any[] = [];
+
+      const conditions: string[] = [];
+      if (status) {
+        params.push(status);
+        conditions.push(`status = $${params.length}`);
+      }
+      if (trackingEnabled === 'true') {
+        conditions.push(`tracking_enabled = true`);
+      } else if (trackingEnabled === 'false') {
+        conditions.push(`tracking_enabled = false`);
+      }
+
+      if (conditions.length > 0) {
+        query += ' WHERE ' + conditions.join(' AND ');
+      }
+      query += ' ORDER BY created_at DESC';
+
+      const result = await pool.query(query, params);
+      res.json(result.rows);
     } catch (error) {
       console.error("Error fetching vehicles:", error);
       res.status(500).json({ error: "Failed to fetch vehicles" });
@@ -32,10 +58,14 @@ export function registerFleetRoutes(app: Express): void {
     }
   });
 
-  // Get fleet analytics
+  // Get fleet analytics — direct SQL
   app.get("/api/fleet/analytics", async (req, res) => {
     try {
-      const vehicles = await storage.getVehicles();
+      const result = await pool.query(`
+        SELECT id, status, next_maintenance_date AS "nextMaintenanceDate"
+        FROM vehicles ORDER BY created_at DESC
+      `);
+      const vehicles = result.rows;
       
       // Calculate fleet analytics
       const totalVehicles = vehicles.length;
@@ -74,90 +104,114 @@ export function registerFleetRoutes(app: Express): void {
     }
   });
 
-  // Create new vehicle
+  // Create new vehicle — uses only actual production DB columns
   app.post("/api/fleet/vehicles", async (req, res) => {
     try {
       const vehicleData = req.body;
-      
-      // Validate required fields
-      if (!vehicleData.licensePlate || !vehicleData.vehicleType) {
+
+      const licensePlate = vehicleData.licensePlate || vehicleData.license_plate;
+      const vehicleType = vehicleData.vehicleType || vehicleData.type;
+
+      if (!licensePlate || !vehicleType) {
         return res.status(400).json({ error: "License plate and vehicle type are required" });
       }
 
-      // Create the vehicle using direct SQL since the schema is mixed
-      const vehicleId = `VEH-${Date.now()}`;
-      
       const insertResult = await pool.query(`
         INSERT INTO vehicles (
-          vehicle_id, license_plate, make, model, year, type, capacity, fuel_type,
+          license_plate, make, model, year, type, capacity,
           status, mileage, vin, registration_date, insurance_expiry,
           last_maintenance_date, next_maintenance_date, driver_name,
-          current_location, created_at, updated_at
+          current_location, tracking_enabled, created_at, updated_at
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
-        ) RETURNING *
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW()
+        ) RETURNING
+          id, license_plate AS "licensePlate", make, model, year, type, status,
+          capacity, current_location AS "currentLocation",
+          last_maintenance_date AS "lastMaintenanceDate",
+          next_maintenance_date AS "nextMaintenanceDate",
+          mileage, insurance_expiry AS "insuranceExpiry",
+          vin, registration_date AS "registrationDate",
+          driver_name AS "driverName", tracking_enabled AS "trackingEnabled",
+          created_at AS "createdAt", updated_at AS "updatedAt"
       `, [
-        vehicleId,
-        vehicleData.licensePlate,
-        vehicleData.brand || '',
+        licensePlate,
+        vehicleData.make || vehicleData.brand || '',
         vehicleData.model || '',
         vehicleData.year || new Date().getFullYear(),
-        vehicleData.vehicleType,
-        vehicleData.capacity || '0',
-        vehicleData.fuelType || 'diesel', // Default to diesel if not provided
-        vehicleData.status || 'available',
+        vehicleType,
+        vehicleData.capacity || null,
+        vehicleData.status || 'active',
         parseInt(vehicleData.mileage) || 0,
-        vehicleData.vin || '',
+        vehicleData.vin || null,
         vehicleData.registrationDate || null,
         vehicleData.insuranceExpiry || null,
         vehicleData.lastMaintenanceDate || null,
         vehicleData.nextMaintenanceDate || null,
-        null, // driver_name
-        null, // current_location
-        new Date(),
-        new Date()
+        vehicleData.driverName || null,
+        vehicleData.currentLocation || null,
+        vehicleData.trackingEnabled !== false,
       ]);
 
-      const newVehicle = insertResult.rows[0];
-
-      res.status(201).json(newVehicle);
+      res.status(201).json(insertResult.rows[0]);
     } catch (error) {
       console.error("Error creating vehicle:", error);
       res.status(500).json({ error: "Failed to create vehicle" });
     }
   });
 
-  // Get vehicle by ID
+  // Get vehicle by ID — direct SQL
   app.get("/api/fleet/vehicles/:id", async (req, res) => {
     try {
       const vehicleId = parseInt(req.params.id);
-      const vehicles = await storage.getVehicles();
-      const vehicle = vehicles.find(v => v.id === vehicleId);
-      
-      if (!vehicle) {
+      if (isNaN(vehicleId)) {
+        return res.status(400).json({ error: "Invalid vehicle ID" });
+      }
+
+      const result = await pool.query(`
+        SELECT 
+          id, license_plate AS "licensePlate", make, model, year, type, status,
+          capacity, current_location AS "currentLocation",
+          last_maintenance_date AS "lastMaintenanceDate",
+          next_maintenance_date AS "nextMaintenanceDate",
+          mileage, insurance_expiry AS "insuranceExpiry",
+          vin, registration_date AS "registrationDate",
+          driver_name AS "driverName", tracking_enabled AS "trackingEnabled",
+          created_at AS "createdAt", updated_at AS "updatedAt"
+        FROM vehicles WHERE id = $1
+      `, [vehicleId]);
+
+      if (result.rows.length === 0) {
         return res.status(404).json({ error: "Vehicle not found" });
       }
 
-      res.json(vehicle);
+      res.json(result.rows[0]);
     } catch (error) {
       console.error("Error fetching vehicle:", error);
       res.status(500).json({ error: "Failed to fetch vehicle" });
     }
   });
 
-  // Update vehicle status
+  // Update vehicle status — direct SQL
   app.patch("/api/fleet/vehicles/:id/status", async (req, res) => {
     try {
       const vehicleId = parseInt(req.params.id);
       const { status } = req.body;
 
       if (!['active', 'maintenance', 'inactive'].includes(status)) {
-        return res.status(400).json({ error: "Invalid status" });
+        return res.status(400).json({ error: "Invalid status. Must be active, maintenance, or inactive" });
       }
 
-      // Note: This would need to be implemented in storage.ts
-      // For now, return success response
-      res.json({ success: true, message: "Vehicle status updated" });
+      const result = await pool.query(
+        `UPDATE vehicles SET status = $1, updated_at = NOW() WHERE id = $2
+         RETURNING id, license_plate AS "licensePlate", make, model, type, status, updated_at AS "updatedAt"`,
+        [status, vehicleId]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Vehicle not found" });
+      }
+
+      res.json({ success: true, vehicle: result.rows[0] });
     } catch (error) {
       console.error("Error updating vehicle status:", error);
       res.status(500).json({ error: "Failed to update vehicle status" });
