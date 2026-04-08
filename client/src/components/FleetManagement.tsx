@@ -40,25 +40,22 @@ import {
 
 interface Vehicle {
   id: number;
-  vehicleId: string;
   licensePlate: string;
   make: string;
   model: string;
   year: number;
-  type: 'truck' | 'van' | 'trailer' | 'container';
-  capacity: number;
-  fuelType: 'diesel' | 'petrol' | 'electric' | 'hybrid';
+  type: string;
+  capacity: string;
   status: 'active' | 'maintenance' | 'out_of_service' | 'available';
   currentLocation?: string;
-  latitude?: number;
-  longitude?: number;
-  driverId?: number;
   lastMaintenanceDate?: string;
   nextMaintenanceDate?: string;
   mileage: number;
-  fuelEfficiency: number;
   insuranceExpiry?: string;
-  registrationExpiry?: string;
+  vin?: string;
+  registrationDate?: string;
+  driverName?: string;
+  trackingEnabled?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -153,14 +150,15 @@ export function FleetManagement() {
     make: '',
     model: '',
     year: new Date().getFullYear(),
-    type: 'truck' as Vehicle['type'],
-    capacity: 0,
-    fuelType: 'diesel' as Vehicle['fuelType'],
-    status: 'available' as Vehicle['status'],
+    type: 'truck',
+    capacity: '',
+    status: 'active',
     mileage: 0,
-    fuelEfficiency: 0,
+    driverName: '',
+    currentLocation: '',
+    vin: '',
+    trackingEnabled: true,
     insuranceExpiry: '',
-    registrationExpiry: ''
   });
 
   // Driver form state
@@ -236,18 +234,10 @@ export function FleetManagement() {
       queryClient.invalidateQueries({ queryKey: ['/api/fleet/vehicles'] });
       setShowVehicleForm(false);
       setVehicleForm({
-        licensePlate: '',
-        make: '',
-        model: '',
-        year: new Date().getFullYear(),
-        type: 'truck',
-        capacity: 0,
-        fuelType: 'diesel',
-        status: 'available',
-        mileage: 0,
-        fuelEfficiency: 0,
-        insuranceExpiry: '',
-        registrationExpiry: ''
+        licensePlate: '', make: '', model: '',
+        year: new Date().getFullYear(), type: 'truck', capacity: '',
+        status: 'active', mileage: 0, driverName: '',
+        currentLocation: '', vin: '', trackingEnabled: true, insuranceExpiry: '',
       });
     }
   });
@@ -500,40 +490,78 @@ export function FleetManagement() {
           </div>
 
           {/* Vehicle Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {vehicles.map((vehicle: Vehicle) => (
-              <Card key={vehicle.id} className="hover:shadow-lg transition-shadow cursor-pointer"
-                    onClick={() => setSelectedVehicle(vehicle)}>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center space-x-3">
-                      {getVehicleIcon(vehicle.type)}
-                      <div>
-                        <h3 className="font-semibold">{vehicle.make} {vehicle.model}</h3>
-                        <p className="text-sm text-gray-500">{vehicle.licensePlate}</p>
-                      </div>
-                    </div>
-                    <Badge className={getStatusColor(vehicle.status)}>
-                      {vehicle.status}
-                    </Badge>
+              <div
+                key={vehicle.id}
+                onClick={() => setSelectedVehicle(vehicle)}
+                className="bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10 rounded-2xl p-5 hover:border-teal-500/30 cursor-pointer transition-all shadow-sm dark:shadow-none"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {vehicle.make} {vehicle.model}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">
+                      {vehicle.licensePlate}{vehicle.year ? ` · ${vehicle.year}` : ''}
+                    </p>
                   </div>
-                  
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Capacity:</span>
-                      <span>{vehicle.capacity} tons</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-semibold border ${
+                    vehicle.status === 'active'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30'
+                      : vehicle.status === 'maintenance'
+                      ? 'bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30'
+                      : 'bg-gray-50 dark:bg-white/5 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10'
+                  }`}>
+                    {vehicle.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 mb-4">
+                  {[
+                    { label: 'Type', value: vehicle.type || '—' },
+                    { label: 'Capacity', value: vehicle.capacity || '—' },
+                    { label: 'Mileage', value: vehicle.mileage ? `${Number(vehicle.mileage).toLocaleString()} km` : '—' },
+                    { label: 'Driver', value: vehicle.driverName || 'Unassigned' },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-xl p-2">
+                      <p className="text-[10px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">{label}</p>
+                      <p className="text-xs font-semibold text-gray-900 dark:text-white truncate mt-0.5">{value}</p>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Mileage:</span>
-                      <span>{Number(vehicle.mileage || 0).toLocaleString()} km</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Fuel Efficiency:</span>
-                      <span>{vehicle.fuelEfficiency} L/100km</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  ))}
+                </div>
+
+                {vehicle.currentLocation && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-teal-500 dark:text-teal-400 shrink-0" />
+                    {vehicle.currentLocation}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 mb-4">
+                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                    vehicle.trackingEnabled ? 'bg-teal-400 animate-pulse' : 'bg-gray-300 dark:bg-gray-600'
+                  }`} />
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {vehicle.trackingEnabled ? 'GPS Active' : 'GPS Disabled'}
+                  </span>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setSelectedVehicle(vehicle); }}
+                    className="flex-1 py-2 text-xs text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-500/10 transition-colors"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setActiveTab('maintenance'); }}
+                    className="flex-1 py-2 text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+                  >
+                    Maintenance
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
 
@@ -545,55 +573,26 @@ export function FleetManagement() {
                 <CardDescription>Register a new vehicle to the fleet</CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  createVehicleMutation.mutate(vehicleForm);
-                }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form onSubmit={(e) => { e.preventDefault(); createVehicleMutation.mutate(vehicleForm); }} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="licensePlate">License Plate</Label>
-                    <Input
-                      id="licensePlate"
-                      value={vehicleForm.licensePlate}
-                      onChange={(e) => setVehicleForm({...vehicleForm, licensePlate: e.target.value})}
-                      required
-                    />
+                    <Label htmlFor="licensePlate">License Plate *</Label>
+                    <Input id="licensePlate" value={vehicleForm.licensePlate} onChange={(e) => setVehicleForm({...vehicleForm, licensePlate: e.target.value})} placeholder="e.g., FM-TRK-009" required />
                   </div>
                   <div>
-                    <Label htmlFor="make">Make</Label>
-                    <Input
-                      id="make"
-                      value={vehicleForm.make}
-                      onChange={(e) => setVehicleForm({...vehicleForm, make: e.target.value})}
-                      required
-                    />
+                    <Label htmlFor="make">Make *</Label>
+                    <Input id="make" value={vehicleForm.make} onChange={(e) => setVehicleForm({...vehicleForm, make: e.target.value})} placeholder="e.g., Volvo" required />
                   </div>
                   <div>
-                    <Label htmlFor="model">Model</Label>
-                    <Input
-                      id="model"
-                      value={vehicleForm.model}
-                      onChange={(e) => setVehicleForm({...vehicleForm, model: e.target.value})}
-                      required
-                    />
+                    <Label htmlFor="model">Model *</Label>
+                    <Input id="model" value={vehicleForm.model} onChange={(e) => setVehicleForm({...vehicleForm, model: e.target.value})} placeholder="e.g., FH16" required />
                   </div>
                   <div>
                     <Label htmlFor="year">Year</Label>
-                    <Input
-                      id="year"
-                      type="number"
-                      value={vehicleForm.year}
-                      onChange={(e) => setVehicleForm({...vehicleForm, year: parseInt(e.target.value)})}
-                      required
-                    />
+                    <Input id="year" type="number" value={vehicleForm.year} onChange={(e) => setVehicleForm({...vehicleForm, year: parseInt(e.target.value)})} />
                   </div>
                   <div>
                     <Label htmlFor="type">Vehicle Type</Label>
-                    <select
-                      id="type"
-                      value={vehicleForm.type}
-                      onChange={(e) => setVehicleForm({...vehicleForm, type: e.target.value as Vehicle['type']})}
-                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
-                    >
+                    <select id="type" value={vehicleForm.type} onChange={(e) => setVehicleForm({...vehicleForm, type: e.target.value})} className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-background px-3 py-2 text-sm dark:bg-gray-800 dark:text-white">
                       <option value="truck">Truck</option>
                       <option value="van">Van</option>
                       <option value="trailer">Trailer</option>
@@ -601,45 +600,27 @@ export function FleetManagement() {
                     </select>
                   </div>
                   <div>
-                    <Label htmlFor="capacity">Capacity (tons)</Label>
-                    <Input
-                      id="capacity"
-                      type="number"
-                      step="0.1"
-                      value={vehicleForm.capacity}
-                      onChange={(e) => setVehicleForm({...vehicleForm, capacity: parseFloat(e.target.value)})}
-                      required
-                    />
+                    <Label htmlFor="capacity">Capacity</Label>
+                    <Input id="capacity" value={vehicleForm.capacity} onChange={(e) => setVehicleForm({...vehicleForm, capacity: e.target.value})} placeholder="e.g., 20 tons" />
                   </div>
                   <div>
-                    <Label htmlFor="fuelType">Fuel Type</Label>
-                    <select
-                      id="fuelType"
-                      value={vehicleForm.fuelType}
-                      onChange={(e) => setVehicleForm({...vehicleForm, fuelType: e.target.value as Vehicle['fuelType']})}
-                      className="flex h-10 w-full rounded-md border border-gray-300 bg-background px-3 py-2 text-sm"
-                    >
-                      <option value="diesel">Diesel</option>
-                      <option value="petrol">Petrol</option>
-                      <option value="electric">Electric</option>
-                      <option value="hybrid">Hybrid</option>
-                    </select>
+                    <Label htmlFor="driverName">Driver Name</Label>
+                    <Input id="driverName" value={vehicleForm.driverName} onChange={(e) => setVehicleForm({...vehicleForm, driverName: e.target.value})} placeholder="e.g., Klaus Hoffmann" />
                   </div>
                   <div>
                     <Label htmlFor="mileage">Current Mileage (km)</Label>
-                    <Input
-                      id="mileage"
-                      type="number"
-                      value={vehicleForm.mileage}
-                      onChange={(e) => setVehicleForm({...vehicleForm, mileage: parseInt(e.target.value)})}
-                      required
-                    />
+                    <Input id="mileage" type="number" value={vehicleForm.mileage} onChange={(e) => setVehicleForm({...vehicleForm, mileage: parseInt(e.target.value) || 0})} />
                   </div>
-                  
+                  <div>
+                    <Label htmlFor="currentLocation">Current Location</Label>
+                    <Input id="currentLocation" value={vehicleForm.currentLocation} onChange={(e) => setVehicleForm({...vehicleForm, currentLocation: e.target.value})} placeholder="e.g., Hamburg, Germany" />
+                  </div>
+                  <div>
+                    <Label htmlFor="vin">VIN</Label>
+                    <Input id="vin" value={vehicleForm.vin} onChange={(e) => setVehicleForm({...vehicleForm, vin: e.target.value})} placeholder="Vehicle Identification Number" />
+                  </div>
                   <div className="md:col-span-2 flex justify-end space-x-3">
-                    <Button type="button" variant="outline" onClick={() => setShowVehicleForm(false)}>
-                      Cancel
-                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setShowVehicleForm(false)}>Cancel</Button>
                     <Button type="submit" disabled={createVehicleMutation.isPending}>
                       {createVehicleMutation.isPending ? 'Adding...' : 'Add Vehicle'}
                     </Button>
