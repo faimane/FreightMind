@@ -83,9 +83,8 @@ function useReferralTracking() {
 
 // QueryClient is now imported from @/lib/queryClient with proper default query function
 
-function ResponsiveSidebar() {
+function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobileMenuOpen: boolean; setIsMobileMenuOpen: (v: boolean) => void }) {
   const [location, setLocation] = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
   const { logout, user } = useAuth();
 
@@ -124,19 +123,10 @@ function ResponsiveSidebar() {
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        className="md:hidden fixed top-20 left-4 z-50 p-2 rounded-lg bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700"
-        aria-label="Toggle mobile menu"
-      >
-        {isMobileMenuOpen ? <X size={20} className="text-red-600" /> : <Menu size={20} className="text-blue-600" />}
-      </button>
-
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
         <div 
-          className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          className="md:hidden fixed inset-0 bg-black bg-opacity-60 z-40"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
@@ -232,6 +222,7 @@ function ResponsiveSidebar() {
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
   const { t } = useTranslation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useTheme();
 
@@ -239,9 +230,19 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
       {/* Top Navigation - Responsive */}
       <div className="fixed top-0 w-full bg-white dark:bg-gray-900 shadow-md z-50 border-b border-gray-200 dark:border-gray-700">
-        <div className="px-4 sm:px-6 py-4">
+        <div className="px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              {/* Hamburger — mobile only, inside header */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                aria-label="Toggle navigation menu"
+              >
+                {isMobileMenuOpen
+                  ? <X size={20} className="text-gray-700 dark:text-gray-200" />
+                  : <Menu size={20} className="text-gray-700 dark:text-gray-200" />}
+              </button>
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
                 FreightMind
               </h1>
@@ -266,7 +267,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
       </div>
 
       <div className="flex pt-16">
-        <ResponsiveSidebar />
+        <ResponsiveSidebar isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
 
         {/* Main Content - Responsive */}
         <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">

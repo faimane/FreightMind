@@ -236,9 +236,10 @@ const SECTIONS: DocSection[] = [
             <Table
               headers={['Plan', 'Price', 'Best for']}
               rows={[
-                ['Starter', '$25 / month', 'Small businesses, owner-operators'],
-                ['Professional', '$35 / month', 'Growing logistics companies'],
-                ['Enterprise', '$89 / month', 'Large multi-location operations'],
+                ['Starter', '$49 / month', 'Independent drivers & small fleets'],
+                ['Pro', '$99 / month', 'Growing logistics teams'],
+                ['Business', '$199 / month', 'Established freight operations'],
+                ['Enterprise', '$499 / month', 'Large-scale logistics providers'],
               ]}
             />
             <Note>All prices in USD. Cancel anytime. No credit card required for trial.</Note>
@@ -461,68 +462,85 @@ const SECTIONS: DocSection[] = [
       {
         id: 'plans-pricing', sectionId: 'billing',
         title: 'Plans & Pricing',
-        headings: ['Starter', 'Professional', 'Enterprise', 'Free Trial'],
-        searchText: 'starter 25 month professional 35 month enterprise 89 month shipments tracking gps fleet warehouse ai route optimization 30 day free trial no credit card paypal usd cancel anytime',
+        headings: ['Starter', 'Pro', 'Business', 'Enterprise', 'Free Trial'],
+        searchText: 'starter 49 month pro 99 month business 199 month enterprise 499 month shipments tracking gps fleet warehouse ai route optimization 30 day free trial no credit card stripe paypal usd cancel anytime',
         content: () => (
           <div>
-            <P>FreightMind offers three plans. All include a 30-day free trial with no credit card required. Pricing is in USD. Cancel anytime.</P>
+            <P>FreightMind offers four plans. All include a 30-day free trial with no credit card required. Pricing is in USD. Cancel anytime.</P>
             <Note>"No credit card required to start your free trial. Cancel anytime."</Note>
             <PlanCard
               name="Starter"
-              price="$25 / month"
+              price="$49 / month"
               includes={[
-                'Up to 100 shipments / month',
-                'Basic tracking',
-                'Email support',
-                'Standard reporting',
-                'Mobile-friendly web access',
-                'API access',
+                'Fleet management & real-time tracking',
+                'Basic route optimization',
+                'BOL / POD document generation',
+                'PWA driver mobile app',
+                'Up to 3 depots · Up to 10 users',
+                'Unlimited trucks & shipments',
               ]}
               excludes={[
-                'No AI recommendations',
-                'Limited integrations',
-                'Basic analytics only',
+                '3D Elevation routing',
+                'Weather intelligence',
+                'AI predictive engine',
+                'CRM module',
               ]}
             />
             <PlanCard
-              name="Professional"
-              price="$35 / month"
-              badge="Recommended"
+              name="Pro"
+              price="$99 / month"
+              badge="Most Popular"
               includes={[
-                'Up to 1,000 shipments / month',
-                'Advanced tracking & GPS',
-                'Priority support',
-                'Advanced reporting',
-                'Fleet management',
-                'Warehouse management',
-                'API & webhooks',
-                'AI route optimization',
-                'Custom integrations',
+                'Everything in Starter',
+                '3D Elevation terrain routing',
+                'Live weather + smart rerouting',
+                'AI fuel consumption predictions',
+                'CRM (up to 500 customers)',
+                'Up to 10 depots · Up to 25 users',
+                'Priority email support',
               ]}
               excludes={[
-                'Limited advanced AI features',
+                'Advanced AI analytics',
+                'Full API access',
+                'White-label options',
+              ]}
+            />
+            <PlanCard
+              name="Business"
+              price="$199 / month"
+              includes={[
+                'Everything in Pro',
+                'Advanced AI analytics & benchmarking',
+                'Full API access + webhooks',
+                'Unlimited CRM customers',
+                'Unlimited depots & users',
+                'White-label driver app',
+                '8 languages supported',
+                'SLA guarantee',
+              ]}
+              excludes={[
+                'Dedicated account manager',
+                'WhatsApp support',
+                'AWS Marketplace billing',
               ]}
             />
             <PlanCard
               name="Enterprise"
-              price="$89 / month"
+              price="$499 / month"
               includes={[
-                'Unlimited shipments',
-                'Full AI-powered insights',
-                '24/7 dedicated support',
-                'Custom reporting',
-                'Multi-location support',
-                'Advanced analytics',
-                'White-label options',
-                'Custom integrations',
-                'SLA guarantees',
+                'Everything in Business',
+                'White-label platform',
+                'Dedicated account manager',
+                'WhatsApp priority support',
+                'AWS Marketplace billing',
+                'Custom integrations & onboarding',
+                '99.9% SLA guarantee',
                 'Priority feature requests',
-                'Training & onboarding',
               ]}
               excludes={[]}
             />
             <H2>Free Trial</H2>
-            <P>All plans start with a 30-day free trial. No credit card is required to begin. At the end of the trial, choose a plan and pay via PayPal to continue. If you do not subscribe, your account is paused.</P>
+            <P>All plans start with a 30-day free trial. No credit card is required to begin. At the end of the trial, choose a plan and pay via Stripe or PayPal to continue. If you do not subscribe, your account is paused.</P>
           </div>
         ),
       },

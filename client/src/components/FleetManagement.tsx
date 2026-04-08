@@ -376,7 +376,7 @@ export function FleetManagement() {
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">

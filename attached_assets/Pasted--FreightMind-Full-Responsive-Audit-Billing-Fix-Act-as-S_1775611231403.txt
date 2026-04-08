@@ -1,0 +1,426 @@
+# FreightMind — Full Responsive Audit + Billing Fix
+## Act as Senior Fullstack Frontend Engineer
+
+---
+
+## PRIORITY 0 — BILLING PAGE PRICING FIX (Critical — Wrong Prices Live)
+
+**Problem:** The billing/subscription page shows OLD prices ($25/$35/$89) instead of current prices.
+
+**Correct prices (replace everywhere in frontend):**
+
+| Plan | Monthly | Annual | Description |
+|---|---|---|---|
+| Starter | $49/mo | $490/yr | Fleet management, real-time tracking, basic routing, BOL/POD, PWA driver app, 3 depots, 10 users |
+| Pro | $99/mo | $990/yr | Everything in Starter + 3D Elevation routing, weather intelligence, AI fuel predictions, CRM (500 customers), 10 depots, 25 users |
+| Business | $199/mo | $1,990/yr | Everything in Pro + Advanced AI analytics, white-label driver app, full API access, unlimited CRM, unlimited depots & users |
+| Enterprise | $499/mo | $4,990/yr | Everything + White label, dedicated account manager, WhatsApp support, AWS Marketplace billing, SLA guarantee |
+
+**All plans include: Unlimited trucks · Unlimited shipments · 30-day free trial · No credit card required**
+
+Fix the following files:
+1. Search for `$25`, `$35`, `$89` anywhere in the codebase → replace with correct prices above
+2. Update the pricing component/page (`BillingPage.tsx`, `SubscriptionPage.tsx`, `PricingSection.tsx` or equivalent)
+3. Update Stripe price IDs if hardcoded — use the environment variables `STRIPE_PRICE_*` from `.env`
+4. Update any static pricing in the landing page (`LandingPage.tsx`)
+5. Update plan feature lists to match the table above exactly
+
+After fix, verify prices show correctly at:
+- `/billing`
+- `/subscription`
+- Landing page pricing section
+
+---
+
+## PRIORITY 1 — RESPONSIVE AUDIT BREAKPOINTS
+
+Test and fix ALL components at these widths:
+
+| Name | Width | Target Device |
+|---|---|---|
+| xs | 375px | iPhone SE |
+| sm | 390px | iPhone 14 Pro |
+| md | 768px | iPad Mini |
+| lg | 1024px | iPad Pro |
+| xl | 1280px | Desktop |
+
+**Rule:** Use Tailwind responsive prefixes only (`sm:`, `md:`, `lg:`). No inline styles. No media query CSS unless absolutely necessary.
+
+---
+
+## PRIORITY 2 — NAVIGATION & SIDEBAR
+
+Fix at < 768px:
+
+```tsx
+// Sidebar must collapse to hamburger
+// Add to layout component:
+
+const [sidebarOpen, setSidebarOpen] = useState(false);
+
+// Hamburger button (top-left, 44px touch target):
+<button 
+  className="md:hidden fixed top-4 left-4 z-50 w-11 h-11 flex items-center justify-center bg-navy-800 rounded-lg border border-teal-500/20"
+  onClick={() => setSidebarOpen(true)}
+>
+  <Menu className="w-5 h-5 text-teal-400" />
+</button>
+
+// Sidebar overlay on mobile:
+<div className={`
+  fixed inset-0 z-40 md:relative md:inset-auto
+  ${sidebarOpen ? 'block' : 'hidden'} md:block
+`}>
+  {/* Dark backdrop - mobile only */}
+  <div 
+    className="fixed inset-0 bg-black/60 md:hidden" 
+    onClick={() => setSidebarOpen(false)} 
+  />
+  {/* Sidebar panel */}
+  <aside className="relative z-50 w-64 h-full bg-[#0B1629] border-r border-teal-500/10">
+    {/* sidebar content */}
+  </aside>
+</div>
+```
+
+Additional fixes:
+- Close sidebar on route change (`useEffect` watching `location.pathname`)
+- Top navbar: hide text labels on icons at < 768px, show icon only
+- User dropdown: position `right-0` not `left-0` to prevent overflow on mobile
+
+---
+
+## PRIORITY 3 — DASHBOARD PAGE (375px)
+
+```tsx
+// Stats cards: 2-column grid on mobile
+<div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+  {stats.map(stat => <StatCard key={stat.id} {...stat} />)}
+</div>
+
+// Charts: full width, adequate height
+<div className="w-full h-48 md:h-64">
+  <Chart ... />
+</div>
+
+// Recent shipments: card list on mobile, table on desktop
+<div className="block md:hidden">
+  {shipments.map(s => <ShipmentCard key={s.id} shipment={s} />)}
+</div>
+<div className="hidden md:block">
+  <ShipmentsTable shipments={shipments} />
+</div>
+```
+
+---
+
+## PRIORITY 4 — ALL MODALS & POPUPS (Critical)
+
+Every modal/dialog must be fixed for mobile. Apply these rules to ALL modals:
+
+### 4A — Modal container
+```tsx
+// Replace fixed-size modals with responsive ones:
+<div className="
+  fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4
+">
+  {/* Backdrop */}
+  <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+  
+  {/* Modal panel */}
+  <div className="
+    relative w-full sm:max-w-lg md:max-w-2xl
+    max-h-[90vh] overflow-y-auto
+    bg-[#0B1629] border border-teal-500/20
+    rounded-t-2xl sm:rounded-2xl
+    p-4 sm:p-6
+  ">
+    {/* content */}
+  </div>
+</div>
+```
+
+**Pattern:** On mobile → bottom sheet (slides up from bottom). On desktop → centered modal.
+
+### 4B — Modal header
+```tsx
+<div className="flex items-center justify-between mb-4">
+  <h2 className="text-lg sm:text-xl font-semibold text-white truncate pr-4">
+    {title}
+  </h2>
+  <button 
+    onClick={onClose}
+    className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-lg hover:bg-white/10"
+  >
+    <X className="w-5 h-5 text-gray-400" />
+  </button>
+</div>
+```
+
+### 4C — Modal forms
+```tsx
+// Two-column forms → single column on mobile
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+  <FormField label="Origin" ... />
+  <FormField label="Destination" ... />
+</div>
+
+// Input fields: full width, 44px min height touch targets
+<input className="w-full min-h-[44px] px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm" />
+
+// Submit buttons: full width on mobile
+<button className="w-full sm:w-auto px-6 py-3 bg-teal-500 text-navy-900 rounded-lg font-medium">
+  Save
+</button>
+```
+
+### 4D — Specific modals to fix
+
+Fix ALL of these modals to follow 4A/4B/4C rules:
+- Create Shipment modal
+- Edit Shipment modal
+- Create Vehicle modal
+- Assign Driver modal
+- Create Booking modal
+- Create Customer modal
+- Create Warehouse modal
+- Generate Document modal
+- Affiliate Login modal
+- Any confirmation dialogs (delete, cancel, etc.)
+- Any filter/search panels that open as overlays
+
+---
+
+## PRIORITY 5 — SHIPMENTS PAGE (375px)
+
+```tsx
+// Shipment list: card layout on mobile
+const ShipmentCard = ({ shipment }) => (
+  <div className="bg-white/5 rounded-xl p-4 border border-white/10 space-y-3">
+    {/* Header row */}
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <p className="text-xs text-gray-400">Tracking</p>
+        <p className="text-sm font-mono text-teal-400 truncate">{shipment.tracking_number}</p>
+      </div>
+      <StatusBadge status={shipment.status} />
+    </div>
+    {/* Route */}
+    <div className="flex items-center gap-2 text-sm">
+      <span className="text-gray-300 truncate">{shipment.origin_city}</span>
+      <ArrowRight className="w-4 h-4 text-teal-400 flex-shrink-0" />
+      <span className="text-gray-300 truncate">{shipment.destination_city}</span>
+    </div>
+    {/* Footer */}
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-gray-500">{shipment.shipment_type}</span>
+      <button className="text-xs text-teal-400 underline">View Details</button>
+    </div>
+  </div>
+);
+
+// Filter bar: horizontal scroll on mobile
+<div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
+  {filters.map(f => <FilterChip key={f} {...f} />)}
+</div>
+```
+
+---
+
+## PRIORITY 6 — FLEET PAGE (375px)
+
+```tsx
+// Vehicle cards: full width on mobile, 2-col on tablet, 3-col on desktop
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {vehicles.map(v => <VehicleCard key={v.id} vehicle={v} />)}
+</div>
+
+// Vehicle card: compact on mobile
+const VehicleCard = ({ vehicle }) => (
+  <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+    <div className="flex items-start justify-between mb-3">
+      <div>
+        <p className="font-medium text-white">{vehicle.name}</p>
+        <p className="text-xs text-gray-400 font-mono">{vehicle.plate_number}</p>
+      </div>
+      <StatusBadge status={vehicle.status} />
+    </div>
+    <div className="space-y-1 text-sm text-gray-400 mb-4">
+      <p>{vehicle.make} {vehicle.model} · {vehicle.year}</p>
+      <p>Capacity: {vehicle.capacity?.toLocaleString()} kg</p>
+    </div>
+    <button 
+      onClick={() => navigate('/shipments')}
+      className="w-full py-2 text-xs text-teal-400 border border-teal-500/30 rounded-lg hover:bg-teal-500/10"
+    >
+      View Active Shipments
+    </button>
+  </div>
+);
+```
+
+---
+
+## PRIORITY 7 — DOCUMENTS PAGE (375px)
+
+```tsx
+// Document list: card-based on mobile (NOT table)
+const DocumentCard = ({ doc }) => (
+  <div className="bg-white/5 rounded-xl p-4 border border-white/10 flex items-center justify-between">
+    <div className="flex items-center gap-3 min-w-0">
+      <div className="w-9 h-9 rounded-lg bg-teal-500/10 flex items-center justify-center flex-shrink-0">
+        <FileText className="w-4 h-4 text-teal-400" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-white truncate">{doc.type}</p>
+        <p className="text-xs text-gray-400">{doc.tracking_number} · {formatDate(doc.created_at)}</p>
+      </div>
+    </div>
+    <button className="ml-2 flex-shrink-0 w-9 h-9 rounded-lg bg-teal-500/10 flex items-center justify-center">
+      <Download className="w-4 h-4 text-teal-400" />
+    </button>
+  </div>
+);
+```
+
+---
+
+## PRIORITY 8 — BILLING / SUBSCRIPTION PAGE (375px + Price Fix)
+
+After fixing prices per Priority 0, also fix layout:
+
+```tsx
+// Pricing cards: single column on mobile, 2-col on tablet, 4-col on desktop
+<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+  {plans.map(plan => <PlanCard key={plan.id} plan={plan} />)}
+</div>
+
+// Plan card: ensure full content visible on 375px
+const PlanCard = ({ plan }) => (
+  <div className={`rounded-2xl p-5 border ${plan.featured ? 'border-teal-500' : 'border-white/10'} bg-white/5`}>
+    <div className="mb-4">
+      <p className="text-xs text-teal-400 font-medium uppercase tracking-widest">{plan.name}</p>
+      <div className="flex items-baseline gap-1 mt-1">
+        <span className="text-3xl font-bold text-white">${plan.price}</span>
+        <span className="text-sm text-gray-400">/mo</span>
+      </div>
+      <p className="text-xs text-gray-500 mt-1">${plan.annual}/yr · Save 17%</p>
+    </div>
+    <ul className="space-y-2 mb-5">
+      {plan.features.map(f => (
+        <li key={f} className="flex items-start gap-2 text-sm text-gray-300">
+          <Check className="w-4 h-4 text-teal-400 flex-shrink-0 mt-0.5" />
+          {f}
+        </li>
+      ))}
+    </ul>
+    <button className={`w-full py-2.5 rounded-xl text-sm font-medium ${plan.featured ? 'bg-teal-500 text-navy-900' : 'border border-teal-500/30 text-teal-400'}`}>
+      {plan.current ? 'Current Plan' : 'Upgrade'}
+    </button>
+  </div>
+);
+```
+
+---
+
+## PRIORITY 9 — CUSTOMERS, WAREHOUSES, PROPOSALS (375px)
+
+Apply same pattern as Shipments for all list pages:
+- Replace tables with card grids on mobile
+- Filter chips: horizontal scroll
+- Action buttons: icon-only on mobile (tooltip on hover)
+- Detail pages: stack info sections vertically, full-width fields
+
+---
+
+## PRIORITY 10 — AFFILIATE PAGES (375px)
+
+```tsx
+// Affiliate login: centered card, full-width form
+<div className="min-h-screen flex items-center justify-center p-4">
+  <div className="w-full max-w-sm bg-white/5 rounded-2xl p-6 border border-white/10">
+    {/* form */}
+  </div>
+</div>
+
+// Affiliate dashboard: stats in 2×2 grid on mobile
+<div className="grid grid-cols-2 gap-3">
+  <StatCard label="Total Referrals" value={stats.referrals} />
+  <StatCard label="Active Subs" value={stats.active} />
+  <StatCard label="Monthly Commission" value={`$${stats.monthly}`} />
+  <StatCard label="Total Earned" value={`$${stats.total}`} />
+</div>
+```
+
+---
+
+## PRIORITY 11 — GLOBAL FIXES (Apply Everywhere)
+
+1. **Touch targets** — all buttons, links, checkboxes: minimum 44×44px
+   ```tsx
+   className="min-h-[44px] min-w-[44px]"
+   ```
+
+2. **Text overflow** — all table cells, card titles: use `truncate` class
+   ```tsx
+   className="truncate max-w-[120px]"
+   ```
+
+3. **Horizontal scroll prevention** — no element should cause `overflow-x` on body
+   ```tsx
+   // Add to root layout:
+   className="overflow-x-hidden"
+   ```
+
+4. **Form inputs on iOS** — prevent zoom on focus (font-size minimum 16px)
+   ```tsx
+   className="text-base" // 16px = no zoom on iOS
+   ```
+
+5. **Safe area on notched phones** — add padding for home indicator
+   ```tsx
+   className="pb-safe" // or pb-6 on mobile
+   ```
+
+6. **Scroll restoration** — on route change, scroll to top
+   ```tsx
+   useEffect(() => window.scrollTo(0, 0), [location.pathname]);
+   ```
+
+7. **Loading states on mobile** — spinners must be centered and visible
+   ```tsx
+   <div className="flex items-center justify-center min-h-[200px]">
+     <Loader2 className="w-6 h-6 animate-spin text-teal-400" />
+   </div>
+   ```
+
+---
+
+## AFTER ALL FIXES — DEPLOY
+
+```bash
+cd ~/FreightMindProduction && \
+git pull origin main && \
+cp .env client/.env && \
+npm run build && \
+sudo cp -r dist/public/* /opt/freightmind/dist/public/ && \
+pm2 restart freightmind && \
+sleep 3 && \
+curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+```
+
+## VERIFICATION CHECKLIST
+
+After deploy, test on a real 375px viewport (Chrome DevTools → iPhone SE):
+
+- [ ] Sidebar hamburger appears and works
+- [ ] Dashboard stats show 2×2 grid
+- [ ] Shipment list shows cards (not table)
+- [ ] Create Shipment modal opens as bottom sheet
+- [ ] All form inputs are usable without horizontal scroll
+- [ ] Billing page shows $49/$99/$199/$499
+- [ ] Fleet cards are full-width
+- [ ] Documents page shows download cards
+- [ ] Affiliate dashboard shows 2×2 stats
+- [ ] No horizontal scroll on any page
+- [ ] All buttons are at least 44px tall
