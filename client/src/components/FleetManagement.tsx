@@ -124,24 +124,24 @@ export function FleetManagement() {
   const queryClient = useQueryClient();
 
   // Fetch fleet data
-  const { data: vehicles = [], isLoading: vehiclesLoading } = useQuery({
+  const { data: vehicles = [], isLoading: vehiclesLoading, error: vehiclesError } = useQuery({
     queryKey: ['/api/fleet/vehicles'],
-    queryFn: () => apiRequest('GET', '/api/fleet/vehicles').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/vehicles'),
   });
 
   const { data: drivers = [], isLoading: driversLoading } = useQuery({
     queryKey: ['/api/fleet/drivers'],
-    queryFn: () => apiRequest('GET', '/api/fleet/drivers').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/drivers'),
   });
 
   const { data: maintenance = [], isLoading: maintenanceLoading } = useQuery({
     queryKey: ['/api/fleet/maintenance'],
-    queryFn: () => apiRequest('GET', '/api/fleet/maintenance').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/maintenance'),
   });
 
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ['/api/fleet/analytics'],
-    queryFn: () => apiRequest('GET', '/api/fleet/analytics').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/analytics'),
   });
 
   // Vehicle form state
@@ -489,9 +489,37 @@ export function FleetManagement() {
             </Button>
           </div>
 
+          {/* Error display */}
+          {vehiclesError && (
+            <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl p-4">
+              <p className="text-red-600 dark:text-red-400 font-medium text-sm">Fleet API Error</p>
+              <p className="text-red-500 dark:text-red-300 text-xs mt-1">{(vehiclesError as any)?.message || 'Failed to load vehicles'}</p>
+            </div>
+          )}
+
           {/* Vehicle Grid */}
+          {vehiclesLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1,2,3,4,5,6].map(i => (
+                <div key={i} className="bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10 rounded-2xl p-5 animate-pulse">
+                  <div className="h-4 bg-gray-100 dark:bg-white/5 rounded w-2/3 mb-2" />
+                  <div className="h-3 bg-gray-100 dark:bg-white/5 rounded w-1/2 mb-4" />
+                  <div className="grid grid-cols-2 gap-2 mb-4">
+                    {[1,2,3,4].map(j => <div key={j} className="h-10 bg-gray-100 dark:bg-white/5 rounded-xl" />)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {vehicles.map((vehicle: Vehicle) => (
+            {vehicles.length === 0 && !vehiclesError && (
+              <div className="col-span-3 text-center py-12">
+                <Truck className="w-12 h-12 text-gray-200 dark:text-white/10 mx-auto mb-3" />
+                <p className="text-gray-400 dark:text-gray-500 font-medium">No vehicles found</p>
+                <p className="text-gray-300 dark:text-gray-600 text-sm mt-1">Add your first vehicle to get started</p>
+              </div>
+            )}
+            {(Array.isArray(vehicles) ? vehicles : []).map((vehicle: Vehicle) => (
               <div
                 key={vehicle.id}
                 onClick={() => setSelectedVehicle(vehicle)}
@@ -564,6 +592,7 @@ export function FleetManagement() {
               </div>
             ))}
           </div>
+          )}
 
           {/* Add Vehicle Form */}
           {showVehicleForm && (
@@ -1116,7 +1145,7 @@ function AssignedShipmentsView() {
   // Fetch assigned shipments
   const { data: assignedShipments = [], isLoading: assignedLoading } = useQuery({
     queryKey: ['/api/fleet/assigned-shipments'],
-    queryFn: () => apiRequest('GET', '/api/fleet/assigned-shipments').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/assigned-shipments'),
   });
 
   const getPriorityColor = (priority: string) => {
