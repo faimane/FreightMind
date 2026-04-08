@@ -1,0 +1,512 @@
+# FreightMind — Fleet Data Fix + Booking Feed Redesign
+## Act as Senior Fullstack DevOps Engineer
+
+---
+
+## PRIORITY 0 — DIAGNOSE DATABASE ISSUE (Run First)
+
+**Problem:** Fleet Management shows no data after seed operations. Likely cause: seed ran against wrong database or data was inserted into dev DB instead of production Neon DB.
+
+### 0A — Verify which database is connected
+
+```typescript
+// Add this temporary debug route to server/routes.ts or equivalent:
+app.get('/api/debug/db-check', async (req, res) => {
+  try {
+    const result = await db.execute(sql`
+      SELECT 
+        current_database() as db_name,
+        (SELECT count(*) FROM vehicles) as vehicle_count,
+        (SELECT count(*) FROM shipments) as shipment_count,
+        (SELECT count(*) FROM users) as user_count,
+        (SELECT count(*) FROM bookings) as booking_count
+    `);
+    res.json(result.rows[0]);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+```
+
+Call this endpoint and check the counts. If vehicle_count = 0 → data was seeded to wrong DB.
+
+### 0B — Check if vehicles table exists
+
+```typescript
+app.get('/api/debug/tables', async (req, res) => {
+  const result = await db.execute(sql`
+    SELECT table_name 
+    FROM information_schema.tables 
+    WHERE table_schema = 'public'
+    ORDER BY table_name
+  `);
+  res.json(result.rows.map(r => r.table_name));
+});
+```
+
+### 0C — Check DATABASE_URL in use
+
+```typescript
+app.get('/api/debug/env', async (req, res) => {
+  const url = process.env.DATABASE_URL || 'NOT SET';
+  // Show only the host part, not credentials
+  const host = url.split('@')[1]?.split('/')[0] || 'unknown';
+  res.json({ db_host: host, node_env: process.env.NODE_ENV });
+});
+```
+
+**After diagnosis:** Remove all 3 debug routes before committing.
+
+---
+
+## PRIORITY 1 — SEED FLEET DATA INTO CORRECT DATABASE
+
+After confirming the correct DB connection, seed all fleet data:
+
+### 1A — Vehicles
+
+```sql
+INSERT INTO vehicles (
+  name, plate_number, type, status, capacity, 
+  fuel_type, year, make, model, user_id,
+  current_mileage, last_service_date, next_service_due
+)
+SELECT
+  v.name, v.plate, v.type, v.status, v.capacity,
+  v.fuel, v.year, v.make, v.model,
+  u.id,
+  v.mileage, v.last_service::date, v.next_service::date
+FROM (VALUES
+  ('Truck Alpha',   'HH-FM-001', 'truck', 'active',      15000, 'diesel', 2022, 'Mercedes', 'Actros',  125000, '2026-01-15', '2026-07-15'),
+  ('Van Beta',      'HH-FM-002', 'van',   'active',       3500, 'diesel', 2023, 'Ford',     'Transit',  45000, '2026-02-10', '2026-08-10'),
+  ('Truck Gamma',   'HH-FM-003', 'truck', 'maintenance', 20000, 'diesel', 2021, 'Volvo',    'FH16',    210000, '2025-11-20', '2026-05-20'),
+  ('Sprinter Delta','HH-FM-004', 'van',   'active',       2000, 'diesel', 2024, 'Mercedes', 'Sprinter',  8000, '2026-03-01', '2026-09-01'),
+  ('Truck Epsilon', 'HH-FM-005', 'truck', 'active',      18000, 'diesel', 2022, 'DAF',      'XF',      178000, '2026-02-28', '2026-08-28')
+) AS v(name, plate, type, status, capacity, fuel, year, make, model, mileage, last_service, next_service)
+CROSS JOIN (SELECT id FROM users WHERE role = 'admin' LIMIT 1) u
+ON CONFLICT (plate_number) DO NOTHING;
+```
+
+### 1B — Assign vehicles to existing shipments
+
+```sql
+-- Assign Truck Alpha to most recent in_transit shipment
+UPDATE shipments 
+SET assigned_vehicle_id = (SELECT id FROM vehicles WHERE plate_number = 'HH-FM-001' LIMIT 1),
+    driver_name = 'Hans Weber',
+    driver_lat = 53.5488,
+    driver_lng = 9.9872,
+    driver_last_seen = NOW(),
+    driver_token = 'demo-driver-token-alpha',
+    driver_token_expires_at = NOW() + INTERVAL '7 days'
+WHERE status = 'in_transit' 
+AND assigned_vehicle_id IS NULL
+LIMIT 1;
+
+-- Assign Van Beta to a pending shipment
+UPDATE shipments 
+SET assigned_vehicle_id = (SELECT id FROM vehicles WHERE plate_number = 'HH-FM-002' LIMIT 1),
+    driver_name = 'Marco Rossi'
+WHERE status = 'pending' 
+AND assigned_vehicle_id IS NULL
+LIMIT 1;
+```
+
+### 1C — Verify seed worked
+
+```sql
+SELECT 
+  v.name, v.plate_number, v.status, v.type,
+  COUNT(s.id) as assigned_shipments
+FROM vehicles v
+LEFT JOIN shipments s ON s.assigned_vehicle_id = v.id
+GROUP BY v.id, v.name, v.plate_number, v.status, v.type
+ORDER BY v.name;
+```
+
+Expected: 5 vehicles, Truck Alpha with 1 shipment, Van Beta with 1 shipment.
+
+---
+
+## PRIORITY 2 — FIX FLEET MANAGEMENT API
+
+If fleet page shows no data despite vehicles existing in DB, fix the API route:
+
+### 2A — Check the vehicles GET endpoint
+
+```typescript
+// Verify this route exists and works in server/routes/fleet.ts or equivalent:
+router.get('/api/vehicles', requireAuth, async (req, res) => {
+  try {
+    const vehicles = await db
+      .select()
+      .from(vehiclesTable)
+      .where(eq(vehiclesTable.userId, req.user.id)) // ← Check this filter
+      .orderBy(vehiclesTable.name);
+    
+    res.json(vehicles);
+  } catch (error) {
+    console.error('[FLEET] Error fetching vehicles:', error);
+    res.status(500).json({ error: 'Failed to fetch vehicles' });
+  }
+});
+```
+
+**Common issue:** If vehicles were seeded with admin user_id but you're logged in as a different user, the `userId` filter returns 0 results.
+
+**Fix:** For admin users, return ALL vehicles regardless of user_id:
+
+```typescript
+router.get('/api/vehicles', requireAuth, async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'admin';
+    
+    const vehicles = isAdmin
+      ? await db.select().from(vehiclesTable).orderBy(vehiclesTable.name)
+      : await db.select().from(vehiclesTable)
+          .where(eq(vehiclesTable.userId, req.user.id))
+          .orderBy(vehiclesTable.name);
+    
+    res.json(vehicles);
+  } catch (error) {
+    console.error('[FLEET] Error fetching vehicles:', error);
+    res.status(500).json({ error: 'Failed to fetch vehicles' });
+  }
+});
+```
+
+### 2B — Check Fleet Management frontend query
+
+In `FleetManagementPage.tsx`, verify the API call:
+
+```typescript
+const { data: vehicles = [], isLoading } = useQuery({
+  queryKey: ['/api/vehicles'],
+  queryFn: async () => {
+    const res = await fetch('/api/vehicles', { credentials: 'include' });
+    if (!res.ok) throw new Error('Failed to fetch vehicles');
+    return res.json();
+  }
+});
+
+// Add debug log temporarily:
+console.log('[FLEET] vehicles:', vehicles, 'loading:', isLoading);
+```
+
+### 2C — Add empty state with action button
+
+If fleet page loads but shows 0 vehicles, the empty state must have a "Add Vehicle" button:
+
+```tsx
+{vehicles.length === 0 && !isLoading && (
+  <div className="flex flex-col items-center justify-center py-16 text-center">
+    <Truck className="w-12 h-12 text-teal-400/40 mb-4" />
+    <h3 className="text-lg font-medium text-white mb-2">No vehicles yet</h3>
+    <p className="text-sm text-gray-400 mb-6">Add your first vehicle to start tracking your fleet</p>
+    <button 
+      onClick={() => setShowAddVehicle(true)}
+      className="px-4 py-2 bg-teal-500 text-navy-900 rounded-lg text-sm font-medium"
+    >
+      + Add Vehicle
+    </button>
+  </div>
+)}
+```
+
+---
+
+## PRIORITY 3 — BOOKING FEED REDESIGN
+
+**Problems identified:**
+1. Test user names visible ("Aimane Fadil", "Dev Test User")
+2. Dates from Sep 2025 — looks abandoned
+3. X button red — confusing (delete? cancel?)
+4. 0 views/comments on all posts — looks like dead platform
+5. Style too generic — needs freight marketplace feel
+
+### 3A — Seed realistic bookings
+
+```sql
+-- Delete old test bookings
+DELETE FROM bookings WHERE user_id IN (
+  SELECT id FROM users WHERE email LIKE '%test%' OR name LIKE '%Test%'
+);
+
+-- Insert realistic freight bookings
+INSERT INTO bookings (
+  user_id, origin, destination, service_type, 
+  weight, declared_value, pickup_date,
+  status, views_count, likes_count, notes
+)
+SELECT 
+  (SELECT id FROM users WHERE role = 'admin' LIMIT 1),
+  b.origin, b.dest, b.service, b.weight, b.value, 
+  (NOW() - (b.days_ago || ' days')::interval)::date,
+  'pending', b.views, b.likes, b.notes
+FROM (VALUES
+  ('Hamburg, Germany',     'Rotterdam, Netherlands', 'FTL',      18500, 42000, 1, 34, 7, 'Hazmat Class 3 — ADR certified driver required'),
+  ('Munich, Germany',      'Milan, Italy',           'LTL',       3200, 12500, 2, 18, 3, 'Temperature controlled 2–8°C'),
+  ('Frankfurt, Germany',   'Warsaw, Poland',         'FTL',      22000, 78000, 0, 51, 9, 'Oversize load — escort required'),
+  ('Brussels, Belgium',    'Madrid, Spain',          'standard',  5400, 23000, 3, 12, 2, 'Urgent — pickup before 14:00'),
+  ('Amsterdam, Netherlands','Paris, France',         'express',   1200,  8500, 0, 29, 5, 'Pharma grade — GMP documentation required'),
+  ('Lyon, France',         'Barcelona, Spain',       'LTL',       4800, 19000, 4,  8, 1, 'Fragile ceramics — extra packaging'),
+  ('Vienna, Austria',      'Budapest, Hungary',      'FTL',      14000, 35000, 1, 22, 4, 'Cross-border customs pre-cleared')
+) AS b(origin, dest, service, weight, value, days_ago, views, likes, notes);
+```
+
+### 3B — Redesign BookingCard component
+
+Replace the current card with a professional freight marketplace card:
+
+```tsx
+const BookingCard = ({ booking }) => {
+  const isUrgent = booking.pickup_date && 
+    new Date(booking.pickup_date) <= new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+  
+  const serviceIcon = {
+    'FTL': '🚛',
+    'LTL': '📦', 
+    'express': '⚡',
+    'air': '✈️',
+    'sea': '🚢',
+    'standard': '🚚'
+  }[booking.service_type] || '🚚';
+
+  return (
+    <div className="bg-[#0f1e38] border border-white/10 rounded-2xl p-5 hover:border-teal-500/30 transition-colors">
+      {/* Header */}
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center text-lg">
+            {serviceIcon}
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-teal-400 uppercase tracking-wide">
+                {booking.service_type?.toUpperCase()}
+              </span>
+              {isUrgent && (
+                <span className="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full">
+                  URGENT
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Posted {formatRelativeTime(booking.created_at)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <StatusBadge status={booking.status} />
+          {/* Replace red X with 3-dot menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center">
+                <MoreHorizontal className="w-4 h-4 text-gray-400" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>Share</DropdownMenuItem>
+              <DropdownMenuItem>Save</DropdownMenuItem>
+              <DropdownMenuItem className="text-red-400">Hide</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Route */}
+      <div className="flex items-center gap-3 mb-4 p-3 bg-white/5 rounded-xl">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-gray-500 mb-0.5">FROM</p>
+          <p className="text-sm font-medium text-white truncate">{booking.origin}</p>
+        </div>
+        <div className="flex flex-col items-center gap-1 flex-shrink-0">
+          <div className="w-16 h-px bg-teal-500/30 relative">
+            <div className="absolute -right-1 -top-1.5 text-teal-400">→</div>
+          </div>
+          <span className="text-xs text-gray-600">{booking.distance_km ? `${booking.distance_km} km` : ''}</span>
+        </div>
+        <div className="flex-1 min-w-0 text-right">
+          <p className="text-xs text-gray-500 mb-0.5">TO</p>
+          <p className="text-sm font-medium text-white truncate">{booking.destination}</p>
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        <div className="text-center p-2 bg-white/5 rounded-lg">
+          <p className="text-xs text-gray-500">Weight</p>
+          <p className="text-sm font-semibold text-white">
+            {booking.weight?.toLocaleString()} kg
+          </p>
+        </div>
+        <div className="text-center p-2 bg-white/5 rounded-lg">
+          <p className="text-xs text-gray-500">Value</p>
+          <p className="text-sm font-semibold text-white">
+            ${booking.declared_value?.toLocaleString()}
+          </p>
+        </div>
+        <div className="text-center p-2 bg-teal-500/10 rounded-lg">
+          <p className="text-xs text-teal-400">Pickup</p>
+          <p className="text-sm font-semibold text-teal-300">
+            {booking.pickup_date 
+              ? new Date(booking.pickup_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+              : 'Flexible'
+            }
+          </p>
+        </div>
+      </div>
+
+      {/* Notes */}
+      {booking.notes && (
+        <p className="text-xs text-gray-400 mb-4 p-2 bg-white/5 rounded-lg italic">
+          "{booking.notes}"
+        </p>
+      )}
+
+      {/* Footer */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <span className="flex items-center gap-1">
+            <Eye className="w-3.5 h-3.5" /> {booking.views_count || 0}
+          </span>
+          <span className="flex items-center gap-1">
+            <Heart className="w-3.5 h-3.5" /> {booking.likes_count || 0}
+          </span>
+          <span className="flex items-center gap-1">
+            <MessageCircle className="w-3.5 h-3.5" /> {booking.proposals_count || 0} proposals
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Social share - icon only */}
+          <button className="w-8 h-8 rounded-lg bg-white/5 hover:bg-blue-500/20 flex items-center justify-center transition-colors">
+            <Facebook className="w-3.5 h-3.5 text-gray-400" />
+          </button>
+          <button className="w-8 h-8 rounded-lg bg-white/5 hover:bg-blue-500/20 flex items-center justify-center transition-colors">
+            <Linkedin className="w-3.5 h-3.5 text-gray-400" />
+          </button>
+          {/* Main CTA */}
+          <button className="px-4 py-2 bg-teal-500 hover:bg-teal-400 text-[#0B1629] text-sm font-semibold rounded-xl transition-colors flex items-center gap-2">
+            <Send className="w-3.5 h-3.5" />
+            Submit Proposal
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+### 3C — Fix booking feed header stats
+
+Add a live stats bar above the feed:
+
+```tsx
+<div className="flex items-center gap-4 mb-6 overflow-x-auto pb-2">
+  <div className="flex-shrink-0 px-4 py-2 bg-white/5 rounded-xl text-center">
+    <p className="text-lg font-bold text-white">{totalBookings}</p>
+    <p className="text-xs text-gray-400">Active Loads</p>
+  </div>
+  <div className="flex-shrink-0 px-4 py-2 bg-teal-500/10 rounded-xl text-center">
+    <p className="text-lg font-bold text-teal-400">{urgentCount}</p>
+    <p className="text-xs text-gray-400">Urgent</p>
+  </div>
+  <div className="flex-shrink-0 px-4 py-2 bg-white/5 rounded-xl text-center">
+    <p className="text-lg font-bold text-white">{todayCount}</p>
+    <p className="text-xs text-gray-400">Posted Today</p>
+  </div>
+  <div className="flex-shrink-0 px-4 py-2 bg-orange-500/10 rounded-xl text-center">
+    <p className="text-lg font-bold text-orange-400">{avgValue}</p>
+    <p className="text-xs text-gray-400">Avg. Value</p>
+  </div>
+</div>
+```
+
+### 3D — Fix sidebar dark theme
+
+The sidebar uses light theme while FreightMind is dark. Force dark theme on sidebar:
+
+```tsx
+// In Sidebar/Layout component — force dark classes:
+<aside className="
+  w-64 h-screen fixed left-0 top-0
+  bg-[#0B1629] border-r border-teal-500/10
+  flex flex-col
+">
+  {/* Logo */}
+  <div className="p-4 border-b border-white/10">
+    <span className="font-syne font-bold text-xl text-teal-400">FreightMind</span>
+  </div>
+  {/* Nav items */}
+  <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+    {navItems.map(item => (
+      <NavLink
+        key={item.path}
+        to={item.path}
+        className={({ isActive }) => `
+          flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors
+          ${isActive 
+            ? 'bg-teal-500/10 text-teal-400 font-medium' 
+            : 'text-gray-400 hover:text-white hover:bg-white/5'
+          }
+        `}
+      >
+        <item.icon className="w-4 h-4 flex-shrink-0" />
+        {item.label}
+      </NavLink>
+    ))}
+  </nav>
+</aside>
+```
+
+---
+
+## PRIORITY 4 — AUTO-INCREMENT VIEWS ON BOOKING OPEN
+
+When a booking card is viewed, increment the view counter:
+
+```typescript
+// Backend route:
+router.post('/api/bookings/:id/view', async (req, res) => {
+  await db.execute(sql`
+    UPDATE bookings 
+    SET views_count = COALESCE(views_count, 0) + 1
+    WHERE id = ${req.params.id}
+  `);
+  res.json({ ok: true });
+});
+
+// Frontend — call on card mount:
+useEffect(() => {
+  fetch(`/api/bookings/${booking.id}/view`, { method: 'POST', credentials: 'include' });
+}, [booking.id]);
+```
+
+---
+
+## AFTER ALL FIXES — DEPLOY
+
+```bash
+cd ~/FreightMindProduction && \
+git pull origin main && \
+cp .env client/.env && \
+npm run build && \
+sudo cp -r dist/public/* /opt/freightmind/dist/public/ && \
+pm2 restart freightmind && \
+sleep 3 && \
+curl -s https://freightmind.co/api/debug/db-check
+```
+
+Remove debug routes after verification.
+
+## VERIFICATION CHECKLIST
+
+- [ ] `/api/debug/db-check` shows vehicle_count = 5
+- [ ] Fleet Management page shows 5 vehicles
+- [ ] Truck Alpha shows 1 active shipment
+- [ ] Booking Feed shows 7 realistic bookings (not test data)
+- [ ] All booking dates are recent (within last 5 days)
+- [ ] No red X button — replaced with 3-dot menu
+- [ ] Views counter increments on card open
+- [ ] Sidebar is dark navy #0B1629 on all pages
+- [ ] Urgent badge appears on pickup_date within 2 days
