@@ -943,14 +943,30 @@ body {
 html[dir="rtl"] aside.fixed {
   left: auto !important;
   right: 0 !important;
+  border-right: none !important;
+  border-left: 1px solid rgb(229 231 235) !important;
 }
 
-html[dir="rtl"] aside.fixed.-translate-x-full {
-  transform: translateX(100%) !important;
+.dark html[dir="rtl"] aside.fixed {
+  border-left-color: rgb(55 65 81) !important;
 }
 
-html[dir="rtl"] aside.fixed.translate-x-0 {
-  transform: translateX(0) !important;
+/* Mobile only: when menu is closed, hide to the RIGHT in RTL */
+@media (max-width: 767px) {
+  html[dir="rtl"] aside.fixed.-translate-x-full {
+    transform: translateX(100%) !important;
+  }
+
+  html[dir="rtl"] aside.fixed.translate-x-0 {
+    transform: translateX(0) !important;
+  }
+}
+
+/* Tablet / desktop: sidebar must always be visible in RTL */
+@media (min-width: 768px) {
+  html[dir="rtl"] aside.fixed {
+    transform: translateX(0) !important;
+  }
 }
 
 /* RTL — main content right-margin instead of left-margin */

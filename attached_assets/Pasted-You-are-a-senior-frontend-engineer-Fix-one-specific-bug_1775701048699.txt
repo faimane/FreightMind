@@ -1,0 +1,117 @@
+You are a senior frontend engineer. Fix one specific bug: in Arabic (RTL) 
+mode the sidebar completely disappears. Do not touch anything else.
+
+═══════════════════════════════════════════
+BUG — Sidebar disappears in Arabic RTL mode
+═══════════════════════════════════════════
+
+STEP 1 — READ FIRST, FIX SECOND
+Read these files before changing anything:
+- The main sidebar component
+- The layout wrapper component (MainLayout or similar)
+- The CSS/Tailwind classes on the sidebar container
+- The RTL implementation (where dir="rtl" is applied)
+
+Report what you find, then apply the fix.
+
+STEP 2 — ROOT CAUSE
+The sidebar disappearing in RTL is almost always one of these causes:
+
+CAUSE A — Sidebar uses fixed left positioning
+  position: fixed; left: 0;
+  In RTL this moves off screen because left becomes the wrong side.
+  Fix:
+  - Replace: left-0
+  - With: left-0 rtl:left-auto rtl:right-0
+
+CAUSE B — Sidebar uses translateX for show/hide
+  transform: translateX(-100%) — hides to the left
+  In RTL hiding should go to the right: translateX(+100%)
+  Fix:
+  - Add RTL-aware transform:
+    const sidebarTransform = isRTL 
+      ? (isOpen ? 'translateX(0)' : 'translateX(100%)')
+      : (isOpen ? 'translateX(0)' : 'translateX(-100%)')
+
+CAUSE C — Sidebar has negative margin or offset
+  margin-left: -256px to hide it
+  In RTL this pulls it wrong direction.
+  Fix: use rtl:margin-right instead of margin-left
+
+CAUSE D — Flex row direction reversed
+  The layout is: <div className="flex flex-row">
+    <Sidebar />
+    <MainContent />
+  </div>
+  When RTL reverses flex-row the sidebar visually moves to the right
+  but its positioning classes still target left — causing it to 
+  jump off screen.
+  Fix: 
+  - Remove any flex-row-reverse on the main layout wrapper in RTL
+  - Let dir="rtl" handle the visual flip naturally
+  - The sidebar should just be the first child in DOM order always
+
+CAUSE E — z-index conflict in RTL
+  Sidebar has z-index but in RTL another element overlaps it.
+  Fix: ensure sidebar has z-index: 40 minimum in all modes.
+
+STEP 3 — THE CORRECT RTL SIDEBAR IMPLEMENTATION
+Replace the sidebar positioning with this pattern:
+
+Desktop sidebar (always visible):
+  <aside className="
+    fixed top-0 h-full w-64 bg-white dark:bg-gray-900
+    left-0 rtl:left-auto rtl:right-0
+    z-40 border-r rtl:border-r-0 rtl:border-l
+    border-gray-200 dark:border-gray-700
+    transition-transform duration-200
+  ">
+
+Mobile sidebar (slide in/out):
+  In the component, detect RTL:
+  const isRTL = document.documentElement.dir === 'rtl'
+  
+  Then apply transform:
+  const drawerStyle = {
+    transform: isOpen 
+      ? 'translateX(0)' 
+      : isRTL ? 'translateX(100%)' : 'translateX(-100%)'
+  }
+  
+  And position:
+  className={`
+    fixed top-0 h-full w-64
+    ${isRTL ? 'right-0' : 'left-0'}
+    z-50
+  `}
+
+Main layout wrapper:
+  NEVER use flex-row-reverse for RTL on the main layout.
+  Just use normal flex-row — the dir="rtl" attribute handles 
+  visual reordering automatically in the browser.
+  
+  <div className="flex flex-row min-h-screen">
+    <Sidebar />
+    <main className="flex-1 overflow-auto">
+      {children}
+    </main>
+  </div>
+
+STEP 4 — SIDEBAR CONTENT IN RTL
+Once sidebar is visible, ensure content inside is correct:
+- Nav item icons on RIGHT, text on LEFT (RTL natural flow)
+- Active indicator bar on RIGHT side: 
+  border-l-4 → rtl:border-l-0 rtl:border-r-4
+- Logo aligned to right in RTL
+- Collapse button flips to other side:
+  right-0 in LTR → left-0 in RTL
+
+STEP 5 — VERIFY
+After fix confirm:
+1. Switch language to Arabic → sidebar is visible on RIGHT side
+2. Switch back to English → sidebar returns to LEFT side  
+3. On mobile Arabic: drawer slides in from RIGHT
+4. On mobile English: drawer slides in from LEFT
+5. Sidebar content (icons + text) readable in RTL
+6. No other pages or components broken
+7. npm run build shows zero errors
