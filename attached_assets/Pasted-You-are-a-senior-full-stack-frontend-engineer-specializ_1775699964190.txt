@@ -1,0 +1,350 @@
+You are a senior full-stack frontend engineer specializing in responsive 
+design and internationalization (i18n). Perform a full audit and fix of 
+FreightMind on two areas: complete responsiveness for all screens and 
+complete multi-language support for all languages.
+
+DO NOT break any existing functionality. DO NOT change backend routes, 
+database schema, or authentication. Read existing code before changing 
+anything.
+
+═══════════════════════════════════════════
+PART 1 — FULL RESPONSIVENESS AUDIT & FIX
+═══════════════════════════════════════════
+Target breakpoints:
+- Mobile: 320px – 767px
+- Tablet: 768px – 1023px  
+- Desktop: 1024px+
+
+── SIDEBAR & NAVIGATION ──────────────────
+- Desktop: full sidebar visible with text labels
+- Tablet: sidebar collapses to icon-only (48px wide), hover shows tooltip
+- Mobile: sidebar hidden completely, bottom navigation bar appears with 
+  5 icons (Shipments, Fleet, Bookings, Customers, Settings)
+- Hamburger menu button on mobile top header opens a slide-out drawer
+- Active route highlighted in both sidebar and bottom nav
+- Bottom nav must not overlap page content — add padding-bottom to main 
+  content area equal to bottom nav height (64px)
+
+── ALL CARDS (Vehicle, Driver, Shipment, Customer) ──
+- Desktop: 3 columns grid
+- Tablet: 2 columns grid
+- Mobile: 1 column full width, no horizontal overflow
+- Card padding: 16px mobile, 20px tablet, 24px desktop
+- Card text must not overflow — use text-ellipsis with max-width
+- All card action buttons (View Details, Maintenance, Assign) must be 
+  full width on mobile, side by side on tablet+
+
+── ALL POPUPS / MODALS / DIALOGS ──────────
+Audit every single modal in the app:
+- Vehicle Details modal
+- Driver Details modal  
+- Shipment Assignment modal
+- Maintenance modal
+- Booking modal
+- Any confirmation dialogs
+
+Rules for every modal:
+- Mobile: modal takes full screen (100vw x 100vh), slides up from bottom
+  like a bottom sheet, has a drag handle at top
+- Tablet: modal max-width 600px, centered, max-height 85vh with 
+  internal scroll
+- Desktop: modal max-width 700px, centered, max-height 80vh
+- Modal header (title + close button) always fixed at top, never scrolls
+- Modal footer (action buttons) always fixed at bottom, never scrolls  
+- Modal body scrolls independently between header and footer
+- Close button minimum size 44x44px (touch target)
+- Clicking backdrop closes modal
+- All modals must have aria-describedby set (no Radix warnings)
+- On mobile keyboard open: modal must resize and not hide behind keyboard
+
+── TABLES ────────────────────────────────
+- Desktop: full table with all columns visible
+- Tablet: hide lowest priority columns (keep ID, name, status, actions)
+- Mobile: convert table to card list — each row becomes a card
+- Never show horizontal scrollbar on mobile — always restructure layout
+- Shipment Assignment table: on mobile show origin → destination as main 
+  title, cargo and weight as subtitle, assign button full width below
+
+── FORMS ─────────────────────────────────
+- All form inputs minimum height 48px on mobile (touch friendly)
+- Labels always above inputs on mobile (never inline/floating)
+- Form submit buttons full width on mobile
+- Error messages below each field, never overlap content
+- Date pickers and dropdowns must be native on mobile for best UX
+
+── FLEET OVERVIEW DASHBOARD ──────────────
+- Stats cards (Total Vehicles, Active Vehicles, Total Drivers, 
+  Utilization Rate):
+  - Desktop: 4 in a row
+  - Tablet: 2x2 grid
+  - Mobile: 2x2 grid with smaller text
+- Fleet Performance and Recent Maintenance panels:
+  - Desktop: side by side (50/50)
+  - Tablet: side by side (50/50)  
+  - Mobile: stacked full width
+
+── TYPOGRAPHY SCALING ────────────────────
+- Page titles: 24px mobile, 28px tablet, 32px desktop
+- Card titles: 16px mobile, 18px desktop
+- Body text: 14px mobile, 14px desktop
+- Use clamp() for fluid scaling:
+  font-size: clamp(14px, 2vw, 16px)
+
+── TOUCH TARGETS ─────────────────────────
+- Every clickable element minimum 44x44px
+- Buttons minimum height 44px on mobile
+- Icon buttons must have visible touch area even if icon is smaller
+- Add padding to small icons to meet 44px minimum
+
+── GENERAL RULES ─────────────────────────
+- Use Tailwind responsive prefixes: sm: md: lg:
+- No inline styles for responsive behavior — Tailwind classes only
+- Test every page at 375px (iPhone SE), 768px (iPad), 1280px (desktop)
+- No content hidden behind fixed headers or footers
+- All horizontal padding: px-4 mobile, px-6 tablet, px-8 desktop
+- Smooth transitions: transition-all duration-200
+
+═══════════════════════════════════════════
+PART 2 — COMPLETE MULTI-LANGUAGE SUPPORT
+═══════════════════════════════════════════
+FreightMind must support exactly these 8 languages:
+1. English (en) — default
+2. French (fr)
+3. Arabic (ar) — RTL layout required
+4. Spanish (es)
+5. German (de)
+6. Turkish (tr)
+7. Chinese Simplified (zh)
+8. Dutch (nl)
+
+── STEP 1: AUDIT EXISTING i18n SETUP ────
+Read the existing translation system first:
+- Find the i18n config file (i18n.ts, translations.ts, or similar)
+- Find the language switcher component
+- Find all existing translation keys
+- List which languages have complete translations vs incomplete
+
+── STEP 2: COMPLETE TRANSLATION KEYS ────
+Create or update translations file with ALL UI strings.
+Every hardcoded string must be a translation key.
+
+Provide complete translations in all 8 languages for every key:
+
+{
+  "nav": {
+    "shipments": "",
+    "bookings": "",
+    "bookingFeed": "",
+    "proposals": "",
+    "customers": "",
+    "fleetManagement": "",
+    "warehouses": "",
+    "documents": "",
+    "billing": "",
+    "subscription": "",
+    "settings": "",
+    "logout": ""
+  },
+  "fleet": {
+    "title": "",
+    "addVehicle": "",
+    "viewDetails": "",
+    "maintenance": "",
+    "active": "",
+    "inactive": "",
+    "gpsActive": "",
+    "gpsInactive": "",
+    "totalVehicles": "",
+    "activeVehicles": "",
+    "totalDrivers": "",
+    "utilizationRate": "",
+    "fleetPerformance": "",
+    "recentMaintenance": "",
+    "fuelEfficiency": "",
+    "safetyScore": "",
+    "maintenanceCost": "",
+    "assignShipment": "",
+    "vehicleDetails": "",
+    "plateNumber": "",
+    "make": "",
+    "model": "",
+    "year": "",
+    "capacity": "",
+    "mileage": "",
+    "driver": "",
+    "location": "",
+    "tabs": {
+      "overview": "",
+      "vehicles": "",
+      "drivers": "",
+      "assignment": "",
+      "assigned": "",
+      "maintenance": ""
+    }
+  },
+  "shipments": {
+    "title": "",
+    "origin": "",
+    "destination": "",
+    "status": "",
+    "cargo": "",
+    "weight": "",
+    "pickupDate": "",
+    "assign": "",
+    "unassigned": "",
+    "assigned": "",
+    "inTransit": "",
+    "delivered": "",
+    "noUnassigned": ""
+  },
+  "common": {
+    "save": "",
+    "cancel": "",
+    "delete": "",
+    "edit": "",
+    "close": "",
+    "confirm": "",
+    "loading": "",
+    "error": "",
+    "success": "",
+    "noData": "",
+    "search": "",
+    "filter": "",
+    "actions": "",
+    "status": "",
+    "date": "",
+    "name": "",
+    "email": "",
+    "phone": ""
+  },
+  "errors": {
+    "assignFailed": "",
+    "loadFailed": "",
+    "saveFailed": "",
+    "required": ""
+  }
+}
+
+Fill every value above in all 8 languages:
+- en: English
+- fr: French
+- ar: Arabic (use proper Arabic script)
+- es: Spanish
+- de: German
+- tr: Turkish
+- zh: Chinese Simplified (use proper Chinese characters)
+- nl: Dutch
+
+── STEP 3: RTL SUPPORT FOR ARABIC ───────
+When language is 'ar' apply full RTL layout:
+
+  useEffect(() => {
+    if (language === 'ar') {
+      document.documentElement.dir = 'rtl'
+      document.documentElement.lang = 'ar'
+      document.body.classList.add('rtl')
+    } else {
+      document.documentElement.dir = 'ltr'
+      document.documentElement.lang = language
+      document.body.classList.remove('rtl')
+    }
+  }, [language])
+
+RTL rules:
+- Sidebar appears on RIGHT side
+- All flex rows reverse: use rtl:flex-row-reverse
+- Text alignment flips: rtl:text-right
+- Margins flip: rtl:mr-4 instead of ml-4
+- Directional icons (arrows, chevrons) flip horizontally
+- Use Arabic-compatible font: 'Cairo' from Google Fonts
+  loaded only when language === 'ar'
+- Numbers stay LTR inside RTL text (unicode-bidi: embed)
+
+── STEP 4: LANGUAGE SWITCHER COMPONENT ──
+Location: top header bar, right side near user avatar
+
+Shows current language as flag + code: 🇬🇧 EN
+
+Dropdown shows all 8 options:
+  🇬🇧 English
+  🇫🇷 Français
+  🇸🇦 العربية
+  🇪🇸 Español
+  🇩🇪 Deutsch
+  🇹🇷 Türkçe
+  🇨🇳 中文
+  🇳🇱 Nederlands
+
+- Selected language shows a checkmark ✓
+- Language saved to localStorage — persists on page refresh
+- On mobile: language switcher inside Settings page instead of header
+- Switching language applies instantly with no page reload
+
+── STEP 5: APPLY TRANSLATIONS EVERYWHERE ─
+Replace every hardcoded string with t('key') calls.
+
+Priority order:
+1. Navigation items (sidebar + bottom nav)
+2. Fleet Management (all tabs, cards, modals, buttons)
+3. Shipments page
+4. Bookings page
+5. All modal titles and buttons
+6. All form labels and placeholders
+7. All error and success toast messages
+8. All empty state messages
+9. Page titles and breadcrumbs
+
+── STEP 6: NUMBER & DATE FORMATTING ─────
+Apply locale-aware formatting using Intl API:
+
+Numbers:
+  const formatNumber = (num, locale) =>
+    new Intl.NumberFormat(locale).format(num)
+
+Dates:
+  const formatDate = (date, locale) =>
+    new Intl.DateTimeFormat(locale, {
+      year: 'numeric', month: 'short', day: 'numeric'
+    }).format(new Date(date))
+
+Currency:
+  const formatCurrency = (amount, locale, currency = 'USD') =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency', currency
+    }).format(amount)
+
+Locale mapping:
+  en → 'en-US'
+  fr → 'fr-FR'
+  ar → 'ar-SA'
+  es → 'es-ES'
+  de → 'de-DE'
+  tr → 'tr-TR'
+  zh → 'zh-CN'
+  nl → 'nl-NL'
+
+Apply to: all dates in cards, all money values, all numeric metrics.
+
+═══════════════════════════════════════════
+DELIVERY ORDER — do in exact sequence
+═══════════════════════════════════════════
+1. Read all existing components and i18n setup — report what exists
+2. Fix mobile sidebar → bottom navigation
+3. Fix all modals (bottom sheet on mobile, centered on tablet/desktop)
+4. Fix all card grids responsiveness
+5. Fix tables → card list on mobile
+6. Fix all touch targets to minimum 44px
+7. Create complete translations for all 8 languages
+8. Implement RTL layout for Arabic
+9. Build language switcher component with localStorage persistence
+10. Replace all hardcoded strings with t() keys
+11. Apply Intl number/date/currency formatting
+12. Final check: test every page at 375px, 768px, 1280px
+
+After all fixes:
+- Run: npm run build
+- Confirm zero TypeScript errors
+- Confirm zero console warnings
+- Confirm language switcher cycles through all 8 languages correctly
+- Confirm Arabic flips to full RTL layout
+- Confirm all modals work on 375px screen width

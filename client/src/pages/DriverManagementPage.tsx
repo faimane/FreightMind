@@ -381,6 +381,7 @@ export default function DriverManagementPage() {
               <CardDescription>Current and recent driver assignments</CardDescription>
             </CardHeader>
             <CardContent>
+              <div className="overflow-x-auto -mx-4 sm:mx-0">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -429,6 +430,7 @@ export default function DriverManagementPage() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

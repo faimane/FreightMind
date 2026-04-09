@@ -47,12 +47,27 @@ i18n
     },
   });
 
-// Set document direction for RTL languages
+// Set document direction for RTL languages and load Arabic font
 i18n.on('languageChanged', (lng) => {
   const rtlLanguages = ['ar'];
   const direction = rtlLanguages.includes(lng) ? 'rtl' : 'ltr';
   document.documentElement.setAttribute('dir', direction);
   document.documentElement.setAttribute('lang', lng);
+
+  // Load Cairo font dynamically only when Arabic is selected
+  const fontLinkId = 'cairo-font-link';
+  if (lng === 'ar') {
+    if (!document.getElementById(fontLinkId)) {
+      const link = document.createElement('link');
+      link.id = fontLinkId;
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap';
+      document.head.appendChild(link);
+    }
+    document.body.classList.add('rtl');
+  } else {
+    document.body.classList.remove('rtl');
+  }
 });
 
 export default i18n;

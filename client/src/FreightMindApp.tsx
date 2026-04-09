@@ -83,6 +83,42 @@ function useReferralTracking() {
 
 // QueryClient is now imported from @/lib/queryClient with proper default query function
 
+function BottomNav() {
+  const [location, setLocation] = useLocation();
+  const { t } = useTranslation();
+
+  const navItems = [
+    { label: t('navigation.shipments'), icon: <Package size={22} />, path: '/shipments' },
+    { label: t('navigation.fleet'), icon: <Truck size={22} />, path: '/fleet' },
+    { label: t('navigation.dashboard'), icon: <LayoutDashboard size={22} />, path: '/' },
+    { label: t('navigation.bookings'), icon: <CalendarDays size={22} />, path: '/bookings' },
+    { label: t('navigation.settings'), icon: <Settings size={22} />, path: '/settings' },
+  ];
+
+  return (
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 z-40 flex items-stretch safe-area-bottom">
+      {navItems.map((item) => {
+        const isActive = item.path === '/' ? location === '/' : location.startsWith(item.path);
+        return (
+          <button
+            key={item.path}
+            onClick={() => setLocation(item.path)}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+              isActive
+                ? 'text-[#00C9B1]'
+                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+            }`}
+            aria-label={item.label}
+          >
+            <span className={`transition-transform ${isActive ? 'scale-110' : ''}`}>{item.icon}</span>
+            <span className="text-[10px] font-medium leading-none truncate max-w-[56px]">{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobileMenuOpen: boolean; setIsMobileMenuOpen: (v: boolean) => void }) {
   const [location, setLocation] = useLocation();
   const { t } = useTranslation();
@@ -90,7 +126,6 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
 
   const userPlan: string = (user as any)?.subscriptionPlan || 'starter';
 
-  // Close mobile menu when route changes
   React.useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location]);
@@ -106,9 +141,7 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
     { label: t('navigation.fleet'), icon: <Truck size={20} />, path: "/fleet" },
     { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
     { label: t('navigation.documents'), icon: <FileText size={20} />, path: "/documents" },
-
   ];
-
 
   const accountMenu = [
     { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
@@ -125,75 +158,82 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
     <>
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div 
+        <div
           className="md:hidden fixed inset-0 bg-black bg-opacity-60 z-40"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar — mobile: full-width drawer, tablet: icon-only (w-14), desktop: full (w-64) */}
       <aside className={`
         bg-white dark:bg-gray-900 shadow-xl border-r border-gray-200 dark:border-gray-700 z-50
-        fixed top-16 left-0 h-[calc(100vh-4rem)] w-64 p-4 overflow-y-auto
-        transform transition-transform duration-300 ease-in-out
+        fixed top-16 left-0 h-[calc(100vh-4rem)] overflow-y-auto
+        transition-all duration-300 ease-in-out
+        w-64 p-4
         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-        md:translate-x-0
+        md:translate-x-0 md:w-14 md:p-2
+        lg:w-64 lg:p-4
       `}>
-        <nav className="space-y-2">
+        <nav className="space-y-1">
           {/* Main Menu */}
           {menu.map((item) => {
             const isLocked = item.feature
               ? !['admin'].includes((user as any)?.role ?? '') && !planHasFeature(userPlan, item.feature as any)
               : false;
+            const isActive = item.path === '/' ? location === '/' : location === item.path;
 
             return (
               <div
                 key={item.label}
                 onClick={() => isLocked ? handleNavClick('/pricing') : handleNavClick(item.path)}
-                title={isLocked ? `Upgrade your plan to access ${item.label}` : undefined}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer group ${
+                title={item.label}
+                className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isLocked
                     ? 'text-gray-400 dark:text-gray-600 opacity-60 hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                    : location === item.path
+                    : isActive
                       ? 'bg-[#0B1629] text-white shadow-lg'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
-                <div className={`group-hover:scale-110 transition-transform ${
-                  isLocked ? 'text-gray-400 dark:text-gray-600' : location === item.path ? 'text-[#00C9B1]' : 'text-[#00C9B1]'
+                <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
+                  isLocked ? 'text-gray-400 dark:text-gray-600' : isActive ? 'text-[#00C9B1]' : 'text-[#00C9B1]'
                 }`}>
                   {item.icon}
                 </div>
-                <span className="font-medium text-sm flex-1">{item.label}</span>
-                {isLocked && <Lock size={12} className="text-gray-400 dark:text-gray-600 flex-shrink-0" />}
+                <span className="font-medium text-sm flex-1 hidden lg:block truncate">{item.label}</span>
+                {isLocked && <Lock size={12} className="text-gray-400 dark:text-gray-600 flex-shrink-0 hidden lg:block" />}
               </div>
             );
           })}
 
-
           {/* Account Section */}
-          <div className="mt-6 text-xs text-gray-500 tracking-widest px-4">ACCOUNT</div>
-          {accountMenu.map((item) => (
-            <div
-              key={item.label}
-              onClick={() => handleNavClick(item.path)}
-              className={`flex items-center gap-3 px-4 py-3 mt-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all cursor-pointer group ${
-                location === item.path
-                  ? 'bg-[#0B1629] text-white shadow-lg'
-                  : 'text-gray-700 dark:text-gray-200'
-              }`}
-            >
-              <div className={`group-hover:scale-110 transition-transform ${
-                location === item.path ? 'text-white' : item.color
-              }`}>
-                {item.icon}
+          <div className="mt-4 mb-1 text-xs text-gray-500 tracking-widest px-2 hidden lg:block">ACCOUNT</div>
+          <div className="mt-4 mb-1 border-t border-gray-200 dark:border-gray-700 lg:hidden" />
+          {accountMenu.map((item) => {
+            const isActive = location === item.path;
+            return (
+              <div
+                key={item.label}
+                onClick={() => handleNavClick(item.path)}
+                title={item.label}
+                className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
+                  isActive
+                    ? 'bg-[#0B1629] text-white shadow-lg'
+                    : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+                }`}
+              >
+                <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
+                  isActive ? 'text-white' : item.color
+                }`}>
+                  {item.icon}
+                </div>
+                <span className="font-medium text-sm hidden lg:block truncate">{item.label}</span>
               </div>
-              <span className="font-medium text-sm">{item.label}</span>
-            </div>
-          ))}
+            );
+          })}
 
           {/* Logout Button */}
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
             <div
               onClick={async () => {
                 try {
@@ -201,16 +241,16 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                   await logout();
                 } catch (error) {
                   console.error('Logout error:', error);
-                  // Fallback redirect if logout fails
                   window.location.replace('/');
                 }
               }}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all cursor-pointer group text-red-600 dark:text-red-400"
+              title={t('navigation.logout')}
+              className="flex items-center gap-3 px-2 py-2.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all cursor-pointer group text-red-600 dark:text-red-400 md:justify-center lg:justify-start md:px-2 lg:px-4"
             >
-              <div className="group-hover:scale-110 transition-transform">
+              <div className="flex-shrink-0 group-hover:scale-110 transition-transform">
                 <LogOut size={20} />
               </div>
-              <span className="font-medium text-sm">{t('navigation.logout')}</span>
+              <span className="font-medium text-sm hidden lg:block">{t('navigation.logout')}</span>
             </div>
           </div>
         </nav>
@@ -269,8 +309,8 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
       <div className="flex pt-16">
         <ResponsiveSidebar isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
 
-        {/* Main Content - Responsive */}
-        <main className="flex-1 md:ml-64 p-4 sm:p-6 w-full min-w-0">
+        {/* Main Content — responsive left-margin & bottom padding for bottom nav */}
+        <main className="flex-1 ml-0 md:ml-14 lg:ml-64 p-4 sm:p-6 w-full min-w-0 pb-20 md:pb-6">
 
           <div className="max-w-full mx-auto">
             <Switch>
@@ -302,6 +342,9 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
           </div>
         </main>
       </div>
+
+      {/* Bottom navigation — mobile only */}
+      <BottomNav />
     </div>
   );
 }

@@ -338,29 +338,31 @@ export function FleetManagement() {
 
   return (
     <div className="space-y-6">
-      {/* Navigation */}
-      <div className="flex space-x-2 bg-gray-50 dark:bg-gray-800 rounded-xl p-2">
-        {[
-          { id: 'overview', name: t('fleet.fleetOverview', 'Fleet Overview'), icon: <BarChart3 size={20} />, color: 'text-blue-600' },
-          { id: 'vehicles', name: t('fleet.vehicles', 'Vehicles'), icon: <Truck size={20} />, color: 'text-green-600' },
-          { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={20} />, color: 'text-purple-600' },
-          { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={20} />, color: 'text-orange-600' },
-          { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={20} />, color: 'text-emerald-600' },
-          { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={20} />, color: 'text-red-600' }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center space-x-2 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-              activeTab === tab.id
-                ? `bg-white ${tab.color} shadow-lg border border-gray-200`
-                : 'text-gray-700 hover:text-gray-900 hover:bg-white/50'
-            }`}
-          >
-            <span className={activeTab === tab.id ? tab.color : 'text-gray-500'}>{tab.icon}</span>
-            <span>{tab.name}</span>
-          </button>
-        ))}
+      {/* Navigation — scrollable on mobile */}
+      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex space-x-1.5 bg-gray-50 dark:bg-gray-800 rounded-xl p-1.5 min-w-max sm:min-w-0">
+          {[
+            { id: 'overview', name: t('fleet.fleetOverview', 'Fleet Overview'), icon: <BarChart3 size={18} />, color: 'text-blue-600' },
+            { id: 'vehicles', name: t('fleet.vehicles', 'Vehicles'), icon: <Truck size={18} />, color: 'text-green-600' },
+            { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={18} />, color: 'text-purple-600' },
+            { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={18} />, color: 'text-orange-600' },
+            { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={18} />, color: 'text-emerald-600' },
+            { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={18} />, color: 'text-red-600' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center space-x-1.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap min-h-[44px] ${
+                activeTab === tab.id
+                  ? `bg-white dark:bg-gray-700 ${tab.color} shadow-md border border-gray-200 dark:border-gray-600`
+                  : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-700/50'
+              }`}
+            >
+              <span className={activeTab === tab.id ? tab.color : 'text-gray-500 dark:text-gray-400'}>{tab.icon}</span>
+              <span className="hidden sm:inline">{tab.name}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Fleet Overview */}
@@ -582,16 +584,16 @@ export function FleetManagement() {
                   </span>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-col xs:flex-row gap-2">
                   <button
                     onClick={(e) => { e.stopPropagation(); setSelectedVehicle(vehicle); }}
-                    className="flex-1 py-2 text-xs text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-500/10 transition-colors"
+                    className="flex-1 min-h-[44px] py-2 text-xs text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-500/10 transition-colors"
                   >
                     View Details
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); setActiveTab('maintenance'); }}
-                    className="flex-1 py-2 text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+                    className="flex-1 min-h-[44px] py-2 text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
                   >
                     Maintenance
                   </button>

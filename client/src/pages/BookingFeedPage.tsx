@@ -735,24 +735,24 @@ export default function BookingFeedPage() {
             )}
           </DialogHeader>
           <div className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Carrier Name *</Label>
-                <Input value={proposalForm.carrierName} onChange={(e) => setProposalForm(p => ({ ...p, carrierName: e.target.value }))} className="mt-1 h-9 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="Your company" />
+                <Input value={proposalForm.carrierName} onChange={(e) => setProposalForm(p => ({ ...p, carrierName: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="Your company" />
               </div>
               <div>
                 <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Email *</Label>
-                <Input type="email" value={proposalForm.carrierEmail} onChange={(e) => setProposalForm(p => ({ ...p, carrierEmail: e.target.value }))} className="mt-1 h-9 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="contact@carrier.com" />
+                <Input type="email" value={proposalForm.carrierEmail} onChange={(e) => setProposalForm(p => ({ ...p, carrierEmail: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="contact@carrier.com" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Quoted Price (€) *</Label>
-                <Input type="number" value={proposalForm.quotedPrice} onChange={(e) => setProposalForm(p => ({ ...p, quotedPrice: e.target.value }))} className="mt-1 h-9 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="2500" />
+                <Input type="number" value={proposalForm.quotedPrice} onChange={(e) => setProposalForm(p => ({ ...p, quotedPrice: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="2500" />
               </div>
               <div>
                 <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Transit Days *</Label>
-                <Input type="number" value={proposalForm.estimatedDays} onChange={(e) => setProposalForm(p => ({ ...p, estimatedDays: e.target.value }))} className="mt-1 h-9 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="3" />
+                <Input type="number" value={proposalForm.estimatedDays} onChange={(e) => setProposalForm(p => ({ ...p, estimatedDays: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="3" />
               </div>
             </div>
             <div>

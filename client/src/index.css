@@ -929,3 +929,96 @@ body {
 [data-radix-alert-dialog-content] {
   z-index: 9999 !important;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   RESPONSIVE & RTL UTILITIES
+   ───────────────────────────────────────────────────────────── */
+
+/* Arabic / Cairo font — loaded only when RTL is active */
+[dir="rtl"] {
+  font-family: 'Cairo', 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* RTL — flip sidebar to right side */
+html[dir="rtl"] aside.fixed {
+  left: auto !important;
+  right: 0 !important;
+}
+
+html[dir="rtl"] aside.fixed.-translate-x-full {
+  transform: translateX(100%) !important;
+}
+
+html[dir="rtl"] aside.fixed.translate-x-0 {
+  transform: translateX(0) !important;
+}
+
+/* RTL — main content right-margin instead of left-margin */
+html[dir="rtl"] main {
+  margin-left: 0 !important;
+}
+
+@media (min-width: 768px) {
+  html[dir="rtl"] main {
+    margin-right: 3.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  html[dir="rtl"] main {
+    margin-right: 16rem;
+  }
+}
+
+/* RTL — text alignment and flex row reversal for cards */
+html[dir="rtl"] .rtl-flip {
+  direction: rtl;
+}
+
+/* Safe-area padding for bottom nav on iOS */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Touch-target utility — all interactive elements minimum 44×44px */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Mobile: tables that cannot scroll convert to card list */
+@media (max-width: 639px) {
+  .table-to-cards thead {
+    display: none;
+  }
+  .table-to-cards tr {
+    display: block;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+  }
+  .dark .table-to-cards tr {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .table-to-cards td {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.25rem 0;
+    border: none;
+    font-size: 0.875rem;
+  }
+  .table-to-cards td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #6b7280;
+    margin-right: 0.5rem;
+  }
+}
+
+/* Arabic font import via @font-face approach — inject only when rtl */
+@media screen {
+  [dir="rtl"] {
+    --font-cairo: 'Cairo', sans-serif;
+  }
+}
